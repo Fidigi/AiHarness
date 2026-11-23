@@ -428,11 +428,13 @@ export class ExtensionRegistry {
 
   /**
    * Replace a loader-owned set transactionally. If any candidate fails, every
-   * partial registration is removed and the previous factories are restored.
+   * partial registration is removed and the previous factories are restored,
+   * unless a host explicitly handles that candidate's failure and continues.
    */
   async replaceManaged(
     previousIds: Iterable<string>,
     candidates: Array<{ id: string; factory: ExtensionFactory; source?: ExtensionMcpSource }>,
+    options: { handleCandidateError?: (id: string, error: unknown) => boolean } = {},
   ): Promise<void> {
     const previousOptionValues = this.startupOptionValues;
     const previous = [...new Set(previousIds)]
@@ -446,8 +448,13 @@ export class ExtensionRegistry {
     const loadedCandidates: string[] = [];
     try {
       for (const candidate of candidates) {
-        await this.load(candidate.id, candidate.factory, candidate.source);
-        loadedCandidates.push(candidate.id);
+        try {
+          await this.load(candidate.id, candidate.factory, candidate.source);
+          loadedCandidates.push(candidate.id);
+        } catch (error) {
+          // load() already retires every partial registration from this factory.
+          if (!options.handleCandidateError?.(candidate.id, error)) throw error;
+        }
       }
     } catch (error) {
       for (const id of loadedCandidates.reverse()) await this.unload(id);

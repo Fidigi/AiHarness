@@ -32,6 +32,8 @@ export interface ExtensionModuleLoaderOptions {
   includeGlobalLocation?: boolean;
   includeProjectLocation?: boolean;
   includeEnvironmentPaths?: boolean;
+  /** Host-selected package files whose import/factory errors isolate only that file. */
+  isolatedPackageFiles?: () => readonly string[] | Promise<readonly string[]>;
 }
 
 export interface ExtensionModuleLoadError {
@@ -211,6 +213,7 @@ export class ExtensionModuleLoader {
   private readonly includeGlobalLocation: boolean;
   private readonly includeProjectLocation: boolean;
   private readonly includeEnvironmentPaths: boolean;
+  private readonly isolatedPackageFiles?: ExtensionModuleLoaderOptions['isolatedPackageFiles'];
   private managedIds = new Set<string>();
   private generation = 0;
   // Failed candidates are still cached by ESM. Never reuse an attempted import URL.
@@ -230,6 +233,7 @@ export class ExtensionModuleLoader {
     this.includeGlobalLocation = options.includeGlobalLocation !== false;
     this.includeProjectLocation = options.includeProjectLocation !== false;
     this.includeEnvironmentPaths = options.includeEnvironmentPaths !== false;
+    this.isolatedPackageFiles = options.isolatedPackageFiles;
   }
 
   loadAll(): Promise<ExtensionModuleLoadResult> {
@@ -363,7 +367,11 @@ export class ExtensionModuleLoader {
     const errors: ExtensionModuleLoadError[] = [];
     const candidates: Array<{ id: string; factory: ExtensionFactory; source: ExtensionMcpSource }> = [];
     let files: string[];
-    try { files = await this.discover(); }
+    let isolated: Set<string>;
+    try {
+      files = await this.discover();
+      isolated = new Set((await this.isolatedPackageFiles?.() ?? []).map(file => path.resolve(file)));
+    }
     catch (error) {
       return { loaded: [...this.managedIds], errors: [{ path: '<discovery>',
         error: error instanceof Error ? error : new Error('Extension discovery failed.') }],
@@ -382,19 +390,27 @@ export class ExtensionModuleLoader {
           errors.push({ path: filePath, error: error instanceof Error ? error : new Error(String(error)) });
         }
       }
-      if (errors.length) {
+      if (errors.some(item => !isolated.has(path.resolve(item.path)))) {
         return { loaded: [...this.managedIds], errors, generation: this.generation, committed: false };
       }
 
+      const failed = new Set<string>();
       try {
-        await this.registry.replaceManaged(this.managedIds, candidates);
+        await this.registry.replaceManaged(this.managedIds, candidates, {
+          handleCandidateError: (id, error) => {
+            if (!isolated.has(path.resolve(id))) return false;
+            failed.add(id);
+            errors.push({ path: id, error: error instanceof Error ? error : new Error('Package extension factory failed.') });
+            return true;
+          },
+        });
       } catch (error) {
         errors.push({ path: '<generation>', error: error instanceof Error ? error : new Error(String(error)) });
         return { loaded: [...this.managedIds], errors, generation: this.generation, committed: false };
       }
-      this.managedIds = new Set(candidates.map(candidate => candidate.id));
+      this.managedIds = new Set(candidates.filter(candidate => !failed.has(candidate.id)).map(candidate => candidate.id));
       this.generation = nextGeneration;
-      return { loaded: [...this.managedIds], errors: [], generation: this.generation, committed: true };
+      return { loaded: [...this.managedIds], errors, generation: this.generation, committed: true };
     } finally {
       // Registry factories own active/rollback leases. Pending imports own only
       // temporary leases, including candidates never reached after a failure.
