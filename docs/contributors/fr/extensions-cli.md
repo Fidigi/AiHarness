@@ -189,6 +189,12 @@ Chaque factory reçoit `api.version`. La version `1` est aussi exportée sous le
 
 Les événements actuels couvrent les sessions, messages, compactage, appels agent/provider/tool, `system:ready` et `system:shutdown`.
 
+### Confirmation et sélection dans le terminal
+
+Sur de vrais TTY ordinaires/plein écran, les contextes de commande et d’outil fournissent `requestInteraction` pour `confirm` et `select`. Exemple : `const answer = await context.requestInteraction?.({ kind: 'confirm', title: 'Continuer ?' });`. Une absence ou `answer.cancelled` ne vaut jamais approbation. La confirmation sélectionne Non par défaut ; flèches et Entrée choisissent, `y`/`n` répondent directement. Une sélection retourne la valeur exacte de l’option, pas son libellé.
+
+Escape annule le dialogue courant ; Ctrl+C annule les dialogues en attente et interrompt l’opération ; Ctrl+D quitte et annule le travail en attente. Brouillon, caret et historique d’annulation sont restaurés ; le collage encadré ne peut répondre ni soumettre de commande. Les handles acceptent `update`/`close` ; une mise à jour conserve l’ordre et l’échéance initiale. Annulation appelant, fin d’opération, fermeture et reload exécutable validé retirent les requêtes ; un callback lié conservé ne peut les rouvrir. Le texte reste inerte et expurgé. Bornes : 16 dialogues, 100 options, 16 384 octets UTF-8 par chaîne, 128 000 octets par dialogue et 512 000 octets cumulés. Les autres types de demandes terminales retournent pour l’instant une annulation. Print/JSON ne fournissent aucun callback d’interaction ; RPC conserve son contrat séparé. Aucun composant TUI exécutable libre n’est ajouté.
+
 ### État de session, contexte et générations
 
 Les commandes et outils reçoivent le véritable `context.sessionManager` et l’identifiant courant. Capturez cet identifiant avant tout `await`. Utilisez les opérations existantes pour les messages, la navigation, le compactage et les copies ; l’hôte conserve l’admission au premier plan. N’ajoutez pas un autre moteur de conversation et ne naviguez pas pendant une opération provider/outil active.

@@ -29,6 +29,7 @@ This is AiHarness's terminal contract. `packages/cli/src/index.ts` composes both
 | Resize / streaming | Readline redraw and ordinary scrollback | Recomputed bounded frame/caret viewport | Conventional narrow-ambiguous cell widths, not a font/emulator guarantee; very short frames omit chrome |
 | Interrupt / restoration | Existing Escape/Ctrl+C and queue restoration | Same | Preserve Core cancellation/settlement. Ctrl+D exits only when empty; raw mode, paste mode and alternate screen are restored on owned exit |
 | Completion / external editor | Slash/option completion, configured editor | Same | Existing command vocabulary; no shell/path/IDE completion engine. External editor handoff temporarily disables paste mode |
+| Plugin confirm/select | Bounded text dialog | Same in host view | `requestInteraction` for commands/direct/model tools on real TTYs; arrows/Enter, No by default, y/n, Escape cancel, Ctrl+C stop, Ctrl+D exit. Draft/caret/undo restored; paste ignored. Other dialog kinds remain unsupported |
 | Selection / mouse / clipboard | Terminal-native selection; explicit `/copy` | Terminal-native selection where emulator permits | No application selection, mouse capture, wheel protocol or copy-on-select; no OSC 52 clipboard writer |
 | Images / links / overlays | Inert text/ordinary terminal output | Plain-text host panels and passive hotkeys | No Kitty/iTerm2 inline images, OSC 8 links, arbitrary component/overlay renderer or extension executable TUI |
 | Terminal protocols | Standard readline/xterm escape decoding | Same decoder and native ANSI alternate screen | No negotiated Kitty keyboard/CSI-u/modifyOtherKeys, cursor-position/IME protocol or universal terminal/Windows qualification |
@@ -97,6 +98,7 @@ Each configured unsupported top-level field produces a fixed value-free warning 
 
 ## Associated tests
 
+- `packages/cli/src/tui/terminal-interactions.test.ts` and `cli/terminal-interactions-process.test.ts`: bounded confirm/select, exact duplicate-label values, updates/deadlines/abort/stale-generation control, commands/direct/model tools, PTY draft restoration/paste refusal/cancel/stop/exit; installed-executable subset reruns both real hosts outside checkout.
 - `packages/cli/src/tui/terminal-settings.test.ts`: implemented warming/notice modes are not stored-only warnings; `cli/cache-notices-process.test.ts` verifies actual regular/fullscreen historical visibility without provider work.
 - `packages/cli/src/tui/editor-state.test.ts`: grapheme deletion/movement, word/newline/undo/redo/caret and bounds; `fullscreen-input.test.ts` and `utils/terminal-actions.test.ts`: host actions, history, cancellation and retirement.
 - `packages/cli/src/utils/keypress-gate.test.ts`: actual readline no-dispatch fragmented UTF-8/control paste, whole oversized rejection, unfinished retirement and ordinary theme filtering.

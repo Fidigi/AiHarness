@@ -297,6 +297,14 @@ describe('CLI-RUN-01 genuine locally packed installed executable', () => {
     expect(JSON.parse(result.stdout).versions).toEqual({ core: 2, extension: 1, factory: 1, session: 2 });
   });
 
+  it.each(['regular', 'fullscreen'])('owns native terminal confirmation and selection outside the checkout (%s)', async mode => {
+    const probe = `terminal-interactions-${mode}.mjs`;
+    await cp(path.join(checkout, 'packages/cli/src/cli/fixtures/terminal-interactions.mjs'), path.join(consumer, probe));
+    expect(await run(process.execPath, [probe, mode], consumer,
+      { ...environment, AIH_DIALOG_COMMAND: 'ai-harness', AIH_TEST_MODULES_ROOT: installedModules }, '', 25_000))
+      .toEqual({ code: 0, stdout: `TERMINAL_DIALOG_OK ${mode}\n`, stderr: '' });
+  }, 30_000);
+
   it.each(['print', 'json', 'rpc', 'regular', 'fullscreen'])('owns native extension execution hooks outside the checkout (%s)', async mode => {
     const probe = `extension-execution-${mode}.mjs`;
     await cp(path.join(checkout, 'packages/cli/src/cli/fixtures/extension-execution-probe.mjs'), path.join(consumer, probe));

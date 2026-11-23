@@ -65,6 +65,7 @@ import { CommandHandler } from './commands/handler.js';
 import { TerminalUI } from './tui/terminal-ui.js';
 import { FullscreenUI } from './tui/fullscreen-ui.js';
 import { FullscreenInput } from './tui/fullscreen-input.js';
+import { TerminalInteractions } from './tui/terminal-interactions.js';
 import { EditorState } from './tui/editor-state.js';
 import { unsupportedCliSettings } from './tui/terminal-settings.js';
 import { cliCacheNotices } from './tui/cache-notices.js';
@@ -616,6 +617,7 @@ async function main(): Promise<void> {
   let filteredTerminalInput: KeypressFilteredInput | undefined;
   const keyBindings = new KeyBindingManager(redactOutput);
   let hotkeyView: HotkeyView | undefined;
+  let terminalInteractions: TerminalInteractions | undefined;
   let hotkeyDraft = { value: '', cursor: 0 };
   let restoreHotkeyDraft: (() => void) | undefined;
   let selectedKeybindingPath: string | undefined;
@@ -934,6 +936,7 @@ async function main(): Promise<void> {
     const result = await extensionLoader.reload();
     extensionDiagnosticCount = result.errors.length;
     if (result.committed) {
+      terminalInteractions?.cancel();
       cliArguments = parseCliArguments(rawArguments, extensionRegistry.getOptions());
       extensionRegistry.setOptionValues(cliArguments.extensionOptions);
     }
@@ -1425,6 +1428,7 @@ async function main(): Promise<void> {
   const shutdown = (message: string, exitCode?: number): void => {
     if (shuttingDown) return;
     shuttingDown = true;
+    terminalInteractions?.close();
     providerHost.abort();
     providerRuntime.close();
     keybindingGeneration++;
@@ -1478,12 +1482,14 @@ async function main(): Promise<void> {
   };
 
   const interrupt = (): void => {
+    terminalInteractions?.cancel();
     closeHotkeys();
     if (cancelActiveOperation()) return;
     shutdown('Au revoir ! 👋', terminalMode === 'fullscreen' ? 0 : undefined);
   };
 
   const escapeInterrupt = (): void => {
+    if (terminalInteractions?.active) { terminalInteractions.key({ name: 'escape' }); return; }
     if (hotkeyView) { closeHotkeys(); return; }
     cancelActiveOperation();
   };
@@ -1577,13 +1583,16 @@ async function main(): Promise<void> {
         } else {
           if (trimmed === '/help') terminal.showHelp();
           else if (resourceCommand === 'navigate' || resourceCommand === 'fork' || resourceCommand === 'clone' || resourceCommand === 'mcp'
-            || resourceCommand === 'login') {
+            || resourceCommand === 'login' || resourceCommand === 'tool' || extensionRegistry.getCommand(resourceCommand)) {
             const controller = new AbortController();
             const commandContext = commandHandler.getContext();
             activeAbortController = controller;
             commandContext.signal = controller.signal;
+            commandContext.requestInteraction = terminalInteractions?.bind(controller.signal);
             try { await commandHandler.execute(trimmed); }
             finally {
+              controller.abort();
+              delete commandContext.requestInteraction;
               if (commandContext.signal === controller.signal) delete commandContext.signal;
               if (activeAbortController === controller) activeAbortController = null;
             }
@@ -1786,6 +1795,7 @@ async function main(): Promise<void> {
             activeToolOutput = truncateToolTail(activeToolOutput + safeChunk).content;
             return jsonOutput?.events.toolExecutionUpdate(activeToolCall, activeToolOutput);
           },
+          ...(terminalInteractions ? { requestInteraction: terminalInteractions.bind(operationController.signal) } : {}),
           notify: (message, level = 'info') => {
             if (level === 'error') reportError(message);
             else reportOutput(message);
@@ -1961,6 +1971,7 @@ async function main(): Promise<void> {
       }
       isStreaming = false;
       streamWriter = null;
+      terminalInteractions?.cancel();
       activeAbortController = null;
       conversationRunning = false;
       keyBindings.setStreaming(false);
@@ -2176,7 +2187,22 @@ async function main(): Promise<void> {
       },
     });
   }
-  fullscreenTerminal?.setViewProvider(() => hotkeyView?.render(
+  let restoreDialogDraft: (() => void) | undefined;
+  terminalInteractions = process.stdin.isTTY && process.stdout.isTTY ? new TerminalInteractions(() => {
+    if (shuttingDown) return;
+    promptBoundary.invalidate();
+    if (terminalInteractions!.active && !restoreDialogDraft) {
+      closeHotkeys();
+      restoreDialogDraft = inputDriver.suspendDraft?.();
+      inputDriver.replaceValue('');
+    }
+    if (!terminalInteractions!.active) { restoreDialogDraft?.(); restoreDialogDraft = undefined; }
+    const lines = terminalInteractions!.render();
+    if (lines && !fullscreenTerminal) terminal.displayCommand('extension', lines.join('\n'));
+    inputDriver.setPrompt(lines ? 'Extension> ' : sessionPrompt());
+    inputDriver.prompt(true);
+  }, redactOutput) : undefined;
+  fullscreenTerminal?.setViewProvider(() => terminalInteractions?.render() ?? hotkeyView?.render(
     process.stdout.columns ?? 80, Math.max(1, (process.stdout.rows ?? 24) - 8),
   ));
   await refreshTerminalStatus();
@@ -2192,7 +2218,7 @@ async function main(): Promise<void> {
       onError: error => terminal.showError(error.message),
       complete: completeCommands,
       onDequeue: currentInput => restoreQueuedInput(currentInput),
-      recordHistory: () => !hotkeyView,
+      recordHistory: () => !hotkeyView && !terminalInteractions?.active,
       onExternalEditor: async currentInput => {
         process.stdout.write('\x1b[?2004l');
         fullscreenTerminal.leave();
@@ -2204,11 +2230,13 @@ async function main(): Promise<void> {
       },
     }, keyInput);
     keyInput.setPasteHandler(value => {
+      if (terminalInteractions?.active) return;
       if (value === undefined) reportError('Paste exceeds 65536 bytes; discarded.');
       else fullscreenInput.insertText(value);
     });
     const releaseGate = keyInput.setKeypressGate((_text, key) => {
       const effective = fullscreenInput.keyForBindings(key);
+      if (terminalInteractions?.key(effective)) { fullscreenInput.cancelPendingEscape(); return true; }
       const modal = hotkeyViewKey(effective);
       if (modal !== undefined) return modal;
       if ((!key.ctrl && !key.shift && key.name === 'escape')
@@ -2269,6 +2297,7 @@ async function main(): Promise<void> {
       const draft = editor.snapshot(); replaceReadlineValue(draft.value, draft.cursor);
     };
     keyInput.setPasteHandler(value => {
+      if (terminalInteractions?.active) return;
       if (value === undefined) reportError('Paste exceeds 65536 bytes; discarded.');
       else insertRegularText(value);
     });
@@ -2282,6 +2311,7 @@ async function main(): Promise<void> {
     };
     const releaseGate = keyInput.setKeypressGate((text, key) => {
       if (regularClosed || shuttingDown) return true;
+      if (terminalInteractions?.key(key)) { escapeSequence.cancel(); return true; }
       if (key.name === 'escape' && !key.ctrl && !key.shift) {
         escapeSequence.deferEscape(); return true;
       }

@@ -143,6 +143,7 @@ export interface CommandContext {
   offline?: boolean;
   /** Foreground command lifetime supplied by the interactive input owner. */
   signal?: AbortSignal;
+  requestInteraction?: ExtensionRuntimeContext['requestInteraction'];
   providerLifetime?: AbortSignal;
   sessionManager: SessionManager;
   jsonlStore: JsonlSessionStore;
@@ -315,7 +316,12 @@ async function resolveCommandPath(
 }
 
 function createExtensionContext(ctx: CommandContext): ExtensionRuntimeContext {
+  const signal = ctx.signal;
+  const requester = ctx.requestInteraction;
   return {
+    ...(requester ? { requestInteraction: (request: Parameters<NonNullable<ExtensionRuntimeContext['requestInteraction']>>[0]) => requester({
+      ...request, signal: signal && request.signal ? AbortSignal.any([signal, request.signal]) : signal ?? request.signal,
+    }) } : {}),
     sessionManager: ctx.sessionManager,
     currentSessionId: ctx.currentSessionId,
     provider: ctx.provider,

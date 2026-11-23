@@ -189,6 +189,12 @@ Every factory receives `api.version`. Version `1` is also exported as `AI_HARNES
 
 Current events cover sessions, messages, compaction, agent/provider/tool calls, `system:ready` and `system:shutdown`.
 
+### Terminal confirmation and selection
+
+On real regular/fullscreen TTYs, command and tool contexts supply `requestInteraction` for `confirm` and `select`. For example: `const answer = await context.requestInteraction?.({ kind: 'confirm', title: 'Continue?' });`. Treat absence or `answer.cancelled` as no approval. Confirmation defaults to No; arrows and Enter select, and `y`/`n` answer directly. Selection returns the exact option value, not its label.
+
+Escape cancels the current dialog; Ctrl+C cancels pending dialogs and interrupts the operation; Ctrl+D exits and cancels pending work. Editor draft/caret/undo are restored, and bracketed paste cannot answer a dialog or submit a command. Handles support `update`/`close`; updates preserve order and the original deadline. Caller abort, operation completion, shutdown and committed executable reload withdraw pending requests; retained bound callbacks cannot reopen them. Text remains inert/redacted. Bounds are 16 queued dialogs, 100 options, 16,384 UTF-8 bytes per string, 128,000 bytes per dialog and 512,000 bytes aggregate. Other terminal request kinds return cancellation for now. Print/JSON supply no interaction callback; RPC retains its separate dialog/presentation contract. No executable custom TUI is added.
+
 ### Session state, context and generations
 
 Commands and tools receive the actual `context.sessionManager` plus the current session ID. Capture that ID before awaiting. Use existing manager operations for messages, navigation, compaction and copies; hosts still own foreground admission. Do not introduce another conversation engine or navigate concurrently with a running provider/tool operation.

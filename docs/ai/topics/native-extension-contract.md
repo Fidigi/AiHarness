@@ -27,7 +27,7 @@ AiHarness is an independent product: Core API 2, extension API 1 and journal sch
 | Tool/provider registrations | Core | Core | Core | Server executes; browser sees inert DTOs | Borrowed preconfigured registry; provider identity remains factory-bound |
 | Text/structured/image/error results | Text-first; images retained, no inline terminal-image promise | Print final text / JSON rich records | Rich native records | Existing inert rich renderer | Owned history/events |
 | `registerUI` | Fullscreen text panels only | No renderer | Use optional `context.ui`, not panels | Server text widgets | No renderer |
-| `context.requestInteraction` | Not supplied by ordinary terminal loop | Not supplied | Bounded dialogs/controls, explicit replay | Bounded declarative forms/queue | Runtime handle + respond method; host renders |
+| `context.requestInteraction` | Confirm/select dialogs for commands and tools on real TTYs; other kinds cancel | Not supplied | Bounded dialogs/controls, explicit replay | Bounded declarative forms/queue | Runtime handle + respond method; host renders |
 | `context.ui` | Absent | Absent | Plain-text status/widget/title/editor intents | Absent | Absent |
 | Executable reload | Explicit `/reload` | Restart | Restart; settings reload is not executable reload | Explicit resource reload, same-cwd rollback / failed-workspace retirement | Explicit owner-managed loader; facade resources are Markdown only |
 
@@ -69,6 +69,8 @@ export default function review(api: ExtensionAPI) {
 }
 ```
 
+Terminal confirm/select dialogs use arrows and Enter, with No selected by default for confirmation (`y`/`n` also work). Escape cancels the head dialog, Ctrl+C cancels pending dialogs and interrupts the operation, and Ctrl+D exits with pending requests cancelled. Draft/caret/undo are suspended and restored; bracketed paste is ignored while a dialog owns input. Updates keep the original deadline/order; close, caller abort, operation settlement and committed reload retire pending work and stale bound requesters. Bounds: 16 requests, 100 select options, 16,384 UTF-8 bytes per string, 128,000 bytes per dialog and 512,000 aggregate bytes. Text is redacted and control-filtered; no executable TUI is admitted. Input/editor/custom fields remain outside this terminal increment.
+
 Private durable state uses `appendCustomEntry` and awaited `getActiveBranchEntries`, not factory closure variables or model messages. Restore it from the selected parent path after resume/reload/navigation; related forks preserve selected state, clones remap known IDs, compaction retains pre-compaction private ancestry. Existing state/branch tests cover those distinctions; custom type names are conventions, not tenant isolation. Continuations reuse native v2 entries; no foreign journal import is added.
 
 ## Package and resource adaptation
@@ -96,6 +98,7 @@ Unsupported facade operations are not synthesized: automatic configured/persiste
 - Core `sdk/{execution-hooks,public-consumer,session-branch-hooks,session-compaction-lifecycle,prestart-lifetime}.test.ts`: typed custom starts, bounded continuation, resume/copy state, stop/reentrancy, borrowed ownership and external emitted declarations/runtime.
 - `packages/cli/src/cli/extension-execution-process.test.ts` and `tests/functional-parity/installed-executable.test.ts`: actual print/JSON/RPC and regular/fullscreen PTYs, authentic usage, persisted custom triggers and original-ID results; genuine pack/install/PATH consumer reruns the same probe.
 - `packages/server/src/api/extension-execution-http.test.ts`: loaded extension, actual authenticated HTTP/replay/JSONL and passive inventory; `e2e/extension-execution-live.spec.ts` separately verifies actual browser output/continuation, cold reload and inert script-shaped text; `e2e/interaction-live-boundary.spec.ts` protects inert browser dialog response/cancel.
+- CLI `tui/terminal-interactions.test.ts`, `cli/terminal-interactions-process.test.ts` and the installed-executable terminal subset: confirm/select values, queue/update/deadline/withdrawal, real commands/direct tools/model tools, preserved drafts, paste refusal, interrupts and shutdown on regular/fullscreen PTYs.
 - Existing Core module/selector/alias/plugin/resource tests, CLI `extension-session-state-process.test.ts`, Server module-generation tests and `e2e/settings.spec.ts` cover native package/resource/refusal/rollback boundaries. Test presence alone is not an executed audit receipt.
 
 ## Common Changes
