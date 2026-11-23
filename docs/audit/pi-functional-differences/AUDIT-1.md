@@ -10,7 +10,7 @@
 |---|---|
 | Target observed | AiHarness Core/CLI/Server/Web versus `earendil-works/pi` and `agegr/pi-web`, confirmed by the user |
 | Audited instance | Baseline AiHarness `b0797f5dc53b8e2ebe2fdb9fb180ff77f1d234ba`; §12 candidate additionally changes Core `extensions/{execution-hooks,extension-registry}.ts` and `agent/tool-loop.ts`, with owning test/declaration/host-fixture and documentation edits |
-| Dirty-tree scope | Initially clean before the first pass; report/navigation and §11/§12 were subsequently committed in `00dd8691`, §13 in `9e9940b6`. §14 was subsequently committed in `ba0725be`. §15 was subsequently committed in `4e65c830`. §16 was subsequently committed in `e6fbd8ba`. §17 was subsequently committed in `99ff1620`. §18 starts from that clean commit and changes two Server test owners plus this report only; product source is unchanged. §11 remains historical pre-change evidence |
+| Dirty-tree scope | Initially clean before the first pass; report/navigation and §11/§12 were subsequently committed in `00dd8691`, §13 in `9e9940b6`. §14 was subsequently committed in `ba0725be`. §15 was subsequently committed in `4e65c830`. §16 was subsequently committed in `e6fbd8ba`. §17 was subsequently committed in `99ff1620`. §18 was subsequently committed in `b4da11ac`. §19 starts from that clean commit and changes one existing browser scenario plus this report only; product source is unchanged. §11 remains historical pre-change evidence |
 | Audit date | 2026-11-23 |
 | Internal origin | <https://github.com/Fidigi/AiHarness> |
 | Pi source | <https://github.com/earendil-works/pi/tree/69a6993486acee850d14a4a1547daa4a167228ad>; coding-agent package version `1.6.0` |
@@ -47,7 +47,7 @@
 
 This percentage is **not a functional parity score**. It measures closure of this report's deliberately bounded criteria, including unresolved decisions.
 
-**Latest delivery checkpoint — §18:** PLG-01/PLG-03 native package installation, passive inventory, execution and service restart verified at real HTTP/emitted-Server boundaries, with bounded PLG-07 disable/reload withdrawal controls. Global status remains IN PROGRESS: 9/56 criteria closed (16.1%), 47 open (29 PARTIAL, five ABSENT, 13 TO BE DEFINED). Parent criteria remain PARTIAL; a delivered sub-lot is not whole-criterion closure. User-requested progress reports name the treated IDs and report these global totals at each advance.
+**Latest delivery checkpoint — §19:** PLG-01/PLG-03 now have a real browser Settings-to-package-effects receipt, with bounded PLG-07 disable/reload withdrawal and durable-history controls, separate from §17 CLI and §18 API/Server evidence. Global status remains IN PROGRESS: 9/56 criteria closed (16.1%), 47 open (29 PARTIAL, five ABSENT, 13 TO BE DEFINED). Parent criteria remain PARTIAL; a delivered sub-lot is not whole-criterion closure. User-requested progress reports name the treated IDs and report these global totals at each advance.
 
 ### Summary by Surface
 
@@ -304,6 +304,7 @@ Qualitative ordering only: no measured effort, performance benefit, exploit seve
 | 2026-11-23 | EXT-01/EXT-02 / PLG-10 native terminal input/editor; §16 | Approved follow-up → bounded text implementation; parent criteria unchanged | Existing terminal adapter/EditorState, input gate and same emitted/installed fixture; native/terminal/EN-FR docs | RED two FAIL/four PASS; final nine files169 PASS, installed2 PASS/407 unselected, typecheck PASS; docs/diff/inventory checks PASS | Input Enter/editor Ctrl+S, inert text paste, isolated bounded Unicode edits and retained cancellation lifecycle. No new framework, custom form, executable renderer, global campaign or historical incident repair; commit before another lot |
 | 2026-11-23 | PLG-01 / PLG-03 saved native CLI package; §17 | Existing declaration evidence → actual install/startup/tool/filter/installed execution receipt; parent criteria unchanged | Two existing CLI owners plus one installed test and this report; product unchanged from `e6fbd8ba` | Baseline/strengthened95 PASS; final four-file100 PASS/types PASS; installed command first SIGSEGV/Error139 before results, same frozen command then1 PASS/409 unselected; docs/diff/inventory PASS | User requires treated IDs/global counts at each advance. Bounded lot validated; 9/56 closed/47 open unchanged. Native saved path works without a product correction; automatic/temporary packages, other sources/hosts and identity precedence remain open |
 | 2026-11-23 | PLG-01 / PLG-03 Server package path; PLG-07 bounded withdrawal; §18 | Declaration/catalogue evidence → actual HTTP execution/reload and emitted service-restart receipt; parent criteria unchanged | Existing combined Server package case strengthened; package variant in existing emitted TypeScript fixture; report only | Isolated owner before/after1 PASS; first full77-case group74 PASS/3 FAIL, identical reprise reproduces; session-local fixture admission correction then five files77 PASS/typecheck PASS; docs/diff/inventory PASS | Prior case's project tool allow-list is preserved, not weakened. No increased timeout/product change/global failure waiver. Same-Node-process service restart, not OS-process restart or browser/package parity; 9/56 closed/47 open unchanged |
+| 2026-11-23 | PLG-01 / PLG-03 browser package path; PLG-07 bounded withdrawal; §19 | Existing direct-extension browser receipt → actual Settings package/composer/effect lifecycle; parent criteria unchanged | One existing real browser scenario and this report; no product edits | Original browser1 PASS; expanded first candidate1 FAIL and identical reproduction1 FAIL with rate-limit UI evidence; SPA candidate1 FAIL/Settings control1 PASS due missing New chat step; corrected final Chromium2 PASS/zero retries, types PASS; docs/diff/inventory PASS | No quota/timeout increase, in-case429 retry or new framework. Real UI installation/admission/disable/reload, native composer, inert widgets/answers and retained history qualified; not all package kinds/scopes/lifecycles. Audit9/56 closed/47 open unchanged |
 
 ## 7. Glossary and Prefixes
 
@@ -791,3 +792,45 @@ make typecheck
 **Bounded lot: validated. PLG-01 / PLG-03 / PLG-07: PARTIAL. Audit: IN PROGRESS — 9/56 closed (16.1%), 47 open (29 PARTIAL, five ABSENT, 13 TO BE DEFINED).**
 
 The delivered subset now has separate CLI/installed (§17) and real HTTP/emitted-Server evidence (§18). It is not browser acceptance, a fresh-OS-process Server restart, installed Server distribution, all resource kinds/sources/scopes, project/global precedence, automatic missing-package installation, temporary packages or complete executable lifecycle qualification. Those remain explicit future scopes/arbitrations; no whole criterion or full unit/parity/browser campaign is claimed closed.
+
+## 19. PLG-01 / PLG-03 — Real Browser Settings to Package Effects
+
+### Scope and coverage gap
+
+Baseline `b4da11ac` is clean. This lot continues PLG-01/PLG-03 through the real browser and adds bounded PLG-07 disable/reload evidence. Existing Settings package journeys intercept APIs; the real `extension-execution-live.spec.ts` previously loaded a standalone extension from its conventional directory and admitted a run through a test HTTP request. Neither connected actual Settings actions, saved package declarations and composer-driven effects in one real browser journey.
+
+Only that existing browser scenario and this report change. The same native hook/continuation fixture now lives in a local synthetic package with a custom `code/*.mjs` declaration and empty skills/prompts/themes arrays. The fixture records module/factory effects and supplies an inert text widget. No product implementation, dependency, live account/registry, executable client UI, screenshot baseline or test framework is introduced; no extra browser case is added to replace the existing one.
+
+### Qualified real-browser sequence
+
+1. Trust the project through its real confirmation dialog. Open Settings through its actual navigation, enter the absolute local package source, choose project scope and click Install. The real response inventories one extension; module/factory effects remain empty. Installation/catalogue presentation does not execute it.
+2. Click Settings' Reload resources. The real backend reports no errors/no restart required, and exactly one import/factory effect appears. Close Settings, click New chat and send the original proof text through the actual composer; the observed run request selects the synthetic mock provider.
+3. The accepted assistant response is transformed, one bounded custom continuation yields a second assistant message, and the widget is actually expanded/visible. Script-shaped answer/widget text creates no script node or window execution marker.
+4. Disable the package through its real Settings checkbox. Send the same text again in the same conversation: the loaded hooks/widget remain effective until explicit reload. This checks catalogue state versus live executable state, not an assumed immediate unload.
+5. Click Reload resources again. The third composer submission now produces one ordinary mock answer, no extra continuation and no widget. Module/factory effects remain unchanged after retirement. All three starts retain the same session identity; canonical state contains three user and five assistant messages (two + two + one).
+6. Fully reload the page. The original accepted extension answer remains in history, the last ordinary mock answer remains, and the widget is absent. Retirement does not rewrite prior accepted history. Script-shaped historical content remains inert. Cleanup removes the disposable package record via API, reloads and removes its source files; cleanup is not claimed as a tested browser Remove action.
+
+The existing intercepted Settings package journey is retained as a separate regression control. CLI/installed (§17), API/emitted Server (§18) and real browser (§19) evidence remain separately scoped, not interchangeable certificates.
+
+### Failed candidates and focused fixture corrections
+
+- Original direct-extension browser selector: PASS, one Chromium case, zero retries.
+- First expanded package candidate: FAIL, one case. Re-running the exact same command/code reproduces the failure at the same state read. Browser failure artifacts show `Trop de requêtes`; the Server rate limiter maps that response to HTTP 429. Excess full-document navigations exhausted protected reads, and the test then accessed `run.phase` without checking HTTP status. Neither failed run is reclassified as passing.
+- The fixture switches to actual in-app Settings navigation and composer submissions in one conversation, retaining one final full-page reload. State reads assert HTTP 200 before decoding. No production quota, timeout, assertion strength or in-case HTTP 429 retry is changed; the existing read-budget fixture only reserves quota between cases.
+- The first SPA candidate reports one real-journey FAIL/one mocked-Settings PASS: it looked for Send while the real welcome screen still required New chat. The fixture adds that actual user action, rather than bypassing application state. Final review additionally checks the widget body is expanded/visible, not merely text present inside collapsed details.
+
+### Executed Docker validation
+
+```bash
+make test-e2e E2E_ARGS='e2e/extension-execution-live.spec.ts --retries=0'
+make test-e2e E2E_ARGS='e2e/extension-execution-live.spec.ts e2e/settings.spec.ts -g "native package Settings|gère les plugins npm/git/path" --retries=0'
+make typecheck
+```
+
+The first selector supplies the original pass and the two identical failed expanded-candidate runs above. The second selector supplies the failed SPA candidate and final corrected qualification: **two Chromium cases PASS, zero retries, exit 0** (one real package/composer journey, one unchanged intercepted Settings regression). Repeated commands are not additional distinct cases. Final workspace/parity typecheck passes, exit 0; Docker builds all four workspaces and the genuine browser assets. `make lint-docs` passes (111 Markdown files/1,642 local links), `git diff --check` passes, and the criterion inventory remains 56 unique IDs.
+
+### Outcome and audit progress
+
+**Bounded lot: validated. PLG-01 / PLG-03 / PLG-07: PARTIAL. Audit: IN PROGRESS — 9/56 closed (16.1%), 47 open (29 PARTIAL, five ABSENT, 13 TO BE DEFINED).**
+
+This is one English desktop Chromium project/local-package path, not full locale/device coverage, every resource kind/source/scope, update/rollback/in-flight lifecycle, project/global precedence, automatic missing-package installation or temporary packages. No whole criterion, complete unit/parity/browser campaign, general security claim or historical incident repair follows from this receipt.

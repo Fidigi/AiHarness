@@ -1,13 +1,28 @@
-import { mkdir, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { expect, test } from './fixtures/test-budget';
+import { closeSettings, selectPluginPackage, selectSettingsCategory } from './fixtures/settings-navigation';
 
-test('native loaded output hooks and bounded custom continuation survive browser reload without executable UI', async ({ page }) => {
+test('native package Settings actions reach real output hooks and withdraw only after reload', async ({ page }) => {
   await page.goto('/');
   const workspace = await page.request.get('/api/workspaces/default').then(response => response.json()) as { cwd: string; id: string };
-  const extension = path.join(workspace.cwd, '.ai-harness/extensions/execution-live.mjs');
+  const packageRoot = path.join(workspace.cwd, '.ai-harness/packages/execution-live');
+  const extension = path.join(packageRoot, 'code/execution-live.mjs');
+  const marker = path.join(packageRoot, 'effects');
+  const effects = async () => (await readFile(marker, 'utf8').catch(error => {
+    if (error.code === 'ENOENT') return ''; throw error;
+  })).trim().split('\n').filter(Boolean);
+  let packageKey: string | undefined;
   await mkdir(path.dirname(extension), { recursive: true });
-  await writeFile(extension, `export default api => {
+  await writeFile(path.join(packageRoot, 'package.json'), JSON.stringify({
+    name:'browser-execution-proof',version:'1.0.0',aiHarness:{extensions:['code/*.mjs'],skills:[],prompts:[],themes:[]},
+  }));
+  await writeFile(extension, `import {appendFileSync} from 'node:fs';
+  const record = value => appendFileSync(${JSON.stringify(marker)},value+'\\n');
+  record('import');
+  export default api => {
+    record('factory');
+    api.registerUI({name:'browser-package-proof',render:()=> 'BROWSER_PACKAGE_ACTIVE <script>window.packageWidgetExecuted=true</script>'});
     const sessions = new Set();
     api.before('before:provider', data => {
       if (data.messages.some(message => message.role === 'user' && message.content === 'Native extension continuation proof')) sessions.add(data.options.sessionId);
@@ -29,25 +44,101 @@ test('native loaded output hooks and bounded custom continuation survive browser
       await page.getByRole('alertdialog', { name: 'Trust this project?' }).getByRole('button', { name: 'Trust project' }).click();
       await expect(page.getByRole('alertdialog')).toHaveCount(0);
     }
-    const reload = await page.request.post('/api/agent/reload', { data: { cwd: workspace.cwd, projectId: workspace.id } });
-    expect(reload.ok()).toBe(true);
-    expect((await reload.json()).errors).toEqual([]);
-    const start = await page.request.post('/api/agent/runs', { data: {
-      cwd: workspace.cwd, provider: 'mock', input: 'Native extension continuation proof', autoCompaction: false,
-    } });
-    expect(start.status()).toBe(202);
-    const { session } = await start.json() as { session: { id: string } };
-    await page.goto(`/chat/${session.id}?cwd=${encodeURIComponent(workspace.cwd)}`);
-    await expect.poll(async () => page.request.get(`/api/agent/sessions/${session.id}/state`).then(response => response.json()).then(state => state.run.phase)).toBe('completed');
-    const state = await page.request.get(`/api/agent/sessions/${session.id}/state`).then(response => response.json());
-    expect(state.session.messages.filter((message: { role: string }) => message.role === 'user')).toHaveLength(1);
-    expect(state.session.messages.filter((message: { role: string }) => message.role === 'assistant')).toHaveLength(2);
-    await expect(page.locator('.message.assistant').last()).toContainText('NATIVE-EXTENSION-ANSWER');
+    await page.getByRole('button', {name:'Settings',exact:true}).click();
+    await selectSettingsCategory(page, 'plugins');
+    const section = page.locator('#plugins');
+    await expect(section.locator('.plugin-catalog-footer')).toBeVisible();
+    expect(await effects()).toEqual([]);
+    await section.getByLabel('Package source').fill(packageRoot);
+    await section.getByLabel('Install scope').selectOption('project');
+    const installReply = page.waitForResponse(response => response.url().endsWith('/api/plugins') && response.request().method() === 'POST');
+    await section.getByRole('button', { name: 'Install', exact: true }).click();
+    const installed = await installReply;
+    expect(installed.status()).toBe(200);
+    const catalog = await installed.json() as {packages:Array<{key:string;packageName:string;counts:Record<string,number>}>};
+    const pkg = catalog.packages.find(item=>item.packageName==='browser-execution-proof')!;
+    packageKey = pkg.key;
+    expect(pkg.counts).toEqual({extensions:1,skills:0,prompts:0,themes:0});
+    await expect(section.getByLabel('Package source')).toHaveValue('');
+    expect(await effects()).toEqual([]); // Real Settings installation/catalogue stays passive.
+    const reloadFromSettings = async () => {
+      const reply = page.waitForResponse(response => response.url().endsWith('/api/plugins/reload') && response.request().method() === 'POST');
+      await section.getByRole('button', { name: 'Reload resources', exact: true }).click();
+      const response = await reply;
+      expect(response.status()).toBe(200);
+      expect((await response.json()).reload).toMatchObject({errors:[],restartRequired:false});
+      await expect(section.getByRole('button', { name: 'Reload resources', exact: true })).toBeEnabled();
+      await closeSettings(page);
+    };
+    let sessionId: string | undefined;
+    let userCount = 0, assistantCount = 0;
+    const runProof = async (active: boolean) => {
+      if (!sessionId) await page.getByRole('button', {name:'New chat',exact:true}).click();
+      await expect(page.getByRole('button', {name:'Send',exact:true})).toBeVisible();
+      const reply = page.waitForResponse(response=>response.url().endsWith('/api/agent/runs') && response.request().method()==='POST');
+      const composer = page.getByRole('textbox', {name:'Message composer',exact:true});
+      await composer.fill('Native extension continuation proof');
+      await composer.press('Enter');
+      const start = await reply;
+      expect(start.status()).toBe(202);
+      expect(start.request().postDataJSON().provider).toBe('mock');
+      const {session} = await start.json() as {session:{id:string}};
+      if (sessionId) expect(session.id).toBe(sessionId);
+      sessionId = session.id;
+      await expect.poll(async () => {
+        const response = await page.request.get(`/api/agent/sessions/${session.id}/state`);
+        expect(response.status()).toBe(200);
+        return (await response.json()).run?.phase;
+      }).toBe('completed');
+      const response = await page.request.get(`/api/agent/sessions/${session.id}/state`);
+      expect(response.status()).toBe(200);
+      const state = await response.json();
+      userCount++; assistantCount += active?2:1;
+      expect(state.session.messages.filter((message:{role:string})=>message.role==='user')).toHaveLength(userCount);
+      expect(state.session.messages.filter((message:{role:string})=>message.role==='assistant')).toHaveLength(assistantCount);
+      await expect(page.locator('.message.assistant').last()).toContainText(active?'NATIVE-EXTENSION-ANSWER':'[Mock AI Response]');
+      if (active) {
+        const widget = page.locator('.extension-widgets details').filter({hasText:'browser-package-proof'});
+        if (await widget.getAttribute('open') === null) await widget.locator('summary').click();
+        await expect(widget.locator('pre')).toBeVisible();
+        await expect(widget.locator('pre')).toContainText('BROWSER_PACKAGE_ACTIVE');
+      } else await expect(page.locator('.extension-widgets')).toHaveCount(0);
+      await expect(page.locator('.message.assistant script, .extension-widgets script')).toHaveCount(0);
+      expect(await page.evaluate(() => (window as unknown as {extensionExecuted?:boolean}).extensionExecuted)).toBeUndefined();
+      expect(await page.evaluate(() => (window as unknown as {packageWidgetExecuted?:boolean}).packageWidgetExecuted)).toBeUndefined();
+    };
+    await reloadFromSettings();
+    expect(await effects()).toEqual(['import','factory']);
+    await runProof(true);
+    await page.getByRole('button', {name:'Settings',exact:true}).click();
+    await selectSettingsCategory(page, 'plugins');
+    await selectPluginPackage(page, 'project', 'browser-execution-proof');
+    const card = section.getByRole('article', {name:'browser-execution-proof',exact:true});
+    await card.getByRole('checkbox').uncheck();
+    await expect(card.getByRole('checkbox')).toBeEnabled();
+    await expect(card.getByRole('checkbox')).not.toBeChecked();
+    await closeSettings(page);
+    await runProof(true); // Catalogue disable alone must not pretend to unload code.
+    await page.getByRole('button', {name:'Settings',exact:true}).click();
+    await selectSettingsCategory(page, 'plugins');
+    await selectPluginPackage(page, 'project', 'browser-execution-proof');
+    await reloadFromSettings();
+    const retired = await effects();
+    await runProof(false);
+    expect(await effects()).toEqual(retired);
     await page.reload();
-    await expect(page.locator('.message.assistant').last()).toContainText('NATIVE-EXTENSION-ANSWER');
+    await expect(page.locator('.message.assistant')).toHaveCount(5);
+    await expect(page.locator('.message.assistant').first()).toContainText('NATIVE-EXTENSION-ANSWER');
+    await expect(page.locator('.message.assistant').last()).toContainText('[Mock AI Response]');
+    await expect(page.locator('.extension-widgets')).toHaveCount(0);
     await expect(page.locator('.message.assistant script')).toHaveCount(0);
-    expect(await page.evaluate(() => (window as unknown as { extensionExecuted?: boolean }).extensionExecuted)).toBeUndefined();
+    expect(await page.evaluate(() => (window as unknown as {extensionExecuted?:boolean}).extensionExecuted)).toBeUndefined();
   } finally {
-    await rm(extension, { force: true });
+    try {
+      if (packageKey) {
+        await page.request.post('/api/plugins', {data:{action:'remove',scope:'project',key:packageKey,cwd:workspace.cwd,projectId:workspace.id}});
+        await page.request.post('/api/plugins/reload', {data:{cwd:workspace.cwd,projectId:workspace.id}});
+      }
+    } finally { await rm(packageRoot, {recursive:true,force:true}); }
   }
 });
