@@ -19,7 +19,7 @@ async function fixture(source: Source) {
     : source === 'project' ? path.join(cwd, '.ai-harness/themes')
     : source === 'global-settings' ? path.join(agent, 'configured/nested')
     : source === 'project-settings' ? path.join(cwd, '.ai-harness/configured/nested')
-    : source.endsWith('package') ? path.join(cwd, `${source}/themes`) : path.join(root, '[explicit]');
+    : source.endsWith('package') ? path.join(cwd, `${source}/palettes`) : path.join(root, '[explicit]');
   const target = path.join(directory, 'ocean.json');
   const theme = (name: string) => file(target, JSON.stringify({ name, appearance: 'dark', colors: { accent: '#123456' } }));
   const name = `winner-${source}`; await theme(name);
@@ -28,7 +28,8 @@ async function fixture(source: Source) {
   if (source.endsWith('settings')) await file(path.join(directory, 'skip.json'), '{PRIVATE-EXCLUDED-PALETTE');
   if (source.endsWith('package')) {
     const pkg = path.dirname(directory);
-    await file(path.join(pkg, 'package.json'), JSON.stringify({ name: `@fixture/${source}`, version: '1.0.0', aiHarness: { themes: ['themes/ocean.json'] } }));
+    await file(path.join(pkg, 'package.json'), JSON.stringify({ name: `@fixture/${source}`, version: '1.0.0', aiHarness: { themes: ['palettes/*.json', '!palettes/skip.json'] } }));
+    await file(path.join(directory, 'skip.json'), '{PRIVATE-EXCLUDED-PALETTE');
     const workspaces = new WorkspaceManager({ allowedRoots: [cwd], defaultCwd: cwd }); await workspaces.initialize();
     const trust = new ProjectTrustManager(path.join(agent, 'trust.json')); await trust.load(); await trust.trust(cwd);
     const plugins = new PluginService(workspaces, trust, path.join(agent, 'plugins.json'), agent); await plugins.load();

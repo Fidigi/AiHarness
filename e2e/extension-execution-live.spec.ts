@@ -1,7 +1,7 @@
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { expect, test } from './fixtures/test-budget';
-import { closeSettings, selectPluginPackage, selectSettingsCategory } from './fixtures/settings-navigation';
+import { closeSettings, selectInstalledSkill, selectPluginPackage, selectSettingsCategory } from './fixtures/settings-navigation';
 
 test('native package Settings actions reach real output hooks and withdraw only after reload', async ({ page }) => {
   await page.goto('/');
@@ -15,8 +15,18 @@ test('native package Settings actions reach real output hooks and withdraw only 
   let packageKey: string | undefined;
   await mkdir(path.dirname(extension), { recursive: true });
   await writeFile(path.join(packageRoot, 'package.json'), JSON.stringify({
-    name:'browser-execution-proof',version:'1.0.0',aiHarness:{extensions:['code/*.mjs'],skills:[],prompts:[],themes:[]},
+    name:'browser-execution-proof',version:'1.0.0',aiHarness:{extensions:['code/*.mjs','!code/ignored.mjs'],skills:['content/skills/*','!content/skills/ignored'],prompts:['content/prompts/*.md','!content/prompts/ignored.md'],themes:['palettes/*.json','!palettes/ignored.json']},
   }));
+  for (const directory of ['content/skills/browser-package-skill','content/skills/ignored','content/prompts','palettes']) {
+    await mkdir(path.join(packageRoot,directory),{recursive:true});
+  }
+  await writeFile(path.join(packageRoot,'code/ignored.mjs'),'throw new Error("Excluded executable ran");');
+  await writeFile(path.join(packageRoot,'content/skills/browser-package-skill/SKILL.md'),'---\nname: browser-package-skill\ndescription: Package skill proof\n---\nBROWSER_PACKAGE_SKILL_BODY');
+  await writeFile(path.join(packageRoot,'content/skills/ignored/SKILL.md'),'---\nname: ignored\ndescription: Excluded\n---\nEXCLUDED_RESOURCE');
+  await writeFile(path.join(packageRoot,'content/prompts/browser-package-prompt.md'),'Native extension continuation proof');
+  await writeFile(path.join(packageRoot,'content/prompts/ignored.md'),'EXCLUDED_RESOURCE');
+  await writeFile(path.join(packageRoot,'palettes/browser-palette.json'),JSON.stringify({name:'Browser inventory palette',appearance:'dark',colors:{accent:'#123456'}}));
+  await writeFile(path.join(packageRoot,'palettes/ignored.json'),'{EXCLUDED_RESOURCE');
   await writeFile(extension, `import {appendFileSync} from 'node:fs';
   const record = value => appendFileSync(${JSON.stringify(marker)},value+'\\n');
   record('import');
@@ -58,9 +68,21 @@ test('native package Settings actions reach real output hooks and withdraw only 
     const catalog = await installed.json() as {packages:Array<{key:string;packageName:string;counts:Record<string,number>}>};
     const pkg = catalog.packages.find(item=>item.packageName==='browser-execution-proof')!;
     packageKey = pkg.key;
-    expect(pkg.counts).toEqual({extensions:1,skills:0,prompts:0,themes:0});
+    expect(pkg.counts).toEqual({extensions:1,skills:1,prompts:1,themes:1});
     await expect(section.getByLabel('Package source')).toHaveValue('');
     expect(await effects()).toEqual([]); // Real Settings installation/catalogue stays passive.
+    await selectPluginPackage(page,'project','browser-execution-proof');
+    const resources = section.getByRole('article',{name:'browser-execution-proof',exact:true});
+    await resources.getByText('Resources and diagnostics').click();
+    for (const resource of ['code/execution-live.mjs','content/skills/browser-package-skill','content/prompts/browser-package-prompt.md','palettes/browser-palette.json']) {
+      await expect(resources).toContainText(resource);
+    }
+    await expect(resources).not.toContainText('ignored');
+    await selectInstalledSkill(page,'browser-package-skill');
+    await page.getByRole('button',{name:'Read instructions for browser-package-skill',exact:true}).click();
+    await expect(page.locator('#skill-content-detail')).toContainText('BROWSER_PACKAGE_SKILL_BODY');
+    expect(await effects()).toEqual([]);
+    await selectPluginPackage(page,'project','browser-execution-proof');
     const reloadFromSettings = async () => {
       const reply = page.waitForResponse(response => response.url().endsWith('/api/plugins/reload') && response.request().method() === 'POST');
       await section.getByRole('button', { name: 'Reload resources', exact: true }).click();
@@ -77,11 +99,18 @@ test('native package Settings actions reach real output hooks and withdraw only 
       await expect(page.getByRole('button', {name:'Send',exact:true})).toBeVisible();
       const reply = page.waitForResponse(response=>response.url().endsWith('/api/agent/runs') && response.request().method()==='POST');
       const composer = page.getByRole('textbox', {name:'Message composer',exact:true});
-      await composer.fill('Native extension continuation proof');
+      if (userCount === 0) {
+        await composer.fill('/browser-package-prompt');
+        await expect(page.locator('.command-palette')).toContainText('browser-package-prompt');
+        await composer.press('Tab');
+        await expect(composer).toHaveValue('/browser-package-prompt ');
+        await composer.press('Enter');
+        await expect(composer).toHaveValue('Native extension continuation proof');
+      } else await composer.fill('Native extension continuation proof');
       await composer.press('Enter');
       const start = await reply;
       expect(start.status()).toBe(202);
-      expect(start.request().postDataJSON().provider).toBe('mock');
+      expect(start.request().postDataJSON()).toMatchObject({provider:'mock',input:'Native extension continuation proof'});
       const {session} = await start.json() as {session:{id:string}};
       if (sessionId) expect(session.id).toBe(sessionId);
       sessionId = session.id;

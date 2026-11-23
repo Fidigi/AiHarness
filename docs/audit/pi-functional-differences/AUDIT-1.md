@@ -2,7 +2,7 @@
 
 > **Status: IN PROGRESS** (2026-11-23)
 >
-> Both comparison passes and focused plugin verification consolidated: 56 criteria, nine bounded findings closed and 47 open. The user prioritizes native plugin impact parity and has approved the two tool-result metadata/error-policy changes in §12; broader plugin equivalence and unrelated decisions remain open.
+> Both comparison passes and focused plugin verification consolidated: 56 criteria, ten bounded findings closed and 46 open. The user prioritizes native plugin impact parity and has approved the two tool-result metadata/error-policy changes in §12; broader plugin equivalence and unrelated decisions remain open.
 
 ## 1. Audit Reference
 
@@ -10,7 +10,7 @@
 |---|---|
 | Target observed | AiHarness Core/CLI/Server/Web versus `earendil-works/pi` and `agegr/pi-web`, confirmed by the user |
 | Audited instance | Baseline AiHarness `b0797f5dc53b8e2ebe2fdb9fb180ff77f1d234ba`; §12 candidate additionally changes Core `extensions/{execution-hooks,extension-registry}.ts` and `agent/tool-loop.ts`, with owning test/declaration/host-fixture and documentation edits |
-| Dirty-tree scope | Initially clean before the first pass; report/navigation and §11/§12 were subsequently committed in `00dd8691`, §13 in `9e9940b6`. §14 was subsequently committed in `ba0725be`. §15 was subsequently committed in `4e65c830`. §16 was subsequently committed in `e6fbd8ba`. §17 was subsequently committed in `99ff1620`. §18 was subsequently committed in `b4da11ac`. §19 starts from that clean commit and changes one existing browser scenario plus this report only; product source is unchanged. §11 remains historical pre-change evidence |
+| Dirty-tree scope | Initially clean before the first pass; report/navigation and §11/§12 were subsequently committed in `00dd8691`, §13 in `9e9940b6`. §14 was subsequently committed in `ba0725be`. §15 was subsequently committed in `4e65c830`. §16 was subsequently committed in `e6fbd8ba`. §17 was subsequently committed in `99ff1620`. §18 was subsequently committed in `b4da11ac`. §19 was subsequently committed in `a1a32512`. §20 starts from that clean commit and strengthens two existing resource scenarios plus this report; product source is unchanged. §11 remains historical pre-change evidence |
 | Audit date | 2026-11-23 |
 | Internal origin | <https://github.com/Fidigi/AiHarness> |
 | Pi source | <https://github.com/earendil-works/pi/tree/69a6993486acee850d14a4a1547daa4a167228ad>; coding-agent package version `1.6.0` |
@@ -25,7 +25,7 @@
 - `P`, `W` and `A` below mean the pinned Pi repository, pinned Pi Web repository and pinned AiHarness checkout. Relative evidence paths are anchored to these exact states, not floating default branches. The historical local Pi v1.6.0 checkout was not substituted for the fresh upstream snapshot.
 - This is a **static functional inventory**, not side-by-side runtime certification, a full provider/model wire audit, exhaustive settings/extension-event/RPC compatibility, performance measurement, security penetration test or visual assessment. Existing test files identify coverage to reuse; only the focused native plugin commands explicitly recorded in §6 have fresh runtime credit.
 - No personal credentials, real service calls, browser journeys or destructive host operations were used. Focused existing native plugin tests were subsequently executed in Docker with disposable fixtures; their exact scope/results appear in §6. No upstream test suite or real third-party plugin was executed. The first application-impact lot strengthened existing scenarios. The subsequent approved §12 lot modifies three Core implementation files and reuses/extends the owning tests and CLI/HTTP/public-declaration fixtures; no new scenario framework or live-account mode is added.
-- `DONE` below closes only the explicitly bounded static-inventory criterion, not whole-feature runtime equivalence. `ABSENT` means no dedicated native facility was found in the inspected owners, not proof that no extension could implement it. Status is separate from the recommendation; none of the latter is an accepted gap.
+- `DONE` below closes only the explicitly bounded criterion with its recorded evidence, not whole-feature runtime equivalence. `ABSENT` means no dedicated native facility was found in the inspected owners, not proof that no extension could implement it. Status is separate from the recommendation; none of the latter is an accepted gap.
 - Pi Web wraps Pi and shares its files/configuration; AiHarness is an independent platform. A dependency version match is not equality with the latest Pi commit, including Pi's later Responses replay fix.
 - Both passes use the same pinned commits. The 26 broad criteria and 19 finer-grained criteria retain their IDs; detailed rows refine broad findings rather than adding 19 independent missing features. Shared-baseline DONE rows mean capability existence, not semantic equality.
 - Distinguish confirmed source deltas, native policy alternatives, unverified lifecycle equivalence and confirmed non-gaps. Source line anchors in §8 are navigation aids; proposed checks describe future acceptance, not executed tests.
@@ -36,18 +36,18 @@
 
 | Status | Count | Details |
 |---|---:|---|
-| `DONE` | 9 | Six shared capabilities, two narrow non-gaps and bounded passive plugin inventory verified |
-| `PARTIAL` | 29 | Native foundations exist; specific semantic or verification gaps remain |
+| `DONE` | 10 | Six shared capabilities, two narrow non-gaps, bounded passive plugin inventory and native resource declaration/discovery verified |
+| `PARTIAL` | 28 | Native foundations exist; specific semantic or verification gaps remain |
 | `ABSENT` | 5 | Dedicated capability not found in inspected native owners |
 | `TO BE DEFINED` | 13 | Product/security/capability scope arbitration required |
 | `BLOCKED` | 0 | No audit-wide external blocker |
 | `IN PROGRESS` | 0 | No implementation underway |
 | `GAP ACCEPTED` | 0 | No final exclusion approved |
-| **Total** | **56** | **16.1% closed: (9 + 0) / 56 × 100** |
+| **Total** | **56** | **17.9% closed: (10 + 0) / 56 × 100** |
 
 This percentage is **not a functional parity score**. It measures closure of this report's deliberately bounded criteria, including unresolved decisions.
 
-**Latest delivery checkpoint — §19:** PLG-01/PLG-03 now have a real browser Settings-to-package-effects receipt, with bounded PLG-07 disable/reload withdrawal and durable-history controls, separate from §17 CLI and §18 API/Server evidence. Global status remains IN PROGRESS: 9/56 criteria closed (16.1%), 47 open (29 PARTIAL, five ABSENT, 13 TO BE DEFINED). Parent criteria remain PARTIAL; a delivered sub-lot is not whole-criterion closure. User-requested progress reports name the treated IDs and report these global totals at each advance.
+**Latest delivery checkpoint — §20:** PLG-01 is DONE for native declaration/discovery: its four resource kinds, custom directories, filters, empty arrays and actual host consumers now have an explicit closure map, including real browser skill instructions/prompt submission and package terminal palettes. PLG-03 and PLG-07 remain PARTIAL. Global status: IN PROGRESS, 10/56 criteria closed (17.9%), 46 open (28 PARTIAL, five ABSENT, 13 TO BE DEFINED). User-requested progress reports name the treated IDs and report these global totals at each advance.
 
 ### Summary by Surface
 
@@ -63,7 +63,7 @@ This percentage is **not a functional parity score**. It measures closure of thi
 | Files and previews | 0 | 5 | 0 | 1 | 0 | 0 | 0 | 6 |
 | Shared state and reconnect | 0 | 2 | 0 | 1 | 0 | 0 | 0 | 3 |
 | Tool/configuration/resource contracts | 1 | 0 | 0 | 2 | 0 | 0 | 0 | 3 |
-| Plugin package implementation | 1 | 8 | 1 | 1 | 0 | 0 | 0 | 11 |
+| Plugin package implementation | 2 | 7 | 1 | 1 | 0 | 0 | 0 | 11 |
 
 ## 3. Traceability by Surface
 
@@ -192,7 +192,7 @@ Each row states observed behavior, the bounded delta and evidence needed to clos
 
 | ID | Status | Verified implementation and Pi/Pi Web delta | Completion evidence required |
 |---|---|---|---|
-| PLG-01 | PARTIAL | **Native resource declaration and actual discovery.** Both products let packages contribute extensions, skills, prompts and themes through manifests/conventions/filters. A uses `aiHarness`, P uses `pi`; that naming difference is not a gap under the clarified scope. The comparison concerns equivalent resource placement, selection and host consumption. A supported JS/TS extension path is still not proof of successful factory execution. K1. | Verify native packages can declare and expose the intended resource kinds/custom directories, empty arrays, patterns and exclusions across CLI/API/Web. No Pi-manifest parsing or namespace adapter is required. Do not execute metadata. |
+| PLG-01 | DONE | **Native resource declaration and actual discovery.** Native `aiHarness` manifests/conventions/filters contribute extensions, skills, prompts and themes. §§17–20 connect actual CLI/API/Web discovery to factory/tool execution, Markdown resource loading, browser skill instruction reading/prompt expansion and real terminal palette selection. §20 maps custom directories, empty arrays, patterns/exclusions and passive metadata to executed evidence. Naming/namespace differences are not gaps under the clarified scope. K1. | Closed for native declaration/discovery only. No Pi-manifest adapter, foreign plugin execution, browser CSS capability, package startup-network policy or whole lifecycle equivalence is implied. PLG-03/07 retain their separate requirements. |
 | PLG-02 | PARTIAL | **Source grammar/ref transport.** A requires `npm:`, `git:` or explicit local paths; Web local paths must be absolute. Its allowed-host HTTPS Git parser uses `#ref`, and installation passes the ref to shallow `git clone --branch`. P also accepts Git URLs/shorthand with `@ref` and supports commit-pinned checkouts. An arbitrary commit SHA accepted as an A ref is not thereby guaranteed to work with `--branch`; that transport path has no commit checkout step. K2. | Test representative npm/tag/range, shorthand/URL, branch/tag/commit sources using disposable registries/repos. Distinguish parser acceptance from actual installation. Compare actual install/version-pinning capabilities, not identical URL punctuation; no Pi source-syntax adapter is required. Preserve credential/host/path boundaries. |
 | PLG-03 | PARTIAL | **Saved declarations, startup and temporary packages.** P consumes settings `packages`, installs missing configured packages at startup/reload with failure isolation, supports project `autoload:false` filter deltas and temporary `-e npm:…` caches. A CLI/Server construct PluginService from `plugins.json`; its accepted settings schema alone does not implement P's package-declaration lifecycle, and its extension CLI paths do not resolve npm sources as temporary packages. K3. | Prioritize a coherent declaration-to-install-to-load path, with explicit startup/offline/network policy, missing-install diagnostics and temporary-source cleanup. Verify that a saved native package declaration actually loads resources; do not equate schema acceptance with consumption. A distinct `plugins.json` store is not itself a gap, nor is reading Pi settings required. |
 | PLG-04 | PARTIAL | **Project/global identity precedence.** P deduplicates by package identity, normally letting project replace user; project `autoload:false` instead narrows the global package. A keys installs by scope/owner/identity and enumerates both visible enabled scopes, deduplicating executable paths, not package identity across separately installed roots. Duplicate tool/command names can therefore reach the collision refusal path rather than project shadowing. This is a traced risk, not a reproduced host failure. K4. | Reproduce a synthetic same-package/two-version case, then align selected-version precedence and filter-delta semantics without losing unrelated resources. Verify package/resource/registration identity separately on reload. |
@@ -304,6 +304,7 @@ Qualitative ordering only: no measured effort, performance benefit, exploit seve
 | 2026-11-23 | EXT-01/EXT-02 / PLG-10 native terminal input/editor; §16 | Approved follow-up → bounded text implementation; parent criteria unchanged | Existing terminal adapter/EditorState, input gate and same emitted/installed fixture; native/terminal/EN-FR docs | RED two FAIL/four PASS; final nine files169 PASS, installed2 PASS/407 unselected, typecheck PASS; docs/diff/inventory checks PASS | Input Enter/editor Ctrl+S, inert text paste, isolated bounded Unicode edits and retained cancellation lifecycle. No new framework, custom form, executable renderer, global campaign or historical incident repair; commit before another lot |
 | 2026-11-23 | PLG-01 / PLG-03 saved native CLI package; §17 | Existing declaration evidence → actual install/startup/tool/filter/installed execution receipt; parent criteria unchanged | Two existing CLI owners plus one installed test and this report; product unchanged from `e6fbd8ba` | Baseline/strengthened95 PASS; final four-file100 PASS/types PASS; installed command first SIGSEGV/Error139 before results, same frozen command then1 PASS/409 unselected; docs/diff/inventory PASS | User requires treated IDs/global counts at each advance. Bounded lot validated; 9/56 closed/47 open unchanged. Native saved path works without a product correction; automatic/temporary packages, other sources/hosts and identity precedence remain open |
 | 2026-11-23 | PLG-01 / PLG-03 Server package path; PLG-07 bounded withdrawal; §18 | Declaration/catalogue evidence → actual HTTP execution/reload and emitted service-restart receipt; parent criteria unchanged | Existing combined Server package case strengthened; package variant in existing emitted TypeScript fixture; report only | Isolated owner before/after1 PASS; first full77-case group74 PASS/3 FAIL, identical reprise reproduces; session-local fixture admission correction then five files77 PASS/typecheck PASS; docs/diff/inventory PASS | Prior case's project tool allow-list is preserved, not weakened. No increased timeout/product change/global failure waiver. Same-Node-process service restart, not OS-process restart or browser/package parity; 9/56 closed/47 open unchanged |
+| 2026-11-23 | PLG-01 closure; §20 | PARTIAL → DONE for native resource declaration/discovery; PLG-03/07 unchanged | Two existing process/browser scenarios and report; no product edits | Docker five files166 PASS; real Chromium1 PASS/no retries; workspace/parity types PASS; docs/diff/inventory PASS | Four resource kinds and their actual native host consumers mapped separately; no CSS/plugin ABI/network/lifecycle equivalence inferred |
 | 2026-11-23 | PLG-01 / PLG-03 browser package path; PLG-07 bounded withdrawal; §19 | Existing direct-extension browser receipt → actual Settings package/composer/effect lifecycle; parent criteria unchanged | One existing real browser scenario and this report; no product edits | Original browser1 PASS; expanded first candidate1 FAIL and identical reproduction1 FAIL with rate-limit UI evidence; SPA candidate1 FAIL/Settings control1 PASS due missing New chat step; corrected final Chromium2 PASS/zero retries, types PASS; docs/diff/inventory PASS | No quota/timeout increase, in-case429 retry or new framework. Real UI installation/admission/disable/reload, native composer, inert widgets/answers and retained history qualified; not all package kinds/scopes/lifecycles. Audit9/56 closed/47 open unchanged |
 
 ## 7. Glossary and Prefixes
@@ -834,3 +835,37 @@ The first selector supplies the original pass and the two identical failed expan
 **Bounded lot: validated. PLG-01 / PLG-03 / PLG-07: PARTIAL. Audit: IN PROGRESS — 9/56 closed (16.1%), 47 open (29 PARTIAL, five ABSENT, 13 TO BE DEFINED).**
 
 This is one English desktop Chromium project/local-package path, not full locale/device coverage, every resource kind/source/scope, update/rollback/in-flight lifecycle, project/global precedence, automatic missing-package installation or temporary packages. No whole criterion, complete unit/parity/browser campaign, general security claim or historical incident repair follows from this receipt.
+
+## 20. PLG-01 — Native Resource Declaration/Discovery Closure
+
+### Scope and missing evidence
+
+Starting from clean `a1a32512`, the user requests continuation until the treated criteria are closed, still one validated commit per bounded lot. §§17–19 proved package extension execution across CLI/API/Web but did not by themselves close PLG-01's other resource kinds. Existing Core inventory/manifest, CLI Markdown discovery/scoped-selector and theme-source scenarios already cover much of that contract. The remaining targeted gap was a real browser package with all four kinds in custom directories, actual skill/prompt consumption and excluded decoys, plus package terminal palettes selected by custom-directory patterns/exclusions. Two existing scenarios are strengthened; no product/API/policy change or new framework is introduced.
+
+### Requirement-to-evidence closure map
+
+| PLG-01 requirement | Concrete evidence and boundary |
+|---|---|
+| Native manifests/conventions and all four kinds | Core `plugins/plugin-service.test.ts` inventories extensions/skills/prompts/themes and verifies passive scans. The real browser fixture now declares `code`, `content/skills`, `content/prompts` and `palettes`; actual Settings installation returns exactly one of each kind and the expanded resource inventory displays all four custom paths |
+| Patterns and exclusions | The browser fixture places a throwing executable, excluded skill/prompt and malformed palette beside admitted files. Each kind has a positive glob and explicit negative pattern. They never appear in inventory; reload succeeds and the admitted hook/widget run. CLI global/project package palettes now use `palettes/*.json` and `!palettes/skip.json`, with an invalid excluded palette; genuine regular/fullscreen PTYs select the admitted palette identity/provenance |
+| Empty arrays and narrowing stay empty | Core namespace/manifest selection and saved filter tests; §17's actual CLI saved-empty-filter control retains no tool/factory. Core's common resource selector supplies the same native field semantics to CLI and Server/Web; this is not a new empty-array lifecycle policy |
+| Extensions are actually executable | §§17–19 provide actual CLI/installed, HTTP/emitted Server and browser effects, separately. Fresh browser qualification still imports/runs the admitted factory, transforms provider output, supplies one continuation and presents an inert widget; disabling alone retains live effects, explicit reload withdraws them |
+| Skills/prompts reach native consumers | Fresh CLI Markdown process suites load/read the declared global/project package resources through real host discovery, preserve suppression/trust/explicit-source semantics and exercise reload. In the real browser, Settings explicitly reads `BROWSER_PACKAGE_SKILL_BODY` without importing the extension; the actual slash palette selects `/browser-package-prompt`, expands its bytes into the composer, and a real composer submission sends exactly those bytes to the mock provider run |
+| Themes reach their native consumer | Fresh CLI theme process suite loads selected package palette bytes and reports the selected identity in regular/fullscreen PTYs. Web exposes that native palette in its real resource inventory; terminal palettes are not CSS plugins and no unsupported Web theme application is claimed |
+| Metadata does not execute code | Browser installation/inventory and explicit Markdown instruction reading keep the import/factory trace empty. Only explicit executable reload changes it to `import`, `factory`; Core passive-inventory and manifest scan controls pass separately |
+
+### Executed Docker validation
+
+```bash
+make test TEST_ARGS='packages/core/src/plugins/plugin-service.test.ts packages/core/src/extensions/module-manifest.test.ts packages/cli/src/cli/resource-scoped-selectors-process.test.ts packages/cli/src/cli/resource-discovery-process.test.ts packages/cli/src/cli/theme-sources-process.test.ts'
+make test-e2e E2E_ARGS='e2e/extension-execution-live.spec.ts --retries=0'
+make typecheck
+```
+
+All commands pass, exit 0: **five files/166 tests**, **one real Chromium case, zero retries**, workspace/parity types. Logs: `/tmp/pi-plg01-resources.log`, `/tmp/pi-plg01-browser.log`, `/tmp/pi-plg01-types.log`. No failed/interrupted application test campaign occurred in this lot; earlier incidents remain recorded in their original sections. Docs lint passes (111 Markdown files/1,642 links), as do diff and criterion inventory checks. The first Docker inventory check failed with `EISDIR` reading a bind-mounted report, reproduced unchanged (`/tmp/pi-plg01-inventory-mount-reproduction.log`); feeding the same report/check through stdin instead passes with 56 unique IDs and the counts above. This is a check-transport correction, not a repaired product defect or a passing bind-mount attempt.
+
+### Outcome
+
+**PLG-01: DONE for native resource declaration/discovery. PLG-03 and PLG-07: PARTIAL. Audit: IN PROGRESS — 10/56 closed (17.9%), 46 open (28 PARTIAL, five ABSENT, 13 TO BE DEFINED).**
+
+Closure relies on the complete evidence map, not merely the latest browser pass. It does not establish Pi import/manifest compatibility, arbitrary Web/terminal components, package-source/identity precedence, automatic network installation, temporary packages or complete update/remove/in-flight lifecycle. Those belong to their separate criteria. No general runtime-parity or security certificate is implied.
