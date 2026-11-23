@@ -12,6 +12,8 @@ import {
 } from './plugin-service.js';
 import { createPluginCommandRunner, resolvePluginNpmCommand } from './package-command.js';
 import { loadAgentSettings } from '../config/agent-settings.js';
+import { ExtensionModuleLoader } from '../extensions/module-loader.js';
+import { ExtensionRegistry, type ExtensionRuntimeContext } from '../extensions/extension-registry.js';
 import { PluginService as PublicPluginService, ProjectTrustManager as PublicProjectTrustManager,
   WorkspaceManager as PublicWorkspaceManager, resolvePluginNpmCommand as publicNpmOptions } from '@ai-harness/core';
 
@@ -183,7 +185,8 @@ describe('PluginService', () => {
     const projectPackage = projectCatalog.packages.find(item => item.scope === 'project')!;
     expect(projectPackage.trusted).toBe(true);
     const roots = await service.getEnabledSkillRoots({ cwd: project, projectId: projectCatalog.projectId });
-    expect(roots).toHaveLength(2);
+    expect(roots).toHaveLength(1);
+    expect(roots[0]?.scope).toBe('project');
     expect(roots.every(item => item.directory.endsWith(path.join('skills', 'review')))).toBe(true);
 
     const configured = await service.configure({
@@ -199,12 +202,13 @@ describe('PluginService', () => {
     });
     expect(await service.getEnabledResourceLocations('extension', {
       cwd: project, projectId: projectCatalog.projectId,
-    })).toHaveLength(1);
+    })).toHaveLength(0);
 
     const disabled = await service.setEnabled({
       cwd: project, projectId: projectCatalog.projectId, scope: 'project', key: projectPackage.key, enabled: false,
     });
     expect(disabled.packages.find(item => item.key === projectPackage.key)).toMatchObject({ enabled: false, status: 'disabled' });
+    expect((await service.getEnabledResourceLocations('extension', { cwd: project }))[0]?.scope).toBe('global');
     const enabled = await service.setEnabled({
       cwd: project, projectId: projectCatalog.projectId, scope: 'project', key: projectPackage.key, enabled: true,
     });
@@ -450,6 +454,58 @@ describe('PluginService', () => {
     const localMissing = await service.restoreMissingPackages({cwd:project,offline:true});
     expect(localMissing.catalog.packages.find(pkg=>pkg.key===localKey)?.status).toBe('missing');
     expect(localMissing.failures).toContainEqual({key:localKey,reason:'local-source-missing'});expect(run).toHaveBeenCalledTimes(settledCalls+1);
+  });
+
+  it('selects the enabled trusted project installation by identity without mixing global resources', async () => {
+    const root = await temporaryDirectory();
+    const run = vi.fn<PluginCommandRunner['run']>(async (_command, args) => {
+      const version = args.at(-1)!.endsWith('@2.0.0') ? '2.0.0' : '1.0.0';
+      const prefix = args[args.indexOf('--prefix') + 1]!;
+      const destination = path.join(prefix, 'node_modules', '@demo/plugin');
+      await fixturePackage(destination, version);
+      await writeFile(path.join(destination, 'src', 'tool.js'), `export default api => api.registerCommand('scope-proof', {description:'Selected package', handler:()=>${JSON.stringify(version)}});`);
+      return { stdout: '', stderr: '' };
+    });
+    const { project, data, trust, service } = await setup(root, { run });
+    await trust.trust(project);
+    const global = (await service.install({ cwd: project, scope: 'global', source: 'npm:@demo/plugin@1.0.0' })).packages[0]!;
+    const installed = await service.install({ cwd: project, scope: 'project', source: 'npm:@demo/plugin@2.0.0' });
+    const local = installed.packages.find(pkg => pkg.scope === 'project')!;
+    const before = await readFile(path.join(data, 'plugins.json'), 'utf8');
+    for (const kind of ['extension', 'skill', 'prompt', 'theme'] as const) {
+      const resources = await service.getEnabledResourceLocations(kind, { cwd: project });
+      expect(resources).toHaveLength(1);
+      expect(resources[0]).toMatchObject({ scope: 'project', source: local.source });
+    }
+    const registry = new ExtensionRegistry();
+    const loader = new ExtensionModuleLoader(registry, { cwd: project, includeGlobalLocation: false, includeProjectLocation: false, includeEnvironmentPaths: false,
+      isProjectTrusted: () => trust.isTrusted(project), paths: () => service.getEnabledExtensionFiles({ cwd: project }) });
+    expect((await loader.loadAll()).committed).toBe(true);
+    expect(await registry.getCommand('scope-proof')?.handler('', {} as ExtensionRuntimeContext)).toBe('2.0.0');
+    await service.configure({ cwd: project, scope: 'project', key: local.key, resourceFilters: { prompts: [] } });
+    expect(await service.resolvePrompt('review', { cwd: project })).toBeUndefined();
+    await service.setEnabled({ cwd: project, scope: 'project', key: local.key, enabled: false });
+    expect((await service.getEnabledResourceLocations('prompt', { cwd: project }))[0]).toMatchObject({ scope: 'global', source: global.source });
+    expect((await loader.reload()).committed).toBe(true);
+    expect(await registry.getCommand('scope-proof')?.handler('', {} as ExtensionRuntimeContext)).toBe('1.0.0');
+    await registry.unloadAll();
+    await service.setEnabled({ cwd: project, scope: 'project', key: local.key, enabled: true });
+    await trust.refuse(project);
+    expect((await service.getEnabledResourceLocations('extension', { cwd: project }))[0]).toMatchObject({ scope: 'global' });
+    await trust.trust(project);
+    expect(await service.getEnabledResourceLocations('prompt', { cwd: project })).toEqual([]);
+    expect(JSON.parse(before).packages).toHaveLength(2);
+    expect((await service.getCatalog({ cwd: project })).packages).toHaveLength(2);
+    expect(run).toHaveBeenCalledTimes(2);
+    const settings = await loadAgentSettings({ cwd: project, agentDir: data, projectTrusted: true });
+    expect(await service.resolveRuntimePackages(settings, { temporarySources: ['npm:@demo/plugin@3.0.0'] })).toEqual([]);
+    const coLoaded = await service.getEnabledResourceLocations('extension', { cwd: project });
+    expect(coLoaded.map(resource=>resource.source)).toEqual(['npm:@demo/plugin@3.0.0', 'npm:@demo/plugin@2.0.0']);
+    expect(coLoaded[0]?.path).toContain(path.join('tmp', 'extensions'));
+    expect((await service.getEnabledExtensionFiles({ cwd: project }))).toEqual(coLoaded.map(resource=>resource.path));
+    expect((await service.getCatalog({ cwd: project })).packages).toHaveLength(3);
+    await service.resolveRuntimePackages(settings, { offline: true });
+    expect((await service.getEnabledResourceLocations('extension', { cwd: project })).map(resource=>resource.source)).toEqual([local.source]);
   });
 
   it('consumes configured declarations with scoped filter deltas, passive inventory and withdrawal without permanent registration', async () => {

@@ -79,6 +79,7 @@ Private durable state uses `appendCustomEntry` and awaited `getActiveBranchEntri
 |---|---|
 | Package identity/install | Explicit `package install/check/update/remove` through Core `PluginService`: `npm:`, restricted HTTPS Git or allowed local path; native IDs/state/scopes, no foreign store synchronization |
 | Resource manifest/filter | Only `aiHarness` fields; other manifest namespaces are ignored. Package-relative per-kind include/exclude filters narrow manifest inventory; settings selectors act before executable imports |
+| Persistent scope selection | Core selects enabled trusted packages by native source identity before resource lookup; project masks the whole global package, including absent/filtered kinds. Disable/untrusted project allows eligible global selection. Catalogue retains installed records; totals use selected resources. Temporary sources form a separate first-ordered set; actual paths deduplicate. Contribution collision/error policy is still the loader's existing policy pending separate host adaptation |
 | Suppress discovery / explicit entry | CLI `--no-extensions` preserves explicit `-e`; independent `--no-skills`, `--no-prompt-templates`, `--no-themes` preserve their explicit selections, never bypass trust |
 | Skills/templates and arguments | Bounded native Markdown/frontmatter, ordered selectors, existing positional/default argument semantics; expansions return text. No `npx skills add` subprocess adapter |
 | Themes | Native JSON terminal palettes; no foreign color-format/CSS or browser-theme ABI promise |
