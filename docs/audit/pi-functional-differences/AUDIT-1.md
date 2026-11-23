@@ -10,7 +10,7 @@
 |---|---|
 | Target observed | AiHarness Core/CLI/Server/Web versus `earendil-works/pi` and `agegr/pi-web`, confirmed by the user |
 | Audited instance | Baseline AiHarness `b0797f5dc53b8e2ebe2fdb9fb180ff77f1d234ba`; §12 candidate additionally changes Core `extensions/{execution-hooks,extension-registry}.ts` and `agent/tool-loop.ts`, with owning test/declaration/host-fixture and documentation edits |
-| Dirty-tree scope | Initially clean before the first pass; report/navigation and §11/§12 were subsequently committed in `00dd8691`. §13 starts from that clean commit and changes one SDK test plus this report only. §11 remains historical pre-change evidence |
+| Dirty-tree scope | Initially clean before the first pass; report/navigation and §11/§12 were subsequently committed in `00dd8691`, §13 in `9e9940b6`. §14 starts from clean `9e9940b6` and changes one existing browser scenario plus this report only. §11 remains historical pre-change evidence |
 | Audit date | 2026-11-23 |
 | Internal origin | <https://github.com/Fidigi/AiHarness> |
 | Pi source | <https://github.com/earendil-works/pi/tree/69a6993486acee850d14a4a1547daa4a167228ad>; coding-agent package version `1.6.0` |
@@ -296,6 +296,7 @@ Qualitative ordering only: no measured effort, performance benefit, exploit seve
 | 2026-11-23 | EXT-02, PLG-10; §11 scoped verification | Existing evidence → strengthened native impact receipt; parent criteria remain PARTIAL | Three test/fixture edits listed in §11; unchanged product source; P runner tool/context/result boundaries and W command composition inspected | §11 exact seven-file `make test` command PASS before/after, 39 tests each; `make typecheck` PASS; focused installed CLI `make test` command FAIL with SIGSEGV/Error 139 before individual results; `make lint-docs` PASS (111 files/1,641 links), `git diff --check` PASS, inventory assertion PASS (56 unchanged criterion states), placeholder scan no matches | Test assertions only: actual context/tool argument delivery, original history preserved and no execution after veto. No whole-plugin equivalence, no product policy change; installed boundary unqualified, no retry/cause claim. |
 | 2026-11-23 | EXT-02 / PLG-10 scoped result hooks; §12 | Two identified policies → user-approved bounded implementation; parent states unchanged | Three Core product files, owning Core tests/public declaration fixture, existing emitted/installed CLI fixture and HTTP scenario; EN/FR contributor and native contract docs | RED: 4 failed/35 passed in two owning files before implementation. First candidate: 98 focused PASS/types PASS/one browser PASS. Final candidate: 99 focused PASS, typecheck exit0, five outside-checkout installed cases PASS/402 unselected, one zero-retry Chromium PASS; exact commands and interrupted earlier-candidate global campaigns in §12; `make lint-docs` PASS (111 files/1,641 links), `git diff --check` PASS, inventory assertion PASS (56 unchanged IDs), placeholder scan no matches | Partial result metadata/usage overrides now persist and count once; faulty handlers diagnose and continue. Explicit veto/abort and capability provenance retained. Historical SIGSEGV and interrupted full campaigns remain separate, not repaired or counted green. |
 | 2026-11-23 | EXT-02 / PLG-10 context and private session state; §13 | Existing evidence → strengthened SDK restoration/branch receipt; parent states unchanged | One existing SDK test strengthened; this report only; product source unchanged from `00dd8691` | Four-file baseline/final Docker lots: 57 PASS each; first strengthened expectation: 56 PASS/one FAIL, corrected from existing custom-message projection; final typecheck PASS; separate installed declaration/PATH-bin subset: three PASS/404 unselected; docs lint and diff check PASS | User approves bounded scope and same-criteria reproduction rule. No product gap demonstrated, new policy decision, browser/cold-HTTP qualification or all-plugin closure; commit this validated lot before selecting another |
+| 2026-11-23 | EXT-01/EXT-02 / PLG-10 bounded declarative UI; §14 | Existing evidence → strengthened real browser lifecycle receipt; parent states unchanged | One existing browser scenario plus this report; unchanged product source | Same six-file Docker command before/after: 27 PASS each; same zero-retry browser selector before/after: one PASS each; final typecheck PASS; docs lint/diff check PASS | Real form response, page reload, cancel, HTTP Stop and stale-response refusal qualified only within the named scenarios. No native custom renderer, terminal dialog implementation, new package-lifecycle scope or broad UI closure |
 
 ## 7. Glossary and Prefixes
 
@@ -558,3 +559,53 @@ make test TEST_ARGS='packages/core/src/sdk/execution-hooks.test.ts packages/core
 This context/private-state verification lot is complete without a product correction or further arbitration. EXT-02 and PLG-10 remain PARTIAL, and the 56-criterion totals are unchanged. Native state mechanisms already deliver the bounded tested effects; different API names are not missing powers.
 
 No upstream runtime, browser campaign, complete unit/parity campaign, new HTTP cold-restart/branch acceptance, arbitrary context/media transform or cross-process concurrency contract is qualified by this lot. Existing HTTP evidence is a separate regression control, not a substitute for those scenarios. UI and package lifecycle remain separate future lots.
+
+## 14. Application-Impact Verification — Step 3: Native Declarative UI
+
+### Scope, baseline and missing evidence
+
+The user requested the same bounded verification/validation/commit workflow for the next lot. This lot examines existing native plugin interactions, not a new renderer or foreign plugin ABI. It starts from clean `9e9940b6`; only `e2e/interaction-live-boundary.spec.ts` and this report change. No product source, API, dependency, screenshot baseline or test framework is modified.
+
+Existing coverage already provides:
+
+- Core queue controls for concurrent requests, current-schema updates, bounded admission, per-request cancellation/deadlines, exactly-once settlement, stale-context withdrawal and interrupted accounting before terminal replay.
+- Emitted RPC UI execution for presentation/replay, schema replacement, invalid-old response refusal, valid response, abort, session change and EOF.
+- Actual HTTP controls for ordered snapshots/SSE, schema/identity/auth/origin refusal, Stop settlement, failed reload retention and successful generation withdrawal, including captured command callbacks.
+- Web component controls for declarative fields, draft compatibility and inert presentation. The real browser journey already loads an extension from disk, renders its form, rejects an invalid value and resumes/cancels the command/provider.
+
+The uncovered browser evidence was pending-form reconstruction after a page reload, exact field delivery to the loaded command, closure on Stop while the dialog is open, and refusal of a late response after settlement. The same browser test now covers those effects; no duplicate scenario framework or new test case is added.
+
+### Strengthened real-host scenario
+
+The existing disk extension holds a synthetic provider request and awaits a custom form from an actual HTTP-dispatched command. The journey now exercises three outcomes:
+
+1. **Accept:** reload the page while the command is waiting, rediscover the same server-backed dialog, reject an invalid `mode`, then submit `mode: safe`, exact notes and `remember: true`. The command returns the exact accepted object, and the mock-provider run completes.
+2. **Cancel:** reject an invalid response, cancel through the actual form, verify the exact cancellation result and normal provider completion.
+3. **Stop:** reject an invalid response, issue the real HTTP Stop operation while the browser dialog is open, verify dialog removal, command cancellation, an empty queue and durable `stopped` state. No assistant response is rendered. This is not a test of clicking a browser Stop button through a modal.
+
+Every outcome additionally checks an empty server queue, the expected terminal phase and a rejected late response (`404 EXTENSION_INTERACTION_NOT_FOUND`), with no reopened dialog. Script-shaped message text remains literal and creates no script node, including after page reload. Page reload is client reconstruction, not a server restart or executable reload.
+
+Owning production paths inspected: Core `agent/{interaction-handle,runtime}.ts`, Server `api/agent-routes.ts`, Web `components/ExtensionInteractionDialog.tsx`. Existing generation tests separately verify withdrawal on a committed executable reload; the new browser assertions do not claim browser-level package unload/reload acceptance.
+
+### Executed Docker validation
+
+```bash
+make test TEST_ARGS='packages/core/src/agent/runtime-interaction-queue.test.ts packages/core/src/agent/runtime-interaction-process.test.ts packages/cli/src/rpc/rpc-extension-ui-process.test.ts packages/server/src/api/interaction-queue-http.test.ts packages/server/src/api/queue-reconciliation-http.test.ts packages/web/src/components/extension-interaction-dialog.test.ts'
+make test-e2e E2E_ARGS='e2e/interaction-live-boundary.spec.ts --retries=0'
+make typecheck
+```
+
+- Six-file focused command: PASS before and after, 27 tests each; not 54 distinct cases. Final exit 0.
+- Browser command: PASS before and after, one Chromium test each, zero retries. The final test contains accept/cancel/Stop, not three independently reported tests. Final exit 0.
+- Final workspace/parity typecheck: PASS, exit 0. Test images build all four workspaces; the browser journey uses the real disposable Server and synthetic mock provider.
+- `make lint-docs` and `git diff --check`: PASS. Criterion inventory remains 56 unique IDs: nine DONE, 29 PARTIAL, five ABSENT, 13 TO BE DEFINED.
+
+No product defect was reproduced or speculative correction introduced. No new incident required a retry or an unrelated investigation. There is no complete unit/parity/browser campaign or independently installed RPC UI qualification in this lot.
+
+### Remaining arbitration, not silently accepted gaps
+
+Pinned Pi source still supplies TUI/RPC dialog-capable UI and `ExtensionUIContext.custom`/custom editors (`extensions/types.ts`); pinned Pi Web adapts component `render(width)` (`lib/rpc-manager.ts`). Both inspected clone revisions still match §1. This is source evidence, not executed upstream equivalence.
+
+AiHarness's native forms/RPC intents deliver the bounded tested interactions, but ordinary terminal runs still do not supply `requestInteraction`, fullscreen panels remain text-only, and executable custom terminal/React/DOM components remain unsupported. Adding terminal dialogs, richer declarative presentation or executable components requires separate scope/security/UX arbitration; this verification does not approve or reject those implementations.
+
+This bounded UI verification lot is complete. EXT-01, EXT-02 and PLG-10 remain PARTIAL; native renderer/host reach and broader package lifecycle are not closed by passing these tests.

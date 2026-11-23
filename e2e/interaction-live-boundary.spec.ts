@@ -34,7 +34,7 @@ test('real extension runtime validates declarative responses and resumes or canc
     const loaded = await reload.json() as { errors: unknown[]; loadedExtensions: string[] };
     expect(loaded.errors).toEqual([]);
     expect(loaded.loadedExtensions).not.toHaveLength(0);
-    for (const cancel of [false, true]) {
+    for (const outcome of ['accept', 'cancel', 'stop'] as const) {
       const start = await page.request.post('/api/agent/runs', { data: {
         cwd: workspace.cwd, provider: 'mock', input: 'Local offline interaction proof', toolPreset: 'full',
       } });
@@ -47,6 +47,12 @@ test('real extension runtime validates declarative responses and resumes or canc
       await expect(dialog).toBeVisible();
       await expect(dialog).toContainText('<script>unsafe()</script>');
       await expect(dialog.locator('script')).toHaveCount(0);
+      if (outcome === 'accept') {
+        await page.reload();
+        await expect(dialog).toBeVisible();
+        await expect(dialog).toContainText('<script>unsafe()</script>');
+        await expect(dialog.locator('script')).toHaveCount(0);
+      }
       const state = await page.request.get(`/api/agent/sessions/${started.session.id}/state`).then(response => response.json()) as { run: { extensionRequest: { id: string } } };
       const invalid = await page.request.post(`/api/agent/sessions/${started.session.id}/interactions/${state.run.extensionRequest.id}`, {
         data: { cancelled: false, value: { mode: 'unsafe', notes: '', remember: false } },
@@ -54,7 +60,10 @@ test('real extension runtime validates declarative responses and resumes or canc
       expect(invalid.status()).toBe(400);
       expect(await invalid.json()).toMatchObject({ code: 'INVALID_EXTENSION_INTERACTION_RESPONSE' });
       await expect(dialog).toBeVisible();
-      if (cancel) await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
+      if (outcome === 'stop') {
+        const stopped = await page.request.post(`/api/agent/runs/${started.run.id}/stop`, { data: {} });
+        expect(stopped.status()).toBe(202);
+      } else if (outcome === 'cancel') await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
       else {
         await dialog.getByLabel('Mode').selectOption('safe');
         await dialog.getByLabel('Notes').fill('Exact live notes');
@@ -65,9 +74,19 @@ test('real extension runtime validates declarative responses and resumes or canc
       const reply = await commandReply;
       expect(reply.ok()).toBe(true);
       const output = await reply.json() as { output: string };
-      expect(output.output).toContain(cancel ? 'LIVE_DIALOG_CANCELLED' : 'LIVE_DIALOG_ACCEPTED');
-      if (!cancel) expect(output.output).toContain('Exact live notes');
-      await expect(page.locator('.message.assistant').last()).toContainText('[Mock AI Response]', { timeout: 15_000 });
+      expect(output.output).toBe(outcome === 'accept'
+        ? 'LIVE_DIALOG_ACCEPTED:{"mode":"safe","notes":"Exact live notes","remember":true}' : 'LIVE_DIALOG_CANCELLED');
+      await expect.poll(async () => page.request.get(`/api/agent/sessions/${started.session.id}/state`)
+        .then(response => response.json()).then(snapshot => ({ phase: snapshot.run.phase, requests: snapshot.run.extensionRequests })))
+        .toEqual({ phase: outcome === 'stop' ? 'stopped' : 'completed', requests: [] });
+      const late = await page.request.post(`/api/agent/sessions/${started.session.id}/interactions/${state.run.extensionRequest.id}`, {
+        data: { cancelled: false, value: { mode: 'safe', notes: 'Late response', remember: true } },
+      });
+      expect(late.status()).toBe(404);
+      expect(await late.json()).toMatchObject({ code: 'EXTENSION_INTERACTION_NOT_FOUND' });
+      await expect(dialog).toHaveCount(0);
+      if (outcome !== 'stop') await expect(page.locator('.message.assistant').last()).toContainText('[Mock AI Response]', { timeout: 15_000 });
+      else await expect(page.locator('.message.assistant')).toHaveCount(0);
     }
   } finally {
     await rm(extension, { force: true });
