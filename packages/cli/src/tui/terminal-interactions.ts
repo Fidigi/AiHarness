@@ -2,9 +2,12 @@ import { randomUUID } from 'node:crypto';
 import type { Key } from 'node:readline';
 import type { ExtensionInteractionRequest, ExtensionInteractionResponse, ExtensionInteractionHandle, ExtensionInteractionUpdate } from '@ai-harness/core';
 import { terminalText } from './terminal-text.js';
+import { EditorState } from './editor-state.js';
+import type { TerminalActionId } from '../utils/terminal-actions.js';
 
-type Dialog = { kind: 'confirm' | 'select'; title: string; message?: string; options?: { label: string; value: string }[] };
-type Pending = { dialog: Dialog; selected: number; finish(response: ExtensionInteractionResponse): void };
+type Dialog = { kind: 'confirm' | 'select' | 'input' | 'editor'; title: string; message?: string; output?: string; placeholder?: string; options?: { label: string; value: string }[] };
+type Pending = { dialog: Dialog; selected: number; editor?: EditorState; error?: string; finish(response: ExtensionInteractionResponse): void };
+const MAX_TEXT_BYTES = 16_384;
 
 /** Local terminal dialogs. Their keys never enter the conversation editor/history. */
 export class TerminalInteractions {
@@ -23,11 +26,11 @@ export class TerminalInteractions {
   request(request: ExtensionInteractionRequest): ExtensionInteractionHandle {
     const id = randomUUID();
     const signal = request.signal;
-    if (this.closed || signal?.aborted || !['confirm', 'select'].includes(request.kind)) {
+    if (this.closed || signal?.aborted || !['confirm', 'select', 'input', 'editor'].includes(request.kind)) {
       return Object.assign(Promise.resolve({ cancelled: true }), { id, update: () => false, close: () => false });
     }
     const normalize = (input: ExtensionInteractionUpdate): Dialog => {
-      if (!['confirm', 'select'].includes(input.kind)) throw new Error('Unsupported terminal dialog.');
+      if (!['confirm', 'select', 'input', 'editor'].includes(input.kind)) throw new Error('Unsupported terminal dialog.');
       const text = (value: string): string => {
         if (typeof value !== 'string' || Buffer.byteLength(value) > 16_384) throw new Error('Invalid terminal dialog text.');
         return this.redact(value);
@@ -35,6 +38,8 @@ export class TerminalInteractions {
       if (input.kind === 'select' && (!Array.isArray(input.options) || !input.options.length || input.options.length > 100)) throw new Error('Invalid terminal dialog options.');
       return { kind: input.kind as Dialog['kind'], title: text(input.title),
         ...(input.message === undefined ? {} : { message: text(input.message) }),
+        ...(input.output === undefined ? {} : { output: terminalText(text(input.output)) }),
+        ...(input.placeholder === undefined ? {} : { placeholder: text(input.placeholder) }),
         ...(input.kind === 'select' ? { options: input.options!.map(option => ({ label: text(option.label), value: text(option.value) })) } : {}) };
     };
     const check = (dialog: Dialog, replacing?: string): void => {
@@ -48,7 +53,14 @@ export class TerminalInteractions {
     const promise = new Promise<ExtensionInteractionResponse>(done => { resolve = done; });
     let timer: NodeJS.Timeout | undefined;
     const abort = (): void => item.finish({ cancelled: true });
-    const item: Pending = { dialog, selected: 0, finish: response => {
+    const editor = (value: Dialog): EditorState | undefined => {
+      if (value.kind !== 'input' && value.kind !== 'editor') return undefined;
+      const result = new EditorState();
+      const initial = value.kind === 'editor' ? value.output ?? '' : '';
+      if (Buffer.byteLength(initial) > MAX_TEXT_BYTES) throw new Error('Invalid terminal dialog text.');
+      result.replace(initial); return result;
+    };
+    const item: Pending = { dialog, selected: 0, editor: editor(dialog), finish: response => {
       if (!this.pending.delete(id)) return;
       if (timer) clearTimeout(timer);
       signal?.removeEventListener('abort', abort);
@@ -63,7 +75,8 @@ export class TerminalInteractions {
       update: { value: (replacement: ExtensionInteractionUpdate) => {
         if (!this.pending.has(id)) return false;
         const next = normalize(replacement); check(next, id);
-        item.dialog = next; item.selected = 0; this.changed(); return true;
+        const nextEditor = next.kind === item.dialog.kind ? item.editor : editor(next);
+        item.dialog = next; item.editor = nextEditor; item.error = undefined; item.selected = 0; this.changed(); return true;
       } },
     }) as ExtensionInteractionHandle;
     if (signal?.aborted) abort();
@@ -71,11 +84,52 @@ export class TerminalInteractions {
     return handle;
   }
 
-  key(key: Key): boolean {
+  insert(text: string): void {
+    const item = this.pending.values().next().value as Pending | undefined;
+    if (!item?.editor) return;
+    const clean = terminalText(text.replace(/\r\n?/g, '\n'));
+    const value = item.dialog.kind === 'input' ? clean.replace(/[\n\t]/g, ' ') : clean;
+    const draft = item.editor.snapshot();
+    if (Buffer.byteLength(draft.value) + Buffer.byteLength(value) > MAX_TEXT_BYTES) {
+      item.error = 'Input exceeds 16384 UTF-8 bytes; edit discarded.';
+    } else { item.editor.insert(value); item.error = undefined; }
+    this.changed();
+  }
+
+  key(key: Key, text = ''): boolean {
     const item = this.pending.values().next().value as Pending | undefined;
     if (!item) return false;
     if (key.ctrl && (key.name === 'c' || key.name === 'd')) return false;
     if (key.name === 'escape') { item.finish({ cancelled: true }); return true; }
+    if (item.editor) {
+      if ((item.dialog.kind === 'input' && !key.ctrl && !key.meta && (key.name === 'return' || key.name === 'enter'))
+        || (item.dialog.kind === 'editor' && key.ctrl && !key.meta && key.name === 's')) {
+        const value = this.redact(item.editor.snapshot().value);
+        if (Buffer.byteLength(value) <= MAX_TEXT_BYTES) item.finish({ cancelled: false, value });
+        else { item.error = 'Input exceeds 16384 UTF-8 bytes; edit discarded.'; this.changed(); }
+        return true;
+      }
+      const actions: Partial<Record<string, TerminalActionId>> = {
+        left: key.ctrl || key.meta ? 'editor.wordLeft' : 'editor.left', right: key.ctrl || key.meta ? 'editor.wordRight' : 'editor.right',
+        home: 'editor.home', end: 'editor.end', backspace: key.meta ? 'editor.deleteWordLeft' : 'editor.backspace',
+        delete: 'editor.delete', ...(key.ctrl ? { a: 'editor.home', e: 'editor.end', u: 'editor.clear', z: 'editor.undo' } as const : {}),
+        ...(key.meta ? { b: 'editor.wordLeft', f: 'editor.wordRight', d: 'editor.deleteWordRight', z: 'editor.redo' } as const : {}),
+      };
+      const action = key.name ? actions[key.name] : undefined;
+      if (action) { item.editor.perform(action); item.error = undefined; this.changed(); }
+      else if (!key.ctrl && !key.meta && (key.name === 'up' || key.name === 'down')) {
+        const draft = item.editor.snapshot(), start = draft.value.slice(0, draft.cursor).lastIndexOf('\n') + 1, column = draft.cursor - start;
+        const end = draft.value.indexOf('\n', draft.cursor);
+        const previous = draft.value.slice(0, Math.max(0, start - 1)).lastIndexOf('\n') + 1;
+        const nextEnd = end < 0 ? -1 : draft.value.indexOf('\n', end + 1);
+        const cursor = key.name === 'up' ? start > 0 ? Math.min(previous + column, start - 1) : draft.cursor
+          : end < 0 ? draft.cursor : Math.min(end + 1 + column, nextEnd < 0 ? draft.value.length : nextEnd);
+        item.editor.replace(draft.value, cursor); this.changed();
+      } else if (!key.ctrl && !key.meta && (key.name === 'return' || key.name === 'enter')) this.insert('\n');
+      else if (!key.ctrl && !key.meta && key.name === 'tab') this.insert('  ');
+      else if (!key.ctrl && !key.meta && text) this.insert(text);
+      return true;
+    }
     if (key.ctrl || key.meta) return true;
     const { dialog } = item;
     if (dialog.kind === 'confirm' && (key.name === 'y' || key.name === 'n')) {
@@ -94,6 +148,18 @@ export class TerminalInteractions {
     const item = this.pending.values().next().value as Pending | undefined;
     if (!item) return undefined;
     const safe = (value: string) => terminalText(value).replace(/\s+/g, ' ').slice(0, 500);
+    if (item.editor) {
+      const draft = item.editor.snapshot(), value = terminalText(this.redact(draft.value)), cursor = Math.min(draft.cursor, value.length);
+      const line = value.slice(0, cursor).split('\n').length - 1;
+      const lines = (value.slice(0, cursor) + '▏' + value.slice(cursor)).split('\n');
+      return [`Extension: ${safe(item.dialog.title)}`, ...(item.dialog.message ? [safe(item.dialog.message)] : []),
+        ...(item.dialog.placeholder && !value ? [safe(item.dialog.placeholder)] : []),
+        ...lines.slice(Math.max(0, line - 1), line + 2).map((text, index) => {
+          const caret = text.indexOf('▏'), start = caret > 250 ? caret - 250 : 0;
+          return `${Math.max(0, line - 1) + index + 1}. ${text.slice(start, start + 500)}`;
+        }), ...(item.error ? [item.error] : []),
+        `${item.dialog.kind === 'editor' ? 'Enter newline · Ctrl+S accept' : 'Enter accept'} · Escape cancel · Ctrl+C stop`];
+    }
     const options = item.dialog.kind === 'confirm' ? ['No', 'Yes'] : item.dialog.options!.map(option => option.label);
     const start = Math.max(0, item.selected - 4);
     return [`Extension: ${safe(item.dialog.title)}`, ...(item.dialog.message ? [safe(item.dialog.message)] : []),

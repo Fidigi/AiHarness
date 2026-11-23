@@ -36,9 +36,38 @@ it('retains deadlines on updates, respects caller/owner abort and refuses unsupp
     await vi.advanceTimersByTimeAsync(10); expect(await pending).toEqual({ cancelled: true });
     const aborted = request({ kind: 'confirm', title: 'Caller', signal: caller.signal }); caller.abort(); expect(await aborted).toEqual({ cancelled: true });
     const stopped = request({ kind: 'confirm', title: 'Owner' }); owner.abort(); expect(await stopped).toEqual({ cancelled: true });
-    expect(await request({ kind: 'input', title: 'Not in this lot' })).toEqual({ cancelled: true });
+    expect(await request({ kind: 'custom', title: 'Not in this lot' })).toEqual({ cancelled: true });
     expect(ui.render()).toBeUndefined();
   } finally { vi.useRealTimers(); }
+});
+
+it('edits Unicode input and multiline prefills without submitting pasted commands', async () => {
+  const ui = new TerminalInteractions(() => {}, value => value.replaceAll('SECRET', '[redacted]'));
+  const input = ui.request({ kind: 'input', title: 'Input', placeholder: 'Hint' });
+  ui.insert('界👩‍💻'); ui.key({ name: 'backspace' }); ui.insert('text\n/quit');
+  ui.key({ name: 'enter' });
+  expect(await input).toEqual({ cancelled: false, value: '界text /quit' });
+  const editor = ui.request({ kind: 'editor', title: 'Editor', output: 'SECRET first' });
+  expect(ui.render()?.join('\n')).not.toContain('SECRET');
+  ui.key({ name: 'enter' }); ui.insert('second\n/quit');
+  ui.key({ name: 'up' }); ui.key({ name: 'home' }); ui.insert('X'); ui.key({ name: 'z', ctrl: true });
+  ui.key({ name: 'down' }); ui.key({ name: 'end' }); ui.key({ name: 'backspace' }); ui.insert('t');
+  expect(ui.active).toBe(true);
+  ui.key({ name: 's', ctrl: true });
+  expect(await editor).toEqual({ cancelled: false, value: '[redacted] first\nsecond\n/quit' });
+});
+
+it('preserves same-kind drafts/undo on update, resets on kind change and refuses oversized edits atomically', async () => {
+  const ui = new TerminalInteractions(() => {}, value => value);
+  const handle = ui.request({ kind: 'editor', title: 'Editor', output: 'base' });
+  ui.insert(' draft'); handle.update({ kind: 'editor', title: 'New title', output: 'Not a draft replacement' });
+  ui.key({ name: 'z', ctrl: true }); ui.key({ name: 'z', meta: true });
+  ui.insert('界'.repeat(6_000));
+  expect(ui.render()?.join('\n')).toContain('edit discarded');
+  ui.key({ name: 's', ctrl: true }); expect(await handle).toEqual({ cancelled: false, value: 'base draft' });
+  const changed = ui.request({ kind: 'input', title: 'Input' }); ui.insert('old');
+  changed.update({ kind: 'editor', title: 'Other kind', output: 'fresh' });
+  ui.key({ name: 's', ctrl: true }); expect(await changed).toEqual({ cancelled: false, value: 'fresh' });
 });
 
 it('bounds queue and schema, consumes ordinary keys and leaves interrupts to the host', async () => {

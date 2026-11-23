@@ -2230,13 +2230,13 @@ async function main(): Promise<void> {
       },
     }, keyInput);
     keyInput.setPasteHandler(value => {
-      if (terminalInteractions?.active) return;
+      if (terminalInteractions?.active && value !== undefined) { terminalInteractions.insert(value); return; }
       if (value === undefined) reportError('Paste exceeds 65536 bytes; discarded.');
       else fullscreenInput.insertText(value);
     });
-    const releaseGate = keyInput.setKeypressGate((_text, key) => {
+    const releaseGate = keyInput.setKeypressGate((text, key) => {
       const effective = fullscreenInput.keyForBindings(key);
-      if (terminalInteractions?.key(effective)) { fullscreenInput.cancelPendingEscape(); return true; }
+      if (terminalInteractions?.key(effective, text)) { fullscreenInput.cancelPendingEscape(); return true; }
       const modal = hotkeyViewKey(effective);
       if (modal !== undefined) return modal;
       if ((!key.ctrl && !key.shift && key.name === 'escape')
@@ -2297,7 +2297,7 @@ async function main(): Promise<void> {
       const draft = editor.snapshot(); replaceReadlineValue(draft.value, draft.cursor);
     };
     keyInput.setPasteHandler(value => {
-      if (terminalInteractions?.active) return;
+      if (terminalInteractions?.active && value !== undefined) { terminalInteractions.insert(value); return; }
       if (value === undefined) reportError('Paste exceeds 65536 bytes; discarded.');
       else insertRegularText(value);
     });
@@ -2311,7 +2311,7 @@ async function main(): Promise<void> {
     };
     const releaseGate = keyInput.setKeypressGate((text, key) => {
       if (regularClosed || shuttingDown) return true;
-      if (terminalInteractions?.key(key)) { escapeSequence.cancel(); return true; }
+      if (terminalInteractions?.key(key, text)) { escapeSequence.cancel(); return true; }
       if (key.name === 'escape' && !key.ctrl && !key.shift) {
         escapeSequence.deferEscape(); return true;
       }

@@ -13,7 +13,7 @@ await writeFile(entry, `import {appendFile} from 'node:fs/promises';
 import {MockProvider} from '@ai-harness/core';
 class Provider extends MockProvider {
   async streamChat(messages,chunk,complete){
-    complete?.(messages.some(message=>message.role==='tool')?{content:'TOOL_FINISHED'}:{content:'',toolCalls:[{id:'ask-tool',name:'dialog_tool',input:{}}]});
+    complete?.(messages.some(message=>message.role==='tool')?{content:'TOOL_FINISHED'}:{content:'',toolCalls:[{id:'ask-tool',name:'dialog_tool',input:{kind:'editor'}}]});
   }
 }
 export default api => {
@@ -21,14 +21,17 @@ export default api => {
   api.registerTool({name:'dialog_tool',description:'Ask from tool',execute:async(_input,ctx)=>{
     ctx.notify('TOOL_PREPARING');
     await new Promise(resolve=>setTimeout(resolve,200));
-    const answer=await ctx.requestInteraction({kind:'confirm',title:'Tool confirm'});
+    const kind=_input.kind??'confirm';
+    const answer=await ctx.requestInteraction({kind,title:'Tool '+kind});
     await appendFile(${JSON.stringify(trace)},JSON.stringify({kind:'tool',answer})+'\\n');
     return {content:'TOOL_ANSWER '+JSON.stringify(answer)};
   }});
   api.registerCommand('ask', {description:'Ask', handler:async (kind,ctx)=>{
     if (!ctx.requestInteraction) throw new Error('MISSING_TERMINAL_INTERACTION');
-    const handle=ctx.requestInteraction({kind:kind==='select'||kind==='update'?'select':'confirm',title:'Dialog '+kind,
-      options:[{label:'Same',value:'first'},{label:'Same',value:'second'}],...(kind==='timeout'?{timeoutMs:300}:{})});
+    const type=kind.startsWith('input')?'input':kind.startsWith('editor')?'editor':kind==='select'||kind==='update'?'select':'confirm';
+    const handle=ctx.requestInteraction({kind:type,title:'Dialog '+kind,placeholder:'Text hint',
+      ...(kind==='editor-prefill'?{output:'Initial 👩‍💻'}:{}),
+      options:[{label:'Same',value:'first'},{label:'Same',value:'second'}],...(kind.endsWith('timeout')?{timeoutMs:300}:{})});
     if(kind==='update')setTimeout(()=>handle.update({kind:'select',title:'Updated dialog',options:[{label:'New',value:'new'}]}),50);
     if(kind==='close')setTimeout(()=>handle.close(),50);
     const answer=await handle;
@@ -50,13 +53,24 @@ const wait=async(predicate,label)=>{
 try {
   await wait(()=>output.includes('editor ready · Enter send'),'ready');
   const cases=[['select','\x1b[B\r',{cancelled:false,value:'second'}],['confirm','y',{cancelled:false,value:true}],
-    ['escape','\x1b',{cancelled:true}],['stop','\x03',{cancelled:true}],['timeout','',{cancelled:true}],['close','',{cancelled:true}],['update','\r',{cancelled:false,value:'new'}]];
+    ['escape','\x1b',{cancelled:true}],['stop','\x03',{cancelled:true}],['timeout','',{cancelled:true}],['close','',{cancelled:true}],['update','\r',{cancelled:false,value:'new'}],
+    ['input','界👩‍💻\x7ftext\r',{cancelled:false,value:'界text'}],
+    ['editor-prefill','\x7f!\rline2\x13',{cancelled:false,value:'Initial !\nline2'}],
+    ['confirm-paste','\x1b[200~y\n/quit\x1b[201~',{cancelled:false,value:false}],
+    ['input-paste','\x1b[200~first\n/quit\x1b[201~',{cancelled:false,value:'first /quit'}],
+    ['editor-paste','\x1b[200~first\n/quit\x1b[201~',{cancelled:false,value:'first\n/quit'}],
+    ['input-escape','unsent\x1b',{cancelled:true}],['editor-stop','unsent\x03',{cancelled:true}],['input-timeout','',{cancelled:true}]];
   for(const [kind,keys,answer] of cases){
     output='';const count=(await records()).length;
     terminal.write('/ask '+kind+'\r');
     await wait(()=>output.includes('Extension: Dialog '+kind),'open '+kind);
     if(kind==='update')await wait(()=>output.includes('Extension: Updated dialog'),'updated');
     if(keys)terminal.write(keys);
+    if(kind.endsWith('-paste')) {
+      await new Promise(resolve=>setTimeout(resolve,50));
+      assert.equal((await records()).length,count,'Paste is data, not submission');
+      terminal.write(kind.startsWith('editor')?'\x13':'\r');
+    }
     await wait(async()=> (await records()).length===count+1,'answer '+kind);
     assert.deepEqual((await records()).at(-1),{kind,answer});
     await wait(()=>output.includes('ANSWER '+kind),'result '+kind);
@@ -72,19 +86,19 @@ try {
   output='';terminal.write('start tool\r');
   await wait(()=>output.includes('TOOL_PREPARING'),'tool preparing');
   terminal.write('preserved draft');
-  await wait(()=>output.includes('Extension: Tool confirm'),'tool dialog');
-  terminal.write('\x1b[200~y\r/quit\x1b[201~');
+  await wait(()=>output.includes('Extension: Tool editor'),'tool dialog');
+  terminal.write('\x1b[200~tool text\r/quit\x1b[201~');
   await new Promise(resolve=>setTimeout(resolve,50));
   assert.equal((await records()).length,cases.length+1,'Paste must not answer or dispatch');
-  terminal.write('n');
+  terminal.write('\x13');
   await wait(async()=> (await records()).length===cases.length+2,'tool answer');
-  assert.deepEqual((await records()).at(-1),{kind:'tool',answer:{cancelled:false,value:false}});
+  assert.deepEqual((await records()).at(-1),{kind:'tool',answer:{cancelled:false,value:'tool text\n/quit'}});
   await wait(()=>output.includes('TOOL_FINISHED'),'tool finished');
   await wait(()=>output.lastIndexOf('preserved draft')>output.lastIndexOf('TOOL_FINISHED'),'draft restored');
   terminal.write('\x15');
-  output='';terminal.write('/ask shutdown\r');
-  await wait(()=>output.includes('Extension: Dialog shutdown'),'shutdown dialog');
+  output='';terminal.write('/ask input-shutdown\r');
+  await wait(()=>output.includes('Extension: Dialog input-shutdown'),'shutdown dialog');
   terminal.write('\x04');await wait(()=>exited,'exit');assert.equal(exited.exitCode,0);
-  assert.deepEqual((await records()).at(-1),{kind:'shutdown',answer:{cancelled:true}});
+  assert.deepEqual((await records()).at(-1),{kind:'input-shutdown',answer:{cancelled:true}});
   console.log('TERMINAL_DIALOG_OK '+mode);
 }finally{if(!exited)terminal.kill();await rm(root,{recursive:true,force:true});}
