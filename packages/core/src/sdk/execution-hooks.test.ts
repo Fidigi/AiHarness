@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { AiProvider, type ChatOptions, type ChatResponse, type StreamChunkCallback } from '../providers/index.js';
 import type { Message } from '../types/index.js';
-import { ExtensionRegistry } from '../extensions/extension-registry.js';
+import { ExtensionRegistry, type ExtensionAPI } from '../extensions/extension-registry.js';
 import { JsonlSessionStore } from '../sessions/session-manager.js';
 import { createAgentSession } from './agent-session.js';
 import type { AgentSession } from './types.js';
@@ -35,20 +35,26 @@ async function fixture() {
 it('continues through typed custom context, conserves authentic usage and reconstructs state on resume/copy', async () => {
   const { registry, provider, options } = await fixture();
   const order: string[] = [];
-  await registry.load('review', api => {
+  const restored: Array<{ sessionId: string; reviewed: boolean }> = [];
+  const review = (api: ExtensionAPI) => {
+    api.before('before:provider', data => ({ messages: data.messages.map(message => message.role === 'user'
+      ? { ...message, content: `MODEL_ONLY:${message.content}` } : message) }));
     api.before('before:message', data => ({ content: `owned:${data.content}` }));
     api.before('before:turn:end', async data => {
       order.push(`turn:${data.round}:${data.trigger.kind}`);
       const manager = data.context.sessionManager;
       const entries = await manager.getActiveBranchEntries(data.sessionId);
-      if (!entries.some(entry => entry.type === 'custom' && entry.customType === 'review:state')) {
+      const reviewed = entries.some(entry => entry.type === 'custom' && entry.customType === 'review:state');
+      restored.push({ sessionId: data.sessionId, reviewed });
+      if (!reviewed) {
         await manager.appendCustomEntry(data.sessionId, 'review:state', { reviewed: true });
         return { continuation: { type: 'review:check', content: 'CHECK_AGAIN' } };
       }
       return undefined;
     });
     api.before('before:agent:settle', data => { order.push(`settle:${data.round}`); });
-  });
+  };
+  await registry.load('review', review);
   const store = new JsonlSessionStore(path.join(options.cwd, 'sessions'));
   const sdk = await createAgentSession({ ...options, store }); handles.push(sdk);
   expect((await sdk.promptAndWait('question')).phase).toBe('completed');
@@ -56,16 +62,37 @@ it('continues through typed custom context, conserves authentic usage and recons
   expect(provider.calls).toHaveLength(2);
   expect(JSON.stringify(provider.calls[1])).toContain('CHECK_AGAIN');
   expect(JSON.stringify(provider.calls[1])).not.toContain('reviewed');
+  expect(provider.calls.every(messages => messages.some(message => message.role === 'user' && message.content === 'MODEL_ONLY:question'))).toBe(true);
+  expect(JSON.stringify(await sdk.history())).not.toContain('MODEL_ONLY:');
+  expect(restored).toEqual([{ sessionId: sdk.id, reviewed: false }, { sessionId: sdk.id, reviewed: true }]);
   expect(sdk.messages().filter(message => message.role === 'user').map(message => message.content)).toEqual(['question']);
   expect(sdk.messages().filter(message => message.role === 'assistant').map(message => message.content)).toEqual(['owned:raw', 'owned:raw']);
   expect(sdk.snapshot().usage.totalTokens).toBe(6);
   const clone = await sdk.clone(); handles.push(clone);
   expect((await clone.history()).some(entry => entry.type === 'custom' && entry.customType === 'review:state')).toBe(true);
+  const source = await sdk.history();
+  const branch = await sdk.fork(sdk.messages().find(message => message.role === 'user')!.id, { before: true }); handles.push(branch);
+  expect((await branch.history()).some(entry => entry.type === 'custom' && entry.customType === 'review:state')).toBe(false);
+  expect((await branch.promptAndWait('branch')).phase).toBe('completed');
+  expect(restored.slice(-2)).toEqual([{ sessionId: branch.id, reviewed: false }, { sessionId: branch.id, reviewed: true }]);
+  expect(await sdk.history()).toEqual(source);
+  expect(provider.calls).toHaveLength(4);
+  expect(JSON.stringify(provider.calls.slice(2))).not.toContain('question');
+  expect(JSON.stringify(await branch.history())).not.toContain('MODEL_ONLY:');
   const id = sdk.id;
   await sdk.dispose();
-  const resumed = await createAgentSession({ ...options, store, session: { kind: 'resume', id } }); handles.push(resumed);
+  await clone.dispose(); await branch.dispose(); await registry.shutdown();
+  // A new factory/registry/store cannot retain state through the old executable generation.
+  const resumedRegistry = new ExtensionRegistry();
+  await resumedRegistry.load('review', review);
+  const resumed = await createAgentSession({ ...options, extensionRegistry: resumedRegistry,
+    store: new JsonlSessionStore(path.join(options.cwd, 'sessions')), session: { kind: 'resume', id } }); handles.push(resumed);
   expect((await resumed.promptAndWait('resumed')).phase).toBe('completed');
-  expect(provider.calls).toHaveLength(3);
+  expect(provider.calls).toHaveLength(5);
+  expect(restored.at(-1)).toEqual({ sessionId: id, reviewed: true });
+  expect(provider.calls[4]?.filter(message => message.role === 'user').map(message => message.content)).toEqual(['MODEL_ONLY:question', 'MODEL_ONLY:[Custom Message: review:check]\nCHECK_AGAIN', 'MODEL_ONLY:resumed']);
+  expect(JSON.stringify(await resumed.history())).not.toContain('MODEL_ONLY:');
+  await resumed.dispose(); await resumedRegistry.shutdown();
 });
 
 it('conserves completed provider accounting when message publication is vetoed', async () => {

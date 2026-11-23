@@ -10,7 +10,7 @@
 |---|---|
 | Target observed | AiHarness Core/CLI/Server/Web versus `earendil-works/pi` and `agegr/pi-web`, confirmed by the user |
 | Audited instance | Baseline AiHarness `b0797f5dc53b8e2ebe2fdb9fb180ff77f1d234ba`; §12 candidate additionally changes Core `extensions/{execution-hooks,extension-registry}.ts` and `agent/tool-loop.ts`, with owning test/declaration/host-fixture and documentation edits |
-| Dirty-tree scope | Initially clean before the first pass; report/navigation and §11/§12 changes remain uncommitted. §11 is historical pre-change evidence; §12 identifies the product candidate and current validations. Do not treat the candidate as unmodified committed HEAD |
+| Dirty-tree scope | Initially clean before the first pass; report/navigation and §11/§12 were subsequently committed in `00dd8691`. §13 starts from that clean commit and changes one SDK test plus this report only. §11 remains historical pre-change evidence |
 | Audit date | 2026-11-23 |
 | Internal origin | <https://github.com/Fidigi/AiHarness> |
 | Pi source | <https://github.com/earendil-works/pi/tree/69a6993486acee850d14a4a1547daa4a167228ad>; coding-agent package version `1.6.0` |
@@ -295,6 +295,7 @@ Qualitative ordering only: no measured effort, performance benefit, exploit seve
 | 2026-11-23 | EXT-02, PLG-01–PLG-11; all-criteria summary | EXT-02 TO BE DEFINED → PARTIAL; plugin acceptance reframed around native application impact | User clarification; Core `extensions/extension-registry.ts:270–290`; `docs/ai/topics/native-extension-contract.md` host/effect map; report and two navigation entries | `make lint-docs`: PASS (111 Markdown files, 1,641 local links); `git diff --check`: PASS; Node inventory/category assertion: PASS (56 unique IDs, 9 DONE/29 PARTIAL/5 ABSENT/13 TO BE DEFINED, 16.1% closure) | Pi plugin code/import/manifest compatibility is not requested. Native equivalent-effect scenarios replace adapter prerequisites; no reduced capability accepted, no product changes or new runtime tests. Earlier test evidence remains limited to its recorded scopes. |
 | 2026-11-23 | EXT-02, PLG-10; §11 scoped verification | Existing evidence → strengthened native impact receipt; parent criteria remain PARTIAL | Three test/fixture edits listed in §11; unchanged product source; P runner tool/context/result boundaries and W command composition inspected | §11 exact seven-file `make test` command PASS before/after, 39 tests each; `make typecheck` PASS; focused installed CLI `make test` command FAIL with SIGSEGV/Error 139 before individual results; `make lint-docs` PASS (111 files/1,641 links), `git diff --check` PASS, inventory assertion PASS (56 unchanged criterion states), placeholder scan no matches | Test assertions only: actual context/tool argument delivery, original history preserved and no execution after veto. No whole-plugin equivalence, no product policy change; installed boundary unqualified, no retry/cause claim. |
 | 2026-11-23 | EXT-02 / PLG-10 scoped result hooks; §12 | Two identified policies → user-approved bounded implementation; parent states unchanged | Three Core product files, owning Core tests/public declaration fixture, existing emitted/installed CLI fixture and HTTP scenario; EN/FR contributor and native contract docs | RED: 4 failed/35 passed in two owning files before implementation. First candidate: 98 focused PASS/types PASS/one browser PASS. Final candidate: 99 focused PASS, typecheck exit0, five outside-checkout installed cases PASS/402 unselected, one zero-retry Chromium PASS; exact commands and interrupted earlier-candidate global campaigns in §12; `make lint-docs` PASS (111 files/1,641 links), `git diff --check` PASS, inventory assertion PASS (56 unchanged IDs), placeholder scan no matches | Partial result metadata/usage overrides now persist and count once; faulty handlers diagnose and continue. Explicit veto/abort and capability provenance retained. Historical SIGSEGV and interrupted full campaigns remain separate, not repaired or counted green. |
+| 2026-11-23 | EXT-02 / PLG-10 context and private session state; §13 | Existing evidence → strengthened SDK restoration/branch receipt; parent states unchanged | One existing SDK test strengthened; this report only; product source unchanged from `00dd8691` | Four-file baseline/final Docker lots: 57 PASS each; first strengthened expectation: 56 PASS/one FAIL, corrected from existing custom-message projection; final typecheck PASS; separate installed declaration/PATH-bin subset: three PASS/404 unselected; docs lint and diff check PASS | User approves bounded scope and same-criteria reproduction rule. No product gap demonstrated, new policy decision, browser/cold-HTTP qualification or all-plugin closure; commit this validated lot before selecting another |
 
 ## 7. Glossary and Prefixes
 
@@ -508,3 +509,52 @@ The first implemented candidate passed `make test TEST_ARGS='packages/core/src/e
 | Initial-candidate full `make test` and `make test-parity` | INTERRUPTED deliberately with SIGTERM after source review introduced the final details-bound enforcement. Both used the earlier candidate image; no individual-case results had been published. Neither campaign is green or a completed final-candidate gate; no hidden assertion failure or historical-cause diagnosis is claimed |
 
 No complete final-candidate unit/parity/browser campaign is claimed. The focused installed pass is independent of the earlier §11 SIGSEGV and supports only its five named scenarios. No actual Pi plugin compatibility, full UI/session equivalence or blanket criterion closure follows.
+
+## 13. Application-Impact Verification — Step 2: Context and Session State
+
+### Approved scope and baseline
+
+The user approved this bounded verification after §12: request-time context transformation without rewriting history, durable private extension state after resume, and restoration from the selected branch without borrowing excluded state. UI, package installation/reconciliation and broader session-control policy are outside this lot. Baseline `00dd8691` already commits §12; the working tree was clean at the start.
+
+The user also requires a commit after each validated lot and no unrelated investigations. An incident is blocking only when reproduced under the same scenario, criteria and conditions; otherwise retain it as unconfirmed/non-reproduced, without converting an unexecuted boundary into a passing result. This does not retrospectively turn §11's failed command green.
+
+### Existing coverage and precise missing evidence
+
+- Core `sessions/session-active-entries.test.ts` already covers selected versus abandoned state, detached reads, compaction, related forks, independent clones, executable generations and store-backed restart across memory/disabled/durable/borrowed stores.
+- CLI `extension-session-state-process.test.ts` already runs ten emitted RPC/print/JSON/regular/fullscreen memory/durable scenarios. Its fixtures perform actual process restarts; RPC checks selected ancestry and related copies, terminal hosts additionally check executable reload and failed-generation retention. Print/JSON prove state through physical tool/provider calls.
+- Server `api/extension-execution-http.test.ts` already proves loaded request-context transformations, original user persistence, private-state omission from provider/browser DTOs and actual authenticated HTTP execution.
+- SDK `sdk/execution-hooks.test.ts` already connects private state to a bounded continuation and checks resume/copy. Its resume previously reused the registry/store objects and did not run a newly selected fork through the provider.
+
+Only that SDK scenario was strengthened; no product implementation, public API, new test framework or additional test case was introduced. The added evidence is a recreated registry/factory and newly opened store on resume, plus actual branch execution whose continuation depends on selected private state. Source owners inspected: `agent/provider-turn.ts` request copying/hook dispatch, `sessions/session-manager.ts` active-parent traversal and copy operations, and `sdk/agent-session.ts` idle branch/copy admission.
+
+### Verified bounded effects
+
+| Effect | Evidence |
+|---|---|
+| Request projection is not a journal rewrite | The synthetic physical provider receives `MODEL_ONLY:question`, then the transformed resumed inputs. Source/branch/resumed journals contain no `MODEL_ONLY:` marker |
+| Private state drives execution | The first source turn reads no `review:state`, writes it and requests one continuation; the next turn reads it. Private `reviewed` data is not present in provider input |
+| Excluded state does not leak into a related branch | Forking before the initial user entry starts without that later private state. Executing the fork independently reads absent/present state and makes its own two provider calls. Provider history excludes the source question; the source journal remains unchanged |
+| Resume reconstructs state rather than relying on executable lifetime | Source, clone and branch handles are disposed and the original registry shut down. A recreated registry/factory and new `JsonlSessionStore` resume the source: the hook reads existing state and makes exactly one additional provider call, not another review continuation |
+| Custom input remains distinct from private state | The resumed provider context includes the model-visible `custom_message` continuation; private `custom` state remains outside that context. The journal retains the original user text and native entry kinds |
+
+### Executed Docker validation
+
+Focused command (unchanged selectors before and after strengthening):
+
+```bash
+make test TEST_ARGS='packages/core/src/sdk/execution-hooks.test.ts packages/core/src/sessions/session-active-entries.test.ts packages/cli/src/cli/extension-session-state-process.test.ts packages/server/src/api/extension-execution-http.test.ts'
+```
+
+- Baseline: PASS, four files / 57 tests.
+- First strengthened candidate: 56 PASS / one FAIL. The new expected provider-user array omitted the existing model-visible continuation (`[Custom Message: review:check]`). `sessions/session-context.ts` confirms that projection; the test expectation was corrected, not the product, its budgets or its behavior.
+- Final strengthened candidate: PASS, four files / 57 tests. These are repeated executions of the same cases, not 114 distinct tests.
+- `make typecheck`: PASS on the strengthened candidate and final corrected expectation; all workspace/parity checks.
+- `make test TEST_ARGS='tests/functional-parity/installed-executable.test.ts -t "uses the actual installed PATH-bin for extension state|publishes installed active-branch state"'`: PASS, three cases / 404 unselected. Genuine outside-checkout installed declaration check and PATH-bin RPC/durable plus print/memory scenarios. This ran on the first strengthened image; the sole later code difference is the corrected SDK assertion above. Product, declarations and installed fixtures are identical; no new installed SDK branch scenario is claimed.
+
+- `make lint-docs`: PASS, 111 Markdown files / 1,641 local links; `git diff --check`: PASS.
+
+### Outcome and remaining boundary
+
+This context/private-state verification lot is complete without a product correction or further arbitration. EXT-02 and PLG-10 remain PARTIAL, and the 56-criterion totals are unchanged. Native state mechanisms already deliver the bounded tested effects; different API names are not missing powers.
+
+No upstream runtime, browser campaign, complete unit/parity campaign, new HTTP cold-restart/branch acceptance, arbitrary context/media transform or cross-process concurrency contract is qualified by this lot. Existing HTTP evidence is a separate regression control, not a substitute for those scenarios. UI and package lifecycle remain separate future lots.
