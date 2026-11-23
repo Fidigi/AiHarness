@@ -7,7 +7,7 @@ import type { CacheWarmer, CacheWarmingDecision } from '../providers/cache-warme
 import { RegisteredMcpServers, type ExtensionMcpSource } from '../mcp/registered-servers.js';
 import type { McpServerRuntimeConfig } from '../mcp/config-inventory.js';
 import { AI_HARNESS_EXTENSION_API_VERSION } from '../public-api-version.js';
-import type { CodemodeProgress, Message, MessageContentBlock, ProviderConfig, Session } from '../types/index.js';
+import type { CodemodeProgress, Message, MessageContentBlock, ProviderConfig, Session, TokenUsage } from '../types/index.js';
 import { SessionManager, type SessionCompactionEvent } from '../sessions/session-manager.js';
 import { copySessionCustomValue } from '../sessions/session-custom-data.js';
 import { copySessionBranchEvent } from '../sessions/session-branch-admission.js';
@@ -144,6 +144,8 @@ export interface ExtensionToolResult<TDetails = unknown> {
   structuredContent?: unknown;
   blocks?: Array<Extract<MessageContentBlock, { type: 'text' | 'image' }>>;
   details?: TDetails;
+  /** Normalized plugin-editable tool accounting; independent from details.usage. */
+  usage?: TokenUsage;
   isError?: boolean;
 }
 
@@ -220,7 +222,7 @@ export interface BeforeHookMap {
   'before:cache:warm': CacheWarmingDecision & { readonly signal: AbortSignal };
   /** Final assistant text only: never usage, reasoning, model or tool-call authority. */
   'before:message': { readonly sessionId?: string; content: string; readonly signal: AbortSignal };
-  /** Public top-level tool result only; host metadata and completed effects are conserved. */
+  /** Public top-level tool result, including plugin-editable details and usage. */
   'before:tool:result': { readonly sessionId: string; readonly tool: string; result: ExtensionToolResult; readonly signal: AbortSignal };
   'before:turn:end': ExtensionTurnEvent;
   'before:agent:settle': ExtensionTurnEvent;
@@ -245,7 +247,7 @@ export interface HookCancellation {
 export type BeforeHookResult<T> = void | false | HookCancellation
   | (T extends ExtensionTurnEvent ? { continuation: ExtensionCustomTrigger | null }
     : T extends BeforeHookMap['before:message'] ? { content: string }
-    : T extends BeforeHookMap['before:tool:result'] ? { result: Omit<ExtensionToolResult, 'details'> }
+    : T extends BeforeHookMap['before:tool:result'] ? { result: Partial<ExtensionToolResult> }
     : T extends SessionBranchEvent ? never : T extends BranchSummaryEvent ? BranchSummaryOutput
     : T extends SessionCompactionEvent ? { summary: string } : Partial<T>);
 export type BeforeHookHandler<T> = (data: Readonly<T>) => BeforeHookResult<T> | Promise<BeforeHookResult<T>>;
@@ -672,9 +674,13 @@ export class ExtensionRegistry {
         if (result && typeof result === 'object' && Object.hasOwn(result, 'cancel')) {
           return { data: transformed, cancelled: true, reason: this.copyBranchCancellation(result) };
         }
-        transformed = { ...transformed, ...copyExecutionHookPatch(event, result) };
+        transformed = { ...transformed, ...copyExecutionHookPatch(event, result, 'result' in transformed ? transformed.result : undefined) };
       } catch {
         if (signal.aborted) return { data: transformed, cancelled: true };
+        if (event === 'before:tool:result') {
+          await this.emit('tool:error', { tool: (data as BeforeHookMap['before:tool:result']).tool, error: 'Extension tool result hook failed.' });
+          continue;
+        }
         throw new Error('Extension execution hook failed.');
       }
     }

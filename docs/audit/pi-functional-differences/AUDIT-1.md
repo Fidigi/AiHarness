@@ -1,0 +1,510 @@
+# Audit Report — Pi and Pi Web / AiHarness Functional Arbitration
+
+> **Status: IN PROGRESS** (2026-11-23)
+>
+> Both comparison passes and focused plugin verification consolidated: 56 criteria, nine bounded findings closed and 47 open. The user prioritizes native plugin impact parity and has approved the two tool-result metadata/error-policy changes in §12; broader plugin equivalence and unrelated decisions remain open.
+
+## 1. Audit Reference
+
+| Element | Value |
+|---|---|
+| Target observed | AiHarness Core/CLI/Server/Web versus `earendil-works/pi` and `agegr/pi-web`, confirmed by the user |
+| Audited instance | Baseline AiHarness `b0797f5dc53b8e2ebe2fdb9fb180ff77f1d234ba`; §12 candidate additionally changes Core `extensions/{execution-hooks,extension-registry}.ts` and `agent/tool-loop.ts`, with owning test/declaration/host-fixture and documentation edits |
+| Dirty-tree scope | Initially clean before the first pass; report/navigation and §11/§12 changes remain uncommitted. §11 is historical pre-change evidence; §12 identifies the product candidate and current validations. Do not treat the candidate as unmodified committed HEAD |
+| Audit date | 2026-11-23 |
+| Internal origin | <https://github.com/Fidigi/AiHarness> |
+| Pi source | <https://github.com/earendil-works/pi/tree/69a6993486acee850d14a4a1547daa4a167228ad>; coding-agent package version `1.6.0` |
+| Pi Web source | <https://github.com/agegr/pi-web/tree/432366bd510c72ce7b678a6cb1220f9cac1ed56c>; package version `0.18.0`, exact coding-agent dependency `1.6.0` |
+| Detailed references | Source register in §8, comparison matrix in §3, scoped API mapping in §9 |
+
+**Objective:** Identify user-visible functional differences, distinguish missing functionality from native alternatives and deliberate boundaries, and enable an explicit integrate/adapt/defer/reject decision. The user's clarified direction is equivalent plugin impact through AiHarness-native APIs, not compatibility with Pi plugin code, imports or manifests. The approved §12 implementation is limited to tool-result metadata/accounting and best-effort result-hook errors; this work does not recover the retired comparison campaign.
+
+### Method and limitations
+
+- Compared source, configuration, focused upstream documentation and existing test owners. Fresh shallow upstream clones were inspected outside the checkout; no upstream code or installer was executed.
+- `P`, `W` and `A` below mean the pinned Pi repository, pinned Pi Web repository and pinned AiHarness checkout. Relative evidence paths are anchored to these exact states, not floating default branches. The historical local Pi v1.6.0 checkout was not substituted for the fresh upstream snapshot.
+- This is a **static functional inventory**, not side-by-side runtime certification, a full provider/model wire audit, exhaustive settings/extension-event/RPC compatibility, performance measurement, security penetration test or visual assessment. Existing test files identify coverage to reuse; only the focused native plugin commands explicitly recorded in §6 have fresh runtime credit.
+- No personal credentials, real service calls, browser journeys or destructive host operations were used. Focused existing native plugin tests were subsequently executed in Docker with disposable fixtures; their exact scope/results appear in §6. No upstream test suite or real third-party plugin was executed. The first application-impact lot strengthened existing scenarios. The subsequent approved §12 lot modifies three Core implementation files and reuses/extends the owning tests and CLI/HTTP/public-declaration fixtures; no new scenario framework or live-account mode is added.
+- `DONE` below closes only the explicitly bounded static-inventory criterion, not whole-feature runtime equivalence. `ABSENT` means no dedicated native facility was found in the inspected owners, not proof that no extension could implement it. Status is separate from the recommendation; none of the latter is an accepted gap.
+- Pi Web wraps Pi and shares its files/configuration; AiHarness is an independent platform. A dependency version match is not equality with the latest Pi commit, including Pi's later Responses replay fix.
+- Both passes use the same pinned commits. The 26 broad criteria and 19 finer-grained criteria retain their IDs; detailed rows refine broad findings rather than adding 19 independent missing features. Shared-baseline DONE rows mean capability existence, not semantic equality.
+- Distinguish confirmed source deltas, native policy alternatives, unverified lifecycle equivalence and confirmed non-gaps. Source line anchors in §8 are navigation aids; proposed checks describe future acceptance, not executed tests.
+- Model reselection, manual-compaction prompt parking, extension-host event ordering and native Windows/emulator behavior still warrant dedicated comparisons; they are not silently classified as equivalent or absent.
+- Re-audit after target evolution; keep original findings tied to these commits.
+
+## 2. Result
+
+| Status | Count | Details |
+|---|---:|---|
+| `DONE` | 9 | Six shared capabilities, two narrow non-gaps and bounded passive plugin inventory verified |
+| `PARTIAL` | 29 | Native foundations exist; specific semantic or verification gaps remain |
+| `ABSENT` | 5 | Dedicated capability not found in inspected native owners |
+| `TO BE DEFINED` | 13 | Product/security/capability scope arbitration required |
+| `BLOCKED` | 0 | No audit-wide external blocker |
+| `IN PROGRESS` | 0 | No implementation underway |
+| `GAP ACCEPTED` | 0 | No final exclusion approved |
+| **Total** | **56** | **16.1% closed: (9 + 0) / 56 × 100** |
+
+This percentage is **not a functional parity score**. It measures closure of this report's deliberately bounded criteria, including unresolved decisions.
+
+### Summary by Surface
+
+| Surface | Done | Partial | Absent | To define | Blocked | In progress | Gap accepted | Total |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Terminal | 0 | 2 | 1 | 1 | 0 | 0 | 0 | 4 |
+| Models and economics | 1 | 2 | 1 | 2 | 0 | 0 | 0 | 6 |
+| Sessions | 0 | 2 | 1 | 1 | 0 | 0 | 0 | 4 |
+| Extensions | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 2 |
+| Operations and SDK | 0 | 4 | 0 | 2 | 0 | 0 | 0 | 6 |
+| Web presentation and diagnostics | 0 | 2 | 1 | 2 | 0 | 0 | 0 | 5 |
+| Shared baseline | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 6 |
+| Files and previews | 0 | 5 | 0 | 1 | 0 | 0 | 0 | 6 |
+| Shared state and reconnect | 0 | 2 | 0 | 1 | 0 | 0 | 0 | 3 |
+| Tool/configuration/resource contracts | 1 | 0 | 0 | 2 | 0 | 0 | 0 | 3 |
+| Plugin package implementation | 1 | 8 | 1 | 1 | 0 | 0 | 0 | 11 |
+
+## 3. Traceability by Surface
+
+Each row states observed behavior, the bounded delta and evidence needed to close it. Source keys resolve through §8. Priority and effort are qualitative recommendations, not measured estimates or commitments.
+
+### Terminal
+
+| ID | Status | Pi / Pi Web versus AiHarness; evidence and completion criterion |
+|---|---|---|
+| TERM-01 | PARTIAL | Pi's fullscreen interaction includes selection/copy-on-select, mouse-wheel behavior, scrollbar and exit-transcript settings. AiHarness provides regular/fullscreen hosts, grapheme editing, bounded paste/history/undo, but explicitly marks these fullscreen settings unsupported. **Delta:** terminal interaction polish, not missing CLI. Sources P1/A1. Close after choosing a bounded subset and proving real PTY behavior, cleanup, draft retention and honest settings support. |
+| TERM-02 | ABSENT | Pi negotiates Kitty keyboard/modifyOtherKeys and exposes inline-image/progress/link capabilities; AiHarness's native terminal contract excludes these protocols and inline Kitty/iTerm images. Sources P1/A1. Model image preparation and Web images do not fill this terminal gap. Close with an approved protocol subset, capability detection and fallback/escape-injection/PTY controls. |
+| TERM-03 | PARTIAL | Pi `/tree` offers interactive ancestry navigation/filter settings; AiHarness has native session navigation commands but `treeFilterMode` and `doubleEscapeAction` are stored-only. Sources P1/P2/A1/A2. Close by documenting the chosen navigation interaction and verifying filter, busy-state and resume behavior; do not infer a tree browser from a command name. |
+| TERM-04 | TO BE DEFINED | Pi supports terminal Mermaid/Markdown rendering settings and configurable layout/thinking display. AiHarness marks terminal `markdown`, `terminal`, `hideThinkingBlock` and layout settings unsupported; Web Mermaid already exists. Sources P1/A1/A7. Decide whether CLI rendering is worth maintaining; close through an explicit rejection or selected rendering features with inert text fallback and terminal tests. |
+
+### Models and economics
+
+| ID | Status | Pi / Pi Web versus AiHarness; evidence and completion criterion |
+|---|---|---|
+| MOD-01 | PARTIAL | Pi's built-in llama.cpp integration manages router model load/unload/download and Hugging Face selection; Pi Web has a llama integration. AiHarness `LocalProvider` provides compatible inference and bounded `/models` discovery, not that router-management workflow. Sources P3/W4/A3. Close with a separate trusted router API/UX decision and synthetic load/unload/download/cancel tests, or an accepted inference-only scope. |
+| MOD-02 | ABSENT | Pi Web explicitly queries account quotas/balances/reset windows for selected providers. AiHarness has transcript token/cost/context accounting but no corresponding account-usage query facility found in provider routes/Settings. Sources W3/A4/A5. These are different data sources. Close with explicit provider allow-list, consent, fixed recipients, redacted server-only credential use and unavailable/stale/error UI; test with synthetic transports only. |
+| MOD-03 | TO BE DEFINED | Pi includes Radius integration; AiHarness registry explicitly filters retired `radius` dialect metadata. Pi `/share` can choose Radius/gist; AiHarness uses its own temporary server share links. Sources P2/P4/A2/A3. Decide separately on gateway, identity and hosted sharing; a generic compatible provider is not native Radius support. Closure requires a documented trust/service decision, not restoring a retired dialect incidentally. |
+| MOD-04 | PARTIAL | Both have extensive providers, reasoning, retries, virtual models, cache policies and multimodal handling. No exhaustive request/profile/account equivalence was executed here. One concrete default difference: Pi documents `cacheWarming: idle`; AiHarness falls back to `streaming` in provider-turn. Sources P1/P4/A3. Close only a selected provider/policy scope using captured synthetic requests, observed accounting and explicit defaults; do not open a blanket catalogue-count parity project. |
+
+### Sessions
+
+| ID | Status | Pi / Pi Web versus AiHarness; evidence and completion criterion |
+|---|---|---|
+| SES-01 | PARTIAL | Pi Web distinguishes an independent copied session from editing a branch inside the same file. AiHarness stages an edit, then forks before the selected user message into a related session on Send; also exposes independent clone/copy/navigation. Similar outcomes have different identity/history behavior. Sources W1/W2/A5. Close by choosing whether to preserve native semantics or add in-session editing, with busy-source, original-journal preservation, URL/search/accounting tests. |
+| SES-02 | ABSENT | Pi Web `/side` creates a user-driven detour beside a running parent, hidden in its family, with inherited history, restricted tools and a right-panel chat. AiHarness has forks and model-dispatched child agents, but no dedicated side-chat relation/command found. Sources W2/A5/A8. Close with explicit relation/tool/accounting/search/delete policies and real parent-running/restart/browser tests; a child agent is not a user-driven side chat. |
+| SES-03 | TO BE DEFINED | Pi and Pi Web share Pi JSONL/config/auth/resources. AiHarness uses native v2 journals, API 2 and native package/resource contracts; similar JSONL syntax is not shared-store interoperability. Sources W1/P2/A5/A6. Decide whether migration/import is needed. Close via a bounded read-only importer with fixtures, provenance and private-field policy, or explicit no-compatibility acceptance; never point both products at one writable store. |
+
+### Extensions
+
+| ID | Status | Pi / Pi Web versus AiHarness; evidence and completion criterion |
+|---|---|---|
+| EXT-01 | PARTIAL | Pi offers executable custom TUI components; Pi Web adapts component `render(width)` into headless text UI/widgets/input. AiHarness supplies text panels and bounded declarative interactions but intentionally no arbitrary terminal-component/React/DOM extension ABI. Sources P1/W5/A6. Close by choosing declarative extensions versus a bounded richer renderer and proving unload, cancellation, inert output and host-specific behavior. Do not equate this with missing extension support. |
+| EXT-02 | PARTIAL | **Equivalent application impact through native APIs.** The user explicitly does not require Pi plugin compatibility. A plugin may use AiHarness imports, events and manifests, but should achieve comparable effects on tools, commands, providers, request context, execution, sessions and host UI. Sources P2/P4/A6/K10. Different API names are not capability gaps. Close by mapping each supported effect to a native API and actual host execution, identifying missing powers and verifying them with native installed/CLI/HTTP/browser fixtures. No Pi API adapter or unmodified Pi package is required. |
+
+### Operations and SDK
+
+| ID | Status | Pi / Pi Web versus AiHarness; evidence and completion criterion |
+|---|---|---|
+| RUN-01 | PARTIAL | Pi has installer/self-update facilities; Pi Web CLI adds `status`, `stop`, `open`, `update --check`. AiHarness Web launcher starts, opens the browser and handles signals, without that external running-instance command suite. Sources P2/W6/A9. Close after deciding service-manager versus native CLI ownership; selected commands need installed-bin, stale-process and privilege tests. In-app version information is not an updater. |
+| RUN-02 | TO BE DEFINED | Pi documents install telemetry, optional analytics and paid-extra-usage warnings. AiHarness's CLI explicitly marks corresponding settings unsupported. Sources P1/A1. Treat privacy reporting and actionable billing warnings as separate choices: do not enable telemetry merely for parity. Close with an explicit outbound-data policy and tests or rejection; billing warnings need independent credential/account authority. |
+| RUN-03 | PARTIAL | Pi SDK composes its configured runtime/resources; AiHarness public SDK deliberately requires explicit provider/trust/resource ownership and passive reads, with declarative Markdown resource loading. Sources P4/A6. Core loop functionality exists; configured startup/provider switching/discovery are not interchangeable SDK methods. Close only a named embedding use case with installed declaration/runtime and disposal tests, or accept explicit composition. |
+
+### Web presentation and diagnostics
+
+| ID | Status | Pi / Pi Web versus AiHarness; evidence and completion criterion |
+|---|---|---|
+| CHAT-01 | ABSENT | Pi Web provides PlantUML fences with per-source opt-in rendering via plantuml.com. AiHarness Markdown renderer handles Mermaid and ordinary code fences, with no PlantUML renderer found. Sources W7/A7. Close with local rendering or explicit external-disclosure consent, bounded input, sanitizer/CSP and stale-source browser tests; never silently upload diagram content. |
+| PREF-01 | TO BE DEFINED | Pi Web offers English, Simplified and Traditional Chinese; AiHarness has English/French UI. Sources W1/A7. This is a locale-set difference, not absent internationalization. Decide from user demand; closure requires locale inventory, translations, fallback and layout/browser tests, or acceptance of EN/FR scope. |
+| CHAT-02 | PARTIAL | Both expose context/system-prompt/tool information. AiHarness capabilities endpoint returns effective configured prompt, while run startup separately composes instructions; Pi Web has transcript-context inspection and an exact-prompt adapter. Sources W8/A4/A5. Do not claim either panel is a complete final wire capture. Close by defining configured versus composed versus post-hook/physical payload provenance, then verifying the promised snapshot without exposing secrets. |
+| SEC-01 | TO BE DEFINED | Pi Web uses optional password/Basic Auth and shared Pi credential/config stores; AiHarness uses token/cookie access, capability gates, project trust and explicit encrypted credential persistence. Sources W1/W9/A10. Preserve native security requirements; no finding here establishes either product globally safer. Decide interoperability requirements without weakening encryption or accepting browser paths as authority. Close with a threat-modelled boundary decision and targeted negative controls. |
+
+### Shared baseline — already present, not new integration proposals
+
+`DONE` here means source confirms the named native capability exists, not identical semantics or a fresh runtime pass.
+
+| ID | Status | Criterion and completion evidence |
+|---|---|---|
+| BASE-01 | DONE | Native conversation streaming, stop, steering/follow-up, history/search and persisted sessions exist; Pi/Pi Web also provide these workflows. A4/A5 versus W1/W8/P2. Do not create a duplicate chat/session engine to obtain them. Session identity and exact event equivalence remain outside this criterion. |
+| BASE-02 | DONE | Native file browsing/upload, source/Markdown/image/audio/PDF/DOCX previews and Git inspection exist. A7 versus W1/W7. Differences in rendering fidelity and refresh timing need targeted user reports, not a claim that these features are missing. |
+| BASE-03 | DONE | Native worktree list/create/delete has explicit routes and trust/capability checks. A8 versus W1/W4. Do not confuse sidebar styling differences with absent worktree management. |
+| BASE-04 | DONE | Native MCP configuration/Test/OAuth/import/exposure and package/skill management exist. A6/A8 versus W4/W5. Binary file/import dialect and individual package compatibility are not included. |
+| BASE-05 | DONE | Native child-agent profiles/runs/stop and Web monitoring exist. A8 versus W4. Pi README's minimal-core statement is not evidence that Pi Web lacks subagents: Pi Web contains its own subagent runtime. Dedicated side chats remain SES-02. |
+| BASE-06 | DONE | Native PWA/offline shell, notifications and Push subscription APIs exist. A7/A8 versus W1/W9. Offline shell does not mean offline inference; device-specific delivery and browser visual parity were not verified. |
+
+### Files and previews — refining BASE-02
+
+| ID | Status | Observed difference and consequence | Completion evidence required |
+|---|---|---|---|
+| FILE-01 | PARTIAL | **Upload size is not equivalent.** W permits 100 MiB total file bytes in one multipart request, separately bounding request overhead at another 1 MiB. A's upload handler caps decoded files at 6 MiB each and 9 MiB total. A large screenshot/document batch can therefore fail in A despite both having Upload. E1. These handler limits are not an end-to-end proxy/body-size guarantee. | Choose limits independently from transport; test just below/at/above file and aggregate caps, request overhead, existing-name conflicts and aborted upload with synthetic data. |
+| FILE-02 | PARTIAL | **Large-text reading differs.** W reads 256 KiB chunks and exposes Load more with byte offsets. A reads a bounded whole source of at most 2 MiB; larger content gets 413 plus stable metadata and a download-eligibility flag up to 64 MiB, not a paged preview. E2. W's smaller initial chunk can support reading larger files than A's larger single-read limit. | Decide whether progressive reading is desired; verify stable version/offset, Unicode boundaries, replaced/truncated file, cancellation and download fallback. Do not just raise A's whole-file cap. |
+| FILE-03 | TO BE DEFINED | **HTML preview includes an execution-policy decision.** W FileViewer uses `srcDoc` with `sandbox="allow-scripts"` for HTML preview. A's FilePreview falls through to text for HTML, with no corresponding executable HTML iframe. E3. W's sandbox does not include `allow-same-origin`; it must not be described as ordinary same-origin page execution. | Decide inert source versus an isolated preview. Any added execution needs explicit network/origin policy, opaque-origin/CSP tests, malicious script/resource fixtures and navigation/unmount disposal. Do not assert sandboxing alone prevents all outbound requests. |
+| FILE-04 | PARTIAL | **DOCX preview means different fidelity.** W accepts DOCX up to 10 MiB and converts through Mammoth to HTML, including data-URI images, with external-file access disabled and a restrictive response CSP. A extracts bounded text from `word/document.xml` only: 2 MiB compressed input/XML limits, 200,000 output characters, bounded ZIP entries/ratio/depth, no relationships/media/macros. E4. A document that opens with images in W may be text-only or refused in A. | Decide text-first versus rich preview separately from file-size limits. Verify images/tables/layout expectations, decompression abuse and external relationships. Reuse A's document guards; do not replace bounded extraction merely to match the Preview label. |
+| FILE-05 | PARTIAL | **Source coloration is not the same language engine.** W maps many extensions to Prism/refractor grammars with plain fallback. A applies a small regex highlighter only to ten named languages in `highlightSourceLine`. E5. HTML/YAML/C++ and multiline/tokenization behavior need not resemble W despite a source tab in both. | Decide supported syntax languages and correctness expectations; use representative multiline/string/comment fixtures plus long-file responsiveness, lazy-asset refusal and plain fallback. No measured performance advantage is established here. |
+| FILE-06 | PARTIAL | **Encoding changes whether a file is readable at all.** W explicitly recognizes UTF-16LE/BE BOMs, avoids splitting surrogate pairs and treats non-NUL invalid UTF-8 as replacement-decoded text. A rejects text decoding failures via fatal UTF-8 and marks a source binary on NUL in the first 8,192 bytes; no BOM-based UTF-16 branch in this handler. E2. A small Windows-generated UTF-16 log can lose its text preview independently of size. | Choose encoding policy; verify LE/BE BOMs, odd/truncated sequences, surrogate boundaries, invalid UTF-8 and genuine binary files. Keep encoding fallback separate from executable preview policy. |
+
+### Shared state and reconnect — refining BASE-01/BASE-06
+
+| ID | Status | Observed difference and consequence | Completion evidence required |
+|---|---|---|---|
+| DATA-01 | PARTIAL | **Read acknowledgement is not just pin/archive sync.** W's server sidebar state stores `readAt` server timestamps by session; its documented contract lets a read clear another browser's older unread marker. A's sidebar persisted schema holds families/projects/revision, not read receipts; `setActiveSession` clears unread/attention in the local session store. E6. Shared pins do not establish shared read state. This is bounded to these owners, not a claim about every notification path. | Decide whether reading on device A should clear device B. Test two browser contexts, late completion versus read ordering, clock authority, persistence/restart and family-versus-session identity. |
+| DATA-02 | TO BE DEFINED | **Recovery versus fail-closed locks.** W uses `proper-lockfile` with a 10-second stale threshold and bounded retry, and sets aside unparsable sidebar-state files rather than overwriting them. A uses an exclusive `.lock` and intentionally leaves a crash-stale lock for offline operator removal; invalid state returns 503. E7. Recovery UX differs even though both serialize private atomic writes. This does not diagnose a lock bug. | Choose automatic stale recovery versus explicit operator repair. Prove live-owner exclusion, crash/dead-process handling, corruption preservation and no lost concurrent write. Do not copy a stale timeout without an ownership model. |
+| DATA-03 | PARTIAL | **Reconnect protocol is not interchangeable SSE.** W subscribes then publishes `connected`, replays retained pending UI requests and sends the current partial streaming-message snapshot. A has sequenced per-session journal events, a default 2,000-event retention bound and `reset` when a cursor predates retained history. E8. A consumer cannot replace one client with the other by changing endpoint names; past-event delivery and current-state reconstruction are different mechanisms. | Select the promised reconnect guarantees; test over-retention disconnect, pending dialog closure, partial-message deduplication and source replacement with genuine server/browser boundaries. This pass establishes protocol difference, not lost-data reproduction. |
+
+### Tool/configuration/resource contracts — refining EXT-02/BASE-04
+
+| ID | Status | Observed difference and consequence | Completion evidence required |
+|---|---|---|---|
+| TOOL-01 | DONE | **Confirmed non-gap, and a comparison trap: CLI grammar is not stored-setting grammar.** P's `getToolListError` and A's `cliToolListError` both reject mixing plain names/patterns with modifiers in CLI selections; modifier lists cannot contain `*`. P's settings documentation permits mixing in stored `defaultTools`, which must not be mistaken for a CLI allowance. E9. `--tools read,+grep,-bash` is not an upstream feature missing from A. | Narrow static validation of both validators and P's CLI reference complete. Deferred MCP selection, no-tools precedence and stored-setting merge semantics remain separate, unverified criteria; no runtime compatibility claimed. |
+| TOOL-02 | TO BE DEFINED | **Code mode budgets/admission differ substantially.** P's built-in runner caps the VM heap at 256 MiB, defaults to two workers and queues for a slot up to 60 seconds. W sets the worker default to eight when unset/empty. A's defaults are absolute ceilings: 32 MiB VM, 10 seconds, 64 tool calls, concurrency four and bounded I/O/source; it refuses beyond eight active sandboxes rather than that waiting policy. E10. A script succeeding in W can legitimately refuse in A. The 60 seconds above is worker admission wait, not an asserted universal script runtime default. | Decide budgets, queueing and nested-call policy as one resource contract. Test saturation, cancellation while queued, nested deadlock, output/memory limits and tool authorization. Do not infer process RSS from a VM heap limit or loosen ceilings for nominal parity. |
+| TOOL-03 | TO BE DEFINED | **Skill installation is a different supply-chain operation.** W invokes `npx skills add … -y --agent pi` (up to 60 seconds) and interprets sanitized command output. A's registry installer fetches declared HTTPS Markdown, refuses redirects and validates SHA-256; explicit scope and capability are required at its route. E11. This is not equivalent package discovery/installation under a renamed namespace. A separately supports plugin packages; do not conflate them with this registry path. | Choose immutable bounded Markdown registry versus external installer execution, or explicitly separate both. Verify checksum/redirect/source changes, project trust, rollback and passive catalogue behavior; never add process execution implicitly to bridge an install button. |
+
+### Runtime lifecycle — refining RUN-01/BASE-01
+
+| ID | Status | Observed difference and consequence | Completion evidence required |
+|---|---|---|---|
+| RUN-04 | TO BE DEFINED | **Idle session lifetime is a product policy.** W has a default 10-minute idle timeout, permits zero to disable it, and selected-page leases renew the timer. It can evict an idle wrapper if another Pi process appended unseen disk entries. A owns detached runs and server runtime services, rather than exposing that Pi wrapper/lease/shared-Pi-file contract. E12. Do not interpret this as no cleanup in A or assume W kills an active run after ten minutes: busy/stop rules are separate. | Choose session-resource retention and external-writer policy explicitly. Test selected-tab lease expiry, closed tabs, busy run, idle eviction, fresh extension state and resource release. No shared writable foreign journal should be introduced incidentally. |
+| RUN-05 | PARTIAL | **Stop acknowledgement and settlement differ at the wire boundary.** W's `abort` clears/recalls queued texts (and parked images), awaits SDK abort through its reset wrapper and arms forced-idle cleanup. A `stop()` aborts/cancels interactions and returns a stopped-shaped acknowledgement while stored state/replay remains nonterminal until durable accounting and cleanup settle. E13. HTTP success or an acknowledged stopped phase alone cannot authorize a replacement run; this is not a demonstrated bug in either product. | Verify stop during provider/tool/dialog/MCP wait, recalled queues, slow/uncooperative cleanup, repeated Stop and new same-session admission. Separate acknowledgement from terminal replay and preserve authentic interrupted usage. |
+| RUN-06 | PARTIAL | **Retry defaults differ even within A's hosts.** P shared settings default to three agent retries; A CLI explicitly resolves three unless disabled/configured, whereas A HTTP run admission defaults `body.maxRetries` to two (bounded 0–5), and Core runtime also has a fallback of two. E14. The inspected HTTP construction does not select that count from `agentSettings.settings.retry.maxRetries`. Thus equal-looking settings do not imply equal retry counts across hosts. Actual failure reproduction has not been executed. | First decide whether host-specific override is intentional. Test synthetic transient failures under omitted/explicit request count and disabled/configured retry settings, with physical request counts and billable usage. Do not conflate agent retries with provider transport retries. |
+
+### Detailed model policies — refining MOD-04
+
+| ID | Status | Observed difference and consequence | Completion evidence required |
+|---|---|---|---|
+| MOD-05 | TO BE DEFINED | **Idle warming is an economic default, not cosmetic preference.** P's actual `SETTINGS_DEFAULTS` uses `idle`; A's provider-turn uses `options.cacheWarming ?? 'streaming'`. E15 confirms MOD-04's documentation finding in executable defaults. With eligible provider/model/cache economics and no override, the modes permit different idle behavior and potentially billable requests; this does not mean every session always warms or incurs a charge. | Decide whether to preserve A's default. If changing, verify omission versus explicit off/streaming/idle, eligibility/economic gates, post-stop lifetime and observed warming accounting with synthetic transports. |
+| MOD-06 | DONE | **Confirmed non-gap: per-model compaction token overrides.** P and A both resolve reserve/keep-recent values by exact `provider/model`, independently per field, falling back to ordinary settings/defaults of 16,384 reserve and 20,000 recent tokens. E16. This closes only static existence and resolution order; trigger timing, summarizer routing and validation equivalence remain outside the criterion. | Source resolution/default paths inspected on both sides. No implementation proposed; test presence is not a new runtime pass. |
+
+### Prompt inspection — refining CHAT-02
+
+| ID | Status | Observed difference and consequence | Completion evidence required |
+|---|---|---|---|
+| CHAT-03 | PARTIAL | **Before-first-run and post-hook prompt views differ.** W `get_state` uses exact-prompt override, else transcript-backed `agent.state.systemPrompt`, else the current session getter before a first persisted prompt. A capabilities emits `effective.values.systemPrompt ?? ''`, while actual admission later resolves instruction sources before sending `instructions.systemPrompt`. E17. A blank configured panel need not mean no system instructions were sent, and W's post-run panel can retain handler changes that a freshly rendered getter would omit. Neither is proven to be a full final serialized physical request. | Label the inspected stage and temporal identity; synthetic test configured-empty plus project instructions, per-run hook edit, first-run versus later read, model switch and redaction. Prefer truthful provenance over a generic debug panel. |
+
+### Side-session policy — refining SES-02
+
+| ID | Status | Observed difference and consequence | Completion evidence required |
+|---|---|---|---|
+| SES-04 | PARTIAL | **A side chat cannot safely be reduced to “fork + panel”.** W inherits tools only through an allow-list intersection, excludes extension/MCP/Code mode/subagent tools, refuses malformed side metadata rather than widening permissions, adds a hidden model-visible history boundary, and filters own usage by metadata `createdAt` to avoid charging copied parent entries twice. Its allowed shell tools still permit writes. A has native fork/clone/accounting foundations but no this dedicated side policy. E18. Timestamp filtering is an observed implementation, not a recommended universal accounting identity. | Before SES-02 delivery, define immutable ancestry/usage ownership, malformed-metadata refusal, restored tool ceiling, parent-running behavior, nested-detour rules, search and deletion. Test copied timestamps and restart; no cache-prefix equivalence follows from copying text alone. |
+
+### Plugin package implementation — focused verification of EXT-01/EXT-02/BASE-04
+
+“Plugin” here separates the **distribution package** (extensions/skills/prompts/themes) from the **executable extension API**. Installing a package successfully does not establish that its resources were discovered or its factories ran. Following the user's clarification, acceptance measures what a native plugin can do to AiHarness, not whether Pi plugin files can be reused unchanged. Different import names, manifest namespaces, state filenames and CLI spellings alone are not missing capabilities; previously collected interoperability observations remain contextual evidence only.
+
+| ID | Status | Verified implementation and Pi/Pi Web delta | Completion evidence required |
+|---|---|---|---|
+| PLG-01 | PARTIAL | **Native resource declaration and actual discovery.** Both products let packages contribute extensions, skills, prompts and themes through manifests/conventions/filters. A uses `aiHarness`, P uses `pi`; that naming difference is not a gap under the clarified scope. The comparison concerns equivalent resource placement, selection and host consumption. A supported JS/TS extension path is still not proof of successful factory execution. K1. | Verify native packages can declare and expose the intended resource kinds/custom directories, empty arrays, patterns and exclusions across CLI/API/Web. No Pi-manifest parsing or namespace adapter is required. Do not execute metadata. |
+| PLG-02 | PARTIAL | **Source grammar/ref transport.** A requires `npm:`, `git:` or explicit local paths; Web local paths must be absolute. Its allowed-host HTTPS Git parser uses `#ref`, and installation passes the ref to shallow `git clone --branch`. P also accepts Git URLs/shorthand with `@ref` and supports commit-pinned checkouts. An arbitrary commit SHA accepted as an A ref is not thereby guaranteed to work with `--branch`; that transport path has no commit checkout step. K2. | Test representative npm/tag/range, shorthand/URL, branch/tag/commit sources using disposable registries/repos. Distinguish parser acceptance from actual installation. Compare actual install/version-pinning capabilities, not identical URL punctuation; no Pi source-syntax adapter is required. Preserve credential/host/path boundaries. |
+| PLG-03 | PARTIAL | **Saved declarations, startup and temporary packages.** P consumes settings `packages`, installs missing configured packages at startup/reload with failure isolation, supports project `autoload:false` filter deltas and temporary `-e npm:…` caches. A CLI/Server construct PluginService from `plugins.json`; its accepted settings schema alone does not implement P's package-declaration lifecycle, and its extension CLI paths do not resolve npm sources as temporary packages. K3. | Prioritize a coherent declaration-to-install-to-load path, with explicit startup/offline/network policy, missing-install diagnostics and temporary-source cleanup. Verify that a saved native package declaration actually loads resources; do not equate schema acceptance with consumption. A distinct `plugins.json` store is not itself a gap, nor is reading Pi settings required. |
+| PLG-04 | PARTIAL | **Project/global identity precedence.** P deduplicates by package identity, normally letting project replace user; project `autoload:false` instead narrows the global package. A keys installs by scope/owner/identity and enumerates both visible enabled scopes, deduplicating executable paths, not package identity across separately installed roots. Duplicate tool/command names can therefore reach the collision refusal path rather than project shadowing. This is a traced risk, not a reproduced host failure. K4. | Reproduce a synthetic same-package/two-version case, then align selected-version precedence and filter-delta semantics without losing unrelated resources. Verify package/resource/registration identity separately on reload. |
+| PLG-05 | TO BE DEFINED | **Dependency installation policy.** A managed npm/Git installs use `--ignore-scripts --omit=dev` without P's host-peer suppression flags. P suppresses auto-installation of host peers (`--legacy-peer-deps` for npm; corresponding pnpm/Bun arguments); its inspected install arguments do not add A's `--ignore-scripts`. Thus build-dependent packages and host-peer trees can behave differently. A's exact Core alias does not supply Pi's host packages. K5. | Decide lifecycle-script permission independently from peer resolution. Preserve default-off scripts unless explicitly authorized; test prebuilt versus build-needed fixtures, peer identity, configured package-manager argv and rollback. Do not infer npm behavior solely from executable branding. |
+| PLG-06 | PARTIAL | **Disable/enable preserves different state.** A stores `enabled` separately from `resourceFilters`; batch toggles preserve filters and can disable untrusted project records as cleanup. W represents disabled packages by four empty resource arrays; bulk disable refuses filtered entries to avoid losing their filters, and untrusted project toggles are refused. Neither design is simply a missing switch. K6. | Prefer parity of user intent over copying lossy storage: verify individual/group filter preservation, trusted enable versus safe disable, partial failures and truthful reload-pending UI in two scopes. |
+| PLG-07 | PARTIAL | **Disk/catalogue state is not live executable state.** A Core package reload validates/increments catalogue generation; Server `/reload` additionally invokes its executable loader and overrides Core's generic restart notice. CLI interactive reload replaces managed factories, while RPC executable reload requires restart. Same-workspace failure preserves the previous generation; failed workspace changes retire old handlers. W invalidates its model runtime after package mutations but uses Pi's session wrappers, not A's generation contract. K7. | Verify install/disable/update/remove → explicit reload/restart → actual tool/command availability, including old sessions, in-flight work, stale registrations and failed candidates. Do not report a package as unloaded based only on its disabled catalogue flag. |
+| PLG-08 | DONE | **Bounded passive inventory is implemented.** A CLI standalone package administration and Server GET catalogue use Core package metadata; enabled paths still pass through a trusted executable loader. W `readPlugins` calls P resolution with an on-missing callback returning `skip`, producing diagnostics instead of installing missing packages during this list path. Focused native inventory/trust tests passed; this closes passive native inventory only, not every external-source or browser scenario. K8. | Source flow reviewed and existing Core/CLI-loader tests executed in the first focused Docker lot; no compatibility or full host lifecycle acceptance implied. |
+| PLG-09 | PARTIAL | **Per-package atomicity is not whole-batch rollback.** A stages managed installs, restores owned state/files on failed publication and performs update-all sequentially per target. A later failure does not undo an already committed earlier update. Local removal unregisters rather than deleting the source; managed removal has its own owned-root cleanup. P also has its own reconciliation/batch-update strategy; transaction equality was not established. K9. | Verify synthetic update-one and update-all failure/cancellation, pinned source selection, local bytes unchanged on removal and executable-generation retention. Present partial batch outcomes explicitly if that remains the contract. |
+| PLG-10 | PARTIAL | **Application-impact parity, not ABI parity.** A exposes native tool/command/provider/virtual-model/MCP registrations, ordered hooks and host-dependent UI. Pi's different imports/event names are not gaps. The substantive limits include custom terminal components versus text panels, ordinary-terminal interaction availability, and which context/session/turn effects each host actually supplies. W adapts Pi custom components; A has bounded declarative forms/widgets instead. K10/A6. | Build equivalent scenarios using each product's own API: alter a provider request, gate/transform tools, request a bounded continuation, manipulate session state and present interactive UI. Verify native host reach and unload/cancellation ownership, not shared code or field names. Extend native APIs only for a demonstrated missing effect; no Pi import/event/factory adapter is required. |
+| PLG-11 | ABSENT | **Package update changelogs.** P reads package changelogs and last-seen versions at a fresh launch, supports `pi.changelogPath` and condensed presentation. No equivalent per-package changelog ingestion/seen-version path was found in A plugin owners; CLI changelog/telemetry fields are explicitly stored-only. Update checks/version metadata are not release-note presentation. K11. | If selected, add bounded passive release-note discovery and seen-version state, with first-install/update/downgrade/scope tests and no untrusted HTML execution. |
+
+## 4. Convention for Future Audits
+
+| State | Meaning in this report |
+|---|---|
+| ABSENT | Dedicated compared native facility was not found in inspected owners. |
+| PARTIAL | Foundation exists, but the explicit semantic/evidence gap is unresolved. |
+| TO BE DEFINED | Product/security/compatibility scope needs a decision. |
+| IN PROGRESS | Implementation or verification is actively underway. |
+| BLOCKED | An external blocker with owner/release trigger prevents progress. |
+| DONE | The row's bounded criterion is verified with recorded evidence. |
+| GAP ACCEPTED | A dated user/product decision intentionally declines the criterion. |
+
+Only DONE and GAP ACCEPTED count toward closure. Implementation proposals need separate approval and their own Docker/source/installed/API/browser evidence as applicable. A static baseline finding cannot close an integration criterion. Keep the report open until every row is DONE or GAP ACCEPTED.
+
+## 5. Decisions and Accepted Gaps
+
+| ID | Dated decision | Justification | Re-examination trigger |
+|---|---|---|---|
+| All open criteria | 2026-11-23: user requests the closest possible functional behavior to Pi and Pi Web, with explicit plugin implementation verification | Functional proximity is the preferred direction, replacing a neutral integrate-or-not stance. No individual implementation, foreign ABI compatibility promise, lifecycle-script permission, security weakening or accepted exclusion follows automatically | Concrete native capability/security contract and scoped acceptance evidence before implementation |
+| EXT-02, PLG-01–PLG-11 | 2026-11-23: user explicitly wants equivalent plugin impact, not compatibility with Pi plugins | Use native AiHarness contracts to achieve comparable application effects. Pi import/manifest/API adapters and unchanged upstream plugin execution are not acceptance requirements. Existing findings are reframed; this is not acceptance of reduced plugin capability | A demonstrated missing native effect or an explicit later request for interoperability |
+| EXT-02 / PLG-10 scoped tool-result behavior | 2026-11-23: user explicitly approves alignment with Pi on both identified points | Tool-result hooks may change bounded JSON details and normalized usage; handler failures preserve the last valid result and allow later handlers. Explicit veto/cancellation and host execution-capability ownership remain separate; no global permissive-hook policy | Scoped implementation/validation in §12; wider hooks/UI/session capabilities remain open |
+| Report organization | 2026-11-23: user requested consolidation into this report | Documentation consolidation approved; plugin verification is added here rather than recreating a separate second report | A separately authorized new audit scope |
+
+### Plugin alignment sequence under the user's direction
+
+1. **Compare plugin effects first:** EXT-01/02 and PLG-10 — define scenarios for tools, commands, providers, context transformation, execution/session control and UI using each application's own API. Do not start with an interoperability layer.
+2. **Make native packages deliver those effects:** PLG-01/03/04 — native resource declarations, configured/temporary package consumption and project/global identity precedence. A catalogue entry or changed state file is not enough.
+3. **Align functional installation/reconciliation:** PLG-02/05/09 — version pinning, dependencies and failure outcomes; matching Pi's source syntax is optional, lifecycle-script execution a separate permission.
+4. **Qualify real host behavior:** PLG-06/07 — state/filter retention and actual tool/command/UI changes after the appropriate reload/restart across CLI/RPC/Server/Web.
+5. **Then add presentation parity:** PLG-11 package changelogs. Preserve PLG-08's passive reads throughout.
+
+### Native plugin impact map for EXT-02 / PLG-10
+
+This is a source-backed starting map, not a new all-host parity certificate. Owners: Core `extensions/extension-registry.ts` (`ExtensionAPI`, hooks/runtime context), `extensions/execution-hooks.ts`, `agent/runtime.ts`, `sessions/session-manager.ts`, and `docs/ai/topics/native-extension-contract.md`. The prior 216 tests retain only their recorded scopes; additional native behavioral scenarios are required before full impact equivalence can be claimed.
+
+| Desired effect | Native AiHarness foundation | Actual boundary to verify against Pi/Pi Web |
+|---|---|---|
+| Add executable model tools | `registerTool`, tool results, progress and execution hooks | Declaration/selection, nested calls, rich results and real execution; a registered tool must reach the intended host |
+| Add application commands/options | `registerCommand`, `registerOption`/`getOption` | CLI slash/options, native RPC/Server dispatch; headless text is not slash dispatch and HTTP does not gain contributed argv flags |
+| Add model/provider capabilities | `registerProvider`, `registerVirtualModel`, owned MCP registration | Native host composition and selection; a factory registration alone does not prove usable model selection everywhere |
+| Change model-visible input/context | `before:agent`, `before:provider` | Initial versus per-request transforms, source provenance and physical dispatch; request projection need not mutate persisted history |
+| Gate or transform tool/output behavior | `before:tool`, `before:model`, `before:message`, `before:tool:result` | Exact veto/replacement semantics, output boundaries, provider accounting versus accepted tool-usage overrides, and downstream execution |
+| Influence execution flow | `before:turn:end`, `before:agent:settle`, bounded continuations | Successful-turn/settlement timing, cancellation and existing budgets; observation alone does not imply control |
+| Act on sessions and persistent plugin state | Runtime `SessionManager`, custom entries/messages, active ancestry and branch/summary/compaction hooks | Supplied host context, branch-relative restoration, idle/busy admission and reload; not a general cross-process transaction |
+| Change terminal UI and ask the user | `registerUI` text panels; RPC optional `context.ui` and interactions | Fullscreen-only panel rendering, no arbitrary component renderer; ordinary terminal loop does not supply `requestInteraction`. These are real reach/presentation limits, not import-name differences |
+| Change browser UI and ask the user | Server text widgets, bounded declarative `requestInteraction` forms | Custom components versus forms/widgets, active-run admission, focus/reconnect and response lifecycle; no arbitrary plugin React/DOM currently |
+| Apply/remove plugin effects live | Managed executable generations and owned cleanup | Verify active tools/commands/hooks/widgets and pending work after disable/update/remove plus reload; catalogue changes alone do not unload code |
+
+Earlier recommendations below remain proposals and safety cautions, not decisions to reject upstream behavior. The user favors closeness; no open criterion is marked GAP ACCEPTED on the basis of an earlier recommendation.
+
+### Recommended arbitration order
+
+| Order | IDs | Recommendation, benefit and risk | Relative effort / dependency |
+|---|---|---|---|
+| 1 | CHAT-02 | Define the inspected prompt/context precisely before expanding diagnostics; avoids misleading debugging and accidental secret exposure | Medium; explicit snapshot provenance first |
+| 2 | SES-02 | Consider native side chats for human detours during long runs. Reuse safe fork infrastructure, but define its own relation and policy. Upstream's `read-mostly` list includes bash/PowerShell and is **not read-only**; copying it verbatim would preserve mutation authority | Large; session/accounting/tool policy plus separate browser evidence |
+| 3 | MOD-02 | Consider on-demand account quota/balance panels for the providers actually used. Keep token-cost estimates visibly separate from account entitlement | Medium to large; provider-specific authenticated read contracts and secret handling |
+| 4 | MOD-01 | Add router management only if local GGUF operation is a real use case; compatible inference already works conceptually through LocalProvider | Large; trusted model-control endpoints, resource/download/cancellation budgets |
+| 5 | TERM-01–TERM-04 | Select terminal improvements individually: navigation and display usability before a general custom TUI/protocol stack | Medium to large; terminal capability/fallback matrix and PTYs |
+| 6 | RUN-01, RUN-03 | Prefer documented service-manager/manual update and explicit SDK recipes first; add automation only for an identified deployment/embedding gap | Medium to large; installed distributions and lifecycle ownership |
+| 7 | CHAT-01, PREF-01 | Optional presentation/localization additions driven by actual demand; prefer local PlantUML or retain explicit per-source disclosure consent | Medium; rendering dependency or translator maintenance |
+| Preserve pending decision | SES-01, SES-03, EXT-01, EXT-02, MOD-03, MOD-04, RUN-02, SEC-01 | Preserve native identity, security, privacy and billable defaults. Do not adopt foreign stores/ABIs, Radius, telemetry or idle warming merely to match a checkbox | Potentially large compatibility burden; explicit scope/trust/economic decision first |
+| No duplicate work | BASE-01–BASE-06 | Keep existing native capabilities; investigate only reproducible functional deltas | No feature implementation recommended by this inventory |
+
+Upstream side-chat ADR still lists reply-back/promotion and empty-detour persistence follow-ups. They are not delivered upstream capabilities to count as AiHarness gaps.
+
+### Finer-grained decision priorities
+
+1. **Highest clarity value:** RUN-06 (cross-host retries), CHAT-03 (prompt provenance), FILE-06 (UTF-16 readability). They are concrete user-facing distinctions, not a request for a new subsystem. Reproduce before declaring a native bug.
+2. **High workflow value:** FILE-02 (progressive log/source reading), DATA-01 (cross-device read receipts). Specify data/version/time ownership before UI changes.
+3. **Explicit security/resource choices:** FILE-03 (HTML execution), TOOL-02 (sandbox ceilings/admission), TOOL-03 (installer subprocess), DATA-02 (stale-lock recovery), RUN-04 (retention). Do not adopt upstream defaults indiscriminately.
+4. **Fidelity rather than feature count:** FILE-01/04/05. Agree on expected sizes, document content and language coverage before adding dependencies or raising limits.
+5. **Protect existing native boundaries:** DATA-03/RUN-05 for reconnect/settlement; SES-04 if side chats are selected; MOD-05 for idle cost. An adapter must not translate only event/field names while discarding guarantees.
+6. **No new work justified by this comparison:** TOOL-01 and MOD-06. Neither mixed CLI tool lists nor per-model compaction resolution establish a missing native feature.
+
+Qualitative ordering only: no measured effort, performance benefit, exploit severity or migration approval is assigned.
+
+## 6. Delivery Journal
+
+| Date | ID(s) | Old → New | Evidence | Validation | Notes/decision |
+|---|---|---|---|---|---|
+| 2026-11-23 | TERM-01–TERM-04, MOD-01–MOD-04, SES-01–SES-03, EXT-01–EXT-02, RUN-01–RUN-03, CHAT-01–CHAT-02, PREF-01, SEC-01, BASE-01–BASE-06 | Not recorded → §3 states | P1–P4/W1–W9/A1–A10 in §8; report and two navigation entries | `git status --short` initially empty; `git rev-parse HEAD`, upstream clone/rev-parse/status and package inspection succeeded; source reads/searches completed | Static review only; no application test pass or final gap acceptance claimed |
+| 2026-11-23 | First-pass 26 IDs listed above | States unchanged; first-pass documentation validation recorded | This report, `docs/audit/README.md`, `docs/ai/project-map.md` | `make lint-docs`: PASS (111 Markdown files, 1,641 local links); `git diff --check`: PASS; prescribed placeholder scan: no matches; Node inventory assertion: PASS (26 unique IDs; 6 DONE/9 PARTIAL/4 ABSENT/7 TO BE DEFINED; 23.1% closure) | Initial auxiliary Python count command could not run because `python3` is unavailable; replaced by the successful Node assertion. No runtime tests were run for documentation-only changes. |
+| 2026-11-23 | FILE-01–FILE-06, DATA-01–DATA-03, TOOL-01–TOOL-03, RUN-04–RUN-06, MOD-05–MOD-06, CHAT-03, SES-04 | Not separately recorded → §3 states | Actual source reads/searches E1–E18; retained first-pass findings | `git status --short`, `git rev-parse HEAD`, both upstream `rev-parse HEAD`/`status --short`: product baseline and clean pinned upstream clones confirmed | Documentation-only dirty tree retained; no runtime/visual/account qualification |
+| 2026-11-23 | Second-pass nineteen IDs listed above | States unchanged; second-pass documentation validated | Second-pass findings and navigation entries before consolidation | `make lint-docs`: PASS (112 Markdown files, 1,644 local links); `git diff --check`: PASS; prescribed placeholder scan: no matches; Node arithmetic assertion: PASS (19 unique IDs, 2 DONE/11 PARTIAL/6 TO BE DEFINED, 10.5% closure) | TOOL-01 checked against Pi's actual validator and CLI reference; no application tests or typechecks run. Historical counts apply to that pass, not the current combined inventory. |
+| 2026-11-23 | All 45 §3 IDs | Two reports → one consolidated report; criterion states unchanged | This report, `docs/audit/README.md`, `docs/ai/project-map.md`; separate second report removed at user request | Transfer assertion: PASS (all 19 detailed criteria/statuses and 18 evidence rows preserved; MOD-05 internal reference adapted); inventory assertion: PASS (45 unique IDs, 8 DONE/20 PARTIAL/4 ABSENT/13 TO BE DEFINED); `make lint-docs`: PASS (111 Markdown files, 1,641 local links); `git diff --check`: PASS; placeholder/deleted-link scans: no matches | Both passes' recommendations, source anchors, API distinctions and historical validation retained. Consolidation-time closure 17.8%; no product changes, new runtime evidence or gap acceptance in that batch. |
+| 2026-11-23 | PLG-01–PLG-11; direction for all open criteria | Not separately recorded → §3 plugin states; functional proximity preferred | K1–K11; no product edits; user instruction recorded in §5 | Source comparison of Core installer/loader, CLI startup, actual Server routes and Web/Pi package managers; no upstream runtime executed | Eleven additional criteria; existing EXT/BASE findings retain their bounded meanings. Cross-scope collision and commit-ref compatibility remain traced, not reproduced failures. |
+| 2026-11-23 | PLG-01, PLG-05–PLG-09 (bounded native controls only) | Existing coverage → fresh native test evidence; compatibility states unchanged | Core plugins, CLI loader and Server resource batch owners | `make test TEST_ARGS='packages/core/src/plugins packages/cli/src/extensions/extension-loader.test.ts packages/server/src/runtime/plugin-service.test.ts packages/server/src/api/resource-batches.test.ts'`: PASS, 6 files/152 tests; Docker image builds Core/CLI/Server/Web first | The requested `runtime/plugin-service.test.ts` selector does not exist and selected no tests; no credit assigned to it. Actual executed files: Core plugin-service 17, npm-source-override 27, package-command 31, npm-argv-admission 38, CLI loader 16, Server resource-batches 23. No real registry or account qualification. |
+| 2026-11-23 | PLG-01, PLG-05, PLG-07, PLG-10 (bounded native host controls only) | Existing coverage → fresh HTTP/manifest test evidence; compatibility states unchanged | Core manifest, configured Server plugin service and HTTP extension/npm owners | `make test TEST_ARGS='packages/server/src/runtime/configured-plugin-service.test.ts packages/server/src/api/npm-settings-http.test.ts packages/server/src/api/extension-execution-http.test.ts packages/core/src/extensions/module-manifest.test.ts'`: PASS, 4 files/64 tests | Correct configured-plugin-service owner executed: 3 tests; npm HTTP 27, extension execution HTTP 1, Core manifest 33. Separate lot, not browser/installed-plugin/upstream compatibility acceptance. |
+| 2026-11-23 | All 56 §3 IDs | Plugin review and navigation consistency validated; states unchanged | This report and its two navigation entries | `make lint-docs`: PASS (111 Markdown files, 1,641 local links); `git diff --check`: PASS; Node inventory/category assertion: PASS (56 unique IDs, 9 DONE/28 PARTIAL/5 ABSENT/14 TO BE DEFINED, 16.1% closure); placeholder scan: no matches | Product baseline unchanged. Two passing native lots total 216 tests; this batch did not establish all-host plugin impact equivalence. Unmodified Pi plugin compatibility was not proven and is not required by the subsequent user clarification. |
+| 2026-11-23 | EXT-02, PLG-01–PLG-11; all-criteria summary | EXT-02 TO BE DEFINED → PARTIAL; plugin acceptance reframed around native application impact | User clarification; Core `extensions/extension-registry.ts:270–290`; `docs/ai/topics/native-extension-contract.md` host/effect map; report and two navigation entries | `make lint-docs`: PASS (111 Markdown files, 1,641 local links); `git diff --check`: PASS; Node inventory/category assertion: PASS (56 unique IDs, 9 DONE/29 PARTIAL/5 ABSENT/13 TO BE DEFINED, 16.1% closure) | Pi plugin code/import/manifest compatibility is not requested. Native equivalent-effect scenarios replace adapter prerequisites; no reduced capability accepted, no product changes or new runtime tests. Earlier test evidence remains limited to its recorded scopes. |
+| 2026-11-23 | EXT-02, PLG-10; §11 scoped verification | Existing evidence → strengthened native impact receipt; parent criteria remain PARTIAL | Three test/fixture edits listed in §11; unchanged product source; P runner tool/context/result boundaries and W command composition inspected | §11 exact seven-file `make test` command PASS before/after, 39 tests each; `make typecheck` PASS; focused installed CLI `make test` command FAIL with SIGSEGV/Error 139 before individual results; `make lint-docs` PASS (111 files/1,641 links), `git diff --check` PASS, inventory assertion PASS (56 unchanged criterion states), placeholder scan no matches | Test assertions only: actual context/tool argument delivery, original history preserved and no execution after veto. No whole-plugin equivalence, no product policy change; installed boundary unqualified, no retry/cause claim. |
+| 2026-11-23 | EXT-02 / PLG-10 scoped result hooks; §12 | Two identified policies → user-approved bounded implementation; parent states unchanged | Three Core product files, owning Core tests/public declaration fixture, existing emitted/installed CLI fixture and HTTP scenario; EN/FR contributor and native contract docs | RED: 4 failed/35 passed in two owning files before implementation. First candidate: 98 focused PASS/types PASS/one browser PASS. Final candidate: 99 focused PASS, typecheck exit0, five outside-checkout installed cases PASS/402 unselected, one zero-retry Chromium PASS; exact commands and interrupted earlier-candidate global campaigns in §12; `make lint-docs` PASS (111 files/1,641 links), `git diff --check` PASS, inventory assertion PASS (56 unchanged IDs), placeholder scan no matches | Partial result metadata/usage overrides now persist and count once; faulty handlers diagnose and continue. Explicit veto/abort and capability provenance retained. Historical SIGSEGV and interrupted full campaigns remain separate, not repaired or counted green. |
+
+## 7. Glossary and Prefixes
+
+| Prefix/term | Scope |
+|---|---|
+| FILE-* | File transfer, decoding and reader fidelity |
+| DATA-* | Shared metadata, durability and reconnect state |
+| TOOL-* | Tool selection, script budgets and resource installation |
+| MiB / KiB | Binary sizes: 1,048,576 / 1,024 bytes; not decimal MB/KB |
+| Handler limit | A limit visible in a specific source owner; not proof of end-to-end ingress capacity |
+| Physical request | Actual provider operation; not merely a logical agent turn or configured UI setting |
+| TERM-* | Terminal editing, navigation, rendering and protocols |
+| MOD-* | Providers, local model management and economics |
+| SES-* | Sessions, relations, branches and store interoperability |
+| EXT-* | Executable resources, extension UI and compatibility |
+| RUN-* | Launch/update/SDK composition and operational policy |
+| CHAT-* | Conversation presentation and inspection |
+| PREF-* | Locale/preferences decisions |
+| SEC-* | Security/credential/access boundary decision |
+| BASE-* | Specialized prefix for bounded source-confirmed shared capabilities |
+| PLG-* | Plugin distribution, lifecycle and equivalent application-impact verification through native APIs |
+| Native alternative | Similar user outcome under AiHarness's own contract; not binary or behavioral equivalence |
+| Static evidence | Inspected code/configuration; test presence is not an executed validation result |
+
+## 8. Source and Existing-Coverage Register
+
+Paths below are literal evidence references in the repositories pinned in §1. They are not links to temporary clones. Test paths identify reusable owners; only the exact later plugin scopes in §6 carry fresh executed evidence.
+
+| Key | Concrete evidence |
+|---|---|
+| P1 | P `packages/coding-agent/docs/settings.md`, `docs/slash-commands.md`, `src/modes/interactive/interactive-mode.ts`; `packages/tui/src/terminal.ts` (protocol negotiation and OSC progress/status) |
+| P2 | P `packages/coding-agent/docs/{cli,sessions,session-format,extensions,packages}.md`, `src/core/slash-commands.ts` |
+| P3 | P `packages/coding-agent/docs/llama-cpp.md`; `packages/coding-agent/src/cli.ts` and `packages/coding-agent/src/extensions/llama/` for router/host composition |
+| P4 | P `packages/coding-agent/src/core/{sdk,settings-defaults,radius,cache-warmer,session-manager}.ts`; `packages/coding-agent/docs/{sdk,models,providers}.md` |
+| W1 | W `README.md`, `package.json`, `lib/session-reader.ts`, `lib/session-reader-external-write.test.mjs` |
+| W2 | W `docs/adr/0007-side-sessions.md`, `lib/{side-session,session-family,session-fork}.ts`, `lib/side-session.test.mjs`, `components/SessionChatPanel.tsx`, `app/api/sessions/[id]/fork/route.ts` |
+| W3 | W `lib/{provider-usage,provider-usage-ids}.ts`, `lib/provider-usage.test.mjs`, `components/ProviderUsageSummary.tsx`, `app/api/provider-usage/query/route.ts` |
+| W4 | W `lib/{worktree,llama-cpp.integration,model-runtime.integration}.test.mjs`; implementation `lib/worktree.ts`, `lib/subagent-runtime.ts`, `components/ProjectWorktreePicker.tsx`, `app/api/worktrees/route.ts` |
+| W5 | W `lib/{rpc-manager,custom-ui-terminal,mcp-host,skills-service}.ts`, `lib/rpc-manager-extension-ui.test.mjs`, `components/ExtensionWidgets.tsx` |
+| W6 | W `bin/`, `lib/pi-web-cli-commands.test.mjs`, `lib/app-update.ts`, `README.md` command inventory |
+| W7 | W `components/{FileViewer,MarkdownBody,PlantUmlBlock,MermaidBlock}.tsx`, `lib/plantuml.ts`, `components/FileViewer.test.mjs` |
+| W8 | W `components/{SystemPromptPanel,ToolDefinitionsPanel,DebugPanel,ChatWindow}.tsx`, `lib/exact-system-prompt.ts`, `app/api/sessions/[id]/context/route.ts` |
+| W9 | W `lib/{web-auth,request-security,provider-credential-store,web-push}.ts`, `lib/web-auth.test.mjs`, `public/` |
+| A1 | A `packages/cli/src/tui/{terminal-settings,editor-state,fullscreen-input,fullscreen-ui}.ts`, `packages/cli/src/utils/terminal-actions.ts`; `docs/ai/topics/terminal-contract.md`; existing `packages/cli/src/cli/session-navigation-pty.test.ts` and keybindings process tests |
+| A2 | A `packages/cli/src/commands/handler.ts` (native session commands and temporary `/share`), `handler.test.ts`, `packages/cli/src/utils/session-export.ts` |
+| A3 | A `packages/core/src/providers/index.ts` (`LocalProvider`), `packages/core/src/agent/provider-turn.ts` (warming fallback), `packages/server/src/runtime/provider-registry.ts` (retired Radius filtering) |
+| A4 | A `packages/server/src/api/{agent-routes,model-routes,provider-registry-routes}.ts`; capabilities returns configured prompt whereas run startup calls `resolveInstructionPrompt` |
+| A5 | A `packages/web/src/components/ChatView.tsx` (capabilities, statistics and edit staging), `packages/core/src/sessions/{session-manager,session-context-state,session-accounting}.ts`; `e2e/{conversation-live,sessions,session-row-copy-live}.spec.ts` |
+| A6 | A `packages/core/src/{index,public-api-version}.ts`, `packages/core/src/sdk/{agent-session,resource-loader}.ts`, `packages/core/src/extensions/extension-registry.ts`; `docs/ai/topics/native-extension-contract.md`; `packages/server/src/api/plugin-routes.ts`, `skill-routes.ts`; `e2e/extension-execution-live.spec.ts` |
+| A7 | A `packages/web/src/components/{WorkspacePanel,DocumentPreview,PdfPreview,MarkdownContentRenderer,LanguageSelector,PwaStatus}.tsx`, `packages/server/src/api/{file-routes,docx-preview}.ts`; `e2e/{workspaces,settings-validation-locales}.spec.ts` |
+| A8 | A `packages/server/src/api/{workspace-routes,mcp-routes,subagent-routes,push-routes}.ts`; `packages/web/src/components/{McpSettings,SubagentPanel,Sidebar}.tsx`; `e2e/{subagent-lifecycle-live,terminal-lifecycle-live}.spec.ts` |
+| A9 | A `packages/server/src/{web-cli,web-cli-options}.ts`, `packages/core/src/sdk/resource-loader.ts`; `tests/functional-parity/installed-executable.test.ts` |
+| A10 | A `packages/core/src/security/credential-store.ts`, `packages/server/src/security/`, `docs/ai/topics/native-security-contract.md`, `packages/server/src/api/credential-privacy-http.test.ts` |
+
+### Plugin implementation source register
+
+These references were inspected for PLG-01–PLG-11. Fresh runtime credit is limited to the exact executed scopes in §6; upstream source/tests were not executed. No real registry plugin compatibility certificate is claimed.
+
+| Key | Concrete source / existing coverage |
+|---|---|
+| K1 | A `packages/core/src/plugins/plugin-service.ts:547–613`, Core `extensions/module-manifest.ts`; P `packages/coding-agent/src/core/package-manager.ts` `collectPackageResources`, `core/pi-manifest.ts`; Core `plugins/plugin-service.test.ts`, `extensions/module-manifest.test.ts` |
+| K2 | A Core `plugins/plugin-service.ts:235–328,1358–1390`, Server `api/plugin-routes.ts:63–73`; P `packages/coding-agent/docs/packages.md` source examples and Core `package-manager.ts` source/ref resolution; existing Core parser/Git fixture tests |
+| K3 | A CLI `cli/extension-startup.ts:26–35`, `index.ts:512–552,788`, Server `runtime/services.ts:186–192`, Core `config/agent-settings.ts` accepted `packages`/`autoload` fields; P Core `package-manager.ts:1461–1570`, `docs/packages.md` startup/temporary-source lifecycle |
+| K4 | P Core `package-manager.ts:1945–1976` (`dedupePackages`); A Core `plugins/plugin-service.ts:875–879,1236–1276,1643`, `extensions/extension-registry.ts:991` collision refusal |
+| K5 | A Core `plugins/plugin-service.ts:1358–1379`, `plugins/package-command.ts`; P Core `package-manager.ts:2030–2083`; native Core `plugins/{npm-source-override,npm-argv-admission,package-command}.test.ts` |
+| K6 | W `app/api/plugins/route.ts:42–185` (`setPackagesDisabled`, filtered bulk refusal); A Core `plugins/plugin-service.ts:908–1047`, Web `components/PluginSettings.tsx` group state/reload-pending; Core group activation tests |
+| K7 | A Core `plugins/plugin-service.ts:1173–1208`, Server `api/plugin-routes.ts:211–258`, `runtime/services.ts:386–443`, CLI extension loader and RPC composition; W `app/api/plugins/route.ts:516–519` runtime invalidation; Server `api/extension-execution-http.test.ts`, native loader tests |
+| K8 | W `app/api/plugins/route.ts:325–360` (`readPlugins`, missing-source skip); A Core `plugins/plugin-service.ts` catalogue/inventory, Server `api/plugin-routes.ts:103–122`, CLI standalone `cli/package-command.ts`; first focused native Docker lot |
+| K9 | A Core `plugins/plugin-service.ts:858–905,1049–1153` (install/remove/update/updateAll), `plugin-service.test.ts` staged npm/Git/rollback tests; P Core `package-manager.ts` install/reconciliation/update methods |
+| K10 | A Core `extensions/{extension-registry,native-module-alias,typescript-module}.ts`, `docs/ai/topics/native-extension-contract.md`; P `packages/coding-agent/src/core/extensions/types.ts` API/event signatures; W `lib/rpc-manager.ts` component adapter |
+| K11 | P `packages/coding-agent/docs/packages.md:80–98`, Core package changelog handling; A Core plugin state fields and CLI `tui/terminal-settings.ts` unsupported changelog fields; no native package-release-note implementation found in inspected owners |
+
+### Detailed source anchors and existing coverage
+
+`P`, `W`, `A` refer to §1. Line ranges refer to pinned product source, not this documentary working tree. Tests in the original two-pass register below have no new execution credit unless explicitly included in the later plugin commands in §6. Brace groups expand to files in the same directory.
+
+| Key | Observed source anchors | Existing owners to reuse for future verification |
+|---|---|---|
+| E1 | W `app/api/files/[...path]/route.ts:40–44`; A `packages/server/src/api/file-routes.ts:22–28,580–610` | W `lib/file-upload.test.mjs`; A `e2e/workspaces.spec.ts`, `packages/server/src/api/file-preview-http.test.ts` |
+| E2 | W `lib/file-types.ts:1–4`, `lib/text-preview.ts:1–88`, `components/FileViewer.tsx:2020–2045`; A `packages/server/src/api/file-routes.ts:327–365` | W `lib/{text-preview,text-preview-utf16}.test.mjs`; A `packages/server/src/api/file-preview-http.test.ts` |
+| E3 | W `components/FileViewer.tsx:2065–2077`; A `packages/web/src/components/WorkspacePanel.tsx:703–733` | W `lib/html-sandbox-polyfill.test.mjs`, `components/FileViewer.test.mjs`; A `e2e/workspaces.spec.ts` |
+| E4 | W `app/api/files/[...path]/route.ts:558–586`, `components/FileViewer.tsx:1270–1280`; A `packages/server/src/api/docx-preview.ts:10–76`, `packages/web/src/components/DocumentPreview.tsx` | A `packages/server/src/api/{docx-preview.test,file-preview-http.test}.ts`; W `components/FileViewer.test.mjs` |
+| E5 | W `app/api/files/[...path]/route.ts:46–87`; A `packages/web/src/components/WorkspacePanel.tsx:738–750` | W `lib/prism-languages.test.mjs`; A `e2e/workspaces.spec.ts` |
+| E6 | W `lib/session-ui-state-shared.ts:33–91`, `lib/session-ui-state.ts:15–25`; A `packages/server/src/runtime/sidebar-state.ts:8–42`, `packages/web/src/store/session-store.ts:992–998` | W `lib/{session-ui-state,unread-markers}.test.mjs`; A `packages/server/src/api/sidebar-http.test.ts`, `e2e/sidebar-organisation-live.spec.ts` |
+| E7 | W `lib/session-ui-state.ts:27–48,100–110` and its parse/recovery/write implementation; A `packages/server/src/runtime/sidebar-state.ts:59–118` | W `lib/session-ui-state.test.mjs`; A `packages/server/src/runtime/sidebar-state.test.ts` |
+| E8 | W `lib/agent-event-stream.ts:290–350`; A `packages/core/src/agent/events.ts:124–205`, `packages/server/src/api/agent-routes.ts` SSE handlers | W `lib/agent-event-stream.test.mjs`; A `packages/core/src/agent/events.test.ts`, `e2e/conversation-live.spec.ts` |
+| E9 | P `packages/coding-agent/src/core/settings-manager.ts:94–104`, `packages/coding-agent/docs/cli.md:121–130` (distinct from stored Tools settings); A `packages/cli/src/cli/tool-selection.ts:19–31,65–116` | A `packages/cli/src/cli/tool-selection.test.ts`, installed CLI owners under `tests/functional-parity/` |
+| E10 | P `packages/coding-agent/src/extensions/codemode/execute.ts:49–90`; W `lib/codemode-workers.ts`; A `packages/core/src/config/codemode-limits.ts:1–12`, `packages/core/src/tools/codemode.ts:40,100–151` | W `lib/codemode-workers.test.mjs`; A `packages/core/src/tools/codemode.test.ts` |
+| E11 | W `app/api/skills/install/route.ts:21–58`; A `packages/server/src/api/skill-routes.ts:85–103`, `packages/server/src/runtime/skill-registry.ts:30–39,140–160` | W `lib/skill-updates.test.mjs`; A `packages/server/src/runtime/skill-registry.test.ts` |
+| E12 | W `lib/rpc-manager.ts:234–256,563–595`, `app/api/agent/[id]/lease/route.ts`; A `packages/server/src/runtime/{services,runtime-lifecycle}.ts`, `packages/core/src/agent/runtime.ts` | W `lib/{rpc-manager-idle-timeout,rpc-manager-subagent-idle,session-reader-external-write}.test.mjs`; A `packages/server/src/runtime/runtime-lifecycle.test.ts` |
+| E13 | W `lib/rpc-manager.ts:1589–1615`; A `packages/core/src/agent/runtime.ts:557–573,616–638` | W `lib/rpc-manager-stop-queue.integration.test.mjs`; A `packages/core/src/agent/runtime-settlement.test.ts`, `packages/cli/src/cli/interactive-settlement-process.test.ts` |
+| E14 | P `packages/coding-agent/src/core/settings-defaults.ts:18–25`; A `packages/cli/src/index.ts:1816–1817`, `packages/server/src/api/agent-routes.ts:450–480`, `packages/core/src/agent/runtime.ts:765` | A `packages/cli/src/cli/run-contract-process.test.ts`, `packages/server/src/api/run-admission-http.test.ts`, `e2e/conversation-live.spec.ts` |
+| E15 | P `packages/coding-agent/src/core/settings-defaults.ts:61`; A `packages/core/src/agent/provider-turn.ts:466` | A `packages/cli/src/cli/cache-notices-process.test.ts`, `packages/server/src/api/cache-notices-http.test.ts`; fuller native warming owners should be selected for a behavior change |
+| E16 | P `packages/coding-agent/src/core/settings-manager.ts:846–891`, `settings-defaults.ts:9–13`; A `packages/core/src/config/agent-settings.ts:847–858` | A `packages/core/src/sessions/session-compaction-policy-settings.test.ts`; no fresh runtime credit |
+| E17 | W `lib/rpc-manager.ts:1643–1660`; A `packages/server/src/api/agent-routes.ts:305–327,439–465`, `packages/web/src/components/ChatView.tsx:1992–2010` | W `lib/exact-system-prompt.test.mjs`; A `packages/cli/src/cli/context-settings-process.test.ts`, `e2e/conversation-live.spec.ts` (new HTTP/browser prompt-stage assertions would still be needed) |
+| E18 | W `lib/side-session.ts:15–111`, `docs/adr/0007-side-sessions.md`; A `packages/core/src/sessions/{session-manager,session-accounting}.ts`, `packages/server/src/api/session-copy-request.ts` | W `lib/side-session.test.mjs`; A `packages/core/src/sessions/{session-accounting,session-row-copy}.test.ts`, `e2e/session-row-copy-live.spec.ts`; no native side-chat scenario claimed |
+
+## 9. Scoped API-Family Mapping
+
+This maps only APIs material to the findings, not endpoint compatibility. AiHarness subrouters use the mount prefixes in `packages/server/src/index.ts`.
+
+| Function | Pi Web contract | AiHarness counterpart / distinction |
+|---|---|---|
+| User-driven detour | `POST /api/sessions/[id]/fork` with `side: true` | Native copy/fork facilities exist; no side relation/flag contract established (SES-02) |
+| Account quota/balance | `POST /api/provider-usage/query` | No equivalent found in inspected native provider API (MOD-02) |
+| Prompt/context | `GET /api/sessions/[id]/context`, agent debug route | Native `GET /api/agent/sessions/:sessionId/capabilities` and session context APIs; snapshot semantics require CHAT-02 review |
+| Worktrees | `GET/POST/DELETE /api/worktrees` | Native `/api/workspaces/worktrees` GET/POST/DELETE with capability/trust controls; BASE-03 |
+| MCP | `/api/mcp`, `/api/mcp/test`, `/api/mcp/sign-in` | Native MCP status/Test/OAuth/preview/actions; different payloads, not wire compatibility |
+| Subagents | `/api/subagents/profiles`, `/settings`, `/[id]` | Native subagent profiles/settings/runs and stop/acknowledge; different run contract |
+| Files | `/api/files/[...path]` | Native file subrouter and document-preview handling; all paths retain WorkspaceManager/trust authority |
+
+### Detailed API/contract distinctions
+
+| Surface | Pi Web / Pi contract | AiHarness contract under review |
+|---|---|---|
+| File upload/read | `/api/files/[...path]` request types and multipart upload | `/api/files` subrouter in `packages/server/src/index.ts`, content/upload/document routes in `file-routes.ts`; different payload/limit/encoding contracts |
+| Shared read metadata | `/api/sessions/ui-state` and `read` action | Also `/api/sessions/ui-state`, but native family/project persistence plus browser session-store read flags; matching route name does not establish a shared read-receipt payload |
+| Selected-session retention | `POST /api/agent/[id]/lease` | Detached runtime/service ownership; not the Pi wrapper lease contract |
+| Stop/replay | Pi Web `abort` command and `connected` streaming snapshot | Native stop acknowledgement plus sequenced events and canonical state; durable terminal settlement separate |
+| Skills install | `/api/skills/install` executing external skills CLI | Native skill registry install subroute, explicit scope and SHA-256 download contract |
+
+## 10. Follow-up Validation Boundary
+
+Before any implementation, reuse existing owners in §8 and state the exact uncovered behavior. Add synthetic loopback tests only; do not introduce personal credentials or real-account opt-ins. Preserve separate emitted/installed CLI, real HTTP and browser evidence where those boundaries differ. Runtime work must follow the Docker validation matrix in `docs/ai/project-map.md`; focused verification does not rerun or supersede historical whole-platform gates.
+
+## 11. Application-Impact Verification — Step 1: Tools, Commands and Hooks
+
+**Historical pre-change receipt:** this section records the initial verification and installed-runner failure. The user subsequently approved both identified policy changes; §12 supersedes the former implementation/arbitration outcome, not the historical command results.
+
+### Scope, baseline and missing evidence
+
+The user approved verification first, arbitration of demonstrated differences second, and only then a focused implementation. This lot evaluates native plugin effects, not loading Pi plugins. Production source remains pinned to §1; the candidate adds assertions only in:
+
+- `packages/cli/src/cli/fixtures/extension-execution-probe.mjs`;
+- `packages/core/src/extensions/extension-registry.test.ts`;
+- `packages/server/src/api/extension-execution-http.test.ts`.
+
+Existing coverage already exercised registration, hook ordering/veto, output/result replacement, custom continuations, CLI modes, native RPC commands and real HTTP. The precise missing evidence was explicit physical-provider receipt of transformed user context, physical-tool receipt of transformed arguments, preservation of the original persisted user message, and a call-count assertion that a veto prevents a second tool execution. Existing scenarios were strengthened for those assertions; no redundant new harness, real-account mode or speculative product fix was added.
+
+The initial unchanged seven-file lot passed 39 tests. The strengthened same seven-file lot also passed 39 tests; these are before/after results, **not 78 distinct cases**.
+
+### Observed native effects and evidence boundaries
+
+These are scoped receipts for EXT-02/PLG-10, not additional §3 criteria and not closure of whole-plugin equivalence.
+
+| Effect | Native evidence | Pi/Pi Web comparison and limit |
+|---|---|---|
+| Add a callable model tool | CLI fixture registers a synthetic provider/tool, the provider requests that tool, the tool executes and its accepted result reaches later model calls. Exercised in print/JSON/RPC and regular/fullscreen PTYs; HTTP scenario independently executes a loaded disk extension | P `extensions/types.ts` tool registration and runner tool dispatch provide the analogous effect. Different declaration types are not a missing capability; upstream runtime was not executed |
+| Add an application command | `rpc-extension-ui-process.test.ts` dispatches loaded `/ui-open` and `/ui-update` through the emitted RPC CLI; `session-notice-process.test.ts` invokes a native command through the actual built Server HTTP endpoint during/after completed, failed and stopped runs | W `lib/rpc-manager.ts` exposes registered Pi commands and dispatches extension command input through Pi. This lot does not certify regular/fullscreen command menus, completion or browser command-palette behavior |
+| Transform provider context without rewriting history | Strengthened CLI/HTTP scenarios require the provider to receive `MODEL_ONLY:initial` / `MODEL_ONLY:review`, while raw JSONL entries retain `initial` / `review` and contain no `MODEL_ONLY:` marker | P runner `emitContext` / `context_with_system` transform request-time messages. The native test proves user-text projection, not every system/history/media transform or provider wire codec |
+| Transform tool arguments and result | `before:tool` supplies `HOOK_INPUT`; the real synthetic tool returns that value; `before:tool:result` refuses the scenario unless it sees it, then replaces it with `REPLACED_RESULT` / `REPLACED`, which a subsequent provider call must see | P runner `emitToolCall` permits input mutation/blocking and `emitToolResult` permits result replacement. The native tests prove actual use, not only registration or hook invocation |
+| Veto a tool and withdraw stale hooks | Registry test now explicitly requires one execution after a successful call followed by a vetoed call. Execution-hook tests cover order, cancellation, ignored callback retirement/unload and late registration refusal | No native absence is demonstrated for ordinary gating. Host-specific nested-call and arbitrary executable side-effect revocation are outside this narrow receipt |
+| Influence continuation/publication | Existing CLI/HTTP/SDK scenarios replace the accepted assistant answer, append a bounded custom follow-up and preserve authentic nine-token/six-token usage rather than forged details; only one logical settlement is published | P has actionable turn/settlement boundaries. This lot does not establish identical event ordering, budgets or all failure semantics |
+
+### Identified differences and subsequent user arbitration
+
+The native restrictions below are exercised by tests and traced to owning production code. The upstream side is **source-observed**, not a fresh side-by-side runtime reproduction.
+
+| Question | Source-backed pre-change difference | Accepted direction, implemented in §12 |
+|---|---|---|
+| May result hooks rewrite internal metadata/accounting? | P `packages/coding-agent/src/core/extensions/runner.ts:1201–1258` allows result handlers to replace `details` and `usage` as well as visible result fields. A `execution-hooks.test.ts` rejects forged details/authority; native loop extracts authenticated metadata before applying bounded result projection. Plugin-authored structured content is a different channel | User chooses Pi behavior: allow details and normalized tool usage overrides, including their persistence/accounting effect; keep execution-capability provenance distinct |
+| What happens if a result-transform hook throws or returns invalid data? | P `emitToolResult` catches handler errors, emits diagnostics and continues; A `agent/tool-loop.ts:354–378` converts rejected/vetoed result transformation into an error result. Native registry/SDK tests confirm strict refusal and retained authentic accounting, not an untested claim that every hook always aborts a run | User chooses Pi behavior: diagnose failed handlers, retain the last valid result and continue later result handlers; other hook kinds and explicit veto/cancellation are unchanged |
+
+### Executed validation and open boundary
+
+| Command / scope | Result | What it establishes |
+|---|---|---|
+| `make test TEST_ARGS='packages/core/src/extensions/extension-registry.test.ts packages/core/src/extensions/execution-hooks.test.ts packages/core/src/sdk/execution-hooks.test.ts packages/cli/src/cli/extension-execution-process.test.ts packages/cli/src/rpc/rpc-extension-ui-process.test.ts packages/server/src/api/extension-execution-http.test.ts packages/server/src/api/session-notice-process.test.ts'` | PASS before and after strengthening: 7 files, 39 tests per run | Native registry/SDK controls, emitted print/JSON/RPC/PTY paths, emitted RPC commands and real source/built-Server HTTP boundaries. Synthetic providers/credentials only |
+| `make typecheck` | PASS | Docker workspace and parity TypeScript checks on the strengthened candidate; test image also builds the four workspaces |
+| `make test TEST_ARGS='tests/functional-parity/installed-executable.test.ts -t "owns native extension execution hooks outside the checkout"'` | FAIL: `Segmentation fault (core dumped)`, Make Error 139 after Vitest RUN; no individual test result published | The independently installed/outside-checkout boundary is **unqualified**. Not converted into five passing installed modes, not retried, not attributed to a compiler/product/test cause without evidence |
+
+No full unit suite, complete parity suite or browser suite was run in this lot. The installed-runner failure remains open; passing emitted modes do not replace installed evidence. At that checkpoint, **Step 1 remained IN PROGRESS at that boundary**, even though the native seven-file lot passed. The later §12 installed subset is separate new-candidate evidence, not a diagnosis or retrospective pass for this failed command. These results do not supersede earlier failed gates or diagnose their cause.
+
+**Implementation outcome:** no missing core effect or runtime bug requiring a product correction was reproduced in the tested tools/commands/hooks scope. The focused delivered change is stronger acceptance evidence. The two policy differences were subsequently approved and implemented in §12; UI, detailed session-control equivalence and broad package lifecycle remain separate next lots. Do not turn 39 passing native tests into an all-plugin, all-host or upstream compatibility certificate.
+
+## 12. Approved Tool-Result Alignment with Pi
+
+The user explicitly chose Pi behavior for both §11 differences on 2026-11-23. This is a bounded implementation under EXT-02/PLG-10; those parent criteria remain PARTIAL because other capabilities remain open. The historical installed-runner SIGSEGV stays undiagnosed; a passing later candidate does not retrospectively repair that command.
+
+### Delivered semantics
+
+- `before:tool:result` accepts a partial native result, including inert JSON `details` bounded to 256 KiB and normalized `TokenUsage`. Omitted/undefined fields retain the preceding value. Replacing content clears stale structured content unless supplied again. This follows the inspected Pi `emitToolResult` merge behavior without introducing a foreign API adapter.
+- Each handler sees a detached current result. A valid patch becomes the input to the next handler. A thrown exception or invalid patch emits a fixed `tool:error` diagnostic and keeps the last valid result while later handlers continue. Diagnostics do not expose raw thrown messages or secrets. Other execution-hook errors remain fail-closed; explicit veto and abort/unload retirement retain their native semantics.
+- Accepted details persist under native `metadata.details` after redaction, not as host capability metadata. They cannot forge tool activation, a Code mode store commit, progress ownership or nested-call provenance. `details.usage` is inert metadata, not an accounting alias.
+- Accepted top-level usage overrides the tool's usage for persistence, session totals and the host usage callback exactly once. Existing physical Code mode metadata remains separate. Message/provider accounting is not made editable by this change.
+- CLI print/JSON/RPC/regular/fullscreen and actual HTTP fixtures now supply four tool tokens through the result hook. Three three-token model requests plus four tool tokens produce 13 persisted tokens, not the former nine; a later throwing handler leaves the accepted result intact. Public declaration fixtures cover full and metadata-only result patches.
+
+### Implementation and focused evidence
+
+| Owner | Changes / evidence |
+|---|---|
+| Core `extensions/extension-registry.ts` | Public usage/partial-result types and result-hook-only best-effort recovery |
+| Core `extensions/execution-hooks.ts` | Descriptor-safe bounded result copying, usage validation and per-field patch merge |
+| Core `agent/tool-loop.ts` | Initial tool usage projection, redacted detail persistence, accepted accounting override and unchanged capability provenance |
+| Core `extensions/execution-hooks.test.ts`, `agent/tool-results.test.ts` | Ordered partial replacement, detached metadata, throw/invalid recovery, once-only usage and private host metadata preservation |
+| Core `sdk/public-consumer.test.ts` | Real emitted public package/declaration probe accepts normalized usage/details and usage-only patches |
+| Existing CLI execution fixture and Server extension HTTP test | Real loaded extension reaches provider/tool, persists details and 13-token total, survives a failed later hook, and conserves original user text/private-state separation |
+
+Initial regression command `make test TEST_ARGS='packages/core/src/extensions/execution-hooks.test.ts packages/core/src/agent/tool-results.test.ts'` failed as expected before implementation: 4 FAIL / 35 PASS. This red result proves the formerly rejected metadata and error-continuation cases; it is not a passing gate.
+
+The first implemented candidate passed `make test TEST_ARGS='packages/core/src/extensions/execution-hooks.test.ts packages/core/src/extensions/extension-registry.test.ts packages/core/src/agent/tool-results.test.ts packages/core/src/tools/codemode.test.ts packages/core/src/agent/image-append.test.ts packages/core/src/sdk/execution-hooks.test.ts packages/core/src/sdk/public-consumer.test.ts packages/cli/src/cli/extension-execution-process.test.ts packages/server/src/api/extension-execution-http.test.ts'`: 9 files / 98 tests. `make typecheck` passed. The existing browser journey passed through `make test-e2e E2E_ARGS='e2e/extension-execution-live.spec.ts --retries=0'`: one test; this is a regression control for loaded extensions/continuations, not new browser proof of every metadata field. A final boundary review added pre-publication enforcement of the 256-KiB details limit and an oversized-patch recovery case, so invalid detail payloads follow the same best-effort handler path rather than failing later during persistence.
+
+### Final candidate validation
+
+| Command / scope | Result |
+|---|---|
+| Same nine-file focused `make test` command above | PASS, 9 files / 99 tests, exit 0; the added oversized-detail case is the sole additional case over the first candidate |
+| `make typecheck` | PASS, exit 0, all workspace/parity checks |
+| `make test TEST_ARGS='tests/functional-parity/installed-executable.test.ts -t "owns native extension execution hooks outside the checkout"'` | PASS, exit 0: five genuinely packed/installed/outside-checkout print/JSON/RPC/regular/fullscreen cases; 402 unrelated cases unselected |
+| `make test-e2e E2E_ARGS='e2e/extension-execution-live.spec.ts --retries=0'` | PASS, exit 0: one unchanged loaded-extension/continuation Chromium regression; not new browser metadata-rendering acceptance |
+| Initial-candidate full `make test` and `make test-parity` | INTERRUPTED deliberately with SIGTERM after source review introduced the final details-bound enforcement. Both used the earlier candidate image; no individual-case results had been published. Neither campaign is green or a completed final-candidate gate; no hidden assertion failure or historical-cause diagnosis is claimed |
+
+No complete final-candidate unit/parity/browser campaign is claimed. The focused installed pass is independent of the earlier §11 SIGSEGV and supports only its five named scenarios. No actual Pi plugin compatibility, full UI/session equivalence or blanket criterion closure follows.

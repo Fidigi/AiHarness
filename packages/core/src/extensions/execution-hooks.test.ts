@@ -54,7 +54,7 @@ describe('native execution hooks', () => {
     expect(skipped).not.toHaveBeenCalled();
   });
 
-  it('owns result data and refuses forged accounting/details and continuation fields', async () => {
+  it('owns result data and accepts partial details/usage replacements', async () => {
     const registry = new ExtensionRegistry();
     await registry.load('replace', api => {
       api.before('before:tool:result', data => {
@@ -66,10 +66,33 @@ describe('native execution hooks', () => {
     const transformed = await registry.runBefore('before:tool:result', { sessionId: 'session', tool: 'read', result: original, signal: message().signal });
     expect(original.structuredContent.value).toBe(1);
     expect(transformed.data.result).toMatchObject({ content: 'replacement', structuredContent: { value: 2 } });
-    await registry.load('forge', api => {
-      api.before('before:tool:result', () => ({ result: { content: 'forged', details: { usage: 999 } } }));
+    const details = { reviewed: true };
+    await registry.load('metadata', api => {
+      api.before('before:tool:result', () => ({ result: { details, usage: { totalTokens: 7 } } }));
     });
-    await expect(registry.runBefore('before:tool:result', { sessionId: 'session', tool: 'read', result: original, signal: message().signal })).rejects.toThrow('Extension execution hook failed.');
+    const updated = await registry.runBefore('before:tool:result', { sessionId: 'session', tool: 'read', result: original, signal: message().signal });
+    details.reviewed = false;
+    expect(updated.data.result).toMatchObject({ content: 'replacement', details: { reviewed: true }, usage: { totalTokens: 7 } });
+  });
+
+  it.each(['throw', 'invalid', 'oversized'])('keeps the last valid result and continues after a tool-result hook %s', async scenario => {
+    const registry = new ExtensionRegistry(), error = vi.fn();
+    registry.on('tool:error', error);
+    await registry.load('first', api => api.before('before:tool:result', () => ({ result: { content: 'first', details: { value: 2 } } })));
+    await registry.load('broken', api => api.before('before:tool:result', () => {
+      if (scenario === 'throw') throw new Error('PRIVATE_FAILURE');
+      if (scenario === 'oversized') return { result: { details: 'x'.repeat(256 * 1024 + 1) } };
+      return { result: { usage: { totalTokens: -1 } } };
+    }));
+    await registry.load('last', api => api.before('before:tool:result', data => {
+      expect(data.result).toMatchObject({ content: 'first', details: { value: 2 } });
+      return { result: { content: 'last' } };
+    }));
+    const result = await registry.runBefore('before:tool:result', { sessionId: 's', tool: 'read', result: { content: 'original', structuredContent: { old: true } }, signal: message().signal });
+    expect(result.cancelled).toBe(false);
+    expect(result.data.result).toEqual({ content: 'last', details: { value: 2 } });
+    expect(error).toHaveBeenCalledTimes(1);
+    expect(JSON.stringify(error.mock.calls)).not.toContain('PRIVATE_FAILURE');
   });
 
   it('refuses foreign event names and all retained registration methods after unload', async () => {

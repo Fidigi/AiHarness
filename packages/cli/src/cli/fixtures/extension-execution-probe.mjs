@@ -21,6 +21,7 @@ class Provider extends MockProvider {
   calls = 0;
   async streamChat(messages, chunk, complete) {
     const step = this.calls++;
+    assert.ok(messages.some(message => message.role === 'user' && message.content === 'MODEL_ONLY:initial'));
     if (step > 0) assert.ok(messages.some(message => message.role === 'tool' && message.content.includes('REPLACED_RESULT')));
     if (step === 2) assert.ok(JSON.stringify(messages).includes('REVIEW_CONTINUATION'));
     assert.ok(!JSON.stringify(messages).includes('PRIVATE_REVIEW_STATE'));
@@ -32,9 +33,12 @@ class Provider extends MockProvider {
 }
 export default api => {
   api.registerProvider('reviewfixture', {defaultConfig:{model:'fixture'},create:config=>new Provider(config)});
-  api.registerTool({name:'review_probe',description:'Review tool',execute:()=>({content:'ORIGINAL_RESULT',details:{usage:{totalTokens:99999}}})});
+  api.registerTool({name:'review_probe',description:'Review tool',execute:input=>({content:input.value,details:{usage:{totalTokens:99999}}})});
+  api.before('before:provider', data => ({messages:data.messages.map(message=>message.role==='user' ? {...message,content:'MODEL_ONLY:' + message.content} : message)}));
+  api.before('before:tool', () => ({input:{value:'HOOK_INPUT'}}));
   api.before('before:message', data => ({content:data.content ? 'OWNED-' + data.content : ''}));
-  api.before('before:tool:result', () => ({result:{content:'REPLACED_RESULT',structuredContent:{reviewed:true}}}));
+  api.before('before:tool:result', data => {assert.equal(data.result.content,'HOOK_INPUT');return {result:{content:'REPLACED_RESULT',structuredContent:{reviewed:true},details:{reviewed:true},usage:{totalTokens:4}}};});
+  api.before('before:tool:result', () => {throw new Error('PRIVATE_HOOK_FAILURE');});
   api.before('before:turn:end', async data => {
     const manager=data.context.sessionManager;
     await manager.appendCustomEntry(data.sessionId,'review:turn',{round:data.round,private:'PRIVATE_REVIEW_STATE'});
@@ -99,8 +103,11 @@ try {
   const entries = await manager.getRawEntries('execution-probe');
   assert.deepEqual(entries.filter(entry => entry.type === 'custom' && entry.customType === 'review:turn').map(entry => entry.data.round), [0,1,2]);
   assert.equal(entries.filter(entry => entry.type === 'custom_message' && entry.customType === 'review:followup').length, 1);
-  assert.equal(entries.filter(entry => entry.type === 'message' && entry.role === 'user').length, 1);
-  assert.equal(manager.get('execution-probe').usage.totalTokens, 9);
+  assert.deepEqual(entries.filter(entry => entry.type === 'message' && entry.role === 'user').map(entry => entry.content), ['initial']);
+  assert.ok(!JSON.stringify(entries).includes('MODEL_ONLY:'));
+  assert.equal(manager.get('execution-probe').usage.totalTokens, 13);
+  assert.ok(entries.some(entry => entry.type === 'message' && entry.role === 'tool' && entry.usage?.totalTokens === 4 && entry.metadata?.details?.reviewed === true));
+  assert.ok(!JSON.stringify(entries).includes('PRIVATE_HOOK_FAILURE'));
   assert.ok(entries.some(entry => entry.type === 'message' && entry.role === 'tool' && entry.content.includes('REPLACED_RESULT')));
   console.log('EXTENSION_EXECUTION_OK');
 } finally {

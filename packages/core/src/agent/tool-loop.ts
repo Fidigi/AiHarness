@@ -321,6 +321,7 @@ export async function runToolLoop(options: ToolLoopOptions): Promise<string> {
       let isError = false;
       let activatedTools: string[] | undefined;
       let resultMetadata: Record<string, unknown> | undefined;
+      let resultUsage: TokenUsage | undefined;
       let blocks: Array<Extract<MessageContentBlock, { type: 'image' }>> = [];
       let structuredContent: unknown;
       let nested: ReturnType<typeof nestedToolScope> | undefined;
@@ -352,13 +353,18 @@ export async function runToolLoop(options: ToolLoopOptions): Promise<string> {
         nested = nestedToolScope(context, call, execute, name => (options.resolveTools?.() ?? tools)
           .some(tool => tool.name.toLowerCase() === name.toLowerCase()), options.signal, options.redactText);
         const result = await execute(call.name, call.input, nested.context);
-        // Extract host-authenticated metadata from the original identity only.
+        // Execution capabilities still come from the original identity, not plugin details.
         resultMetadata = options.getToolResultMetadata?.(call.name, result);
+        resultUsage = result.usage ?? (resultMetadata?.codemode as CodemodeDetails | undefined)?.usage;
         const resultHook = await options.extensionRegistry.runBefore('before:tool:result', {
-          sessionId: options.sessionId, tool: call.name, result: copyExtensionResult(result), signal: hookSignal,
+          sessionId: options.sessionId, tool: call.name, result: copyExtensionResult({ ...result, ...(resultUsage ? { usage: resultUsage } : {}) }), signal: hookSignal,
         });
         if (resultHook.cancelled) throw new Error('Extension tool result cancelled.');
-        const owned = ownToolResult(resultHook.data.result, options.redactText);
+        const transformed = resultHook.data.result;
+        resultUsage = transformed.usage;
+        if (transformed.details !== undefined) resultMetadata = { ...resultMetadata,
+          details: ownToolResult({ content: '', structuredContent: transformed.details }, options.redactText).structuredContent };
+        const owned = ownToolResult(transformed, options.redactText);
         const imageProvider = response.selection
           ? response.provider && owned.blocks.some(block => block.type === 'image')
             ? await awaitAgentAdmission(() => Promise.resolve(options.resolveImageProvider?.(response.provider!)), options.signal ?? new AbortController().signal) : undefined
@@ -412,7 +418,7 @@ export async function runToolLoop(options: ToolLoopOptions): Promise<string> {
       const truncated = content.length > maxToolResultLength;
       if (truncated) content = `${content.slice(0, maxToolResultLength)}\n[Résultat tronqué — sortie complète disponible]`;
       const durationMs = Math.max(0, Math.round(performance.now() - toolStartedAt));
-      const usage = (resultMetadata?.codemode as CodemodeDetails | undefined)?.usage;
+      const usage = resultUsage;
       return {
         call,
         content,

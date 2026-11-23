@@ -78,7 +78,8 @@ await sdk.promptAndWait('review context', { trigger });
 const extensions = new ExtensionRegistry();
 await extensions.load('review', api => {
   api.before('before:message', data => ({ content: data.content.toUpperCase() }));
-  api.before('before:tool:result', () => ({ result: { content: 'owned', structuredContent: { valid: true } } }));
+  api.before('before:tool:result', () => ({ result: { content: 'owned', structuredContent: { valid: true }, details: { reviewed: true }, usage: { totalTokens: 4 } } }));
+  api.before('before:tool:result', () => ({ result: { usage: { costUsd: 0.01 } } }));
   api.before('before:turn:end', data => data.trigger.kind === 'user'
     ? { continuation: { type: 'review:check', content: 'Check again' } } : undefined);
   api.before('before:agent:settle', () => ({ continuation: null }));

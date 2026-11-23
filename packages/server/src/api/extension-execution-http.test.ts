@@ -14,9 +14,12 @@ beforeAll(async () => {
   root = await mkdtemp(path.join(os.tmpdir(), 'aih-ext-http-')); cwd = path.join(root, 'work'); data = path.join(root, 'data');
   await mkdir(cwd); await mkdir(path.join(data, 'extensions'), { recursive: true });
   await writeFile(path.join(data, 'extensions', 'review.mjs'), `export default api => {
-    api.registerTool({name:'review_probe',description:'Review',execute:()=>({content:'ORIGINAL'})});
+    api.registerTool({name:'review_probe',description:'Review',execute:input=>({content:input.value})});
+    api.before('before:provider', data=>({messages:data.messages.map(message=>message.role==='user' ? {...message,content:'MODEL_ONLY:' + message.content} : message)}));
+    api.before('before:tool', ()=>({input:{value:'HOOK_INPUT'}}));
     api.before('before:message', data=>({content:'OWNED:' + data.content}));
-    api.before('before:tool:result', ()=>({result:{content:'REPLACED'}}));
+    api.before('before:tool:result', data=>{if(data.result.content!=='HOOK_INPUT')throw new Error('Transformed tool input did not execute');return {result:{content:'REPLACED',details:{reviewed:true},usage:{totalTokens:4}}};});
+    api.before('before:tool:result', ()=>{throw new Error('PRIVATE_HOOK_FAILURE');});
     api.before('before:turn:end', async data=>{
       await data.context.sessionManager.appendCustomEntry(data.sessionId,'review:state',{round:data.round,private:'PRIVATE_HTTP_STATE'});
     });
@@ -34,6 +37,7 @@ it('runs loaded transformations and custom continuation through actual authentic
   const inputs: string[] = [];
   vi.spyOn(services.resolveProvider('mock')!, 'streamChat').mockImplementation(async (messages, chunk, complete) => {
     inputs.push(JSON.stringify(messages));
+    expect(messages.some(message => message.role === 'user' && message.content === 'MODEL_ONLY:review')).toBe(true);
     if (inputs.length === 1) complete?.({ content: '', toolCalls: [{ id: 'review-http', name: 'review_probe', input: {} }], usage: { promptTokens: 2, completionTokens: 1, totalTokens: 3 } });
     else {
       expect(messages.some(message => message.role === 'tool' && message.content === 'REPLACED')).toBe(true);
@@ -56,8 +60,12 @@ it('runs loaded transformations and custom continuation through actual authentic
   expect(events.filter(event => event.type === 'message.completed').at(-1)?.data).toMatchObject({ content: 'OWNED:RAW' });
   const raw = await services.sessionManager.getRawEntries(run.sessionId);
   expect(raw.filter(entry => entry.type === 'custom_message')).toHaveLength(1);
-  expect(raw.filter(entry => entry.type === 'message' && entry.role === 'user')).toHaveLength(1);
-  expect(services.sessionManager.get(run.sessionId)?.usage.totalTokens).toBe(9);
+  expect(raw.filter(entry => entry.type === 'message' && entry.role === 'user')).toMatchObject([{ content: 'review' }]);
+  expect(JSON.stringify(raw)).not.toContain('MODEL_ONLY:');
+  expect(services.sessionManager.get(run.sessionId)?.usage.totalTokens).toBe(13);
+  expect(raw.find(entry => entry.type === 'message' && entry.role === 'tool')).toMatchObject({ usage: { totalTokens: 4 }, metadata: { details: { reviewed: true } } });
+  expect(JSON.stringify(state)).not.toContain('PRIVATE_HOOK_FAILURE');
+  expect(JSON.stringify(raw)).not.toContain('PRIVATE_HOOK_FAILURE');
   expect(await readFile(path.join(data, 'sessions', `${run.sessionId}.jsonl`), 'utf8')).toContain('HTTP_CONTINUATION');
   expect((await fetch(`${base}/api/plugins?cwd=${encodeURIComponent(cwd)}`, { headers })).status).toBe(200);
   expect(inputs).toHaveLength(3); // Passive inventory never invokes hooks/providers.

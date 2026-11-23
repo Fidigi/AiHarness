@@ -57,6 +57,8 @@ Closure is `(DONE + GAP ACCEPTED) / total`; `PARTIAL` is not closed.
 
 Historical results and inventories describe their pinned source/date, not the current checkout. Later documentation changes require fresh source checks. Use relative links for versioned reports; reserve plain paths for local-only evidence.
 
+The [Pi functional differences audit 1](./pi-functional-differences/AUDIT-1.md) consolidates two comparison passes and focused plugin verification against pinned Pi 1.6.0/Pi Web 0.18.0 and AiHarness `b0797f5d`: 56 criteria, nine bounded findings closed and 47 open. The user wants native plugins with equivalent application impact, not Pi plugin compatibility; the report maps tools/commands/providers/context/flow/session/UI effects and native package lifecycle, with 152 + 64 passing focused Docker tests. IN PROGRESS — all-host impact equivalence, individual implementation and security changes remain unqualified; no Pi ABI/import/manifest adapter is required. Step 1 tools/commands/hooks adds focused assertions: 39 native tests pass before/after and Docker typechecks pass, but the separate installed CLI probe ends with SIGSEGV/Error 139 before individual results; both hook metadata/error policies were subsequently approved for Pi alignment and implemented (§12): 99 focused tests, five installed CLI cases, typechecks and one Chromium regression pass on the final candidate; initial-candidate full unit/parity runs were interrupted after the final bounds correction, not counted green.
+
 ## Common Prefixes
 
 | Prefix | Surface |

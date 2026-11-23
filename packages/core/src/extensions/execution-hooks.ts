@@ -31,16 +31,25 @@ export function copyExtensionContinuation(value: unknown): ExtensionCustomTrigge
   return { type: copy.type, content: copy.content };
 }
 
-/** Exclude details: authenticated store, activation and usage stay with the host. */
+/** Copy bounded public result data, including plugin-editable details and usage. */
 export function copyExtensionResult(value: ExtensionToolResult): ExtensionToolResult {
   const fields: Record<string, unknown> = {};
-  for (const key of ['content', 'blocks', 'structuredContent', 'isError']) {
+  for (const key of ['content', 'blocks', 'structuredContent', 'isError', 'details', 'usage']) {
     const property = Object.getOwnPropertyDescriptor(value, key);
     if (property && !('value' in property)) throw new Error('Extension result is invalid.');
     if (property?.value !== undefined) fields[key] = property.value;
   }
   const copy = copySessionCustomValue(fields, 5 * 1024 * 1024) as unknown as ExtensionToolResult;
   ownToolResult(copy);
+  if (copy.details !== undefined) copySessionCustomValue(copy.details, 256 * 1024);
+  if (copy.usage !== undefined) {
+    if (!copy.usage || typeof copy.usage !== 'object' || Array.isArray(copy.usage)) throw new Error('Extension usage is invalid.');
+    for (const [key, value] of Object.entries(copy.usage)) {
+      if (!['inputTokens', 'outputTokens', 'cacheReadTokens', 'cacheWriteTokens', 'totalTokens', 'costUsd'].includes(key)
+        || typeof value !== 'number' || !Number.isFinite(value) || value < 0 || value > Number.MAX_SAFE_INTEGER
+        || (key !== 'costUsd' && !Number.isSafeInteger(value))) throw new Error('Extension usage is invalid.');
+    }
+  }
   return copy;
 }
 
@@ -51,7 +60,7 @@ export function isExecutionHook(event: string): event is ExecutionHookName {
 }
 
 /** Own data only, one output field per hook; unknown authority fields fail closed. */
-export function copyExecutionHookPatch(event: ExecutionHookName, value: unknown): Record<string, unknown> {
+export function copyExecutionHookPatch(event: ExecutionHookName, value: unknown, currentResult?: ExtensionToolResult): Record<string, unknown> {
   const fail = (): never => { throw new Error('Extension execution hook result is invalid.'); };
   if (!value || typeof value !== 'object' || Array.isArray(value)) return fail();
   const keys = Reflect.ownKeys(value);
@@ -64,9 +73,18 @@ export function copyExecutionHookPatch(event: ExecutionHookName, value: unknown)
       if (typeof property.value !== 'string' || Buffer.byteLength(property.value) > 4 * 1024 * 1024) return fail();
       output.content = property.value;
     } else if (key === 'result') {
-      if (!property.value || typeof property.value !== 'object'
-        || Reflect.ownKeys(property.value).some(field => !['content', 'blocks', 'structuredContent', 'isError'].includes(String(field)))) return fail();
-      output.result = copyExtensionResult(property.value as ExtensionToolResult);
+      if (!currentResult || !property.value || typeof property.value !== 'object' || Array.isArray(property.value)) return fail();
+      const fields: Record<string, unknown> = {};
+      for (const field of Reflect.ownKeys(property.value)) {
+        if (typeof field !== 'string' || !['content', 'blocks', 'structuredContent', 'isError', 'details', 'usage'].includes(field)) return fail();
+        const descriptor = Object.getOwnPropertyDescriptor(property.value, field);
+        if (!descriptor || !('value' in descriptor)) return fail();
+        if (descriptor.value !== undefined) fields[field] = descriptor.value;
+      }
+      const patch = copySessionCustomValue(fields, 5 * 1024 * 1024) as Partial<ExtensionToolResult>;
+      const result = { ...currentResult, ...patch };
+      if (patch.content !== undefined && patch.structuredContent === undefined) delete result.structuredContent;
+      output.result = copyExtensionResult(result);
     } else output.continuation = copyExtensionContinuation(property.value);
   }
   return output;

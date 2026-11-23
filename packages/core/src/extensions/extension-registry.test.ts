@@ -136,6 +136,7 @@ describe('ExtensionRegistry', () => {
     await expect(registry.executeTool('number', { value: 4 }, context())).rejects.toThrow(
       'Tool execution cancelled by extension hook',
     );
+    expect(execute).toHaveBeenCalledTimes(1);
   });
 
   it('removes owned transform hooks when unloading', async () => {
