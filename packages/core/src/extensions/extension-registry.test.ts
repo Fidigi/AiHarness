@@ -12,6 +12,45 @@ function context(sessionManager = new SessionManager()): ExtensionRuntimeContext
 }
 
 describe('ExtensionRegistry', () => {
+  it('co-loads opted-in package contributions with kind-specific precedence and owned withdrawal', async () => {
+    const registry = new ExtensionRegistry();
+    const type = 'package-coexistence-test';
+    const candidate = (id: string) => ({ id, packageContributions: true, factory: (api: Parameters<Parameters<ExtensionRegistry['load']>[1]>[0]) => {
+      api.registerOption('coexist-flag', { type:'string', description:id, default:id });
+      api.registerCommand('coexist', {description:id,handler:()=>id});
+      api.registerTool({name:'coexist-tool',description:id,execute:()=>({content:id})});
+      api.registerProvider(type,{defaultConfig:{model:id},create:config=>new MockProvider({...config,model:id})});
+      api.before('before:agent', event=>({input:event.input+' '+id}));
+    }});
+    try {
+      await registry.replaceManaged([], [candidate('temporary'),candidate('project')]);
+      expect(registry.getOptions().find(option=>option.name==='coexist-flag')?.description).toBe('temporary');
+      expect(registry.getCommand('coexist')).toBeUndefined();
+      expect(await registry.getCommand('coexist:1')?.handler('',context())).toBe('temporary');
+      expect(await registry.getCommand('coexist:2')?.handler('',context())).toBe('project');
+      expect((await registry.executeTool('coexist-tool',{},context())).content).toBe('temporary');
+      expect(ProviderFactory.create({type}).getConfiguredModel()).toBe('project');
+      expect((await registry.runBefore('before:agent',{sessionId:'coexist',provider:'mock',input:'start'})).data.input).toBe('start temporary project');
+      expect(registry.getContributionDiagnostics()).toHaveLength(4);
+      await expect(registry.load('broken', api=>{
+        api.registerProvider(type,{create:config=>new MockProvider({...config,model:'broken'})});
+        throw new Error('Reject partial provider');
+      },undefined,{packageContributions:true})).rejects.toThrow('Reject partial provider');
+      expect(ProviderFactory.create({type}).getConfiguredModel()).toBe('project');
+      await registry.unload('project');
+      expect(ProviderFactory.create({type}).getConfiguredModel()).toBe('temporary');
+      const project = candidate('project');
+      await registry.load(project.id,project.factory,undefined,project);
+      expect(registry.getContributionDiagnostics()).toHaveLength(4);
+      await registry.unload('temporary');
+      expect(await registry.getCommand('coexist')?.handler('',context())).toBe('project');
+      expect((await registry.executeTool('coexist-tool',{},context())).content).toBe('project');
+      expect(ProviderFactory.create({type}).getConfiguredModel()).toBe('project');
+      await registry.unload('project');expect(ProviderFactory.has(type)).toBe(false);
+      expect(registry.getCommands()).toEqual([]);expect(registry.getTools()).toEqual([]);
+    } finally { await registry.unloadAll(); }
+  });
+
   it('supplies the versioned public API to extension factories', async () => {
     const registry = new ExtensionRegistry();
     let observedVersion: number | undefined;

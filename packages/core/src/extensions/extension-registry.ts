@@ -294,11 +294,14 @@ export interface ExtensionAPI {
 export type ExtensionFactory = (api: ExtensionAPI) => void | (() => void | Promise<void>) | Promise<void | (() => void | Promise<void>)>;
 
 interface Owned<T> {
+  order?: number;
   owner: string;
   value: T;
 }
 
 interface LoadedExtension {
+  packageContributions: boolean;
+  optionNames: Set<string>;
   source?: ExtensionMcpSource;
   id: string;
   factory: ExtensionFactory;
@@ -369,6 +372,9 @@ export class ExtensionRegistry {
   }
   private readonly startupOptions = new Map<string, Owned<ExtensionOption>>();
   private startupOptionValues: Readonly<Record<string, ExtensionOptionValue>> = Object.freeze({});
+  private readonly contributionLayers = new WeakMap<object, Map<string, Array<Owned<unknown>>>>();
+  private contributionOrder = 0;
+  private readonly providerRouters = new Map<string, () => void>();
   private readonly commands = new Map<string, Owned<ExtensionCommand>>();
   private readonly tools = new Map<string, Owned<ExtensionTool>>();
   private readonly providers = new Map<string, Owned<ExtensionProvider>>();
@@ -384,12 +390,14 @@ export class ExtensionRegistry {
   private reloadHandler?: () => Promise<void>;
   private executionHookLifetime = new AbortController();
 
-  async load(id: string, factory: ExtensionFactory, source?: ExtensionMcpSource): Promise<void> {
+  async load(id: string, factory: ExtensionFactory, source?: ExtensionMcpSource,
+    options: { packageContributions?: boolean } = {}): Promise<void> {
     const normalizedId = id.trim();
     if (!normalizedId) throw new Error('Extension id is required');
     if (this.loaded.has(normalizedId)) throw new Error(`Extension already loaded: ${normalizedId}`);
 
-    const extension: LoadedExtension = { id: normalizedId, factory, cleanups: [], source };
+    const extension: LoadedExtension = { id: normalizedId, factory, cleanups: [], source,
+      packageContributions: options.packageContributions === true, optionNames: new Set() };
     this.loaded.set(normalizedId, extension);
     const api = this.createApi(extension);
 
@@ -433,14 +441,14 @@ export class ExtensionRegistry {
    */
   async replaceManaged(
     previousIds: Iterable<string>,
-    candidates: Array<{ id: string; factory: ExtensionFactory; source?: ExtensionMcpSource }>,
+    candidates: Array<{ id: string; factory: ExtensionFactory; source?: ExtensionMcpSource; packageContributions?: boolean }>,
     options: { handleCandidateError?: (id: string, error: unknown) => boolean } = {},
   ): Promise<void> {
     const previousOptionValues = this.startupOptionValues;
     const previous = [...new Set(previousIds)]
       .map(id => this.loaded.get(id))
       .filter((item): item is LoadedExtension => Boolean(item))
-      .map(item => ({ id: item.id, factory: item.factory, source: item.source }));
+      .map(item => ({ id: item.id, factory: item.factory, source: item.source, packageContributions: item.packageContributions }));
     const candidateIds = new Set(candidates.map(candidate => candidate.id));
     if (candidateIds.size !== candidates.length) throw new Error('Duplicate extension module id in reload candidate');
 
@@ -449,7 +457,7 @@ export class ExtensionRegistry {
     try {
       for (const candidate of candidates) {
         try {
-          await this.load(candidate.id, candidate.factory, candidate.source);
+          await this.load(candidate.id, candidate.factory, candidate.source, candidate);
           loadedCandidates.push(candidate.id);
         } catch (error) {
           // load() already retires every partial registration from this factory.
@@ -460,7 +468,7 @@ export class ExtensionRegistry {
       for (const id of loadedCandidates.reverse()) await this.unload(id);
       const restoreErrors: string[] = [];
       for (const item of previous) {
-        try { await this.load(item.id, item.factory, item.source); }
+        try { await this.load(item.id, item.factory, item.source, item); }
         catch (restoreError) {
           restoreErrors.push(`${item.id}: ${restoreError instanceof Error ? restoreError.message : String(restoreError)}`);
         }
@@ -494,16 +502,40 @@ export class ExtensionRegistry {
   }
 
   getCommand(name: string): ExtensionCommand | undefined {
-    return this.commands.get(this.normalizeName(name))?.value;
+    const normalized = this.normalizeName(name);
+    return this.resolvedCommands().find(item => item.name === normalized)?.entry.value;
   }
 
   getCommands(): Array<{ name: string; description: string; usage?: string; extensionId: string }> {
-    return [...this.commands.entries()].map(([name, entry]) => ({
-      name,
-      description: entry.value.description,
-      usage: entry.value.usage,
-      extensionId: entry.owner,
-    }));
+    return this.resolvedCommands().map(({name, entry}) => ({ name, description: entry.value.description,
+      usage: entry.value.usage, extensionId: entry.owner }));
+  }
+
+  private resolvedCommands(): Array<{name: string; entry: Owned<ExtensionCommand>}> {
+    const layers = this.contributionLayers.get(this.commands);
+    const entries = [...(layers?.entries() ?? [])].flatMap(([name, values]) => values.map(entry => ({name, entry: entry as Owned<ExtensionCommand>})))
+      .sort((a,b) => (a.entry.order ?? 0) - (b.entry.order ?? 0));
+    const counts = new Map<string, number>();
+    for (const item of entries) counts.set(item.name, (counts.get(item.name) ?? 0) + 1);
+    const seen = new Map<string, number>(), taken = new Set<string>();
+    return entries.map(item => {
+      let occurrence = (seen.get(item.name) ?? 0) + 1;
+      seen.set(item.name, occurrence);
+      let name = counts.get(item.name)! > 1 ? `${item.name}:${occurrence}` : item.name;
+      while (taken.has(name)) name = `${item.name}:${++occurrence}`;
+      taken.add(name);
+      return {name, entry: item.entry};
+    });
+  }
+
+  getContributionDiagnostics(): Array<{kind: string; name: string; owners: string[]}> {
+    const result: Array<{kind: string; name: string; owners: string[]}> = [];
+    for (const [kind, registry] of [['startup option',this.startupOptions],['command',this.commands],['tool',this.tools],['provider',this.providers]] as const) {
+      for (const [name, entries] of this.contributionLayers.get(registry) ?? []) {
+        if (entries.length > 1) result.push({kind,name,owners:entries.map(entry=>entry.owner)});
+      }
+    }
+    return result;
   }
 
   getTools(): Array<ExtensionTool & { extensionId: string }> {
@@ -591,7 +623,7 @@ export class ExtensionRegistry {
   list(): ExtensionInfo[] {
     return [...this.loaded.keys()].map(id => ({
       id,
-      commands: [...this.commands.entries()].filter(([, entry]) => entry.owner === id).map(([name]) => name),
+      commands: this.getCommands().filter(entry => entry.extensionId === id).map(entry => entry.name),
       tools: [...this.tools.entries()].filter(([, entry]) => entry.owner === id).map(([name]) => name),
       providers: [...this.providers.entries()].filter(([, entry]) => entry.owner === id).map(([name]) => name),
       uiComponents: [...this.uiComponents.entries()].filter(([, entry]) => entry.owner === id).map(([name]) => name),
@@ -883,16 +915,20 @@ export class ExtensionRegistry {
           throw new Error('Cannot register startup options for an unloaded extension.');
         }
         const option = validateExtensionOption(name, metadata);
-        if (this.startupOptions.size >= 256
-          || [...this.startupOptions.values()].filter(entry => entry.owner === extension.id).length >= 32) {
+        if ((this.startupOptions.size >= 256 && !this.startupOptions.has(name))
+          || extension.optionNames.size >= 32) {
           throw new Error('Extension startup option limit exceeded.');
         }
-        this.assertAvailable(this.startupOptions, name, 'startup option');
-        const entry = { owner: extension.id, value: option };
-        this.startupOptions.set(name, entry);
+        const remove = this.registerContribution(this.startupOptions, name, option, extension, 'startup option');
+        extension.optionNames.add(name);
+        let disposed = false;
         const dispose = (): void => {
-          if (this.startupOptions.get(name) !== entry) return;
-          this.startupOptions.delete(name);
+          if (disposed) return;
+          disposed = true;
+          remove();
+          extension.optionNames.delete(name);
+          const current = this.startupOptions.get(name)?.value;
+          if (current && (!Object.hasOwn(this.startupOptionValues,name) || typeof this.startupOptionValues[name] === current.type)) return;
           const values = { ...this.startupOptionValues };
           delete values[name];
           this.startupOptionValues = Object.freeze(values);
@@ -902,32 +938,33 @@ export class ExtensionRegistry {
       },
       getOption: name => {
         const entry = this.startupOptions.get(name);
-        if (!entry || entry.owner !== extension.id || this.loaded.get(extension.id) !== extension) return undefined;
+        if (!entry || !extension.optionNames.has(name) || this.loaded.get(extension.id) !== extension) return undefined;
         return Object.hasOwn(this.startupOptionValues, name) ? this.startupOptionValues[name] : entry.value.default;
       },
       registerCommand: (name, command) => {
         active();
         const normalized = this.normalizeName(name);
-        this.assertAvailable(this.commands, normalized, 'command');
-        this.commands.set(normalized, { owner: extension.id, value: command });
-        extension.cleanups.push(() => this.removeOwned(this.commands, normalized, extension.id));
+        extension.cleanups.push(this.registerContribution(this.commands, normalized, command, extension, 'command'));
       },
       registerTool: tool => {
         active();
         const normalized = this.normalizeName(tool.name);
-        this.assertAvailable(this.tools, normalized, 'tool');
-        this.tools.set(normalized, { owner: extension.id, value: { ...tool, name: normalized } });
-        extension.cleanups.push(() => this.removeOwned(this.tools, normalized, extension.id));
+        extension.cleanups.push(this.registerContribution(this.tools, normalized, { ...tool, name: normalized }, extension, 'tool'));
       },
       registerProvider: (type, provider) => {
         active();
         const normalized = this.normalizeName(type);
-        this.assertAvailable(this.providers, normalized, 'provider');
-        const unregister = ProviderFactory.register(normalized, provider.create);
-        this.providers.set(normalized, { owner: extension.id, value: provider });
+        const remove = this.registerContribution(this.providers, normalized, provider, extension, 'provider', true);
+        try {
+          if (!this.providerRouters.has(normalized)) this.providerRouters.set(normalized, ProviderFactory.register(normalized,
+            config => { const create = this.providers.get(normalized)!.value.create; return create(config); }));
+        } catch (error) { remove(); throw error; }
         extension.cleanups.push(() => {
-          this.removeOwned(this.providers, normalized, extension.id);
-          unregister();
+          remove();
+          if (!this.providers.has(normalized)) {
+            this.providerRouters.get(normalized)?.();
+            this.providerRouters.delete(normalized);
+          }
         });
       },
       registerVirtualModel: definition => {
@@ -998,6 +1035,28 @@ export class ExtensionRegistry {
       throw new Error(`Invalid extension registration name: ${name}`);
     }
     return normalized;
+  }
+
+  private registerContribution<T>(registry: Map<string, Owned<T>>, name: string, value: T,
+    extension: LoadedExtension, kind: string, lastWins = false): () => void {
+    const previous = registry.get(name);
+    if (previous && (!extension.packageContributions || !this.loaded.get(previous.owner)?.packageContributions || previous.owner === extension.id)) {
+      this.assertAvailable(registry, name, kind);
+    }
+    let names = this.contributionLayers.get(registry);
+    if (!names) { names = new Map(); this.contributionLayers.set(registry,names); }
+    const entries = names.get(name) ?? [];
+    if (entries.some(entry => entry.owner === extension.id)) throw new Error(`Extension ${kind} already registered: ${name}`);
+    const entry: Owned<T> = {owner:extension.id,value,order:++this.contributionOrder};
+    entries.push(entry);names.set(name,entries);
+    registry.set(name, (lastWins ? entries.at(-1)! : entries[0]!) as Owned<T>);
+    return () => {
+      const index = entries.indexOf(entry);
+      if (index < 0) return;
+      entries.splice(index,1);
+      if (!entries.length) { names!.delete(name);registry.delete(name); }
+      else registry.set(name,(lastWins ? entries.at(-1)! : entries[0]!) as Owned<T>);
+    };
   }
 
   private assertAvailable<T>(registry: Map<string, Owned<T>>, name: string, kind: string): void {

@@ -365,7 +365,7 @@ export class ExtensionModuleLoader {
     const nextGeneration = this.generation + 1;
     const importAttempt = ++this.importAttempt;
     const errors: ExtensionModuleLoadError[] = [];
-    const candidates: Array<{ id: string; factory: ExtensionFactory; source: ExtensionMcpSource }> = [];
+    const candidates: Array<{ id: string; factory: ExtensionFactory; source: ExtensionMcpSource; packageContributions: boolean }> = [];
     let files: string[];
     let isolated: Set<string>;
     try {
@@ -383,7 +383,7 @@ export class ExtensionModuleLoader {
         try {
           const imported = await importExtensionFactory(filePath, `${this.importIdentity}-${importAttempt}`);
           releases.push(imported.release);
-          candidates.push({ id: filePath, factory: imported.factory, source: {
+          candidates.push({ id: filePath, factory: imported.factory, packageContributions: isolated.has(path.resolve(filePath)), source: {
             cwd: this.cwd, project: isExtensionPathWithin(filePath, this.cwd), isTrusted: this.isProjectTrusted,
           } });
         } catch (error) {
@@ -410,6 +410,8 @@ export class ExtensionModuleLoader {
       }
       this.managedIds = new Set(candidates.filter(candidate => !failed.has(candidate.id)).map(candidate => candidate.id));
       this.generation = nextGeneration;
+      for (const diagnostic of this.registry.getContributionDiagnostics()) errors.push({path:diagnostic.owners[1] ?? '<package>',
+        error:new Error(`Package ${diagnostic.kind} collision: ${diagnostic.name}; kind-specific precedence applies.`)});
       return { loaded: [...this.managedIds], errors, generation: this.generation, committed: true };
     } finally {
       // Registry factories own active/rollback leases. Pending imports own only
