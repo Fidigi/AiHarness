@@ -126,6 +126,20 @@ describe('PluginService', () => {
     expect(runner.run).not.toHaveBeenCalled();
   });
 
+  it('isolates invalid startup inventory but rejects an invalid active reload candidate without blocking disabled cleanup', async () => {
+    const root = await temporaryDirectory(), invalid = path.join(root,'invalid'), valid = path.join(root,'valid');
+    await fixturePackage(invalid);await fixturePackage(valid);
+    const { project, service } = await setup(root);
+    const installed = await service.install({cwd:project,scope:'global',source:invalid});
+    await service.install({cwd:project,scope:'global',source:valid});
+    await writeFile(path.join(invalid,'package.json'),'{PRIVATE_INVALID_MANIFEST');
+    const surviving = [path.join(valid,'src/tool.js')];
+    expect(await service.getEnabledExtensionFiles({cwd:project})).toEqual(surviving);
+    await expect(service.getEnabledExtensionFiles({cwd:project},{rejectInvalid:true})).rejects.toMatchObject({code:'PLUGIN_RESOURCE_DISCOVERY_FAILED',message:'Enabled plugin package could not be inventoried.'});
+    await service.setEnabled({cwd:project,scope:'global',key:installed.packages[0]!.key,enabled:false});
+    expect(await service.getEnabledExtensionFiles({cwd:project},{rejectInvalid:true})).toEqual(surviving);
+  });
+
   it('activates executable JavaScript/TypeScript formats without counting declarations as extensions', async () => {
     const root = await temporaryDirectory(); const source = path.join(root, 'typed-package');
     await mkdir(path.join(source, 'src'), { recursive: true });

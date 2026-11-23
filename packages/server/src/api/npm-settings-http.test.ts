@@ -184,6 +184,16 @@ describe('real HTTP npm settings admission (disposable executables, no network)'
       const first=await begin(),old=callback!;
       const pending=f.services.agentRuntime.getRun(first.id)!.extensionRequests;
       const original=f.services.extensionRegistry.getTools().find(tool=>tool.name==='managed_package_ask')!;
+      const entry=(await f.services.pluginService.getEnabledExtensionFiles({cwd:f.cwd}))[0]!;
+      const manifest=path.join(path.dirname(entry),'package.json'),savedManifest=await readFile(manifest);
+      await writeFile(manifest,'{PRIVATE_BAD_PACKAGE_MANIFEST');
+      const guarded=await reload();expect(guarded.status).toBe(409);expect(guarded.body.code).toBe('PLUGIN_RELOAD_FAILED');
+      const rejected=await post('agent/reload',{cwd:f.cwd});expect(rejected.status).toBe(200);
+      expect(rejected.body.errors).not.toEqual([]);
+      expect(JSON.stringify(rejected.body)).not.toContain('PRIVATE_BAD_PACKAGE_MANIFEST');
+      expect(f.services.agentRuntime.getRun(first.id)!.extensionRequests).toEqual(pending);
+      expect(await command()).toMatchObject({status:200,body:{output:'PACKAGE_VERSION_1'}});expect(clear).not.toHaveBeenCalled();
+      await writeFile(manifest,savedManifest);
       for(const [version,body] of [[2,'export default syntax error'],[3,source(3).replace('};','throw new Error("Rejected package factory");};')]] as const) {
         await writeFile(f.version,`${version}.0.0`);await writeFile(f.extensionFile,body);
         const updated=await f.request('',{action:'update',scope:'global',key});expect(updated.status).toBe(200);

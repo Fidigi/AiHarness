@@ -384,6 +384,7 @@ export async function createRuntimeServices(
   });
   let extensionContext: { cwd?: string; projectId?: string; trusted: boolean } = { cwd: defaultCwd, trusted: false };
   let extensionLoader: ExtensionModuleLoader | undefined;
+  let rejectInvalidPackageExtensions = false;
   const reloadResources: RuntimeServices['reloadResources'] = async (input = {}) => providerAdministration.withOperation(async () => {
     const cwd = await workspaceManager.resolve(input.cwd ?? extensionContext.cwd ?? await workspaceManager.getDefaultCwd(), { kind: 'directory' });
     const trusted = await trustManager.isTrusted(cwd);
@@ -403,7 +404,7 @@ export async function createRuntimeServices(
       paths: async () => exclusiveHost || !extensionContext.cwd ? [] : [
         path.join(dataDir, 'extensions') + path.sep,
         ...(extensionContext.trusted ? [path.join(extensionContext.cwd, '.ai-harness', 'extensions') + path.sep] : []),
-        ...await pluginService.getEnabledExtensionFiles({ cwd: extensionContext.cwd, projectId: extensionContext.projectId }),
+        ...await pluginService.getEnabledExtensionFiles({ cwd: extensionContext.cwd, projectId: extensionContext.projectId }, { rejectInvalid: rejectInvalidPackageExtensions }),
       ],
       isProjectTrusted: () => extensionContext.trusted,
     });
@@ -443,6 +444,8 @@ export async function createRuntimeServices(
       extensionLoader = undefined;
     }
   }
+
+  rejectInvalidPackageExtensions = true;
 
   sessionManager.setAutoCompactionPolicy(session => {
     if (session.autoCompaction !== undefined) return session.autoCompaction;

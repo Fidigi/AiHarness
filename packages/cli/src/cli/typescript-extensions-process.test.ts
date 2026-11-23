@@ -180,8 +180,8 @@ describe('emitted TypeScript extension startup and ownership',()=>{
       if(mode==='rpc') child!.stdin!.end();else terminal!.write('\u0004');
       await vi.waitFor(()=>expect(exited,stderr+visible()).toMatchObject({exitCode:0}),{timeout:10_000});child=undefined;terminal=undefined;
     };
-    const reload=async(expected:number,failed=false)=>{
-      output='';terminal!.write('/reload\r');const marker=failed?'TypeScript extension evaluation failed.':`Reloaded ${expected} extension(s).`;
+    const reload=async(expected:number,error?:string)=>{
+      output='';terminal!.write('/reload\r');const marker=error??`Reloaded ${expected} extension(s).`;
       await vi.waitFor(()=>{const text=visible(),start=text.lastIndexOf(marker);expect(start,text).toBeGreaterThanOrEqual(0);expect(text.indexOf('editor ready · Enter send',start),text).toBeGreaterThan(start);},{timeout:10_000});
     };
     const updated=test.body.replace('Ready = 7','Ready = 8'),noop1=path.join(test.agent,'extensions/one.mjs'),noop2=path.join(test.agent,'extensions/two.mjs');
@@ -191,8 +191,13 @@ describe('emitted TypeScript extension startup and ownership',()=>{
       else {
         // /reload reports the whole registry, including the builtin owner. Counts are unique acknowledgements in fullscreen redraws.
         await test.file(noop1,'export default()=>{};');await reload(4);await prompt('8');
-        await test.file(test.entry,'const invalid: = 1');await reload(4,true);await prompt('8');
-        await test.file(test.entry,updated);await test.file(test.helper,'export const value: string = "third";');await test.file(noop2,'export default()=>{};');await reload(5);await prompt('8');
+        await test.file(test.entry,'const invalid: = 1');await reload(4,'TypeScript extension evaluation failed.');await prompt('8');
+        await test.file(test.entry,updated);
+        const manifest=path.join(test.cwd,'package/package.json'),savedManifest=await readFile(manifest);
+        await test.file(manifest,'{PRIVATE_INVALID_PACKAGE_MANIFEST');
+        await reload(4,'Enabled plugin package could not be inventoried.');expect(output).not.toContain('PRIVATE_INVALID_PACKAGE_MANIFEST');await prompt('8');
+        await writeFile(manifest,savedManifest);
+        await test.file(test.helper,'export const value: string = "third";');await test.file(noop2,'export default()=>{};');await reload(5);await prompt('8');
       }
       const bytes=await readFile(test.entry);
       const removed=await run([cli,'package','remove','@fixture/typed-extension','--global','--approve','--json'],test.cwd,test.env);
@@ -202,11 +207,11 @@ describe('emitted TypeScript extension startup and ownership',()=>{
       else {await rm(noop1);await rm(noop2);await reload(2);}
       await prompt('absent');await close();
       const physical=(await test.records()).filter(record=>record.kind==='physical');
-      expect(physical.map(record=>record.value)).toEqual(mode==='rpc'?['7','7','8','8','absent']:['7','7','8','8','8','8','absent']);
+      expect(physical.map(record=>record.value)).toEqual(mode==='rpc'?['7','7','8','8','absent']:['7','7','8','8','8','8','8','absent']);
       expect(physical.at(-1)?.tools).not.toContain('typed_docs');expect(physical.at(-1)?.tools).toContain('read');
       expect((await test.records()).filter(record=>record.kind==='tool')).toHaveLength(count-1);
       const turns=(await test.records()).filter(record=>record.kind==='turn');
-      expect(turns.map(record=>record.value)).toEqual(mode==='rpc'?['first','first','first','first','second','second','second','second']:['first','first','first','first','second','second','second','second','third','third','third','third']);
+      expect(turns.map(record=>record.value)).toEqual(mode==='rpc'?['first','first','first','first','second','second','second','second']:['first','first','first','first','second','second','second','second','second','second','third','third','third','third']);
       expect(await readFile(path.join(sessions,'package-lifecycle.jsonl'),'utf8')).toContain(`PROBE_DONE:Hello. ${count}:absent`);
     } finally {if(!exited){terminal?.kill();child?.kill('SIGKILL');}await rm(test.root,{recursive:true,force:true});}
   },45_000);

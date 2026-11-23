@@ -1236,6 +1236,7 @@ export class PluginService {
   async getEnabledResourceLocations(
     kind: PluginResourceKind,
     input: PluginContextInput = {},
+    options: { rejectInvalid?: boolean } = {},
   ): Promise<PluginResourceLocation[]> {
     await this.refreshState();
     const context = await this.context(input);
@@ -1263,6 +1264,9 @@ export class PluginService {
           if (locations.length >= MAX_RESOURCES) return locations;
         }
       } catch {
+        if (options.rejectInvalid) {
+          throw httpError('Enabled plugin package could not be inventoried.', 409, 'PLUGIN_RESOURCE_DISCOVERY_FAILED');
+        }
         // Invalid packages remain visible through catalogue diagnostics but are never consumed.
       }
     }
@@ -1270,8 +1274,8 @@ export class PluginService {
   }
 
   /** Executable files are consumed only by a trusted Core module-loader composition root. */
-  async getEnabledExtensionFiles(input: PluginContextInput = {}): Promise<string[]> {
-    return [...new Set((await this.getEnabledResourceLocations('extension', input))
+  async getEnabledExtensionFiles(input: PluginContextInput = {}, options: { rejectInvalid?: boolean } = {}): Promise<string[]> {
+    return [...new Set((await this.getEnabledResourceLocations('extension', input, options))
       .map(location => location.path))].sort();
   }
 

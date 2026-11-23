@@ -784,6 +784,7 @@ async function main(): Promise<void> {
     await cleanupEarlyExit();
     return;
   }
+  let rejectInvalidPackageExtensions = false;
   const runtimeExtensionPaths = async (): Promise<string[]> => [
       ...(settingsResolution.agentDirTrusted && !cliArguments.noExtensions ? [path.join(settingsResolution.agentDir, 'extensions') + path.sep] : []),
       ...explicitExtensionFiles(cliArguments.extensions),
@@ -791,7 +792,8 @@ async function main(): Promise<void> {
         cwd: workspaceCwd,
         projectId: workspaceDescriptor.id,
         projectTrusted: mayLoadProjectResources(),
-      }).catch(error => {
+      }, { rejectInvalid: rejectInvalidPackageExtensions }).catch(error => {
+        if (rejectInvalidPackageExtensions) throw error;
         process.stderr.write(`${outputCredentialRedactor.redact(
           `Warning: Package extensions ignored: ${error instanceof Error ? error.message : String(error)}`,
         )}\n`);
@@ -948,6 +950,7 @@ async function main(): Promise<void> {
   const extensionLoadResult = extensionStartup
     ? { errors: [] }
     : await extensionLoader.loadAll();
+  rejectInvalidPackageExtensions = true;
   extensionDiagnosticCount = extensionLoadResult.errors.length;
   for (const failure of extensionLoadResult.errors) {
     reportError(`Extension ${failure.path}: ${failure.error.message}`);
