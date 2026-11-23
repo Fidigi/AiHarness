@@ -517,6 +517,10 @@ describe('PluginService', () => {
     expect((await service.getCatalog({ cwd: project })).packages).toHaveLength(3);
     await service.resolveRuntimePackages(settings, { offline: true });
     expect((await service.getEnabledResourceLocations('extension', { cwd: project })).map(resource=>resource.source)).toEqual([local.source]);
+    await rm(path.join(data,local.installedPath!),{recursive:true});
+    expect(await service.resolveRuntimePackages(settings,{offline:true})).toContainEqual({source:local.source,reason:'offline'});
+    expect(await service.getEnabledExtensionFiles({cwd:project},{rejectInvalid:true})).toEqual([]);
+    expect((await service.getCatalog({cwd:project})).packages.find(pkg=>pkg.key===global.key)?.enabled).toBe(true);
   });
 
   it('consumes configured declarations with scoped filter deltas, passive inventory and withdrawal without permanent registration', async () => {

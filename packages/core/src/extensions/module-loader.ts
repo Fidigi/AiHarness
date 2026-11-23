@@ -203,7 +203,7 @@ async function importExtensionFactory(
   }
 }
 
-/** Discovers trusted JavaScript/TypeScript modules and swaps registrations transactionally. */
+/** Trusted module discovery; atomic by default, with explicit per-package isolation. */
 export class ExtensionModuleLoader {
   private cwd: string;
   private readonly homeDir: string;
@@ -370,7 +370,12 @@ export class ExtensionModuleLoader {
     let isolated: Set<string>;
     try {
       files = await this.discover();
-      isolated = new Set((await this.isolatedPackageFiles?.() ?? []).map(file => path.resolve(file)));
+      const packageFiles = (await this.isolatedPackageFiles?.() ?? []).map(file => path.resolve(file));
+      isolated = new Set(packageFiles);
+      // Shared selector discovery sorts paths; package resolution order must
+      // survive that sort for first/last contribution precedence.
+      const order = new Map(packageFiles.map((file,index)=>[file,index]));
+      files.sort((a,b)=>(order.get(path.resolve(a))??Number.MAX_SAFE_INTEGER)-(order.get(path.resolve(b))??Number.MAX_SAFE_INTEGER));
     }
     catch (error) {
       return { loaded: [...this.managedIds], errors: [{ path: '<discovery>',

@@ -285,9 +285,10 @@ export function PluginSettings({ presented }: { presented: boolean }) {
     if (result.success && result.data) {
       setCatalog(result.data.catalog);
       const warnings=result.data.reload.packageWarnings??[];
-      setMessage([result.data.reload.message,...warnings.map(warning=>`${warning.source}: ${warning.reason}`)].join('\n'));
-      setMessageWarning(warnings.length>0);
-      setReloadPending(warnings.length>0);
+      const errors=result.data.reload.errors??[];
+      setMessage([result.data.reload.message,...warnings.map(warning=>`${warning.source}: ${warning.reason}`),...errors.map(error=>`${error.path}: ${error.message}`)].join('\n'));
+      setMessageWarning(warnings.length>0||errors.length>0);
+      setReloadPending(warnings.length>0||result.data.reload.committed===false);
       await hydrateSkillCatalog(true);
     } else await reconcileFailure(generation);
     if (generation === epoch.current) setBusy(undefined);

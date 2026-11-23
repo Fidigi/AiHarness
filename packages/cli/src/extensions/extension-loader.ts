@@ -15,7 +15,7 @@ import {
 export type ExtensionLoaderOptions = ExtensionModuleLoaderOptions;
 export type ExtensionLoadResult = ExtensionModuleLoadResult;
 
-/** CLI facade over the shared, transactional Node extension loader. */
+/** CLI facade over shared Node admission and host-selected package isolation. */
 export class ExtensionLoader extends ExtensionModuleLoader {
   constructor(registry: ExtensionRegistry, options: ExtensionLoaderOptions = {}) {
     super(registry, options);

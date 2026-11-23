@@ -421,6 +421,9 @@ export interface PluginUpdateResult {
 }
 
 export interface PluginReloadResult {
+  /** A committed partial package generation may still report skipped extensions. */
+  committed?: boolean;
+  errors?: Array<{path:string;message:string}>;
   packageWarnings?: Array<{source:string;reason:string}>;
   reloadedAt: string;
   generation: number;

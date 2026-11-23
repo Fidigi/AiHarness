@@ -14,7 +14,7 @@ export async function prepareExtensionStartup(raw: readonly string[], bootstrap:
   registry: ExtensionRegistry;
   loader: ExtensionLoader;
   packages: PluginService;
-  setDiscovery(paths: () => Promise<string[]>, trusted: () => boolean, selectors: () => ReturnType<typeof configuredExtensionSelectors>): void;
+  setDiscovery(paths: () => Promise<string[]>, trusted: () => boolean, selectors: () => ReturnType<typeof configuredExtensionSelectors>, packageFiles: () => Promise<string[]>): void;
 }> {
   const cwd = process.cwd();
   const trustManager = new ProjectTrustManager(path.join(resolvePreTrustAgentDirectory(cwd), 'trust.json'));
@@ -43,17 +43,19 @@ export async function prepareExtensionStartup(raw: readonly string[], bootstrap:
   const registry = new ExtensionRegistry();
   let currentTrusted: () => boolean = () => trust.resourceTrusted;
   let currentPaths: () => Promise<string[]> = async () => [
+    ...packagePaths,
     ...(settings.agentDirTrusted && !bootstrap.noExtensions ? [path.join(settings.agentDir, 'extensions') + path.sep] : []),
     ...explicitExtensionFiles(bootstrap.extensions),
-    ...packagePaths,
   ];
   let currentSelectors = () => configuredExtensionSelectors(settings, bootstrap.noExtensions);
+  let currentPackageFiles = async () => packagePaths;
   const loader = new ExtensionLoader(registry, {
     cwd,
     includeGlobalLocation: false,
     includeProjectLocation: !bootstrap.noExtensions,
     includeEnvironmentPaths: !bootstrap.noExtensions,
     paths: () => currentPaths(),
+    isolatedPackageFiles: () => currentPackageFiles(),
     selectors: () => currentSelectors(),
     isProjectTrusted: () => currentTrusted(),
   });
@@ -63,12 +65,14 @@ export async function prepareExtensionStartup(raw: readonly string[], bootstrap:
   try {
     const loaded = await loader.loadAll();
     if (!loaded.committed) throw new CliArgumentError('Extension startup registration failed. Check trusted extension metadata.');
+    for (const failure of loaded.errors) process.stderr.write(`Warning: Package extension diagnostic: ${failure.path}\n`);
     const parsed = parseCliArguments(raw, registry.getOptions());
     registry.setOptionValues(parsed.extensionOptions);
-    return { arguments: parsed, registry, loader, packages:plugins, setDiscovery: (paths, trusted, selectors) => {
+    return { arguments: parsed, registry, loader, packages:plugins, setDiscovery: (paths, trusted, selectors, packageFiles) => {
       currentPaths = paths;
       currentTrusted = trusted;
       currentSelectors = selectors;
+      currentPackageFiles = packageFiles;
     } };
   } catch (error) {
     await registry.unloadAll();

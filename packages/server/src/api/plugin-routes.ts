@@ -247,10 +247,13 @@ export function createPluginRouter(servicesPromise: Promise<RuntimeServices>): R
         reload: {
           ...result.reload,
           generation: Math.max(result.reload.generation, executable.generation),
-          restartRequired: executable.errors.length > 0,
-          message: executable.errors.length
-            ? 'Declarative resources were reloaded; executable extensions kept the previous atomic generation.'
-            : 'Extensions, skills, tools and commands were reloaded atomically.',
+          committed: executable.committed,
+          restartRequired: !executable.committed,
+          message: !executable.committed
+            ? 'Executable reload was rejected; no candidate generation was admitted.'
+            : executable.errors.length
+              ? 'Resources were reloaded; package extension failures or collisions are reported below.'
+              : 'Extensions, skills, tools and commands were reloaded.',
           loadedExtensions: executable.loadedExtensions.length,
           errors: executable.errors,
           packageWarnings,

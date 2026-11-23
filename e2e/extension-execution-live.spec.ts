@@ -1,10 +1,12 @@
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
 import path from 'node:path';
 import { expect, test } from './fixtures/test-budget';
 import { closeSettings, selectInstalledSkill, selectPluginPackage, selectSettingsCategory } from './fixtures/settings-navigation';
 
 test.describe.configure({mode:'serial'}); // These cases replace the same host-owned executable generation.
-for (const lifecycle of ['disable','update-remove','configured'] as const) test(`native package Settings ${lifecycle} actions reach real output hooks and withdraw only after reload`, async ({ page }) => {
+for (const lifecycle of ['disable','update-remove','configured','scope-mask'] as const) test(`native package Settings ${lifecycle} actions reach real output hooks and withdraw only after reload`, async ({ page }, testInfo) => {
   await page.goto('/');
   const workspace = await page.request.get('/api/workspaces/default').then(response => response.json()) as { cwd: string; id: string };
   const packageRoot = path.join(workspace.cwd, '.ai-harness/packages/execution-live');
@@ -18,6 +20,7 @@ for (const lifecycle of ['disable','update-remove','configured'] as const) test(
   const settingsValue=()=>JSON.parse(savedSettings?.toString()??'{}') as Record<string,unknown>;
   const writeDeclarations=(packages:string[])=>writeFile(settingsPath,JSON.stringify({...settingsValue(),packages}));
   let packageKey: string | undefined;
+  let globalKey: string | undefined;
   let packageRemoved = false;
   await mkdir(path.dirname(extension), { recursive: true });
   await writeFile(path.join(packageRoot, 'package.json'), JSON.stringify({
@@ -68,18 +71,36 @@ for (const lifecycle of ['disable','update-remove','configured'] as const) test(
     await expect(section.locator('.plugin-catalog-footer')).toBeVisible();
     expect(await effects()).toEqual([]);
     if(lifecycle!=='configured') {
+    if(lifecycle==='scope-mask') {
+      await section.getByLabel('Package source').fill(packageRoot);
+      await section.getByLabel('Install scope').selectOption('global');
+      const reply=page.waitForResponse(response=>response.url().endsWith('/api/plugins')&&response.request().method()==='POST');
+      await section.getByRole('button',{name:'Install',exact:true}).click();
+      const response=await reply;expect(response.status()).toBe(200);
+      globalKey=(await response.json()).packages.find((pkg:{scope:string})=>pkg.scope==='global').key;
+      await expect(section.getByLabel('Package source')).toHaveValue('');
+    }
     await section.getByLabel('Package source').fill(packageRoot);
     await section.getByLabel('Install scope').selectOption('project');
     const installReply = page.waitForResponse(response => response.url().endsWith('/api/plugins') && response.request().method() === 'POST');
     await section.getByRole('button', { name: 'Install', exact: true }).click();
     const installed = await installReply;
     expect(installed.status()).toBe(200);
-    const catalog = await installed.json() as {packages:Array<{key:string;packageName:string;counts:Record<string,number>}>};
-    const pkg = catalog.packages.find(item=>item.packageName==='browser-execution-proof')!;
+    const catalog = await installed.json() as {packages:Array<{key:string;scope:string;packageName:string;counts:Record<string,number>}>};
+    const pkg = catalog.packages.find(item=>item.scope==='project'&&item.packageName==='browser-execution-proof')!;
     packageKey = pkg.key;
     expect(pkg.counts).toEqual({extensions:1,skills:1,prompts:1,themes:1});
     await expect(section.getByLabel('Package source')).toHaveValue('');
     expect(await effects()).toEqual([]); // Real Settings installation/catalogue stays passive.
+    if(lifecycle==='scope-mask') {
+      // Filter configuration belongs to the native CLI, not the Settings API.
+      // Prepare it through the real command, then exercise browser scope toggles.
+      const dataDir=testInfo.config.metadata.liveDataDir as string;expect(dataDir).toBeTruthy();
+      const configured=await promisify(execFile)(process.execPath,[path.resolve('packages/cli/dist/index.js'),'package','configure',packageKey!,'--project','--approve','--extensions=','--json'],
+        {cwd:workspace.cwd,env:{...process.env,AI_HARNESS_AGENT_DIR:dataDir},timeout:20_000});
+      expect(configured.stderr).toBe('');
+      expect(JSON.parse(configured.stdout).packages.find((pkg:{key:string})=>pkg.key===packageKey).resourceFilters.extensions).toEqual([]);
+    }
     } else await expect(section.getByRole('article',{name:'browser-execution-proof',exact:true})).toHaveCount(0);
     if (lifecycle === 'disable') {
       await selectPluginPackage(page,'project','browser-execution-proof');
@@ -150,6 +171,18 @@ for (const lifecycle of ['disable','update-remove','configured'] as const) test(
       expect(await page.evaluate(() => (window as unknown as {packageWidgetExecuted?:boolean}).packageWidgetExecuted)).toBeUndefined();
     };
     await reloadFromSettings();
+    if(lifecycle==='scope-mask') {
+      expect(await effects()).toEqual([]);await runProof(false);
+      await page.getByRole('button',{name:'Settings',exact:true}).click();
+      await selectPluginPackage(page,'project','browser-execution-proof');
+      await section.getByRole('article',{name:'browser-execution-proof',exact:true}).getByRole('checkbox').uncheck();
+      await reloadFromSettings();expect(await effects()).toEqual(['import','factory']);
+      await runProof(true);
+      await page.getByRole('button',{name:'Settings',exact:true}).click();
+      await selectPluginPackage(page,'project','browser-execution-proof');
+      await section.getByRole('article',{name:'browser-execution-proof',exact:true}).getByRole('checkbox').check();
+      await reloadFromSettings();
+    } else {
     expect(await effects()).toEqual(['import','factory']);
     const updatedSource = source.replace('NATIVE-EXTENSION-ANSWER','UPDATED-EXTENSION-ANSWER');
     if (lifecycle !== 'disable') await writeFile(extension,updatedSource);
@@ -195,12 +228,13 @@ for (const lifecycle of ['disable','update-remove','configured'] as const) test(
       await selectSettingsCategory(page,'plugins');
       await reloadFromSettings();
     }
+    }
     const retired = await effects();
     await runProof(false);
     expect(await effects()).toEqual(retired);
     await page.reload();
     await expect(page.locator('.message.assistant')).toHaveCount(assistantCount);
-    await expect(page.locator('.message.assistant').first()).toContainText('NATIVE-EXTENSION-ANSWER');
+    await expect(page.locator('.message.assistant').first()).toContainText(lifecycle==='scope-mask'?'[Mock AI Response]':'NATIVE-EXTENSION-ANSWER');
     await expect(page.locator('.message.assistant').last()).toContainText('[Mock AI Response]');
     await expect(page.locator('.extension-widgets')).toHaveCount(0);
     await expect(page.locator('.message.assistant script')).toHaveCount(0);
@@ -210,8 +244,9 @@ for (const lifecycle of ['disable','update-remove','configured'] as const) test(
       if(lifecycle==='configured') {
         if(savedSettings) await writeFile(settingsPath,savedSettings);else await rm(settingsPath,{force:true});
         await page.request.post('/api/plugins/reload',{data:{cwd:workspace.cwd,projectId:workspace.id}});
-      } else if (packageKey) {
-        if (!packageRemoved) await page.request.post('/api/plugins', {data:{action:'remove',scope:'project',key:packageKey,cwd:workspace.cwd,projectId:workspace.id}});
+      } else if (packageKey || globalKey) {
+        if (packageKey && !packageRemoved) await page.request.post('/api/plugins', {data:{action:'remove',scope:'project',key:packageKey,cwd:workspace.cwd,projectId:workspace.id}});
+        if(globalKey) await page.request.post('/api/plugins',{data:{action:'remove',scope:'global',key:globalKey,cwd:workspace.cwd,projectId:workspace.id}});
         await page.request.post('/api/plugins/reload', {data:{cwd:workspace.cwd,projectId:workspace.id}});
       }
     } finally { await rm(packageRoot, {recursive:true,force:true}); }

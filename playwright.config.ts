@@ -16,6 +16,7 @@ const liveDataDir = path.join(os.tmpdir(), `aiharness-playwright-${process.pid}`
  * See https://playwright.dev/docs/test-configuration.
  */
 export default defineConfig({
+  metadata: { liveDataDir },
   testDir: './e2e',
   // npm test:e2e runs these files in their owning preview/static configurations.
   testIgnore: dedicatedSpecs.map(file => `**/${file}`),

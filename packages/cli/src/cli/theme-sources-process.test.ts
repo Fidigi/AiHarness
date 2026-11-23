@@ -9,7 +9,7 @@ import { PluginService, ProjectTrustManager, WorkspaceManager } from '@ai-harnes
 import { describe, expect, it, vi } from 'vitest';
 
 const cli = fileURLToPath(new URL('../../dist/index.js', import.meta.url));
-type Source = 'global' | 'project' | 'global-settings' | 'project-settings' | 'global-package' | 'project-package' | 'explicit';
+type Source = 'global' | 'project' | 'global-settings' | 'project-settings' | 'global-package' | 'project-package' | 'temporary-package' | 'explicit';
 async function fixture(source: Source) {
   const root = await mkdtemp(path.join(os.tmpdir(), 'aih-theme-process-[literal]-'));
   const cwd = path.join(root, 'project'), agent = path.join(root, 'agent');
@@ -30,16 +30,18 @@ async function fixture(source: Source) {
     const pkg = path.dirname(directory);
     await file(path.join(pkg, 'package.json'), JSON.stringify({ name: `@fixture/${source}`, version: '1.0.0', aiHarness: { themes: ['palettes/*.json', '!palettes/skip.json'] } }));
     await file(path.join(directory, 'skip.json'), '{PRIVATE-EXCLUDED-PALETTE');
+    if (source !== 'temporary-package') {
     const workspaces = new WorkspaceManager({ allowedRoots: [cwd], defaultCwd: cwd }); await workspaces.initialize();
     const trust = new ProjectTrustManager(path.join(agent, 'trust.json')); await trust.load(); await trust.trust(cwd);
     const plugins = new PluginService(workspaces, trust, path.join(agent, 'plugins.json'), agent); await plugins.load();
     const installed = await plugins.install({ cwd, scope: source === 'global-package' ? 'global' : 'project', source: pkg });
     expect(installed.packages[0]?.counts.themes).toBe(1);
+    }
   }
   const loaded = path.join(root, 'loaded');
   await file(path.join(agent, 'extensions/probe.mjs'), `import{appendFileSync}from'node:fs';appendFileSync(${JSON.stringify(loaded)},'loaded\\n');export default()=>{};`);
   const env = { ...process.env, HOME: path.join(root, 'home'), AI_HARNESS_AGENT_DIR: agent, AI_HARNESS_THEME: '', AI_HARNESS_EXTENSIONS: '', NO_COLOR: '1', TERM: 'xterm-256color' };
-  const flags = source === 'explicit' ? ['--theme-source', directory] : [];
+  const flags = source === 'explicit' ? ['--theme-source', directory] : source === 'temporary-package' ? ['-e',path.dirname(directory)] : [];
   return { root, cwd, agent, target, name, theme, file, env, flags, loaded };
 }
 function run(test: Awaited<ReturnType<typeof fixture>>, flags: string[], input = '') {
@@ -70,7 +72,7 @@ async function inspectThemes(test: Awaited<ReturnType<typeof fixture>>, flags: s
 async function interactive(source: Source, mode: 'regular' | 'fullscreen', noThemes = false, trusted = true, reload = false) {
   const test = await fixture(source); let terminal: ReturnType<typeof spawnPty> | undefined; let exited: { exitCode: number; signal?: number } | undefined;
   try {
-    const selected = (!noThemes || source === 'explicit') && (trusted || !source.startsWith('project'));
+    const selected = (!noThemes || source === 'explicit' || source === 'temporary-package') && (trusted || !source.startsWith('project'));
     terminal = spawnPty(process.execPath, [cli, trusted ? '--approve' : '--no-approve', '--no-session', '--model', 'mock/mock-model', '--tui-mode', mode, '--name', 'theme-probe', ...test.flags, ...(noThemes ? ['--no-themes'] : []), ...(!selected ? ['--theme', 'dark'] : [])], { cwd: test.cwd, env: test.env, cols: 180, rows: 35 });
     let output = ''; terminal.onData(text => { output += text; }); terminal.onExit(value => { exited = value; });
     const visible = () => stripVTControlCharacters(output);
@@ -97,6 +99,7 @@ async function interactive(source: Source, mode: 'regular' | 'fullscreen', noThe
 }
 
 describe('actual CLI theme sources', () => {
+  it.each(['regular','fullscreen'] as const)('%s: retains explicit temporary package themes under no-themes', mode => interactive('temporary-package',mode,true),30_000);
   for (const mode of ['regular', 'fullscreen'] as const) {
     for (const source of ['global', 'project', 'global-settings', 'project-settings', 'global-package', 'project-package', 'explicit'] as const) {
       it(`${mode}: selects ${source} and exposes provenance`, () => interactive(source, mode), 30_000);

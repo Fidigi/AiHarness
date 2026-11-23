@@ -91,6 +91,7 @@ export interface RuntimeServices {
   reloadResources(input?: { cwd?: string; projectId?: string; packagesPrepared?: boolean }): Promise<{
     generation: number;
     loadedExtensions: string[];
+    committed: boolean;
     packageWarnings: Array<{source:string;reason:string}>;
     errors: Array<{ path: string; message: string }>;
   }>;
@@ -401,6 +402,7 @@ export async function createRuntimeServices(
   let extensionContext: { cwd?: string; projectId?: string; trusted: boolean } = { cwd: defaultCwd, trusted: false };
   let extensionLoader: ExtensionModuleLoader | undefined;
   let rejectInvalidPackageExtensions = false;
+  let packageFiles: string[] = [];
   const reloadResources: RuntimeServices['reloadResources'] = async (input = {}) => providerAdministration.withOperation(async () => {
     const cwd = await workspaceManager.resolve(input.cwd ?? extensionContext.cwd ?? await workspaceManager.getDefaultCwd(), { kind: 'directory' });
     const trusted = await trustManager.isTrusted(cwd);
@@ -418,11 +420,16 @@ export async function createRuntimeServices(
       includeGlobalLocation: false,
       includeProjectLocation: false,
       // Restricted hosts never execute an arbitrary Node generation.
-      paths: async () => exclusiveHost || !extensionContext.cwd ? [] : [
-        path.join(dataDir, 'extensions') + path.sep,
-        ...(extensionContext.trusted ? [path.join(extensionContext.cwd, '.ai-harness', 'extensions') + path.sep] : []),
-        ...await pluginService.getEnabledExtensionFiles({ cwd: extensionContext.cwd, projectId: extensionContext.projectId }, { rejectInvalid: rejectInvalidPackageExtensions }),
-      ],
+      paths: async () => {
+        packageFiles = exclusiveHost || !extensionContext.cwd ? [] : await pluginService.getEnabledExtensionFiles(
+          {cwd:extensionContext.cwd,projectId:extensionContext.projectId},{rejectInvalid:rejectInvalidPackageExtensions});
+        return exclusiveHost || !extensionContext.cwd ? [] : [
+          ...packageFiles,
+          path.join(dataDir, 'extensions') + path.sep,
+          ...(extensionContext.trusted ? [path.join(extensionContext.cwd, '.ai-harness', 'extensions') + path.sep] : []),
+        ];
+      },
+      isolatedPackageFiles: () => packageFiles,
       isProjectTrusted: () => extensionContext.trusted,
     });
     let result = await extensionLoader.reload(cwd);
@@ -439,6 +446,7 @@ export async function createRuntimeServices(
     return {
       generation: result.generation,
       loadedExtensions: result.loaded,
+      committed: result.committed,
       packageWarnings,
       errors: result.errors.map(item => ({
         path: proxy.redactText(item.path),

@@ -191,11 +191,11 @@ describe('emitted TypeScript extension startup and ownership',()=>{
       else {
         // /reload reports the whole registry, including the builtin owner. Counts are unique acknowledgements in fullscreen redraws.
         await test.file(noop1,'export default()=>{};');await reload(4);await prompt('8');
-        await test.file(test.entry,'const invalid: = 1');await reload(4,'TypeScript extension evaluation failed.');await prompt('8');
+        await test.file(test.entry,'const invalid: = 1');await reload(3,'TypeScript extension evaluation failed.');await prompt('absent');
         await test.file(test.entry,updated);
         const manifest=path.join(test.cwd,'package/package.json'),savedManifest=await readFile(manifest);
         await test.file(manifest,'PRIVATE_INVALID_PACKAGE_MANIFEST'.padEnd(256*1024+1,'x'));
-        await reload(4,'Enabled plugin package could not be inventoried.');expect(output).not.toContain('PRIVATE_INVALID_PACKAGE_MANIFEST');await prompt('8');
+        await reload(3,'Enabled plugin package could not be inventoried.');expect(output).not.toContain('PRIVATE_INVALID_PACKAGE_MANIFEST');await prompt('absent');
         await writeFile(manifest,savedManifest);
         await test.file(test.helper,'export const value: string = "third";');await test.file(noop2,'export default()=>{};');await reload(5);await prompt('8');
       }
@@ -207,11 +207,11 @@ describe('emitted TypeScript extension startup and ownership',()=>{
       else {await rm(noop1);await rm(noop2);await reload(2);}
       await prompt('absent');await close();
       const physical=(await test.records()).filter(record=>record.kind==='physical');
-      expect(physical.map(record=>record.value)).toEqual(mode==='rpc'?['7','7','8','8','absent']:['7','7','8','8','8','8','8','absent']);
+      expect(physical.map(record=>record.value)).toEqual(mode==='rpc'?['7','7','8','8','absent']:['7','7','8','absent','absent','8','8','absent']);
       expect(physical.at(-1)?.tools).not.toContain('typed_docs');expect(physical.at(-1)?.tools).toContain('read');
-      expect((await test.records()).filter(record=>record.kind==='tool')).toHaveLength(count-1);
+      expect((await test.records()).filter(record=>record.kind==='tool')).toHaveLength(count-(mode==='rpc'?1:3));
       const turns=(await test.records()).filter(record=>record.kind==='turn');
-      expect(turns.map(record=>record.value)).toEqual(mode==='rpc'?['first','first','first','first','second','second','second','second']:['first','first','first','first','second','second','second','second','second','second','third','third','third','third']);
+      expect(turns.map(record=>record.value)).toEqual(mode==='rpc'?['first','first','first','first','second','second','second','second']:['first','first','first','first','second','second','third','third','third','third']);
       expect(await readFile(path.join(sessions,'package-lifecycle.jsonl'),'utf8')).toContain(`PROBE_DONE:Hello. ${count}:absent`);
     } finally {if(!exited){terminal?.kill();child?.kill('SIGKILL');}await rm(test.root,{recursive:true,force:true});}
   },45_000);
@@ -220,7 +220,7 @@ describe('emitted TypeScript extension startup and ownership',()=>{
     const module=`import assert from 'node:assert/strict';import {MockProvider} from '@ai-harness/core';const version=__VERSION__;
       class Provider extends MockProvider {async streamChat(messages,_chunk,complete,_error,options){
         assert.ok(options.tools.some(tool=>tool.name==='cached_probe'));
-        if(messages.at(-1).role==='tool') {assert.equal(messages.at(-1).content,'TOOL_'+version);complete({content:'PACKAGE_'+version+':'+messages.at(-1).content});}
+        if(messages.at(-1).role==='tool') {assert.match(messages.at(-1).content,/^TOOL_/);complete({content:'PACKAGE_'+version+':'+messages.at(-1).content});}
         else complete({content:'',toolCalls:[{id:'cache-call',name:'cached_probe',input:{}}]});
       }}
       export default api=>{api.registerOption('package-flag',{type:'boolean',description:'Cached package option'});
@@ -279,13 +279,24 @@ describe('emitted TypeScript extension startup and ownership',()=>{
           terminal.write('\u0004');await vi.waitFor(()=>expect(exited).toMatchObject({exitCode:0}),{timeout:10_000});
         }finally{if(!exited)terminal.kill();}
       }
+      await expect(readFile(path.join(test.agent,'plugins.json'))).rejects.toMatchObject({code:'ENOENT'});
+      const installed=await run([cli,'package','install','npm:@demo/runtime@2.0.0','--project','--approve','--json'],test.cwd,{...test.env,PATH:bin+path.delimiter+test.env.PATH});
+      expect(installed,installed.stderr).toMatchObject({code:0,signal:null});
+      await execute(['--offline','--model','package-runtime/mock-model'],'PACKAGE_2.0.0:TOOL_2.0.0');
+      await execute(['--offline','-e','npm:@demo/runtime@1.2.3','--package-flag','--model','package-runtime/mock-model'],'PACKAGE_2.0.0:TOOL_1.2.3');
+      await execute(['--offline','--no-extensions','-e','npm:@demo/runtime@1.2.3','--model','package-runtime/mock-model'],'PACKAGE_1.2.3:TOOL_1.2.3');
+      for(const mode of ['json','rpc']) {
+        const result=await run([cli,'--approve','--offline','--no-context-files','--no-session','--mode',mode,'-e','npm:@demo/runtime@1.2.3','--model','package-runtime/mock-model',...(mode==='json'?['Hello.']:[])],test.cwd,{...test.env,PATH:bin+path.delimiter+test.env.PATH},mode==='rpc'?JSON.stringify({type:'prompt',id:'co-loaded-rpc',message:'Hello.'})+'\n':'');
+        expect(result,result.stderr).toMatchObject({code:0,signal:null});expect(result.stdout).toContain('PACKAGE_2.0.0:TOOL_1.2.3');
+      }
+      const disabled=await run([cli,'package','disable','@demo/runtime','--project','--approve','--json'],test.cwd,test.env);expect(disabled,disabled.stderr).toMatchObject({code:0,signal:null});
       const local=path.join(test.cwd,'temporary-local');await mkdir(local);
       await writeFile(path.join(local,'package.json'),JSON.stringify({name:'temporary-local',aiHarness:{extensions:['entry.mjs']}}));
       await writeFile(path.join(local,'entry.mjs'),`export default api=>{api.registerOption('local-package-flag',{type:'boolean',description:'Local package option'});};`);
       await writeFile(path.join(local,'blocked.mjs'),`throw new Error('LOCAL_PACKAGE_DECOY');`);
       expect((await execute(['--offline','-e',local,'--local-package-flag','--model','mock/mock-model'],'[Mock AI Response]')).stderr).not.toContain('LOCAL_PACKAGE_DECOY');
       await execute(['--offline','--model','mock/mock-model'],'[Mock AI Response]');
-      await expect(readFile(path.join(test.agent,'plugins.json'))).rejects.toMatchObject({code:'ENOENT'});
+      expect(JSON.parse(await readFile(path.join(test.agent,'plugins.json'),'utf8')).packages).toMatchObject([{scope:'project',source:'npm:@demo/runtime@2.0.0',enabled:false}]);
       expect(JSON.parse(await readFile(settings,'utf8')).packages).toEqual([]);
     }finally{await rm(test.root,{recursive:true,force:true});}
   },45_000);

@@ -551,12 +551,12 @@ async function main(): Promise<void> {
     }
   };
   await refreshPluginService();
-  type PackagePaths = Record<PluginResourceKind, { global: string[]; project: string[] }>;
+  type PackagePaths = Record<PluginResourceKind, { global: string[]; project: string[]; temporary: string[] }>;
   const emptyPackagePaths = (): PackagePaths => ({
-    extension: { global: [], project: [] },
-    skill: { global: [], project: [] },
-    prompt: { global: [], project: [] },
-    theme: { global: [], project: [] },
+    extension: { global: [], project: [], temporary: [] },
+    skill: { global: [], project: [], temporary: [] },
+    prompt: { global: [], project: [], temporary: [] },
+    theme: { global: [], project: [], temporary: [] },
   });
   const loadPackagePaths = async (): Promise<PackagePaths> => {
     const result = emptyPackagePaths();
@@ -568,7 +568,7 @@ async function main(): Promise<void> {
           projectId: workspaceDescriptor.id,
           projectTrusted: mayLoadProjectResources(),
         });
-        for (const location of locations) result[kind][location.scope].push(location.path);
+        for (const location of locations) result[kind][location.temporary?'temporary':location.scope].push(location.path);
       }));
     } catch (error) {
       process.stderr.write(`${outputCredentialRedactor.redact(
@@ -686,6 +686,8 @@ async function main(): Promise<void> {
     projectSkillSelectors: resolveAgentResourceSelectors(settingsResolution, 'skills', undefined, 'project'),
     globalPromptSelectors: resolveAgentResourceSelectors(settingsResolution, 'prompts', undefined, 'global'),
     projectPromptSelectors: resolveAgentResourceSelectors(settingsResolution, 'prompts', undefined, 'project'),
+    temporaryPackageSkillPaths: packagePaths.skill.temporary,
+    temporaryPackagePromptPaths: packagePaths.prompt.temporary,
     globalPackageSkillPaths: packagePaths.skill.global,
     projectPackageSkillPaths: packagePaths.skill.project,
     globalPackagePromptPaths: packagePaths.prompt.global,
@@ -798,10 +800,9 @@ async function main(): Promise<void> {
     return;
   }
   let rejectInvalidPackageExtensions = false;
-  const runtimeExtensionPaths = async (): Promise<string[]> => [
-      ...(settingsResolution.agentDirTrusted && !cliArguments.noExtensions ? [path.join(settingsResolution.agentDir, 'extensions') + path.sep] : []),
-      ...explicitExtensionFiles(cliArguments.extensions),
-      ...(settingsResolution.agentDirTrusted ? await pluginService.getEnabledExtensionFiles({
+  let runtimePackageFiles: string[] = [];
+  const runtimeExtensionPaths = async (): Promise<string[]> => {
+    runtimePackageFiles = settingsResolution.agentDirTrusted ? await pluginService.getEnabledExtensionFiles({
         cwd: workspaceCwd,
         projectId: workspaceDescriptor.id,
         projectTrusted: mayLoadProjectResources(),
@@ -811,16 +812,22 @@ async function main(): Promise<void> {
           `Warning: Package extensions ignored: ${error instanceof Error ? error.message : String(error)}`,
         )}\n`);
         return [];
-      }) : []),
+      }) : [];
+    return [
+      ...runtimePackageFiles,
+      ...(settingsResolution.agentDirTrusted && !cliArguments.noExtensions ? [path.join(settingsResolution.agentDir, 'extensions') + path.sep] : []),
+      ...explicitExtensionFiles(cliArguments.extensions),
     ];
+  };
   const runtimeExtensionSelectors = () => configuredExtensionSelectors(settingsResolution, cliArguments.noExtensions);
-  extensionStartup?.setDiscovery(runtimeExtensionPaths, mayLoadProjectResources, runtimeExtensionSelectors);
+  extensionStartup?.setDiscovery(runtimeExtensionPaths, mayLoadProjectResources, runtimeExtensionSelectors, async () => runtimePackageFiles);
   const extensionLoader = extensionStartup?.loader ?? new ExtensionLoader(extensionRegistry, {
     cwd: workspaceCwd,
     includeGlobalLocation: false,
     includeProjectLocation: !cliArguments.noExtensions,
     includeEnvironmentPaths: !cliArguments.noExtensions,
     paths: runtimeExtensionPaths,
+    isolatedPackageFiles: () => runtimePackageFiles,
     selectors: runtimeExtensionSelectors,
     isProjectTrusted: mayLoadProjectResources,
   });

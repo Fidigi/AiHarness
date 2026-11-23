@@ -133,6 +133,7 @@ export interface PluginSkillRoot {
 }
 
 export interface PluginResourceLocation {
+  temporary?: boolean;
   kind: PluginResourceKind;
   path: string;
   /** Sanitized catalogue path retained for adapters that expose metadata. */
@@ -1456,6 +1457,7 @@ export class PluginService {
         for (const resource of inventory.resources.filter(item => item.kind === kind)) {
           if (kind === 'extension' && !isExtensionModulePath(resource.absolutePath)) continue;
           locations.push({
+            ...(this.runtimePackages.some(item=>item.service===service&&item.declaration==='<temporary>')?{temporary:true}:{}),
             kind,
             path: resource.absolutePath,
             displayPath: resource.path,

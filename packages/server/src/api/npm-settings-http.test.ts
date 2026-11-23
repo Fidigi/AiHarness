@@ -128,6 +128,72 @@ describe('real HTTP npm settings admission (disposable executables, no network)'
     await noResidue(f.dataDir);
   });
 
+  it('selects project package effects and commits healthy extensions when a selected package factory or import fails', async () => {
+    const source=(version:number)=>`export default api=>{
+      api.registerCommand('scope-version',{description:'Selected scope',handler:()=> 'SCOPE_${version}'});
+      api.registerTool({name:'scope_probe',description:'Scope ${version}',execute:async(input,ctx)=>({content:'SCOPE_${version}'+(input.wait?JSON.stringify(await ctx.requestInteraction({kind:'confirm',title:'Scope ${version}'})):'')})});
+    };`;
+    const f=await fixture(false,source(1));await f.trust(true);
+    const post=async(route:string,body:unknown,method='POST')=>{
+      const response=await fetch(`${f.base.slice(0,-7)}${route}`,{method,headers:{Authorization:'Bearer npm-admin','Content-Type':'application/json'},body:JSON.stringify(body)});
+      return {status:response.status,body:await response.json()};
+    };
+    const created=await post('sessions',{cwd:f.cwd});expect(created.status).toBe(201);const sessionId=created.body.id as string;
+    expect((await post('configuration/scope',{scope:'session',scopeId:sessionId,values:{enabledTools:['scope_probe']}},'PUT')).status).toBe(200);
+    expect((await f.install('npm:scope-runtime')).status).toBe(200);
+    const reload=()=>f.request('/reload',{cwd:f.cwd,sessionId});
+    const command=(name='scope-version')=>post(`agent/sessions/${sessionId}/commands/${name}`,{});
+    expect((await reload()).body.reload).toMatchObject({committed:true,errors:[]});
+    expect((await command()).body.output).toBe('SCOPE_1');
+    await writeFile(f.version,'2.0.0');await writeFile(f.extensionFile,source(2));
+    const installed=await f.install('npm:scope-runtime','project');expect(installed.status).toBe(200);
+    const project=installed.body.packages.find((pkg:{scope:string})=>pkg.scope==='project');
+    expect((await command()).body.output).toBe('SCOPE_1'); // Catalogue mutation alone does not reload.
+    expect((await reload()).body.reload).toMatchObject({committed:true,errors:[]});expect((await command()).body.output).toBe('SCOPE_2');
+    await f.request('',{action:'disable',scope:'project',key:project.key});await reload();expect((await command()).body.output).toBe('SCOPE_1');
+    await f.request('',{action:'enable',scope:'project',key:project.key});await reload();expect((await command()).body.output).toBe('SCOPE_2');
+    const entry=(await f.services.pluginService.getEnabledExtensionFiles({cwd:f.cwd}))[0]!;
+    await writeFile(path.join(path.dirname(entry),'healthy.mjs'),`export default api=>api.registerCommand('healthy-scope',{description:'Healthy',handler:()=> 'HEALTHY'});`);
+    const manifest=path.join(path.dirname(entry),'package.json');const metadata=JSON.parse(await readFile(manifest,'utf8'));
+    metadata.aiHarness.extensions.push('healthy.mjs');await writeFile(manifest,JSON.stringify(metadata));await reload();
+    let round=0, wait=true, available=true;
+    vi.spyOn(f.services.resolveProvider('mock')!,'streamChat').mockImplementation(async(_messages,_chunk,complete,_error,options)=>{
+      if(round++===0) {
+        expect(options?.tools?.some(tool=>tool.name==='scope_probe')).toBe(available);
+        complete?.(available?{content:'',toolCalls:[{id:'scope-call',name:'scope_probe',input:{wait}}]}:{content:'NO_SCOPE'});
+      } else complete?.({content:'SCOPE_DONE'});
+    });
+    let callback!:ReturnType<typeof f.services.agentRuntime.createExtensionInteractionRequester>;
+    await f.services.extensionRegistry.load('scope-observer',api=>api.before('before:tool',event=>{if(event.tool==='scope_probe') callback=event.context.requestInteraction!;}));
+    try {
+      const start=await post('agent/runs',{cwd:f.cwd,sessionId,provider:'mock',input:'Use selected scope',toolPreset:'full',autoCompaction:false,maxRetries:0});expect(start.status).toBe(202);
+      await vi.waitFor(()=>expect(f.services.agentRuntime.getRun(start.body.run.id)?.extensionRequests).toHaveLength(1));
+      const pending=f.services.agentRuntime.getRun(start.body.run.id)!.extensionRequests[0]!;
+      await writeFile(entry,`export default api=>{api.registerCommand('partial-scope',{description:'Partial',handler:()=>''});throw new Error('Selected package rejected');};`);
+      const partial=await reload();expect(partial.body.reload).toMatchObject({committed:true,restartRequired:false});
+      expect(partial.body.reload.errors).toHaveLength(1);expect(partial.body.reload.message).not.toContain('previous');
+      expect((await command()).status).toBe(404);expect((await command('partial-scope')).status).toBe(404);
+      expect((await command('healthy-scope')).body.output).toBe('HEALTHY');
+      expect((await f.services.agentRuntime.wait(start.body.run.id))?.phase).toBe('completed');
+      expect(f.services.sessionManager.get(sessionId)!.messages.findLast(message=>message.role==='tool')?.content).toContain('SCOPE_2');
+      expect(await callback({kind:'confirm',title:'Stale scope'})).toEqual({cancelled:true});
+      expect((await post(`agent/sessions/${sessionId}/interactions/${pending.id}`,{cancelled:false,value:true})).status).toBe(404);
+      const resolved=f.services.agentRuntime.journal.replay(sessionId).events.filter(event=>event.type==='extension.ui'&&(event.data as {action:string;requestId:string}).action==='resolved'&&(event.data as {requestId:string}).requestId===pending.id);
+      expect(resolved).toHaveLength(1);expect(resolved[0].data).toMatchObject({cancelled:true});
+      available=false;wait=false;round=0;
+      const absent=await post('agent/runs',{cwd:f.cwd,sessionId,provider:'mock',input:'Scope unavailable',toolPreset:'full',autoCompaction:false,maxRetries:0});expect(absent.status).toBe(202);
+      expect((await f.services.agentRuntime.wait(absent.body.run.id))?.phase).toBe('completed');
+      await writeFile(entry,'export default syntax error');const syntax=await reload();expect(syntax.body.reload.committed).toBe(true);expect(syntax.body.reload.errors).toHaveLength(1);
+      expect((await command('healthy-scope')).body.output).toBe('HEALTHY');expect((await command()).status).toBe(404);
+      expect((await f.request('',{action:'remove',scope:'project',key:project.key})).status).toBe(200);
+      expect((await reload()).body.reload).toMatchObject({committed:true,errors:[]});expect((await command()).body.output).toBe('SCOPE_1');
+      expect((await command('healthy-scope')).status).toBe(404);
+    } finally {
+      for(const run of f.services.agentRuntime.listRunning()){f.services.agentRuntime.stop(run.id);await f.services.agentRuntime.wait(run.id);}
+      await f.services.extensionRegistry.unload('scope-observer');
+    }
+  });
+
   it('managed package update/remove preserve live commands and in-flight tools until successful executable reload, including rejected candidates', async () => {
     const source = (version: number) => `export default api => {
       api.registerCommand('package-version', {description:'Package version',handler:()=> 'PACKAGE_VERSION_${version}'});
@@ -183,7 +249,6 @@ describe('real HTTP npm settings admission (disposable executables, no network)'
     try {
       const first=await begin(),old=callback!;
       const pending=f.services.agentRuntime.getRun(first.id)!.extensionRequests;
-      const original=f.services.extensionRegistry.getTools().find(tool=>tool.name==='managed_package_ask')!;
       const entry=(await f.services.pluginService.getEnabledExtensionFiles({cwd:f.cwd}))[0]!;
       const manifest=path.join(path.dirname(entry),'package.json'),savedManifest=await readFile(manifest);
       // Invalid JSON now falls back to conventional discovery; exceeding the
@@ -196,22 +261,6 @@ describe('real HTTP npm settings admission (disposable executables, no network)'
       expect(f.services.agentRuntime.getRun(first.id)!.extensionRequests).toEqual(pending);
       expect(await command()).toMatchObject({status:200,body:{output:'PACKAGE_VERSION_1'}});expect(clear).not.toHaveBeenCalled();
       await writeFile(manifest,savedManifest);
-      for(const [version,body] of [[2,'export default syntax error'],[3,source(3).replace('};','throw new Error("Rejected package factory");};')]] as const) {
-        await writeFile(f.version,`${version}.0.0`);await writeFile(f.extensionFile,body);
-        const updated=await f.request('',{action:'update',scope:'global',key});expect(updated.status).toBe(200);
-        expect(updated.body.packages[0].version).toBe(`${version}.0.0`);
-        expect(await command()).toMatchObject({status:200,body:{output:'PACKAGE_VERSION_1'}});
-        expect((await reload()).body.reload.errors).not.toEqual([]);
-        expect(f.services.agentRuntime.getRun(first.id)!.extensionRequests).toEqual(pending);
-        // Factory rejection restores the previous factories by re-execution, not function identity.
-        expect(f.services.extensionRegistry.getTools().find(tool=>tool.name==='managed_package_ask')).toMatchObject({description:'Package version 1',extensionId:original.extensionId});
-        expect(await command()).toMatchObject({status:200,body:{output:'PACKAGE_VERSION_1'}});
-        const authorized=old({kind:'confirm',title:'Old tool survives rejected package candidate'});
-        expect(f.services.agentRuntime.getRun(first.id)!.extensionRequests).toHaveLength(2);
-        expect((await post(`agent/sessions/${sessionId}/interactions/${authorized.id}`,{cancelled:false,value:true})).status).toBe(200);
-        expect(await authorized).toEqual({cancelled:false,value:true});
-        expect(clear).not.toHaveBeenCalled();
-      }
       await writeFile(f.version,'4.0.0');await writeFile(f.extensionFile,source(4));
       expect((await f.request('',{action:'update',scope:'global',key})).status).toBe(200);
       expect(await command()).toMatchObject({status:200,body:{output:'PACKAGE_VERSION_1'}});
