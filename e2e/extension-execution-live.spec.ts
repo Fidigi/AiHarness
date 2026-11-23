@@ -3,7 +3,8 @@ import path from 'node:path';
 import { expect, test } from './fixtures/test-budget';
 import { closeSettings, selectInstalledSkill, selectPluginPackage, selectSettingsCategory } from './fixtures/settings-navigation';
 
-test('native package Settings actions reach real output hooks and withdraw only after reload', async ({ page }) => {
+test.describe.configure({mode:'serial'}); // These cases replace the same host-owned executable generation.
+for (const lifecycle of ['disable','update-remove'] as const) test(`native package Settings ${lifecycle} actions reach real output hooks and withdraw only after reload`, async ({ page }) => {
   await page.goto('/');
   const workspace = await page.request.get('/api/workspaces/default').then(response => response.json()) as { cwd: string; id: string };
   const packageRoot = path.join(workspace.cwd, '.ai-harness/packages/execution-live');
@@ -13,6 +14,7 @@ test('native package Settings actions reach real output hooks and withdraw only 
     if (error.code === 'ENOENT') return ''; throw error;
   })).trim().split('\n').filter(Boolean);
   let packageKey: string | undefined;
+  let packageRemoved = false;
   await mkdir(path.dirname(extension), { recursive: true });
   await writeFile(path.join(packageRoot, 'package.json'), JSON.stringify({
     name:'browser-execution-proof',version:'1.0.0',aiHarness:{extensions:['code/*.mjs','!code/ignored.mjs'],skills:['content/skills/*','!content/skills/ignored'],prompts:['content/prompts/*.md','!content/prompts/ignored.md'],themes:['palettes/*.json','!palettes/ignored.json']},
@@ -27,7 +29,7 @@ test('native package Settings actions reach real output hooks and withdraw only 
   await writeFile(path.join(packageRoot,'content/prompts/ignored.md'),'EXCLUDED_RESOURCE');
   await writeFile(path.join(packageRoot,'palettes/browser-palette.json'),JSON.stringify({name:'Browser inventory palette',appearance:'dark',colors:{accent:'#123456'}}));
   await writeFile(path.join(packageRoot,'palettes/ignored.json'),'{EXCLUDED_RESOURCE');
-  await writeFile(extension, `import {appendFileSync} from 'node:fs';
+  const source = `import {appendFileSync} from 'node:fs';
   const record = value => appendFileSync(${JSON.stringify(marker)},value+'\\n');
   record('import');
   export default api => {
@@ -45,7 +47,8 @@ test('native package Settings actions reach real output hooks and withdraw only 
         return {continuation:{type:'review:browser',content:'Native extension continuation proof follow-up'}};
       }
     });
-  };`);
+  };`;
+  await writeFile(extension,source);
   try {
     await expect(page.locator('.workspace-button small')).not.toBeEmpty();
     const warning = page.getByRole('button', { name: /Project not trusted/i });
@@ -71,35 +74,38 @@ test('native package Settings actions reach real output hooks and withdraw only 
     expect(pkg.counts).toEqual({extensions:1,skills:1,prompts:1,themes:1});
     await expect(section.getByLabel('Package source')).toHaveValue('');
     expect(await effects()).toEqual([]); // Real Settings installation/catalogue stays passive.
-    await selectPluginPackage(page,'project','browser-execution-proof');
-    const resources = section.getByRole('article',{name:'browser-execution-proof',exact:true});
-    await resources.getByText('Resources and diagnostics').click();
-    for (const resource of ['code/execution-live.mjs','content/skills/browser-package-skill','content/prompts/browser-package-prompt.md','palettes/browser-palette.json']) {
-      await expect(resources).toContainText(resource);
+    if (lifecycle === 'disable') {
+      await selectPluginPackage(page,'project','browser-execution-proof');
+      const resources = section.getByRole('article',{name:'browser-execution-proof',exact:true});
+      await resources.getByText('Resources and diagnostics').click();
+      for (const resource of ['code/execution-live.mjs','content/skills/browser-package-skill','content/prompts/browser-package-prompt.md','palettes/browser-palette.json']) {
+        await expect(resources).toContainText(resource);
+      }
+      await expect(resources).not.toContainText('ignored');
+      await selectInstalledSkill(page,'browser-package-skill');
+      await page.getByRole('button',{name:'Read instructions for browser-package-skill',exact:true}).click();
+      await expect(page.locator('#skill-content-detail')).toContainText('BROWSER_PACKAGE_SKILL_BODY');
+      expect(await effects()).toEqual([]);
+      await selectPluginPackage(page,'project','browser-execution-proof');
     }
-    await expect(resources).not.toContainText('ignored');
-    await selectInstalledSkill(page,'browser-package-skill');
-    await page.getByRole('button',{name:'Read instructions for browser-package-skill',exact:true}).click();
-    await expect(page.locator('#skill-content-detail')).toContainText('BROWSER_PACKAGE_SKILL_BODY');
-    expect(await effects()).toEqual([]);
-    await selectPluginPackage(page,'project','browser-execution-proof');
-    const reloadFromSettings = async () => {
+    const reloadFromSettings = async (close = true) => {
       const reply = page.waitForResponse(response => response.url().endsWith('/api/plugins/reload') && response.request().method() === 'POST');
       await section.getByRole('button', { name: 'Reload resources', exact: true }).click();
       const response = await reply;
       expect(response.status()).toBe(200);
       expect((await response.json()).reload).toMatchObject({errors:[],restartRequired:false});
       await expect(section.getByRole('button', { name: 'Reload resources', exact: true })).toBeEnabled();
-      await closeSettings(page);
+      if (close) await closeSettings(page);
     };
     let sessionId: string | undefined;
     let userCount = 0, assistantCount = 0;
+    let expectedAnswer = 'NATIVE-EXTENSION-ANSWER';
     const runProof = async (active: boolean) => {
       if (!sessionId) await page.getByRole('button', {name:'New chat',exact:true}).click();
       await expect(page.getByRole('button', {name:'Send',exact:true})).toBeVisible();
       const reply = page.waitForResponse(response=>response.url().endsWith('/api/agent/runs') && response.request().method()==='POST');
       const composer = page.getByRole('textbox', {name:'Message composer',exact:true});
-      if (userCount === 0) {
+      if (userCount === 0 && lifecycle === 'disable') {
         await composer.fill('/browser-package-prompt');
         await expect(page.locator('.command-palette')).toContainText('browser-package-prompt');
         await composer.press('Tab');
@@ -125,7 +131,7 @@ test('native package Settings actions reach real output hooks and withdraw only 
       userCount++; assistantCount += active?2:1;
       expect(state.session.messages.filter((message:{role:string})=>message.role==='user')).toHaveLength(userCount);
       expect(state.session.messages.filter((message:{role:string})=>message.role==='assistant')).toHaveLength(assistantCount);
-      await expect(page.locator('.message.assistant').last()).toContainText(active?'NATIVE-EXTENSION-ANSWER':'[Mock AI Response]');
+      await expect(page.locator('.message.assistant').last()).toContainText(active?expectedAnswer:'[Mock AI Response]');
       if (active) {
         const widget = page.locator('.extension-widgets details').filter({hasText:'browser-package-proof'});
         if (await widget.getAttribute('open') === null) await widget.locator('summary').click();
@@ -138,25 +144,48 @@ test('native package Settings actions reach real output hooks and withdraw only 
     };
     await reloadFromSettings();
     expect(await effects()).toEqual(['import','factory']);
-    await runProof(true);
-    await page.getByRole('button', {name:'Settings',exact:true}).click();
-    await selectSettingsCategory(page, 'plugins');
-    await selectPluginPackage(page, 'project', 'browser-execution-proof');
+    const updatedSource = source.replace('NATIVE-EXTENSION-ANSWER','UPDATED-EXTENSION-ANSWER');
+    if (lifecycle === 'update-remove') await writeFile(extension,updatedSource);
+    await runProof(true); // Even edited local bytes do not change the admitted generation by themselves.
     const card = section.getByRole('article', {name:'browser-execution-proof',exact:true});
-    await card.getByRole('checkbox').uncheck();
-    await expect(card.getByRole('checkbox')).toBeEnabled();
-    await expect(card.getByRole('checkbox')).not.toBeChecked();
-    await closeSettings(page);
-    await runProof(true); // Catalogue disable alone must not pretend to unload code.
-    await page.getByRole('button', {name:'Settings',exact:true}).click();
-    await selectSettingsCategory(page, 'plugins');
-    await selectPluginPackage(page, 'project', 'browser-execution-proof');
-    await reloadFromSettings();
+    if (lifecycle === 'disable') {
+      await page.getByRole('button', {name:'Settings',exact:true}).click();
+      await selectPluginPackage(page,'project','browser-execution-proof');
+      await card.getByRole('checkbox').uncheck();
+      await expect(card.getByRole('checkbox')).toBeEnabled();
+      await expect(card.getByRole('checkbox')).not.toBeChecked();
+      await closeSettings(page);
+      await runProof(true); // Catalogue disable alone must not pretend to unload code.
+      await page.getByRole('button', {name:'Settings',exact:true}).click();
+      await selectPluginPackage(page,'project','browser-execution-proof');
+      await reloadFromSettings();
+    } else {
+      await page.getByRole('button', {name:'Settings',exact:true}).click();
+      await selectSettingsCategory(page,'plugins');
+      await reloadFromSettings(false);
+      expect(await effects()).toEqual(['import','factory','import','factory']);
+      expectedAnswer = 'UPDATED-EXTENSION-ANSWER';
+      await selectPluginPackage(page,'project','browser-execution-proof');
+      page.once('dialog',dialog=>dialog.accept());
+      const removeReply = page.waitForResponse(response=>response.url().endsWith('/api/plugins') && response.request().method()==='POST' && response.request().postDataJSON().action==='remove');
+      await card.getByRole('button',{name:'Remove',exact:true}).click();
+      const removed = await removeReply;
+      expect(removed.status()).toBe(200);
+      expect((await removed.json()).packages.some((item:{key:string})=>item.key===packageKey)).toBe(false);
+      packageRemoved = true;
+      await expect(card).toHaveCount(0);
+      expect(await readFile(extension,'utf8')).toBe(updatedSource);
+      await closeSettings(page);
+      await runProof(true); // Changed code really executes after reload, even after catalogue removal.
+      await page.getByRole('button', {name:'Settings',exact:true}).click();
+      await selectSettingsCategory(page,'plugins');
+      await reloadFromSettings();
+    }
     const retired = await effects();
     await runProof(false);
     expect(await effects()).toEqual(retired);
     await page.reload();
-    await expect(page.locator('.message.assistant')).toHaveCount(5);
+    await expect(page.locator('.message.assistant')).toHaveCount(assistantCount);
     await expect(page.locator('.message.assistant').first()).toContainText('NATIVE-EXTENSION-ANSWER');
     await expect(page.locator('.message.assistant').last()).toContainText('[Mock AI Response]');
     await expect(page.locator('.extension-widgets')).toHaveCount(0);
@@ -165,7 +194,7 @@ test('native package Settings actions reach real output hooks and withdraw only 
   } finally {
     try {
       if (packageKey) {
-        await page.request.post('/api/plugins', {data:{action:'remove',scope:'project',key:packageKey,cwd:workspace.cwd,projectId:workspace.id}});
+        if (!packageRemoved) await page.request.post('/api/plugins', {data:{action:'remove',scope:'project',key:packageKey,cwd:workspace.cwd,projectId:workspace.id}});
         await page.request.post('/api/plugins/reload', {data:{cwd:workspace.cwd,projectId:workspace.id}});
       }
     } finally { await rm(packageRoot, {recursive:true,force:true}); }

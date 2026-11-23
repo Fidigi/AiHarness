@@ -10,7 +10,7 @@
 |---|---|
 | Target observed | AiHarness Core/CLI/Server/Web versus `earendil-works/pi` and `agegr/pi-web`, confirmed by the user |
 | Audited instance | Baseline AiHarness `b0797f5dc53b8e2ebe2fdb9fb180ff77f1d234ba`; §12 candidate additionally changes Core `extensions/{execution-hooks,extension-registry}.ts` and `agent/tool-loop.ts`, with owning test/declaration/host-fixture and documentation edits |
-| Dirty-tree scope | Initially clean before the first pass; report/navigation and §11/§12 were subsequently committed in `00dd8691`, §13 in `9e9940b6`. §14 was subsequently committed in `ba0725be`. §15 was subsequently committed in `4e65c830`. §16 was subsequently committed in `e6fbd8ba`. §17 was subsequently committed in `99ff1620`. §18 was subsequently committed in `b4da11ac`. §19 was subsequently committed in `a1a32512`. §20 was subsequently committed in `f0e8742d`. §21 was subsequently committed in `f0245791`. §22 starts from that clean commit and extends one existing CLI process test owner plus this report; product source is unchanged. §11 remains historical pre-change evidence |
+| Dirty-tree scope | Initially clean before the first pass; report/navigation and §11/§12 were subsequently committed in `00dd8691`, §13 in `9e9940b6`. §14 was subsequently committed in `ba0725be`. §15 was subsequently committed in `4e65c830`. §16 was subsequently committed in `e6fbd8ba`. §17 was subsequently committed in `99ff1620`. §18 was subsequently committed in `b4da11ac`. §19 was subsequently committed in `a1a32512`. §20 was subsequently committed in `f0e8742d`. §21 was subsequently committed in `f0245791`. §22 was subsequently committed in `1636c337`. §23 starts from that clean commit and extends the existing browser scenario and its read-budget fixture plus this report; product source is unchanged. §11 remains historical pre-change evidence |
 | Audit date | 2026-11-23 |
 | Internal origin | <https://github.com/Fidigi/AiHarness> |
 | Pi source | <https://github.com/earendil-works/pi/tree/69a6993486acee850d14a4a1547daa4a167228ad>; coding-agent package version `1.6.0` |
@@ -47,7 +47,7 @@
 
 This percentage is **not a functional parity score**. It measures closure of this report's deliberately bounded criteria, including unresolved decisions.
 
-**Latest delivery checkpoint — §22:** PLG-01 remains DONE. PLG-07 now also has genuine regular/fullscreen package tool updates, failed-candidate retention and actual CLI removal/withdrawal, plus real RPC process restarts resuming the same durable session. This complements §21's managed npm HTTP/in-flight receipt. The browser update/remove boundary remains to qualify; PLG-03's unapproved startup-network/temporary-package policy is not silently implemented. Global status: IN PROGRESS, 10/56 criteria closed (17.9%), 46 open (28 PARTIAL, five ABSENT, 13 TO BE DEFINED). User-requested progress reports name the treated IDs and report these global totals at each advance.
+**Latest delivery checkpoint — §23:** PLG-01 remains DONE. PLG-07 now also has real browser local-source replacement/removal effects, complementing the HTTP and CLI/RPC receipts. Before closing the parent criterion, malformed installed-package metadata still needs an explicit reload-entrypoint check; executed syntax/factory controls do not prove that boundary. PLG-03's unapproved startup-network/temporary-package policy is not silently implemented. Global status: IN PROGRESS, 10/56 criteria closed (17.9%), 46 open (28 PARTIAL, five ABSENT, 13 TO BE DEFINED). User-requested progress reports name the treated IDs and report these global totals at each advance.
 
 ### Summary by Surface
 
@@ -308,6 +308,7 @@ Qualitative ordering only: no measured effort, performance benefit, exploit seve
 | 2026-11-23 | PLG-01 / PLG-03 browser package path; PLG-07 bounded withdrawal; §19 | Existing direct-extension browser receipt → actual Settings package/composer/effect lifecycle; parent criteria unchanged | One existing real browser scenario and this report; no product edits | Original browser1 PASS; expanded first candidate1 FAIL and identical reproduction1 FAIL with rate-limit UI evidence; SPA candidate1 FAIL/Settings control1 PASS due missing New chat step; corrected final Chromium2 PASS/zero retries, types PASS; docs/diff/inventory PASS | No quota/timeout increase, in-case429 retry or new framework. Real UI installation/admission/disable/reload, native composer, inert widgets/answers and retained history qualified; not all package kinds/scopes/lifecycles. Audit9/56 closed/47 open unchanged |
 | 2026-11-23 | PLG-07 managed HTTP lifecycle; §21 | PARTIAL → stronger actual update/remove/in-flight evidence; parent criterion unchanged | One existing HTTP npm owner and report; no product edits | First selector FAIL on fixture status; corrected selector FAIL on function identity, same-candidate reprise FAIL; next FAIL on shared parent cleanup assumption; corrected five files53 PASS/types PASS; docs/diff PASS | Native rollback restores factories by re-execution. Retention is proved by old commands/source owner and authorized callbacks, not Object.is(function); managed deletion checks its owned tree, not shared parents. No network/quota/timeout/policy relaxation |
 | 2026-11-23 | PLG-07 CLI/RPC lifecycle; §22 | PARTIAL → real terminal replacement/removal and RPC process-restart evidence; parent unchanged | Existing TypeScript process owner plus report; no product edits | First three-case selector1 PASS/2 FAIL/45 unselected due whole-registry counter assumption; corrected3 PASS; final three files94 PASS/types PASS; docs/diff PASS | Exact tool results7→8→absent, transitive dependency bytes, failed syntax retention, actual CLI local removal preserving source bytes and original durable history; no RPC executable hot reload claimed |
+| 2026-11-23 | PLG-07 browser replacement/removal; §23 | PARTIAL → actual UI replacement/removal evidence; parent unchanged pending metadata-rejection check | Existing browser scenario/read-budget fixture plus report; product unchanged | Six-run candidate1 FAIL/1 PASS; identical reprise same; split2 PASS/1 FAIL, trace reproduction same; corrected pre-case admission then Chromium3 PASS/zero retries/types PASS/docs PASS | Two short native chains, real Remove confirmation/catalogue, new source effects after reload, old-session history and inert output. Server quota/timeout unchanged; fresh counters rechecked before case body, no in-case429 retry |
 
 ## 7. Glossary and Prefixes
 
@@ -933,3 +934,33 @@ Final owning group (`/tmp/pi-plg07-cli-final-owners.log`): **three files/94 test
 **Bounded CLI/RPC lot validated. PLG-07 and PLG-03 remain PARTIAL; PLG-01 remains DONE. Audit: IN PROGRESS — 10/56 closed (17.9%), 46 open (28 PARTIAL, five ABSENT, 13 TO BE DEFINED).**
 
 Local package updates deliberately mean editing their source and explicitly reloading/restarting; automatic local-source update remains unsupported. Managed npm update/remove is separately proved through HTTP in §21. Browser update/remove remains separate; no network installation, temporary package policy, arbitrary closure-state retention or exhaustive source/scope matrix is inferred.
+
+## 23. PLG-07 — Real Browser Local Replacement and Remove
+
+### Scope and native effects
+
+Baseline `1636c337` is clean. The existing live browser scenario now has two serial variants sharing its synthetic local-package fixture and real composer checks. Serial execution is intentional because both replace the same Server executable generation. Each has three real runs in one session, then a full page reload preserving three users/five assistants with inert script-shaped content and no retired widget.
+
+- **Disable variant:** retains §20's four-kind resource inventory, exclusions, explicit skill instruction reading and slash-prompt expansion. Actual Settings disable still leaves the admitted hook/widget live; explicit reload withdraws them.
+- **Update/remove variant:** after initial factory admission, local module bytes are changed from `NATIVE-EXTENSION-ANSWER` to `UPDATED-EXTENSION-ANSWER`. The first real composer run still executes the original answer, proving disk edits alone do not replace code. Real Settings reload imports/runs the changed factory; its exact trace is `import,factory,import,factory`. The browser then confirms the actual Remove dialog; the successful API response/DOM lose the package but the local source bytes remain unchanged. A second composer run in the same existing session executes the changed answer and widget despite catalogue removal. Only a subsequent actual Settings reload retires them; a third run produces plain Mock output and no widget. Durable earlier answers remain visible after full page reload.
+
+This is native local-source editing/reload, not a browser npm update certificate. Managed npm update and in-flight authority have their independent real HTTP receipt in §21; the unchanged intercepted Settings regression separately retains frontend update/check/action coverage. No new network installation path or source grammar is added.
+
+### Failed evidence, scoped correction and validation
+
+The first expanded six-run chain failed after its third run while reopening Settings (`/tmp/pi-plg07-browser-final.log`), with HTTP429 UI evidence. The identical command/candidate reproduces (`/tmp/pi-plg07-browser-reproduction.log`, context `/tmp/pi-plg07-browser-reproduction-context.md`): **one real FAIL/one mocked PASS** each time. That six-run chain is not qualified as passing.
+
+Splitting the evidence into the two short variants preserved the assertions without changing quota/timeouts, but the second variant then failed before installation: `/tmp/pi-plg07-browser-split.log`, **two PASS/one FAIL**. Same scenario/candidate with tracing reproduces that result (`/tmp/pi-plg07-browser-split-trace.log`, original traces `/tmp/pi-plg07-browser-traces.tar`). The pre-case reservation observed only35 protected reads remaining and returned after its estimated wait while the server still had not reset that counter; the browser consequently hit the genuine300-read bucket. This is admission evidence, not a package execution failure or a repaired production limiter.
+
+The existing `test-budget.ts` now re-reads server counters after waiting and admits the next body only when its existing reservations are available. Its70-second fixture timeout, reserve200/60, server300/120 limits and case assertions are unchanged. A minimum one-second wait handles a still-low counter whose reset estimate is already past on the caller clock. No case body, provider run or failed browser action is retried. There is no new framework.
+
+```bash
+make test-e2e E2E_ARGS='e2e/extension-execution-live.spec.ts e2e/settings.spec.ts -g "native package Settings|gère les plugins npm/git/path" --retries=0 --trace=on'
+make typecheck
+```
+
+Final **three Chromium cases PASS, zero retries**, exit 0 (`/tmp/pi-plg07-browser-qualified.log`), and workspace/parity types PASS (`/tmp/pi-plg07-browser-qualified-types.log`). Qualified traces `/tmp/pi-plg07-browser-qualified-traces.tar` contain **zero HTTP429**. Their preflight counters concretely show low36→35→fresh for the second native case and30→29→fresh for the intercepted control; the additional admission check, not a passing retry, prevents early entry. Docs/diff checks pass separately.
+
+**Bounded browser lot validated. PLG-07 and PLG-03 remain PARTIAL; PLG-01 remains DONE. Audit: IN PROGRESS — 10/56 closed (17.9%), 46 open (28 PARTIAL, five ABSENT, 13 TO BE DEFINED).**
+
+Before parent closure, the completion audit still needs a specific malformed installed-package metadata check through reload entrypoints that do not first invoke Core's package validator. Syntax/factory rejection alone is not evidence for that discovery failure. No global browser/parity campaign, historical failure repair, clock/toolchain fix or complete source/scope matrix is claimed.
