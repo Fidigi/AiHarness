@@ -4,7 +4,7 @@ import { pathToFileURL } from 'node:url';
 import { promisify } from 'node:util';
 import { expect, it } from 'vitest';
 
-it.each(['direct', 'manifest'] as const)('emitted Server %s discovery, trust, HTTP reload, real tools and workspace retirement share TypeScript admission', async discovery => {
+it.each(['direct', 'manifest', 'package'] as const)('emitted Server %s discovery, trust, HTTP reload, real tools and workspace retirement share TypeScript admission', async discovery => {
   const entry = pathToFileURL(path.resolve('packages/server/dist/index.js')).href;
   const servicesEntry = pathToFileURL(path.resolve('packages/server/dist/runtime/services.js')).href;
   const { stdout, stderr } = await promisify(execFile)(process.execPath, ['--input-type=module', '--eval', `
@@ -14,28 +14,50 @@ it.each(['direct', 'manifest'] as const)('emitted Server %s discovery, trust, HT
     import {start,stop} from ${JSON.stringify(entry)};import {createRuntimeServices} from ${JSON.stringify(servicesEntry)};
     process.env.AI_HARNESS_AUTH_TOKEN='typed-admin';process.env.AI_HARNESS_ADMIN_TOKEN='typed-admin';
     const root=await mkdtemp(path.join(os.tmpdir(),'aih-typed-server-'));const cwd=path.join(root,'workspace');const next=path.join(root,'next');const data=path.join(root,'data');const marker=path.join(root,'marker');
-    const manifestMode=${JSON.stringify(discovery === 'manifest')};
-    const directory=workspace=>path.join(workspace,'.ai-harness/extensions',...(manifestMode?['package']:[]));
-    const file=workspace=>path.join(directory(workspace),...(manifestMode?['src']:[]),'entry.ts');const helper=path.join(path.dirname(file(cwd)),'support/value.ts');
+    const manifestMode=${JSON.stringify(discovery === 'manifest')};const packageMode=${JSON.stringify(discovery === 'package')};
+    const directory=workspace=>packageMode?path.join(workspace,'native-package'):path.join(workspace,'.ai-harness/extensions',...(manifestMode?['package']:[]));
+    const file=workspace=>path.join(directory(workspace),...(manifestMode||packageMode?['src']:[]),'entry.ts');const helper=path.join(path.dirname(file(cwd)),'support/value.ts');
     let services;
     try {
       for(const workspace of [cwd,next])await mkdir(path.dirname(file(workspace)),{recursive:true});await mkdir(path.dirname(helper),{recursive:true});
-      if(manifestMode)for(const workspace of [cwd,next]){await writeFile(path.join(directory(workspace),'package.json'),JSON.stringify({aiHarness:{extensions:['src/entry.ts']}}));await writeFile(path.join(directory(workspace),'index.mjs'),'throw new Error("Undeclared index executed");');}
+      if(manifestMode||packageMode)for(const workspace of [cwd,next]){await writeFile(path.join(directory(workspace),'package.json'),JSON.stringify({name:'typed-package',version:'1.0.0',aiHarness:{extensions:['src/entry.ts'],skills:[],prompts:[],themes:[]}}));await writeFile(path.join(directory(workspace),'index.mjs'),'throw new Error("Undeclared index executed");');}
       await writeFile(helper,'export const value: string = "first";');
       await writeFile(file(cwd), 'import type {ExtensionAPI} from "@ai-harness/core"; import {BUILTIN_EXTENSION_NAMES} from "@ai-harness/core"; import {value} from "./support/value"; import {appendFileSync} from "node:fs"; enum Phase {Ready=7}; appendFileSync('+JSON.stringify(marker)+',"imported"); export default (api:ExtensionAPI)=>api.registerTool({name:"typed_server_tool",description:value,parameters:{type:"object"},execute:()=>({content:value+":"+Phase.Ready+":"+Object.isFrozen(BUILTIN_EXTENSION_NAMES)})});');
-      const server=await start({port:0,host:'127.0.0.1',dataDir:data,defaultCwd:cwd,allowedRoots:[cwd,next],runtimeServicesFactory:async(proxy,options)=>(services=await createRuntimeServices(proxy,options))});
+      const config={port:0,host:'127.0.0.1',dataDir:data,defaultCwd:cwd,allowedRoots:[cwd,next],runtimeServicesFactory:async(proxy,options)=>(services=await createRuntimeServices(proxy,options))};
+      let server=await start(config);
       assert(services.extensionRegistry instanceof ExtensionRegistry);
-      const base='http://127.0.0.1:'+server.port;const headers={Authorization:'Bearer typed-admin','Content-Type':'application/json'};
+      let base='http://127.0.0.1:'+server.port;const headers={Authorization:'Bearer typed-admin','Content-Type':'application/json'};
       const post=(url,body)=>fetch(base+'/api/'+url,{method:'POST',headers,body:JSON.stringify(body)});
       assert.equal(services.extensionRegistry.getTools().some(tool=>tool.name==='typed_server_tool'),false);
       assert.equal((await fetch(base+'/api/plugins?cwd='+encodeURIComponent(cwd),{headers})).status,200);await assert.rejects(readFile(marker),{code:'ENOENT'});
       assert.equal((await fetch(base+'/api/plugins/reload',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({cwd})})).status,401);await assert.rejects(readFile(marker),{code:'ENOENT'});
       await services.trustManager.trust(cwd);await services.trustManager.trust(next);
+      if(packageMode){
+        await writeFile(file(next),'export default () => {};');
+        for(const workspace of [cwd,next]){
+          const installed=await post('plugins',{cwd:workspace,scope:'project',action:'install',source:directory(workspace)});
+          assert.equal(installed.status,200);assert.deepEqual((await installed.json()).packages[0].counts,{extensions:1,skills:0,prompts:0,themes:0});
+        }
+        assert.equal((await fetch(base+'/api/plugins?cwd='+encodeURIComponent(cwd)+'&refresh=true',{headers})).status,200);
+        await assert.rejects(readFile(marker),{code:'ENOENT'});
+      }
       let response=await post('plugins/reload',{cwd});assert.equal(response.status,200);assert.deepEqual((await response.json()).reload.errors,[]);
       assert.equal(await readFile(marker,'utf8'),'imported');
-      services.resolveProvider('mock').streamChat=async(messages,_chunk,complete)=>complete(messages.some(message=>message.role==='tool')?{content:'done'}:{content:'',toolCalls:[{id:'typed-call',name:'typed_server_tool',input:{}}]});
+      const bindProvider=()=>{services.resolveProvider('mock').streamChat=async(messages,_chunk,complete)=>{
+        const result=messages.find(message=>message.role==='tool');
+        if(result){assert.match(result.content,/^(first|second):7:true$/);complete({content:'done'});}
+        else complete({content:'',toolCalls:[{id:'typed-call',name:'typed_server_tool',input:{}}]});
+      };};bindProvider();
       const ask=async(expected)=>{const result=await post('agent/runs',{cwd,provider:'mock',input:'Use the typed tool.',toolPreset:'full',autoCompaction:false});assert.equal(result.status,202);const {run}=await result.json();assert.equal((await services.agentRuntime.wait(run.id)).phase,'completed');const tools=services.sessionManager.get(run.sessionId).messages.filter(message=>message.role==='tool');assert.equal(tools.length,1);assert.equal(tools[0].content,expected);};
       await ask('first:7:true');
+      if(packageMode){
+        const saved=await readFile(path.join(data,'plugins.json'));
+        await stop();server=await start(config);base='http://127.0.0.1:'+server.port;
+        assert(services.extensionRegistry.getTools().some(tool=>tool.name==='typed_server_tool'));
+        assert.equal(await readFile(marker,'utf8'),'importedimported');
+        assert.deepEqual(await readFile(path.join(data,'plugins.json')),saved);
+        bindProvider();await ask('first:7:true');
+      }
       await writeFile(helper,'export const value: string = "second";');response=await post('plugins/reload',{cwd});assert.deepEqual((await response.json()).reload.errors,[]);await ask('second:7:true');
       const previous=services.extensionRegistry.getTools().find(tool=>tool.name==='typed_server_tool');
       await writeFile(file(cwd),'const private_source_secret: = "private-value"');response=await post('plugins/reload',{cwd});const failed=await response.json();assert.equal(response.status,200);assert(failed.reload.errors.some(error=>error.message==='TypeScript extension evaluation failed.'));assert(!JSON.stringify(failed).includes('private_source_secret'));assert(!JSON.stringify(failed).includes('private-value'));const retained=services.extensionRegistry.getTools().find(tool=>tool.name==='typed_server_tool');assert.deepEqual(retained,previous);assert.equal(retained.execute,previous.execute);await ask('second:7:true');

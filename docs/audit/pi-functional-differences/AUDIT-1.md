@@ -10,7 +10,7 @@
 |---|---|
 | Target observed | AiHarness Core/CLI/Server/Web versus `earendil-works/pi` and `agegr/pi-web`, confirmed by the user |
 | Audited instance | Baseline AiHarness `b0797f5dc53b8e2ebe2fdb9fb180ff77f1d234ba`; §12 candidate additionally changes Core `extensions/{execution-hooks,extension-registry}.ts` and `agent/tool-loop.ts`, with owning test/declaration/host-fixture and documentation edits |
-| Dirty-tree scope | Initially clean before the first pass; report/navigation and §11/§12 were subsequently committed in `00dd8691`, §13 in `9e9940b6`. §14 was subsequently committed in `ba0725be`. §15 was subsequently committed in `4e65c830`. §16 was subsequently committed in `e6fbd8ba`. §17 starts from that clean commit and changes three CLI/installed test owners plus this report only; product source is unchanged. §11 remains historical pre-change evidence |
+| Dirty-tree scope | Initially clean before the first pass; report/navigation and §11/§12 were subsequently committed in `00dd8691`, §13 in `9e9940b6`. §14 was subsequently committed in `ba0725be`. §15 was subsequently committed in `4e65c830`. §16 was subsequently committed in `e6fbd8ba`. §17 was subsequently committed in `99ff1620`. §18 starts from that clean commit and changes two Server test owners plus this report only; product source is unchanged. §11 remains historical pre-change evidence |
 | Audit date | 2026-11-23 |
 | Internal origin | <https://github.com/Fidigi/AiHarness> |
 | Pi source | <https://github.com/earendil-works/pi/tree/69a6993486acee850d14a4a1547daa4a167228ad>; coding-agent package version `1.6.0` |
@@ -47,7 +47,7 @@
 
 This percentage is **not a functional parity score**. It measures closure of this report's deliberately bounded criteria, including unresolved decisions.
 
-**Latest delivery checkpoint — §17:** PLG-01/PLG-03 saved native package → real CLI tool execution verified as a bounded subset. Global status remains IN PROGRESS: 9/56 criteria closed (16.1%), 47 open (29 PARTIAL, five ABSENT, 13 TO BE DEFINED). Parent criteria remain PARTIAL; a delivered sub-lot is not whole-criterion closure. User-requested progress reports name the treated IDs and report these global totals at each advance.
+**Latest delivery checkpoint — §18:** PLG-01/PLG-03 native package installation, passive inventory, execution and service restart verified at real HTTP/emitted-Server boundaries, with bounded PLG-07 disable/reload withdrawal controls. Global status remains IN PROGRESS: 9/56 criteria closed (16.1%), 47 open (29 PARTIAL, five ABSENT, 13 TO BE DEFINED). Parent criteria remain PARTIAL; a delivered sub-lot is not whole-criterion closure. User-requested progress reports name the treated IDs and report these global totals at each advance.
 
 ### Summary by Surface
 
@@ -303,6 +303,7 @@ Qualitative ordering only: no measured effort, performance benefit, exploit seve
 | 2026-11-23 | EXT-01/EXT-02 / PLG-10 native terminal confirm/select; §15 | Approved missing terminal callback → bounded implementation; parent criteria unchanged | CLI adapter/composition/command forwarding; four unit controls/two PTYs reused by genuine installed probes; native/terminal/EN-FR docs | Initial two PTYs RED; final six-file115 PASS, installed2 PASS/407 unselected, keyboard25 PASS/types PASS; parity first fails Core compiler SIGTRAP before installed results, exact reprise passes that prerequisite then deliberately SIGTERM-interrupted outside scope; docs/diff checks PASS | Same-criteria compiler incident not reproduced and not treated as blocking under user rule; original failed/interrupted campaigns are not green. No compiler change or global parity certificate; commit bounded lot before input/editor work |
 | 2026-11-23 | EXT-01/EXT-02 / PLG-10 native terminal input/editor; §16 | Approved follow-up → bounded text implementation; parent criteria unchanged | Existing terminal adapter/EditorState, input gate and same emitted/installed fixture; native/terminal/EN-FR docs | RED two FAIL/four PASS; final nine files169 PASS, installed2 PASS/407 unselected, typecheck PASS; docs/diff/inventory checks PASS | Input Enter/editor Ctrl+S, inert text paste, isolated bounded Unicode edits and retained cancellation lifecycle. No new framework, custom form, executable renderer, global campaign or historical incident repair; commit before another lot |
 | 2026-11-23 | PLG-01 / PLG-03 saved native CLI package; §17 | Existing declaration evidence → actual install/startup/tool/filter/installed execution receipt; parent criteria unchanged | Two existing CLI owners plus one installed test and this report; product unchanged from `e6fbd8ba` | Baseline/strengthened95 PASS; final four-file100 PASS/types PASS; installed command first SIGSEGV/Error139 before results, same frozen command then1 PASS/409 unselected; docs/diff/inventory PASS | User requires treated IDs/global counts at each advance. Bounded lot validated; 9/56 closed/47 open unchanged. Native saved path works without a product correction; automatic/temporary packages, other sources/hosts and identity precedence remain open |
+| 2026-11-23 | PLG-01 / PLG-03 Server package path; PLG-07 bounded withdrawal; §18 | Declaration/catalogue evidence → actual HTTP execution/reload and emitted service-restart receipt; parent criteria unchanged | Existing combined Server package case strengthened; package variant in existing emitted TypeScript fixture; report only | Isolated owner before/after1 PASS; first full77-case group74 PASS/3 FAIL, identical reprise reproduces; session-local fixture admission correction then five files77 PASS/typecheck PASS; docs/diff/inventory PASS | Prior case's project tool allow-list is preserved, not weakened. No increased timeout/product change/global failure waiver. Same-Node-process service restart, not OS-process restart or browser/package parity; 9/56 closed/47 open unchanged |
 
 ## 7. Glossary and Prefixes
 
@@ -739,3 +740,54 @@ make typecheck
 **Bounded lot: validated. PLG-01: PARTIAL. PLG-03: PARTIAL. Audit: IN PROGRESS, 9/56 closed (16.1%), 47 open — 29 PARTIAL / five ABSENT / 13 TO BE DEFINED.**
 
 This receipt establishes the explicit saved global/local-source native CLI path and one independently installed print boundary, not whole-package parity. Project/global identity precedence, all resource kinds/hosts, Server/browser execution/reload, missing declarations/diagnostics, npm/Git source installation and temporary-package cleanup remain separately scoped. In particular, `settings.packages` automatic startup installation/network policy is not supplied by testing `plugins.json`; it still requires its own contract/arbitration before implementation. No complete unit/parity/browser campaign or global incident repair is claimed.
+
+## 18. PLG-01 / PLG-03 — Native Package HTTP Execution and Server Service Restart
+
+### Scope, baseline and missing evidence
+
+Baseline `99ff1620` is clean. This lot continues PLG-01/PLG-03 at the Server/API boundary and adds bounded PLG-07 evidence for catalogue versus live executable state. The user still requires a commit per validated lot, same-criteria reproduction of incidents, and treated IDs/global counts at every progress update.
+
+Existing `web-server.test.ts` already installs a trusted project package, checks skills, persisted-session reload, disable/trust refusal/removal, but its executable entry was empty. Existing emitted TypeScript tests exercise direct/directory-manifest tools, dependency reload, failed-candidate retention and workspace retirement, not a saved package record or service restart. The missing evidence is actual package tool execution after HTTP installation/admission, passive inventory before reload, withdrawal only after reload, and reconstruction from saved package/trust stores in fresh Server services.
+
+Only `packages/server/src/web-server.test.ts`, `packages/server/src/api/typescript-extensions-process.test.ts` and this report change. No production implementation, public contract, dependency or test framework is added.
+
+### Strengthened actual-host evidence
+
+| Behavior | Concrete evidence |
+|---|---|
+| Administration remains passive | The existing combined Server scenario now installs a synthetic package whose module records import/factory/tool effects. Install, refreshed catalogue GET, skills GET and local-source update check leave that trace empty; refreshed catalogue GET preserves `plugins.json` bytes |
+| Explicit reload admits real executable effects | HTTP reload for a session created before admission imports the module/runs the factory. Real HTTP run admission dispatches its model-requested tool; the synthetic provider receives `PACKAGE_HTTP_TOOL_RESULT`, the run completes, and canonical session state contains that result |
+| Catalogue flag is not live code | After HTTP disable, skills disappear from the catalogue but the previously admitted tool still executes. A successful explicit reload removes it; a new run retains the same session allow-list naming the tool, yet its physical tool list excludes it, no tool message appears and the effect trace stays unchanged. Thus refusal is not masked by changing the allow-list. This closes only this PLG-07 sequence, not all lifecycle/in-flight cases |
+| Saved project packages are consumed by emitted Server services | A third package variant reuses the existing disposable Node fixture and real compiled Server/Core. HTTP installs a local declared TypeScript package in each of two independently trusted workspaces; metadata reads do not import it. Reload exposes a real tool/result roundtrip |
+| Service restart restores declarations | After a completed run, stop/start constructs new Server services and a new listener over the same data/trust stores. Before another reload, the package tool is already registered and executes again; TypeScript import effects show a fresh evaluation and `plugins.json` bytes remain unchanged. This is a service/runtime restart inside the same Node child, not a new OS process |
+| Existing refusal/rollback boundaries remain | The emitted package variant also reuses dependency replacement, same-workspace syntax-failure retention and failed-next-workspace retirement. Existing direct/manifest cases remain. The combined scenario retains relative-path rejection, trust-gated install/enable, persisted-session ownership checks and removal |
+
+All execution is synthetic/loopback. No personal credentials, registry/cloud request, browser journey or package-manager lifecycle permission is introduced.
+
+### Reproduced fixture failure and bounded correction
+
+The existing combined package scenario passes before strengthening and in isolation afterward. The first five-file qualification then reports 74 PASS / three FAIL: the package case times out at its unchanged 5,000-ms budget, followed by subagent/trust-state failures. An exact unchanged reprise reproduces the same three failures; they are not dismissed under the non-reproduction rule.
+
+Source inspection identifies the preceding combined test's intentional persisted project tool allow-list. It excludes the newly contributed tool. The added run checks had assumed declaration alone implied admission; that is a fixture error, not permission to weaken native selection. The fixture now explicitly admits only its tool in its own sessions through the existing configuration HTTP API, leaving the project policy unchanged. Synthetic runs use zero agent retries and report any terminal failed/stopped phase immediately rather than hiding it behind a completion-only wait. The enclosing timeout remains 5,000 ms; no assertion or product guard is relaxed.
+
+The full corrected group passes all 77 cases, including both previously failing following cases. This qualifies the corrected fixture; it does not retrospectively pass either failed campaign or diagnose unrelated historical incidents.
+
+### Executed Docker validation
+
+```bash
+make test TEST_ARGS='packages/server/src/web-server.test.ts -t "manages trusted project plugins explicitly and atomically reloads package skills"'
+make test TEST_ARGS='packages/server/src/web-server.test.ts packages/server/src/api/extension-execution-http.test.ts packages/server/src/api/typescript-extensions-process.test.ts packages/server/src/api/npm-settings-http.test.ts packages/server/src/runtime/configured-plugin-service.test.ts'
+make typecheck
+```
+
+- Isolated existing owner: PASS before and after initial strengthening, one case / 42 unselected each. Not two distinct cases.
+- Five-file initial candidate and identical reproduction: each 74 PASS / three FAIL, exit 2. No suppressed failure or speculative product fix.
+- Corrected and final-reviewed five-file groups: PASS, 77 cases each, exit 0: combined Server43, extension HTTP1, emitted TypeScript3, npm HTTP27, configured service3. Final review preserves the same session allow-list through withdrawal, strengthening the negative control rather than masking it; repeated passes are not additional distinct cases. One new package variant extends the existing emitted fixture; the combined scenario is strengthened in place.
+- Final workspace/parity typecheck: PASS, exit 0; test images build all four workspaces.
+- `make lint-docs`: PASS, 111 Markdown files / 1,642 local links; `git diff --check`: PASS; criterion inventory/status assertion: unchanged 56 unique IDs.
+
+### Outcome and audit progress
+
+**Bounded lot: validated. PLG-01 / PLG-03 / PLG-07: PARTIAL. Audit: IN PROGRESS — 9/56 closed (16.1%), 47 open (29 PARTIAL, five ABSENT, 13 TO BE DEFINED).**
+
+The delivered subset now has separate CLI/installed (§17) and real HTTP/emitted-Server evidence (§18). It is not browser acceptance, a fresh-OS-process Server restart, installed Server distribution, all resource kinds/sources/scopes, project/global precedence, automatic missing-package installation, temporary packages or complete executable lifecycle qualification. Those remain explicit future scopes/arbitrations; no whole criterion or full unit/parity/browser campaign is claimed closed.
