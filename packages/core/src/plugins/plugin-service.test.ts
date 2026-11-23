@@ -128,16 +128,27 @@ describe('PluginService', () => {
     expect(runner.run).not.toHaveBeenCalled();
   });
 
-  it('isolates invalid startup inventory but rejects an invalid active reload candidate without blocking disabled cleanup', async () => {
+  it('discovers conventional resources after malformed package metadata without relaxing filesystem safety', async () => {
     const root = await temporaryDirectory(), invalid = path.join(root,'invalid'), valid = path.join(root,'valid');
     await fixturePackage(invalid);await fixturePackage(valid);
     const { project, service } = await setup(root);
     const installed = await service.install({cwd:project,scope:'global',source:invalid});
     await service.install({cwd:project,scope:'global',source:valid});
+    await mkdir(path.join(invalid,'extensions'));
+    const conventional = path.join(invalid,'extensions','default.mjs');
+    await writeFile(conventional,'export default()=>{};');
     await writeFile(path.join(invalid,'package.json'),'{PRIVATE_INVALID_MANIFEST');
     const surviving = [path.join(valid,'src/tool.js')];
-    expect(await service.getEnabledExtensionFiles({cwd:project})).toEqual(surviving);
-    await expect(service.getEnabledExtensionFiles({cwd:project},{rejectInvalid:true})).rejects.toMatchObject({code:'PLUGIN_RESOURCE_DISCOVERY_FAILED',message:'Enabled plugin package could not be inventoried.'});
+    expect(await service.getEnabledExtensionFiles({cwd:project})).toEqual([conventional,...surviving]);
+    expect(await service.getEnabledExtensionFiles({cwd:project},{rejectInvalid:true})).toEqual([conventional,...surviving]);
+    const fallback = await service.getCatalog({cwd:project,refresh:true});
+    expect(fallback.packages.find(pkg=>pkg.source===invalid)?.diagnostics).toContainEqual(expect.objectContaining({code:'PLUGIN_MANIFEST_FALLBACK',severity:'warning'}));
+    expect(JSON.stringify(fallback)).not.toContain('PRIVATE_INVALID_MANIFEST');
+    await writeFile(path.join(invalid,'package.json'),JSON.stringify({aiHarness:{extensions:42,themes:['themes/*.json']}}));
+    expect((await service.getEnabledResourceLocations('theme',{cwd:project})).filter(resource=>resource.source===invalid)).toHaveLength(1);
+    await rm(path.join(invalid,'package.json'));
+    await symlink(path.join(valid,'package.json'),path.join(invalid,'package.json'));
+    await expect(service.getEnabledExtensionFiles({cwd:project},{rejectInvalid:true})).rejects.toMatchObject({code:'PLUGIN_RESOURCE_DISCOVERY_FAILED'});
     await service.setEnabled({cwd:project,scope:'global',key:installed.packages[0]!.key,enabled:false});
     expect(await service.getEnabledExtensionFiles({cwd:project},{rejectInvalid:true})).toEqual(surviving);
   });

@@ -194,7 +194,7 @@ describe('emitted TypeScript extension startup and ownership',()=>{
         await test.file(test.entry,'const invalid: = 1');await reload(4,'TypeScript extension evaluation failed.');await prompt('8');
         await test.file(test.entry,updated);
         const manifest=path.join(test.cwd,'package/package.json'),savedManifest=await readFile(manifest);
-        await test.file(manifest,'{PRIVATE_INVALID_PACKAGE_MANIFEST');
+        await test.file(manifest,'PRIVATE_INVALID_PACKAGE_MANIFEST'.padEnd(256*1024+1,'x'));
         await reload(4,'Enabled plugin package could not be inventoried.');expect(output).not.toContain('PRIVATE_INVALID_PACKAGE_MANIFEST');await prompt('8');
         await writeFile(manifest,savedManifest);
         await test.file(test.helper,'export const value: string = "third";');await test.file(noop2,'export default()=>{};');await reload(5);await prompt('8');

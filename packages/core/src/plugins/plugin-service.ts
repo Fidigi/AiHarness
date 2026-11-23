@@ -158,6 +158,7 @@ interface InventoryResource extends PluginResourceInfo {
 }
 
 interface PackageInventory {
+  manifestFallback?: boolean;
   packageName?: string;
   version?: string;
   description?: string;
@@ -530,16 +531,21 @@ async function readPackageText(filePath: string, maxBytes: number): Promise<stri
   }
 }
 
-async function readPackageManifest(root: string): Promise<Record<string, unknown>> {
+async function readPackageManifest(root: string): Promise<{ value: Record<string, unknown>; fallback: boolean }> {
   const manifestPath = path.join(root, 'package.json');
-  try { await lstat(manifestPath); }
+  let text: string;
+  try { text = await readPackageText(manifestPath, MAX_MANIFEST_BYTES); }
   catch (error) {
-    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return {};
-    throw error;
+    const code = (error as NodeJS.ErrnoException).code;
+    if (code === 'ENOENT') return { value: {}, fallback: false };
+    if (code === 'EACCES' || code === 'EPERM') return { value: {}, fallback: true };
+    throw error; // Unsafe kinds, links, changes and bounds remain fatal.
   }
-  const parsed = JSON.parse(await readPackageText(manifestPath, MAX_MANIFEST_BYTES)) as unknown;
-  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('Invalid package manifest');
-  return parsed as Record<string, unknown>;
+  try {
+    const parsed: unknown = JSON.parse(text);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return { value: {}, fallback: true };
+    return { value: parsed as Record<string, unknown>, fallback: false };
+  } catch { return { value: {}, fallback: true }; }
 }
 
 async function inventoryPackage(
@@ -551,7 +557,9 @@ async function inventoryPackage(
 ): Promise<PackageInventory> {
   const rootInfo = await lstat(root);
   if (!rootInfo.isDirectory() || rootInfo.isSymbolicLink()) throw new Error('Plugin package root is not a safe directory');
-  const manifest = standaloneFile ? {} : await readPackageManifest(root);
+  const loaded = standaloneFile ? { value: {}, fallback: false } : await readPackageManifest(root);
+  const manifest = loaded.value;
+  let manifestFallback = loaded.fallback;
   const resourceManifest = manifest.aiHarness && typeof manifest.aiHarness === 'object' && !Array.isArray(manifest.aiHarness)
     ? manifest.aiHarness as Record<string, unknown>
     : {};
@@ -573,11 +581,13 @@ async function inventoryPackage(
   for (const kind of ['extension', 'skill', 'prompt', 'theme'] as PluginResourceKind[]) {
     const candidates = files.map(file => candidateForKind(file, kind)).filter((item): item is NonNullable<typeof item> => Boolean(item));
     const field = `${kind}s`;
-    const configured = resourceManifest[field];
-    if (configured !== undefined && (!Array.isArray(configured) || configured.length > MAX_PATTERNS)) {
-      throw new Error(`Invalid ${field} package manifest entry`);
+    let configured = resourceManifest[field];
+    if (Array.isArray(configured) && configured.length > MAX_PATTERNS) throw new Error(`Too many ${field} manifest entries`);
+    if (configured !== undefined && (!Array.isArray(configured) || !configured.every(entry => typeof entry === 'string'))) {
+      configured = undefined;
+      manifestFallback = true;
     }
-    const patterns = configured === undefined ? undefined : configured.map(normalizedPattern);
+    const patterns = configured === undefined ? undefined : (configured as string[]).map(normalizedPattern);
     const userPatterns = resourceFilters?.[field as keyof PluginResourceFilters]?.map(normalizedPattern);
     const unique = new Map<string, { relativePath: string; absolutePath: string }>();
     for (const candidate of candidates) {
@@ -613,6 +623,7 @@ async function inventoryPackage(
     ...(cleanText(manifest.name, 214) ? { packageName: cleanText(manifest.name, 214) } : {}),
     ...(cleanText(manifest.version, 100) ? { version: cleanText(manifest.version, 100) } : {}),
     ...(cleanText(manifest.description, 500) ? { description: cleanText(manifest.description, 500) } : {}),
+    ...(manifestFallback ? { manifestFallback: true } : {}),
     resources,
     counts: countsFor(resources),
   };
@@ -1725,6 +1736,8 @@ export class PluginService {
             record.resourceFilters,
             this.filterLayers,
           );
+          if (inventory.manifestFallback) packageDiagnostics.push({severity:'warning',code:'PLUGIN_MANIFEST_FALLBACK',source:record.source,
+            message:'Invalid package metadata was ignored; conventional resource discovery applies where declarations are unavailable.'});
           status = record.enabled ? 'active' : 'disabled';
         } catch (error) {
           const missing = ['ENOENT', 'NOT_FOUND'].includes(String((error as NodeJS.ErrnoException).code));

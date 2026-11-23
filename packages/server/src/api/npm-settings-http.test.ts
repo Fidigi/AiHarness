@@ -186,7 +186,9 @@ describe('real HTTP npm settings admission (disposable executables, no network)'
       const original=f.services.extensionRegistry.getTools().find(tool=>tool.name==='managed_package_ask')!;
       const entry=(await f.services.pluginService.getEnabledExtensionFiles({cwd:f.cwd}))[0]!;
       const manifest=path.join(path.dirname(entry),'package.json'),savedManifest=await readFile(manifest);
-      await writeFile(manifest,'{PRIVATE_BAD_PACKAGE_MANIFEST');
+      // Invalid JSON now falls back to conventional discovery; exceeding the
+      // manifest byte bound must still reject and retain the live generation.
+      await writeFile(manifest,'PRIVATE_BAD_PACKAGE_MANIFEST'.padEnd(256*1024+1,'x'));
       const guarded=await reload();expect(guarded.status).toBe(409);expect(guarded.body.code).toBe('PLUGIN_RELOAD_FAILED');
       const rejected=await post('agent/reload',{cwd:f.cwd});expect(rejected.status).toBe(200);
       expect(rejected.body.errors).not.toEqual([]);
