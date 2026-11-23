@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
+import { execFile, spawn } from 'node:child_process';
+import { promisify } from 'node:util';
 import { createInterface } from 'node:readline';
 import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -14,7 +15,13 @@ const root = await mkdtemp(path.join(os.tmpdir(), 'aih-ext-execution-'));
 const cwd = path.join(root, 'work'), agent = path.join(root, 'agent'), sessions = path.join(root, 'sessions');
 await mkdir(cwd); await mkdir(agent);
 await writeFile(path.join(agent, 'settings.json'), JSON.stringify({ quietStartup: true, compaction: { enabled: false } }));
-const extension = path.join(agent, 'review.mjs');
+const packaged = process.env.AIH_EXT_PACKAGE === '1';
+const packageRoot = path.join(cwd, 'review-package');
+if (packaged) {
+  await mkdir(packageRoot);
+  await writeFile(path.join(packageRoot, 'package.json'), JSON.stringify({name:'@fixture/review-package',version:'1.0.0',aiHarness:{extensions:['review.mjs'],skills:[],prompts:[],themes:[]}}));
+}
+const extension = path.join(packaged ? packageRoot : agent, 'review.mjs');
 await writeFile(extension, `import assert from 'node:assert/strict';
 import {MockProvider} from '@ai-harness/core';
 class Provider extends MockProvider {
@@ -48,7 +55,7 @@ export default api => {
 const command = process.env.AIH_EXT_COMMAND;
 const terminalMode = ['regular', 'fullscreen'].includes(mode);
 const args = [...(command ? [] : [fileURLToPath(new URL('../../../dist/index.js', import.meta.url))]),
-  '--offline', '--approve', '--no-context-files', '--no-extensions', '-e', extension, '--no-builtin-tools',
+  '--offline', '--approve', '--no-context-files', ...(packaged ? [] : ['--no-extensions', '-e', extension]), '--no-builtin-tools',
   '--model', 'reviewfixture/fixture', '--session-dir', sessions, '--session-id', 'execution-probe',
   ...(mode === 'print' ? ['--print'] : terminalMode ? ['--tui-mode', mode, '--verbose', '--theme', 'dark'] : ['--mode', mode]),
   ...(!terminalMode && mode !== 'rpc' ? ['initial'] : [])];
@@ -62,6 +69,13 @@ const waitFor = async predicate => {
   }
 };
 try {
+  if (packaged) {
+    const installed = await promisify(execFile)(command ?? process.execPath,
+      [...(command ? [] : [fileURLToPath(new URL('../../../dist/index.js', import.meta.url))]), 'package','install',packageRoot,'--global','--approve','--json'],
+      {cwd,env,timeout:10000,encoding:'utf8'});
+    assert.equal(installed.stderr,'');
+    assert.deepEqual(JSON.parse(installed.stdout).packages[0].counts,{extensions:1,skills:0,prompts:0,themes:0});
+  }
   if (terminalMode) {
     const pty = await import(process.env.AIH_TEST_MODULES_ROOT ? pathToFileURL(path.join(process.env.AIH_TEST_MODULES_ROOT, 'node-pty/lib/index.js')).href : 'node-pty');
     terminal = pty.spawn(command ?? process.execPath, args, {cwd,env,cols:160,rows:40});

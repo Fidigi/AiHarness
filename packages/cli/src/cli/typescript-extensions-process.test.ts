@@ -20,14 +20,27 @@ async function fixture(source: Source) {
   const file = async (name: string, body: string) => { await mkdir(path.dirname(name), { recursive: true }); await writeFile(name, body); };
   await mkdir(cwd, { recursive: true }); await mkdir(agent, { recursive: true });
   const body = `import type { ExtensionAPI } from '@ai-harness/core';
-    import { BUILTIN_EXTENSION_NAMES } from '@ai-harness/core'; import { value } from './support/value';
+    import { BUILTIN_EXTENSION_NAMES, MockProvider } from '@ai-harness/core'; import { value } from './support/value';
     import { appendFileSync } from 'node:fs';
     const record = (value: unknown) => appendFileSync(${JSON.stringify(trace)}, JSON.stringify(value)+'\\n');
+    ${source === 'package' ? `class PackageProvider extends MockProvider {
+      calls = 0;
+      async streamChat(messages: any[], _chunk: any, complete: any, _error: any, options: any) {
+        if (!options.tools.some((tool: any) => tool.name === 'typed_docs')) throw new Error('Package tool not dispatched');
+        record({kind:'physical',value:String(this.calls)});
+        if (this.calls++ === 0) complete({content:'',toolCalls:[{id:'package-call',name:'typed_docs',input:{}}]});
+        else {
+          if (!messages.some(message => message.role === 'tool' && message.toolCallId === 'package-call' && message.content === '7')) throw new Error('Package result not delivered');
+          complete({content:'PACKAGE_FINISH'});
+        }
+      }
+    }` : ''}
     enum Phase { Ready = 7 } class Box { constructor(public text: string) {} }
     record({kind:'import'});
     export default (api: ExtensionAPI) => {
       record({kind:'factory'}); api.registerOption('typed-probe', {type:'boolean',description:'Typed probe',default:false});
-      api.registerTool({name:'typed_docs',description:'Typed documentation',parameters:{type:'object'},execute:()=>({content:String(Phase.Ready)})});
+      ${source === 'package' ? `api.registerProvider('package-probe', {defaultConfig:{model:'mock-model'},create:config=>new PackageProvider(config)});` : ''}
+      api.registerTool({name:'typed_docs',description:'Typed documentation',parameters:{type:'object'},execute:()=>{record({kind:'tool'});return {content:String(Phase.Ready)};}});
       api.before('before:provider', data => {record({kind:'turn',value:new Box(value).text,flag:api.getOption('typed-probe'),core:Object.isFrozen(BUILTIN_EXTENSION_NAMES),tools:(data.options.tools??[]).map(tool=>tool.name)});});
     };`;
   await file(entry, body); await file(helper, 'export const value: string = "first";');
@@ -36,15 +49,23 @@ async function fixture(source: Source) {
   if (source === 'settings') await file(path.join(agent, 'settings.json'), JSON.stringify({ extensions: ['configured/**/entry.ts'] }));
   if (source === 'package') {
     const pkg = path.join(cwd, 'package');
-    await file(path.join(pkg, 'package.json'), JSON.stringify({name:'@fixture/typed-extension',version:'1.0.0',type:'module',aiHarness:{extensions:['src/entry.ts','src/entry.d.ts']}}));
+    await file(path.join(pkg, 'package.json'), JSON.stringify({name:'@fixture/typed-extension',version:'1.0.0',type:'module',aiHarness:{extensions:['src/*','!src/ignored.ts'],skills:[],prompts:[],themes:[]}}));
+    await file(path.join(directory, 'ignored.ts'), 'throw new Error("Excluded package module executed");');
+    await file(path.join(pkg, 'extensions/index.mjs'), 'throw new Error("Undeclared conventional module executed");');
+    await file(path.join(pkg, 'skills/ignored/SKILL.md'), '---\nname: ignored\ndescription: Not selected\n---\nUNSELECTED_SKILL_BODY');
+    await file(path.join(pkg, 'prompts/ignored.md'), 'UNSELECTED_PROMPT_BODY');
+    await file(path.join(pkg, 'themes/ignored.json'), '{}');
     const workspaces = new WorkspaceManager({allowedRoots:[cwd],defaultCwd:cwd}); await workspaces.initialize();
     const trust = new ProjectTrustManager(path.join(agent, 'trust.json')); await trust.load(); await trust.trust(cwd);
     const plugins = new PluginService(workspaces, trust, path.join(agent, 'plugins.json'), agent); await plugins.load();
-    const installed = await plugins.install({cwd,scope:'global',source:pkg}); expect(installed.packages[0]?.counts.extensions).toBe(1);
-    expect(await plugins.getEnabledExtensionFiles({cwd})).toEqual([entry]);
+    const installed = await run([cli,'package','install',pkg,'--global','--approve','--json'],cwd,env);
+    expect(installed,installed.stderr).toMatchObject({code:0,signal:null,stderr:''});
+    expect(JSON.parse(installed.stdout).packages[0]?.counts).toEqual({extensions:1,skills:0,prompts:0,themes:0});
+    await plugins.load(); expect(await plugins.getEnabledExtensionFiles({cwd})).toEqual([entry]);
+    expect(await readFile(trace,'utf8').catch(()=> '')).toBe(''); // Administration never imports factories.
   }
   const records = async (): Promise<Record[]> => (await readFile(trace,'utf8').catch(()=> '')).trim().split('\n').filter(Boolean).map(line=>JSON.parse(line) as Record);
-  return { root,cwd,agent,entry,helper,env,records,file,body };
+  return { root,cwd,agent,entry,helper,env,records,file,body,source };
 }
 function run(args: string[], cwd: string, env: NodeJS.ProcessEnv, input = '') {
   return new Promise<{code:number|null;signal:NodeJS.Signals|null;stdout:string;stderr:string}>((resolve,reject)=>{
@@ -55,7 +76,7 @@ function run(args: string[], cwd: string, env: NodeJS.ProcessEnv, input = '') {
   });
 }
 async function invoke(test: Awaited<ReturnType<typeof fixture>>, mode: 'print'|'json'|'rpc', flags: string[], trusted=true) {
-  const result=await run([cli,trusted?'--approve':'--no-approve','--no-session','--model','mock/mock-model',...flags,
+  const result=await run([cli,trusted?'--approve':'--no-approve','--no-session','--model',test.source==='package'?'package-probe/mock-model':'mock/mock-model',...flags,
     ...(mode==='print'?['--print']:['--mode',mode]),...(mode==='rpc'?[]:['Hello.'])],test.cwd,test.env,
   mode==='rpc'?JSON.stringify({type:'prompt',id:'typed',message:'Hello.'})+'\n':'');
   expect(result,result.stderr).toMatchObject({code:0,signal:null});expect(result.stdout.trim()).not.toBe('');
@@ -68,10 +89,23 @@ describe('emitted TypeScript extension startup and ownership',()=>{
     it(`${mode}: ${source} TypeScript with ${contributed?'contributed':'ordinary'} startup`,async()=>{
       const test=await fixture(source);
       try {
+        const before = source==='package' ? await readFile(path.join(test.agent,'plugins.json')) : undefined;
         const records=await invoke(test,mode,[...(source==='explicit'?['-e',test.entry]:[]),...(contributed?['--typed-probe']:[])]);
         expect(records.filter(record=>record.kind==='import')).toHaveLength(1);expect(records.filter(record=>record.kind==='factory')).toHaveLength(1);
-        const turns=records.filter(record=>record.kind==='turn');expect(turns).toHaveLength(1);
+        const turns=records.filter(record=>record.kind==='turn');expect(turns).toHaveLength(source==='package'?2:1);
         expect(turns[0]).toMatchObject({value:'first',flag:contributed,core:true});expect(turns[0]?.tools).toContain('typed_docs');expect(turns[0]?.tools).toContain('read');
+        if(source==='package') {
+          expect(records.filter(record=>record.kind==='tool')).toHaveLength(1);
+          expect(records.filter(record=>record.kind==='physical').map(record=>record.value)).toEqual(['0','1']);
+          expect(await readFile(path.join(test.agent,'plugins.json'))).toEqual(before);
+          const configured=await run([cli,'package','configure','@fixture/typed-extension','--global','--approve','--extensions=','--json'],test.cwd,test.env);
+          expect(configured,configured.stderr).toMatchObject({code:0,signal:null,stderr:''});
+          expect(JSON.parse(configured.stdout).packages[0]?.counts.extensions).toBe(0);
+          expect(await test.records()).toEqual(records);
+          const suppressed=await run([cli,'--approve','--offline','--no-session','--model','mock/mock-model','--print','Hello.'],test.cwd,test.env);
+          expect(suppressed,suppressed.stderr).toMatchObject({code:0,signal:null,stdout:'[Mock AI Response]\n',stderr:''});
+          expect(await test.records()).toEqual(records);
+        }
       } finally {await rm(test.root,{recursive:true,force:true});}
     },30_000);
   }

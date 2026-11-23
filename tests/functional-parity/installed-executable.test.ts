@@ -305,6 +305,14 @@ describe('CLI-RUN-01 genuine locally packed installed executable', () => {
       .toEqual({ code: 0, stdout: `TERMINAL_DIALOG_OK ${mode}\n`, stderr: '' });
   }, 30_000);
 
+  it('loads a saved native package and executes its tool through the installed PATH-bin', async () => {
+    const probe = 'package-execution-print.mjs';
+    await cp(path.join(checkout, 'packages/cli/src/cli/fixtures/extension-execution-probe.mjs'), path.join(consumer, probe));
+    expect(await run(process.execPath, [probe, 'print'], consumer,
+      { ...environment, AIH_EXT_COMMAND: 'ai-harness', AIH_EXT_PACKAGE: '1' }, '', 20_000))
+      .toEqual({ code: 0, stdout: 'EXTENSION_EXECUTION_OK\n', stderr: '' });
+  }, 25_000);
+
   it.each(['print', 'json', 'rpc', 'regular', 'fullscreen'])('owns native extension execution hooks outside the checkout (%s)', async mode => {
     const probe = `extension-execution-${mode}.mjs`;
     await cp(path.join(checkout, 'packages/cli/src/cli/fixtures/extension-execution-probe.mjs'), path.join(consumer, probe));

@@ -10,7 +10,7 @@
 |---|---|
 | Target observed | AiHarness Core/CLI/Server/Web versus `earendil-works/pi` and `agegr/pi-web`, confirmed by the user |
 | Audited instance | Baseline AiHarness `b0797f5dc53b8e2ebe2fdb9fb180ff77f1d234ba`; §12 candidate additionally changes Core `extensions/{execution-hooks,extension-registry}.ts` and `agent/tool-loop.ts`, with owning test/declaration/host-fixture and documentation edits |
-| Dirty-tree scope | Initially clean before the first pass; report/navigation and §11/§12 were subsequently committed in `00dd8691`, §13 in `9e9940b6`. §14 was subsequently committed in `ba0725be`. §15 was subsequently committed in `4e65c830`. §16 starts from that clean commit and adds the approved CLI input/editor subset through the same adapter/fixtures plus owning documentation. §11 remains historical pre-change evidence |
+| Dirty-tree scope | Initially clean before the first pass; report/navigation and §11/§12 were subsequently committed in `00dd8691`, §13 in `9e9940b6`. §14 was subsequently committed in `ba0725be`. §15 was subsequently committed in `4e65c830`. §16 was subsequently committed in `e6fbd8ba`. §17 starts from that clean commit and changes three CLI/installed test owners plus this report only; product source is unchanged. §11 remains historical pre-change evidence |
 | Audit date | 2026-11-23 |
 | Internal origin | <https://github.com/Fidigi/AiHarness> |
 | Pi source | <https://github.com/earendil-works/pi/tree/69a6993486acee850d14a4a1547daa4a167228ad>; coding-agent package version `1.6.0` |
@@ -46,6 +46,8 @@
 | **Total** | **56** | **16.1% closed: (9 + 0) / 56 × 100** |
 
 This percentage is **not a functional parity score**. It measures closure of this report's deliberately bounded criteria, including unresolved decisions.
+
+**Latest delivery checkpoint — §17:** PLG-01/PLG-03 saved native package → real CLI tool execution verified as a bounded subset. Global status remains IN PROGRESS: 9/56 criteria closed (16.1%), 47 open (29 PARTIAL, five ABSENT, 13 TO BE DEFINED). Parent criteria remain PARTIAL; a delivered sub-lot is not whole-criterion closure. User-requested progress reports name the treated IDs and report these global totals at each advance.
 
 ### Summary by Surface
 
@@ -300,6 +302,7 @@ Qualitative ordering only: no measured effort, performance benefit, exploit seve
 | 2026-11-23 | EXT-01/EXT-02 / PLG-10 bounded declarative UI; §14 | Existing evidence → strengthened real browser lifecycle receipt; parent states unchanged | One existing browser scenario plus this report; unchanged product source | Same six-file Docker command before/after: 27 PASS each; same zero-retry browser selector before/after: one PASS each; final typecheck PASS; docs lint/diff check PASS | Real form response, page reload, cancel, HTTP Stop and stale-response refusal qualified only within the named scenarios. No native custom renderer, terminal dialog implementation, new package-lifecycle scope or broad UI closure |
 | 2026-11-23 | EXT-01/EXT-02 / PLG-10 native terminal confirm/select; §15 | Approved missing terminal callback → bounded implementation; parent criteria unchanged | CLI adapter/composition/command forwarding; four unit controls/two PTYs reused by genuine installed probes; native/terminal/EN-FR docs | Initial two PTYs RED; final six-file115 PASS, installed2 PASS/407 unselected, keyboard25 PASS/types PASS; parity first fails Core compiler SIGTRAP before installed results, exact reprise passes that prerequisite then deliberately SIGTERM-interrupted outside scope; docs/diff checks PASS | Same-criteria compiler incident not reproduced and not treated as blocking under user rule; original failed/interrupted campaigns are not green. No compiler change or global parity certificate; commit bounded lot before input/editor work |
 | 2026-11-23 | EXT-01/EXT-02 / PLG-10 native terminal input/editor; §16 | Approved follow-up → bounded text implementation; parent criteria unchanged | Existing terminal adapter/EditorState, input gate and same emitted/installed fixture; native/terminal/EN-FR docs | RED two FAIL/four PASS; final nine files169 PASS, installed2 PASS/407 unselected, typecheck PASS; docs/diff/inventory checks PASS | Input Enter/editor Ctrl+S, inert text paste, isolated bounded Unicode edits and retained cancellation lifecycle. No new framework, custom form, executable renderer, global campaign or historical incident repair; commit before another lot |
+| 2026-11-23 | PLG-01 / PLG-03 saved native CLI package; §17 | Existing declaration evidence → actual install/startup/tool/filter/installed execution receipt; parent criteria unchanged | Two existing CLI owners plus one installed test and this report; product unchanged from `e6fbd8ba` | Baseline/strengthened95 PASS; final four-file100 PASS/types PASS; installed command first SIGSEGV/Error139 before results, same frozen command then1 PASS/409 unselected; docs/diff/inventory PASS | User requires treated IDs/global counts at each advance. Bounded lot validated; 9/56 closed/47 open unchanged. Native saved path works without a product correction; automatic/temporary packages, other sources/hosts and identity precedence remain open |
 
 ## 7. Glossary and Prefixes
 
@@ -697,3 +700,42 @@ No complete global parity/browser/unit campaign is claimed or needed as evidence
 ### Outcome
 
 This input/editor increment is complete and ready for its own commit. EXT-01, EXT-02 and PLG-10 remain PARTIAL: native text dialogs do not establish arbitrary renderer, custom-form or full plugin/package lifecycle equivalence.
+
+## 17. PLG-01 / PLG-03 — Saved Native Package to Real CLI Execution
+
+### Scope and uncovered behavior
+
+The user requests continuation by bounded committed lots and now explicitly requests the treated audit IDs and global status at each progress update. This lot verifies PLG-01/PLG-03's native declaration-to-load path, starting from clean `e6fbd8ba`; it does not approve automatic network installation, foreign package syntax, executable lifecycle scripts or a settings-store migration.
+
+Existing Core package/manifest controls already cover resource selection, empty arrays, filters, trust, passive metadata and bounded modules. Existing CLI TypeScript package cases seeded `plugins.json` through Core directly and proved one factory/hook plus tool declaration, not physical tool execution. Other existing owners cover Markdown and theme sources separately. The precise missing evidence here is real CLI installation of a local native package, cold consumption of its saved declaration, a model-requested tool/result roundtrip, and empty extension filtering at the next startup.
+
+### Strengthened existing owners
+
+- `cli/typescript-extensions-process.test.ts`: its six existing package cases (print/JSON/RPC, ordinary/contributed-option startup) now install through the actual emitted `package install` CLI. The manifest uses a custom `src/*` declaration and exclusion, while empty skills/prompts/themes arrays suppress conventional decoys. A declaration file and excluded/undeclared executable decoys must never execute. Installation produces no import/factory trace.
+- Each cold startup imports/evaluates the selected TypeScript factory exactly once, including early contributed-option admission. Its synthetic provider requests the contributed tool; the tool executes once and returns `7`, which the next physical provider call must receive. Two request hooks/physical calls replace the former single declaration-only turn. `plugins.json` bytes remain unchanged by startup.
+- The same cases call the real CLI `package configure --extensions=`. Administration does not reimport the factory; the next cold startup uses the ordinary mock provider with no further package import/hook/tool trace. This proves saved empty filtering, not automatic unloading from an already running process.
+- `cli/fixtures/extension-execution-probe.mjs` gains a local-package test variant, preserving its default explicit-module scenarios. The new installed-executable case runs `package install` and a fresh print invocation through the genuine installed PATH-bin, without `-e` or `--no-extensions`. The existing provider/tool/context/continuation/result assertions then prove actual loaded effects and 13 once-counted persisted tokens, with private state excluded from model-visible input. No new scenario framework is introduced.
+
+Only those three test owners and this report change. No production bug or missing power was demonstrated on this bounded explicit native path; no product correction is made.
+
+### Executed Docker validation
+
+```bash
+make test TEST_ARGS='packages/core/src/plugins/plugin-service.test.ts packages/core/src/extensions/module-manifest.test.ts packages/cli/src/cli/typescript-extensions-process.test.ts'
+make test TEST_ARGS='packages/core/src/plugins/plugin-service.test.ts packages/core/src/extensions/module-manifest.test.ts packages/cli/src/cli/typescript-extensions-process.test.ts packages/cli/src/cli/extension-execution-process.test.ts'
+make test TEST_ARGS='tests/functional-parity/installed-executable.test.ts -t "loads a saved native package and executes its tool"'
+make typecheck
+```
+
+- Original three-file baseline: PASS, 95 cases. Strengthened three-file command: PASS, the same 95 cases (six existing package scenarios strengthened, not six extra cases).
+- Final four-file command: PASS, 100 cases, exit 0, including the unchanged five-mode explicit-module fixture paths after adding its package variant.
+- Final workspace/parity typecheck: PASS, exit 0. Images build Core/CLI/Server/Web; tests use synthetic code/providers and local sources, never real registries/accounts.
+- First installed command: FAIL with `Segmentation fault (core dumped)`, Make Error 139 / exit 2 after Vitest RUN, before any individual result. No compiler/product/test cause is established.
+- Exact same installed command on the same frozen candidate: PASS, exit 0, one actual packed/installed/PATH-bin/outside-checkout case; 409 unrelated cases unselected. The SIGSEGV is not reproduced under the same selector/conditions and is non-blocking under the user's rule. The initial failure remains failed, not retroactively repaired or called green. No retries or budget/assertion changes are embedded in the test.
+- `make lint-docs`: PASS, 111 Markdown files / 1,642 local links; `git diff --check`: PASS; criterion inventory/status assertion: unchanged 56 unique IDs.
+
+### Outcome, progress and remaining work
+
+**Bounded lot: validated. PLG-01: PARTIAL. PLG-03: PARTIAL. Audit: IN PROGRESS, 9/56 closed (16.1%), 47 open — 29 PARTIAL / five ABSENT / 13 TO BE DEFINED.**
+
+This receipt establishes the explicit saved global/local-source native CLI path and one independently installed print boundary, not whole-package parity. Project/global identity precedence, all resource kinds/hosts, Server/browser execution/reload, missing declarations/diagnostics, npm/Git source installation and temporary-package cleanup remain separately scoped. In particular, `settings.packages` automatic startup installation/network policy is not supplied by testing `plugins.json`; it still requires its own contract/arbitration before implementation. No complete unit/parity/browser campaign or global incident repair is claimed.
