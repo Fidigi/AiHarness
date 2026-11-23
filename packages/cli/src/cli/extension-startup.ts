@@ -3,15 +3,17 @@ import {
   ExtensionRegistry, loadAgentSettings, PluginService,
   resolvePreTrustAgentDirectory, WorkspaceManager,
 } from '@ai-harness/core';
-import { configuredBuiltinExtensions, configuredExtensionSelectors, explicitExtensionFiles, ExtensionLoader } from '../extensions/extension-loader.js';
+import { configuredBuiltinExtensions, configuredExtensionSelectors, explicitExtensionFiles, temporaryPackageSources, ExtensionLoader } from '../extensions/extension-loader.js';
 import { ProjectTrustManager, resolveProjectTrust } from '../security/project-trust.js';
 import { CliArgumentError, parseCliArguments, type CliArguments } from './args.js';
+import { resolvePackageNpmOptions } from './package-command.js';
 
 /** Load once, behind the ordinary trust policy, before final argument validation or session IO. */
 export async function prepareExtensionStartup(raw: readonly string[], bootstrap: CliArguments): Promise<{
   arguments: CliArguments;
   registry: ExtensionRegistry;
   loader: ExtensionLoader;
+  packages: PluginService;
   setDiscovery(paths: () => Promise<string[]>, trusted: () => boolean, selectors: () => ReturnType<typeof configuredExtensionSelectors>): void;
 }> {
   const cwd = process.cwd();
@@ -28,11 +30,15 @@ export async function prepareExtensionStartup(raw: readonly string[], bootstrap:
   const workspaceManager = new WorkspaceManager({ allowedRoots: [cwd], defaultCwd: cwd });
   await workspaceManager.initialize();
   const descriptor = await workspaceManager.describe(cwd, trust.trusted);
-  const plugins = new PluginService(workspaceManager, trustManager, path.join(settings.agentDir, 'plugins.json'), settings.agentDir);
+  const plugins = new PluginService(workspaceManager, trustManager, path.join(settings.agentDir, 'plugins.json'), settings.agentDir,
+    undefined,resolvePackageNpmOptions(settings,cwd,bootstrap.projectTrust));
   let packagePaths: string[] = [];
-  if (settings.agentDirTrusted && !bootstrap.noExtensions) {
+  if (settings.agentDirTrusted) {
     await plugins.load();
-    packagePaths = await plugins.getEnabledExtensionFiles({ cwd, projectId: descriptor.id, projectTrusted: trust.resourceTrusted });
+    const warnings=await plugins.resolveRuntimePackages(settings,{projectTrusted:bootstrap.projectTrust,offline:bootstrap.offline||bootstrap.extensionHelp||bootstrap.completion!==undefined,
+      temporarySources:temporaryPackageSources(bootstrap.extensions)});
+    for(const warning of warnings) process.stderr.write(`Warning: Package ${warning.reason}\n`);
+    packagePaths = await plugins.getEnabledExtensionFiles({ cwd, projectId: descriptor.id, projectTrusted: trust.resourceTrusted },{onlyTemporary:bootstrap.noExtensions});
   }
   const registry = new ExtensionRegistry();
   let currentTrusted: () => boolean = () => trust.resourceTrusted;
@@ -59,7 +65,7 @@ export async function prepareExtensionStartup(raw: readonly string[], bootstrap:
     if (!loaded.committed) throw new CliArgumentError('Extension startup registration failed. Check trusted extension metadata.');
     const parsed = parseCliArguments(raw, registry.getOptions());
     registry.setOptionValues(parsed.extensionOptions);
-    return { arguments: parsed, registry, loader, setDiscovery: (paths, trusted, selectors) => {
+    return { arguments: parsed, registry, loader, packages:plugins, setDiscovery: (paths, trusted, selectors) => {
       currentPaths = paths;
       currentTrusted = trusted;
       currentSelectors = selectors;

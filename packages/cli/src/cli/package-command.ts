@@ -215,13 +215,14 @@ function selectPackage(catalog: PluginCatalog, selector: string, scope?: PluginS
 
 function formatCatalog(catalog: PluginCatalog, scope?: PluginScope): string {
   const packages = catalog.packages.filter(pkg => !scope || pkg.scope === scope);
-  if (packages.length === 0) return 'No packages configured.';
+  const diagnostics=catalog.diagnostics.filter(item=>item.code.startsWith('PLUGIN_RESOLUTION_')).map(item=>`${item.code}: ${item.message}`);
+  if (packages.length === 0) return [diagnostics.length?'No packages resolved.':'No packages configured.',...diagnostics].join('\n');
   const lines = ['scope\tstate\tversion\tresources\tsource'];
   for (const pkg of packages) {
     const resources = `${pkg.counts.extensions}e/${pkg.counts.skills}s/${pkg.counts.prompts}p/${pkg.counts.themes}t`;
     lines.push(`${pkg.scope}\t${pkg.status}\t${pkg.version ?? '-'}\t${resources}\t${pkg.source}`);
   }
-  return lines.join('\n');
+  return [...lines,...diagnostics].join('\n');
 }
 
 function formatUpdates(updates: PluginUpdateResult[]): string {
@@ -319,6 +320,7 @@ export async function runPackageCommand(args: readonly string[]): Promise<number
 
     let output: PluginCatalog | PluginUpdateResult[];
     if (parsed.action === 'list') {
+      await service.resolveRuntimePackages(resolvedSettings,{passive:true,projectTrusted:parsed.projectTrust});
       output = await service.getCatalog(context);
     } else if (parsed.action === 'install') {
       output = await service.install({

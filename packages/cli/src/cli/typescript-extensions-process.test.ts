@@ -1,5 +1,5 @@
 import { spawn } from 'node:child_process';
-import { mkdir, mkdtemp, readFile, rename, rm, writeFile } from 'node:fs/promises';
+import { chmod, mkdir, mkdtemp, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -214,6 +214,80 @@ describe('emitted TypeScript extension startup and ownership',()=>{
       expect(turns.map(record=>record.value)).toEqual(mode==='rpc'?['first','first','first','first','second','second','second','second']:['first','first','first','first','second','second','second','second','second','second','third','third','third','third']);
       expect(await readFile(path.join(sessions,'package-lifecycle.jsonl'),'utf8')).toContain(`PROBE_DONE:Hello. ${count}:absent`);
     } finally {if(!exited){terminal?.kill();child?.kill('SIGKILL');}await rm(test.root,{recursive:true,force:true});}
+  },45_000);
+  it('actual CLI resolves declarations and temporary packages with retained offline/failure caches and contributed argv',async()=>{
+    const test=await fixture('explicit'),bin=path.join(test.root,'bin'),version=path.join(test.root,'version'),log=path.join(test.root,'npm-log'),fail=path.join(test.root,'fail');
+    const module=`import assert from 'node:assert/strict';import {MockProvider} from '@ai-harness/core';const version=__VERSION__;
+      class Provider extends MockProvider {async streamChat(messages,_chunk,complete,_error,options){
+        assert.ok(options.tools.some(tool=>tool.name==='cached_probe'));
+        if(messages.at(-1).role==='tool') {assert.equal(messages.at(-1).content,'TOOL_'+version);complete({content:'PACKAGE_'+version+':'+messages.at(-1).content});}
+        else complete({content:'',toolCalls:[{id:'cache-call',name:'cached_probe',input:{}}]});
+      }}
+      export default api=>{api.registerOption('package-flag',{type:'boolean',description:'Cached package option'});
+        api.registerProvider('package-runtime',{defaultConfig:{model:'mock-model'},create:config=>new Provider(config)});
+        api.registerTool({name:'cached_probe',description:'Real cached tool',execute:()=>({content:'TOOL_'+version})});};`;
+    await mkdir(bin);await writeFile(version,'1.0.0');
+    const script=`#!/usr/bin/env node
+      const fs=require('node:fs'),path=require('node:path'),args=process.argv.slice(2);
+      fs.appendFileSync(${JSON.stringify(log)},JSON.stringify(args)+'\\n');
+      if(fs.existsSync(${JSON.stringify(fail)})){console.error('PRIVATE_REGISTRY_FAILURE');process.exit(9);}
+      if(args[0]==='view'){console.log(JSON.stringify(fs.readFileSync(${JSON.stringify(version)},'utf8')));process.exit(0);}
+      if(args[0]!=='install'||!args.includes('--ignore-scripts')||!args.includes('--prefix'))process.exit(10);
+      const spec=args.at(-1),name='@demo/runtime',pin=spec.slice(name.length),version=/^@\\d+\\.\\d+\\.\\d+$/.test(pin)?pin.slice(1):fs.readFileSync(${JSON.stringify(version)},'utf8');
+      const dest=path.join(args[args.indexOf('--prefix')+1],'node_modules',...name.split('/'));fs.mkdirSync(dest,{recursive:true});
+      fs.writeFileSync(path.join(dest,'package.json'),JSON.stringify({name,version,aiHarness:{extensions:['entry.mjs'],skills:[],prompts:[],themes:[]}}));
+      fs.writeFileSync(path.join(dest,'entry.mjs'),${JSON.stringify(module)}.replace('__VERSION__',JSON.stringify(version)));
+    `;
+    for(const name of ['npm','git']){await writeFile(path.join(bin,name),name==='npm'?script:'#!/usr/bin/env node\nprocess.exit(99);');await chmod(path.join(bin,name),0o700);}
+    const settings=path.join(test.agent,'settings.json');
+    const configure=async(packages: string[])=>test.file(settings,JSON.stringify({quietStartup:true,npmCommand:[path.join(bin,'npm')],packages}));
+    const calls=async()=>(await readFile(log,'utf8').catch(()=> '')).trim().split('\n').filter(Boolean).length;
+    const execute=async(flags:string[],expected:string)=>{
+      const result=await run([cli,'--approve','--no-context-files','--no-session','--print',...flags,'Hello.'],test.cwd,{...test.env,PATH:bin+path.delimiter+test.env.PATH});
+      expect(result,result.stderr).toMatchObject({code:0,signal:null});expect(result.stdout.trim()).toBe(expected);expect(result.stderr).not.toContain('PRIVATE_REGISTRY_FAILURE');return result;
+    };
+    try{
+      await configure(['npm:@demo/runtime']);
+      const listed=await run([cli,'package','list','--json'],test.cwd,{...test.env,PATH:bin+path.delimiter+test.env.PATH});expect(listed,listed.stderr).toMatchObject({code:0,signal:null});expect(await calls()).toBe(0);
+      expect((await execute(['--offline','--model','mock/mock-model'],'[Mock AI Response]')).stderr).toContain('offline-missing');expect(await calls()).toBe(0);
+      await execute(['--model','package-runtime/mock-model'],'PACKAGE_1.0.0:TOOL_1.0.0');expect(await calls()).toBe(1);
+      await configure([]);
+      await execute(['--no-extensions','-e','npm:@demo/runtime','--package-flag','--model','package-runtime/mock-model'],'PACKAGE_1.0.0:TOOL_1.0.0');expect(await calls()).toBe(2);
+      await writeFile(version,'2.0.0');
+      await execute(['-e','npm:@demo/runtime','--model','package-runtime/mock-model'],'PACKAGE_2.0.0:TOOL_2.0.0');expect(await calls()).toBe(4);
+      await execute(['--offline','-e','npm:@demo/runtime','--model','package-runtime/mock-model'],'PACKAGE_2.0.0:TOOL_2.0.0');expect(await calls()).toBe(4);
+      for(const mode of ['json','rpc']) {
+        const result=await run([cli,'--approve','--offline','--no-context-files','--no-session','--mode',mode,'-e','npm:@demo/runtime','--model','package-runtime/mock-model',...(mode==='json'?['Hello.']:[])],test.cwd,{...test.env,PATH:bin+path.delimiter+test.env.PATH},mode==='rpc'?JSON.stringify({type:'prompt',id:'cached-rpc',message:'Hello.'})+'\n':'');
+        expect(result,result.stderr).toMatchObject({code:0,signal:null});expect(result.stdout).toContain('PACKAGE_2.0.0:TOOL_2.0.0');
+        expect(result.stdout.trim().split('\n').map(line=>JSON.parse(line)).filter(row=>row.type==='agent_settled')).toHaveLength(1);
+      }
+      expect(await calls()).toBe(4);
+      await writeFile(fail,'fail');
+      expect((await execute(['-e','npm:@demo/runtime','--model','package-runtime/mock-model'],'PACKAGE_2.0.0:TOOL_2.0.0')).stderr).toContain('cached-refresh-failed');await rm(fail);
+      await execute(['-e','npm:@demo/runtime@1.2.3','--model','package-runtime/mock-model'],'PACKAGE_1.2.3:TOOL_1.2.3');const pinned=await calls();await writeFile(version,'3.0.0');
+      await execute(['-e','npm:@demo/runtime@1.2.3','--model','package-runtime/mock-model'],'PACKAGE_1.2.3:TOOL_1.2.3');expect(await calls()).toBe(pinned);
+      for(const [mode,first,next] of [['regular','3.0.0','4.0.0'],['fullscreen','5.0.0','6.0.0']] as const) {
+        await writeFile(version,first);let output='',exited:{exitCode:number}|undefined;
+        const terminal=spawnPty(process.execPath,[cli,'--approve','--no-context-files','--no-session','-e','npm:@demo/runtime','--model','package-runtime/mock-model','--verbose','--tui-mode',mode,'--theme','dark','--name','cache-live'],{cwd:test.cwd,env:{...test.env,PATH:bin+path.delimiter+test.env.PATH},cols:180,rows:35});
+        terminal.onData(value=>{output+=value;});terminal.onExit(value=>{exited=value;});
+        const ready=async(marker:string)=>vi.waitFor(()=>{const text=stripVTControlCharacters(output).replaceAll('_',''),start=text.lastIndexOf(marker);expect(start,text).toBeGreaterThanOrEqual(0);expect(text.indexOf('editor ready · Enter send',start),text).toBeGreaterThan(start);},{timeout:10_000});
+        try {
+          await vi.waitFor(()=>expect(stripVTControlCharacters(output)).toContain('editor ready · Enter send'),{timeout:10_000});
+          output='';terminal.write('Hello.\r');await ready(`PACKAGE${first}:TOOL${first}`);
+          await writeFile(version,next);output='';terminal.write('/reload\r');await ready('Reloaded ');
+          output='';terminal.write('Hello again.\r');await ready(`PACKAGE${next}:TOOL${next}`);
+          terminal.write('\u0004');await vi.waitFor(()=>expect(exited).toMatchObject({exitCode:0}),{timeout:10_000});
+        }finally{if(!exited)terminal.kill();}
+      }
+      const local=path.join(test.cwd,'temporary-local');await mkdir(local);
+      await writeFile(path.join(local,'package.json'),JSON.stringify({name:'temporary-local',aiHarness:{extensions:['entry.mjs']}}));
+      await writeFile(path.join(local,'entry.mjs'),`export default api=>{api.registerOption('local-package-flag',{type:'boolean',description:'Local package option'});};`);
+      await writeFile(path.join(local,'blocked.mjs'),`throw new Error('LOCAL_PACKAGE_DECOY');`);
+      expect((await execute(['--offline','-e',local,'--local-package-flag','--model','mock/mock-model'],'[Mock AI Response]')).stderr).not.toContain('LOCAL_PACKAGE_DECOY');
+      await execute(['--offline','--model','mock/mock-model'],'[Mock AI Response]');
+      await expect(readFile(path.join(test.agent,'plugins.json'))).rejects.toMatchObject({code:'ENOENT'});
+      expect(JSON.parse(await readFile(settings,'utf8')).packages).toEqual([]);
+    }finally{await rm(test.root,{recursive:true,force:true});}
   },45_000);
   it('actual public emitted Core evaluates all TypeScript formats and late Core imports outside the checkout',async()=>{
     const test=await fixture('explicit');try {

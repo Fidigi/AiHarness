@@ -195,7 +195,7 @@ export function PluginSettings({ presented }: { presented: boolean }) {
   };
 
   const runGroupAction = async (groupScope: PluginScope, enabled: boolean, packages: PluginPackageInfo[]) => {
-    const targets = packages.filter(pkg => pkg.enabled !== enabled);
+    const targets = packages.filter(pkg => !pkg.configurationSource && pkg.enabled !== enabled);
     if (targets.length === 0) return;
     const actionKey = `batch:${groupScope}:${enabled ? 'enable' : 'disable'}`;
     const generation = epoch.current;
@@ -284,8 +284,10 @@ export function PluginSettings({ presented }: { presented: boolean }) {
     if (generation !== epoch.current) return;
     if (result.success && result.data) {
       setCatalog(result.data.catalog);
-      setMessage(result.data.reload.message);
-      setReloadPending(false);
+      const warnings=result.data.reload.packageWarnings??[];
+      setMessage([result.data.reload.message,...warnings.map(warning=>`${warning.source}: ${warning.reason}`)].join('\n'));
+      setMessageWarning(warnings.length>0);
+      setReloadPending(warnings.length>0);
       await hydrateSkillCatalog(true);
     } else await reconcileFailure(generation);
     if (generation === epoch.current) setBusy(undefined);
@@ -343,7 +345,7 @@ export function PluginSettings({ presented }: { presented: boolean }) {
             onChange={event => setFilter(event.target.value)} />
         </label>
         <div className="plugin-toolbar-actions">
-          <button type="button" disabled={Boolean(busy) || !(catalog?.packages.some(pkg => pkg.canCheckForUpdates))}
+          <button type="button" disabled={Boolean(busy) || !(catalog?.packages.some(pkg => pkg.canCheckForUpdates && !pkg.configurationSource))}
             onClick={() => void check()}>
             {busy === 'check:all' ? t('settings.plugins.checking') : t('settings.plugins.checkAll')}
           </button>
@@ -385,8 +387,8 @@ export function PluginSettings({ presented }: { presented: boolean }) {
         <nav ref={navigationRef} tabIndex={-1} aria-label={t('settings.plugins.title')}
           hidden={mobile && !overview && Boolean(selected)}>
         {groups.map(({ scope: groupScope, packages: group }) => {
-          const enableCount = group.filter(pkg => !pkg.enabled).length;
-          const disableCount = group.filter(pkg => pkg.enabled).length;
+          const enableCount = group.filter(pkg => !pkg.configurationSource && !pkg.enabled).length;
+          const disableCount = group.filter(pkg => !pkg.configurationSource && pkg.enabled).length;
           return (
             <fieldset key={groupScope}>
               <legend>{t(`settings.plugins.scope.${groupScope}`)}</legend>
@@ -441,9 +443,10 @@ export function PluginSettings({ presented }: { presented: boolean }) {
                         </div>
                         <code title={pkg.source}>{pkg.source}</code>
                         {pkg.description && <span>{pkg.description}</span>}
+                        {pkg.configurationSource && <code>{pkg.configurationSource}</code>}
                       </div>
                       <div className="plugin-actions">
-                        {pkg.canCheckForUpdates && (
+                        {pkg.canCheckForUpdates && !pkg.configurationSource && (
                           <button type="button" disabled={Boolean(busy)}
                             aria-label={t('settings.plugins.checkOne', { plugin: pkg.packageName || pkg.source })}
                             onClick={() => void (update?.state === 'update-available' ? runAction('update', pkg) : check(pkg))}>
@@ -454,12 +457,12 @@ export function PluginSettings({ presented }: { presented: boolean }) {
                           </button>
                         )}
                         <label className="plugin-toggle">
-                          <input type="checkbox" checked={pkg.enabled} disabled={Boolean(busy) || (!pkg.trusted && !pkg.enabled)}
+                          <input type="checkbox" checked={pkg.enabled} disabled={Boolean(busy) || Boolean(pkg.configurationSource) || (!pkg.trusted && !pkg.enabled)}
                             aria-label={t('settings.plugins.toggle', { plugin: pkg.packageName || pkg.source })}
                             onChange={() => void runAction(pkg.enabled ? 'disable' : 'enable', pkg)} />
                           <span>{pkg.enabled ? t('settings.plugins.enabled') : t('settings.plugins.disabled')}</span>
                         </label>
-                        <button type="button" className="danger" disabled={Boolean(busy)}
+                        <button type="button" className="danger" disabled={Boolean(busy) || Boolean(pkg.configurationSource)}
                           onClick={() => {
                             if (window.confirm(t('settings.plugins.removeConfirm', { plugin: pkg.packageName || pkg.source }))) {
                               void runAction('remove', pkg);

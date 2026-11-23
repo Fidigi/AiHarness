@@ -55,6 +55,8 @@ export interface RuntimeServiceOptions {
   defaultCwd?: string;
   trustFile?: string;
   configurationFile?: string;
+  /** Package resolution may use retained cache but never download when offline. */
+  offline?: boolean;
   /** Temporary restricted SINGLE-WRITER administration; no shared CLI/server writers. */
   providerRenameExclusiveHost?: boolean;
 }
@@ -85,9 +87,11 @@ export interface RuntimeServices {
   subagentService: SubagentService;
   subagentRuntime: SubagentRuntime;
   terminalRuntime: TerminalRuntime;
-  reloadResources(input?: { cwd?: string; projectId?: string }): Promise<{
+  resolvePackages(input?: {cwd?:string;projectId?:string}): Promise<Array<{source:string;reason:string}>>;
+  reloadResources(input?: { cwd?: string; projectId?: string; packagesPrepared?: boolean }): Promise<{
     generation: number;
     loadedExtensions: string[];
+    packageWarnings: Array<{source:string;reason:string}>;
     errors: Array<{ path: string; message: string }>;
   }>;
   resolveProvider(provider: string): AiProvider | undefined;
@@ -382,6 +386,18 @@ export async function createRuntimeServices(
       },
     });
   });
+  const resolvePackages: RuntimeServices['resolvePackages'] = async (input = {}) => {
+    if (exclusiveHost) return [];
+    const cwd=await workspaceManager.resolve(input.cwd??await workspaceManager.getDefaultCwd(),{kind:'directory'});
+    const projectTrusted=await trustManager.isTrusted(cwd);
+    const descriptor=await workspaceManager.describe(cwd,projectTrusted);
+    if(input.projectId&&input.projectId!==descriptor.id) throw Object.assign(new Error('Workspace identifier does not match cwd.'),{status:400,code:'WORKSPACE_MISMATCH'});
+    const settings=await loadAgentSettings({cwd,agentDir:dataDir,agentDirTrusted:true,projectTrusted});
+    const warnings=await pluginService.resolveRuntimePackages(settings,{offline:options.offline??process.env.AI_HARNESS_OFFLINE==='1',
+      resolveNpmOptions:()=>PluginService.resolveNpmCommand(settings)});
+    for(const warning of warnings) console.error(proxy.redactText(`[Packages] ${warning.source}: ${warning.reason}`));
+    return warnings;
+  };
   let extensionContext: { cwd?: string; projectId?: string; trusted: boolean } = { cwd: defaultCwd, trusted: false };
   let extensionLoader: ExtensionModuleLoader | undefined;
   let rejectInvalidPackageExtensions = false;
@@ -392,6 +408,7 @@ export async function createRuntimeServices(
     if (input.projectId && input.projectId !== descriptor.id) {
       throw Object.assign(new Error('Workspace identifier does not match cwd.'), { status: 400, code: 'WORKSPACE_MISMATCH' });
     }
+    const packageWarnings=input.packagesPrepared?[]:await resolvePackages({cwd,projectId:descriptor.id});
     const contextChanged = cwd !== extensionContext.cwd;
     extensionContext = { cwd, projectId: descriptor.id, trusted };
     // Bind discovery only after a real workspace has been validated; the private
@@ -422,6 +439,7 @@ export async function createRuntimeServices(
     return {
       generation: result.generation,
       loadedExtensions: result.loaded,
+      packageWarnings,
       errors: result.errors.map(item => ({
         path: proxy.redactText(item.path),
         message: proxy.redactText(item.error.message),
@@ -544,9 +562,11 @@ export async function createRuntimeServices(
     mcpInventory,
     modelCatalog,
     pluginService,
-    resolvePluginOperation: input => createConfiguredPluginService({
-      workspaceManager, trustManager, dataDir, restricted: exclusiveHost,
-    }, input),
+    resolvePluginOperation: async input => {
+      const operation=await createConfiguredPluginService({workspaceManager,trustManager,dataDir,restricted:exclusiveHost},input);
+      operation.service.adoptRuntimePackages(pluginService);
+      return operation;
+    },
     providerRegistry,
     pushService,
     skillCatalog,
@@ -555,6 +575,7 @@ export async function createRuntimeServices(
     subagentRuntime,
     terminalRuntime,
     reloadResources,
+    resolvePackages,
     resolveProvider: provider => proxy.getAgentProvider(provider) ?? extensionRegistry.getVirtualProvider(provider),
     recordUsage: (provider, model, usage) => proxy.recordUsage(provider, model, usage),
     redactText: value => proxy.redactText(value),

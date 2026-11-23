@@ -4,7 +4,7 @@ import { expect, test } from './fixtures/test-budget';
 import { closeSettings, selectInstalledSkill, selectPluginPackage, selectSettingsCategory } from './fixtures/settings-navigation';
 
 test.describe.configure({mode:'serial'}); // These cases replace the same host-owned executable generation.
-for (const lifecycle of ['disable','update-remove'] as const) test(`native package Settings ${lifecycle} actions reach real output hooks and withdraw only after reload`, async ({ page }) => {
+for (const lifecycle of ['disable','update-remove','configured'] as const) test(`native package Settings ${lifecycle} actions reach real output hooks and withdraw only after reload`, async ({ page }) => {
   await page.goto('/');
   const workspace = await page.request.get('/api/workspaces/default').then(response => response.json()) as { cwd: string; id: string };
   const packageRoot = path.join(workspace.cwd, '.ai-harness/packages/execution-live');
@@ -13,6 +13,10 @@ for (const lifecycle of ['disable','update-remove'] as const) test(`native packa
   const effects = async () => (await readFile(marker, 'utf8').catch(error => {
     if (error.code === 'ENOENT') return ''; throw error;
   })).trim().split('\n').filter(Boolean);
+  const settingsPath=path.join(workspace.cwd,'.ai-harness/settings.json');
+  const savedSettings=lifecycle==='configured'?await readFile(settingsPath).catch(error=>{if(error.code==='ENOENT')return undefined;throw error;}):undefined;
+  const settingsValue=()=>JSON.parse(savedSettings?.toString()??'{}') as Record<string,unknown>;
+  const writeDeclarations=(packages:string[])=>writeFile(settingsPath,JSON.stringify({...settingsValue(),packages}));
   let packageKey: string | undefined;
   let packageRemoved = false;
   await mkdir(path.dirname(extension), { recursive: true });
@@ -50,6 +54,7 @@ for (const lifecycle of ['disable','update-remove'] as const) test(`native packa
   };`;
   await writeFile(extension,source);
   try {
+    if(lifecycle==='configured') await writeDeclarations([packageRoot]);
     await expect(page.locator('.workspace-button small')).not.toBeEmpty();
     const warning = page.getByRole('button', { name: /Project not trusted/i });
     if (await warning.isVisible()) {
@@ -62,6 +67,7 @@ for (const lifecycle of ['disable','update-remove'] as const) test(`native packa
     const section = page.locator('#plugins');
     await expect(section.locator('.plugin-catalog-footer')).toBeVisible();
     expect(await effects()).toEqual([]);
+    if(lifecycle!=='configured') {
     await section.getByLabel('Package source').fill(packageRoot);
     await section.getByLabel('Install scope').selectOption('project');
     const installReply = page.waitForResponse(response => response.url().endsWith('/api/plugins') && response.request().method() === 'POST');
@@ -74,6 +80,7 @@ for (const lifecycle of ['disable','update-remove'] as const) test(`native packa
     expect(pkg.counts).toEqual({extensions:1,skills:1,prompts:1,themes:1});
     await expect(section.getByLabel('Package source')).toHaveValue('');
     expect(await effects()).toEqual([]); // Real Settings installation/catalogue stays passive.
+    } else await expect(section.getByRole('article',{name:'browser-execution-proof',exact:true})).toHaveCount(0);
     if (lifecycle === 'disable') {
       await selectPluginPackage(page,'project','browser-execution-proof');
       const resources = section.getByRole('article',{name:'browser-execution-proof',exact:true});
@@ -145,7 +152,7 @@ for (const lifecycle of ['disable','update-remove'] as const) test(`native packa
     await reloadFromSettings();
     expect(await effects()).toEqual(['import','factory']);
     const updatedSource = source.replace('NATIVE-EXTENSION-ANSWER','UPDATED-EXTENSION-ANSWER');
-    if (lifecycle === 'update-remove') await writeFile(extension,updatedSource);
+    if (lifecycle !== 'disable') await writeFile(extension,updatedSource);
     await runProof(true); // Even edited local bytes do not change the admitted generation by themselves.
     const card = section.getByRole('article', {name:'browser-execution-proof',exact:true});
     if (lifecycle === 'disable') {
@@ -166,6 +173,12 @@ for (const lifecycle of ['disable','update-remove'] as const) test(`native packa
       expect(await effects()).toEqual(['import','factory','import','factory']);
       expectedAnswer = 'UPDATED-EXTENSION-ANSWER';
       await selectPluginPackage(page,'project','browser-execution-proof');
+      if(lifecycle==='configured') {
+        await expect(card.getByRole('checkbox')).toBeDisabled();
+        await expect(card.getByRole('button',{name:'Remove',exact:true})).toBeDisabled();
+        await expect(card).toContainText(settingsPath);
+        await writeDeclarations([]);
+      } else {
       page.once('dialog',dialog=>dialog.accept());
       const removeReply = page.waitForResponse(response=>response.url().endsWith('/api/plugins') && response.request().method()==='POST' && response.request().postDataJSON().action==='remove');
       await card.getByRole('button',{name:'Remove',exact:true}).click();
@@ -175,6 +188,7 @@ for (const lifecycle of ['disable','update-remove'] as const) test(`native packa
       packageRemoved = true;
       await expect(card).toHaveCount(0);
       expect(await readFile(extension,'utf8')).toBe(updatedSource);
+      }
       await closeSettings(page);
       await runProof(true); // Changed code really executes after reload, even after catalogue removal.
       await page.getByRole('button', {name:'Settings',exact:true}).click();
@@ -193,7 +207,10 @@ for (const lifecycle of ['disable','update-remove'] as const) test(`native packa
     expect(await page.evaluate(() => (window as unknown as {extensionExecuted?:boolean}).extensionExecuted)).toBeUndefined();
   } finally {
     try {
-      if (packageKey) {
+      if(lifecycle==='configured') {
+        if(savedSettings) await writeFile(settingsPath,savedSettings);else await rm(settingsPath,{force:true});
+        await page.request.post('/api/plugins/reload',{data:{cwd:workspace.cwd,projectId:workspace.id}});
+      } else if (packageKey) {
         if (!packageRemoved) await page.request.post('/api/plugins', {data:{action:'remove',scope:'project',key:packageKey,cwd:workspace.cwd,projectId:workspace.id}});
         await page.request.post('/api/plugins/reload', {data:{cwd:workspace.cwd,projectId:workspace.id}});
       }

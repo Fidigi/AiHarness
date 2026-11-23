@@ -12,7 +12,7 @@ import path from 'node:path';
 import { readStableDirectoryEntries } from '../security/stable-directory.js';
 import { isExtensionModulePath } from '../extensions/module-format.js';
 import { releaseStableLockPath } from '../security/stable-lock.js';
-import type { ResolvedAgentSettings } from '../config/agent-settings.js';
+import type { AgentPackageSource, ResolvedAgentSettings } from '../config/agent-settings.js';
 import type {
   PluginCatalog,
   PluginDiagnostic,
@@ -547,6 +547,7 @@ async function inventoryPackage(
   displayRoot: string,
   standaloneFile?: string,
   resourceFilters?: PluginResourceFilters,
+  filterLayers: readonly PluginResourceFilters[] = [],
 ): Promise<PackageInventory> {
   const rootInfo = await lstat(root);
   if (!rootInfo.isDirectory() || rootInfo.isSymbolicLink()) throw new Error('Plugin package root is not a safe directory');
@@ -587,7 +588,9 @@ async function inventoryPackage(
         ? true
         : selectedByPatterns(candidate, skillDocument, patterns, conventional(candidate, kind));
       const selected = manifestSelected
-        && selectedByPatterns(candidate, skillDocument, userPatterns, true);
+        && selectedByPatterns(candidate, skillDocument, userPatterns, true)
+        && filterLayers.every(layer => selectedByPatterns(candidate, skillDocument,
+          layer[field as keyof PluginResourceFilters]?.map(normalizedPattern), true));
       if (selected) unique.set(candidate.absolutePath, candidate);
     }
     for (const candidate of unique.values()) {
@@ -810,6 +813,11 @@ export class PluginService {
   private readonly pluginRoot: string;
   private readonly npmOptions: PluginNpmCommandOptions;
   private readonly npmSourceTrustInvalid: boolean;
+  private runtimePackages: Array<{ service: PluginService; declaration: string }> = [];
+  private runtimeCwd?: string;
+  private unresolvedRuntimePackages = new Set<string>();
+  private runtimeWarnings: Array<{source:string;reason:string}> = [];
+  private filterLayers: PluginResourceFilters[] = [];
 
   constructor(
     private readonly workspaceManager: WorkspaceManager,
@@ -842,7 +850,7 @@ export class PluginService {
     if (cached && !input.refresh && cached.projectTrusted === context.projectTrusted) {
       this.catalogCache.delete(context.cwd);
       this.catalogCache.set(context.cwd, cached);
-      return cloneCatalog(cached);
+      return this.runtimeCatalog(cloneCatalog(cached), input);
     }
     const catalog = await this.scanCatalog(context, this.state.generation);
     this.catalogCache.delete(context.cwd);
@@ -852,7 +860,34 @@ export class PluginService {
       if (oldest === undefined) break;
       this.catalogCache.delete(oldest);
     }
-    return cloneCatalog(catalog);
+    return this.runtimeCatalog(cloneCatalog(catalog), input);
+  }
+
+  /** Adopt only the current runtime selection; cache entries are not permanent declarations. */
+  adoptRuntimePackages(resolver: PluginService): void {
+    this.runtimePackages = resolver.runtimePackages;
+    this.runtimeCwd = resolver.runtimeCwd;
+    this.unresolvedRuntimePackages = resolver.unresolvedRuntimePackages;
+    this.runtimeWarnings = resolver.runtimeWarnings;
+    this.invalidate();
+  }
+
+  private async runtimeCatalog(catalog: PluginCatalog, input: PluginContextInput): Promise<PluginCatalog> {
+    if (catalog.cwd !== this.runtimeCwd) return catalog;
+    catalog.diagnostics=catalog.diagnostics.filter(diagnostic=>!diagnostic.code.startsWith('PLUGIN_RESOLUTION_'));
+    for(const warning of this.runtimeWarnings) catalog.diagnostics.push({severity:'warning',code:'PLUGIN_RESOLUTION_'+warning.reason.replaceAll('-','_').toUpperCase(),
+      source:warning.source,message:`${warning.source}: ${warning.reason}`});
+    const packages = new Map(catalog.packages.map(pkg => [pkg.key, pkg]));
+    for (const {service, declaration} of this.runtimePackages) {
+      for (const pkg of (await service.getCatalog(input)).packages) {
+        const identity=parsePluginSource(pkg.source,catalog.cwd).identity;
+        for(const [key,previous] of packages) if(parsePluginSource(previous.source,catalog.cwd).identity===identity) packages.delete(key);
+        packages.set(pkg.key, {...pkg, configurationSource:declaration});
+      }
+    }
+    catalog.packages = [...packages.values()];
+    catalog.totals = countsFor([...catalog.packages.filter(pkg=>pkg.enabled&&pkg.trusted).flatMap(pkg=>pkg.resources), ...catalog.standaloneExtensions]);
+    return catalog;
   }
 
   async install(
@@ -1087,6 +1122,107 @@ export class PluginService {
     });
   }
 
+  /** Materialize configuration/CLI sources at runtime boundaries, never from inventory GETs. */
+  async resolveRuntimePackages(settings: ResolvedAgentSettings, options: {
+    offline?: boolean; passive?: boolean; temporarySources?: readonly string[]; signal?: AbortSignal;
+    resolveNpmOptions?: () => PluginNpmCommandOptions;
+    /** Only an explicit process-local trust choice; never copy resolved settings trust here. */
+    projectTrusted?: boolean;
+  } = {}): Promise<Array<{source:string;reason:string}>> {
+    const request = {...options,temporarySources:[...(options.temporarySources??[])]};
+    const context = await this.context({cwd:settings.cwd,projectTrusted:request.projectTrusted});
+    const admission:PluginContextInput={cwd:context.cwd,projectId:context.projectId,
+      ...(request.projectTrusted===undefined?{}:{projectTrusted:request.projectTrusted})};
+    const warnings: Array<{source:string;reason:string}> = [];
+    const unresolved = new Set<string>();
+    for (const diagnostic of settings.diagnostics) if (!diagnostic.setting || diagnostic.setting.startsWith('packages')) {
+      if (context.cwd===this.runtimeCwd && this.runtimePackages.some(pkg=>pkg.declaration===diagnostic.path)) {
+        throw httpError('Configured package declarations are unreadable.',409,'PLUGIN_DECLARATIONS_INVALID');
+      }
+      warnings.push({source:'<configuration>',reason:'invalid-declarations'});
+    }
+    if (!settings.agentDirTrusted) {
+      this.runtimePackages=[];this.unresolvedRuntimePackages=unresolved;this.runtimeWarnings=warnings;this.runtimeCwd=context.cwd;this.invalidate();return warnings;
+    }
+    const saved = await this.getCatalog({...admission,refresh:true});
+    const needsWriter=!request.offline&&saved.packages.some(pkg=>!pkg.configurationSource&&pkg.enabled&&pkg.trusted&&pkg.status==='missing'&&pkg.sourceType!=='path');
+    try {
+      if(!request.passive) {
+      const writer=needsWriter&&request.resolveNpmOptions?new PluginService(this.workspaceManager,this.trustManager,this.stateFile,this.dataDir,this.runner,request.resolveNpmOptions()):this;
+      const restored = await writer.restoreMissingPackages({...admission,offline:request.offline},request.signal);
+      for (const failure of restored.failures) {
+        unresolved.add(failure.key);
+        warnings.push({source:restored.catalog.packages.find(pkg=>pkg.key===failure.key)?.source??'<saved>',reason:failure.reason});
+      }
+      }
+    } catch {
+      if(request.signal?.aborted) throw httpError('Résolution annulée.',499,'PLUGIN_OPERATION_ABORTED');
+      for(const pkg of saved.packages) if(!pkg.configurationSource&&pkg.enabled&&pkg.trusted&&pkg.status==='missing') unresolved.add(pkg.key);
+      warnings.push({source:'<saved>',reason:'install-failed'});
+    }
+    type Entry = {source:string;scope:PluginScope;layers:PluginResourceFilters[];declaration:string;temporary:boolean};
+    const entries = new Map<string,Entry>();
+    const add = (value:AgentPackageSource,scope:PluginScope,declaration:string,temporary=false) => {
+      try {
+        const raw = typeof value==='string'?value:value.source;
+        const source = /^(?:npm:|git:)/.test(raw)?raw:path.resolve(path.dirname(declaration),raw);
+        const parsed = parsePluginSource(source,context.cwd);
+        const filters = typeof value==='string'?undefined:validateResourceFilters(Object.fromEntries(
+          Object.entries(value).filter(([key])=>['extensions','skills','prompts','themes'].includes(key))));
+        const base = entries.get(parsed.identity);
+        if (scope==='project' && typeof value!=='string' && value.autoload===false) {
+          if(base) entries.set(parsed.identity,{...base,layers:[...base.layers,...(filters?[filters]:[])],declaration});
+        } else entries.set(parsed.identity,{source:parsed.normalized,scope,layers:filters?[filters]:[],declaration,temporary});
+      } catch { warnings.push({source:'<configuration>',reason:'invalid-source-or-filter'}); }
+    };
+    for (const entry of settings.globalSettings.packages??[]) add(entry,'global',settings.paths.global);
+    if (context.projectTrusted) for (const entry of settings.projectSettings.packages??[]) add(entry,'project',settings.paths.project);
+    for (const source of request.temporarySources!) add(source,'global',path.join(context.cwd,'<command-line>'),true);
+    if (entries.size>MAX_PACKAGES) throw httpError('Trop de packages configurés.',400,'PLUGIN_LIMIT');
+    const selected: Array<{service:PluginService;declaration:string}> = [];
+    for (const entry of entries.values()) {
+      if (request.signal?.aborted) throw httpError('Résolution annulée.',499,'PLUGIN_OPERATION_ABORTED');
+      try {
+        const hash=createHash('sha256').update(`${entry.scope==='project'?context.projectId:'global'}:${entry.source}`).digest('hex');
+        const cache=path.join(this.dataDir,...(entry.temporary?['tmp','extensions']:['package-cache']),hash);
+        const create=(write=false)=>new PluginService(this.workspaceManager,this.trustManager,path.join(cache,'plugins.json'),cache,this.runner,
+          write&&request.resolveNpmOptions?request.resolveNpmOptions():this.npmOptions);
+        let service=create();
+        await service.load();
+        let catalog=await service.getCatalog(admission),pkg=catalog.packages[0];
+        const parsed=parsePluginSource(entry.source,context.cwd),remote=parsed.type!=='path';
+        if (!pkg) {
+          if (request.passive||(remote&&request.offline)) {warnings.push({source:entry.source,reason:request.passive?'not-resolved':'offline-missing'});continue;}
+          service=create(remote);
+          try {catalog=await service.install({...admission,scope:entry.scope,source:entry.source},request.signal);}
+          catch(error) {if(errorCode(error)!=='PLUGIN_EXISTS') throw error;catalog=await service.getCatalog({...admission,refresh:true});}
+          pkg=catalog.packages[0];
+        } else if (pkg.status==='missing'&&!request.passive) {
+          service=create(remote&&!request.offline);
+          const repair=await service.restoreMissingPackages({...admission,offline:request.offline},request.signal);
+          pkg=repair.catalog.packages[0];
+          if (repair.failures.length) {warnings.push({source:entry.source,reason:repair.failures[0]!.reason});continue;}
+        } else if (entry.temporary&&remote&&!request.offline&&!request.passive) {
+          const pinned=parsed.type==='npm'?!!parsed.configuredVersion&&/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/.test(parsed.configuredVersion)
+            :!!parsed.gitRef&&/^(?:[a-f0-9]{40}|[a-f0-9]{64})$/i.test(parsed.gitRef)&&pkg.installedRevision===parsed.gitRef;
+          if (!pinned) try {
+            service=create(true);
+            const update=parsed.type==='npm'?(await service.checkUpdates({...admission,key:pkg.key,scope:entry.scope},request.signal))[0]:undefined;
+            if(update?.state==='error') warnings.push({source:entry.source,reason:'cached-refresh-failed'});
+            else if(!update||update.state==='update-available') await service.update({...admission,key:pkg.key,scope:entry.scope},request.signal);
+          } catch {if(request.signal?.aborted) throw new Error('Aborted');warnings.push({source:entry.source,reason:'cached-refresh-failed'});}
+        }
+        service.filterLayers=entry.layers;service.invalidate();
+        selected.push({service,declaration:entry.temporary?'<temporary>':entry.declaration});
+      } catch {
+        if(request.signal?.aborted) throw httpError('Résolution annulée.',499,'PLUGIN_OPERATION_ABORTED');
+        warnings.push({source:entry.source,reason:'install-failed'});
+      }
+    }
+    if(request.signal?.aborted) throw httpError('Résolution annulée.',499,'PLUGIN_OPERATION_ABORTED');
+    this.runtimePackages=selected;this.unresolvedRuntimePackages=unresolved;this.runtimeWarnings=warnings;this.runtimeCwd=context.cwd;this.invalidate();return warnings;
+  }
+
   /** Explicit runtime resolution action, never called by passive catalogue/resource reads. */
   async restoreMissingPackages(
     input: PluginContextInput & { offline?: boolean } = {},
@@ -1096,7 +1232,7 @@ export class PluginService {
     const initial = await this.getCatalog({ ...request, refresh: true });
     const failures: Array<{ key: string; reason: 'offline' | 'local-source-missing' | 'install-failed' }> = [];
     for (const pkg of initial.packages) {
-      if (!pkg.enabled || !pkg.trusted || pkg.status !== 'missing') continue;
+      if (pkg.configurationSource || !pkg.enabled || !pkg.trusted || pkg.status !== 'missing') continue;
       if (signal?.aborted) throw httpError('Restauration annulée.', 499, 'PLUGIN_OPERATION_ABORTED');
       if (pkg.sourceType === 'path') {
         failures.push({ key: pkg.key, reason: 'local-source-missing' });
@@ -1226,8 +1362,9 @@ export class PluginService {
   async reload(input: PluginContextInput = {}): Promise<{ catalog: PluginCatalog; reload: PluginReloadResult }> {
     return this.queued(async () => {
       const context = await this.context(input);
-      const candidate = await this.scanCatalog(context, this.state.generation + 1);
+      const candidate = await this.runtimeCatalog(await this.scanCatalog(context, this.state.generation + 1), context);
       const blocking = candidate.packages.find(item => item.enabled && item.trusted
+        && !(context.cwd===this.runtimeCwd&&this.unresolvedRuntimePackages.has(item.key))
         && (item.status === 'missing' || item.status === 'error'));
       if (blocking) {
         throw httpError(`Reload annulé : ${blocking.source} n'est pas valide.`, 409, 'PLUGIN_RELOAD_FAILED');
@@ -1266,12 +1403,20 @@ export class PluginService {
     const requested = name.trim().toLowerCase();
     await this.refreshState();
     const context = await this.context(input);
+    const runtimeIdentities=new Set<string>();
+    if (context.cwd === this.runtimeCwd) for (const {service} of [...this.runtimePackages].reverse()) {
+      for(const pkg of (await service.getCatalog(input)).packages) runtimeIdentities.add(parsePluginSource(pkg.source,context.cwd).identity);
+      const prompt = await service.resolvePrompt(name, input);
+      if (prompt) return prompt;
+    }
     for (const record of [...this.visibleRecords(context)].reverse()) {
+      if (runtimeIdentities.has(parsePluginSource(record.source,context.cwd).identity)
+        || (context.cwd===this.runtimeCwd&&this.unresolvedRuntimePackages.has(record.key))) continue;
       if (!record.enabled || (!context.projectTrusted
         && (record.scope === 'project' || isWorkspaceControlledPackage(record, context)))) continue;
       try {
         const { root, standaloneFile, displayRoot } = await this.resolveInstalled(record);
-        const inventory = await inventoryPackage(root, displayRoot, standaloneFile, record.resourceFilters);
+        const inventory = await inventoryPackage(root, displayRoot, standaloneFile, record.resourceFilters, this.filterLayers);
         const resource = inventory.resources.find(item => item.kind === 'prompt' && item.name.toLowerCase() === requested);
         if (!resource) continue;
         return {
@@ -1289,21 +1434,22 @@ export class PluginService {
   async getEnabledResourceLocations(
     kind: PluginResourceKind,
     input: PluginContextInput = {},
-    options: { rejectInvalid?: boolean } = {},
+    options: { rejectInvalid?: boolean; onlyTemporary?: boolean } = {},
   ): Promise<PluginResourceLocation[]> {
     await this.refreshState();
     const context = await this.context(input);
     const locations: PluginResourceLocation[] = [];
-    const records = this.visibleRecords(context).sort((left, right) => (
+    const records = (options.onlyTemporary?[]:this.visibleRecords(context)).sort((left, right) => (
       Number(left.scope === 'project') - Number(right.scope === 'project')
       || left.source.localeCompare(right.source)
     ));
     for (const record of records) {
+      if(context.cwd===this.runtimeCwd&&this.unresolvedRuntimePackages.has(record.key)) continue;
       if (!record.enabled || (!context.projectTrusted
         && (record.scope === 'project' || isWorkspaceControlledPackage(record, context)))) continue;
       try {
         const { root, standaloneFile, displayRoot } = await this.resolveInstalled(record);
-        const inventory = await inventoryPackage(root, displayRoot, standaloneFile, record.resourceFilters);
+        const inventory = await inventoryPackage(root, displayRoot, standaloneFile, record.resourceFilters, this.filterLayers);
         for (const resource of inventory.resources.filter(item => item.kind === kind)) {
           if (kind === 'extension' && !isExtensionModulePath(resource.absolutePath)) continue;
           locations.push({
@@ -1314,7 +1460,7 @@ export class PluginService {
             scope: record.scope,
             trusted: record.scope === 'global' || context.projectTrusted,
           });
-          if (locations.length >= MAX_RESOURCES) return locations;
+          if (locations.length >= MAX_RESOURCES) return this.runtimeLocations(locations, kind, input, options);
         }
       } catch {
         if (options.rejectInvalid) {
@@ -1323,11 +1469,25 @@ export class PluginService {
         // Invalid packages remain visible through catalogue diagnostics but are never consumed.
       }
     }
-    return locations;
+    return this.runtimeLocations(locations, kind, input, options);
+  }
+
+  private async runtimeLocations(locations: PluginResourceLocation[], kind: PluginResourceKind,
+    input: PluginContextInput, options: {rejectInvalid?:boolean;onlyTemporary?:boolean}): Promise<PluginResourceLocation[]> {
+    const context = await this.context(input);
+    if (context.cwd !== this.runtimeCwd) return locations;
+    const selected: PluginResourceLocation[] = [];
+    const identities = new Set<string>();
+    for (const {service,declaration} of this.runtimePackages) {
+      if (options.onlyTemporary&&declaration!=='<temporary>') continue;
+      for (const pkg of (await service.getCatalog(input)).packages) identities.add(parsePluginSource(pkg.source,context.cwd).identity);
+      selected.push(...await service.getEnabledResourceLocations(kind,input,{rejectInvalid:options.rejectInvalid}));
+    }
+    return [...locations.filter(location=>!identities.has(parsePluginSource(location.source,context.cwd).identity)),...selected].slice(0,MAX_RESOURCES);
   }
 
   /** Executable files are consumed only by a trusted Core module-loader composition root. */
-  async getEnabledExtensionFiles(input: PluginContextInput = {}, options: { rejectInvalid?: boolean } = {}): Promise<string[]> {
+  async getEnabledExtensionFiles(input: PluginContextInput = {}, options: { rejectInvalid?: boolean; onlyTemporary?: boolean } = {}): Promise<string[]> {
     return [...new Set((await this.getEnabledResourceLocations('extension', input, options))
       .map(location => location.path))].sort();
   }
@@ -1585,6 +1745,7 @@ export class PluginService {
             installed.displayRoot,
             installed.standaloneFile,
             record.resourceFilters,
+            this.filterLayers,
           );
           status = record.enabled ? 'active' : 'disabled';
         } catch (error) {

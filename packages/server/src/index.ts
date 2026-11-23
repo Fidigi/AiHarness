@@ -1695,6 +1695,9 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
         config.port = value && /^(?:0|[1-9]\d{0,4})$/u.test(value) ? Number(value) : Number.NaN;
         break;
       }
+      case '--offline':
+        config.offline = true;
+        break;
       case '--host':
         config.host = process.argv[++i] ?? '';
         break;

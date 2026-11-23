@@ -12,7 +12,7 @@ afterEach(async () => {
   await Promise.all(roots.splice(0).map(root => rm(root, { recursive: true, force: true })));
 });
 interface Execution { executable: string; args: string[]; cwd: string; env: Record<string, string>; }
-async function fixture(restricted = false, extensionSource?: string) {
+async function fixture(restricted = false, extensionSource?: string, configured = false, offline = false) {
   const root = await mkdtemp(path.join(os.tmpdir(), 'aih-server-npm-')); roots.push(root);
   const dataDir = path.join(root, 'data'); const defaultCwd = path.join(root, 'default');
   const cwd = path.join(root, 'source'); const local = path.join(cwd, '.ai-harness'); const bin = path.join(root, 'path');
@@ -42,7 +42,7 @@ else {
     await mkdir(path.dirname(executable), { recursive: true }); await writeFile(executable, script); await chmod(executable, 0o700);
   }
   const command = ['./bin/npm fake', '--literal', literal];
-  await writeFile(globalSettings, JSON.stringify({ npmCommand: command }));
+  await writeFile(globalSettings, JSON.stringify({ npmCommand: command, ...(configured?{packages:['npm:configured-runtime']}:{}) }));
   // A startup-cwd command must never be selected for the requested source workspace.
   await mkdir(path.join(defaultCwd, '.ai-harness'));
   await writeFile(path.join(defaultCwd, '.ai-harness', 'settings.json'), JSON.stringify({ npmCommand: ['/missing-default-command'] }));
@@ -51,7 +51,7 @@ else {
   vi.stubEnv('PATH', `${bin}${path.delimiter}${process.env.PATH}`);
   vi.stubEnv('NPM_CONFIG_USERCONFIG', '/private-must-not-inherit');
   let servicesPromise!: Promise<RuntimeServices>;
-  createApp({ dataDir, defaultCwd, allowedRoots: [cwd, defaultCwd], port: 0, host: '127.0.0.1', providerRenameExclusiveHost: restricted,
+  createApp({ dataDir, defaultCwd, allowedRoots: [cwd, defaultCwd], port: 0, host: '127.0.0.1', providerRenameExclusiveHost: restricted, offline,
     runtimeServicesFactory: (proxy, options) => (servicesPromise = createRuntimeServices(proxy, options)),
   });
   const { port } = await start(); const services = await servicesPromise;
@@ -234,6 +234,61 @@ describe('real HTTP npm settings admission (disposable executables, no network)'
       release();for(const run of f.services.agentRuntime.listRunning()){f.services.agentRuntime.stop(run.id);await f.services.agentRuntime.wait(run.id);}
       await f.services.extensionRegistry.unload('package-observer');
     }
+  });
+
+  it('offline Server startup/reload reports missing declarations without automatic package-manager execution',async()=>{
+    const f=await fixture(false,'export default()=>{};',true,true);
+    expect(await f.executions()).toEqual([]);
+    const catalog=await f.services.pluginService.getCatalog({cwd:f.defaultCwd});
+    expect(catalog.packages).toEqual([]);expect(catalog.diagnostics).toContainEqual(expect.objectContaining({code:'PLUGIN_RESOLUTION_OFFLINE_MISSING'}));
+    const response=await f.request('/reload',{cwd:f.defaultCwd});expect(response.status).toBe(200);
+    expect(response.body.reload.packageWarnings).toMatchObject([{source:'npm:configured-runtime',reason:'offline-missing'}]);
+    expect(await f.executions()).toEqual([]);
+    // Explicit administration uses the synthetic installer; later automatic
+    // offline resolution must skip its missing tree, not reject the whole reload.
+    expect((await f.install('npm:offline-saved')).status).toBe(200);
+    const saved=JSON.parse(await readFile(path.join(f.dataDir,'plugins.json'),'utf8')).packages[0];
+    await rm(path.join(f.dataDir,'plugins',saved.managedRelativePath),{recursive:true});
+    const skipped=await f.request('/reload',{cwd:f.defaultCwd});expect(skipped.status,JSON.stringify(skipped.body)).toBe(200);
+    expect(skipped.body.reload.packageWarnings).toContainEqual({source:'npm:offline-saved',reason:'offline'});
+    expect(await f.executions()).toHaveLength(1);
+  });
+
+  it('startup consumes configured packages before HTTP tool execution and GETs stay passive until explicit withdrawal reload',async()=>{
+    const f=await fixture(false,`export default api=>api.registerTool({name:'configured_package_probe',description:'Configured package tool',execute:()=>({content:'CONFIGURED_TOOL_RESULT'})});`,true);
+    expect(await f.executions()).toHaveLength(1);
+    const catalog=await f.services.pluginService.getCatalog({cwd:f.defaultCwd});
+    expect(catalog.packages[0]).toMatchObject({configurationSource:f.globalSettings,counts:{extensions:1,skills:0,prompts:0,themes:0}});
+    const cached=(await f.services.pluginService.getEnabledExtensionFiles({cwd:f.defaultCwd}))[0]!;
+    await f.services.trustManager.trust(f.defaultCwd);
+    await expect(readFile(path.join(f.dataDir,'plugins.json'))).rejects.toMatchObject({code:'ENOENT'});
+    const post=async(route:string,body:unknown,method='POST')=>{
+      const response=await fetch(`${f.base.slice(0,-7)}${route}`,{method,headers:{Authorization:'Bearer npm-admin','Content-Type':'application/json'},body:JSON.stringify(body)});
+      return {status:response.status,body:await response.json()};
+    };
+    const created=await post('sessions',{cwd:f.defaultCwd});expect(created.status).toBe(201);const sessionId=created.body.id as string;
+    expect((await post('configuration/scope',{scope:'session',scopeId:sessionId,values:{enabledTools:['configured_package_probe']}},'PUT')).status).toBe(200);
+    let available=true,round=0;
+    vi.spyOn(f.services.resolveProvider('mock')!,'streamChat').mockImplementation(async(messages,_chunk,complete,_error,options)=>{
+      expect(options?.tools?.some(tool=>tool.name==='configured_package_probe')).toBe(available);
+      if(available&&round++===0) complete?.({content:'',toolCalls:[{id:'configured-call',name:'configured_package_probe',input:{}}]});
+      else {if(available) expect(messages.at(-1)?.content).toBe('CONFIGURED_TOOL_RESULT');complete?.({content:'CONFIGURED_DONE'});}
+    });
+    const ask=async()=>{round=0;const started=await post('agent/runs',{cwd:f.defaultCwd,sessionId,provider:'mock',input:'Use configured tool',toolPreset:'full',autoCompaction:false,maxRetries:0});expect(started.status,JSON.stringify(started.body)).toBe(202);expect((await f.services.agentRuntime.wait(started.body.run.id))?.phase).toBe('completed');};
+    await ask();
+    const neighbour=path.join(f.defaultCwd,'catalog-neighbour');await mkdir(neighbour);
+    await writeFile(path.join(neighbour,'package.json'),JSON.stringify({name:'catalog-neighbour','ai-harness':{extensions:[],skills:[],prompts:[],themes:[]}}));
+    const installed=await f.request('',{action:'install',cwd:f.defaultCwd,scope:'global',source:neighbour});expect(installed.status).toBe(200);
+    expect(installed.body.packages).toContainEqual(expect.objectContaining({configurationSource:f.globalSettings}));
+    const manual=installed.body.packages.find((pkg:{configurationSource?:string})=>!pkg.configurationSource);
+    const removed=await f.request('',{action:'remove',cwd:f.defaultCwd,scope:'global',key:manual.key});expect(removed.status).toBe(200);
+    expect(removed.body.packages).toMatchObject([{configurationSource:f.globalSettings}]);
+    await writeFile(f.globalSettings,JSON.stringify({npmCommand:f.command,packages:[]}));
+    expect((await f.request(`?cwd=${encodeURIComponent(f.defaultCwd)}&refresh=1`)).status).toBe(200);
+    expect(await f.executions()).toHaveLength(1);await ask(); // Editing configuration/GET cannot unload live code.
+    expect((await f.request('/reload',{cwd:f.defaultCwd,sessionId})).status).toBe(200);
+    available=false;await ask();expect(await readFile(cached,'utf8')).toContain('configured_package_probe');
+    expect((await f.services.pluginService.getCatalog({cwd:f.defaultCwd,refresh:true})).packages).toEqual([]);expect(await f.executions()).toHaveLength(1);
   });
 
   it('clean project replacement supersedes rejected global; absence selects PATH; untrusted body is never opened', async () => {

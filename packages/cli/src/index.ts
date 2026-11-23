@@ -80,7 +80,7 @@ import { KeyBindingManager } from './utils/keybinding-manager.js';
 import { HotkeyView } from './utils/hotkey-view.js';
 import { resolveKeybindingSource } from './utils/keybinding-source.js';
 import { EDITOR_ACTION_KEYS, TERMINAL_ACTIONS, type TerminalActionId } from './utils/terminal-actions.js';
-import { configuredBuiltinExtensions, configuredExtensionSelectors, explicitExtensionFiles, ExtensionLoader } from './extensions/extension-loader.js';
+import { configuredBuiltinExtensions, configuredExtensionSelectors, explicitExtensionFiles, temporaryPackageSources, ExtensionLoader } from './extensions/extension-loader.js';
 import { runToolLoop } from './agent/tool-loop.js';
 import { streamProviderTurn } from './agent/provider-turn.js';
 import { parseResourceCommandLine, ResourceManager } from './resources/resource-manager.js';
@@ -385,6 +385,7 @@ async function main(): Promise<void> {
       noMcp: cliArguments.noMcp,
       extensionRegistry: extensionStartup?.registry,
       extensionLoader: extensionStartup?.loader,
+      packageService: extensionStartup?.packages,
       skills: cliArguments.skills,
       promptTemplates: cliArguments.promptTemplates,
       noSkills: cliArguments.noSkills,
@@ -520,10 +521,12 @@ async function main(): Promise<void> {
     undefined,
     resolvePluginOptions(),
   );
+  let packageStartupAdopted = false;
   const refreshPluginService = async (): Promise<void> => {
     const npmOptions = resolvePluginOptions();
     const commandKey = JSON.stringify(npmOptions);
     if (pluginServiceAgentDir !== settingsResolution.agentDir || pluginCommandKey !== commandKey) {
+      const previous=pluginService,sameProfile=pluginServiceAgentDir===settingsResolution.agentDir;
       pluginServiceAgentDir = settingsResolution.agentDir;
       pluginCommandKey = commandKey;
       pluginService = new PluginService(
@@ -534,8 +537,18 @@ async function main(): Promise<void> {
         undefined,
         npmOptions,
       );
+      if(sameProfile) pluginService.adoptRuntimePackages(previous);
     }
-    if (settingsResolution.agentDirTrusted) await pluginService.load();
+    if (settingsResolution.agentDirTrusted) {
+      await pluginService.load();
+      if (extensionStartup && !packageStartupAdopted) {
+        pluginService.adoptRuntimePackages(extensionStartup.packages);packageStartupAdopted=true;
+      } else {
+        const warnings=await pluginService.resolveRuntimePackages(settingsResolution,{offline,projectTrusted:cliArguments.projectTrust??sessionProjectTrust,
+          temporarySources:temporaryPackageSources(cliArguments.extensions)});
+        for(const warning of warnings) process.stderr.write(outputCredentialRedactor.redact(`Warning: Package ${warning.source}: ${warning.reason}\n`));
+      }
+    }
   };
   await refreshPluginService();
   type PackagePaths = Record<PluginResourceKind, { global: string[]; project: string[] }>;
@@ -788,11 +801,11 @@ async function main(): Promise<void> {
   const runtimeExtensionPaths = async (): Promise<string[]> => [
       ...(settingsResolution.agentDirTrusted && !cliArguments.noExtensions ? [path.join(settingsResolution.agentDir, 'extensions') + path.sep] : []),
       ...explicitExtensionFiles(cliArguments.extensions),
-      ...(settingsResolution.agentDirTrusted && !cliArguments.noExtensions ? await pluginService.getEnabledExtensionFiles({
+      ...(settingsResolution.agentDirTrusted ? await pluginService.getEnabledExtensionFiles({
         cwd: workspaceCwd,
         projectId: workspaceDescriptor.id,
         projectTrusted: mayLoadProjectResources(),
-      }, { rejectInvalid: rejectInvalidPackageExtensions }).catch(error => {
+      }, { rejectInvalid: rejectInvalidPackageExtensions, onlyTemporary:cliArguments.noExtensions }).catch(error => {
         if (rejectInvalidPackageExtensions) throw error;
         process.stderr.write(`${outputCredentialRedactor.redact(
           `Warning: Package extensions ignored: ${error instanceof Error ? error.message : String(error)}`,

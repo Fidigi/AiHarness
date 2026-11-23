@@ -339,6 +339,8 @@ export interface PluginResourceInfo {
 }
 
 export interface PluginPackageInfo {
+  /** Runtime-selected declaration/cache; edit its source configuration instead of package administration. */
+  configurationSource?: string;
   key: string;
   source: string;
   sourceType: PluginSourceType;
@@ -419,6 +421,7 @@ export interface PluginUpdateResult {
 }
 
 export interface PluginReloadResult {
+  packageWarnings?: Array<{source:string;reason:string}>;
   reloadedAt: string;
   generation: number;
   sessionId?: string;

@@ -532,13 +532,14 @@ CLI startup / interactive reload
 
 POST /api/plugins/reload [sessionId]
   -> resolve in-memory or persisted session and verify its workspace
+  -> resolve declarations/missing installations with fresh trust and offline policy
   -> validate every active visible package into a candidate generation
   -> discover bounded extension files without symlinks
   -> import candidate and atomically replace executable commands/tools/providers/UI/hooks
   -> invalidate separately discovered resource catalogues; rollback the old generation on failure
 ```
 
-Keep catalogue reads passive: a read must never install, update, contact npm/Git, or execute code. Core `PluginService.restoreMissingPackages` is a separate materialization action for enabled/trusted missing saved installations, with offline diagnostics, per-package rollback/failure isolation and lock-bound rechecks; it is not yet wired to automatic host startup/reload or `settings.packages`. Core owns source policy, state, filters, inventory, checks/updates and locking; CLI and Server own only command/HTTP presentation and runtime generation composition. State and managed files must roll back together. Project resources stay hidden/inactive until trust, scans never follow symlinks, extension modules are capped at 5 MiB, and diagnostics exclude resource bodies, command output and credentials. On workspace change, a failed Server candidate clears handlers from the old cwd rather than leaking them.
+Keep catalogue reads passive: a read must never install, update, contact npm/Git, or execute code. Core `PluginService.resolveRuntimePackages` is the separate startup/reload materialization boundary: it restores enabled/trusted missing saved installations via `restoreMissingPackages`, consumes global/trusted-project `settings.packages`, and resolves explicit CLI temporary sources. CLI print/JSON/RPC/TTY startup and live CLI/Server resource reload compose it; prepared startup generations adopt the selection without duplicate refresh. Declaration caches (`package-cache/`) and retained temporary caches (`tmp/extensions/`) do not register in the permanent `plugins.json`. Offline prohibits remote resolution/refresh; unpinned temporary npm versions are checked before replacement, Git refs refresh, and usable caches survive refresh failures. `package list` uses passive cache discovery; catalogue GET does not materialize. Core owns source policy, state, filters, inventory, checks/updates and locking; CLI and Server own only command/HTTP presentation and runtime generation composition. State and managed files must roll back together. Project resources stay hidden/inactive until trust, scans never follow symlinks, extension modules are capped at 5 MiB, and diagnostics exclude resource bodies, command output and credentials. On workspace change, a failed Server candidate clears handlers from the old cwd rather than leaking them.
 
 ### Extension action hooks
 

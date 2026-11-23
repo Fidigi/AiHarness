@@ -452,6 +452,104 @@ describe('PluginService', () => {
     expect(localMissing.failures).toContainEqual({key:localKey,reason:'local-source-missing'});expect(run).toHaveBeenCalledTimes(settledCalls+1);
   });
 
+  it('consumes configured declarations with scoped filter deltas, passive inventory and withdrawal without permanent registration', async () => {
+    const root=await temporaryDirectory();
+    const run=vi.fn<PluginCommandRunner['run']>(async(command,args)=>{
+      expect(command).toBe('npm');expect(args).toContain('--ignore-scripts');
+      await fixturePackage(path.join(args[args.indexOf('--prefix')+1]!,'node_modules/@demo/plugin'));
+      return {stdout:'',stderr:''};
+    });
+    const {project,data,trust,service,workspaces}=await setup(root,{run});await trust.trust(project);
+    await writeFile(path.join(data,'settings.json'),JSON.stringify({packages:[{source:'npm:@demo/plugin',extensions:[]}]}));
+    await mkdir(path.join(project,'.ai-harness'));
+    await writeFile(path.join(project,'.ai-harness/settings.json'),JSON.stringify({packages:[{source:'npm:@demo/plugin',autoload:false,skills:[],prompts:[]},{source:'npm:@demo/orphan',autoload:false}]}));
+    const settings=()=>loadAgentSettings({cwd:project,agentDir:data,projectTrusted:true});
+    expect((await service.getCatalog({cwd:project})).packages).toEqual([]);expect(run).not.toHaveBeenCalled();
+    expect(await service.resolveRuntimePackages(await settings(),{passive:true})).toMatchObject([{reason:'not-resolved'}]);expect(run).not.toHaveBeenCalled();
+    expect(await service.resolveRuntimePackages(await settings(),{offline:true})).toMatchObject([{reason:'offline-missing'}]);expect(run).not.toHaveBeenCalled();
+    const peer=new PluginService(workspaces,trust,path.join(data,'plugins.json'),data,{run});
+    const configured=await settings();
+    const concurrent=await Promise.all([service.resolveRuntimePackages(configured),peer.resolveRuntimePackages(configured)]);
+    expect(concurrent).toEqual([[],[]]);expect(run).toHaveBeenCalledTimes(1);
+    expect(await service.getEnabledExtensionFiles({cwd:project})).toEqual([]);
+    expect(await service.getEnabledSkillRoots({cwd:project})).toEqual([]);expect(await service.resolvePrompt('review',{cwd:project})).toBeUndefined();
+    expect((await service.getCatalog({cwd:project})).packages[0]).toMatchObject({configurationSource:path.join(project,'.ai-harness/settings.json'),counts:{extensions:0,skills:0,prompts:0,themes:1}});
+    await expect(readFile(path.join(data,'plugins.json'))).rejects.toMatchObject({code:'ENOENT'});
+    await writeFile(path.join(project,'.ai-harness/settings.json'),JSON.stringify({packages:[]}));
+    expect(await service.resolveRuntimePackages(await settings(),{resolveNpmOptions:()=>{throw new Error('Cached reads must not validate npm');}})).toEqual([]);
+    expect(await service.resolvePrompt('review',{cwd:project})).toMatchObject({content:'# Review'});expect(await service.getEnabledSkillRoots({cwd:project})).toHaveLength(1);
+    await writeFile(path.join(project,'.ai-harness/settings.json'),JSON.stringify({packages:['npm:@demo/project-only']}));
+    const staleSettings=await settings();await trust.refuse(project);
+    await service.resolveRuntimePackages(staleSettings);expect(run).toHaveBeenCalledTimes(1);
+    expect((await service.getCatalog({cwd:project})).packages).toHaveLength(1);
+    await writeFile(path.join(data,'settings.json'),'{PRIVATE_BROKEN_DECLARATIONS');
+    await expect(service.resolveRuntimePackages(await settings())).rejects.toMatchObject({code:'PLUGIN_DECLARATIONS_INVALID'});
+    expect(await service.getEnabledSkillRoots({cwd:project})).toHaveLength(1);
+    await writeFile(path.join(data,'settings.json'),JSON.stringify({packages:[]}));
+    await service.resolveRuntimePackages(await settings());expect((await service.getCatalog({cwd:project})).packages).toEqual([]);expect(run).toHaveBeenCalledTimes(1);
+    await writeFile(path.join(data,'settings.json'),JSON.stringify({packages:['npm:@demo/unavailable','npm:@demo/plugin']}));
+    expect(await service.resolveRuntimePackages(await settings())).toMatchObject([{source:'npm:@demo/unavailable',reason:'install-failed'}]);
+    expect((await service.getCatalog({cwd:project})).packages).toHaveLength(1);expect(run).toHaveBeenCalledTimes(2);
+    await service.resolveRuntimePackages(await settings());expect(run).toHaveBeenCalledTimes(3);
+  });
+
+  it('retains temporary caches, refreshes unpinned sources, falls back on failure/offline and never refreshes exact pins', async () => {
+    const root=await temporaryDirectory();let version='1.0.0';
+    const run=vi.fn<PluginCommandRunner['run']>(async(_command,args)=>{
+      if(args[0]==='view') return {stdout:JSON.stringify(version),stderr:''};
+      const name=parsePluginSource('npm:'+args.at(-1)!).packageName!;
+      await fixturePackage(path.join(args[args.indexOf('--prefix')+1]!,'node_modules',...name.split('/')),version);
+      return {stdout:'',stderr:''};
+    });
+    const {project,data,service}=await setup(root,{run});
+    const settings=await loadAgentSettings({cwd:project,agentDir:data});
+    const options={temporarySources:['npm:@demo/plugin']};
+    expect(await service.resolveRuntimePackages(settings,options)).toEqual([]);
+    const file=(await service.getEnabledExtensionFiles({cwd:project},{onlyTemporary:true}))[0]!;
+    expect(await service.getEnabledSkillRoots({cwd:project})).toHaveLength(1);
+    expect(await service.getEnabledResourceLocations('theme',{cwd:project})).toHaveLength(1);
+    expect(await service.resolvePrompt('review',{cwd:project})).toMatchObject({content:'# Review'});
+    version='2.0.0';await service.resolveRuntimePackages(settings,options);
+    expect((await service.getCatalog({cwd:project})).packages[0]).toMatchObject({version:'2.0.0',configurationSource:'<temporary>'});expect(run).toHaveBeenCalledTimes(3);
+    expect(await service.resolveRuntimePackages(settings,options)).toEqual([]);
+    expect(run.mock.calls.filter(([,args])=>args[0]==='install')).toHaveLength(2);expect(run).toHaveBeenCalledTimes(4);
+    expect(await service.resolveRuntimePackages(settings,{...options,offline:true,resolveNpmOptions:()=>{throw new Error('No offline command validation');}})).toEqual([]);expect(run).toHaveBeenCalledTimes(4);
+    const other=path.join(root,'other');await mkdir(other);
+    const otherSettings=await loadAgentSettings({cwd:other,agentDir:data});
+    expect(await service.resolveRuntimePackages(otherSettings,{...options,offline:true})).toEqual([]);
+    expect((await service.getEnabledExtensionFiles({cwd:other}))[0]).toBe(file);expect(run).toHaveBeenCalledTimes(4);
+    const cancel=new AbortController();run.mockImplementationOnce(async()=>{cancel.abort();return {stdout:JSON.stringify(version),stderr:''};});
+    await expect(service.resolveRuntimePackages(settings,{...options,signal:cancel.signal})).rejects.toMatchObject({code:'PLUGIN_OPERATION_ABORTED'});
+    expect((await service.getEnabledExtensionFiles({cwd:other}))[0]).toBe(file);
+    run.mockRejectedValueOnce(new Error('PRIVATE_REGISTRY_ERROR'));
+    expect(await service.resolveRuntimePackages(settings,options)).toMatchObject([{reason:'cached-refresh-failed'}]);
+    expect((await service.getCatalog({cwd:project})).packages[0]?.version).toBe('2.0.0');expect(await readFile(file,'utf8')).toContain('export default');
+    version='1.2.3';const pinned={temporarySources:['npm:@demo/plugin@1.2.3']};
+    await service.resolveRuntimePackages(settings,pinned);const count=run.mock.calls.length;
+    await service.resolveRuntimePackages(settings,pinned);expect(run).toHaveBeenCalledTimes(count);
+    expect(await service.resolveRuntimePackages(settings,{temporarySources:['npm:@demo/absent'],offline:true})).toMatchObject([{reason:'offline-missing'}]);
+    expect(await service.getEnabledExtensionFiles({cwd:project})).toEqual([]);expect(await readFile(file,'utf8')).toContain('export default');
+    await expect(readFile(path.join(data,'plugins.json'))).rejects.toMatchObject({code:'ENOENT'});
+  });
+
+  it('refreshes temporary Git sources through the existing staged transport and keeps last-good bytes on failure/offline',async()=>{
+    const root=await temporaryDirectory();let clones=0,fail=false;
+    const run=vi.fn<PluginCommandRunner['run']>(async(command,args)=>{
+      if(command==='git'&&args[0]==='clone') {if(fail)throw new Error('PRIVATE_GIT_ERROR');await fixturePackage(args.at(-1)!,`${++clones}.0.0`);}
+      else if(command==='git') return {stdout:(clones===1?'a':'b').repeat(40),stderr:''};
+      else expect(args).toContain('--ignore-scripts');
+      return {stdout:'',stderr:''};
+    });
+    const {project,data,service}=await setup(root,{run});const settings=await loadAgentSettings({cwd:project,agentDir:data});
+    const options={temporarySources:['git:https://github.com/demo/runtime#main']};
+    expect(await service.resolveRuntimePackages(settings,options)).toEqual([]);expect(clones).toBe(1);
+    await service.resolveRuntimePackages(settings,options);expect(clones).toBe(2);
+    fail=true;expect(await service.resolveRuntimePackages(settings,options)).toMatchObject([{reason:'cached-refresh-failed'}]);
+    expect((await service.getCatalog({cwd:project})).packages[0]?.version).toBe('2.0.0');const calls=run.mock.calls.length;
+    expect(await service.resolveRuntimePackages(settings,{...options,offline:true})).toEqual([]);expect(run).toHaveBeenCalledTimes(calls);
+    expect(await service.getEnabledExtensionFiles({cwd:project})).toHaveLength(1);
+  });
+
   it('installs and updates npm packages in staging, checks versions only on request, and keeps state across reloads', async () => {
     const root = await temporaryDirectory();
     let installCount = 0;

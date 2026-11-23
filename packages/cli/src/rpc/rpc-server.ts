@@ -35,7 +35,8 @@ import {
   type ThinkingLevel,
 } from '@ai-harness/core';
 import { reserveProcessStdoutForJsonLines } from '../cli/json-output.js';
-import { configuredBuiltinExtensions, configuredExtensionSelectors, explicitExtensionFiles, ExtensionLoader } from '../extensions/extension-loader.js';
+import { resolvePackageNpmOptions } from '../cli/package-command.js';
+import { configuredBuiltinExtensions, configuredExtensionSelectors, explicitExtensionFiles, temporaryPackageSources, ExtensionLoader } from '../extensions/extension-loader.js';
 import {
   applyAgentModelSettings,
   createConfiguredProviders,
@@ -77,6 +78,7 @@ export interface RpcStartupOptions {
   /** Internal, already-loaded startup generation. Supply registry and loader together. */
   extensionRegistry?: ExtensionRegistry;
   extensionLoader?: ExtensionLoader;
+  packageService?: PluginService;
   skills?: string[];
   promptTemplates?: string[];
   noSkills?: boolean;
@@ -251,8 +253,17 @@ export async function runRpcMode(options: RpcStartupOptions = {}): Promise<'SIGI
       trustManager,
       path.join(settingsResolution.agentDir, 'plugins.json'),
       settingsResolution.agentDir,
+      undefined,resolvePackageNpmOptions(settingsResolution,canonicalCwd,options.projectTrust),
     );
-    if (settingsResolution.agentDirTrusted) await pluginService.load();
+    if (settingsResolution.agentDirTrusted) {
+      await pluginService.load();
+      if(options.packageService) pluginService.adoptRuntimePackages(options.packageService);
+      else {
+        const warnings=await pluginService.resolveRuntimePackages(settingsResolution,{offline:options.offline,projectTrusted:options.projectTrust,
+          temporarySources:temporaryPackageSources(options.extensions)});
+        for(const warning of warnings) process.stderr.write(redactor.redact(`Warning: Package ${warning.source}: ${warning.reason}\n`));
+      }
+    }
     const packageContext = {
       cwd: canonicalCwd,
       projectId: workspaceDescriptor.id,
@@ -266,7 +277,7 @@ export async function runRpcMode(options: RpcStartupOptions = {}): Promise<'SIGI
         [packageSkills, packagePrompts, packageExtensions] = await Promise.all([
           pluginService.getEnabledResourceLocations('skill', packageContext),
           pluginService.getEnabledResourceLocations('prompt', packageContext),
-          options.noExtensions ? Promise.resolve([]) : pluginService.getEnabledExtensionFiles(packageContext),
+          pluginService.getEnabledExtensionFiles(packageContext,{onlyTemporary:options.noExtensions}),
         ]);
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);

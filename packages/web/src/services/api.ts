@@ -312,6 +312,7 @@ export async function getAgentPalette(cwd?: string, projectId?: string): Promise
 export async function reloadAgentResources(input: { cwd?: string; projectId?: string } = {}): Promise<ApiResponse<{
   generation: number;
   loadedExtensions: string[];
+  packageWarnings?: Array<{source:string;reason:string}>;
   errors: Array<{ path: string; message: string }>;
 }>> {
   try {

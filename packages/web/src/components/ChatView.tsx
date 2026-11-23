@@ -1306,9 +1306,9 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
         if (nextPalette.success && nextPalette.data) setPalette(nextPalette.data);
         if (nextCapabilities?.success && nextCapabilities.data) setCapabilities(nextCapabilities.data);
         if (nextWidgets?.success && nextWidgets.data) setExtensionWidgets(nextWidgets.data);
-        setNotice(reload.data.errors.length
-          ? reload.data.errors.map(error => `${error.path}: ${error.message}`).join('\n')
-          : t('chat.resourcesReloaded'), reload.data.errors.length ? 'warning' : 'success');
+        const reloadProblems=[...reload.data.errors.map(error=>`${error.path}: ${error.message}`),
+          ...(reload.data.packageWarnings??[]).map(warning=>`${warning.source}: ${warning.reason}`)];
+        setNotice(reloadProblems.length?reloadProblems.join('\n'):t('chat.resourcesReloaded'),reloadProblems.length?'warning':'success');
         return true;
       }
       default: {

@@ -340,6 +340,10 @@ function createExtensionContext(ctx: CommandContext): ExtensionRuntimeContext {
 }
 
 function syncExtensionProviders(ctx: CommandContext): void {
+  // Owned providers can expose a builtin transport type; retain the selected
+  // registration by instance so reload does not keep its retired factory alive.
+  const activeExtension = [...ctx.extensionProviderNames].find(name => ctx.providers.get(name) === ctx.provider);
+  const selectedModel = ctx.provider?.getConfiguredModel();
   for (const name of ctx.extensionProviderNames) ctx.providers.delete(name);
   ctx.extensionProviderNames.clear();
 
@@ -369,6 +373,11 @@ function syncExtensionProviders(ctx: CommandContext): void {
   }
 
   ctx.extensionRegistry?.addVirtualProviders(ctx.providers);
+  if (activeExtension) {
+    const replacement = ctx.providers.get(activeExtension);
+    ctx.provider = replacement ?? ctx.providers.get('mock');
+    if (selectedModel) replacement?.setConfiguredModel(selectedModel);
+  }
   const activeType = ctx.provider?.getProviderType();
   if (activeType && !ctx.providers.has(activeType)) ctx.provider = ctx.providers.get('mock');
 }

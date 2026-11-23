@@ -234,10 +234,12 @@ export function createPluginRouter(servicesPromise: Promise<RuntimeServices>): R
           ...(session.workspaceId ? { projectId: session.workspaceId } : input.projectId ? { projectId: input.projectId } : {}),
         };
       }
+      const packageWarnings=await services.resolvePackages(input);
       const result = await services.pluginService.reload(input);
       const executable = await services.reloadResources({
         cwd: result.catalog.cwd,
         projectId: result.catalog.projectId,
+        packagesPrepared: true,
       });
       await refreshSkills(services, result.catalog.cwd, result.catalog.projectId);
       response.json({
@@ -251,6 +253,7 @@ export function createPluginRouter(servicesPromise: Promise<RuntimeServices>): R
             : 'Extensions, skills, tools and commands were reloaded atomically.',
           loadedExtensions: executable.loadedExtensions.length,
           errors: executable.errors,
+          packageWarnings,
           ...(sessionId ? { sessionId } : {}),
         },
       });
