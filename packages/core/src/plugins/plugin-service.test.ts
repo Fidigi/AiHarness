@@ -390,6 +390,68 @@ describe('PluginService', () => {
     await expect(readFile(path.join(root, 'data', 'plugins.json.lock'), 'utf8')).rejects.toMatchObject({ code: 'ENOENT' });
   });
 
+  it('restores missing saved packages explicitly with offline, disabled/trust gates, rollback and isolated retry', async () => {
+    const root = await temporaryDirectory();let version = 0;
+    const run = vi.fn<PluginCommandRunner['run']>(async (command,args) => {
+      expect(command).toBe('npm');expect(args[0]).toBe('install');expect(args).toContain('--ignore-scripts');
+      await fixturePackage(path.join(args[args.indexOf('--prefix')+1]!,'node_modules/@demo/plugin'),`${++version}.0.0`);
+      return {stdout:'',stderr:''};
+    });
+    const {project,data,trust,service,workspaces} = await setup(root,{run});await trust.trust(project);
+    const global = (await service.install({cwd:project,scope:'global',source:'npm:@demo/plugin'})).packages[0]!;
+    const both = await service.install({cwd:project,scope:'project',source:'npm:@demo/plugin'});
+    const local = both.packages.find(pkg=>pkg.scope==='project')!;
+    await service.configure({cwd:project,key:global.key,scope:'global',resourceFilters:{extensions:[]}});
+    await service.setEnabled({cwd:project,key:local.key,scope:'project',enabled:false});
+    for (const pkg of both.packages) await rm(path.join(data,pkg.installedPath!),{recursive:true});
+    const saved = await readFile(path.join(data,'plugins.json'));
+    expect((await service.getCatalog({cwd:project,refresh:true})).packages.find(pkg=>pkg.key===global.key)?.status).toBe('missing');
+    expect(run).toHaveBeenCalledTimes(2); // Passive reads never repair or fetch.
+    const offlineInput = {cwd:project,offline:true};
+    const offlinePending = service.restoreMissingPackages(offlineInput);offlineInput.offline = false;
+    const offline = await offlinePending;
+    expect(offline.failures).toEqual([{key:global.key,reason:'offline'}]);expect(run).toHaveBeenCalledTimes(2);
+    expect(await readFile(path.join(data,'plugins.json'))).toEqual(saved);
+    const persist = vi.spyOn(service as unknown as {persist():Promise<void>},'persist');
+    persist.mockRejectedValueOnce(new Error('PRIVATE_PERSIST_FAILURE'));
+    const failed = await service.restoreMissingPackages({cwd:project});
+    expect(failed.failures).toEqual([{key:global.key,reason:'install-failed'}]);
+    expect(JSON.stringify(failed)).not.toContain('PRIVATE_PERSIST_FAILURE');
+    expect(await readFile(path.join(data,'plugins.json'))).toEqual(saved);
+    await expect(readFile(path.join(data,global.installedPath!,'node_modules/@demo/plugin/package.json'))).rejects.toMatchObject({code:'ENOENT'});
+    const recovered = await service.restoreMissingPackages({cwd:project});expect(recovered.failures).toEqual([]);
+    expect(recovered.catalog.packages.find(pkg=>pkg.key===global.key)).toMatchObject({key:global.key,version:'4.0.0',enabled:true,resourceFilters:{extensions:[]}});
+    expect(recovered.catalog.packages.find(pkg=>pkg.key===local.key)?.enabled).toBe(false);
+    const calls = run.mock.calls.length;
+    await service.setEnabled({cwd:project,key:local.key,scope:'project',enabled:true});await trust.refuse(project);
+    expect((await service.restoreMissingPackages({cwd:project})).failures).toEqual([]);expect(run).toHaveBeenCalledTimes(calls);
+    await trust.trust(project);await rm(path.join(data,global.installedPath!),{recursive:true});
+    run.mockRejectedValueOnce(new Error('PRIVATE_TRANSPORT_FAILURE'));
+    const partial = await service.restoreMissingPackages({cwd:project});
+    expect(partial.failures).toHaveLength(1);expect(partial.catalog.packages.filter(pkg=>pkg.status==='missing')).toHaveLength(1);
+    expect(JSON.stringify(partial)).not.toContain('PRIVATE_TRANSPORT_FAILURE');
+    expect((await service.restoreMissingPackages({cwd:project})).failures).toEqual([]);
+    expect((await service.getCatalog({cwd:project,refresh:true})).packages.some(pkg=>pkg.status==='missing')).toBe(false);
+    const settledCalls = run.mock.calls.length;
+    expect((await service.restoreMissingPackages({cwd:project,offline:true})).failures).toEqual([]);expect(run).toHaveBeenCalledTimes(settledCalls);
+    expect((await readdir(path.join(data,'plugins'))).filter(name=>/staging|backup/.test(name))).toEqual([]);
+    await rm(path.join(data,global.installedPath!),{recursive:true});
+    const peer = new PluginService(workspaces,trust,path.join(data,'plugins.json'),data,{run});await peer.load();
+    const concurrent = await Promise.all([service.restoreMissingPackages({cwd:project}),peer.restoreMissingPackages({cwd:project})]);
+    expect(concurrent.every(result=>result.failures.length===0)).toBe(true);expect(run).toHaveBeenCalledTimes(settledCalls+1);
+    await rm(path.join(data,global.installedPath!),{recursive:true});
+    const aborted = new AbortController();aborted.abort();
+    await expect(service.restoreMissingPackages({cwd:project},aborted.signal)).rejects.toMatchObject({code:'PLUGIN_OPERATION_ABORTED'});
+    expect(run).toHaveBeenCalledTimes(settledCalls+1);
+    const localSource = path.join(root,'missing-local');await fixturePackage(localSource);
+    const withLocal = await service.install({cwd:project,scope:'global',source:localSource});
+    const localKey = withLocal.packages.find(pkg=>pkg.sourceType==='path')!.key;
+    await rm(localSource,{recursive:true});
+    const localMissing = await service.restoreMissingPackages({cwd:project,offline:true});
+    expect(localMissing.catalog.packages.find(pkg=>pkg.key===localKey)?.status).toBe('missing');
+    expect(localMissing.failures).toContainEqual({key:localKey,reason:'local-source-missing'});expect(run).toHaveBeenCalledTimes(settledCalls+1);
+  });
+
   it('installs and updates npm packages in staging, checks versions only on request, and keeps state across reloads', async () => {
     const root = await temporaryDirectory();
     let installCount = 0;

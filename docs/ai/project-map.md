@@ -538,7 +538,7 @@ POST /api/plugins/reload [sessionId]
   -> invalidate separately discovered resource catalogues; rollback the old generation on failure
 ```
 
-Keep package administration explicit: a read must never install, update, contact npm/Git, or execute code. Core owns source policy, state, filters, inventory, checks/updates and locking; CLI and Server own only command/HTTP presentation and runtime generation composition. State and managed files must roll back together. Project resources stay hidden/inactive until trust, scans never follow symlinks, extension modules are capped at 5 MiB, and diagnostics exclude resource bodies, command output and credentials. On workspace change, a failed Server candidate clears handlers from the old cwd rather than leaking them.
+Keep catalogue reads passive: a read must never install, update, contact npm/Git, or execute code. Core `PluginService.restoreMissingPackages` is a separate materialization action for enabled/trusted missing saved installations, with offline diagnostics, per-package rollback/failure isolation and lock-bound rechecks; it is not yet wired to automatic host startup/reload or `settings.packages`. Core owns source policy, state, filters, inventory, checks/updates and locking; CLI and Server own only command/HTTP presentation and runtime generation composition. State and managed files must roll back together. Project resources stay hidden/inactive until trust, scans never follow symlinks, extension modules are capped at 5 MiB, and diagnostics exclude resource bodies, command output and credentials. On workspace change, a failed Server candidate clears handlers from the old cwd rather than leaking them.
 
 ### Extension action hooks
 

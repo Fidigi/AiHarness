@@ -1087,13 +1087,59 @@ export class PluginService {
     });
   }
 
+  /** Explicit runtime resolution action, never called by passive catalogue/resource reads. */
+  async restoreMissingPackages(
+    input: PluginContextInput & { offline?: boolean } = {},
+    signal?: AbortSignal,
+  ): Promise<{ catalog: PluginCatalog; failures: Array<{ key: string; reason: 'offline' | 'local-source-missing' | 'install-failed' }> }> {
+    const request = { ...input };
+    const initial = await this.getCatalog({ ...request, refresh: true });
+    const failures: Array<{ key: string; reason: 'offline' | 'local-source-missing' | 'install-failed' }> = [];
+    for (const pkg of initial.packages) {
+      if (!pkg.enabled || !pkg.trusted || pkg.status !== 'missing') continue;
+      if (signal?.aborted) throw httpError('Restauration annulée.', 499, 'PLUGIN_OPERATION_ABORTED');
+      if (pkg.sourceType === 'path') {
+        failures.push({ key: pkg.key, reason: 'local-source-missing' });
+        continue;
+      }
+      try {
+        await this.replacePackage({ ...request, key: pkg.key, scope: pkg.scope }, signal, { offline: request.offline });
+      } catch (error) {
+        if (signal?.aborted) throw httpError('Restauration annulée.', 499, 'PLUGIN_OPERATION_ABORTED');
+        failures.push({ key: pkg.key, reason: errorCode(error) === 'PLUGIN_RESTORE_OFFLINE' ? 'offline' : 'install-failed' });
+      }
+    }
+    return { catalog: await this.getCatalog({ ...request, refresh: true }), failures };
+  }
+
   async update(
     input: PluginContextInput & { key: string; scope: PluginScope },
     signal?: AbortSignal,
   ): Promise<PluginCatalog> {
+    return this.replacePackage(input, signal);
+  }
+
+  private async replacePackage(
+    input: PluginContextInput & { key: string; scope: PluginScope },
+    signal?: AbortSignal,
+    restore?: { offline?: boolean },
+  ): Promise<PluginCatalog> {
     return this.queued(async () => {
       const context = await this.context(input);
       const current = this.findMutable(input.key, input.scope, context);
+      if (restore) {
+        if (!current.enabled || (!context.projectTrusted
+          && (current.scope === 'project' || isWorkspaceControlledPackage(current, context)))) return this.getCatalog(context);
+        try {
+          await this.resolveInstalled(current);
+          return this.getCatalog(context); // Another resolver may already have restored it under the same lock.
+        } catch (error) {
+          if (errorCode(error) !== 'ENOENT') throw error;
+        }
+        if (current.sourceType !== 'path' && restore.offline) {
+          throw httpError('Package absent en mode offline.', 409, 'PLUGIN_RESTORE_OFFLINE');
+        }
+      }
       this.requireTrustedMutation(current.scope, context, 'mettre à jour');
       if (current.sourceType === 'path') {
         throw httpError('Les sources locales sont rechargées directement et ne se mettent pas à jour automatiquement.', 400, 'PLUGIN_UPDATE_UNSUPPORTED');
@@ -1104,8 +1150,15 @@ export class PluginService {
       const stagingPath = prepared.stagingPath!;
       const backupPath = path.join(this.pluginRoot, `.backup-${crypto.randomUUID()}`);
       const index = this.state.packages.indexOf(current);
+      let backedUp = false;
       try {
-        await rename(finalPath, backupPath);
+        try {
+          await rename(finalPath, backupPath);
+          backedUp = true;
+        } catch (error) {
+          if (!restore || errorCode(error) !== 'ENOENT') throw error;
+          await mkdir(path.dirname(finalPath), { recursive: true, mode: 0o700 });
+        }
         try {
           await rename(stagingPath, finalPath);
           this.state.packages[index] = prepared.record;
@@ -1113,10 +1166,10 @@ export class PluginService {
         } catch (error) {
           this.state.packages[index] = current;
           await rm(finalPath, { recursive: true, force: true });
-          await rename(backupPath, finalPath);
+          if (backedUp) await rename(backupPath, finalPath);
           throw error;
         }
-        await rm(backupPath, { recursive: true, force: true });
+        if (backedUp) await rm(backupPath, { recursive: true, force: true });
       } finally {
         await rm(stagingPath, { recursive: true, force: true });
       }
