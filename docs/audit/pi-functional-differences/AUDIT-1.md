@@ -10,7 +10,7 @@
 |---|---|
 | Target observed | AiHarness Core/CLI/Server/Web versus `earendil-works/pi` and `agegr/pi-web`, confirmed by the user |
 | Audited instance | Baseline AiHarness `b0797f5dc53b8e2ebe2fdb9fb180ff77f1d234ba`; §12 candidate additionally changes Core `extensions/{execution-hooks,extension-registry}.ts` and `agent/tool-loop.ts`, with owning test/declaration/host-fixture and documentation edits |
-| Dirty-tree scope | Initially clean before the first pass; report/navigation and §11/§12 were subsequently committed in `00dd8691`, §13 in `9e9940b6`. §14 was subsequently committed in `ba0725be`. §15 was subsequently committed in `4e65c830`. §16 was subsequently committed in `e6fbd8ba`. §17 was subsequently committed in `99ff1620`. §18 was subsequently committed in `b4da11ac`. §19 was subsequently committed in `a1a32512`. §20 starts from that clean commit and strengthens two existing resource scenarios plus this report; product source is unchanged. §11 remains historical pre-change evidence |
+| Dirty-tree scope | Initially clean before the first pass; report/navigation and §11/§12 were subsequently committed in `00dd8691`, §13 in `9e9940b6`. §14 was subsequently committed in `ba0725be`. §15 was subsequently committed in `4e65c830`. §16 was subsequently committed in `e6fbd8ba`. §17 was subsequently committed in `99ff1620`. §18 was subsequently committed in `b4da11ac`. §19 was subsequently committed in `a1a32512`. §20 was subsequently committed in `f0e8742d`. §21 starts from that clean commit and extends one existing HTTP test owner plus this report; product source is unchanged. §11 remains historical pre-change evidence |
 | Audit date | 2026-11-23 |
 | Internal origin | <https://github.com/Fidigi/AiHarness> |
 | Pi source | <https://github.com/earendil-works/pi/tree/69a6993486acee850d14a4a1547daa4a167228ad>; coding-agent package version `1.6.0` |
@@ -47,7 +47,7 @@
 
 This percentage is **not a functional parity score**. It measures closure of this report's deliberately bounded criteria, including unresolved decisions.
 
-**Latest delivery checkpoint — §20:** PLG-01 is DONE for native declaration/discovery: its four resource kinds, custom directories, filters, empty arrays and actual host consumers now have an explicit closure map, including real browser skill instructions/prompt submission and package terminal palettes. PLG-03 and PLG-07 remain PARTIAL. Global status: IN PROGRESS, 10/56 criteria closed (17.9%), 46 open (28 PARTIAL, five ABSENT, 13 TO BE DEFINED). User-requested progress reports name the treated IDs and report these global totals at each advance.
+**Latest delivery checkpoint — §21:** PLG-01 remains DONE. PLG-07 now also has an actual managed npm update/remove-to-executable-generation receipt: old-session commands, two rejected candidates, pending tool continuations, successful replacement/removal, stale HTTP rejection and physical model tool withdrawal. CLI/RPC and browser lifecycle boundaries still require their own evidence; PLG-03's unapproved startup-network/temporary-package policy is not silently implemented. Global status: IN PROGRESS, 10/56 criteria closed (17.9%), 46 open (28 PARTIAL, five ABSENT, 13 TO BE DEFINED). User-requested progress reports name the treated IDs and report these global totals at each advance.
 
 ### Summary by Surface
 
@@ -306,6 +306,7 @@ Qualitative ordering only: no measured effort, performance benefit, exploit seve
 | 2026-11-23 | PLG-01 / PLG-03 Server package path; PLG-07 bounded withdrawal; §18 | Declaration/catalogue evidence → actual HTTP execution/reload and emitted service-restart receipt; parent criteria unchanged | Existing combined Server package case strengthened; package variant in existing emitted TypeScript fixture; report only | Isolated owner before/after1 PASS; first full77-case group74 PASS/3 FAIL, identical reprise reproduces; session-local fixture admission correction then five files77 PASS/typecheck PASS; docs/diff/inventory PASS | Prior case's project tool allow-list is preserved, not weakened. No increased timeout/product change/global failure waiver. Same-Node-process service restart, not OS-process restart or browser/package parity; 9/56 closed/47 open unchanged |
 | 2026-11-23 | PLG-01 closure; §20 | PARTIAL → DONE for native resource declaration/discovery; PLG-03/07 unchanged | Two existing process/browser scenarios and report; no product edits | Docker five files166 PASS; real Chromium1 PASS/no retries; workspace/parity types PASS; docs/diff/inventory PASS | Four resource kinds and their actual native host consumers mapped separately; no CSS/plugin ABI/network/lifecycle equivalence inferred |
 | 2026-11-23 | PLG-01 / PLG-03 browser package path; PLG-07 bounded withdrawal; §19 | Existing direct-extension browser receipt → actual Settings package/composer/effect lifecycle; parent criteria unchanged | One existing real browser scenario and this report; no product edits | Original browser1 PASS; expanded first candidate1 FAIL and identical reproduction1 FAIL with rate-limit UI evidence; SPA candidate1 FAIL/Settings control1 PASS due missing New chat step; corrected final Chromium2 PASS/zero retries, types PASS; docs/diff/inventory PASS | No quota/timeout increase, in-case429 retry or new framework. Real UI installation/admission/disable/reload, native composer, inert widgets/answers and retained history qualified; not all package kinds/scopes/lifecycles. Audit9/56 closed/47 open unchanged |
+| 2026-11-23 | PLG-07 managed HTTP lifecycle; §21 | PARTIAL → stronger actual update/remove/in-flight evidence; parent criterion unchanged | One existing HTTP npm owner and report; no product edits | First selector FAIL on fixture status; corrected selector FAIL on function identity, same-candidate reprise FAIL; next FAIL on shared parent cleanup assumption; corrected five files53 PASS/types PASS; docs/diff PASS | Native rollback restores factories by re-execution. Retention is proved by old commands/source owner and authorized callbacks, not Object.is(function); managed deletion checks its owned tree, not shared parents. No network/quota/timeout/policy relaxation |
 
 ## 7. Glossary and Prefixes
 
@@ -869,3 +870,39 @@ All commands pass, exit 0: **five files/166 tests**, **one real Chromium case, z
 **PLG-01: DONE for native resource declaration/discovery. PLG-03 and PLG-07: PARTIAL. Audit: IN PROGRESS — 10/56 closed (17.9%), 46 open (28 PARTIAL, five ABSENT, 13 TO BE DEFINED).**
 
 Closure relies on the complete evidence map, not merely the latest browser pass. It does not establish Pi import/manifest compatibility, arbitrary Web/terminal components, package-source/identity precedence, automatic network installation, temporary packages or complete update/remove/in-flight lifecycle. Those belong to their separate criteria. No general runtime-parity or security certificate is implied.
+
+## 21. PLG-07 — Managed npm Update/Remove and In-Flight HTTP Authority
+
+### Scope and coverage gap
+
+Baseline `f0e8742d` is clean. Existing HTTP npm settings scenarios prove transport admission and managed version updates, but their packages have no executable resources. Existing generation HTTP/process scenarios exercise direct managed modules, not a real installed npm package being updated/removed. The existing disposable npm executable fixture gains an optional synthetic module body; one focused scenario connects its genuine Core installer/state/files to public Server actions and executable generations. No external registry, real account, product edit, new test framework or installation-policy change is involved.
+
+### Executed behavior
+
+- A session and fixed session tool allow-list exist before package installation/admission. HTTP installation publishes the saved package but its command remains 404 until explicit reload.
+- A real provider/tool turn executes version 1 and waits on a native confirm. The provider is deliberately held after its tool result so later revocation is checked while the run remains active, not after completion.
+- Actual npm updates publish versions 2/3 with respectively invalid syntax and a rejecting factory. Before reload the command is still version 1. Each rejected executable candidate retains the request snapshot, previous command/source owner and interaction authority; an additional callback request is accepted and resolved through HTTP. No interaction-clear call occurs.
+- A valid version 4 update still does not change the live command by itself. Successful explicit reload commits version 4, clears once, cancels the pending version 1 tool exactly once and immediately refuses its old callback while the original run is active. A late HTTP response is 404; the journal has one cancellation and the persisted tool result reports version 1/cancelled.
+- A new real tool turn executes version 4 in the same original session. HTTP removal deletes the actual owned installation tree and catalogue record, but a new command invocation still returns version 4 and the tool continuation remains pending. Unmanaged fixture bytes remain unchanged. Explicit reload then withdraws the command/tool, clears once more, cancels version 4 once and rejects stale authority/HTTP responses.
+- A further composer-independent HTTP model run in that same session and unchanged allow-list physically receives no package tool and creates no additional tool result. Builtin/runtime behavior is not replaced by a catalogue-only assertion. Staging/backup/lock residue controls pass.
+
+### Failed evidence and correction
+
+1. `/tmp/pi-plg07-managed-target.log`: one FAIL/27 unselected, fixture expected session creation 200 but the actual public contract returns 201. Corrected to strict 201; no API change.
+2. `/tmp/pi-plg07-managed-target-v2.log`: one FAIL/27 unselected on `Object.is` of tool execute functions after factory rejection. The identical selector/candidate reproduces in `/tmp/pi-plg07-managed-target-v2-reproduction.log` (one FAIL/27 unselected). Core `ExtensionRegistry.replaceManaged` explicitly restores previous factories by re-execution, so object identity is not the native retention contract. The corrected test instead proves previous command output/source owner, preserved pending work, authorized additional callbacks and no epoch clear. It does not claim preserved ephemeral factory closures.
+3. `/tmp/pi-plg07-managed-target-v3.log`: one FAIL/27 unselected because the test incorrectly expected the shared `plugins` parent to be empty; the owned tree was removed but its `installed` parent remains. The corrected assertion checks the actual installed path for ENOENT and separately preserves unmanaged source bytes. No production cleanup change is made.
+
+These attempts are retained as failures, not passing campaigns or repaired product defects. No timeout, network admission, quota or functional acceptance requirement was relaxed.
+
+### Final Docker validation and outcome
+
+```bash
+make test TEST_ARGS='packages/server/src/api/npm-settings-http.test.ts packages/server/src/api/queue-generation-http.test.ts packages/server/src/api/queue-generation-process.test.ts packages/server/src/api/typescript-extensions-process.test.ts packages/core/src/plugins/plugin-service.test.ts'
+make typecheck
+```
+
+Final **five files/53 tests PASS**, exit 0 (`/tmp/pi-plg07-managed-final.log`), including the existing public-Core child process and emitted Server package restart controls. Workspace/parity typecheck PASS, exit 0 (`/tmp/pi-plg07-managed-types-final.log`). Docs/diff checks pass separately. No complete browser/installed/parity campaign is claimed.
+
+**Bounded HTTP lot validated. PLG-07: PARTIAL; PLG-03: PARTIAL; PLG-01: DONE. Audit: IN PROGRESS — 10/56 closed (17.9%), 46 open (28 PARTIAL, five ABSENT, 13 TO BE DEFINED).**
+
+CLI/RPC and actual browser update/remove boundaries are still separate work. Startup installation/network policy and temporary packages still require explicit arbitration for PLG-03; this passing managed lifecycle does not close them.

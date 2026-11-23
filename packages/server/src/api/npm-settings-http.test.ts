@@ -12,7 +12,7 @@ afterEach(async () => {
   await Promise.all(roots.splice(0).map(root => rm(root, { recursive: true, force: true })));
 });
 interface Execution { executable: string; args: string[]; cwd: string; env: Record<string, string>; }
-async function fixture(restricted = false) {
+async function fixture(restricted = false, extensionSource?: string) {
   const root = await mkdtemp(path.join(os.tmpdir(), 'aih-server-npm-')); roots.push(root);
   const dataDir = path.join(root, 'data'); const defaultCwd = path.join(root, 'default');
   const cwd = path.join(root, 'source'); const local = path.join(cwd, '.ai-harness'); const bin = path.join(root, 'path');
@@ -21,6 +21,8 @@ async function fixture(restricted = false) {
   const literal = `$(touch ${path.join(root, 'shell-marker')}); --private-literal`;
   for (const dir of [dataDir, defaultCwd, local, bin]) await mkdir(dir, { recursive: true });
   await writeFile(log, ''); await writeFile(version, '1.0.0');
+  const extensionFile = path.join(root, 'extension-source');
+  if (extensionSource !== undefined) await writeFile(extensionFile, extensionSource);
   const script = `#!/usr/bin/env node
 const fs = require('node:fs'); const path = require('node:path');
 const raw = process.argv.slice(2); const action = raw.findIndex(arg => arg === 'install' || arg === 'view');
@@ -31,7 +33,8 @@ if (args[0] === 'view') console.log(JSON.stringify(version));
 else {
   const name = args.at(-1); const dest = path.join(args[args.indexOf('--prefix') + 1], 'node_modules', ...name.split('/'));
   fs.mkdirSync(dest, { recursive: true });
-  fs.writeFileSync(path.join(dest, 'package.json'), JSON.stringify({ name, version }));
+  fs.writeFileSync(path.join(dest, 'package.json'), JSON.stringify({ name, version${extensionSource === undefined ? '' : ", aiHarness: { extensions: ['entry.mjs'], skills: [], prompts: [], themes: [] }"} }));
+  ${extensionSource === undefined ? '' : `fs.copyFileSync(${JSON.stringify(extensionFile)}, path.join(dest, 'entry.mjs'));`}
 }
 `;
   // All executable locations are disposable. No fallback can ever reach system npm.
@@ -67,7 +70,7 @@ else {
     await writer.setDecision(cwd, decision);
   };
   const install = (source: string, scope = 'global') => request('', { action: 'install', source, scope });
-  return { root, cwd, defaultCwd, local, dataDir, bin, log, version, literal, command, globalSettings, projectSettings, services, request, executions, trust, install };
+  return { root, cwd, defaultCwd, local, dataDir, bin, log, version, literal, command, globalSettings, projectSettings, services, request, executions, trust, install, base, extensionFile };
 }
 
 async function noResidue(dataDir: string): Promise<void> {
@@ -123,6 +126,104 @@ describe('real HTTP npm settings admission (disposable executables, no network)'
     expect((await f.request('/check', { scope: 'global' })).status).toBe(200);
     expect((await f.executions()).at(-1)?.executable).toBe(path.join(f.bin, 'npm'));
     await noResidue(f.dataDir);
+  });
+
+  it('managed package update/remove preserve live commands and in-flight tools until successful executable reload, including rejected candidates', async () => {
+    const source = (version: number) => `export default api => {
+      api.registerCommand('package-version', {description:'Package version',handler:()=> 'PACKAGE_VERSION_${version}'});
+      api.registerTool({name:'managed_package_ask',description:'Package version ${version}',execute:async(_,ctx)=>({content:JSON.stringify({version:${version},answer:await ctx.requestInteraction({kind:'confirm',title:'Package ${version}'})})})});
+    };`;
+    const f = await fixture(false, source(1)); await f.trust(true);
+    const post = async (route: string, body: unknown, method = 'POST') => {
+      const reply = await fetch(`${f.base.slice(0,-7)}${route}`, {method,headers:{Authorization:'Bearer npm-admin','Content-Type':'application/json'},body:JSON.stringify(body)});
+      return {status:reply.status,body:await reply.json()};
+    };
+    const created = await post('sessions',{cwd:f.cwd}); expect(created.status).toBe(201);
+    const sessionId = created.body.id as string;
+    expect((await post('configuration/scope',{scope:'session',scopeId:sessionId,values:{enabledTools:['managed_package_ask']}},'PUT')).status).toBe(200);
+    const installed = await f.install('npm:managed-runtime'); expect(installed.status).toBe(200);
+    const key = installed.body.packages[0].key as string;
+    const managedPath = path.join(f.dataDir,installed.body.packages[0].installedPath);
+    const reload = () => f.request('/reload',{sessionId});
+    const command = () => post(`agent/sessions/${sessionId}/commands/package-version`,{});
+    expect((await command()).status).toBe(404); // Saved package and old session precede executable admission.
+    expect((await reload()).body.reload).toMatchObject({errors:[],restartRequired:false,loadedExtensions:1});
+    const clear = vi.spyOn(f.services.agentRuntime,'clearExtensionInteractions');
+    let callback!: ReturnType<typeof f.services.agentRuntime.createExtensionInteractionRequester>;
+    await f.services.extensionRegistry.load('package-observer',api=>api.before('before:tool',event=>{
+      if(event.tool==='managed_package_ask') callback=event.context.requestInteraction!;
+    }));
+    let round = 0, available = true, providerWaiting = false, release = () => {}, gate = Promise.resolve();
+    vi.spyOn(f.services.resolveProvider('mock')!,'streamChat').mockImplementation(async (_messages,_chunk,complete,_error,options)=>{
+      expect(options?.tools?.some(tool=>tool.name==='managed_package_ask')).toBe(available);
+      if(available && round++===0) complete?.({content:'',toolCalls:[{id:'managed-package-call',name:'managed_package_ask',input:{}}]});
+      else {providerWaiting=true;await gate;complete?.({content:'PACKAGE_DONE'});}
+    });
+    const begin = async () => {
+      round=0;providerWaiting=false;gate=new Promise<void>(resolve=>{release=resolve;});
+      const reply=await post('agent/runs',{cwd:f.cwd,sessionId,provider:'mock',input:'Invoke managed package',toolPreset:'full',autoCompaction:false,maxRetries:0});
+      expect(reply.status).toBe(202); const run=reply.body.run as {id:string};
+      if(available) await vi.waitFor(()=>expect(f.services.agentRuntime.getRun(run.id)?.extensionRequests).toHaveLength(1));
+      return run;
+    };
+    const revoked = async (run:{id:string}, old:typeof callback, requestId:string, version:number) => {
+      await vi.waitFor(()=>expect(providerWaiting).toBe(true));
+      expect(f.services.agentRuntime.listRunning().map(item=>item.id)).toContain(run.id);
+      const sequence=f.services.agentRuntime.journal.lastSequence(sessionId);
+      expect(await old({kind:'confirm',title:'Stale package tool'})).toEqual({cancelled:true});
+      expect(f.services.agentRuntime.journal.lastSequence(sessionId)).toBe(sequence);
+      expect((await post(`agent/sessions/${sessionId}/interactions/${requestId}`,{cancelled:false,value:true})).status).toBe(404);
+      const resolved=f.services.agentRuntime.journal.replay(sessionId).events.filter(event=>event.type==='extension.ui' && (event.data as {action:string;requestId:string}).action==='resolved' && (event.data as {requestId:string}).requestId===requestId);
+      expect(resolved).toHaveLength(1);expect(resolved[0].data).toMatchObject({cancelled:true});
+      release();expect((await f.services.agentRuntime.wait(run.id))?.phase).toBe('completed');
+      const results=f.services.sessionManager.get(sessionId)!.messages.filter(message=>message.role==='tool');
+      expect(JSON.parse(results.at(-1)!.content)).toEqual({version,answer:{cancelled:true}});
+      expect(await readFile(path.join(f.dataDir,'sessions',`${sessionId}.jsonl`),'utf8')).toContain('managed-package-call');
+    };
+    try {
+      const first=await begin(),old=callback!;
+      const pending=f.services.agentRuntime.getRun(first.id)!.extensionRequests;
+      const original=f.services.extensionRegistry.getTools().find(tool=>tool.name==='managed_package_ask')!;
+      for(const [version,body] of [[2,'export default syntax error'],[3,source(3).replace('};','throw new Error("Rejected package factory");};')]] as const) {
+        await writeFile(f.version,`${version}.0.0`);await writeFile(f.extensionFile,body);
+        const updated=await f.request('',{action:'update',scope:'global',key});expect(updated.status).toBe(200);
+        expect(updated.body.packages[0].version).toBe(`${version}.0.0`);
+        expect(await command()).toMatchObject({status:200,body:{output:'PACKAGE_VERSION_1'}});
+        expect((await reload()).body.reload.errors).not.toEqual([]);
+        expect(f.services.agentRuntime.getRun(first.id)!.extensionRequests).toEqual(pending);
+        // Factory rejection restores the previous factories by re-execution, not function identity.
+        expect(f.services.extensionRegistry.getTools().find(tool=>tool.name==='managed_package_ask')).toMatchObject({description:'Package version 1',extensionId:original.extensionId});
+        expect(await command()).toMatchObject({status:200,body:{output:'PACKAGE_VERSION_1'}});
+        const authorized=old({kind:'confirm',title:'Old tool survives rejected package candidate'});
+        expect(f.services.agentRuntime.getRun(first.id)!.extensionRequests).toHaveLength(2);
+        expect((await post(`agent/sessions/${sessionId}/interactions/${authorized.id}`,{cancelled:false,value:true})).status).toBe(200);
+        expect(await authorized).toEqual({cancelled:false,value:true});
+        expect(clear).not.toHaveBeenCalled();
+      }
+      await writeFile(f.version,'4.0.0');await writeFile(f.extensionFile,source(4));
+      expect((await f.request('',{action:'update',scope:'global',key})).status).toBe(200);
+      expect(await command()).toMatchObject({status:200,body:{output:'PACKAGE_VERSION_1'}});
+      expect((await reload()).body.reload.errors).toEqual([]);expect(clear).toHaveBeenCalledOnce();
+      expect(await command()).toMatchObject({status:200,body:{output:'PACKAGE_VERSION_4'}});
+      await revoked(first,old,pending[0]!.id,1);
+      const second=await begin(),replacement=callback!;
+      const requestId=f.services.agentRuntime.getRun(second.id)!.extensionRequests[0]!.id;
+      const removed=await f.request('',{action:'remove',scope:'global',key});expect(removed.status).toBe(200);expect(removed.body.packages).toEqual([]);
+      await expect(stat(managedPath)).rejects.toMatchObject({code:'ENOENT'}); // Owned tree, not shared parent directories.
+      expect(await readFile(f.extensionFile,'utf8')).toBe(source(4));
+      expect(await command()).toMatchObject({status:200,body:{output:'PACKAGE_VERSION_4'}});
+      expect(f.services.agentRuntime.getRun(second.id)!.extensionRequests).toHaveLength(1);expect(clear).toHaveBeenCalledOnce();
+      expect((await reload()).body.reload).toMatchObject({errors:[],loadedExtensions:0});expect(clear).toHaveBeenCalledTimes(2);
+      expect((await command()).status).toBe(404);
+      await revoked(second,replacement,requestId,4);
+      available=false;const retired=await begin();release();expect((await f.services.agentRuntime.wait(retired.id))?.phase).toBe('completed');
+      expect(f.services.sessionManager.get(sessionId)!.messages.filter(message=>message.role==='tool')).toHaveLength(2);
+      expect(f.services.extensionRegistry.getTools().some(tool=>tool.name==='managed_package_ask')).toBe(false);
+      await noResidue(f.dataDir);
+    } finally {
+      release();for(const run of f.services.agentRuntime.listRunning()){f.services.agentRuntime.stop(run.id);await f.services.agentRuntime.wait(run.id);}
+      await f.services.extensionRegistry.unload('package-observer');
+    }
   });
 
   it('clean project replacement supersedes rejected global; absence selects PATH; untrusted body is never opened', async () => {
