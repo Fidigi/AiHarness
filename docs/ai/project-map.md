@@ -517,7 +517,7 @@ Core's `tools/{codemode,codemode-worker,tool-search}.ts` owns the [QuickJS contr
 explicit CLI or POST install/update
   -> shared Core strict npm:/Git HTTPS/path parsing + workspace/scope trust
   -> immutable literal npm selection + fresh declaring-source trust at each npm/Git boundary
-  -> npm without lifecycle scripts, or shallow Git clone, in staging
+  -> npm without lifecycle scripts, or shallow Git branch/tag clone or detached full-commit fetch, in staging
   -> bounded symlink-free aiHarness-declared resource inventory + per-kind filters
   -> heartbeat lock + refreshed state + owner-only atomic package/state replacement
 

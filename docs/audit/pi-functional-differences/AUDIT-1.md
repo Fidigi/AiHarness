@@ -36,18 +36,18 @@
 
 | Status | Count | Details |
 |---|---:|---|
-| `DONE` | 13 | Six shared capabilities, two narrow non-gaps, passive plugin inventory, native resource discovery/lifecycle, configured/temporary resolution and scoped package precedence/coexistence verified |
-| `PARTIAL` | 25 | Native foundations exist; specific semantic or verification gaps remain |
+| `DONE` | 14 | Six shared capabilities, two narrow non-gaps, passive plugin inventory, native resource discovery/lifecycle, configured/temporary resolution, scoped package precedence/coexistence and npm/Git version pinning verified |
+| `PARTIAL` | 24 | Native foundations exist; specific semantic or verification gaps remain |
 | `ABSENT` | 5 | Dedicated capability not found in inspected native owners |
 | `TO BE DEFINED` | 13 | Product/security/capability scope arbitration required |
 | `BLOCKED` | 0 | No audit-wide external blocker |
 | `IN PROGRESS` | 0 | No implementation underway |
 | `GAP ACCEPTED` | 0 | No final exclusion approved |
-| **Total** | **56** | **23.2% closed: (13 + 0) / 56 × 100** |
+| **Total** | **56** | **25.0% closed: (14 + 0) / 56 × 100** |
 
 This percentage is **not a functional parity score**. It measures closure of this report's deliberately bounded criteria, including unresolved decisions.
 
-**Latest delivery checkpoint — §31:** PLG-04 is DONE for the seven approved native selection/failure choices. Trusted enabled project packages mask global identities as a whole; explicit temporary packages co-load first with kind-specific contribution precedence. Malformed manifests use conventional discovery; failed package imports/factories are skipped without global fallback or whole-generation restoration. Actual CLI/JSON/RPC, both TUI paths, HTTP effects/stale-authority withdrawal and real browser scope toggles have separate receipts. Unsafe/non-package rejection remains distinct. Global status: IN PROGRESS, 13/56 closed (23.2%), 43 open (25 PARTIAL, five ABSENT, 13 TO BE DEFINED). Progress reports name treated IDs and global totals.
+**Latest delivery checkpoint — §32:** PLG-02 is DONE for representative native source/version installation. Real npm resolves exact/tag/range specifications against a synthetic loopback registry; real Git resolves branches, annotated tags and full SHA-1/SHA-256 commits from disposable repositories. Full commits use shallow fetch, detached checkout and HEAD verification; pinned checks avoid remote probes. Actual emitted CLI installation, offline execution and package check have separate process evidence. Restricted hosts/credentials/paths, passive reads, script suppression and staged rollback remain unchanged. Global status: IN PROGRESS, 14/56 closed (25.0%), 42 open (24 PARTIAL, five ABSENT, 13 TO BE DEFINED). Progress reports name treated IDs and global totals.
 
 ### Summary by Surface
 
@@ -63,7 +63,7 @@ This percentage is **not a functional parity score**. It measures closure of thi
 | Files and previews | 0 | 5 | 0 | 1 | 0 | 0 | 0 | 6 |
 | Shared state and reconnect | 0 | 2 | 0 | 1 | 0 | 0 | 0 | 3 |
 | Tool/configuration/resource contracts | 1 | 0 | 0 | 2 | 0 | 0 | 0 | 3 |
-| Plugin package implementation | 5 | 4 | 1 | 1 | 0 | 0 | 0 | 11 |
+| Plugin package implementation | 6 | 3 | 1 | 1 | 0 | 0 | 0 | 11 |
 
 ## 3. Traceability by Surface
 
@@ -193,7 +193,7 @@ Each row states observed behavior, the bounded delta and evidence needed to clos
 | ID | Status | Verified implementation and Pi/Pi Web delta | Completion evidence required |
 |---|---|---|---|
 | PLG-01 | DONE | **Native resource declaration and actual discovery.** Native `aiHarness` manifests/conventions/filters contribute extensions, skills, prompts and themes. §§17–20 connect actual CLI/API/Web discovery to factory/tool execution, Markdown resource loading, browser skill instruction reading/prompt expansion and real terminal palette selection. §20 maps custom directories, empty arrays, patterns/exclusions and passive metadata to executed evidence. Naming/namespace differences are not gaps under the clarified scope. K1. | Closed for native declaration/discovery only. No Pi-manifest adapter, foreign plugin execution, browser CSS capability, package startup-network policy or whole lifecycle equivalence is implied. PLG-03/07 retain their separate requirements. |
-| PLG-02 | PARTIAL | **Source grammar/ref transport.** A requires `npm:`, `git:` or explicit local paths; Web local paths must be absolute. Its allowed-host HTTPS Git parser uses `#ref`, and installation passes the ref to shallow `git clone --branch`. P also accepts Git URLs/shorthand with `@ref` and supports commit-pinned checkouts. An arbitrary commit SHA accepted as an A ref is not thereby guaranteed to work with `--branch`; that transport path has no commit checkout step. K2. | Test representative npm/tag/range, shorthand/URL, branch/tag/commit sources using disposable registries/repos. Distinguish parser acceptance from actual installation. Compare actual install/version-pinning capabilities, not identical URL punctuation; no Pi source-syntax adapter is required. Preserve credential/host/path boundaries. |
+| PLG-02 | DONE | **Native source grammar/ref transport.** §32 verifies actual npm exact/tag/range installation and native Git shorthand/HTTPS URL sources with branch, annotated tag and full commit pins. Branch/tag clones stay shallow; full 40/64-hex commits use matching SHA-1/SHA-256 repositories, shallow fetch, detached checkout and HEAD verification before publication. Pinned checks do not query remote refs. Restricted HTTPS hosts, credential/path rejection and script suppression remain unchanged. Native syntax remains `npm:`, `git:`/`#ref` or allowed local paths; no Pi punctuation adapter is needed. K2. | Real npm/loopback tarballs and real disposable Git repositories produce selected native command effects; actual emitted CLI installs an older unadvertised commit, executes its hook offline and checks its pin without remote probes. Failure cleanup, unchanged saved state on failed update and prior local/trust/host/path regression coverage are qualified separately. No live GitHub/registry/account, foreign store/ABI, full-history fallback, dependency/build policy or new browser campaign is claimed. |
 | PLG-03 | DONE | **Saved declarations, startup and temporary packages.** §§25–26 implement native missing-install recovery, global/trusted-project `settings.packages`, source-relative paths/filters, per-package diagnostics/retry and temporary CLI npm/Git/local-package selection with retained cache. Offline prevents remote work; unpinned npm checks before replacement, Git refreshes, failed refresh retains usable bytes and pinned npm skips probes. CLI/Server own materialization boundaries; catalogue reads stay passive and lifecycle scripts disabled. K3. | Closed for the approved native effects: §26 maps Core policy to actual CLI print/JSON/RPC/TUI, HTTP tool execution and browser declaration/reload/withdrawal receipts. Cache is not a permanent declaration. PLG-02 transport, PLG-04 wider installed-store precedence and PLG-05 peer/build policy remain separate; no Pi ABI/store compatibility or full installed campaign is claimed. |
 | PLG-04 | DONE | **Native package selection/coexistence.** §§27–31 implement and separately qualify the seven user-approved decisions: trusted enabled project identity masks global across resource kinds; disable permits enabled global recovery, missing/failing project never implicitly restores global. Configured `autoload:false` remains a filter delta. Temporary packages co-load first; tools/options take first registration, commands remain accessible through disambiguated invocations and native provider definitions select last. Malformed package metadata uses conventions; healthy package extensions commit despite isolated import/factory errors. Safety/default non-package behavior stays distinct. K4. | §31 maps selection, resource, registration and executable-generation evidence to real CLI/JSON/RPC/TUI, HTTP tool/command/stale-request behavior and browser mask/disable/re-enable/history effects. Native UI/virtual-model/MCP admission, foreign provider-config semantics, full installed/global parity and unrelated PLG criteria are not closed by this receipt. |
 | PLG-05 | TO BE DEFINED | **Dependency installation policy.** A managed npm/Git installs use `--ignore-scripts --omit=dev` without P's host-peer suppression flags. P suppresses auto-installation of host peers (`--legacy-peer-deps` for npm; corresponding pnpm/Bun arguments); its inspected install arguments do not add A's `--ignore-scripts`. Thus build-dependent packages and host-peer trees can behave differently. A's exact Core alias does not supply Pi's host packages. K5. | Decide lifecycle-script permission independently from peer resolution. Preserve default-off scripts unless explicitly authorized; test prebuilt versus build-needed fixtures, peer identity, configured package-manager argv and rollback. Do not infer npm behavior solely from executable branding. |
@@ -236,7 +236,7 @@ Only DONE and GAP ACCEPTED count toward closure. Implementation proposals need s
 
 1. **Compare plugin effects first:** EXT-01/02 and PLG-10 — define scenarios for tools, commands, providers, context transformation, execution/session control and UI using each application's own API. Do not start with an interoperability layer.
 2. **Make native packages deliver those effects:** PLG-01/03/04 — native resource declarations, configured/temporary package consumption and project/global identity precedence. A catalogue entry or changed state file is not enough.
-3. **Align functional installation/reconciliation:** PLG-02/05/09 — version pinning, dependencies and failure outcomes; matching Pi's source syntax is optional, lifecycle-script execution a separate permission.
+3. **Align functional installation/reconciliation:** PLG-05/09 — dependencies and failure outcomes; §32 closes PLG-02 native version pinning. Matching Pi's source syntax is optional, lifecycle-script execution a separate permission.
 4. **Qualify real host behavior:** PLG-06/07 — state/filter retention and actual tool/command/UI changes after the appropriate reload/restart across CLI/RPC/Server/Web.
 5. **Then add presentation parity:** PLG-11 package changelogs. Preserve PLG-08's passive reads throughout.
 
@@ -327,6 +327,8 @@ Qualitative ordering only: no measured effort, performance benefit, exploit seve
 | 2026-11-23 | PLG-04 Core contribution coexistence; §30 | PARTIAL → opt-in per-kind layers; parent unchanged | Registry/loader and existing registry scenario, native docs | Identical frozen selector one FAIL/13 unselected twice; corrected final three files61 PASS/types PASS | Tools/options first, numbered commands, last native provider factory, hooks both; owned withdrawal and failed provider cleanup. Actual host opt-in remains separate |
 
 | 2026-11-23 | PLG-04 host composition and closure; §31 | PARTIAL → DONE under seven approved native decisions | CLI bootstrap/main/JSON/RPC, resource/theme adapters, Server DTOs, Web warnings and actual owning/browser scenarios | Final thirteen files338 PASS, Chromium5 PASS/no retries, workspace/parity types PASS; prior ordering defect reproduced and fixture failures preserved | Source/resource/registration identity mapped separately; partial package generation commits and old requests retire. Default unsafe/non-package behavior and unrelated API guards preserved |
+
+| 2026-11-23 | PLG-02 native source/ref transport; §32 | PARTIAL → DONE for representative native installation/version pinning | Core installer/checks and existing package scenario; native contract/map/report | Original frozen Git selector one FAIL/23 unselected twice; final four files135 PASS and workspace/parity types PASS; fixture failures retained in §32 | Real npm loopback and Git repositories, selected command effects, actual emitted CLI pinned installation/offline hook/check. No host/protocol expansion, lifecycle scripts, live accounts or whole installed/browser campaign |
 
 ## 7. Glossary and Prefixes
 
@@ -1227,3 +1229,44 @@ make test-e2e E2E_ARGS='e2e/extension-execution-live.spec.ts e2e/settings.spec.t
 Final **thirteen files/338 tests PASS**, exit0 (`/tmp/plg04-final-owning.log`); workspace/parity types PASS, exit0 (`/tmp/plg04-final-types.log`); **five Chromium cases PASS, zero retries**, exit0 (`/tmp/plg04-browser-qualified.log`). Earlier owning snapshot336 PASS (`/tmp/plg04-hosts-full.log`) predates the added temporary-theme controls; the strengthened missing-project/temporary-theme target has three PASS/54 unselected (`/tmp/plg04-remaining-targets.log`). Docs/diff and 56-ID/status/surface inventory checks are separate. No full installed distribution, global parity/runtime, upstream execution or complete plugin-API compatibility campaign is inferred.
 
 **PLG-04: DONE for the approved native selection/failure/coexistence scope. Audit: IN PROGRESS — 13/56 closed (23.2%), 43 open (25 PARTIAL, five ABSENT, 13 TO BE DEFINED).**
+
+## 32. PLG-02 — Native Source Versions and Full Git Commit Pins
+
+**2026-11-23 — PLG-02: DONE.** This closes representative native source installation/version pinning, not Pi source punctuation, stores or executable ABI. PLG-05 dependency/build policy remains separate; npm lifecycle scripts remain disabled. No new protocol, allowed host, credential input or full-history fallback is introduced.
+
+### Reproduction and implementation
+
+The original real-repository scenario fails at `git clone --branch <full SHA>` after branch/tag controls succeed. `/tmp/plg02-git-red.log` and its identical frozen-image reprise `/tmp/plg02-git-reproduction.log` each retain one FAIL/23 unselected. The frozen image is `ai-harness:test-latest-run-1795458038098255918`; the failure is an unknown branch, not a parser refusal or OS/toolchain diagnosis.
+
+Core `plugins/plugin-service.ts` now treats full 40/64-hex refs as immutable commit pins: initialize a matching SHA-1/SHA-256 staging repository, add the already-validated origin, fetch only that commit at depth one, and check out `FETCH_HEAD` detached. Verify HEAD's format and equality to the requested hash before publication. Named branches/tags retain their shallow clone path. Pinned update checks compare the installed revision without `ls-remote`; explicit update still stages the requested commit. Retained temporary cache pin comparisons are case-insensitive. Every subprocess retains existing fresh policy checks, timeout and abort forwarding; failures use existing cleanup/state rollback.
+
+### Requirement-to-evidence map
+
+| Requirement | Executed evidence |
+|---|---|
+| npm exact version, dist-tag and semver range | New existing-owner scenario invokes real npm pack/install/view against a synthetic loopback packument and tarballs: `1.2.3`, `next` → `1.9.0`, `^1.0.0` → `1.9.0`, not latest `2.0.0`. Selected installed native commands return the selected version; all four resource inventories remain present |
+| Actual Git branch/tag installation | Real disposable repository has three distinct commits: native shorthand `#main` selects the third, annotated `#release-v1` selects the second; loaded native commands return the selected bodies |
+| Full commit installation rather than parser acceptance | Full SHA-1 selects the older first commit, absent from advertised branch/tag tips; a separate real SHA-256 repository exercises a full 64-hex pin. HEAD metadata matches each requested revision |
+| Actual host consumption | Real emitted CLI `package install git:https://github.com/example/disposable-plugin.git#<SHA> --global --approve --json`, then offline mock-model print emits the old commit's `COMMIT_FIRST` hook output. Standalone `package check --approve --json` returns up-to-date without new clone/fetch/remote-ref queries; local workspace Git inspection is allowed |
+| Passive reads and disabled lifecycle scripts | Catalogue calls leave npm HTTP/Git command counters unchanged. A real npm postinstall marker stays absent. Synthetic HOME, empty npm user/global configuration and isolated Git configuration avoid personal credentials/stores |
+| Failure cleanup and retained authority | Missing npm tag and unavailable Git hash reject without installed records or staging/backup/lock debris. Injected pinned-fetch failure during update preserves saved state bytes and old revision; a later explicit update still installs the same pin |
+| Source/security boundaries and other native consumers | Existing Core source/host/credential/path/trust tests, standalone CLI package scenarios, authenticated HTTP npm/settings cases and emitted CLI extension scenarios are rerun as complete owning files; no source allow-list or trust rule is relaxed |
+
+The Git transport adapters translate only the fixed synthetic admitted URLs to disposable local bare repositories; they are not live GitHub/TLS/account evidence. npm transport is genuinely loopback. Core command invocation, actual CLI subprocess effects and pre-existing HTTP regressions are distinct receipts. No new browser or genuinely installed outside-checkout campaign is claimed.
+
+### Qualification and preserved attempts
+
+- `/tmp/plg02-transports-target.log`: two FAIL, including npm 12's keyed pack JSON envelope and the new multi-process scenario inheriting the five-second unit default. The scenario now has its own explicit bound; existing test/product budgets are unchanged.
+- `/tmp/plg02-transports-fixed.log`: two FAIL. Shared pack/install cache prevented the intended HTTP tarball-fetch assertion; caches are now separate. The print child waited on its parent-owned piped stdin; the fixture now ends that input, rather than changing CLI input behavior or retrying it.
+- `/tmp/plg02-owning-tests.log`: 134 PASS/one FAIL. Its CLI assertion incorrectly forbade harmless local workspace Git inspections; it now forbids only new clone/fetch/remote-ref queries. No network policy is weakened.
+- `/tmp/plg02-final-tests.log`: earlier candidate four files/135 PASS, before adding npm native-command effect assertions. It is not substituted for the final receipt below.
+- `/tmp/plg02-closure-tests.log`: final four complete files/**135 PASS**, exit zero. `/tmp/plg02-closure-types.log`: workspace and parity typechecks PASS. Docs/diff and independent 56-ID/status/surface inventory checks PASS.
+
+Executed final commands (Docker Makefile workflows):
+
+```bash
+make test TEST_ARGS='packages/core/src/plugins/plugin-service.test.ts packages/cli/src/cli/package-command.test.ts packages/server/src/api/npm-settings-http.test.ts packages/cli/src/cli/typescript-extensions-process.test.ts'
+make typecheck
+```
+
+**PLG-02: DONE for native source/version effects. Audit: IN PROGRESS — 14/56 closed (25.0%), 42 open (24 PARTIAL, five ABSENT, 13 TO BE DEFINED).**

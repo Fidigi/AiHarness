@@ -1,6 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { chmod, mkdir, mkdtemp, readFile, readdir, rm, symlink, writeFile } from 'node:fs/promises';
 import os from 'node:os';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
+import { createServer } from 'node:http';
+import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { ProjectTrustManager } from '../security/project-trust.js';
 import { WorkspaceManager } from '../security/workspace-manager.js';
@@ -695,6 +699,108 @@ describe('PluginService', () => {
       packages: [expect.objectContaining({ version: '2.0.0', status: 'active' })],
     });
   });
+
+  it('resolves real npm exact, tag and range specifications only through a synthetic loopback registry', async () => {
+    const root=await temporaryDirectory(),home=path.join(root,'home'),marker=path.join(root,'SCRIPT_MUST_NOT_RUN');await mkdir(home);vi.stubEnv('HOME',home);
+    const execute=promisify(execFile),requests:string[]=[],tarballs=new Map<string,Buffer>();
+    let manifest:Record<string,unknown>={};
+    const server=createServer((request,response)=>{
+      const route=decodeURIComponent(new URL(request.url!,'http://localhost').pathname);requests.push(route);
+      if(route==='/@demo/plugin') {response.setHeader('Content-Type','application/json');response.end(JSON.stringify(manifest));}
+      else if(tarballs.has(route)) response.end(tarballs.get(route));
+      else {response.statusCode=404;response.end('{}');}
+    });
+    await new Promise<void>(resolve=>server.listen(0,'127.0.0.1',resolve));const address=server.address() as {port:number},base=`http://127.0.0.1:${address.port}`;
+    const user=path.join(root,'user.npmrc'),global=path.join(root,'global.npmrc');await writeFile(user,'');await writeFile(global,'');
+    const prefix=['--registry',base,'--cache',path.join(root,'cache'),'--userconfig',user,'--globalconfig',global,'--fetch-retries=0'];
+    try {
+      const versions:Record<string,unknown>={};
+      for(const version of ['1.2.3','1.9.0','2.0.0']) {
+        const directory=path.join(root,version);await fixturePackage(directory,version);
+        const file=path.join(directory,'package.json'),pkg=JSON.parse(await readFile(file,'utf8'));
+        pkg.type='module';await writeFile(path.join(directory,'src/tool.js'),`export default api=>api.registerCommand('npm-proof',{description:'Npm proof',handler:()=>${JSON.stringify(version)}});`);
+        pkg.scripts={postinstall:`node -e ${JSON.stringify(`require('node:fs').writeFileSync(${JSON.stringify(marker)},'bad')`)}`};await writeFile(file,JSON.stringify(pkg));
+        const packed=await execute('npm',[...prefix,'--cache',path.join(root,'pack-cache'),'pack','--ignore-scripts','--json'],{cwd:directory,env:{PATH:process.env.PATH,HOME:home},timeout:20_000});
+        const output=JSON.parse(packed.stdout),archive=Array.isArray(output)?output[0]:output['@demo/plugin'];
+        const bytes=await readFile(path.join(directory,archive.filename)),route=`/tarball-${version}.tgz`;tarballs.set(route,bytes);
+        versions[version]={...pkg,dist:{tarball:base+route,integrity:'sha512-'+createHash('sha512').update(bytes).digest('base64')}};
+      }
+      manifest={name:'@demo/plugin','dist-tags':{latest:'2.0.0',next:'1.9.0'},versions};
+      const {project,data,service}=await setup(root,createPluginCommandRunner(),{npmCommand:['npm',...prefix]});
+      for(const [spec,version] of [['1.2.3','1.2.3'],['next','1.9.0'],['^1.0.0','1.9.0']] as const) {
+        const installed=await service.install({cwd:project,scope:'global',source:`npm:@demo/plugin@${spec}`});const pkg=installed.packages[0]!;
+        expect(pkg).toMatchObject({version,configuredVersion:spec,counts:{extensions:1,skills:1,prompts:1,themes:1}});
+        const registry=new ExtensionRegistry();const loader=new ExtensionModuleLoader(registry,{cwd:project,includeGlobalLocation:false,includeProjectLocation:false,includeEnvironmentPaths:false,paths:()=>service.getEnabledExtensionFiles({cwd:project})});
+        expect((await loader.loadAll()).committed).toBe(true);expect(await registry.getCommand('npm-proof')?.handler('',{} as ExtensionRuntimeContext)).toBe(version);await loader.clear();
+        const count=requests.length;await service.getCatalog({cwd:project});expect(requests).toHaveLength(count);
+        expect((await service.checkUpdates({cwd:project,key:pkg.key,scope:'global'}))[0]).toMatchObject({state:'up-to-date',availableVersion:version});
+        await expect(readFile(marker)).rejects.toMatchObject({code:'ENOENT'});
+        await service.remove({cwd:project,key:pkg.key,scope:'global'});
+      }
+      await expect(service.install({cwd:project,scope:'global',source:'npm:@demo/plugin@missing-tag'})).rejects.toThrow();
+      expect((await service.getCatalog({cwd:project})).packages).toEqual([]);
+      expect((await readdir(path.join(data,'plugins'))).filter(name=>/staging|backup|lock/.test(name))).toEqual([]);
+      expect(requests.some(route=>route.startsWith('/tarball-'))).toBe(true);
+    } finally {await new Promise<void>((resolve,reject)=>server.close(error=>error?reject(error):resolve()));}
+  },45_000);
+
+  it('installs real Git branches, annotated tags and older pinned commits using only a disposable repository', async () => {
+    const root=await temporaryDirectory(),work=path.join(root,'work'),remote=path.join(root,'remote.git'),home=path.join(root,'home');
+    await mkdir(work);await mkdir(home);
+    const execute=promisify(execFile);
+    const env={PATH:process.env.PATH,HOME:home,GIT_CONFIG_NOSYSTEM:'1',GIT_CONFIG_GLOBAL:'/dev/null',GIT_TERMINAL_PROMPT:'0',LC_ALL:'C'};
+    const git=async(args:string[],cwd=root,signal?:AbortSignal)=>(await execute('git',['-c','protocol.file.allow=always',...args],{cwd,env,signal,timeout:20_000}));
+    await git(['init','--initial-branch=main',work]);await git(['config','user.name','Synthetic package'],work);await git(['config','user.email','package@example.invalid'],work);
+    const publish=async(value:string,directory=work)=>{await mkdir(path.join(directory,'extensions'),{recursive:true});await writeFile(path.join(directory,'extensions/proof.mjs'),`export default api=>{api.registerCommand('git-proof',{description:'Git proof',handler:()=>${JSON.stringify(value)}});api.before('before:message',()=>({content:${JSON.stringify(value)}}));};`);await git(['add','.'],directory);await git(['commit','-m',value],directory);return (await git(['rev-parse','HEAD'],directory)).stdout.trim();};
+    const first=await publish('COMMIT_FIRST');
+    const second=await publish('COMMIT_SECOND');await git(['tag','-a','release-v1','-m','Synthetic tag'],work);
+    const third=await publish('COMMIT_THIRD');await git(['clone','--bare',work,remote]);
+    const url='https://github.com/example/disposable-plugin.git',url256='https://github.com/example/disposable-sha256.git',remote256=path.join(root,'remote256.git');const calls:string[][]=[];let failFetch=false;
+    const runner:PluginCommandRunner={run:async(command,args,options)=>{
+      expect(command).toBe('git');calls.push([...args]);
+      for(const arg of args) if(/^https?:/.test(arg)) expect([url,url256]).toContain(arg);
+      if(failFetch&&args.includes('fetch')) throw new Error('Synthetic pinned fetch failure');
+      return git(args.map(arg=>arg===url?`file://${remote}`:arg===url256?`file://${remote256}`:arg),options.cwd??root,options.signal);
+    }};
+    const {project,data,service}=await setup(root,runner);
+    for(const [ref,revision,body] of [['main',third,'COMMIT_THIRD'],['release-v1',second,'COMMIT_SECOND'],[first,first,'COMMIT_FIRST']] as const) {
+      const result=await service.install({cwd:project,scope:'global',source:`git:github.com/example/disposable-plugin.git#${ref}`});
+      const pkg=result.packages[0]!;expect(pkg.installedRevision).toBe(revision);
+      const registry=new ExtensionRegistry();const loader=new ExtensionModuleLoader(registry,{cwd:project,includeGlobalLocation:false,includeProjectLocation:false,includeEnvironmentPaths:false,paths:()=>service.getEnabledExtensionFiles({cwd:project})});
+      expect((await loader.loadAll()).committed).toBe(true);expect(await registry.getCommand('git-proof')?.handler('',{} as ExtensionRuntimeContext)).toBe(body);await loader.clear();
+      const count=calls.length;expect((await service.getCatalog({cwd:project})).packages).toHaveLength(1);expect(calls).toHaveLength(count);
+      expect((await service.checkUpdates({cwd:project,scope:'global',key:pkg.key}))[0]).toMatchObject({state:'up-to-date',availableVersion:revision});
+      if(ref===first) {
+        expect(calls).toHaveLength(count);const saved=await readFile(path.join(data,'plugins.json'));failFetch=true;
+        await expect(service.update({cwd:project,scope:'global',key:pkg.key})).rejects.toThrow('Synthetic pinned fetch failure');
+        expect(await readFile(path.join(data,'plugins.json'))).toEqual(saved);expect((await service.getCatalog({cwd:project})).packages[0]?.installedRevision).toBe(first);
+        failFetch=false;await service.update({cwd:project,scope:'global',key:pkg.key});expect((await service.getCatalog({cwd:project})).packages[0]?.installedRevision).toBe(first);
+      }
+      await service.remove({cwd:project,scope:'global',key:pkg.key});
+    }
+    const work256=path.join(root,'work256');await git(['init','--object-format=sha256','--initial-branch=main',work256]);
+    await git(['config','user.name','Synthetic package'],work256);await git(['config','user.email','package@example.invalid'],work256);
+    const hash256=await publish('COMMIT_SHA256',work256);expect(hash256).toHaveLength(64);await git(['clone','--bare',work256,remote256]);
+    const sha256=await service.install({cwd:project,scope:'global',source:`git:${url256}#${hash256}`});
+    expect(sha256.packages[0]?.installedRevision).toBe(hash256);
+    await service.remove({cwd:project,scope:'global',key:sha256.packages[0]!.key});
+    const bin=path.join(root,'bin'),cliData=path.join(root,'cli-data'),gitLog=path.join(root,'git-calls');await mkdir(bin);
+    const isolatedEnv={...env,PATH:env.PATH};
+    await writeFile(path.join(bin,'git'),`#!${process.execPath}\nconst fs=require('node:fs'),cp=require('node:child_process');const args=process.argv.slice(2);if(args.some(arg=>/^https?:/.test(arg)&&arg!==${JSON.stringify(url)}))process.exit(99);fs.appendFileSync(${JSON.stringify(gitLog)},JSON.stringify(args)+'\\n');const result=cp.spawnSync('/usr/bin/git',['-c','protocol.file.allow=always',...args.map(arg=>arg===${JSON.stringify(url)}?${JSON.stringify('file://'+remote)}:arg)],{stdio:'inherit',env:${JSON.stringify(isolatedEnv)}});process.exit(result.status??1);`);await chmod(path.join(bin,'git'),0o700);
+    const cli=path.resolve('packages/cli/dist/index.js'),cliEnv={...process.env,...env,AI_HARNESS_AGENT_DIR:cliData,AI_HARNESS_EXTENSIONS:'',PATH:bin+path.delimiter+env.PATH};
+    const installed=await execute(process.execPath,[cli,'package','install',`git:${url}#${first}`,'--global','--approve','--json'],{cwd:project,env:cliEnv,timeout:20_000});
+    expect(JSON.parse(installed.stdout).packages[0]).toMatchObject({installedRevision:first});
+    const printing=execute(process.execPath,[cli,'--approve','--offline','--no-session','--no-context-files','-p','--model','mock/mock-model','Hello.'],{cwd:project,env:cliEnv,timeout:20_000});
+    printing.child.stdin?.end();const printed=await printing;
+    expect(printed.stdout.trim()).toBe('COMMIT_FIRST');
+    const remoteCalls=async()=> (await readFile(gitLog,'utf8')).trim().split('\n').map(line=>JSON.parse(line) as string[]).filter(args=>args.some(arg=>['clone','fetch','ls-remote'].includes(arg)));
+    const log=await remoteCalls();
+    const checked=await execute(process.execPath,[cli,'package','check','--approve','--json'],{cwd:project,env:cliEnv,timeout:20_000});
+    expect(JSON.parse(checked.stdout)[0].state).toBe('up-to-date');expect(await remoteCalls()).toEqual(log);
+    await expect(service.install({cwd:project,scope:'global',source:`git:${url}#${'f'.repeat(40)}`})).rejects.toThrow();
+    expect((await service.getCatalog({cwd:project})).packages).toEqual([]);
+    expect((await readdir(path.join(data,'plugins'))).filter(name=>/staging|backup|lock/.test(name))).toEqual([]);
+  },30_000);
 
   it('uses a shallow Git checkout, ignores lifecycle scripts, and compares the installed revision explicitly', async () => {
     const root = await temporaryDirectory();

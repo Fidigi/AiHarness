@@ -61,6 +61,7 @@ const CHECK_TIMEOUT_MS = 20_000;
 const CONTROL_CHARACTERS = /[\u0000-\u001f\u007f]/;
 const UNSAFE_METADATA_CHARACTERS = /[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2060-\u206f]/;
 const PLUGIN_KEY_PATTERN = /^(?:global|project):[a-zA-Z0-9._:-]{1,200}:[a-f0-9]{20}$/;
+const GIT_COMMIT_PATTERN = /^(?:[a-f0-9]{40}|[a-f0-9]{64})$/i;
 const EMPTY_COUNTS: PluginResourceCounts = { extensions: 0, skills: 0, prompts: 0, themes: 0 };
 
 interface PluginStateFile {
@@ -1220,7 +1221,7 @@ export class PluginService {
           if (repair.failures.length) {warnings.push({source:entry.source,reason:repair.failures[0]!.reason});continue;}
         } else if (entry.temporary&&remote&&!request.offline&&!request.passive) {
           const pinned=parsed.type==='npm'?!!parsed.configuredVersion&&/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/.test(parsed.configuredVersion)
-            :!!parsed.gitRef&&/^(?:[a-f0-9]{40}|[a-f0-9]{64})$/i.test(parsed.gitRef)&&pkg.installedRevision===parsed.gitRef;
+            :!!parsed.gitRef&&GIT_COMMIT_PATTERN.test(parsed.gitRef)&&pkg.installedRevision?.toLowerCase()===parsed.gitRef.toLowerCase();
           if (!pinned) try {
             service=create(true);
             const update=parsed.type==='npm'?(await service.checkUpdates({...admission,key:pkg.key,scope:entry.scope},request.signal))[0]:undefined;
@@ -1572,10 +1573,17 @@ export class PluginService {
       } else {
         packageRelativePath = 'repository';
         const repository = path.join(stagingPath, packageRelativePath);
-        const cloneArguments = ['clone', '--depth', '1', '--single-branch'];
-        if (parsed.gitRef) cloneArguments.push('--branch', parsed.gitRef);
-        cloneArguments.push('--', parsed.gitUrl!, repository);
-        await this.runGit(cloneArguments, { timeoutMs: INSTALL_TIMEOUT_MS, signal });
+        if (parsed.gitRef && GIT_COMMIT_PATTERN.test(parsed.gitRef)) {
+          await this.runGit(['init', `--object-format=${parsed.gitRef.length === 64 ? 'sha256' : 'sha1'}`, repository], { timeoutMs: INSTALL_TIMEOUT_MS, signal });
+          await this.runGit(['-C', repository, 'remote', 'add', 'origin', parsed.gitUrl!], { timeoutMs: INSTALL_TIMEOUT_MS, signal });
+          await this.runGit(['-C', repository, 'fetch', '--depth', '1', '--no-tags', '--', 'origin', parsed.gitRef.toLowerCase()], { timeoutMs: INSTALL_TIMEOUT_MS, signal });
+          await this.runGit(['-C', repository, 'checkout', '--detach', '--force', 'FETCH_HEAD'], { timeoutMs: INSTALL_TIMEOUT_MS, signal });
+        } else {
+          const cloneArguments = ['clone', '--depth', '1', '--single-branch'];
+          if (parsed.gitRef) cloneArguments.push('--branch', parsed.gitRef);
+          cloneArguments.push('--', parsed.gitUrl!, repository);
+          await this.runGit(cloneArguments, { timeoutMs: INSTALL_TIMEOUT_MS, signal });
+        }
         const packageJson = path.join(repository, 'package.json');
         try {
           const info = await lstat(packageJson);
@@ -1590,7 +1598,8 @@ export class PluginService {
         installedRevision = (await this.runGit(
           ['-C', repository, 'rev-parse', 'HEAD'], { timeoutMs: CHECK_TIMEOUT_MS, signal },
         )).stdout.trim();
-        if (!/^(?:[a-f0-9]{40}|[a-f0-9]{64})$/i.test(installedRevision)) {
+        if (!GIT_COMMIT_PATTERN.test(installedRevision)
+          || (parsed.gitRef && GIT_COMMIT_PATTERN.test(parsed.gitRef) && installedRevision.toLowerCase() !== parsed.gitRef.toLowerCase())) {
           throw new Error('Git returned an invalid installed revision');
         }
       }
@@ -1687,6 +1696,10 @@ export class PluginService {
           state: record.version === availableVersion ? 'up-to-date' : 'update-available',
         };
       }
+      if (parsed.gitRef && GIT_COMMIT_PATTERN.test(parsed.gitRef)) return {
+        ...base, availableVersion: parsed.gitRef.toLowerCase(),
+        state: record.installedRevision?.toLowerCase() === parsed.gitRef.toLowerCase() ? 'up-to-date' : 'update-available',
+      };
       const references = parsed.gitRef ? [parsed.gitRef, `${parsed.gitRef}^{}`] : ['HEAD'];
       const output = await this.runGit(
         ['ls-remote', parsed.gitUrl!, ...references], { timeoutMs: CHECK_TIMEOUT_MS, signal },
