@@ -10,7 +10,7 @@
 |---|---|
 | Target observed | AiHarness Core/CLI/Server/Web versus `earendil-works/pi` and `agegr/pi-web`, confirmed by the user |
 | Audited instance | Baseline AiHarness `b0797f5dc53b8e2ebe2fdb9fb180ff77f1d234ba`; §12 candidate additionally changes Core `extensions/{execution-hooks,extension-registry}.ts` and `agent/tool-loop.ts`, with owning test/declaration/host-fixture and documentation edits |
-| Dirty-tree scope | Initially clean before the first pass; report/navigation and §11/§12 were subsequently committed in `00dd8691`, §13 in `9e9940b6`. §14 was subsequently committed in `ba0725be`. §15 was subsequently committed in `4e65c830`. §16 was subsequently committed in `e6fbd8ba`. §17 was subsequently committed in `99ff1620`. §18 was subsequently committed in `b4da11ac`. §19 was subsequently committed in `a1a32512`. §20 was subsequently committed in `f0e8742d`. §21 starts from that clean commit and extends one existing HTTP test owner plus this report; product source is unchanged. §11 remains historical pre-change evidence |
+| Dirty-tree scope | Initially clean before the first pass; report/navigation and §11/§12 were subsequently committed in `00dd8691`, §13 in `9e9940b6`. §14 was subsequently committed in `ba0725be`. §15 was subsequently committed in `4e65c830`. §16 was subsequently committed in `e6fbd8ba`. §17 was subsequently committed in `99ff1620`. §18 was subsequently committed in `b4da11ac`. §19 was subsequently committed in `a1a32512`. §20 was subsequently committed in `f0e8742d`. §21 was subsequently committed in `f0245791`. §22 starts from that clean commit and extends one existing CLI process test owner plus this report; product source is unchanged. §11 remains historical pre-change evidence |
 | Audit date | 2026-11-23 |
 | Internal origin | <https://github.com/Fidigi/AiHarness> |
 | Pi source | <https://github.com/earendil-works/pi/tree/69a6993486acee850d14a4a1547daa4a167228ad>; coding-agent package version `1.6.0` |
@@ -47,7 +47,7 @@
 
 This percentage is **not a functional parity score**. It measures closure of this report's deliberately bounded criteria, including unresolved decisions.
 
-**Latest delivery checkpoint — §21:** PLG-01 remains DONE. PLG-07 now also has an actual managed npm update/remove-to-executable-generation receipt: old-session commands, two rejected candidates, pending tool continuations, successful replacement/removal, stale HTTP rejection and physical model tool withdrawal. CLI/RPC and browser lifecycle boundaries still require their own evidence; PLG-03's unapproved startup-network/temporary-package policy is not silently implemented. Global status: IN PROGRESS, 10/56 criteria closed (17.9%), 46 open (28 PARTIAL, five ABSENT, 13 TO BE DEFINED). User-requested progress reports name the treated IDs and report these global totals at each advance.
+**Latest delivery checkpoint — §22:** PLG-01 remains DONE. PLG-07 now also has genuine regular/fullscreen package tool updates, failed-candidate retention and actual CLI removal/withdrawal, plus real RPC process restarts resuming the same durable session. This complements §21's managed npm HTTP/in-flight receipt. The browser update/remove boundary remains to qualify; PLG-03's unapproved startup-network/temporary-package policy is not silently implemented. Global status: IN PROGRESS, 10/56 criteria closed (17.9%), 46 open (28 PARTIAL, five ABSENT, 13 TO BE DEFINED). User-requested progress reports name the treated IDs and report these global totals at each advance.
 
 ### Summary by Surface
 
@@ -307,6 +307,7 @@ Qualitative ordering only: no measured effort, performance benefit, exploit seve
 | 2026-11-23 | PLG-01 closure; §20 | PARTIAL → DONE for native resource declaration/discovery; PLG-03/07 unchanged | Two existing process/browser scenarios and report; no product edits | Docker five files166 PASS; real Chromium1 PASS/no retries; workspace/parity types PASS; docs/diff/inventory PASS | Four resource kinds and their actual native host consumers mapped separately; no CSS/plugin ABI/network/lifecycle equivalence inferred |
 | 2026-11-23 | PLG-01 / PLG-03 browser package path; PLG-07 bounded withdrawal; §19 | Existing direct-extension browser receipt → actual Settings package/composer/effect lifecycle; parent criteria unchanged | One existing real browser scenario and this report; no product edits | Original browser1 PASS; expanded first candidate1 FAIL and identical reproduction1 FAIL with rate-limit UI evidence; SPA candidate1 FAIL/Settings control1 PASS due missing New chat step; corrected final Chromium2 PASS/zero retries, types PASS; docs/diff/inventory PASS | No quota/timeout increase, in-case429 retry or new framework. Real UI installation/admission/disable/reload, native composer, inert widgets/answers and retained history qualified; not all package kinds/scopes/lifecycles. Audit9/56 closed/47 open unchanged |
 | 2026-11-23 | PLG-07 managed HTTP lifecycle; §21 | PARTIAL → stronger actual update/remove/in-flight evidence; parent criterion unchanged | One existing HTTP npm owner and report; no product edits | First selector FAIL on fixture status; corrected selector FAIL on function identity, same-candidate reprise FAIL; next FAIL on shared parent cleanup assumption; corrected five files53 PASS/types PASS; docs/diff PASS | Native rollback restores factories by re-execution. Retention is proved by old commands/source owner and authorized callbacks, not Object.is(function); managed deletion checks its owned tree, not shared parents. No network/quota/timeout/policy relaxation |
+| 2026-11-23 | PLG-07 CLI/RPC lifecycle; §22 | PARTIAL → real terminal replacement/removal and RPC process-restart evidence; parent unchanged | Existing TypeScript process owner plus report; no product edits | First three-case selector1 PASS/2 FAIL/45 unselected due whole-registry counter assumption; corrected3 PASS; final three files94 PASS/types PASS; docs/diff PASS | Exact tool results7→8→absent, transitive dependency bytes, failed syntax retention, actual CLI local removal preserving source bytes and original durable history; no RPC executable hot reload claimed |
 
 ## 7. Glossary and Prefixes
 
@@ -906,3 +907,29 @@ Final **five files/53 tests PASS**, exit 0 (`/tmp/pi-plg07-managed-final.log`), 
 **Bounded HTTP lot validated. PLG-07: PARTIAL; PLG-03: PARTIAL; PLG-01: DONE. Audit: IN PROGRESS — 10/56 closed (17.9%), 46 open (28 PARTIAL, five ABSENT, 13 TO BE DEFINED).**
 
 CLI/RPC and actual browser update/remove boundaries are still separate work. Startup installation/network policy and temporary packages still require explicit arbitration for PLG-03; this passing managed lifecycle does not close them.
+
+## 22. PLG-07 — Real CLI Package Replacement/Removal and RPC Restart
+
+### Scope and evidence
+
+Starting from clean `f0245791`, three focused variants extend the existing TypeScript CLI process owner. They use its real `package install` fixture, one independent explicitly loaded synthetic mock-provider driver and the actual emitted CLI. That driver remains outside the package under test, asserts that builtin `read` survives, dispatches genuine `typed_docs` tool calls when physically offered, and records delivered results. No executor, tool allow-list or source admission is swapped to fake withdrawal.
+
+- **Regular/fullscreen PTYs:** admitted tool bytes return 7. Updating the local package's TypeScript entry/dependency on disk still returns 7 until `/reload`; successful reload returns 8 and the hook reads the new dependency. A syntax-invalid candidate fails and still returns 8; a repaired candidate reads a third dependency value. Real standalone CLI `package remove` unregisters the saved package without changing its source bytes. The running terminal still returns 8 until explicit reload, then physically offers no package tool and returns `absent` while builtin tools remain.
+- **RPC:** the running process likewise retains 7 after disk edits, then is genuinely terminated and restarted to read 8. Actual CLI removal preserves source bytes and leaves the still-running RPC process at 8; a second real process restart withdraws the package tool. Every process opens the same durable session ID/store; the independent provider asserts that the original assistant answer remains in its actual request history. This is OS-process restart evidence, not merely service restart or a claim of executable RPC hot reload.
+- Terminal cases finish with six genuine tool executions then one absent-tool run; RPC has four then one. Unique request/response markers correlate footer readiness with each real result. Distinct whole-registry counts prevent old fullscreen transcript acknowledgements from satisfying a new reload. Final source hook sequences distinguish original, second and repaired third dependency bytes; durable history contains the final absent-tool answer.
+
+### Validation and retained failures
+
+```bash
+make test TEST_ARGS='packages/cli/src/cli/typescript-extensions-process.test.ts -t "package lifecycle"'
+make test TEST_ARGS='packages/cli/src/cli/typescript-extensions-process.test.ts packages/cli/src/cli/package-command.test.ts packages/cli/src/extensions/extension-loader.test.ts'
+make typecheck
+```
+
+First targeted attempt (`/tmp/pi-plg07-cli-target.log`): **RPC1 PASS, PTY2 FAIL, 45 unselected**. The fixture counted only guest modules, but `/reload` reports the whole registry including its builtin owner (actual4, expected3). Only the expected unique acknowledgements were corrected to4/5/2; no runtime/count policy/timeout change. Corrected target (`/tmp/pi-plg07-cli-target-v2.log`): **3 PASS/45 unselected**. RPC child settlement then uses `close` so stdout is fully drained before opening another process.
+
+Final owning group (`/tmp/pi-plg07-cli-final-owners.log`): **three files/94 tests PASS**, exit 0. An earlier command in `/tmp/pi-plg07-cli-final.log` matched only the two CLI process/admin owners (**78 PASS**); its nonexistent Core-loader selector contributes no loader evidence. The final command above correctly selects the actual CLI loader owner (16 tests). Final workspace/parity typecheck passes (`/tmp/pi-plg07-cli-types-final.log`), exit 0; docs/diff checks pass separately. Failed targeted attempts remain failures, not globally green campaigns.
+
+**Bounded CLI/RPC lot validated. PLG-07 and PLG-03 remain PARTIAL; PLG-01 remains DONE. Audit: IN PROGRESS — 10/56 closed (17.9%), 46 open (28 PARTIAL, five ABSENT, 13 TO BE DEFINED).**
+
+Local package updates deliberately mean editing their source and explicitly reloading/restarting; automatic local-source update remains unsupported. Managed npm update/remove is separately proved through HTTP in §21. Browser update/remove remains separate; no network installation, temporary package policy, arbitrary closure-state retention or exhaustive source/scope matrix is inferred.

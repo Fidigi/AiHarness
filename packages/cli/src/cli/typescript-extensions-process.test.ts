@@ -3,6 +3,7 @@ import { mkdir, mkdtemp, readFile, rename, rm, writeFile } from 'node:fs/promise
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { stripVTControlCharacters } from 'node:util';
 import { spawn as spawnPty } from 'node-pty';
 import { PluginService, ProjectTrustManager, WorkspaceManager } from '@ai-harness/core';
 import { describe, expect, it, vi } from 'vitest';
@@ -65,7 +66,7 @@ async function fixture(source: Source) {
     expect(await readFile(trace,'utf8').catch(()=> '')).toBe(''); // Administration never imports factories.
   }
   const records = async (): Promise<Record[]> => (await readFile(trace,'utf8').catch(()=> '')).trim().split('\n').filter(Boolean).map(line=>JSON.parse(line) as Record);
-  return { root,cwd,agent,entry,helper,env,records,file,body,source };
+  return { root,cwd,agent,entry,helper,env,records,file,body,source,trace };
 }
 function run(args: string[], cwd: string, env: NodeJS.ProcessEnv, input = '') {
   return new Promise<{code:number|null;signal:NodeJS.Signals|null;stdout:string;stderr:string}>((resolve,reject)=>{
@@ -136,6 +137,78 @@ describe('emitted TypeScript extension startup and ownership',()=>{
       const turns=(await test.records()).filter(record=>record.kind==='turn');expect(turns.map(record=>record.value)).toEqual(['first','first','second','second','third']);expect(turns.map(record=>record.flag)).toEqual([true,true,true,true,true]);
       terminal.write('/quit\r');await vi.waitFor(()=>expect(exited).toMatchObject({exitCode:0}),{timeout:10_000});
     }finally{if(terminal&&!exited)terminal.kill();await rm(test.root,{recursive:true,force:true});}
+  },45_000);
+  it.each(['regular','fullscreen','rpc'] as const)('%s package lifecycle keeps admitted bytes until reload/restart and withdraws after real CLI removal',async mode=>{
+    const test=await fixture('package'),driver=path.join(test.root,'lifecycle.mjs'),sessions=path.join(test.root,'sessions');
+    await test.file(driver,`import assert from 'node:assert/strict';import {appendFileSync} from 'node:fs';import {MockProvider} from '@ai-harness/core';
+      class Provider extends MockProvider {async streamChat(messages,_chunk,complete,_error,options){
+        const user=messages.filter(message=>message.role==='user').at(-1).content;
+        if(user!=='Hello. 1') assert.ok(messages.some(message=>message.role==='assistant'&&message.content==='PROBE_DONE:Hello. 1:7'),'Original session history was not resumed');
+        const available=options.tools.some(tool=>tool.name==='typed_docs'),last=messages.at(-1);
+        assert.ok(options.tools.some(tool=>tool.name==='read'),'Builtin tools were lost');
+        if(available&&last.role!=='tool') complete({content:'',toolCalls:[{id:'lifecycle-'+user,name:'typed_docs',input:{}}]});
+        else {const value=available?last.content:'absent';appendFileSync(${JSON.stringify(test.trace)},JSON.stringify({kind:'physical',value,tools:options.tools.map(tool=>tool.name)})+'\\n');complete({content:'PROBE_DONE:'+user+':'+value});}
+      }}
+      export default api=>api.registerProvider('lifecycle-probe',{defaultConfig:{model:'mock-model'},create:config=>new Provider(config)});`);
+    let terminal:ReturnType<typeof spawnPty>|undefined,child:ReturnType<typeof spawn>|undefined;
+    let output='',stderr='',exited:{exitCode:number|null}|undefined,count=0;
+    const visible=()=>stripVTControlCharacters(output);
+    const open=async()=>{
+      output='';stderr='';exited=undefined;
+      const args=[cli,'--approve','--offline','--no-context-files','--model','lifecycle-probe/mock-model','-e',driver,'--session-dir',sessions,'--session-id','package-lifecycle','--name','package-lifecycle',...(mode==='rpc'?['--mode','rpc']:['--tui-mode',mode,'--theme','dark'])];
+      if(mode==='rpc') {
+        child=spawn(process.execPath,args,{cwd:test.cwd,env:test.env,stdio:['pipe','pipe','pipe']});
+        child.stdout!.on('data',chunk=>{output+=chunk;});child.stderr!.on('data',chunk=>{stderr+=chunk;});child.once('close',code=>{exited={exitCode:code};});
+      } else {
+        terminal=spawnPty(process.execPath,args,{cwd:test.cwd,env:test.env,cols:180,rows:35});
+        terminal.onData(text=>{output+=text;});terminal.onExit(value=>{exited=value;});
+        await vi.waitFor(()=>expect(visible()).toContain('editor ready · Enter send'),{timeout:10_000});
+      }
+    };
+    const prompt=async(value:string)=>{
+      const message=`Hello. ${++count}`,marker=`PROBE_DONE:${message}:${value}`;output='';
+      if(mode==='rpc') child!.stdin!.write(JSON.stringify({type:'prompt',id:String(count),message})+'\n');else terminal!.write(message+'\r');
+      await vi.waitFor(async()=>{
+        expect(exited,stderr+visible()).toBeUndefined();
+        const physical=(await test.records()).filter(record=>record.kind==='physical');expect(physical).toHaveLength(count);expect(physical.at(-1)?.value).toBe(value);
+        const text=visible(),start=text.lastIndexOf(marker);expect(start,text).toBeGreaterThanOrEqual(0);
+        if(mode==='rpc') expect(output.trim().split('\n').map(line=>JSON.parse(line)).filter(row=>row.type==='agent_settled')).toHaveLength(1);
+        else expect(text.indexOf('editor ready · Enter send',start),text).toBeGreaterThan(start);
+      },{timeout:10_000});
+    };
+    const close=async()=>{
+      if(mode==='rpc') child!.stdin!.end();else terminal!.write('\u0004');
+      await vi.waitFor(()=>expect(exited,stderr+visible()).toMatchObject({exitCode:0}),{timeout:10_000});child=undefined;terminal=undefined;
+    };
+    const reload=async(expected:number,failed=false)=>{
+      output='';terminal!.write('/reload\r');const marker=failed?'TypeScript extension evaluation failed.':`Reloaded ${expected} extension(s).`;
+      await vi.waitFor(()=>{const text=visible(),start=text.lastIndexOf(marker);expect(start,text).toBeGreaterThanOrEqual(0);expect(text.indexOf('editor ready · Enter send',start),text).toBeGreaterThan(start);},{timeout:10_000});
+    };
+    const updated=test.body.replace('Ready = 7','Ready = 8'),noop1=path.join(test.agent,'extensions/one.mjs'),noop2=path.join(test.agent,'extensions/two.mjs');
+    try {
+      await open();await prompt('7');await test.file(test.entry,updated);await test.file(test.helper,'export const value: string = "second";');await prompt('7');
+      if(mode==='rpc') {await close();await open();await prompt('8');}
+      else {
+        // /reload reports the whole registry, including the builtin owner. Counts are unique acknowledgements in fullscreen redraws.
+        await test.file(noop1,'export default()=>{};');await reload(4);await prompt('8');
+        await test.file(test.entry,'const invalid: = 1');await reload(4,true);await prompt('8');
+        await test.file(test.entry,updated);await test.file(test.helper,'export const value: string = "third";');await test.file(noop2,'export default()=>{};');await reload(5);await prompt('8');
+      }
+      const bytes=await readFile(test.entry);
+      const removed=await run([cli,'package','remove','@fixture/typed-extension','--global','--approve','--json'],test.cwd,test.env);
+      expect(removed,removed.stderr).toMatchObject({code:0,signal:null,stderr:''});expect(JSON.parse(removed.stdout).packages).toEqual([]);expect(await readFile(test.entry)).toEqual(bytes);
+      await prompt('8'); // Catalogue removal alone is not executable withdrawal.
+      if(mode==='rpc') {await close();await open();}
+      else {await rm(noop1);await rm(noop2);await reload(2);}
+      await prompt('absent');await close();
+      const physical=(await test.records()).filter(record=>record.kind==='physical');
+      expect(physical.map(record=>record.value)).toEqual(mode==='rpc'?['7','7','8','8','absent']:['7','7','8','8','8','8','absent']);
+      expect(physical.at(-1)?.tools).not.toContain('typed_docs');expect(physical.at(-1)?.tools).toContain('read');
+      expect((await test.records()).filter(record=>record.kind==='tool')).toHaveLength(count-1);
+      const turns=(await test.records()).filter(record=>record.kind==='turn');
+      expect(turns.map(record=>record.value)).toEqual(mode==='rpc'?['first','first','first','first','second','second','second','second']:['first','first','first','first','second','second','second','second','third','third','third','third']);
+      expect(await readFile(path.join(sessions,'package-lifecycle.jsonl'),'utf8')).toContain(`PROBE_DONE:Hello. ${count}:absent`);
+    } finally {if(!exited){terminal?.kill();child?.kill('SIGKILL');}await rm(test.root,{recursive:true,force:true});}
   },45_000);
   it('actual public emitted Core evaluates all TypeScript formats and late Core imports outside the checkout',async()=>{
     const test=await fixture('explicit');try {
