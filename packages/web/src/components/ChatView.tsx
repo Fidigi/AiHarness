@@ -2,7 +2,7 @@ import { Fragment, lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, 
 import { useEscapeLayer } from '../hooks/useEscapeLayer';
 import type { CSSProperties, FormEvent, KeyboardEvent, ReactNode } from 'react';
 import { parseShellCommandInput } from '@ai-harness/core/shell-input';
-import type { AgentEvent, AgentRunSnapshot, EffectiveConfiguration, Message, ModelCatalog, ProviderType, Session } from '@ai-harness/core';
+import type { AgentEvent, AgentRunSnapshot, AgentStateSnapshot, TerminalComponentSnapshot, EffectiveConfiguration, Message, ModelCatalog, ProviderType, Session } from '@ai-harness/core';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import type { AgentCapabilities, CommandSnapshot, ExtensionWidget, PaletteItem, SessionInfo } from '../services/api';
 import type { DraftAttachment, StoredSession } from '../store/session-store';
@@ -52,6 +52,7 @@ import {
   getSessionTree,
   reloadAgentResources,
   respondToExtensionInteraction,
+  sendTerminalComponentInput,
   orderedExtensionRequests,
   reconcileInteractionSnapshot,
   extensionInteractionChanges,
@@ -332,6 +333,32 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
   interactionEpochRef.current = interactionEpoch;
   const interactionWatermark = useRef({ view: interactionView, sequence: 0 });
   if (interactionWatermark.current.view !== interactionView) interactionWatermark.current = { view: interactionView, sequence: 0 };
+  const [componentFrames, setComponentFrames] = useState<{ view: string; requests: TerminalComponentSnapshot[] }>({ view: interactionView, requests: [] });
+  const componentAuthority = useRef({ view: interactionView, sequence: -1, requests: [] as TerminalComponentSnapshot[] });
+  if (componentAuthority.current.view !== interactionView) componentAuthority.current = { view: interactionView, sequence: -1, requests: [] };
+  const acceptComponents = (snapshot: AgentStateSnapshot) => {
+    if (!Array.isArray(snapshot.components)) return;
+    if (!interactionMount.current || interactionAddressRef.current !== interactionView || snapshot.sessionId !== id
+      || !Number.isSafeInteger(snapshot.lastSequence) || snapshot.lastSequence < Math.max(componentAuthority.current.sequence, interactionWatermark.current.sequence)
+      || getRunAuthority(useSessionStore.getState().runAuthorities, snapshot.sessionId)?.deleted) return;
+    const requests = (snapshot.components ?? []).filter(frame => typeof frame.id === 'string' && typeof frame.output === 'string'
+      && Number.isSafeInteger(frame.revision) && frame.revision >= 0 && frame.cwd === workspace?.cwd).slice(0, 16);
+    componentAuthority.current = { view: interactionView, sequence: snapshot.lastSequence, requests };
+    setComponentFrames({ view: interactionView, requests });
+  };
+  const componentAction = async (componentId: string, input: { keys?: string[]; cancelled?: boolean }, signal?: AbortSignal) => {
+    const authority = componentAuthority.current;
+    const frame = authority.requests.find(item => item.id === componentId);
+    if (!id || authority.view !== interactionView || interactionAddressRef.current !== interactionView || !frame) return;
+    const response = await sendTerminalComponentInput(id, componentId, { revision: frame.revision, ...input }, signal);
+    if (interactionAddressRef.current !== interactionView || !interactionMount.current || signal?.aborted) return;
+    if (response.success && response.data) acceptComponents(response.data);
+    else {
+      const canonical = await getAgentState(id);
+      if (canonical.success && canonical.data) acceptComponents(canonical.data);
+      throw new Error(t('chat.extensionInteractionFailed'));
+    }
+  };
   const interactionLedger = useRef(new InteractionPresentationLedger());
   const ledgerFor = (runId: string) => interactionLedger.current.forRun(runId);
   // Observe the accepted store, not just Chat's own GET/SSE path. App polling can
@@ -348,7 +375,8 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
     observe();
     return useSessionStore.subscribe(observe);
   }, [interactionView]);
-  const acceptInteractionSnapshot = (snapshot: { sessionId: string; lastSequence: number; run?: AgentRunSnapshot }, captured?: RunRequestGuard): boolean => {
+  const acceptInteractionSnapshot = (snapshot: AgentStateSnapshot, captured?: RunRequestGuard): boolean => {
+    acceptComponents(snapshot);
     if (!interactionMount.current || !id || interactionWatermark.current.view !== interactionView || snapshot.sessionId !== id
       || (snapshot.run && workspace && snapshot.run.cwd !== workspace.cwd)) return false;
     const current = useSessionStore.getState();
@@ -383,7 +411,9 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
   };
   const interactions = currentRun && currentRun.sessionId === id && (!workspace || currentRun.cwd === workspace.cwd)
     ? orderedExtensionRequests(currentRun).filter(request => !ledgerFor(currentRun.id).closed.has(request.id)) : [];
-  const displayedInteraction = interactions[0];
+  const nativeComponents = componentFrames.view === interactionView ? componentFrames.requests : [];
+  const displayedComponent = nativeComponents[0] && (!interactions[0] || nativeComponents[0].createdAt < interactions[0].createdAt) ? nativeComponents[0] : undefined;
+  const displayedInteraction = displayedComponent ? undefined : interactions[0];
   useEffect(() => {
     if (!displayedInteraction || !currentRun) return;
     const ledger = ledgerFor(currentRun.id);
@@ -803,7 +833,7 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
       const authority = getRunAuthority(state.runAuthorities, id);
       // Event correlation must be admitted before consuming sequence/presentation state.
       // Discovery/connection.ready, not an arbitrary foreign event, admits a new run.
-      const sessionEvent = event.type === 'notice' || event.type.startsWith('compaction.') || event.type.startsWith('subagent.');
+      const sessionEvent = event.type === 'notice' || event.type === 'extension.component' || event.type.startsWith('compaction.') || event.type.startsWith('subagent.');
       // Core publishes terminal run.phase before its corresponding settlement
       // event. Admit that exact final event, not late tool/UI/notice callbacks.
       if (authority?.deleted) return;
@@ -830,6 +860,14 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
         || authority?.retired.includes(event.runId)))) return;
       if (lateTerminal) { terminalSequence = event.sequence; syncCanonical(); return; }
       sequence = event.sequence;
+      if (event.type === 'extension.component') {
+        const data = event.data as { action?: string; request?: TerminalComponentSnapshot; id?: string };
+        let requests = componentAuthority.current.requests;
+        if (data.action === 'request' && data.request) requests = requests.some(frame => frame.id === data.request!.id)
+          ? requests.map(frame => frame.id === data.request!.id ? data.request! : frame) : [...requests, data.request];
+        else if (data.action === 'resolved') requests = requests.filter(frame => frame.id !== data.id);
+        acceptComponents({ sessionId: id, lastSequence: event.sequence, components: requests });
+      }
       if (terminalEvent) terminalSequence = sequence;
       interactionWatermark.current.sequence = sequence;
       const runId = event.runId;
@@ -1930,6 +1968,15 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
         </details>)}
       </aside>}
 
+      {displayedComponent && <ExtensionInteractionBoundary key={`${interactionView}:${displayedComponent.id}`}
+        request={{ id: displayedComponent.id, kind: 'custom', title: displayedComponent.title, output: displayedComponent.output, createdAt: displayedComponent.createdAt }}
+        waitingCount={Math.max(0, nativeComponents.length + interactions.length - 1)} locale={locale}
+        restoreFocusRef={textareaRef} canRestoreFocus={() => Boolean(interactionMount.current) && interactionAddressRef.current === interactionView}
+        renderOutput={content => <AnsiOutput content={content} />}
+        componentPending={displayedComponent.revision === 0}
+        componentInput={keys => componentAction(displayedComponent.id, { keys })}
+        onResolve={async (_result, signal) => { try { await componentAction(displayedComponent.id, { cancelled: true }, signal); } catch { setNotice(t('chat.extensionInteractionFailed')); } }} t={t} />}
+
       {displayedInteraction && currentRun && <ExtensionInteractionBoundary
         key={interactionViewKey}
         request={displayedInteraction}
@@ -2269,7 +2316,7 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
           }}
           placeholder={t('chat.inputPlaceholder', { provider: activeProviderType })}
           aria-label={t('chat.inputLabel')}
-          autoFocus={!displayedInteraction && !window.matchMedia?.('(pointer: coarse)').matches}
+          autoFocus={!displayedInteraction && !displayedComponent && !window.matchMedia?.('(pointer: coarse)').matches}
           rows={1}
           disabled={starting || busyCompacting}
         />

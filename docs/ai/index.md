@@ -18,14 +18,14 @@ Line counts are approximate context estimates, not completion or test-coverage c
 | TypeScript session SDK | [`topics/session-sdk.md`](./topics/session-sdk.md) | ~75 lines |
 | Run admission, queues, cancellation and settlement | [`topics/run-lifecycle.md`](./topics/run-lifecycle.md) | ~130 lines |
 | Extensions, packages, loading and interactions | [`topics/extensions.md`](./topics/extensions.md) | ~260 lines |
-| Native extension/embedding contract | [`topics/native-extension-contract.md`](./topics/native-extension-contract.md) | ~140 lines |
+| Native extension/embedding contract | [`topics/native-extension-contract.md`](./topics/native-extension-contract.md) | ~160 lines |
 | CLI, standalone commands, JSON and RPC | [`topics/cli-reference.md`](./topics/cli-reference.md) | ~465 lines |
 | CLI invocation, channels and exit policy | [`topics/cli-invocation-contract.md`](./topics/cli-invocation-contract.md) | ~130 lines |
 | Terminal actions, editing and active/stored settings | [`topics/terminal-contract.md`](./topics/terminal-contract.md) | ~115 lines |
 | Terminal theme discovery and palette ownership | [`topics/themes.md`](./topics/themes.md) | ~80 lines |
 | Native editor schemas and installed assets | [`topics/editor-schemas.md`](./topics/editor-schemas.md) | ~85 lines |
 | QuickJS code mode and nested/model helpers | [`topics/codemode.md`](./topics/codemode.md) | ~160 lines |
-| REST, SSE, WebSocket and server lifecycle | [`topics/server-api.md`](./topics/server-api.md) | ~265 lines |
+| REST, SSE, WebSocket and server lifecycle | [`topics/server-api.md`](./topics/server-api.md) | ~275 lines |
 | React application, stores and view lifetimes | [`topics/web-app-architecture.md`](./topics/web-app-architecture.md) | ~280 lines |
 | Detached stream reconstruction | [`topics/detached-streams.md`](./topics/detached-streams.md) | ~95 lines |
 | Separate static demonstration and publication | [`topics/static-demo.md`](./topics/static-demo.md) | ~120 lines |

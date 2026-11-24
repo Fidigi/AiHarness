@@ -100,6 +100,7 @@ export class TerminalComponentSession<T> {
     this.invoking = true; this.dirty = false;
     try {
       const size = this.size, rendered = this.component.render(size);
+      if (!Array.isArray(rendered)) void Promise.resolve(rendered).catch(() => undefined);
       const lines = Array.isArray(rendered) ? [...rendered] : undefined;
       if (!lines || !lines.every(line => typeof line === 'string')) throw new Error('Invalid frame.');
       return this.active ? Object.freeze({ size, lines: Object.freeze(lines) }) : undefined;
@@ -112,7 +113,11 @@ export class TerminalComponentSession<T> {
     this.invoking = true;
     try {
       if (typeof data !== 'string') throw new Error('Invalid input.');
-      this.component.handleInput(data);
+      const returned: unknown = this.component.handleInput(data);
+      if (returned && typeof (returned as PromiseLike<unknown>).then === 'function') {
+        void Promise.resolve(returned).catch(() => undefined);
+        this.fail(); // Input is synchronous; do not admit asynchronous callback publication.
+      }
     } catch { this.fail(); }
     finally { this.invoking = false; }
     this.invalidate();
@@ -127,7 +132,9 @@ export class TerminalComponentSession<T> {
 
   close(): boolean { return this.finish({ status: 'cancelled' }); }
   private fail(): void { this.finish({ status: 'failed', code: 'TERMINAL_COMPONENT_FAILED' }); }
-  private dispose(component?: TerminalComponent): void { try { component?.dispose?.(); } catch { /* Cleanup cannot change settlement. */ } }
+  private dispose(component?: TerminalComponent): void {
+    try { void Promise.resolve(component?.dispose?.()).catch(() => undefined); } catch { /* Cleanup cannot change settlement. */ }
+  }
   private finish(result: TerminalComponentResult<T>): boolean {
     if (!this.active) return false;
     this.active = false;

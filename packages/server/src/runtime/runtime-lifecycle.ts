@@ -5,6 +5,7 @@ export interface RuntimeLifecycleDependencies {
   extensions: { shutdown(): void | Promise<void> };
   agents: {
     listRunning(): Array<{ id: string }>;
+    closeTerminalComponentHost?(): void;
     stop(id: string): void;
     wait(id: string): Promise<unknown>;
   };
@@ -22,6 +23,7 @@ export function createRuntimeCloser(
   return (): Promise<void> => {
     if (closePromise) return closePromise;
     closePromise = (async () => {
+      try { dependencies.agents.closeTerminalComponentHost?.(); } catch { /* Continue shutdown. */ }
       try { dependencies.terminal.shutdown(); } catch { /* Continue shutdown. */ }
       const agentWaits: Promise<unknown>[] = [];
       let running: Array<{ id: string }> = [];

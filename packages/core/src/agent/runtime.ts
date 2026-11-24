@@ -1,3 +1,5 @@
+import { TerminalComponentHost } from './terminal-component-host.js';
+import type { TerminalComponentRequester } from '../extensions/terminal-component.js';
 import type { AiProvider, ChatResponse, ChatToolDefinition, ThinkingBudgets } from '../providers/index.js';
 import { prepareMessageImages, resolveRoutedImageTarget } from '../media/message-images.js';
 import { copyThinkingBudgets } from '../providers/thinking-budgets.js';
@@ -79,6 +81,10 @@ export interface StartAgentRunRequest {
 }
 
 export interface AgentRuntimeOptions {
+  /** Explicit Node headless component host; SDK/CLI runtimes do not acquire it implicitly. */
+  terminalComponents?: boolean;
+  /** Host allowed-root/canonical workspace admission, independent of the saved trust decision. */
+  resolveTerminalComponentCwd?(cwd: string): Promise<string>;
   sessionManager: SessionManager;
   extensionRegistry: ExtensionRegistry;
   resolveProvider(name: string): AiProvider | undefined | Promise<AiProvider | undefined>;
@@ -104,6 +110,7 @@ type AgentDelegationPolicy = Pick<StartAgentRunRequest,
   'model' | 'thinking' | 'thinkingBudgets' | 'toolPreset' | 'allowedTools' | 'excludedTools' | 'allowedSkills' | 'allowedExtensions' | 'codemode'>;
 
 interface ActiveRun {
+  componentLifetime?: AbortController;
   snapshot: AgentRunSnapshot;
   delegationPolicy: AgentDelegationPolicy;
   controller: AbortController;
@@ -241,6 +248,8 @@ export class AgentRuntime {
   private readonly starting = new Set<string>();
   private readonly interactions = new Map<string, PendingInteraction>();
   private interactionEpoch = 0;
+  private readonly componentHost?: TerminalComponentHost;
+  private detachComponentEvents?: () => void;
   private readonly sessionManager: SessionManager;
   private readonly extensionRegistry: ExtensionRegistry;
   private readonly resolveProvider: AgentRuntimeOptions['resolveProvider'];
@@ -270,6 +279,27 @@ export class AgentRuntime {
     this.redactJson = options.redactJson ?? (value => value);
     this.createTextRedactor = options.createTextRedactor;
     this.mcpHost = options.mcpHost;
+    const resolveComponentCwd = options.resolveTerminalComponentCwd;
+    if (options.terminalComponents) this.componentHost = new TerminalComponentHost({
+      authorize: async sessionId => {
+        const cwd = this.sessionManager.get(sessionId)?.cwd;
+        if (!cwd) throw Object.assign(new Error('Session not found.'), { status: 404, code: 'SESSION_NOT_FOUND' });
+        if (resolveComponentCwd && await resolveComponentCwd(cwd) !== cwd) {
+          throw Object.assign(new Error('Session workspace changed.'), { status: 409, code: 'SESSION_CHANGED' });
+        }
+        if (!await this.isProjectTrusted(cwd)) throw Object.assign(new Error('Project trust required.'), { status: 403, code: 'PROJECT_TRUST_REQUIRED' });
+        if (this.sessionManager.get(sessionId)?.cwd !== cwd) throw Object.assign(new Error('Session changed.'), { status: 409, code: 'SESSION_CHANGED' });
+        return cwd;
+      },
+      others: sessionId => this.getSessionRun(sessionId)?.extensionRequests ?? [],
+      publish: (sessionId, event) => { this.journal.publish(sessionId, 'extension.component', event); },
+      redact: this.redactText,
+    });
+    if (this.componentHost) {
+      const deleted = ({ sessionId }: { sessionId: string }) => this.componentHost?.cancel(sessionId);
+      this.sessionManager.on('session:delete', deleted);
+      this.detachComponentEvents = () => this.sessionManager.off('session:delete', deleted);
+    }
   }
 
   async start(request: StartAgentRunRequest): Promise<AgentRunSnapshot> {
@@ -477,9 +507,25 @@ export class AgentRuntime {
       : interactionHandle(crypto.randomUUID(), Promise.resolve({ cancelled: true }), () => false, () => false);
   }
 
+  createTerminalComponentRequester(sessionId: string, signal?: AbortSignal): TerminalComponentRequester {
+    return this.componentHost?.bind(sessionId, signal) ?? (async () => ({ status: 'cancelled' }));
+  }
+
+  async inputTerminalComponent(sessionId: string, id: string, input: import('./events.js').TerminalComponentInput): Promise<AgentStateSnapshot> {
+    if (!this.componentHost) throw Object.assign(new Error('Terminal components unavailable.'), { status: 404 });
+    await this.componentHost.input(sessionId, id, input);
+    return this.snapshot(sessionId);
+  }
+
+  cancelTerminalComponents(sessionId?: string): void { this.componentHost?.cancel(sessionId); }
+  closeTerminalComponentHost(): void {
+    this.componentHost?.shutdown(); this.detachComponentEvents?.(); this.detachComponentEvents = undefined;
+  }
+
   /** Call only after a successful executable/tool generation commit, never on failed rebuilds. */
   clearExtensionInteractions(): void {
     this.interactionEpoch++;
+    this.componentHost?.cancel();
     for (const run of this.runs.values()) this.cancelInteractions(run);
   }
 
@@ -487,6 +533,7 @@ export class AgentRuntime {
     return {
       sessionId,
       lastSequence: this.journal.lastSequence(sessionId),
+      ...(this.componentHost ? { components: this.componentHost.snapshots(sessionId) } : {}),
       run: this.getSessionRun(sessionId),
     };
   }
@@ -625,6 +672,7 @@ export class AgentRuntime {
         ? new AggregateError([failure, error], 'Agent execution and cleanup failed.') : error;
       failed = true;
     }
+    run.componentLifetime?.abort();
     run.snapshot.completedAt = new Date().toISOString();
     run.snapshot.retry = undefined;
     run.snapshot.activeTool = undefined;
@@ -1048,6 +1096,7 @@ export class AgentRuntime {
     request: StartAgentRunRequest,
   ): Promise<ExtensionRuntimeContext> {
     const interactionEpoch = this.interactionEpoch;
+    if (this.componentHost) run.componentLifetime ??= new AbortController();
     return {
       sessionManager: this.sessionManager,
       currentSessionId: run.snapshot.sessionId,
@@ -1063,6 +1112,7 @@ export class AgentRuntime {
       isProjectTrusted: cwd => this.isProjectTrusted(cwd),
       notify: (message, level = 'info') => this.publish(run, 'notice', { message, level }),
       requestInteraction: request => this.requestInteraction(run, request, interactionEpoch),
+      ...(this.componentHost ? { requestTerminalComponent: this.componentHost.bind(run.snapshot.sessionId, AbortSignal.any([run.controller.signal, run.componentLifetime!.signal])) } : {}),
     };
   }
 
@@ -1080,7 +1130,8 @@ export class AgentRuntime {
     const snapshot: ExtensionInteractionSnapshot = {
       ...interactionRequest(request, this.redactText), id, createdAt: new Date().toISOString(),
     };
-    assertInteractionCapacity(run.snapshot.extensionRequests ?? [], snapshot);
+    assertInteractionCapacity<ExtensionInteractionSnapshot | import('./events.js').TerminalComponentSnapshot>(
+      [...(run.snapshot.extensionRequests ?? []), ...(this.componentHost?.snapshots(run.snapshot.sessionId) ?? [])], snapshot);
     let resolve!: (response: ExtensionInteractionResponse) => void;
     const response = new Promise<ExtensionInteractionResponse>(done => { resolve = done; });
     let settled = false;
@@ -1112,7 +1163,8 @@ export class AgentRuntime {
       const next: ExtensionInteractionSnapshot = {
         ...interactionRequest(replacement, this.redactText), id, createdAt: snapshot.createdAt,
       };
-      assertInteractionCapacity(run.snapshot.extensionRequests ?? [], next, id);
+      assertInteractionCapacity<ExtensionInteractionSnapshot | import('./events.js').TerminalComponentSnapshot>(
+        [...(run.snapshot.extensionRequests ?? []), ...(this.componentHost?.snapshots(run.snapshot.sessionId) ?? [])], next, id);
       pending.request = next;
       run.snapshot.extensionRequests = (run.snapshot.extensionRequests ?? []).map(item => item.id === id ? next : item);
       run.snapshot.extensionRequest = run.snapshot.extensionRequests[0];

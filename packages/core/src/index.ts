@@ -400,6 +400,8 @@ export type {
   AgentRetrySnapshot,
   ActiveToolSnapshot,
   ExtensionInteractionSnapshot,
+  TerminalComponentSnapshot,
+  TerminalComponentInput,
   AgentStateSnapshot,
   AgentEventReplay,
   QueuedAgentMessage,

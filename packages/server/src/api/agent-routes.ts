@@ -220,11 +220,26 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>): Ro
     }
   });
 
+  router.post('/sessions/:sessionId/components/:componentId/input', async (request, response, next) => {
+    try {
+      const body = request.body;
+      if (!body || typeof body !== 'object' || Array.isArray(body) || !Number.isSafeInteger(body.revision) || body.revision < 0
+        || Object.keys(body).some(key => !['revision', 'data', 'keys', 'cancelled', 'columns', 'rows'].includes(key))
+        || body.cancelled !== undefined && typeof body.cancelled !== 'boolean') throw Object.assign(new Error('Invalid component input.'), { status: 400 });
+      const services = await servicesPromise;
+      response.json(await services.agentRuntime.inputTerminalComponent(request.params.sessionId, request.params.componentId, body));
+    } catch (error) { next(error); }
+  });
+
   router.post('/sessions/:sessionId/commands/:name', async (request, response, next) => {
+    const controller = new AbortController();
+    const disconnected = () => { if (!response.writableEnded) controller.abort(); };
+    response.once('close', disconnected);
     try {
       const services = await servicesPromise;
       // Bind before session/trust awaits: an old command cannot inherit a later generation.
       const requestInteraction = services.agentRuntime.createExtensionInteractionRequester(request.params.sessionId);
+      const requestTerminalComponent = services.agentRuntime.createTerminalComponentRequester(request.params.sessionId, controller.signal);
       const execute = async (): Promise<void> => {
         const session = services.sessionManager.get(request.params.sessionId)
           ?? await services.sessionManager.loadFromStore(request.params.sessionId);
@@ -258,6 +273,7 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>): Ro
             session.id, 'notice', { message, level },
           ),
           requestInteraction,
+          requestTerminalComponent,
         });
         response.json({
           output: typeof output === 'string' ? services.redactText(output.slice(0, 200_000)) : '',
@@ -268,7 +284,7 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>): Ro
       else await execute();
     } catch (error) {
       next(error);
-    }
+    } finally { controller.abort(); response.off('close', disconnected); }
   });
 
   router.get('/sessions/:sessionId/extensions', async (request, response, next) => {

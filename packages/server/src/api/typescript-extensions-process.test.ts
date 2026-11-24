@@ -23,6 +23,8 @@ it.each(['direct', 'manifest', 'package'] as const)('emitted Server %s discovery
       if(manifestMode||packageMode)for(const workspace of [cwd,next]){await writeFile(path.join(directory(workspace),'package.json'),JSON.stringify({name:'typed-package',version:'1.0.0',aiHarness:{extensions:['src/entry.ts'],skills:[],prompts:[],themes:[]}}));await writeFile(path.join(directory(workspace),'index.mjs'),'throw new Error("Undeclared index executed");');}
       await writeFile(helper,'export const value: string = "first";');
       await writeFile(file(cwd), 'import type {ExtensionAPI} from "@ai-harness/core"; import {BUILTIN_EXTENSION_NAMES} from "@ai-harness/core"; import {value} from "./support/value"; import {appendFileSync} from "node:fs"; enum Phase {Ready=7}; appendFileSync('+JSON.stringify(marker)+',"imported"); export default (api:ExtensionAPI)=>api.registerTool({name:"typed_server_tool",description:value,parameters:{type:"object"},execute:()=>({content:value+":"+Phase.Ready+":"+Object.isFrozen(BUILTIN_EXTENSION_NAMES)})});');
+      await mkdir(path.join(data,'extensions'),{recursive:true});
+      await writeFile(path.join(data,'extensions','component.mjs'),'export default api=>api.registerCommand("compiled-component",{description:"Compiled headless host",handler:async(_args,ctx)=>JSON.stringify(await ctx.requestTerminalComponent(control=>({render:()=>["COMPILED_UI"],handleInput:()=>control.complete("compiled")}),{title:"Compiled UI"}))});');
       const config={port:0,host:'127.0.0.1',dataDir:data,defaultCwd:cwd,allowedRoots:[cwd,next],runtimeServicesFactory:async(proxy,options)=>(services=await createRuntimeServices(proxy,options))};
       let server=await start(config);
       assert(services.extensionRegistry instanceof ExtensionRegistry);
@@ -43,6 +45,14 @@ it.each(['direct', 'manifest', 'package'] as const)('emitted Server %s discovery
       }
       let response=await post('plugins/reload',{cwd});assert.equal(response.status,200);assert.deepEqual((await response.json()).reload.errors,[]);
       assert.equal(await readFile(marker,'utf8'),'imported');
+      const idleResponse=await post('sessions',{cwd,title:'Compiled idle UI'});assert.equal(idleResponse.status,201);const idle=await idleResponse.json();
+      const componentReply=post('agent/sessions/'+idle.id+'/commands/compiled-component',{});
+      const deadline=Date.now()+5000;let frame;
+      while(!(frame=services.agentRuntime.snapshot(idle.id).components?.[0])?.revision){assert(Date.now()<deadline,'Compiled component did not render');await new Promise(resolve=>setTimeout(resolve,10));}
+      assert.equal(frame.output,'COMPILED_UI');assert.equal(services.agentRuntime.snapshot(idle.id).run,undefined);
+      assert.equal((await post('agent/sessions/'+idle.id+'/components/'+frame.id+'/input',{revision:frame.revision,data:'\\r'})).status,200);
+      assert.equal((await (await componentReply).json()).output,JSON.stringify({status:'completed',value:'compiled'}));
+      assert.deepEqual(services.agentRuntime.snapshot(idle.id).components,[]);assert.equal(services.sessionManager.get(idle.id).messages.length,0);
       const bindProvider=()=>{services.resolveProvider('mock').streamChat=async(messages,_chunk,complete)=>{
         const result=messages.find(message=>message.role==='tool');
         if(result){assert.match(result.content,/^(first|second):7:true$/);complete({content:'done'});}

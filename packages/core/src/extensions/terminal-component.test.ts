@@ -95,6 +95,16 @@ it('absorbs factory rejections before and after cancellation without changing th
   expect(await late.result).toEqual({ status: 'cancelled' });
 });
 
+it.each(['render', 'input', 'dispose'] as const)('observes invalid asynchronous %s rejection without unhandled publication', async stage => {
+  const component = { render: stage === 'render' ? async () => { throw new Error('PRIVATE render'); } : () => [],
+    handleInput: async () => { throw new Error('PRIVATE input'); }, dispose: stage === 'dispose' ? async () => { throw new Error('PRIVATE cleanup'); } : () => {} };
+  const session = new TerminalComponentSession(() => component as unknown as TerminalComponent, host());
+  await session.ready;
+  if (stage === 'render') session.render(); else if (stage === 'input') session.input('key'); else session.close();
+  expect(await session.result).toEqual(stage === 'dispose' ? { status: 'cancelled' } : { status: 'failed', code: 'TERMINAL_COMPONENT_FAILED' });
+  await Promise.resolve(); await Promise.resolve();
+});
+
 it('does not recursively invoke components or lose a dirty mark when a host renders inline', async () => {
   let session!: TerminalComponentSession<unknown>, ctx!: TerminalComponentContext<unknown>;
   const h = host(); h.onInvalidate.mockImplementation(() => { session?.render(); });

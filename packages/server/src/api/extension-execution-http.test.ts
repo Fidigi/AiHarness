@@ -14,11 +14,16 @@ beforeAll(async () => {
   root = await mkdtemp(path.join(os.tmpdir(), 'aih-ext-http-')); cwd = path.join(root, 'work'); data = path.join(root, 'data');
   await mkdir(cwd); await mkdir(path.join(data, 'extensions'), { recursive: true });
   await writeFile(path.join(data, 'extensions', 'review.mjs'), `export default api => {
+    api.registerCommand('component_probe',{description:'Native component',handler:async(args,ctx)=>JSON.stringify(await ctx.requestTerminalComponent(control=>{
+      let count=0; return { render:size=>[args==='oversize'?'x'.repeat(16385):'COMPONENT '+count+' WIDTH '+size.columns+' <script>unsafe()</script>\\x1b]52;c;discard\\x07'],
+        handleInput:data=>{if(data==='j')count++;if(data==='\\r')control.complete(count);control.requestRender();} };
+    },{title:'Native component'}))});
     api.registerTool({name:'review_probe',description:'Review',execute:input=>({content:input.value})});
     api.before('before:provider', data=>({messages:data.messages.map(message=>message.role==='user' ? {...message,content:'MODEL_ONLY:' + message.content} : message)}));
-    api.before('before:tool', ()=>({input:{value:'HOOK_INPUT'}}));
+    api.registerTool({name:'component_model',description:'Native model component',execute:async(_input,ctx)=>({content:JSON.stringify(await ctx.requestTerminalComponent(control=>({render:()=>['MODEL_COMPONENT'],handleInput:()=>control.complete('model-value')}),{title:'Model component'}))})});
+    api.before('before:tool', data=>data.tool==='review_probe'?{input:{value:'HOOK_INPUT'}}:undefined);
     api.before('before:message', data=>({content:'OWNED:' + data.content}));
-    api.before('before:tool:result', data=>{if(data.result.content!=='HOOK_INPUT')throw new Error('Transformed tool input did not execute');return {result:{content:'REPLACED',details:{reviewed:true},usage:{totalTokens:4}}};});
+    api.before('before:tool:result', data=>{if(data.tool!=='review_probe')return;if(data.result.content!=='HOOK_INPUT')throw new Error('Transformed tool input did not execute');return {result:{content:'REPLACED',details:{reviewed:true},usage:{totalTokens:4}}};});
     api.before('before:tool:result', ()=>{throw new Error('PRIVATE_HOOK_FAILURE');});
     api.before('before:turn:end', async data=>{
       await data.context.sessionManager.appendCustomEntry(data.sessionId,'review:state',{round:data.round,private:'PRIVATE_HTTP_STATE'});
@@ -70,3 +75,73 @@ it('runs loaded transformations and custom continuation through actual authentic
   expect((await fetch(`${base}/api/plugins?cwd=${encodeURIComponent(cwd)}`, { headers })).status).toBe(200);
   expect(inputs).toHaveLength(3); // Passive inventory never invokes hooks/providers.
 });
+
+it('owns idle command components independently of model runs with fresh trust, canonical frames and stale-input refusal', async () => {
+  const created = await post('sessions', { cwd }); expect(created.status).toBe(201);
+  const sessionId = (await created.json()).id;
+  const state = async () => (await fetch(`${base}/api/agent/sessions/${sessionId}/state`, { headers })).json();
+  const component = async () => { let frame: any; await vi.waitFor(async () => { frame = (await state()).components?.[0]; expect(frame?.revision).toBeGreaterThan(0); }, { timeout: 5000 }); return frame; };
+  const send = (id: string, body: unknown) => post(`agent/sessions/${sessionId}/components/${id}/input`, body);
+  const model = services.resolveProvider('mock')!; const beforeCalls = vi.mocked(model.streamChat).mock.calls.length;
+  const pending = post(`agent/sessions/${sessionId}/commands/component_probe`, {});
+  const first = await component(); expect(first.output).toContain('COMPONENT 0'); expect(first.output).not.toContain('discard');
+  expect((await state()).run).toBeUndefined(); expect(services.agentRuntime.listRunning()).toHaveLength(0);
+  expect((await state()).components[0].revision).toBe(first.revision); // Passive snapshot does not render.
+  expect((await fetch(`${base}/api/agent/sessions/${sessionId}/components/${first.id}/input`, { method: 'POST', headers: { 'Content-Type':'application/json' }, body: JSON.stringify({ revision:first.revision, data:'j' }) })).status).toBe(401);
+  const changed = await send(first.id, { revision:first.revision, data:'j' }); expect(changed.status).toBe(200);
+  const second = (await changed.json()).components[0]; expect(second.output).toContain('COMPONENT 1');
+  expect((await send(first.id, { revision:first.revision, data:'j' })).status).toBe(409);
+  expect((await send(first.id, { revision:second.revision, data:'j', factory:'forbidden' })).status).toBe(400);
+  const resized = await send(first.id, { revision:second.revision, columns:100, rows:30 }); expect(resized.status).toBe(200);
+  const third = (await resized.json()).components[0]; expect(third.output).toContain('WIDTH 100');
+  expect((await send(first.id, { revision:third.revision, columns:100000 })).status).toBe(400);
+  expect((await send(first.id, { revision:third.revision, data:'\r' })).status).toBe(200);
+  expect(await (await pending).json()).toMatchObject({ output:JSON.stringify({status:'completed',value:1}) });
+  expect((await state()).components).toEqual([]); expect((await send(first.id, { revision:third.revision, data:'j' })).status).toBe(404);
+  expect(vi.mocked(model.streamChat).mock.calls.length).toBe(beforeCalls); expect(services.sessionManager.get(sessionId)?.messages).toHaveLength(0);
+  const again = post(`agent/sessions/${sessionId}/commands/component_probe`, {}); const live = await component();
+  await services.trustManager.untrust(cwd);
+  expect((await send(live.id, { revision:live.revision, data:'j' })).status).toBe(403);
+  expect(await (await again).json()).toMatchObject({ output:JSON.stringify({status:'cancelled'}) });
+  await services.trustManager.trust(cwd);
+  const reloaded = post(`agent/sessions/${sessionId}/commands/component_probe`, {}); await component();
+  expect((await services.reloadResources()).committed).toBe(true);
+  expect(await (await reloaded).json()).toMatchObject({ output:JSON.stringify({status:'cancelled'}) });
+  expect((await state()).components).toEqual([]);
+  const controller = new AbortController();
+  const disconnected = fetch(`${base}/api/agent/sessions/${sessionId}/commands/component_probe`, {method:'POST',headers,body:'{}',signal:controller.signal}).catch(error=>error);
+  const interrupted = await component(); controller.abort(); await disconnected;
+  await vi.waitFor(()=>expect(services.agentRuntime.snapshot(sessionId).components).toEqual([]));
+  expect((await send(interrupted.id,{revision:interrupted.revision,data:'j'})).status).toBe(404);
+  const outside = await mkdtemp(path.join(os.tmpdir(), 'aih-component-outside-'));
+  const borrowed = services.sessionManager.get(sessionId)!;
+  try {
+    await services.trustManager.trust(outside); borrowed.cwd = outside; // Synthetic legacy stored metadata, not HTTP path admission.
+    const denied = await post(`agent/sessions/${sessionId}/commands/component_probe`, {});
+    expect(denied.status).toBe(403); expect(await denied.json()).toMatchObject({code:'OUTSIDE_ALLOWED_ROOTS'});
+    expect(services.agentRuntime.snapshot(sessionId).components).toEqual([]);
+  } finally { borrowed.cwd = cwd; await rm(outside,{recursive:true,force:true}); }
+  const deleted = post(`agent/sessions/${sessionId}/commands/component_probe`, {}); await component();
+  expect(await services.sessionManager.delete(sessionId)).toBe(true);
+  expect(await (await deleted).json()).toMatchObject({output:JSON.stringify({status:'cancelled'})});
+}, 20000);
+
+it('routes loaded model-tool components through the headless host and withdraws them on run stop', async () => {
+  for (const outcome of ['accept','stop']) {
+    let calls = 0;
+    vi.mocked(services.resolveProvider('mock')!.streamChat).mockImplementation(async (_messages,_chunk,complete) => {
+      calls++;
+      complete?.(calls === 1 ? {content:'',toolCalls:[{id:'component-model',name:'component_model',input:{}}]} : {content:'MODEL_DONE'});
+    });
+    const response = await post('agent/runs',{cwd,provider:'mock',input:'Native component model proof',toolPreset:'full',autoCompaction:false,maxRetries:0});
+    expect(response.status).toBe(202); const {run}=await response.json();
+    let frame: any;
+    await vi.waitFor(()=>{frame=services.agentRuntime.snapshot(run.sessionId).components?.[0];expect(frame?.output).toBe('MODEL_COMPONENT');});
+    if(outcome==='accept') expect((await post(`agent/sessions/${run.sessionId}/components/${frame.id}/input`,{revision:frame.revision,data:'\r'})).status).toBe(200);
+    else expect((await post(`agent/runs/${run.id}/stop`,{})).status).toBe(202);
+    expect((await services.agentRuntime.wait(run.id))?.phase).toBe(outcome==='accept'?'completed':'stopped');
+    expect(services.agentRuntime.snapshot(run.sessionId).components).toEqual([]);
+    expect((await post(`agent/sessions/${run.sessionId}/components/${frame.id}/input`,{revision:frame.revision,data:'j'})).status).toBe(404);
+    if(outcome==='accept') expect(services.sessionManager.get(run.sessionId)?.messages.find(message=>message.role==='tool')?.content).toContain('model-value');
+  }
+}, 20000);

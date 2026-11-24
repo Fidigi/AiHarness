@@ -271,6 +271,8 @@ export async function createRuntimeServices(
     });
   });
   const agentRuntime = new AgentRuntime({
+    terminalComponents: true,
+    resolveTerminalComponentCwd: cwd => workspaceManager.resolve(cwd, { kind: 'directory' }),
     sessionManager,
     extensionRegistry,
     resolveProvider: provider => proxy.getAgentProvider(provider),

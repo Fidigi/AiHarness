@@ -31,7 +31,7 @@ The browser contract is summarized in [`web-app-architecture.md`](./web-app-arch
 | Public/auth | `GET /health`, `GET /share/:token`, `GET /api/auth/status`, `POST /api/auth/login|logout` |
 | App status | `GET /api/app-update` with optional refresh query |
 | Sessions | `GET|POST /api/sessions`; fixed `/tree`, `/search`; `GET|PATCH|DELETE /:id`; messages/info/export/share/fork/clone/auto-name |
-| Agent | `POST /api/agent/runs`; `GET /runs/:runId`; stop/queue; `/sessions/:sessionId/state|events|compact|capabilities|extensions|commands|interactions` |
+| Agent | `POST /api/agent/runs`; `GET /runs/:runId`; stop/queue; `/sessions/:sessionId/state|events|compact|capabilities|extensions|commands|interactions|components/:componentId/input` |
 | Workspaces/files | `/api/workspaces/default|validate|browse|file-manager|trust|worktrees`; `/api/files`, content/download/index/upload/watch and Git status/diff |
 | Terminals | `/api/terminals` plus per-terminal events/input/resize/delete |
 | Configuration | `/api/configuration` and legacy `/api/settings` alias; effective values include provenance; admin `PATCH /defaults` independently saves model/provider or thinking |
@@ -101,6 +101,14 @@ The run applies/removes only declared session overrides. Provider/tool turns, MC
 Core snapshots expose complete bounded admission-order `extensionRequests` plus the existing first-entry `extensionRequest`. `extension.ui` carries only the changed request or closed ID; reconnect state carries the full queue. HTTP response/cancel remains session/request-ID bound, validates the latest schema before settlement, and returns 404 for stale, foreign or already-settled IDs. This does not make an ID update/close authority; only Core-issued handle closures hold those capabilities.
 
 Server captures command requesters before loading sessions or checking trust. Successful executable/tool-generation commits revoke them and cancel pending interactions, even while an old run remains active. Failed same-cwd candidates and passive reads do not revoke; a failed workspace switch performs safety clearing. Stop cancels requests immediately but durable tool accounting still precedes terminal replay. See [Core limits and handle semantics](./extensions.md#extension-contracts). The browser presents ordered heads/counts with guarded attention and reconnect; real concurrent approval/rebuild journeys complement the existing controlled queue matrix.
+
+### Native headless component operations
+
+Server explicitly enables Core `agent/terminal-component-host.ts` through `AgentRuntime`. `context.requestTerminalComponent` accepts an executable native Node factory, never browser code. A command can open UI on an idle trusted session with no model run/messages/usage; command HTTP disconnect/settlement and exact extension/hook lifetime own retirement. Model-tool components additionally bind run stop/settlement. Allowed-root/canonical cwd and saved trust are rechecked for request/input; reload, deletion and shutdown withdraw old authority. Existing declarative interactions retain active-run admission.
+
+`GET /sessions/:sessionId/state` and SSE readiness include optional root `components` (separate from `run.extensionRequests`). Each cached frame has `{id, revision, cwd, title, output, columns, rows, createdAt}`. Reads do not invoke rendering. `extension.component` is a session-scoped changed-frame/resolved-ID delta with no artificial run ID; only its own per-component replacement key is coalescible. Factories and completion values never enter snapshots/events. Normal authentication, Origin and rate limits apply.
+
+`POST /sessions/:sessionId/components/:componentId/input` accepts only `{revision, data?, keys?, cancelled?, columns?, rows?}`. `data` and `keys` are exclusive; a batch has at most16 native key strings/16,384 aggregate UTF-8 bytes. Inputs require the current head/revision/scope; stale/foreign IDs fail404/409, invalid data fails400 and trust/allowed-root refusal cannot execute a key callback. Safe cancellation remains ID-bound without requiring a current frame revision. Default viewport80×24 and resize20–500 columns/5–200 rows reuse native terminal bounds. Frames retain only redacted filtered SGR, cap output at16,384 bytes, and share existing interaction capacity (16 requests,128,000 bytes/record,512,000 bytes/session). Web bounded serial250-ms key batching avoids per-keystroke quota inflation; no429 retry or quota relaxation. See the [native component contract](./native-extension-contract.md#headless-serverweb-adapter).
 
 ### Current event contract
 
@@ -206,6 +214,8 @@ Agent manual generation uses Core `prepareCompactionContext` and its owned struc
 Session detail and list projections, including zero-message pages, use Core's recursive bounded provider-metadata filter; credential-like fields, getters and executable `toJSON` cannot enter those responses. This remains field-based filtering, not arbitrary secret/URL recognition. The first ordinary protected API request additionally initializes credentials and reloads/rewrites durable sessions for legacy scrubbing; `start()` awaits service composition, not that lazy ingress. A previously borrowed in-memory Session can therefore be replaced by its durable projection. Use awaited manager mutations for persistence, and complete this real initialization before borrowing host objects in boundary probes. Passive exact `GET /api/mcp` remains exempt.
 
 ## Associated Tests
+
+- `packages/core/src/agent/terminal-component-host.test.ts`, `packages/server/src/api/extension-execution-http.test.ts`, `api/typescript-extensions-process.test.ts` and `e2e/interaction-live-boundary.spec.ts` — distinct bounded Core, actual authenticated HTTP, emitted Server and real browser native component proofs: idle zero-model command, model-tool UI, fresh trust/allowed roots, passive/reconnected frames, revisions/batches, resize, withdrawal and inert output
 
 - `packages/server/src/api/vertex-auth-http.test.ts` and `e2e/native-dialects-live.spec.ts` — explicit Vertex stored mode/legacy default/authorization/invalid-mode no-mutation, native private Server restart and distinct Settings key-save-to-wire/privacy; scoped receipt in [providers](./providers.md#explicit-stored-vertex-cloud-key-provenance)
 

@@ -4,7 +4,7 @@ import type { ExtensionInteractionDialogProps } from './ExtensionInteractionBoun
 import './extension-interaction-dialog.css';
 import { currentEscapeModal, registerEscapeLayer } from '../services/escape-stack';
 
-export default function ExtensionInteractionDialog({ request, waitingCount, onResolve, restoreFocusRef, canRestoreFocus, canFocusInitially, renderOutput, t }: ExtensionInteractionDialogProps) {
+export default function ExtensionInteractionDialog({ request, waitingCount, onResolve, restoreFocusRef, canRestoreFocus, canFocusInitially, renderOutput, t, componentInput, componentPending }: ExtensionInteractionDialogProps) {
   const [value, setValue] = useState<unknown>(() => interactionDraft(request));
   const [submitting, setSubmitting] = useState(false);
   const previousRequest = useRef(request);
@@ -78,7 +78,7 @@ export default function ExtensionInteractionDialog({ request, waitingCount, onRe
       onPointerDownCapture={() => { if (!composing.current) imeAcknowledgement.current = false; }}
       onSubmit={event => {
         event.preventDefault();
-        if (composing.current || imeAcknowledgement.current) return;
+        if (componentInput || composing.current || imeAcknowledgement.current) return;
         void resolve({ cancelled: false, value: request.kind === 'confirm' ? true : value });
       }}>
       <header><h3 id={`extension-title-${request.id}`}>{request.title}</h3></header>
@@ -93,7 +93,9 @@ export default function ExtensionInteractionDialog({ request, waitingCount, onRe
       {request.kind === 'select' && <select data-autofocus value={String(value)} onChange={event => setValue(event.target.value)} aria-label={request.title}>
         {request.options?.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
       </select>}
-      {request.kind === 'custom' && <details className="extension-custom-panel" open>
+      {componentInput && <ComponentKeyboard key={request.id} title={request.title} send={componentInput} disabled={componentPending}
+        cancel={() => { void resolve({ cancelled: true }); }} errorText={t('chat.extensionInteractionFailed')} />}
+      {!componentInput && request.kind === 'custom' && <details className="extension-custom-panel" open>
         <summary>{t('chat.extensionInteraction.fields')}</summary>
         <div className="extension-fields">
           {request.fields?.map(field => <label key={field.name}>
@@ -114,12 +116,50 @@ export default function ExtensionInteractionDialog({ request, waitingCount, onRe
       </details>}
       <footer>
         <button type="button" disabled={submitting} onClick={() => void resolve({ cancelled: true })}>{t('common.cancel')}</button>
-        <button type="submit" disabled={submitting}>{request.kind === 'confirm' ? t('common.confirm') : t('common.submit')}</button>
+        {!componentInput && <button type="submit" disabled={submitting}>{request.kind === 'confirm' ? t('common.confirm') : t('common.submit')}</button>}
       </footer>
     </form>
   </div>;
 }
 
+
+function ComponentKeyboard({ title, send, cancel, errorText, disabled }: { title: string; send(keys: string[]): Promise<void>; cancel(): void; errorText: string; disabled?: boolean }) {
+  const [draft, setDraft] = useState(''), [error, setError] = useState(false);
+  const state = useRef({ alive: true, running: false, queue: [] as string[], inFlight: [] as string[], composing: false, timer: undefined as ReturnType<typeof setTimeout> | undefined });
+  const sender = useRef(send); sender.current = send;
+  useEffect(() => { state.current.alive = true; return () => { state.current.alive = false; state.current.queue = []; if (state.current.timer) clearTimeout(state.current.timer); }; }, []);
+  const schedule = () => {
+    const current = state.current;
+    if (!current.alive || current.running || !current.queue.length) return;
+    current.running = true;
+    // Coalesce native keys without increasing the existing HTTP quota or retrying 429s.
+    current.timer = setTimeout(() => {
+      current.timer = undefined; current.inFlight = current.queue.splice(0, 16);
+      void sender.current(current.inFlight).catch(() => { current.queue = []; if (current.alive) setError(true); }).finally(() => {
+        current.inFlight = []; current.running = false; schedule();
+      });
+    }, 250);
+  };
+  const enqueue = (data: string) => {
+    const current = state.current;
+    if (!data || !current.alive) return;
+    if (current.queue.length + current.inFlight.length >= 16 || new TextEncoder().encode([...current.inFlight, ...current.queue, data].join('')).length > 16_384) { setError(true); return; }
+    current.queue.push(data); setError(false); schedule();
+  };
+  return <><textarea data-autofocus aria-label={title} rows={1} value={draft} disabled={disabled}
+    onCompositionStart={() => { state.current.composing = true; }}
+    onCompositionEnd={event => { state.current.composing = false; enqueue(event.data); setDraft(''); }}
+    onChange={event => { if (state.current.composing) setDraft(event.target.value); else { enqueue(event.target.value); setDraft(''); } }}
+    onPaste={event => { event.preventDefault(); enqueue(`\x1b[200~${event.clipboardData.getData('text/plain')}\x1b[201~`); }}
+    onKeyDown={event => {
+      if (state.current.composing || event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229 || event.key === 'Escape' || event.metaKey) return;
+      if (event.ctrlKey && ['c', 'd'].includes(event.key.toLowerCase()) && !window.getSelection()?.toString()) { event.preventDefault(); cancel(); return; }
+      if (event.ctrlKey && ['v', 'c'].includes(event.key.toLowerCase())) return;
+      const keys: Record<string, string> = { Enter: '\r', Backspace: '\x7f', Tab: '\t', ArrowUp: '\x1b[A', ArrowDown: '\x1b[B', ArrowRight: '\x1b[C', ArrowLeft: '\x1b[D', Home: '\x1b[H', End: '\x1b[F', Delete: '\x1b[3~', PageUp: '\x1b[5~', PageDown: '\x1b[6~' };
+      const data = event.ctrlKey && /^[a-z]$/i.test(event.key) ? String.fromCharCode(event.key.toUpperCase().charCodeAt(0) - 64) : keys[event.key];
+      if (data) { event.preventDefault(); enqueue(data); }
+    }} />{error && <p role="alert">{errorText}</p>}</>;
+}
 
 export function interactionDraft(request: ExtensionInteractionSnapshot, previous?: ExtensionInteractionSnapshot, value?: unknown): unknown {
   const same = request.id === previous?.id && request.kind === previous.kind;

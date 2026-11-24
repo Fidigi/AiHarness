@@ -46,6 +46,7 @@ export type AgentEventType =
   | 'subagent.completed'
   | 'subagent.failed'
   | 'extension.ui'
+  | 'extension.component'
   | 'notice';
 
 export interface AgentEvent<T = unknown> {
@@ -115,7 +116,30 @@ export interface AgentRunSnapshot {
   lastSequence: number;
 }
 
+export interface TerminalComponentInput {
+  revision: number;
+  data?: string;
+  /** Bounded native key batch; callbacks still receive one key at a time. */
+  keys?: string[];
+  cancelled?: boolean;
+  columns?: number;
+  rows?: number;
+}
+
+export interface TerminalComponentSnapshot {
+  cwd: string;
+  id: string;
+  revision: number;
+  title: string;
+  output: string;
+  columns: number;
+  rows: number;
+  createdAt: string;
+}
+
 export interface AgentStateSnapshot {
+  /** Session/command-owned UI, independent of model run state. Factories/results never cross this boundary. */
+  components?: TerminalComponentSnapshot[];
   sessionId: string;
   lastSequence: number;
   run?: AgentRunSnapshot;

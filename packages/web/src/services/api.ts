@@ -7,6 +7,7 @@ import type {
   AgentEvent,
   AgentRunSnapshot,
   AgentStateSnapshot,
+  TerminalComponentInput,
   ExtensionInteractionSnapshot,
   CustomModelDefinition,
   CustomProviderDefinition,
@@ -487,6 +488,18 @@ export async function respondToExtensionInteraction(
   } catch (error) {
     return { success: false, error: error instanceof Error ? error.message : 'Extension interaction failed' };
   }
+}
+
+export async function sendTerminalComponentInput(sessionId: string, componentId: string,
+  input: TerminalComponentInput, signal?: AbortSignal): Promise<ApiResponse<AgentStateSnapshot>> {
+  try {
+    const response = await apiFetch(`${API_BASE}/agent/sessions/${encodeURIComponent(sessionId)}/components/${encodeURIComponent(componentId)}/input`, {
+      signal, method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(input),
+    });
+    const data = await response.json().catch(() => ({})) as AgentStateSnapshot & { error?: string };
+    if (!response.ok) throw new Error(data.error || `HTTP ${response.status}`);
+    return { success: true, data };
+  } catch (error) { return { success: false, error: error instanceof Error ? error.message : 'Component input failed' }; }
 }
 
 export async function getAgentCapabilities(sessionId: string): Promise<ApiResponse<AgentCapabilities>> {

@@ -6,6 +6,9 @@ export interface ExtensionInteractionDialogProps {
   request: ExtensionInteractionSnapshot;
   waitingCount: number;
   onResolve(response: { cancelled: boolean; value?: unknown }): Promise<void>;
+  /** Native headless component input; factories stay in Node. */
+  componentInput?(keys: string[]): Promise<void>;
+  componentPending?: boolean;
   restoreFocusRef: RefObject<HTMLElement | null>;
   canRestoreFocus?(): boolean;
   canFocusInitially?(): boolean;
