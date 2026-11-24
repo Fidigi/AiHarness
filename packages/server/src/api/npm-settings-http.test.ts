@@ -1,4 +1,4 @@
-import { chmod, mkdir, mkdtemp, readFile, readdir, rm, stat, symlink, utimes, writeFile } from 'node:fs/promises';
+import { chmod, mkdir, mkdtemp, readFile, readdir, rename, rm, stat, symlink, utimes, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -140,7 +140,8 @@ describe('real HTTP npm settings admission (disposable executables, no network)'
     };
     const created=await post('sessions',{cwd:f.cwd});expect(created.status).toBe(201);const sessionId=created.body.id as string;
     expect((await post('configuration/scope',{scope:'session',scopeId:sessionId,values:{enabledTools:['scope_probe']}},'PUT')).status).toBe(200);
-    expect((await f.install('npm:scope-runtime')).status).toBe(200);
+    const globalInstalled=await f.install('npm:scope-runtime');expect(globalInstalled.status).toBe(200);
+    const global=globalInstalled.body.packages.find((pkg:{scope:string})=>pkg.scope==='global');
     const reload=()=>f.request('/reload',{cwd:f.cwd,sessionId});
     const command=(name='scope-version')=>post(`agent/sessions/${sessionId}/commands/${name}`,{});
     expect((await reload()).body.reload).toMatchObject({committed:true,errors:[]});
@@ -152,7 +153,32 @@ describe('real HTTP npm settings admission (disposable executables, no network)'
     expect((await reload()).body.reload).toMatchObject({committed:true,errors:[]});expect((await command()).body.output).toBe('SCOPE_2');
     await f.request('',{action:'disable',scope:'project',key:project.key});await reload();expect((await command()).body.output).toBe('SCOPE_1');
     await f.request('',{action:'enable',scope:'project',key:project.key});await reload();expect((await command()).body.output).toBe('SCOPE_2');
+    const filters={extensions:['*.mjs'],skills:[],prompts:[],themes:[]};
+    for(const pkg of [global,project]) await f.services.pluginService.configure({cwd:f.cwd,key:pkg.key,scope:pkg.scope,resourceFilters:filters});
+    const batch=(changes:unknown[])=>post('plugins/enabled',{cwd:f.cwd,changes},'PATCH');
+    const assertFilters=(catalog:{packages:Array<{key:string;resourceFilters:unknown}>})=>{
+      for(const pkg of [global,project]) expect(catalog.packages.find(item=>item.key===pkg.key)?.resourceFilters).toEqual(filters);
+    };
+    const disabled=await batch([global,project].map(pkg=>({key:pkg.key,scope:pkg.scope,enabled:false})));
+    expect(disabled.status).toBe(200);expect(disabled.body.reloadRequired).toBe(true);assertFilters(disabled.body.catalog);
+    expect(disabled.body.outcomes.map((item:{state:string})=>item.state)).toEqual(['changed','changed']);
+    expect((await command()).body.output).toBe('SCOPE_2');await reload();expect((await command()).status).toBe(404);
+    const enabled=await batch([global,project].map(pkg=>({key:pkg.key,scope:pkg.scope,enabled:true})));
+    expect(enabled.status).toBe(200);assertFilters(enabled.body.catalog);await reload();expect((await command()).body.output).toBe('SCOPE_2');
     const entry=(await f.services.pluginService.getEnabledExtensionFiles({cwd:f.cwd}))[0]!;
+    const projectRoot=path.dirname(entry), hidden=projectRoot+'.hidden';
+    const executions=await f.executions();await f.trust(false);await rename(projectRoot,hidden);
+    try {
+      const cleanup=await batch([{key:project.key,scope:'project',enabled:false}]);
+      expect(cleanup.status).toBe(200);expect(cleanup.body).toMatchObject({reloadRequired:true,outcomes:[{state:'changed'}]});assertFilters(cleanup.body.catalog);
+      const partial=await batch([{key:global.key,scope:'global',enabled:false},{key:project.key,scope:'project',enabled:true},{key:`global:global:${'f'.repeat(20)}`,scope:'global',enabled:true}]);
+      expect(partial.status).toBe(200);expect(partial.body.reloadRequired).toBe(true);assertFilters(partial.body.catalog);
+      expect(partial.body.outcomes).toEqual([expect.objectContaining({state:'changed'}),expect.objectContaining({state:'failed',code:'PROJECT_TRUST_REQUIRED'}),expect.objectContaining({state:'failed',code:'PLUGIN_NOT_FOUND'})]);
+      expect(await f.executions()).toEqual(executions);
+    } finally {await rename(hidden,projectRoot);await f.trust(true);}
+    await reload();expect((await command()).status).toBe(404);
+    const recovered=await batch([global,project].map(pkg=>({key:pkg.key,scope:pkg.scope,enabled:true})));
+    assertFilters(recovered.body.catalog);await reload();expect((await command()).body.output).toBe('SCOPE_2');
     await writeFile(path.join(path.dirname(entry),'healthy.mjs'),`export default api=>api.registerCommand('healthy-scope',{description:'Healthy',handler:()=> 'HEALTHY'});`);
     const manifest=path.join(path.dirname(entry),'package.json');const metadata=JSON.parse(await readFile(manifest,'utf8'));
     metadata.aiHarness.extensions.push('healthy.mjs');await writeFile(manifest,JSON.stringify(metadata));await reload();

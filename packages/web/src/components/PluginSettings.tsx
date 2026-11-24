@@ -156,13 +156,6 @@ export function PluginSettings({ presented }: { presented: boolean }) {
     pkg?: PluginPackageInfo,
   ) => {
     if (pkg) selectPackage(pkg);
-    const actionKey = `${action}:${pkg?.key ?? 'all'}`;
-    const generation = epoch.current;
-    setBusy(actionKey);
-    setError(undefined);
-    setMessage(undefined);
-    setMessageWarning(false);
-    setBatchFailures([]);
     if (pkg && (action === 'enable' || action === 'disable')) {
       const enabled = action === 'enable';
       setCatalog(current => current ? {
@@ -171,7 +164,16 @@ export function PluginSettings({ presented }: { presented: boolean }) {
           ? { ...item, enabled, status: enabled ? 'active' : 'disabled' }
           : item),
       } : current);
+      await runGroupAction(pkg.scope, enabled, [pkg]);
+      return;
     }
+    const actionKey = `${action}:${pkg?.key ?? 'all'}`;
+    const generation = epoch.current;
+    setBusy(actionKey);
+    setError(undefined);
+    setMessage(undefined);
+    setMessageWarning(false);
+    setBatchFailures([]);
     const result = await mutatePlugin({
       action,
       ...context,

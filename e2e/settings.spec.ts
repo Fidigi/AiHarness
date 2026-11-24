@@ -1496,7 +1496,7 @@ test.describe('Settings and authentication', () => {
     const installed = section.locator('.plugin-card').filter({ hasText: '@example/new-plugin' });
     let release!: () => void;
     const held = new Promise<void>(resolve => { release = resolve; });
-    await page.route('**/api/plugins', async route => { await held; await route.fallback(); });
+    await page.route('**/api/plugins/enabled', async route => { await held; await route.fallback(); });
     try {
       await installed.getByRole('checkbox', { name: 'Enable or disable @example/new-plugin' }).uncheck();
       const choice = section.getByRole('navigation').getByRole('button', { name: '@example/new-plugin', exact: true });
@@ -1513,13 +1513,14 @@ test.describe('Settings and authentication', () => {
       await page.setViewportSize(viewport);
     } finally { release(); }
     await expect(installed.getByRole('checkbox')).toBeEnabled();
-    await page.unroute('**/api/plugins');
+    await page.unroute('**/api/plugins/enabled');
     await expect(installed).toContainText('Disabled');
     page.once('dialog', dialog => dialog.accept());
     await installed.getByRole('button', { name: 'Remove' }).click();
     await expect(installed).toHaveCount(0);
     await expect(section.getByRole('article')).toHaveCount(0);
-    await expect(section.getByRole('status')).toHaveText('The selected package is unavailable in this view.');
+    await expect(section.getByRole('status').filter({ hasText: 'The selected package is unavailable in this view.' })).toHaveText('The selected package is unavailable in this view.');
+    await expect(section.getByText('Executable extension changes are pending.', { exact: false })).toBeVisible();
     await selectPluginPackage(page, 'global', '@aiharness/review-kit');
     await expect(globalCard).toBeVisible();
   });

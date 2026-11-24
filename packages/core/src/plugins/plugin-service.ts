@@ -1001,7 +1001,10 @@ export class PluginService {
     return this.queued(async () => {
       const context = await this.context(input);
       const initial = await this.scanCatalog(context, this.state.generation);
-      const initialPackages = new Map(initial.packages.map(pkg => [`${pkg.scope}:${pkg.key}`, pkg]));
+      // Even a package with no executable resources can mask/unmask code from
+      // another scope of the same identity. Catalogue counts include both records.
+      const executableIdentities = new Set(initial.packages.filter(pkg => pkg.counts.extensions > 0)
+        .map(pkg => parsePluginSource(pkg.source).identity));
       const records = this.visibleRecords(context);
       const snapshots: Array<{ record: StoredPlugin; enabled: boolean; updatedAt: string }> = [];
       const outcomes: PluginEnableOutcome[] = [];
@@ -1055,7 +1058,7 @@ export class PluginService {
         // Never reopen an untrusted project package merely to classify cleanup. Its prior runtime
         // generation may still contain executable code, so disabling it conservatively requires reload.
         if (snapshot.record.scope === 'project' && !context.projectTrusted) return true;
-        return (initialPackages.get(`${snapshot.record.scope}:${snapshot.record.key}`)?.counts.extensions ?? 0) > 0;
+        return executableIdentities.has(parsePluginSource(snapshot.record.source).identity);
       });
       const catalog = await this.getCatalog({
         cwd: context.cwd,

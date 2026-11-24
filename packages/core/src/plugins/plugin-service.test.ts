@@ -241,25 +241,29 @@ describe('PluginService', () => {
     const root = await temporaryDirectory();
     const source = path.join(root, 'batch-plugin');
     await fixturePackage(source);
-    const { project, trust, service } = await setup(root);
+    const { project, trust, service, workspaces } = await setup(root);
 
     const globalCatalog = await service.install({ cwd: project, scope: 'global', source });
     await trust.trust(project);
     const installed = await service.install({ cwd: project, scope: 'project', source });
     const globalPackage = globalCatalog.packages[0]!;
     const projectPackage = installed.packages.find(pkg => pkg.scope === 'project')!;
-    await service.configure({
-      cwd: project,
-      key: globalPackage.key,
-      scope: 'global',
-      resourceFilters: { prompts: [] },
-    });
+    const globalFilters = { extensions: ['src/**/*.js'], skills: ['skills/review'], prompts: [], themes: ['themes/night.json'] };
+    const projectFilters = { extensions: ['src/tool.js'], skills: [], prompts: ['prompts/review.md'], themes: [] };
+    for (const [pkg, resourceFilters] of [[globalPackage, globalFilters], [projectPackage, projectFilters]] as const) {
+      await service.configure({ cwd: project, key: pkg.key, scope: pkg.scope, resourceFilters });
+    }
+    const expectFilters = (catalog: typeof installed) => {
+      expect(catalog.packages.find(pkg => pkg.key === globalPackage.key)?.resourceFilters).toEqual(globalFilters);
+      expect(catalog.packages.find(pkg => pkg.key === projectPackage.key)?.resourceFilters).toEqual(projectFilters);
+    };
 
     const changes = [
       { key: globalPackage.key, scope: 'global' as const, enabled: false },
       { key: projectPackage.key, scope: 'project' as const, enabled: false },
     ];
     const persist = vi.spyOn(service as unknown as { persist(): Promise<void> }, 'persist');
+    const saved = await readFile(path.join(root, 'data/plugins.json'));
     persist.mockRejectedValueOnce(new Error('simulated batch persistence failure'));
     await expect(service.setEnabledBatch({ cwd: project, projectId: installed.projectId, changes }))
       .rejects.toThrow('simulated batch persistence failure');
@@ -270,6 +274,8 @@ describe('PluginService', () => {
         expect.objectContaining({ key: projectPackage.key, enabled: true }),
       ]));
 
+    expectFilters(rolledBack);
+    expect(await readFile(path.join(root, 'data/plugins.json'))).toEqual(saved);
     persist.mockClear();
     const disabled = await service.setEnabledBatch({
       cwd: project,
@@ -286,6 +292,7 @@ describe('PluginService', () => {
       resourceFilters: { prompts: [] },
     });
     expect(persist).toHaveBeenCalledTimes(1);
+    expectFilters(disabled.catalog);
 
     await service.setEnabled({
       cwd: project,
@@ -303,6 +310,7 @@ describe('PluginService', () => {
     });
     expect(cleanup.outcomes).toEqual([expect.objectContaining({ state: 'changed' })]);
     expect(cleanup.reloadRequired).toBe(true);
+    expectFilters(cleanup.catalog);
     expect(persist).toHaveBeenCalledTimes(1);
 
     persist.mockClear();
@@ -327,7 +335,26 @@ describe('PluginService', () => {
       resourceFilters: { prompts: [] },
     });
     expect(partial.catalog.packages.find(pkg => pkg.key === projectPackage.key)?.enabled).toBe(false);
+    expectFilters(partial.catalog);
     expect(persist).toHaveBeenCalledTimes(1);
+    await trust.trust(project);persist.mockClear();
+    const restored = await service.setEnabledBatch({ cwd: project, changes: [
+      { key: globalPackage.key, scope: 'global', enabled: true },
+      { key: projectPackage.key, scope: 'project', enabled: true },
+    ] });
+    expect(restored.outcomes.map(outcome => outcome.state)).toEqual(['unchanged', 'changed']);
+    expect(persist).toHaveBeenCalledTimes(1);expectFilters(restored.catalog);
+    for (const pkg of [globalPackage, projectPackage]) {
+      await service.setEnabled({ cwd: project, key: pkg.key, scope: pkg.scope, enabled: false });
+      expectFilters(await service.setEnabled({ cwd: project, key: pkg.key, scope: pkg.scope, enabled: true }));
+    }
+    const reloaded = new PluginService(workspaces, trust, path.join(root, 'data/plugins.json'), path.join(root, 'data'));
+    await reloaded.load();expectFilters(await reloaded.getCatalog({ cwd: project }));
+    await service.configure({ cwd: project, key: projectPackage.key, scope: 'project', resourceFilters: { ...projectFilters, extensions: [] } });
+    const unmasked = await service.setEnabledBatch({ cwd: project, changes: [{ key: projectPackage.key, scope: 'project', enabled: false }] });
+    expect(unmasked.reloadRequired).toBe(true); // Empty project extensions can expose executable global code.
+    const masked = await service.setEnabledBatch({ cwd: project, changes: [{ key: projectPackage.key, scope: 'project', enabled: true }] });
+    expect(masked.reloadRequired).toBe(true); // The same empty package can withdraw that code again.
     await expect(service.setEnabledBatch({ cwd: project, changes: [] }))
       .rejects.toMatchObject({ code: 'INVALID_PLUGIN_BATCH' });
   });
