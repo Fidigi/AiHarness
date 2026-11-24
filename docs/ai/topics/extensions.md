@@ -158,7 +158,7 @@ Interactive `/reload` refreshes the policy; disk edits alone do not. RPC optiona
 ```text
 explicit CLI or Web install/update
   -> Core parses npm:/HTTPS Git/allowed local path
-  -> stage without npm lifecycle scripts or with shallow Git clone
+  -> stage with selected npm/pnpm/Bun script/peer policy, or shallow Git checkout plus dependencies
   -> bounded symlink-free manifest/convention inventory
   -> apply package-relative include/exclude filters
   -> lock and atomically replace package plus non-secret state

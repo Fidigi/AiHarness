@@ -232,7 +232,7 @@ describe('emitted TypeScript extension startup and ownership',()=>{
       fs.appendFileSync(${JSON.stringify(log)},JSON.stringify(args)+'\\n');
       if(fs.existsSync(${JSON.stringify(fail)})){console.error('PRIVATE_REGISTRY_FAILURE');process.exit(9);}
       if(args[0]==='view'){console.log(JSON.stringify(fs.readFileSync(${JSON.stringify(version)},'utf8')));process.exit(0);}
-      if(args[0]!=='install'||!args.includes('--ignore-scripts')||!args.includes('--prefix'))process.exit(10);
+      if(args[0]!=='install'||args.includes('--ignore-scripts')||!args.includes('--legacy-peer-deps')||!args.includes('--prefix'))process.exit(10);
       const spec=args.at(-1),name='@demo/runtime',pin=spec.slice(name.length),version=/^@\\d+\\.\\d+\\.\\d+$/.test(pin)?pin.slice(1):fs.readFileSync(${JSON.stringify(version)},'utf8');
       const dest=path.join(args[args.indexOf('--prefix')+1],'node_modules',...name.split('/'));fs.mkdirSync(dest,{recursive:true});
       fs.writeFileSync(path.join(dest,'package.json'),JSON.stringify({name,version,aiHarness:{extensions:['entry.mjs'],skills:[],prompts:[],themes:[]}}));

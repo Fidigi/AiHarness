@@ -107,13 +107,13 @@ describe('real HTTP npm settings admission (disposable executables, no network)'
       expect(entry.args.slice(0, 2)).toEqual(['--literal', f.literal]);
       const args = entry.args.slice(2);
       if (args[0] === 'install') {
-        expect(args).toEqual(['install', '--prefix', entry.cwd, '--ignore-scripts', '--no-audit', '--no-fund', '--package-lock=false', '--omit=dev', args.at(-1)]);
+        expect(args).toEqual(['install', '--prefix', entry.cwd, '--legacy-peer-deps', '--no-audit', '--no-fund', '--package-lock=false', args.at(-1)]);
         expect(entry.cwd).toMatch(/\/plugins\/\.staging-/);
       } else {
         expect(args).toEqual(['view', args[1], 'version', '--json']); expect(entry.cwd).toBe(f.dataDir);
       }
       expect(entry.env.NPM_CONFIG_USERCONFIG).toBeUndefined(); expect(entry.env.AI_HARNESS_AUTH_TOKEN).toBeUndefined();
-      expect(entry.env.npm_config_ignore_scripts).toBe('true');
+      expect(entry.env.npm_config_ignore_scripts).toBeUndefined();
     }
     expect(await readdir(f.root)).not.toContain('shell-marker');
     // Revocation selects global even though the project has a command; subsequent

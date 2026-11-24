@@ -412,7 +412,7 @@ describe('PluginService', () => {
   it('restores missing saved packages explicitly with offline, disabled/trust gates, rollback and isolated retry', async () => {
     const root = await temporaryDirectory();let version = 0;
     const run = vi.fn<PluginCommandRunner['run']>(async (command,args) => {
-      expect(command).toBe('npm');expect(args[0]).toBe('install');expect(args).toContain('--ignore-scripts');
+      expect(command).toBe('npm');expect(args[0]).toBe('install');expect(args).toContain('--legacy-peer-deps');
       await fixturePackage(path.join(args[args.indexOf('--prefix')+1]!,'node_modules/@demo/plugin'),`${++version}.0.0`);
       return {stdout:'',stderr:''};
     });
@@ -530,7 +530,7 @@ describe('PluginService', () => {
   it('consumes configured declarations with scoped filter deltas, passive inventory and withdrawal without permanent registration', async () => {
     const root=await temporaryDirectory();
     const run=vi.fn<PluginCommandRunner['run']>(async(command,args)=>{
-      expect(command).toBe('npm');expect(args).toContain('--ignore-scripts');
+      expect(command).toBe('npm');expect(args).toContain('--legacy-peer-deps');
       await fixturePackage(path.join(args[args.indexOf('--prefix')+1]!,'node_modules/@demo/plugin'));
       return {stdout:'',stderr:''};
     });
@@ -612,7 +612,7 @@ describe('PluginService', () => {
     const run=vi.fn<PluginCommandRunner['run']>(async(command,args)=>{
       if(command==='git'&&args[0]==='clone') {if(fail)throw new Error('PRIVATE_GIT_ERROR');await fixturePackage(args.at(-1)!,`${++clones}.0.0`);}
       else if(command==='git') return {stdout:(clones===1?'a':'b').repeat(40),stderr:''};
-      else expect(args).toContain('--ignore-scripts');
+      else expect(args).toContain('--legacy-peer-deps');
       return {stdout:'',stderr:''};
     });
     const {project,data,service}=await setup(root,{run});const settings=await loadAgentSettings({cwd:project,agentDir:data});
@@ -701,46 +701,61 @@ describe('PluginService', () => {
   });
 
   it('resolves real npm exact, tag and range specifications only through a synthetic loopback registry', async () => {
-    const root=await temporaryDirectory(),home=path.join(root,'home'),marker=path.join(root,'SCRIPT_MUST_NOT_RUN');await mkdir(home);vi.stubEnv('HOME',home);
-    const execute=promisify(execFile),requests:string[]=[],tarballs=new Map<string,Buffer>();
+    const root=await temporaryDirectory(),home=path.join(root,'home'),marker=path.join(root,'SCRIPT_RAN');await mkdir(home);vi.stubEnv('HOME',home);
+    const execute=promisify(execFile),requests:string[]=[],tarballs=new Map<string,Buffer>(),tags={latest:'2.0.0',next:'1.9.0'};
     let manifest:Record<string,unknown>={};
     const server=createServer((request,response)=>{
       const route=decodeURIComponent(new URL(request.url!,'http://localhost').pathname);requests.push(route);
-      if(route==='/@demo/plugin') {response.setHeader('Content-Type','application/json');response.end(JSON.stringify(manifest));}
+      if(route==='/@demo/plugin') {response.setHeader('Content-Type','application/json');response.setHeader('Cache-Control','no-store');response.end(JSON.stringify(manifest));}
       else if(tarballs.has(route)) response.end(tarballs.get(route));
       else {response.statusCode=404;response.end('{}');}
     });
     await new Promise<void>(resolve=>server.listen(0,'127.0.0.1',resolve));const address=server.address() as {port:number},base=`http://127.0.0.1:${address.port}`;
-    const user=path.join(root,'user.npmrc'),global=path.join(root,'global.npmrc');await writeFile(user,'');await writeFile(global,'');
+    const user=path.join(root,'user.npmrc'),global=path.join(root,'global.npmrc');
+    // npm 12 separately requires an operator allow-list; do not override manager policy in production.
+    await writeFile(user,'allow-scripts=@demo/plugin\n');await writeFile(global,'');
     const prefix=['--registry',base,'--cache',path.join(root,'cache'),'--userconfig',user,'--globalconfig',global,'--fetch-retries=0'];
     try {
       const versions:Record<string,unknown>={};
       for(const version of ['1.2.3','1.9.0','2.0.0']) {
         const directory=path.join(root,version);await fixturePackage(directory,version);
         const file=path.join(directory,'package.json'),pkg=JSON.parse(await readFile(file,'utf8'));
-        pkg.type='module';await writeFile(path.join(directory,'src/tool.js'),`export default api=>api.registerCommand('npm-proof',{description:'Npm proof',handler:()=>${JSON.stringify(version)}});`);
-        pkg.scripts={postinstall:`node -e ${JSON.stringify(`require('node:fs').writeFileSync(${JSON.stringify(marker)},'bad')`)}`};await writeFile(file,JSON.stringify(pkg));
+        pkg.type='module';pkg.peerDependencies={'@ai-harness/core':'999.0.0'};
+        const extension=`export default api=>api.registerCommand('npm-proof',{description:'Npm proof',handler:()=>${JSON.stringify(version)}});`;
+        await rm(path.join(directory,'src/tool.js'));
+        const build=`const fs=require('node:fs');fs.mkdirSync('src',{recursive:true});fs.writeFileSync('src/tool.js',${JSON.stringify(extension)});fs.writeFileSync(${JSON.stringify(marker)},${JSON.stringify(version)});`;
+        pkg.scripts={postinstall:`node -e ${JSON.stringify(build+(version==='2.0.0'?"throw new Error('Synthetic build failure');":''))}`};await writeFile(file,JSON.stringify(pkg));
         const packed=await execute('npm',[...prefix,'--cache',path.join(root,'pack-cache'),'pack','--ignore-scripts','--json'],{cwd:directory,env:{PATH:process.env.PATH,HOME:home},timeout:20_000});
         const output=JSON.parse(packed.stdout),archive=Array.isArray(output)?output[0]:output['@demo/plugin'];
         const bytes=await readFile(path.join(directory,archive.filename)),route=`/tarball-${version}.tgz`;tarballs.set(route,bytes);
         versions[version]={...pkg,dist:{tarball:base+route,integrity:'sha512-'+createHash('sha512').update(bytes).digest('base64')}};
       }
-      manifest={name:'@demo/plugin','dist-tags':{latest:'2.0.0',next:'1.9.0'},versions};
+      manifest={name:'@demo/plugin','dist-tags':tags,versions};
       const {project,data,service}=await setup(root,createPluginCommandRunner(),{npmCommand:['npm',...prefix]});
       for(const [spec,version] of [['1.2.3','1.2.3'],['next','1.9.0'],['^1.0.0','1.9.0']] as const) {
         const installed=await service.install({cwd:project,scope:'global',source:`npm:@demo/plugin@${spec}`});const pkg=installed.packages[0]!;
         expect(pkg).toMatchObject({version,configuredVersion:spec,counts:{extensions:1,skills:1,prompts:1,themes:1}});
         const registry=new ExtensionRegistry();const loader=new ExtensionModuleLoader(registry,{cwd:project,includeGlobalLocation:false,includeProjectLocation:false,includeEnvironmentPaths:false,paths:()=>service.getEnabledExtensionFiles({cwd:project})});
-        expect((await loader.loadAll()).committed).toBe(true);expect(await registry.getCommand('npm-proof')?.handler('',{} as ExtensionRuntimeContext)).toBe(version);await loader.clear();
+        expect((await loader.loadAll()).committed).toBe(true);expect(await registry.getCommand('npm-proof')?.handler('',{} as ExtensionRuntimeContext)).toBe(version);
         const count=requests.length;await service.getCatalog({cwd:project});expect(requests).toHaveLength(count);
         expect((await service.checkUpdates({cwd:project,key:pkg.key,scope:'global'}))[0]).toMatchObject({state:'up-to-date',availableVersion:version});
-        await expect(readFile(marker)).rejects.toMatchObject({code:'ENOENT'});
+        expect(await readFile(marker,'utf8')).toBe(version);
+        if(spec==='next') {
+          const saved=await readFile(path.join(data,'plugins.json'));tags.next='2.0.0';
+          await expect(service.update({cwd:project,key:pkg.key,scope:'global'})).rejects.toMatchObject({code:'PLUGIN_COMMAND_FAILED'});
+          expect(await readFile(path.join(data,'plugins.json'))).toEqual(saved);
+          expect((await service.getCatalog({cwd:project})).packages[0]?.version).toBe(version);
+          expect(await readFile(marker,'utf8')).toBe('2.0.0'); // External script effects are not rolled back.
+          expect((await loader.reload()).committed).toBe(true);expect(await registry.getCommand('npm-proof')?.handler('',{} as ExtensionRuntimeContext)).toBe(version);tags.next=version;
+        }
+        await loader.clear();
         await service.remove({cwd:project,key:pkg.key,scope:'global'});
       }
       await expect(service.install({cwd:project,scope:'global',source:'npm:@demo/plugin@missing-tag'})).rejects.toThrow();
       expect((await service.getCatalog({cwd:project})).packages).toEqual([]);
       expect((await readdir(path.join(data,'plugins'))).filter(name=>/staging|backup|lock/.test(name))).toEqual([]);
       expect(requests.some(route=>route.startsWith('/tarball-'))).toBe(true);
+      expect(requests.some(route=>route.includes('@ai-harness/core'))).toBe(false);
     } finally {await new Promise<void>((resolve,reject)=>server.close(error=>error?reject(error):resolve()));}
   },45_000);
 
@@ -802,7 +817,44 @@ describe('PluginService', () => {
     expect((await readdir(path.join(data,'plugins'))).filter(name=>/staging|backup|lock/.test(name))).toEqual([]);
   },30_000);
 
-  it('uses a shallow Git checkout, ignores lifecycle scripts, and compares the installed revision explicitly', async () => {
+  it('selects Pi-aligned npm/pnpm/Bun install arguments from literal configured commands and refuses ambiguous wrappers', async () => {
+    const variants=[
+      {prefix:['npm'],manager:'npm'},
+      {prefix:['/tools/pnpm.cmd'],manager:'pnpm'},
+      {prefix:['/tools/bun.exe'],manager:'bun'},
+      {prefix:[process.execPath,'wrapper.mjs','--','pnpm'],manager:'pnpm'},
+      {prefix:['wrapper','bun'],manager:'bun'},
+      {prefix:['opaque-wrapper'],manager:'unknown'},
+    ];
+    for(const {prefix,manager} of variants) for(const source of ['npm:@demo/plugin','git:https://github.com/example/plugin.git#main']) {
+      const root=await temporaryDirectory(),calls:Array<{command:string;args:string[];cwd?:string}>=[];
+      const runner:PluginCommandRunner={run:async(command,args,options)=>{
+        calls.push({command,args,cwd:options.cwd});
+        if(command==='git') {
+          if(args[0]==='clone') await fixturePackage(args.at(-1)!);
+          return {stdout:args.includes('rev-parse')?'a'.repeat(40):'',stderr:''};
+        }
+        const marker=args.includes('--cwd')?'--cwd':'--prefix',index=args.indexOf(marker);
+        if(source.startsWith('npm:')) await fixturePackage(path.join(args[index+1]!,'node_modules/@demo/plugin'));
+        return {stdout:'',stderr:''};
+      }};
+      const {project,service}=await setup(root,runner,{npmCommand:prefix});
+      await service.install({cwd:project,scope:'global',source});
+      const install=calls.find(call=>call.command!=='git')!;
+      expect(install.command).toBe(prefix[0]);expect(install.args.slice(0,prefix.length-1)).toEqual(prefix.slice(1));
+      const args=install.args.slice(prefix.length-1);expect(args[0]).toBe('install');expect(args).not.toContain('--ignore-scripts');
+      if(manager==='npm'||(manager==='unknown'&&source.startsWith('npm:'))) expect(args).toContain('--legacy-peer-deps');
+      if(manager==='pnpm') expect(args).toEqual(expect.arrayContaining(['--config.auto-install-peers=false','--config.strict-peer-dependencies=false','--config.strict-dep-builds=false']));
+      if(manager==='bun') {expect(args).toContain('--omit=peer');expect(args).not.toContain('--prefix');}
+      if(source.startsWith('git:')&&manager==='unknown') expect(args).toEqual(['install']);
+      if(source.startsWith('git:')&&manager!=='unknown') expect(args).toContain(manager==='pnpm'?'--prod':'--omit=dev');
+    }
+    const root=await temporaryDirectory(),run=vi.fn();const {project,service}=await setup(root,{run},{npmCommand:['wrapper','npm','pnpm']});
+    await expect(service.install({cwd:project,scope:'global',source:'git:https://github.com/example/plugin.git#main'})).rejects.toMatchObject({code:'INVALID_PLUGIN_NPM_COMMAND'});
+    expect(run).not.toHaveBeenCalled();
+  });
+
+  it('uses a shallow Git checkout, permits manager lifecycle policy, and compares the installed revision explicitly', async () => {
     const root = await temporaryDirectory();
     const calls: Array<{ command: string; args: string[]; cwd?: string }> = [];
     const runner: PluginCommandRunner = {
@@ -831,7 +883,8 @@ describe('PluginService', () => {
       'clone', '--depth', '1', '--single-branch', '--branch', 'main', '--',
       'https://github.com/example/plugin.git', expect.stringContaining('.staging-'),
     ]);
-    expect(calls.find(call => call.command === 'npm')?.args).toContain('--ignore-scripts');
+    expect(calls.find(call => call.command === 'npm')?.args).toContain('--legacy-peer-deps');
+    expect(calls.find(call => call.command === 'npm')?.args).not.toContain('--ignore-scripts');
     await expect(service.checkUpdates({ cwd: project, projectId: catalog.projectId, key: pkg.key, scope: 'project' }))
       .resolves.toEqual([expect.objectContaining({ state: 'update-available', availableVersion: 'b'.repeat(40) })]);
   });
@@ -852,7 +905,7 @@ fs.appendFileSync(log, JSON.stringify({ args, literal, cwd: process.cwd(), env: 
 const state = JSON.parse(fs.readFileSync(control, 'utf8'));
 if (state.fail) { console.error('private-child-stderr'); console.log('private-child-stdout'); process.exit(9); }
 if (args[0] === 'view') { console.log(JSON.stringify(state.version)); process.exit(0); }
-if (args[0] !== 'install' || !args.includes('--ignore-scripts')) process.exit(10);
+if (args[0] !== 'install' || !args.includes('--legacy-peer-deps') || args.includes('--ignore-scripts')) process.exit(10);
 const prefix = args.indexOf('--prefix');
 const dest = prefix < 0 ? process.cwd() : path.join(args[prefix + 1], 'node_modules', ...args.at(-1).split('/'));
 fs.mkdirSync(path.join(dest, 'prompts'), { recursive: true });
@@ -910,11 +963,11 @@ fs.writeFileSync(path.join(dest, 'prompts', 'review.md'), 'inert prompt');
       expect(entry.env.OPENAI_API_KEY).toBeUndefined();
       expect(entry.env.NODE_OPTIONS).toBeUndefined();
       expect(entry.env.NPM_CONFIG_IGNORE_SCRIPTS).toBeUndefined();
-      expect(entry.env.npm_config_ignore_scripts).toBe('true');
+      expect(entry.env.npm_config_ignore_scripts).toBeUndefined();
       if (entry.args[0] === 'install') {
         expect(entry.args).toEqual([
-          'install', '--prefix', expect.stringContaining('.staging-'), '--ignore-scripts', '--no-audit', '--no-fund',
-          '--package-lock=false', '--omit=dev', expect.stringMatching(/^@demo\//),
+          'install', '--prefix', expect.stringContaining('.staging-'), '--legacy-peer-deps', '--no-audit', '--no-fund',
+          '--package-lock=false', expect.stringMatching(/^@demo\//),
         ]);
       }
     }
@@ -943,7 +996,7 @@ require('node:fs').appendFileSync(process.argv[2], JSON.stringify({ args: proces
     const entries = (await readFile(log, 'utf8')).trim().split('\n').map(line => JSON.parse(line));
     expect(entries).toHaveLength(2);
     for (const entry of entries) expect(entry).toEqual({
-      args: ['install', '--ignore-scripts', '--no-audit', '--no-fund', '--package-lock=false', '--omit=dev'],
+      args: ['install'],
       cwd: expect.stringMatching(/\.staging-.*[/\\]repository$/),
     });
   });

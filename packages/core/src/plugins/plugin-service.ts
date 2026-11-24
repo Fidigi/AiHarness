@@ -7,6 +7,7 @@ import {
   realpath,
   rename,
   rm,
+  writeFile,
 } from 'node:fs/promises';
 import path from 'node:path';
 import { readStableDirectoryEntries } from '../security/stable-directory.js';
@@ -1565,10 +1566,8 @@ export class PluginService {
     let installedRevision: string | undefined;
     try {
       if (parsed.type === 'npm') {
-        await this.runNpm([
-          'install', '--prefix', stagingPath, '--ignore-scripts', '--no-audit', '--no-fund',
-          '--package-lock=false', '--omit=dev', parsed.normalized.slice(4),
-        ], { cwd: stagingPath, timeoutMs: INSTALL_TIMEOUT_MS, signal });
+        await writeFile(path.join(stagingPath, 'package.json'), JSON.stringify({ name: 'ai-harness-packages', private: true, version: '0.0.0' }));
+        await this.runPackageInstall(stagingPath, parsed.normalized.slice(4), { cwd: stagingPath, timeoutMs: INSTALL_TIMEOUT_MS, signal });
         packageRelativePath = path.join('node_modules', ...parsed.packageName!.split('/'));
       } else {
         packageRelativePath = 'repository';
@@ -1588,9 +1587,7 @@ export class PluginService {
         try {
           const info = await lstat(packageJson);
           if (info.isFile() && !info.isSymbolicLink()) {
-            await this.runNpm([
-              'install', '--ignore-scripts', '--no-audit', '--no-fund', '--package-lock=false', '--omit=dev',
-            ], { cwd: repository, timeoutMs: INSTALL_TIMEOUT_MS, signal });
+            await this.runPackageInstall(repository, undefined, { cwd: repository, timeoutMs: INSTALL_TIMEOUT_MS, signal });
           }
         } catch (error) {
           if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
@@ -1644,6 +1641,25 @@ export class PluginService {
       if (!trusted) throw pluginNpmSourceTrustFailure();
     }
     return invocation;
+  }
+
+  private async runPackageInstall(
+    root: string,
+    spec: string | undefined,
+    options: { cwd: string; timeoutMs: number; signal?: AbortSignal },
+  ): Promise<PluginCommandResult> {
+    const invocation = await this.npmInvocation([]);
+    let args: string[];
+    if (invocation.manager === 'bun') {
+      args = spec ? ['install', spec, '--cwd', root, '--omit=peer'] : ['install', '--omit=dev', '--omit=peer'];
+    } else if (invocation.manager === 'pnpm') {
+      args = ['install', ...(spec ? [spec, '--prefix', root] : ['--prod']),
+        '--config.auto-install-peers=false', '--config.strict-peer-dependencies=false', '--config.strict-dep-builds=false'];
+    } else if (spec || invocation.manager === 'npm') {
+      args = ['install', ...(spec ? ['--prefix', root] : ['--omit=dev']),
+        '--legacy-peer-deps', '--no-audit', '--no-fund', '--package-lock=false', ...(spec ? [spec] : [])];
+    } else args = ['install']; // Pi's opaque-wrapper Git fallback, not guessed npm branding.
+    return this.runner.run(invocation.executable, [...invocation.args, ...args], options);
   }
 
   private async runNpm(

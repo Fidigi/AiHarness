@@ -140,7 +140,7 @@ The caller-selected `responseProfile: 'kimi-coding'` requires access and refresh
 - Refuse symlinked extension modules and modules over 5 MiB.
 - Keep GET catalogues and CLI `package list` metadata-only and side-effect free.
 - Parse only supported npm, HTTPS Git, and allowed local sources; relative local paths are a CLI-only convenience resolved against its canonical cwd.
-- Disable npm lifecycle scripts and use shallow Git clones in staging.
+- Respect the selected npm/pnpm/Bun lifecycle policy; do not force script suppression or bypass manager allow-lists. Authorized installation, including automatic materialization, can execute privileged scripts. Suppress automatic peers for recognized managers and use shallow Git checkout in staging; rollback cannot undo external script effects.
 - Reject linked package roots/resources, traversal and out-of-package filters; bound state, manifest, scan depth/count and resource count.
 - Serialize every CLI/Server mutation under the same heartbeat lock, refresh state inside it, and commit owner-only temporary files by atomic rename.
 - Bound group activation to 100 unique entries, authorize each project enable independently, keep project disable available for cleanup, and commit all allowed changes in one state write without altering resource filters; flag untrusted cleanup for runtime reload without reopening package contents.

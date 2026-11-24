@@ -28,10 +28,10 @@ describe('configured npm executable and literal argv', () => {
     const args = ['install', '--ignore-scripts'];
     const prefix = ['a b', '$(touch marker)', '; touch marker', 'x|y', '"quoted"'];
     expect(pluginNpmInvocation({ npmCommand: ['./bin/npm wrapper', ...prefix], npmCommandBaseDirectory: '/settings' }, args))
-      .toEqual({ executable: '/settings/bin/npm wrapper', args: [...prefix, ...args] });
-    expect(pluginNpmInvocation({}, args)).toEqual({ executable: 'npm', args });
+      .toEqual({ executable: '/settings/bin/npm wrapper', args: [...prefix, ...args], manager: 'npm wrapper' });
+    expect(pluginNpmInvocation({}, args)).toEqual({ executable: 'npm', args, manager: 'npm' });
     expect(pluginNpmInvocation({ npmCommand: ['npm', '--registry=https://example.test'] }, args))
-      .toEqual({ executable: 'npm', args: ['--registry=https://example.test', ...args] });
+      .toEqual({ executable: 'npm', args: ['--registry=https://example.test', ...args], manager: 'npm' });
   });
 
   it.each([
@@ -144,7 +144,8 @@ describe('configured npm executable and literal argv', () => {
     }
     const env = pluginCommandEnvironment();
     expect(Object.values(env)).not.toContain('disposable-sensitive-value');
-    expect(env).toMatchObject({ npm_config_ignore_scripts: 'true', GIT_TERMINAL_PROMPT: '0', PATH: process.env.PATH });
+    expect(env).toMatchObject({ GIT_TERMINAL_PROMPT: '0', PATH: process.env.PATH });
+    expect(env.npm_config_ignore_scripts).toBeUndefined();
     expect(pluginCommandFailure({ code: 'SECRET\nInjected', stderr: 'secret' }, 'npm').message).toBe('npm a échoué (FAILED).');
   });
 });

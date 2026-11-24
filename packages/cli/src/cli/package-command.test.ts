@@ -119,7 +119,7 @@ const [log, literal, ...args] = process.argv.slice(2);
 fs.appendFileSync(log, JSON.stringify({ version: '${version}', args, literal, env: process.env }) + '\\n');
 if (args[0] === 'view') console.log('"${version}"');
 else {
-if (!args.includes('--ignore-scripts')) process.exit(10);
+if (args.includes('--ignore-scripts') || !args.includes('--legacy-peer-deps')) process.exit(10);
 const dest = path.join(args[args.indexOf('--prefix') + 1], 'node_modules', '@demo', 'plugin');
 fs.mkdirSync(dest, { recursive: true });
 fs.writeFileSync(path.join(dest, 'package.json'), JSON.stringify({ name: '@demo/plugin', version: '${version}' }));
@@ -147,7 +147,7 @@ fs.writeFileSync(path.join(dest, 'package.json'), JSON.stringify({ name: '@demo/
       for (const entry of entries) {
         expect(entry.literal).toBe(literal);
         expect(entry.env.OPENAI_API_KEY).toBeUndefined();
-        expect(entry.env.npm_config_ignore_scripts).toBe('true');
+        expect(entry.env.npm_config_ignore_scripts).toBeUndefined();
       }
       await expect(readFile(marker)).rejects.toMatchObject({ code: 'ENOENT' });
       await writeFile(path.join(agent, 'settings.json'), JSON.stringify({ npmCommand: ['./private-missing-executable', 'private-prefix'] }));
