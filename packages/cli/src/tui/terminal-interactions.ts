@@ -1,12 +1,15 @@
 import { randomUUID } from 'node:crypto';
 import type { Key } from 'node:readline';
-import type { ExtensionInteractionRequest, ExtensionInteractionResponse, ExtensionInteractionHandle, ExtensionInteractionUpdate } from '@ai-harness/core';
+import { TerminalComponentSession, type TerminalComponentRequester, type TerminalComponentSize,
+  type ExtensionInteractionRequest, type ExtensionInteractionResponse, type ExtensionInteractionHandle, type ExtensionInteractionUpdate } from '@ai-harness/core';
 import { terminalText } from './terminal-text.js';
 import { EditorState } from './editor-state.js';
 import type { TerminalActionId } from '../utils/terminal-actions.js';
 
 type Dialog = { kind: 'confirm' | 'select' | 'input' | 'editor'; title: string; message?: string; output?: string; placeholder?: string; options?: { label: string; value: string }[] };
-type Pending = { dialog: Dialog; selected: number; editor?: EditorState; error?: string; finish(response: ExtensionInteractionResponse): void };
+type Pending = { dialog: Dialog; selected: number; editor?: EditorState; error?: string;
+  component?: TerminalComponentSession<unknown>; componentSize?: TerminalComponentSize; componentFailed?: boolean;
+  lines?: string[]; scheduled?: NodeJS.Immediate; finish(response: ExtensionInteractionResponse): void };
 const MAX_TEXT_BYTES = 16_384;
 
 /** Local terminal dialogs. Their keys never enter the conversation editor/history. */
@@ -14,7 +17,8 @@ export class TerminalInteractions {
   private readonly pending = new Map<string, Pending>();
   private closed = false;
   private epoch = 0;
-  constructor(private readonly changed: () => void, private readonly redact: (value: string) => string) {}
+  constructor(private readonly changed: () => void, private readonly redact: (value: string) => string,
+    private readonly viewport: () => TerminalComponentSize = () => ({ columns: process.stdout.columns || 80, rows: process.stdout.rows || 24 })) {}
   get active(): boolean { return this.pending.size > 0; }
 
   bind(signal?: AbortSignal): (request: ExtensionInteractionRequest) => ExtensionInteractionHandle {
@@ -23,7 +27,40 @@ export class TerminalInteractions {
       : signal && request.signal ? AbortSignal.any([signal, request.signal]) : signal ?? request.signal });
   }
 
-  request(request: ExtensionInteractionRequest): ExtensionInteractionHandle {
+  bindComponents(signal?: AbortSignal): TerminalComponentRequester {
+    const epoch = this.epoch;
+    return async (factory, options) => {
+      if (this.closed || epoch !== this.epoch || signal?.aborted || options.signal?.aborted) return { status: 'cancelled' };
+      const combined = signal && options.signal ? AbortSignal.any([signal, options.signal]) : signal ?? options.signal;
+      const dialog = this.open({ kind: 'confirm', title: options.title, signal: combined }, false);
+      const item = this.pending.get(dialog.id);
+      if (!item) return { status: 'cancelled' };
+      try {
+        item.componentSize = this.viewport();
+        const component = new TerminalComponentSession(factory, { size: item.componentSize,
+          signal: combined ?? new AbortController().signal, onInvalidate: () => {
+            if (!this.pending.has(dialog.id) || item.scheduled) return;
+            item.scheduled = setImmediate(() => { item.scheduled = undefined; if (this.pending.has(dialog.id)) this.changed(); });
+          } });
+        item.component = component as TerminalComponentSession<unknown>;
+        this.changed();
+        const result = await component.result;
+        return item.componentFailed ? { status: 'failed', code: 'TERMINAL_COMPONENT_FAILED' } : result;
+      } finally { dialog.close(); }
+    };
+  }
+
+  resize(): void { if (this.pending.size) this.changed(); }
+
+  private check(dialog: Dialog, replacing?: string): void {
+    const bytes = Buffer.byteLength(JSON.stringify(dialog));
+    if (bytes > 128_000 || [...this.pending].filter(([key]) => key !== replacing).reduce((sum, [, item]) => sum + Buffer.byteLength(JSON.stringify(item.dialog)), bytes) > 512_000
+      || replacing === undefined && this.pending.size >= 16) throw new Error('Terminal dialog queue is full.');
+  }
+
+  request(request: ExtensionInteractionRequest): ExtensionInteractionHandle { return this.open(request); }
+
+  private open(request: ExtensionInteractionRequest, notify = true): ExtensionInteractionHandle {
     const id = randomUUID();
     const signal = request.signal;
     if (this.closed || signal?.aborted || !['confirm', 'select', 'input', 'editor'].includes(request.kind)) {
@@ -42,12 +79,7 @@ export class TerminalInteractions {
         ...(input.placeholder === undefined ? {} : { placeholder: text(input.placeholder) }),
         ...(input.kind === 'select' ? { options: input.options!.map(option => ({ label: text(option.label), value: text(option.value) })) } : {}) };
     };
-    const check = (dialog: Dialog, replacing?: string): void => {
-      const bytes = Buffer.byteLength(JSON.stringify(dialog));
-      if (bytes > 128_000 || [...this.pending].filter(([key]) => key !== replacing).reduce((sum, [, item]) => sum + Buffer.byteLength(JSON.stringify(item.dialog)), bytes) > 512_000
-        || replacing === undefined && this.pending.size >= 16) throw new Error('Terminal dialog queue is full.');
-    };
-    const dialog = normalize(request); check(dialog);
+    const dialog = normalize(request); this.check(dialog);
     if (request.timeoutMs !== undefined && (!Number.isSafeInteger(request.timeoutMs) || request.timeoutMs < 0 || request.timeoutMs > 2_147_483_647)) throw new Error('Invalid terminal dialog timeout.');
     let resolve!: (value: ExtensionInteractionResponse) => void;
     const promise = new Promise<ExtensionInteractionResponse>(done => { resolve = done; });
@@ -62,6 +94,8 @@ export class TerminalInteractions {
     };
     const item: Pending = { dialog, selected: 0, editor: editor(dialog), finish: response => {
       if (!this.pending.delete(id)) return;
+      if (item.scheduled) clearImmediate(item.scheduled);
+      item.component?.close();
       if (timer) clearTimeout(timer);
       signal?.removeEventListener('abort', abort);
       resolve(response); this.changed();
@@ -74,18 +108,22 @@ export class TerminalInteractions {
       close: { value: () => { if (!this.pending.has(id)) return false; item.finish({ cancelled: true }); return true; } },
       update: { value: (replacement: ExtensionInteractionUpdate) => {
         if (!this.pending.has(id)) return false;
-        const next = normalize(replacement); check(next, id);
+        const next = normalize(replacement); this.check(next, id);
         const nextEditor = next.kind === item.dialog.kind ? item.editor : editor(next);
         item.dialog = next; item.editor = nextEditor; item.error = undefined; item.selected = 0; this.changed(); return true;
       } },
     }) as ExtensionInteractionHandle;
     if (signal?.aborted) abort();
-    else this.changed();
+    else if (notify) this.changed();
     return handle;
   }
 
   insert(text: string): void {
     const item = this.pending.values().next().value as Pending | undefined;
+    if (item?.component) {
+      item.component.input(`\x1b[200~${terminalText(text)}\x1b[201~`);
+      return;
+    }
     if (!item?.editor) return;
     const clean = terminalText(text.replace(/\r\n?/g, '\n'));
     const value = item.dialog.kind === 'input' ? clean.replace(/[\n\t]/g, ' ') : clean;
@@ -101,6 +139,7 @@ export class TerminalInteractions {
     if (!item) return false;
     if (key.ctrl && (key.name === 'c' || key.name === 'd')) return false;
     if (key.name === 'escape') { item.finish({ cancelled: true }); return true; }
+    if (item.component) { item.component.input(key.sequence ?? text); return true; }
     if (item.editor) {
       if ((item.dialog.kind === 'input' && !key.ctrl && !key.meta && (key.name === 'return' || key.name === 'enter'))
         || (item.dialog.kind === 'editor' && key.ctrl && !key.meta && key.name === 's')) {
@@ -148,6 +187,25 @@ export class TerminalInteractions {
     const item = this.pending.values().next().value as Pending | undefined;
     if (!item) return undefined;
     const safe = (value: string) => terminalText(value).replace(/\s+/g, ' ').slice(0, 500);
+    if (item.component) {
+      try {
+        const size = this.viewport();
+        if (size.columns !== item.componentSize?.columns || size.rows !== item.componentSize?.rows) {
+          item.componentSize = size; item.component.resize(size);
+        }
+        const frame = item.component.needsRender ? item.component.render() : undefined;
+        if (frame) {
+          const text = frame.lines.map(line => terminalText(this.redact(line), true)).join('\n');
+          const output = text + (text.includes('\x1b[') ? '\x1b[0m' : '');
+          if (Buffer.byteLength(output) > MAX_TEXT_BYTES) throw new Error('Component frame too large.');
+          const next = { ...item.dialog, output }; this.check(next, this.pending.keys().next().value);
+          item.dialog = next; item.lines = output.split('\n');
+        }
+        return [`Extension: ${safe(item.dialog.title)}`, ...(item.lines ?? ['…']), 'Escape cancel · Ctrl+C stop'];
+      } catch {
+        item.componentFailed = true; item.finish({ cancelled: true }); return undefined;
+      }
+    }
     if (item.editor) {
       const draft = item.editor.snapshot(), value = terminalText(this.redact(draft.value)), cursor = Math.min(draft.cursor, value.length);
       const line = value.slice(0, cursor).split('\n').length - 1;

@@ -7,16 +7,30 @@ const pty = await import(process.env.AIH_TEST_MODULES_ROOT ? pathToFileURL(path.
 const mode = process.argv[2];
 assert.ok(['regular', 'fullscreen'].includes(mode));
 const root = await mkdtemp(path.join(os.tmpdir(), 'aih-terminal-dialog-'));
-const agent = path.join(root, 'agent'), entry = path.join(root, 'dialog.mjs'), trace = path.join(root, 'trace');
+const agent = path.join(root, 'agent'), entry = path.join(root, 'dialog.mjs'), trace = path.join(root, 'trace'), componentCleanup = path.join(root, 'component-cleanup');
 await mkdir(agent);
 await writeFile(entry, `import {appendFile} from 'node:fs/promises';
 import {MockProvider} from '@ai-harness/core';
 class Provider extends MockProvider {
   async streamChat(messages,chunk,complete){
-    complete?.(messages.some(message=>message.role==='tool')?{content:'TOOL_FINISHED'}:{content:'',toolCalls:[{id:'ask-tool',name:'dialog_tool',input:{kind:'editor'}}]});
+    complete?.(messages.at(-1)?.role==='tool'?{content:'TOOL_FINISHED'}:{content:'',toolCalls:[{id:'ask-tool',name:JSON.stringify(messages.at(-1)).includes('start component tool')?'component_tool':'dialog_tool',input:{kind:JSON.stringify(messages.at(-1)).includes('start component tool')?'model':'editor'}}]});
   }
 }
+async function component(ctx,kind){
+  if(!ctx.requestTerminalComponent)throw new Error('MISSING_TERMINAL_COMPONENT');
+  let count=0,paste='';
+  if(kind==='model'){ctx.notify('COMPONENT_PREPARING');await new Promise(resolve=>setTimeout(resolve,200));}
+  const answer=await ctx.requestTerminalComponent(control=>({
+    render:size=>['NATIVE_COMPONENT '+kind+' '+count+' WIDTH '+size.columns],
+    handleInput:data=>{if(data==='j')count++;else if(data==='\\r')control.complete({count,paste});else if(data.startsWith('\\x1b[200~'))paste=data.slice(6,-6);control.requestRender();},
+    dispose:()=>{void appendFile(${JSON.stringify(componentCleanup)},kind+'\\n');}
+  }),{title:'Component '+kind});
+  await appendFile(${JSON.stringify(trace)},JSON.stringify({kind:'component-'+kind,answer})+'\\n');
+  return 'COMPONENT_ANSWER '+kind+' '+JSON.stringify(answer);
+}
 export default api => {
+  api.registerCommand('component',{description:'Native component',handler:(kind,ctx)=>component(ctx,kind)});
+  api.registerTool({name:'component_tool',description:'Native component tool',execute:async(_input,ctx)=>({content:await component(ctx,_input.kind??'tool')})});
   api.registerProvider('dialogfixture',{defaultConfig:{model:'fixture'},create:config=>new Provider(config)});
   api.registerTool({name:'dialog_tool',description:'Ask from tool',execute:async(_input,ctx)=>{
     ctx.notify('TOOL_PREPARING');
@@ -96,6 +110,31 @@ try {
   await wait(()=>output.includes('TOOL_FINISHED'),'tool finished');
   await wait(()=>output.lastIndexOf('preserved draft')>output.lastIndexOf('TOOL_FINISHED'),'draft restored');
   terminal.write('\x15');
+  for(const [kind,keys,answer] of [
+    ['command','j\r',{status:'completed',value:{count:1,paste:''}}],
+    ['escape','\x1b',{status:'cancelled'}],['stop','\x03',{status:'cancelled'}],
+    ['paste','\x1b[200~first\n/quit\x1b[201~',{status:'completed',value:{count:0,paste:'first\n/quit'}}],
+    ['tool','j\r',{status:'completed',value:{count:1,paste:''}}],['model','j\r',{status:'completed',value:{count:1,paste:''}}],
+  ]){
+    const before=(await records()).length;output='';
+    terminal.write(kind==='tool'?'/tool component_tool {}\r':kind==='model'?'start component tool\r':'/component '+kind+'\r');
+    if(kind==='model'){await wait(()=>output.includes('COMPONENT_PREPARING'),'component tool preparing');terminal.write('component draft');}
+    await wait(()=>output.includes('NATIVE_COMPONENT '+kind),'component frame '+kind);
+    if(kind==='command'){
+      terminal.resize(100,30);await wait(()=>output.includes('WIDTH 100'),'component resize');
+    }
+    terminal.write(keys);
+    if(kind==='paste'){
+      await new Promise(resolve=>setTimeout(resolve,50));assert.equal((await records()).length,before,'Component paste must remain data');terminal.write('\r');
+    }
+    await wait(async()=> (await records()).length===before+1,'component result '+kind);
+    assert.deepEqual((await records()).at(-1),{kind:'component-'+kind,answer});
+    await wait(()=>output.includes('COMPONENT_ANSWER '+kind),'component result displayed '+kind);
+    await wait(()=>output.lastIndexOf('editor ready · Enter send')>output.lastIndexOf('COMPONENT_ANSWER '+kind),'component editor restored '+kind);
+    if(kind==='model'){await wait(()=>output.includes('TOOL_FINISHED'),'component tool final');await wait(()=>output.lastIndexOf('component draft')>output.lastIndexOf('TOOL_FINISHED'),'component draft restored');terminal.write('\x15');}
+  }
+  await wait(async()=> (await readFile(componentCleanup,'utf8').catch(()=> '')).trim().split('\n').length===6,'component cleanup');
+  terminal.resize(160,35);
   output='';terminal.write('/ask input-shutdown\r');
   await wait(()=>output.includes('Extension: Dialog input-shutdown'),'shutdown dialog');
   terminal.write('\x04');await wait(()=>exited,'exit');assert.equal(exited.exitCode,0);

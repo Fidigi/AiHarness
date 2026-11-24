@@ -1,5 +1,6 @@
 import { expect, it, vi } from 'vitest';
 import { TerminalInteractions } from './terminal-interactions.js';
+import type { TerminalComponentContext } from '@ai-harness/core';
 
 it('keeps exact values with duplicate labels, defaults confirm to No and renders inert bounded text', async () => {
   const ui = new TerminalInteractions(() => {}, value => value.replace('SECRET', '[redacted]'));
@@ -68,6 +69,58 @@ it('preserves same-kind drafts/undo on update, resets on kind change and refuses
   const changed = ui.request({ kind: 'input', title: 'Input' }); ui.insert('old');
   changed.update({ kind: 'editor', title: 'Other kind', output: 'fresh' });
   ui.key({ name: 's', ctrl: true }); expect(await changed).toEqual({ cancelled: false, value: 'fresh' });
+});
+
+it('hosts executable components in the existing FIFO with inert framed paste, filtered styles and exact values', async () => {
+  const ui = new TerminalInteractions(() => {}, value => value.replaceAll('SECRET', '[redacted]'));
+  const first = ui.request({ kind: 'confirm', title: 'First' });
+  let context!: TerminalComponentContext<string>; const received: string[] = [], dispose = vi.fn();
+  const component = ui.bindComponents()((ctx: TerminalComponentContext<string>) => {
+    context = ctx; return { render: () => ['\x1b[31mSECRET\x1b]52;c;clipboard\x07<script>'], dispose,
+      handleInput: data => { received.push(data); if (data === '\r') ctx.complete('native'); } };
+  }, { title: 'Component' });
+  await Promise.resolve(); expect(ui.render()?.[0]).toBe('Extension: First');
+  ui.key({ name: 'enter' }); await first;
+  expect(ui.render()?.join('\n')).toContain('\x1b[31m[redacted]<script>\x1b[0m');
+  expect(ui.render()?.join('\n')).not.toMatch(/clipboard|SECRET|\x1b\]/);
+  ui.insert('text\n/quit\x1b]0;bad\x07'); expect(received).toEqual(['\x1b[200~text\n/quit\x1b[201~']);
+  expect(ui.key({ name: 'c', ctrl: true, sequence: '\x03' })).toBe(false);
+  ui.key({ name: 'enter', sequence: '\r' }); expect(await component).toEqual({ status: 'completed', value: 'native' });
+  expect(dispose).toHaveBeenCalledTimes(1); expect(context.requestRender()).toBe(false); expect(ui.active).toBe(false);
+});
+
+it('resizes executable frames, cancels on Escape and retires a stale component requester on generation change', async () => {
+  let columns = 80;
+  const ui = new TerminalInteractions(() => {}, text => text, () => ({ columns, rows: 24 }));
+  const request = ui.bindComponents();
+  const pending = request(() => ({ render: size => ['WIDTH ' + size.columns] }), { title: 'Resize' });
+  await Promise.resolve(); expect(ui.render()).toContain('WIDTH 80');
+  columns = 100; ui.resize(); expect(ui.render()).toContain('WIDTH 100');
+  ui.key({ name: 'escape' }); expect(await pending).toEqual({ status: 'cancelled' });
+  ui.cancel(); const factory = vi.fn(() => ({ render: () => [] }));
+  expect(await request(factory, { title: 'Stale' })).toEqual({ status: 'cancelled' }); expect(factory).not.toHaveBeenCalled();
+});
+
+it('bounds executable output and shared queue before running an excess factory', async () => {
+  const ui = new TerminalInteractions(() => {}, text => text);
+  const pending = ui.bindComponents()(() => ({ render: () => ['x'.repeat(16_385)] }), { title: 'Too large' });
+  await Promise.resolve(); expect(ui.render()).toBeUndefined();
+  expect(await pending).toEqual({ status: 'failed', code: 'TERMINAL_COMPONENT_FAILED' });
+  const dialogs = Array.from({ length: 16 }, () => ui.request({ kind: 'confirm', title: 'Reserved' }));
+  const factory = vi.fn(() => ({ render: () => [] }));
+  await expect(ui.bindComponents()(factory, { title: 'Overflow' })).rejects.toThrow('queue is full'); expect(factory).not.toHaveBeenCalled();
+  ui.close(); await Promise.all(dialogs);
+});
+
+it('withdraws executable components on caller/operation abort and normalizes render failure', async () => {
+  const ui = new TerminalInteractions(() => {}, text => text), owner = new AbortController(), caller = new AbortController();
+  const one = ui.bindComponents(owner.signal)(() => ({ render: () => [] }), { title: 'Caller', signal: caller.signal });
+  caller.abort(); expect(await one).toEqual({ status: 'cancelled' });
+  const two = ui.bindComponents(owner.signal)(() => ({ render: () => [] }), { title: 'Owner' });
+  owner.abort(); expect(await two).toEqual({ status: 'cancelled' });
+  const failed = ui.bindComponents()(() => ({ render: () => { throw new Error('PRIVATE'); } }), { title: 'Failure' });
+  await Promise.resolve(); ui.render(); expect(await failed).toEqual({ status: 'failed', code: 'TERMINAL_COMPONENT_FAILED' });
+  expect(ui.active).toBe(false);
 });
 
 it('bounds queue and schema, consumes ordinary keys and leaves interrupts to the host', async () => {

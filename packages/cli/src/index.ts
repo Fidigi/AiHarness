@@ -631,6 +631,7 @@ async function main(): Promise<void> {
   const keyBindings = new KeyBindingManager(redactOutput);
   let hotkeyView: HotkeyView | undefined;
   let terminalInteractions: TerminalInteractions | undefined;
+  let componentResizeListener: (() => void) | undefined;
   let hotkeyDraft = { value: '', cursor: 0 };
   let restoreHotkeyDraft: (() => void) | undefined;
   let selectedKeybindingPath: string | undefined;
@@ -1451,6 +1452,7 @@ async function main(): Promise<void> {
   const shutdown = (message: string, exitCode?: number): void => {
     if (shuttingDown) return;
     shuttingDown = true;
+    if (componentResizeListener) process.stdout.off('resize', componentResizeListener);
     terminalInteractions?.close();
     providerHost.abort();
     providerRuntime.close();
@@ -1612,10 +1614,12 @@ async function main(): Promise<void> {
             activeAbortController = controller;
             commandContext.signal = controller.signal;
             commandContext.requestInteraction = terminalInteractions?.bind(controller.signal);
+            commandContext.requestTerminalComponent = terminalInteractions?.bindComponents(controller.signal);
             try { await commandHandler.execute(trimmed); }
             finally {
               controller.abort();
               delete commandContext.requestInteraction;
+              delete commandContext.requestTerminalComponent;
               if (commandContext.signal === controller.signal) delete commandContext.signal;
               if (activeAbortController === controller) activeAbortController = null;
             }
@@ -1818,7 +1822,8 @@ async function main(): Promise<void> {
             activeToolOutput = truncateToolTail(activeToolOutput + safeChunk).content;
             return jsonOutput?.events.toolExecutionUpdate(activeToolCall, activeToolOutput);
           },
-          ...(terminalInteractions ? { requestInteraction: terminalInteractions.bind(operationController.signal) } : {}),
+          ...(terminalInteractions ? { requestInteraction: terminalInteractions.bind(operationController.signal),
+            requestTerminalComponent: terminalInteractions.bindComponents(operationController.signal) } : {}),
           notify: (message, level = 'info') => {
             if (level === 'error') reportError(message);
             else reportOutput(message);
@@ -2225,6 +2230,8 @@ async function main(): Promise<void> {
     inputDriver.setPrompt(lines ? 'Extension> ' : sessionPrompt());
     inputDriver.prompt(true);
   }, redactOutput) : undefined;
+  componentResizeListener = () => terminalInteractions?.resize();
+  if (terminalInteractions) process.stdout.on('resize', componentResizeListener);
   fullscreenTerminal?.setViewProvider(() => terminalInteractions?.render() ?? hotkeyView?.render(
     process.stdout.columns ?? 80, Math.max(1, (process.stdout.rows ?? 24) - 8),
   ));

@@ -632,6 +632,21 @@ export class ExtensionRegistry {
     })();
   }
 
+  private terminalComponentHook(extension: LoadedExtension, lifetime: AbortSignal, handler: StoredBeforeHook): StoredBeforeHook {
+    return data => {
+      if (!('context' in data) || !data.context.requestTerminalComponent) return handler(data);
+      const context = data.context, requester = context.requestTerminalComponent;
+      const signal = 'signal' in data && data.signal instanceof AbortSignal ? AbortSignal.any([lifetime, data.signal]) : lifetime;
+      return this.withTerminalComponents(extension, context, async bound => {
+        const view = { ...data, context: bound };
+        const result = await handler(Object.isFrozen(data) ? Object.freeze(view) : view);
+        // A context patch must not pass the just-retired hook requester to the next hook/tool.
+        return result && typeof result === 'object' && 'context' in result && result.context
+          ? { ...result, context: { ...result.context, requestTerminalComponent: requester } } : result;
+      }, signal);
+    };
+  }
+
   getUIComponents(): Array<ExtensionUIComponent & { extensionId: string }> {
     return [...this.uiComponents.values()].map(entry => ({ ...entry.value, extensionId: entry.owner }));
   }
@@ -1031,14 +1046,16 @@ export class ExtensionRegistry {
         if (!Object.hasOwn(BEFORE_EVENTS, event)) throw new Error('Unsupported native execution hook.');
         const hooks = this.beforeHooks.get(event) ?? [];
         if ((sessionEvent || isExecutionHook(event)) && hooks.length >= 256) throw new Error('Session branch extension hook limit reached.');
+        const componentLifetime = new AbortController();
         const entry: Owned<StoredBeforeHook> = {
           owner: extension.id,
-          value: handler as unknown as StoredBeforeHook,
+          value: this.terminalComponentHook(extension, componentLifetime.signal, handler as unknown as StoredBeforeHook),
         };
         hooks.push(entry);
         this.beforeHooks.set(event, hooks);
         if (sessionEvent) this.refreshBranchBindings();
         const unsubscribe = () => {
+          componentLifetime.abort();
           const previous = this.beforeHooks.get(event) ?? [];
           const current = previous.filter(candidate => candidate !== entry);
           if (previous.length === current.length) return;

@@ -84,6 +84,49 @@ it('withdraws only the removed owner while an independent component operation re
   h.sessions[1]!.close(); await second; await registry.unloadAll();
 });
 
+it('retires hook components on unsubscribe without unloading the extension', async () => {
+  const registry = new ExtensionRegistry(), h = host(); let remove!: () => void;
+  await registry.load('hook-owner', api => { remove = api.before('before:tool', async event => {
+    await event.context.requestTerminalComponent!(() => ({ render: () => ['hook'] }), { title: 'Hook' });
+  }); });
+  const pending = registry.runBefore('before:tool', { tool: 'probe', input: {}, context: h.context });
+  await vi.waitFor(() => expect(h.sessions).toHaveLength(1));
+  remove(); await pending;
+  expect(await h.sessions[0]!.result).toEqual({ status: 'cancelled' }); expect(registry.list()).toHaveLength(1);
+  await registry.unloadAll();
+});
+
+it('restores host authority across hook context patches instead of passing a retired requester onward', async () => {
+  const registry = new ExtensionRegistry(), h = host(); let retained!: TerminalComponentRequester;
+  await registry.load('hooks', api => {
+    api.before('before:tool', async event => {
+      retained = event.context.requestTerminalComponent!;
+      await retained(control => ({ render: () => ['first'], handleInput: () => { control.complete(true); } }), { title: 'First' });
+      return { context: event.context };
+    });
+    api.before('before:tool', async event => {
+      await event.context.requestTerminalComponent!(control => ({ render: () => ['second'], handleInput: () => { control.complete(true); } }), { title: 'Second' });
+    });
+  });
+  const pending = registry.runBefore('before:tool', { tool: 'probe', input: {}, context: h.context });
+  await vi.waitFor(() => expect(h.sessions).toHaveLength(1)); await h.sessions[0]!.ready; h.sessions[0]!.input('done');
+  await vi.waitFor(() => expect(h.sessions).toHaveLength(2)); await h.sessions[1]!.ready; h.sessions[1]!.input('done');
+  expect((await pending).data.context.requestTerminalComponent).toBe(h.context.requestTerminalComponent);
+  expect(await retained(() => ({ render: () => [] }), { title: 'Late' })).toEqual({ status: 'cancelled' });
+  expect(h.sessions).toHaveLength(2); await registry.unloadAll();
+});
+
+it('binds actionable hook UI to its host signal and preserves frozen hook views', async () => {
+  const registry = new ExtensionRegistry(), h = host(), controller = new AbortController();
+  await registry.load('turn', api => api.before('before:turn:end', async event => {
+    expect(Object.isFrozen(event)).toBe(true);
+    await event.context.requestTerminalComponent!(() => ({ render: () => ['turn'] }), { title: 'Turn' });
+  }));
+  const pending = registry.runBefore('before:turn:end', { sessionId: 'session', round: 0, trigger: { kind: 'user' }, toolCount: 0, context: h.context, signal: controller.signal });
+  await vi.waitFor(() => expect(h.sessions).toHaveLength(1)); controller.abort(); await pending;
+  expect(await h.sessions[0]!.result).toEqual({ status: 'cancelled' }); await registry.unloadAll();
+});
+
 it('keeps absent hosts absent and preserves legacy synchronous command results', async () => {
   const registry = new ExtensionRegistry();
   await registry.load('plain', api => api.registerCommand('plain', { description: 'Plain', handler: (_args, context) => {

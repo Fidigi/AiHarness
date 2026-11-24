@@ -30,8 +30,9 @@ This is AiHarness's terminal contract. `packages/cli/src/index.ts` composes both
 | Interrupt / restoration | Existing Escape/Ctrl+C and queue restoration | Same | Preserve Core cancellation/settlement. Ctrl+D exits only when empty; raw mode, paste mode and alternate screen are restored on owned exit |
 | Completion / external editor | Slash/option completion, configured editor | Same | Existing command vocabulary; no shell/path/IDE completion engine. External editor handoff temporarily disables paste mode |
 | Plugin dialogs | Bounded confirm/select/input/editor | Same in host view | Real TTY `requestInteraction`; arrows/Enter and No default for confirm/select. Input: Enter accepts; editor: Enter newline, Ctrl+S accepts, optional output prefill. Escape cancel/Ctrl+C stop/Ctrl+D exit. Conversation draft/caret/undo restored; text paste is inert, confirm/select ignore it. Text drafts ≤16,384 UTF-8 bytes; custom forms unsupported |
+| Native executable components | Focused `requestTerminalComponent` on real TTY | Same shared FIFO | Native factory/render/input/result/disposal; owner/operation/hook withdrawal, dimensions/resize and isolated conversation draft. Filtered SGR frames ≤16,384 UTF-8 bytes; existing dialog/aggregate/queue ceilings shared. Ordinary keys and framed inert paste go to the component; Escape cancel/Ctrl+C stop/Ctrl+D exit. No Pi imports or browser code |
 | Selection / mouse / clipboard | Terminal-native selection; explicit `/copy` | Terminal-native selection where emulator permits | No application selection, mouse capture, wheel protocol or copy-on-select; no OSC 52 clipboard writer |
-| Images / links / overlays | Inert text/ordinary terminal output | Plain-text host panels and passive hotkeys | No Kitty/iTerm2 inline images, OSC 8 links, arbitrary component/overlay renderer or extension executable TUI |
+| Images / links / overlays | Inert text/ordinary terminal output | Plain-text host panels and passive hotkeys | No Kitty/iTerm2 inline images, OSC 8 links or arbitrary terminal-control/overlay protocol; executable native components use the separate bounded adapter above |
 | Terminal protocols | Standard readline/xterm escape decoding | Same decoder and native ANSI alternate screen | No negotiated Kitty keyboard/CSI-u/modifyOtherKeys, cursor-position/IME protocol or universal terminal/Windows qualification |
 
 The Linux Docker PTYs use `TERM=xterm-256color`; committed Unicode is injected as actual UTF-8 bytes. This is not side-by-side upstream, physical keyboard, Safari, Windows, macOS or arbitrary emulator acceptance. See the associated tests below for executable scenarios.
@@ -98,7 +99,7 @@ Each configured unsupported top-level field produces a fixed value-free warning 
 
 ## Associated tests
 
-- `packages/cli/src/tui/terminal-interactions.test.ts` and `cli/terminal-interactions-process.test.ts`: bounded confirm/select/input/editor, exact duplicate-label values, Unicode/word/undo/multiline editing, updates/deadlines/abort/stale-generation control, commands/direct/model tools, PTY draft restoration/inert paste/cancel/stop/exit; installed-executable subset reruns both real hosts outside checkout.
+- `packages/cli/src/tui/terminal-interactions.test.ts` and `cli/terminal-interactions-process.test.ts`: executable native components (command/direct/model tools, framed paste, resize, errors and disposal) alongside bounded confirm/select/input/editor, exact duplicate-label values, Unicode/word/undo/multiline editing, updates/deadlines/abort/stale-generation control, commands/direct/model tools, PTY draft restoration/inert paste/cancel/stop/exit; installed-executable subset reruns both real hosts outside checkout.
 - `packages/cli/src/tui/terminal-settings.test.ts`: implemented warming/notice modes are not stored-only warnings; `cli/cache-notices-process.test.ts` verifies actual regular/fullscreen historical visibility without provider work.
 - `packages/cli/src/tui/editor-state.test.ts`: grapheme deletion/movement, word/newline/undo/redo/caret and bounds; `fullscreen-input.test.ts` and `utils/terminal-actions.test.ts`: host actions, history, cancellation and retirement.
 - `packages/cli/src/utils/keypress-gate.test.ts`: actual readline no-dispatch fragmented UTF-8/control paste, whole oversized rejection, unfinished retirement and ordinary theme filtering.
@@ -117,4 +118,4 @@ Each configured unsupported top-level field produces a fixed value-free warning 
 
 - [CLI interface](./cli-reference.md): invocation, queues, sessions and command routing.
 - [Terminal themes](./themes.md): palette formats, safe probes and trusted reload.
-- [Native extension contract](./native-extension-contract.md): plain-text panels and unsupported foreign renderers.
+- [Native extension contract](./native-extension-contract.md): plain-text panels, native executable components and foreign-renderer ABI boundaries.

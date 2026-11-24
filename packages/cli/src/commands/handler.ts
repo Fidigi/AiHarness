@@ -144,6 +144,7 @@ export interface CommandContext {
   /** Foreground command lifetime supplied by the interactive input owner. */
   signal?: AbortSignal;
   requestInteraction?: ExtensionRuntimeContext['requestInteraction'];
+  requestTerminalComponent?: ExtensionRuntimeContext['requestTerminalComponent'];
   providerLifetime?: AbortSignal;
   sessionManager: SessionManager;
   jsonlStore: JsonlSessionStore;
@@ -322,6 +323,7 @@ function createExtensionContext(ctx: CommandContext): ExtensionRuntimeContext {
     ...(requester ? { requestInteraction: (request: Parameters<NonNullable<ExtensionRuntimeContext['requestInteraction']>>[0]) => requester({
       ...request, signal: signal && request.signal ? AbortSignal.any([signal, request.signal]) : signal ?? request.signal,
     }) } : {}),
+    ...(ctx.requestTerminalComponent ? { requestTerminalComponent: ctx.requestTerminalComponent } : {}),
     sessionManager: ctx.sessionManager,
     currentSessionId: ctx.currentSessionId,
     provider: ctx.provider,
