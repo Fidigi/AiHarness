@@ -1652,9 +1652,13 @@ export class PluginService {
     let args: string[];
     if (invocation.manager === 'bun') {
       args = spec ? ['install', spec, '--cwd', root, '--omit=peer'] : ['install', '--omit=dev', '--omit=peer'];
+      // Managed resource files must not share hardlinks with the manager cache.
+      args.push('--backend=copyfile');
     } else if (invocation.manager === 'pnpm') {
       args = ['install', ...(spec ? [spec, '--prefix', root] : ['--prod']),
-        '--config.auto-install-peers=false', '--config.strict-peer-dependencies=false', '--config.strict-dep-builds=false'];
+        '--config.auto-install-peers=false', '--config.strict-peer-dependencies=false', '--config.strict-dep-builds=false',
+        // Keep native roots/resources real and single-linked instead of relaxing admission for pnpm's store links.
+        '--config.node-linker=hoisted', '--config.package-import-method=copy'];
     } else if (spec || invocation.manager === 'npm') {
       args = ['install', ...(spec ? ['--prefix', root] : ['--omit=dev']),
         '--legacy-peer-deps', '--no-audit', '--no-fund', '--package-lock=false', ...(spec ? [spec] : [])];
@@ -1668,8 +1672,9 @@ export class PluginService {
   ): Promise<PluginCommandResult> {
     // Settings remain the admission snapshot, but executable source trust does not.
     // Recheck here even after candidate preflight or an earlier awaited Git process.
-    const invocation = await this.npmInvocation(args);
-    return this.runner.run(invocation.executable, invocation.args, options);
+    const invocation = await this.npmInvocation([]);
+    const managerArgs = invocation.manager === 'bun' && args[0] === 'view' ? ['pm', ...args] : args;
+    return this.runner.run(invocation.executable, [...invocation.args, ...managerArgs], options);
   }
 
   private async runGit(
@@ -1698,8 +1703,15 @@ export class PluginService {
       const parsed = parsePluginSource(record.source);
       if (record.sourceType === 'npm') {
         const specification = `${parsed.packageName}${parsed.configuredVersion ? `@${parsed.configuredVersion}` : ''}`;
+        let metadataCwd = this.dataDir;
+        if ((await this.npmInvocation([])).manager === 'bun') {
+          // Bun's metadata utility requires a project manifest. Use the owned install
+          // project, not the workspace or the package's executable resource directory.
+          await this.resolveInstalled(record);
+          metadataCwd = this.managedPath(record);
+        }
         const output = await this.runNpm(
-          ['view', specification, 'version', '--json'], { cwd: this.dataDir, timeoutMs: CHECK_TIMEOUT_MS, signal },
+          ['view', specification, 'version', '--json'], { cwd: metadataCwd, timeoutMs: CHECK_TIMEOUT_MS, signal },
         );
         const value = JSON.parse(output.stdout) as unknown;
         const availableVersion = Array.isArray(value)

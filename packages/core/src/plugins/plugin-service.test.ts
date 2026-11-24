@@ -817,6 +817,109 @@ describe('PluginService', () => {
     expect((await readdir(path.join(data,'plugins'))).filter(name=>/staging|backup|lock/.test(name))).toEqual([]);
   },30_000);
 
+  it.each(['npm', 'pnpm', 'bun'])('executes real %s package and Git dependencies with host identity, build rollback and cancellation', async manager => {
+    const root = await temporaryDirectory();
+    const home = path.join(root, 'home');
+    await mkdir(home); vi.stubEnv('HOME', home);
+    const execute = promisify(execFile);
+    const requests: string[] = [];
+    const archives = new Map<string, Buffer>();
+    const metadata = new Map<string, unknown>();
+    const server = createServer((request, response) => {
+      const route = decodeURIComponent(new URL(request.url!, 'http://localhost').pathname);
+      requests.push(route);
+      response.setHeader('Cache-Control', 'no-store');
+      if (metadata.has(route)) { response.setHeader('Content-Type', 'application/json'); response.end(JSON.stringify(metadata.get(route))); }
+      else if (archives.has(route)) response.end(archives.get(route));
+      else { response.statusCode = 404; response.end('{}'); }
+    });
+    await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
+    const base = `http://127.0.0.1:${(server.address() as {port: number}).port}`;
+    const empty = path.join(root, 'empty.npmrc'); await writeFile(empty, '');
+    await writeFile(path.join(home, '.npmrc'), `registry=${base}\ncache=${root}/cache\nstore-dir=${root}/store\nglobalconfig=${empty}\nfetch-retries=0\nallow-scripts=@demo/plugin\n`);
+    const control = path.join(root, 'control'), started = path.join(root, 'started');
+    await writeFile(control, 'ok');
+    const source = path.join(root, 'source'), dependency = path.join(root, 'dependency'), dev = path.join(root, 'dev'), peer = path.join(root, 'peer');
+    await mkdir(path.join(source, 'extensions'), { recursive: true }); await mkdir(dependency);await mkdir(dev);await mkdir(peer);
+    const extension = (body: string) => `import {ExtensionRegistry} from '@ai-harness/core';import dep from 'ordinary-dependency';export default api=>{api.registerCommand('dependency-proof',{description:'Dependency proof',handler:()=>({body:${JSON.stringify(body)},dep,Class:ExtensionRegistry})});api.before('before:message',()=>({content:${JSON.stringify(body)}+':'+dep}));};`;
+    const pkg = { name: '@demo/plugin', version: '1.0.0', type: 'module', aiHarness: {extensions: ['extensions']},
+      dependencies: {'ordinary-dependency': '1.0.0'}, peerDependencies: {'@ai-harness/core': '999.0.0'}, devDependencies: {'dev-only': '1.0.0'} };
+    const env = {PATH: process.env.PATH, HOME: home, GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: '/dev/null', GIT_TERMINAL_PROMPT: '0'};
+    const git = (args: string[], cwd = root, signal?: AbortSignal) => execute('git', ['-c', 'protocol.file.allow=always', ...args], {cwd, env, signal, timeout: 20_000});
+    try {
+      await writeFile(path.join(dependency, 'package.json'), JSON.stringify({name: 'ordinary-dependency', version: '1.0.0', type: 'module', main: 'index.js'}));
+      await writeFile(path.join(dependency, 'index.js'), 'export default "ORDINARY_DEPENDENCY";');
+      for(const [directory,name,version] of [[dev,'dev-only','1.0.0'],[peer,'@ai-harness/core','999.0.0']]) {
+        await writeFile(path.join(directory!, 'package.json'),JSON.stringify({name,version,type:'module',main:'index.js'}));
+        await writeFile(path.join(directory!, 'index.js'),"throw new Error('Omitted dependency must not execute');");
+      }
+      await writeFile(path.join(source, 'package.json'), JSON.stringify(pkg));
+      await writeFile(path.join(source, 'extensions/proof.mjs'), extension('NPM_PREBUILT'));
+      for (const directory of [dependency, dev, peer, source]) {
+        const pack = await execute('npm', ['pack', '--ignore-scripts', '--json', '--cache', path.join(root, 'pack-cache')], {cwd: directory, env, timeout: 20_000});
+        const output = JSON.parse(pack.stdout), packageJson = JSON.parse(await readFile(path.join(directory, 'package.json'), 'utf8'));
+        const archive = Array.isArray(output) ? output[0] : output[packageJson.name];
+        const route = `/${archive.filename}`; const bytes = await readFile(path.join(directory, archive.filename)); archives.set(route, bytes);
+        const version = {...packageJson, dist: {tarball: base + route, integrity: 'sha512-' + createHash('sha512').update(bytes).digest('base64')}};
+        metadata.set('/' + packageJson.name, {name: packageJson.name, 'dist-tags': {latest: packageJson.version}, versions: {[packageJson.version]: version}});
+      }
+      const build = `const fs=require('node:fs');fs.mkdirSync('extensions',{recursive:true});fs.writeFileSync('extensions/proof.mjs',${JSON.stringify(extension('GIT_BUILD'))});fs.writeFileSync(${JSON.stringify(started)},'started');const state=fs.readFileSync(${JSON.stringify(control)},'utf8');if(state==='fail')process.exit(7);if(state==='wait')setInterval(()=>{},1000);`;
+      await writeFile(path.join(source, 'package.json'), JSON.stringify({...pkg, scripts: {postinstall: `node -e ${JSON.stringify(build)}`}}));
+      await rm(path.join(source, 'extensions/proof.mjs'));
+      await git(['init', '--initial-branch=main', source]);
+      await git(['config', 'user.name', 'Synthetic fixture'], source); await git(['config', 'user.email', 'fixture@example.invalid'], source);
+      await git(['add', 'package.json'], source); await git(['commit', '-m', 'Build-needed synthetic plugin'], source);
+      const remote = path.join(root, 'remote.git'); await git(['clone', '--bare', source, remote]);
+      const url = 'https://github.com/example/dependency-policy.git';
+      const actual = createPluginCommandRunner();
+      const runner: PluginCommandRunner = {run: async (command, args, options) => {
+        if (command !== 'git') return actual.run(command, args, options);
+        for (const arg of args) if (/^https?:/.test(arg)) expect(arg).toBe(url);
+        return git(args.map(arg => arg === url ? `file://${remote}` : arg), options.cwd ?? root, options.signal);
+      }};
+      const {project, data, service} = await setup(root, runner, {npmCommand: [manager]});
+      for (const [spec, body] of [['npm:@demo/plugin@1.0.0', 'NPM_PREBUILT'], [`git:${url}#main`, 'GIT_BUILD']]) {
+        await rm(started, {force: true});
+        const installed = await service.install({cwd: project, scope: 'global', source: spec!}); const record = installed.packages[0]!;
+        const files = await service.getEnabledExtensionFiles({cwd: project});
+        // Independent emitted Core verifies exact host class identity, not merely matching API fields.
+        const probe = `import assert from 'node:assert/strict';import{createRequire}from'node:module';import*as core from ${JSON.stringify(path.resolve('packages/core/dist/index.js'))};assert.throws(()=>createRequire(${JSON.stringify(files[0])}).resolve('@ai-harness/core/package.json'),{code:'MODULE_NOT_FOUND'});const registry=new core.ExtensionRegistry();const loader=new core.ExtensionModuleLoader(registry,{cwd:${JSON.stringify(project)},includeGlobalLocation:false,includeProjectLocation:false,includeEnvironmentPaths:false,paths:${JSON.stringify(files)}});assert.equal((await loader.loadAll()).committed,true);const result=await registry.getCommand('dependency-proof').handler('',{});assert.equal(result.Class,core.ExtensionRegistry);assert.equal(result.dep,'ORDINARY_DEPENDENCY');assert.equal(result.body,${JSON.stringify(body)});await loader.clear();console.log('HOST_IDENTITY_OK');`;
+        const verifyInstalled = async () => expect((await execute(process.execPath, ['--input-type=module', '-e', probe], {cwd: project, env, timeout: 20_000})).stdout.trim()).toBe('HOST_IDENTITY_OK');
+        await verifyInstalled();
+        const count = requests.length; await service.getCatalog({cwd: project}); expect(requests).toHaveLength(count);
+        expect((await service.checkUpdates({cwd: project, scope: 'global', key: record.key}))[0]).toMatchObject({state: 'up-to-date'});
+        if (spec!.startsWith('git:')) {
+          expect(await readFile(started, 'utf8')).toBe('started');
+          await expect(readFile(path.join(path.dirname(path.dirname(files[0]!)), 'node_modules/dev-only/package.json'))).rejects.toMatchObject({code:'ENOENT'});
+          await writeFile(path.join(data, 'settings.json'), JSON.stringify({npmCommand: [manager]}));
+          const printing = execute(process.execPath, [path.resolve('packages/cli/dist/index.js'), '--approve', '--offline', '--no-context-files', '--no-session', '-p', '--model', 'mock/mock-model', 'Hello'], {cwd: project, env: {...env, AI_HARNESS_AGENT_DIR: data}, timeout: 20_000});
+          printing.child.stdin?.end(); expect((await printing).stdout.trim()).toBe('GIT_BUILD:ORDINARY_DEPENDENCY');
+          const saved = await readFile(path.join(data, 'plugins.json'));
+          await writeFile(control, 'fail');
+          await expect(service.update({cwd: project, scope: 'global', key: record.key})).rejects.toMatchObject({code: 'PLUGIN_COMMAND_FAILED'});
+          expect(await readFile(path.join(data, 'plugins.json'))).toEqual(saved);
+          await verifyInstalled();
+          await rm(started); await writeFile(control, 'wait');
+          const controller = new AbortController();
+          const pending = service.update({cwd: project, scope: 'global', key: record.key}, controller.signal);
+          const rejected = expect(pending).rejects.toMatchObject({code: 'PLUGIN_COMMAND_FAILED'});
+          try {
+            const deadline = Date.now() + 10_000;
+            while (!(await readFile(started, 'utf8').catch(() => '')) && Date.now() < deadline) await new Promise(resolve => setTimeout(resolve, 25));
+            expect(await readFile(started, 'utf8')).toBe('started');
+          } finally {controller.abort();await rejected;}
+          expect(await readFile(path.join(data, 'plugins.json'))).toEqual(saved);
+          await verifyInstalled();
+          await writeFile(control, 'ok');await service.update({cwd: project, scope: 'global', key: record.key});await verifyInstalled();
+          expect((await readdir(path.join(data, 'plugins'))).filter(name => /staging|backup|lock/.test(name))).toEqual([]);
+        }
+        await service.remove({cwd: project, scope: 'global', key: record.key});
+      }
+      // Managers may resolve omitted metadata for their lock graph; absence on disk is the contract.
+      expect(requests).toContain('/ordinary-dependency');
+    } finally {await new Promise<void>((resolve, reject) => server.close(error => error ? reject(error) : resolve()));}
+  }, 60_000);
+
   it('selects Pi-aligned npm/pnpm/Bun install arguments from literal configured commands and refuses ambiguous wrappers', async () => {
     const variants=[
       {prefix:['npm'],manager:'npm'},
@@ -844,8 +947,8 @@ describe('PluginService', () => {
       expect(install.command).toBe(prefix[0]);expect(install.args.slice(0,prefix.length-1)).toEqual(prefix.slice(1));
       const args=install.args.slice(prefix.length-1);expect(args[0]).toBe('install');expect(args).not.toContain('--ignore-scripts');
       if(manager==='npm'||(manager==='unknown'&&source.startsWith('npm:'))) expect(args).toContain('--legacy-peer-deps');
-      if(manager==='pnpm') expect(args).toEqual(expect.arrayContaining(['--config.auto-install-peers=false','--config.strict-peer-dependencies=false','--config.strict-dep-builds=false']));
-      if(manager==='bun') {expect(args).toContain('--omit=peer');expect(args).not.toContain('--prefix');}
+      if(manager==='pnpm') expect(args).toEqual(expect.arrayContaining(['--config.auto-install-peers=false','--config.strict-peer-dependencies=false','--config.strict-dep-builds=false','--config.node-linker=hoisted','--config.package-import-method=copy']));
+      if(manager==='bun') {expect(args).toContain('--omit=peer');expect(args).toContain('--backend=copyfile');expect(args).not.toContain('--prefix');}
       if(source.startsWith('git:')&&manager==='unknown') expect(args).toEqual(['install']);
       if(source.startsWith('git:')&&manager!=='unknown') expect(args).toContain(manager==='pnpm'?'--prod':'--omit=dev');
     }

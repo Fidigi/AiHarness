@@ -11,6 +11,8 @@ ARG NPM_VERSION
 ARG NODE_OPTIONS
 ARG RAYON_NUM_THREADS
 RUN npm install --global npm@${NPM_VERSION}
+# Real plugin dependency-policy fixtures; tools only, not production dependencies.
+RUN npm install --global pnpm@10.23.0 bun@1.3.3 --allow-scripts=bun
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     chromium \
