@@ -549,6 +549,10 @@ Keep catalogue reads passive: a read must never install, update, contact npm/Git
 
 Core `extensions/execution-hooks.ts`, registry and shared tool loop own bounded final text/public top-level result replacement plus ordered turn-end/pre-settlement custom continuations. Runtime/SDK custom starts persist native `custom_message`, never fake user entries. All work retains the existing round budget and host cancellation; authenticated usage/store/activation is not transformable, stale generations cannot publish, and foreign event names/retired registration APIs refuse. See the [native extension/embedding map](./topics/native-extension-contract.md) for per-host UI/import/resource support and actual process/installed/HTTP controls. The explicit SDK still performs no automatic executable/auth/MCP discovery.
 
+### Explicit executable terminal component lifecycle
+
+Core `extensions/terminal-component.ts` exports `TerminalComponentSession` through the public root: explicit asynchronous factory, synchronous render/input/disposal, immutable frame snapshots, invalidation, single completion and owner/operation abort with late-factory cleanup. It is a host primitive only, not an extension-context capability or terminal/Web adapter. Hosts still must authorize/admit/redact/bound I/O, bind registry/operation withdrawal and implement focus, scheduling, style/input semantics and transport. See the [native extension contract](./topics/native-extension-contract.md#explicit-executable-component-lifecycle-core-only) and its Core/public-consumer evidence; do not infer renderer support from the export.
+
 ### Extension interaction
 
 ```text

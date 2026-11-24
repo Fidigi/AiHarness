@@ -1,5 +1,7 @@
 export { BUILTIN_EXTENSION_NAMES, resolveBuiltinExtensionPolicy } from './builtin-extensions.js';
 export type { BuiltinExtensionName, BuiltinExtensionPolicy } from './builtin-extensions.js';
+export { TerminalComponentSession } from './terminal-component.js';
+export type { TerminalComponent, TerminalComponentSize, TerminalComponentContext, TerminalComponentFactory, TerminalComponentResult, TerminalComponentFrame } from './terminal-component.js';
 export { ExtensionRegistry } from './extension-registry.js';
 export { ExtensionModuleLoader } from './module-loader.js';
 export type {

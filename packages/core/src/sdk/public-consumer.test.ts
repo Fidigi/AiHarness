@@ -47,7 +47,22 @@ import {
   type CreateAgentSessionOptions, type SessionStore, type AgentCredential,
   type AgentAuthDescriptor, type AgentModel, type AgentResourceLoader,
   type AgentEvent, type AgentPromptOptions, ExtensionRegistry, type AgentRunTrigger,
+  TerminalComponentSession, type TerminalComponentContext,
 } from '@ai-harness/core';
+const terminal = new TerminalComponentSession<string>(context => ({ render: size => [String(size.columns)], handleInput: data => { context.complete(data); } }),
+  { size: { columns: 80, rows: 24 }, signal: new AbortController().signal, onInvalidate() {} });
+await terminal.ready;
+const frame = terminal.render();
+// @ts-expect-error frames are readonly host snapshots
+frame?.lines.push('mutation');
+// @ts-expect-error input is native text, not a foreign key object
+terminal.input({ key: 'Enter' });
+declare const componentContext: TerminalComponentContext<string>;
+// @ts-expect-error results retain the factory's native value type
+componentContext.complete(3);
+// @ts-expect-error no Pi theme/TUI alias is implicitly provided
+componentContext.theme;
+terminal.close();
 const version: 2 = AI_HARNESS_CORE_API_VERSION;
 declare const provider: AiProvider;
 const binding: AgentProvider = { kind: 'instance', name: 'custom', provider };
@@ -178,8 +193,20 @@ import { readFile, readdir } from 'node:fs/promises';
 import path from 'node:path';
 import {
   AI_HARNESS_CORE_API_VERSION, createAgentSession, createAgentResourceLoader,
-  AiProvider, JsonlSessionStore, deserializeSession, ExtensionRegistry,
+  AiProvider, JsonlSessionStore, deserializeSession, ExtensionRegistry, TerminalComponentSession,
 } from '@ai-harness/core';
+const owner = new AbortController(); let componentContext, disposed = 0;
+const terminal = new TerminalComponentSession(context => {
+  componentContext = context;
+  return { render: size => [String(size.columns)], handleInput: text => { context.complete(text); }, dispose: () => { disposed++; } };
+}, { size: { columns: 80, rows: 24 }, signal: owner.signal, onInvalidate() {} });
+await terminal.ready;
+assert.deepEqual(terminal.render().lines, ['80']);
+assert.equal(terminal.input('native result'), true);
+assert.deepEqual(await terminal.result, { status: 'completed', value: 'native result' });
+assert.equal(disposed, 1); assert.equal(componentContext.signal.aborted, true);
+assert.equal(componentContext.requestRender(), false); assert.equal(terminal.render(), undefined);
+owner.abort(); assert.equal(disposed, 1);
 assert.equal(AI_HARNESS_CORE_API_VERSION, 2);
 assert.ok(import.meta.resolve('@ai-harness/core').startsWith(new URL('./node_modules/@ai-harness/core/', import.meta.url).href));
 class Mock extends AiProvider {
