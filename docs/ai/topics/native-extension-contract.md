@@ -33,6 +33,8 @@ AiHarness is an independent product: Core API 2, extension API 1 and journal sch
 
 No arbitrary extension React, HTML, DOM, CSS, client scripts, custom terminal components, foreign peer aliases or private Core subpath aliases. Check optional context methods before use. A JS `api.on`/`api.before` registration with an unknown or foreign name throws; TypeScript rejects it. Retained APIs cannot register commands/tools/providers/UI/listeners/hooks after unload. Factory failures remove partial registrations. Node imports/effects are privileged and not rolled back.
 
+[IMPORTANT] The table and exclusions above describe current implementation, not an accepted permanent limit on terminal components. On 2026-11-24 the user approved native executable terminal components with Server-side headless adaptation for Web, explicitly without importing Pi components; see [audit §38](../../audit/pi-functional-differences/AUDIT-1.md#38-plg-10--ext-01--approved-native-executable-terminal-components). Implementation, native API shape and host qualification remain pending. Do not claim this capability from existing text callbacks or declarative dialogs, or infer permission to run plugin code in the browser.
+
 ## Semantic event map
 
 | Native surface | Meaning and authority |
