@@ -1,4 +1,4 @@
-import { Router, type Request } from 'express';
+import { Router, type Request, type Response } from 'express';
 import type { PluginEnableChange, PluginScope } from '@ai-harness/core';
 import { requireCapability } from '../security/request-security.js';
 import type { RuntimeServices } from '../runtime/services.js';
@@ -72,13 +72,15 @@ function webPluginSource(value: unknown): string {
   return source;
 }
 
-function operationSignal(request: Request): { signal: AbortSignal; dispose(): void } {
+function operationSignal(request: Request, response: Response): { signal: AbortSignal; dispose(): void } {
   const controller = new AbortController();
   const abort = () => controller.abort();
+  const closed = () => { if (!response.writableEnded) abort(); };
   request.once('aborted', abort);
+  response.once('close', closed); // A fully received body does not emit request.aborted on disconnect.
   return {
     signal: controller.signal,
-    dispose: () => request.off('aborted', abort),
+    dispose: () => { request.off('aborted', abort); response.off('close', closed); },
   };
 }
 
@@ -135,7 +137,7 @@ export function createPluginRouter(servicesPromise: Promise<RuntimeServices>): R
   });
 
   router.post('/', requireCapability('packages'), async (request, response, next) => {
-    const operation = operationSignal(request);
+    const operation = operationSignal(request, response);
     try {
       const services = await servicesPromise;
       const input = context(request.body);
@@ -188,7 +190,7 @@ export function createPluginRouter(servicesPromise: Promise<RuntimeServices>): R
   });
 
   router.post('/check', requireCapability('packages'), async (request, response, next) => {
-    const operation = operationSignal(request);
+    const operation = operationSignal(request, response);
     try {
       const services = await servicesPromise;
       const key = optionalString(request.body?.key, 'key', 300);

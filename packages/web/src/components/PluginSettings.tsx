@@ -186,11 +186,19 @@ export function PluginSettings({ presented }: { presented: boolean }) {
         setUpdates(current => {
           const next = { ...current };
           if (pkg) delete next[pkg.key];
-          else for (const key of Object.keys(next)) delete next[key];
+          else if (result.data?.updateBatch) {
+            for (const item of result.data.updateBatch.outcomes) if (item.state === 'updated') delete next[item.key];
+          } else for (const key of Object.keys(next)) delete next[key];
           return next;
         });
       }
-      setMessage(t(`settings.plugins.action.${action}`));
+      const batch = result.data.updateBatch;
+      setMessage(batch ? pluginSettingsMessage(locale, 'updateBatch') : t(`settings.plugins.action.${action}`));
+      if (batch) setMessageWarning(batch.cancelled || batch.outcomes.some(item => item.state === 'failed' || item.state === 'not-attempted' || item.reason === 'untrusted'));
+      if (action === 'update') {
+        const changed = new Set(batch ? batch.outcomes.filter(item => item.state === 'updated').map(item => item.key) : pkg ? [pkg.key] : []);
+        if ([...(catalog?.packages ?? []), ...result.data.packages].some(item => changed.has(item.key) && item.counts.extensions > 0)) setReloadPending(true);
+      }
       await hydrateSkillCatalog(true);
     } else await reconcileFailure(generation);
     if (generation === epoch.current) setBusy(undefined);
@@ -374,6 +382,12 @@ export function PluginSettings({ presented }: { presented: boolean }) {
           className={messageWarning ? 'status-warning' : 'status-success'}>{message}</p>}
         {!error && batchFailures.length > 0 && <ul className="plugin-batch-failures">
           {batchFailures.map(failure => <li key={failure.key}><strong>{failure.label}:</strong> {failure.reason}</li>)}
+        </ul>}
+        {catalog?.updateBatch && <ul className="plugin-update-outcomes">
+          {catalog.updateBatch.outcomes.map(item => <li key={`${item.scope}:${item.key}`}>
+            <strong>{catalog.packages.find(pkg => pkg.key === item.key)?.packageName || item.source}:</strong>{' '}
+            {pluginSettingsMessage(locale, item.reason ?? item.state)}
+          </li>)}
         </ul>}
         {reloadPending && <p role="status" className="status-warning">{t('settings.plugins.reloadPending')}</p>}
       </div>

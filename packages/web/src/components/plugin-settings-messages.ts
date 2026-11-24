@@ -4,10 +4,28 @@ const messages = {
   en: {
     back: 'Back to plugins',
     unavailable: 'The selected package is unavailable in this view.',
+    updateBatch: 'Package update results. Executable changes require resource reload.',
+    updated: 'Updated',
+    skipped: 'Skipped',
+    failed: 'Update failed',
+    cancelled: 'Update cancelled',
+    'not-attempted': 'Not attempted after cancellation',
+    pinned: 'Skipped: exact npm version',
+    untrusted: 'Skipped: project trust required',
+    'configuration-managed': 'Skipped: managed by source configuration',
   },
   fr: {
     back: 'Retour aux plugins',
     unavailable: 'Le package sélectionné n’est pas disponible dans cette vue.',
+    updateBatch: 'Résultats des mises à jour. Les changements exécutables nécessitent un rechargement des ressources.',
+    updated: 'Mis à jour',
+    skipped: 'Ignoré',
+    failed: 'Échec de la mise à jour',
+    cancelled: 'Mise à jour annulée',
+    'not-attempted': 'Non tenté après annulation',
+    pinned: 'Ignoré : version npm exacte',
+    untrusted: 'Ignoré : confiance du projet requise',
+    'configuration-managed': 'Ignoré : géré par la configuration source',
   },
 } as const;
 

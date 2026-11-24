@@ -373,7 +373,19 @@ export interface PluginStandaloneExtensionInfo extends PluginResourceInfo {
   trusted: boolean;
 }
 
+export interface PluginUpdateOutcome {
+  key: string;
+  source: string;
+  scope: PluginScope;
+  state: 'updated' | 'skipped' | 'failed' | 'cancelled' | 'not-attempted';
+  reason?: 'pinned' | 'untrusted' | 'configuration-managed';
+  /** Fixed code only; command output, arbitrary exception text and credentials never escape. */
+  code?: 'PLUGIN_UPDATE_FAILED' | 'PROJECT_TRUST_REQUIRED' | 'INVALID_PLUGIN_NPM_COMMAND' | 'PLUGIN_NOT_FOUND' | 'PLUGIN_OPERATION_ABORTED';
+}
+
 export interface PluginCatalog {
+  /** Present only on the explicit update-all result, never persisted or attached to passive catalogue reads. */
+  updateBatch?: { outcomes: PluginUpdateOutcome[]; cancelled: boolean };
   updatedAt: string;
   generation: number;
   cwd: string;

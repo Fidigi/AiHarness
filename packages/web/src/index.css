@@ -336,6 +336,8 @@ a:has(> .ui-icon) { display: inline-flex; align-items: center; gap: .35rem; }
 .plugin-feedback p { margin: .25rem 0; font-size: .78rem; }
 .plugin-batch-failures { margin: .2rem 0 .45rem; padding-left: 1.25rem; color: var(--status-danger); font-size: .72rem; }
 .plugin-batch-failures li + li { margin-top: .2rem; }
+.plugin-update-outcomes { margin: .2rem 0 .45rem; padding-left: 1.25rem; color: var(--text-secondary); font-size: .72rem; }
+.plugin-update-outcomes li + li { margin-top: .2rem; }
 .plugin-empty { padding: 1rem; border: 1px dashed var(--border-subtle); border-radius: 6px; color: var(--text-secondary); text-align: center; }
 .plugin-groups { display: grid; gap: .8rem; }
 .plugin-groups > fieldset { min-width: 0; padding: .55rem; border: 1px solid var(--border-subtle); border-radius: 7px; }

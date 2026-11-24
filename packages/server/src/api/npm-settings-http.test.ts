@@ -31,10 +31,13 @@ fs.appendFileSync(${JSON.stringify(log)}, JSON.stringify({ executable: process.a
 const version = fs.readFileSync(${JSON.stringify(version)}, 'utf8');
 if (args[0] === 'view') console.log(JSON.stringify(version));
 else {
-  const name = args.at(-1); const dest = path.join(args[args.indexOf('--prefix') + 1], 'node_modules', ...name.split('/'));
+  const spec = args.at(-1), at = spec.lastIndexOf('@'); const name = at > 0 ? spec.slice(0,at) : spec, pin = at > 0 ? spec.slice(at+1) : undefined;
+  const dest = path.join(args[args.indexOf('--prefix') + 1], 'node_modules', ...name.split('/'));
   fs.mkdirSync(dest, { recursive: true });
-  fs.writeFileSync(path.join(dest, 'package.json'), JSON.stringify({ name, version${extensionSource === undefined ? '' : ", aiHarness: { extensions: ['entry.mjs'], skills: [], prompts: [], themes: [] }"} }));
-  ${extensionSource === undefined ? '' : `fs.copyFileSync(${JSON.stringify(extensionFile)}, path.join(dest, 'entry.mjs'));`}
+  fs.writeFileSync(path.join(dest, 'package.json'), JSON.stringify({ name, version: pin || version${extensionSource === undefined ? '' : ", aiHarness: { extensions: ['entry.mjs'], skills: [], prompts: [], themes: [] }"} }));
+  ${extensionSource === undefined ? '' : `fs.writeFileSync(path.join(dest, 'entry.mjs'), fs.readFileSync(${JSON.stringify(extensionFile)},'utf8').replaceAll('BATCH_NAME',name).replaceAll('BATCH_VERSION',pin || version));`}
+  if(fs.existsSync(${JSON.stringify(path.join(root,'failure'))}) && fs.readFileSync(${JSON.stringify(path.join(root,'failure'))},'utf8')===name)process.exit(7);
+  if(fs.existsSync(${JSON.stringify(path.join(root,'wait'))}) && fs.readFileSync(${JSON.stringify(path.join(root,'wait'))},'utf8')===name){fs.writeFileSync(${JSON.stringify(path.join(root,'started'))},'started');setInterval(()=>{if(!fs.existsSync(${JSON.stringify(path.join(root,'wait'))}))process.exit(7);},25);}
 }
 `;
   // All executable locations are disposable. No fallback can ever reach system npm.
@@ -127,6 +130,33 @@ describe('real HTTP npm settings admission (disposable executables, no network)'
     expect((await f.executions()).at(-1)?.executable).toBe(path.join(f.bin, 'npm'));
     await noResidue(f.dataDir);
   });
+
+  it('reports partial update-all effects without changing admitted commands until explicit reload', async () => {
+    const f=await fixture(false,`export default api=>api.registerCommand('BATCH_NAME',{description:'Batch proof',handler:()=> 'BATCH_VERSION'});`);await f.trust(true);
+    for(const name of ['batch-a','batch-b','batch-c','batch-pin@1.2.3']) expect((await f.install('npm:'+name)).status).toBe(200);
+    const created=await fetch(`${f.base.slice(0,-7)}sessions`,{method:'POST',headers:{Authorization:'Bearer npm-admin','Content-Type':'application/json'},body:JSON.stringify({cwd:f.cwd})});
+    expect(created.status).toBe(201);const sessionId=(await created.json()).id;
+    const reload=()=>f.request('/reload',{cwd:f.cwd,sessionId});
+    const command=async(name:string)=>{const reply=await fetch(`${f.base.slice(0,-7)}agent/sessions/${sessionId}/commands/${name}`,{method:'POST',headers:{Authorization:'Bearer npm-admin','Content-Type':'application/json'},body:'{}'});expect(reply.status).toBe(200);return(await reply.json()).output;};
+    await reload();expect(await command('batch-a')).toBe('1.0.0');
+    await writeFile(f.version,'2.0.0');await writeFile(path.join(f.root,'failure'),'batch-b');
+    const partial=await f.request('',{action:'update'});expect(partial.status).toBe(200);
+    expect(partial.body.updateBatch.outcomes.map((item:{state:string})=>item.state)).toEqual(['updated','failed','updated','skipped']);
+    expect(partial.body.packages.map((pkg:{version:string})=>pkg.version)).toEqual(['2.0.0','1.0.0','2.0.0','1.2.3']);
+    expect(await command('batch-a')).toBe('1.0.0');expect(await command('batch-c')).toBe('1.0.0');
+    expect((await reload()).body.reload.committed).toBe(true);
+    expect(await command('batch-a')).toBe('2.0.0');expect(await command('batch-b')).toBe('1.0.0');expect(await command('batch-c')).toBe('2.0.0');
+    await writeFile(path.join(f.root,'failure'),'');await writeFile(path.join(f.root,'wait'),'batch-b');await writeFile(f.version,'3.0.0');
+    const controller=new AbortController();
+    const pending=fetch(f.base,{method:'POST',headers:{Authorization:'Bearer npm-admin','Content-Type':'application/json'},body:JSON.stringify({cwd:f.cwd,action:'update'}),signal:controller.signal});
+    const interrupted=pending.catch(error=>error);
+    try {await vi.waitFor(async()=>expect(await readFile(path.join(f.root,'started'),'utf8')).toBe('started'),{timeout:5000});}
+    finally {controller.abort();await interrupted;}
+    try {await vi.waitFor(()=>noResidue(f.dataDir),{timeout:5000});}
+    finally {await rm(path.join(f.root,'wait'),{force:true});}
+    const catalog=await f.request(`?cwd=${encodeURIComponent(f.cwd)}`);expect(catalog.body.packages.map((pkg:{version:string})=>pkg.version)).toEqual(['3.0.0','1.0.0','2.0.0','1.2.3']);
+    expect(await command('batch-a')).toBe('2.0.0');await reload();expect(await command('batch-a')).toBe('3.0.0');
+  },20000);
 
   it('selects project package effects and commits healthy extensions when a selected package factory or import fails', async () => {
     const source=(version:number)=>`export default api=>{

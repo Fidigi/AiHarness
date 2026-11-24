@@ -30,6 +30,7 @@ import type {
   PluginSourceType,
   PluginStandaloneExtensionInfo,
   PluginUpdateResult,
+  PluginUpdateOutcome,
 } from '../types/index.js';
 import type { ProjectTrustManager } from '../security/project-trust.js';
 import type { WorkspaceManager } from '../security/workspace-manager.js';
@@ -63,6 +64,7 @@ const CONTROL_CHARACTERS = /[\u0000-\u001f\u007f]/;
 const UNSAFE_METADATA_CHARACTERS = /[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2060-\u206f]/;
 const PLUGIN_KEY_PATTERN = /^(?:global|project):[a-zA-Z0-9._:-]{1,200}:[a-f0-9]{20}$/;
 const GIT_COMMIT_PATTERN = /^(?:[a-f0-9]{40}|[a-f0-9]{64})$/i;
+const NPM_EXACT_VERSION_PATTERN = /^v?\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
 const EMPTY_COUNTS: PluginResourceCounts = { extensions: 0, skills: 0, prompts: 0, themes: 0 };
 
 interface PluginStateFile {
@@ -1224,7 +1226,7 @@ export class PluginService {
           pkg=repair.catalog.packages[0];
           if (repair.failures.length) {warnings.push({source:entry.source,reason:repair.failures[0]!.reason});continue;}
         } else if (entry.temporary&&remote&&!request.offline&&!request.passive) {
-          const pinned=parsed.type==='npm'?!!parsed.configuredVersion&&/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/.test(parsed.configuredVersion)
+          const pinned=parsed.type==='npm'?!!parsed.configuredVersion&&NPM_EXACT_VERSION_PATTERN.test(parsed.configuredVersion)
             :!!parsed.gitRef&&GIT_COMMIT_PATTERN.test(parsed.gitRef)&&pkg.installedRevision?.toLowerCase()===parsed.gitRef.toLowerCase();
           if (!pinned) try {
             service=create(true);
@@ -1349,19 +1351,43 @@ export class PluginService {
     const initial = await this.getCatalog({ ...input, refresh: true });
     const targets = initial.packages.filter(item => item.canCheckForUpdates
       && (!input.scope || item.scope === input.scope));
-    let catalog = initial;
+    const outcomes: PluginUpdateOutcome[] = [];
+    let admitted = false;
     for (const target of targets) {
-      if (signal?.aborted) throw httpError('Mise à jour annulée.', 499, 'PLUGIN_OPERATION_ABORTED');
-      if (target.scope === 'project' && !initial.projectTrusted) continue;
-      catalog = await this.update({
-        cwd: initial.cwd,
-        projectId: initial.projectId,
-        projectTrusted: initial.projectTrusted,
-        key: target.key,
-        scope: target.scope,
-      }, signal);
+      const item = { key: target.key, source: target.source, scope: target.scope };
+      if (signal?.aborted) {
+        outcomes.push({ ...item, state: 'not-attempted', code: 'PLUGIN_OPERATION_ABORTED' });
+        continue;
+      }
+      if (target.configurationSource) {
+        outcomes.push({ ...item, state: 'skipped', reason: 'configuration-managed' });
+        continue;
+      }
+      if (!target.trusted) {
+        outcomes.push({ ...item, state: 'skipped', reason: 'untrusted' });
+        continue;
+      }
+      const parsed = parsePluginSource(target.source);
+      if (parsed.type === 'npm' && parsed.configuredVersion && NPM_EXACT_VERSION_PATTERN.test(parsed.configuredVersion)) {
+        outcomes.push({ ...item, state: 'skipped', reason: 'pinned' });
+        continue;
+      }
+      // Invalid shared executable/source policy is batch-wide, not a package failure.
+      if (!admitted) { await this.npmInvocation([]); admitted = true; }
+      try {
+        // Preserve only an explicit host override; never promote a cached trust read.
+        await this.update({ ...input, cwd: initial.cwd, projectId: initial.projectId, key: target.key, scope: target.scope }, signal);
+        outcomes.push({ ...item, state: 'updated' });
+      } catch (error) {
+        if (signal?.aborted) outcomes.push({ ...item, state: 'cancelled', code: 'PLUGIN_OPERATION_ABORTED' });
+        else {
+          const code = errorCode(error);
+          outcomes.push({ ...item, state: 'failed', code: code === 'PROJECT_TRUST_REQUIRED' || code === 'INVALID_PLUGIN_NPM_COMMAND' || code === 'PLUGIN_NOT_FOUND' ? code : 'PLUGIN_UPDATE_FAILED' });
+        }
+      }
     }
-    return catalog;
+    return { ...await this.getCatalog({ ...input, cwd: initial.cwd, projectId: initial.projectId, refresh: true }),
+      updateBatch: { outcomes, cancelled: signal?.aborted === true } };
   }
 
   async checkUpdates(

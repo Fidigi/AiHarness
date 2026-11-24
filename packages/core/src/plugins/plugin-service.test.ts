@@ -177,6 +177,7 @@ describe('PluginService', () => {
     const source = path.join(root, 'source-plugin');
     const outside = path.join(root, 'outside');
     await fixturePackage(source);
+    const localBytes = await Promise.all(['package.json', 'src/tool.js'].map(file => readFile(path.join(source, file))));
     await mkdir(outside, { recursive: true });
     await writeFile(path.join(outside, 'leak.js'), 'credential=do-not-expose');
     await symlink(outside, path.join(source, 'extensions-link'));
@@ -235,6 +236,9 @@ describe('PluginService', () => {
 
     const persisted = JSON.parse(await readFile(path.join(root, 'data', 'plugins.json'), 'utf8')) as { packages: unknown[] };
     expect(persisted.packages).toHaveLength(1);
+    expect(await Promise.all(['package.json', 'src/tool.js'].map(file => readFile(path.join(source, file))))).toEqual(localBytes);
+    expect((await service.remove({cwd: project, scope: 'global', key: globalPackage.key})).packages).toHaveLength(0);
+    expect(await Promise.all(['package.json', 'src/tool.js'].map(file => readFile(path.join(source, file))))).toEqual(localBytes);
   });
 
   it('applies group activation in one write and reports untrusted entries independently', async () => {
@@ -817,6 +821,7 @@ describe('PluginService', () => {
         await expect(service.update({cwd:project,scope:'global',key:pkg.key})).rejects.toThrow('Synthetic pinned fetch failure');
         expect(await readFile(path.join(data,'plugins.json'))).toEqual(saved);expect((await service.getCatalog({cwd:project})).packages[0]?.installedRevision).toBe(first);
         failFetch=false;await service.update({cwd:project,scope:'global',key:pkg.key});expect((await service.getCatalog({cwd:project})).packages[0]?.installedRevision).toBe(first);
+        const reconciled=await service.updateAll({cwd:project});expect(reconciled.packages[0]?.installedRevision).toBe(first);expect(reconciled.updateBatch?.outcomes[0]?.state).toBe('updated');
       }
       await service.remove({cwd:project,scope:'global',key:pkg.key});
     }
@@ -982,6 +987,52 @@ describe('PluginService', () => {
     const root=await temporaryDirectory(),run=vi.fn();const {project,service}=await setup(root,{run},{npmCommand:['wrapper','npm','pnpm']});
     await expect(service.install({cwd:project,scope:'global',source:'git:https://github.com/example/plugin.git#main'})).rejects.toMatchObject({code:'INVALID_PLUGIN_NPM_COMMAND'});
     expect(run).not.toHaveBeenCalled();
+  });
+
+  it('reports per-package update-all failures, pin skips and cancellation without undoing committed packages', async () => {
+    const root=await temporaryDirectory();let version='1.0.0',failure='',controller:AbortController|undefined;const installed:string[]=[];
+    const runner:PluginCommandRunner={run:async(command,args)=>{
+      expect(command).toBe('npm');const spec=args.at(-1)!,parsed=parsePluginSource('npm:'+spec);installed.push(spec);
+      const directory=path.join(args[args.indexOf('--prefix')+1]!,'node_modules',...parsed.packageName!.split('/'));
+      await fixturePackage(directory,parsed.configuredVersion?.replace(/^v/,'')??version);
+      if(parsed.packageName===failure){controller?.abort();throw new Error('Private command output must not escape');}
+      return {stdout:'',stderr:''};
+    }};
+    const {project,data,service}=await setup(root,runner);
+    for(const source of ['npm:@demo/a','npm:@demo/b','npm:@demo/c','npm:@demo/pin@v1.2.3']) await service.install({cwd:project,scope:'global',source});
+    const initial=await service.getCatalog({cwd:project});const key=(name:string)=>initial.packages.find(pkg=>pkg.source===`npm:@demo/${name}`)!.key;
+    await service.configure({cwd:project,scope:'global',key:key('c'),resourceFilters:{prompts:[]}});
+    await service.setEnabled({cwd:project,scope:'global',key:key('c'),enabled:false});
+    version='2.0.0';failure='@demo/b';installed.length=0;
+    const partial=await service.updateAll({cwd:project});
+    expect(partial.updateBatch).toMatchObject({cancelled:false,outcomes:[{state:'updated'},{state:'failed',code:'PLUGIN_UPDATE_FAILED'},{state:'updated'},{state:'skipped',reason:'pinned'}]});
+    expect(partial.packages.map(pkg=>pkg.version)).toEqual(['2.0.0','1.0.0','2.0.0','1.2.3']);
+    expect(partial.packages.find(pkg=>pkg.key===key('c'))).toMatchObject({enabled:false,resourceFilters:{prompts:[]}});
+    expect(installed).toEqual(['@demo/a','@demo/b','@demo/c']);expect(JSON.stringify(partial)).not.toContain('Private command output');
+    expect((await service.getCatalog({cwd:project})).updateBatch).toBeUndefined();
+    controller=new AbortController();version='3.0.0';installed.length=0;
+    const cancelled=await service.updateAll({cwd:project},controller.signal);
+    expect(cancelled.updateBatch).toMatchObject({cancelled:true,outcomes:[{state:'updated'},{state:'cancelled'},{state:'not-attempted'},{state:'not-attempted'}]});
+    expect(cancelled.packages.map(pkg=>pkg.version)).toEqual(['3.0.0','1.0.0','2.0.0','1.2.3']);expect(installed).toEqual(['@demo/a','@demo/b']);
+    failure='';controller=undefined;installed.length=0;
+    const pinned=initial.packages.find(pkg=>pkg.source.endsWith('@v1.2.3'))!;
+    await service.update({cwd:project,key:pinned.key,scope:'global'});expect(installed).toEqual(['@demo/pin@v1.2.3']);
+    expect((await readdir(path.join(data,'plugins'))).filter(name=>/staging|backup|lock/.test(name))).toEqual([]);
+  });
+
+  it('rechecks project trust between update-all targets instead of promoting its initial trust snapshot', async () => {
+    const root=await temporaryDirectory();let updating=false;let revoke=async()=>{};const calls:string[]=[];
+    const runner:PluginCommandRunner={run:async(_command,args)=>{
+      const spec=args.at(-1)!;calls.push(spec);await fixturePackage(path.join(args[args.indexOf('--prefix')+1]!,'node_modules',...spec.split('/')),updating?'2.0.0':'1.0.0');
+      if(updating&&spec==='@demo/a')await revoke();return{stdout:'',stderr:''};
+    }};
+    const {project,trust,service}=await setup(root,runner);await trust.trust(project);
+    for(const name of ['a','b'])await service.install({cwd:project,scope:'project',source:'npm:@demo/'+name});
+    revoke=()=>trust.untrust(project);updating=true;calls.length=0;
+    const result=await service.updateAll({cwd:project});
+    expect(result.updateBatch?.outcomes).toMatchObject([{state:'updated'},{state:'failed',code:'PROJECT_TRUST_REQUIRED'}]);
+    expect(calls).toEqual(['@demo/a']);expect(result.projectTrusted).toBe(false);
+    expect(result.packages.map(pkg=>pkg.version)).toEqual(['2.0.0','1.0.0']);
   });
 
   it('uses a shallow Git checkout, permits manager lifecycle policy, and compares the installed revision explicitly', async () => {
