@@ -17,6 +17,12 @@ export interface TerminalComponentContext<T> {
   complete(value: T): boolean;
 }
 
+export interface TerminalComponentRequestOptions {
+  title: string;
+  signal?: AbortSignal;
+}
+export type TerminalComponentRequester = <T>(factory: TerminalComponentFactory<T>, options: TerminalComponentRequestOptions) => Promise<TerminalComponentResult<T>>;
+
 export type TerminalComponentFactory<T> = (context: TerminalComponentContext<T>) => TerminalComponent | Promise<TerminalComponent>;
 export type TerminalComponentResult<T> = { status: 'completed'; value: T } | { status: 'cancelled' }
   | { status: 'failed'; code: 'TERMINAL_COMPONENT_FAILED' };

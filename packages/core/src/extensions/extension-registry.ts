@@ -1,3 +1,4 @@
+import type { TerminalComponentRequester } from './terminal-component.js';
 import type { AiProvider, ChatOptions, ChatResponse } from '../providers/index.js';
 import { streamProviderTurn } from '../agent/provider-turn.js';
 import type { BeforeSpecializedModel, SpecializedModelType, SpecializedModelRequest, SpecializedProviderSource } from '../providers/specialized-models.js';
@@ -122,6 +123,8 @@ export interface ExtensionRuntimeContext {
   /** Host-owned path where the same complete subprocess stream is retained. */
   processOutputPath?: string;
   requestInteraction?(request: ExtensionInteractionRequest): ExtensionInteractionPromise;
+  /** Optional native executable UI host, never a serialized factory or browser code payload. */
+  requestTerminalComponent?: TerminalComponentRequester;
   /** RPC presentation intents only; never terminal control sequences or input execution. */
   ui?: ExtensionRuntimeUI;
 }
@@ -300,6 +303,7 @@ interface Owned<T> {
 }
 
 interface LoadedExtension {
+  componentLifetime: AbortController;
   packageContributions: boolean;
   optionNames: Set<string>;
   source?: ExtensionMcpSource;
@@ -396,7 +400,7 @@ export class ExtensionRegistry {
     if (!normalizedId) throw new Error('Extension id is required');
     if (this.loaded.has(normalizedId)) throw new Error(`Extension already loaded: ${normalizedId}`);
 
-    const extension: LoadedExtension = { id: normalizedId, factory, cleanups: [], source,
+    const extension: LoadedExtension = { id: normalizedId, factory, cleanups: [], source, componentLifetime: new AbortController(),
       packageContributions: options.packageContributions === true, optionNames: new Set() };
     this.loaded.set(normalizedId, extension);
     const api = this.createApi(extension);
@@ -414,6 +418,7 @@ export class ExtensionRegistry {
     const extension = this.loaded.get(id);
     if (!extension) return false;
     this.loaded.delete(id);
+    extension.componentLifetime.abort();
     this.mcpServers.removeOwner(extension);
     for (const warmer of this.providerCaches) warmer.cancel('extension generation changed');
     this.refreshBranchBindings();
@@ -577,6 +582,7 @@ export class ExtensionRegistry {
     const hostToolCallId = context.toolCallId;
     const hostProgress = context.onProgress;
     const hostExecuteTool = context.executeTool;
+    const hostTerminalComponent = context.requestTerminalComponent;
     const admission = toolAdmissions.get(context);
     const hook = await this.runBefore('before:tool', { tool: name, input, context }, signal);
     if (signal?.aborted) throw new Error(`Tool execution aborted: ${name}`);
@@ -590,7 +596,8 @@ export class ExtensionRegistry {
       // bounded progress sink. Nested codemode contexts have no outer call ID.
       admission?.();
       const executionContext = { ...hook.data.context, toolCallId: hostToolCallId,
-        onProgress: hostToolCallId ? hostProgress : undefined, executeTool: hostExecuteTool };
+        onProgress: hostToolCallId ? hostProgress : undefined, executeTool: hostExecuteTool,
+        requestTerminalComponent: hostTerminalComponent };
       if (signal?.aborted) throw new Error(`Tool execution aborted: ${name}`);
       const result = await execute(hook.data.input, executionContext, signal);
       await this.emit('tool:result', {
@@ -606,6 +613,23 @@ export class ExtensionRegistry {
       });
       throw error;
     }
+  }
+
+  private withTerminalComponents<T>(extension: LoadedExtension, context: ExtensionRuntimeContext,
+    invoke: (context: ExtensionRuntimeContext) => T | Promise<T>, signal?: AbortSignal): T | Promise<T> {
+    const request = context.requestTerminalComponent;
+    if (!request) return invoke(context);
+    const operation = new AbortController();
+    const lifetime = AbortSignal.any([extension.componentLifetime.signal, operation.signal, ...(signal ? [signal] : [])]);
+    const bound: TerminalComponentRequester = (factory, options) => {
+      const combined = options.signal ? AbortSignal.any([lifetime, options.signal]) : lifetime;
+      return combined.aborted ? Promise.resolve({ status: 'cancelled' })
+        : request(factory, { ...options, signal: combined });
+    };
+    return (async () => {
+      try { return await invoke({ ...context, requestTerminalComponent: bound }); }
+      finally { operation.abort(); }
+    })();
   }
 
   getUIComponents(): Array<ExtensionUIComponent & { extensionId: string }> {
@@ -944,12 +968,14 @@ export class ExtensionRegistry {
       registerCommand: (name, command) => {
         active();
         const normalized = this.normalizeName(name);
-        extension.cleanups.push(this.registerContribution(this.commands, normalized, command, extension, 'command'));
+        extension.cleanups.push(this.registerContribution(this.commands, normalized, { ...command,
+          handler: (args, context) => this.withTerminalComponents(extension, context, bound => command.handler(args, bound)) }, extension, 'command'));
       },
       registerTool: tool => {
         active();
         const normalized = this.normalizeName(tool.name);
-        extension.cleanups.push(this.registerContribution(this.tools, normalized, { ...tool, name: normalized }, extension, 'tool'));
+        extension.cleanups.push(this.registerContribution(this.tools, normalized, { ...tool, name: normalized,
+          execute: (input, context, signal) => this.withTerminalComponents(extension, context, bound => tool.execute(input, bound, signal), signal) }, extension, 'tool'));
       },
       registerProvider: (type, provider) => {
         active();

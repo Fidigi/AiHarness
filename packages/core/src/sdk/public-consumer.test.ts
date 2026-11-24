@@ -47,7 +47,7 @@ import {
   type CreateAgentSessionOptions, type SessionStore, type AgentCredential,
   type AgentAuthDescriptor, type AgentModel, type AgentResourceLoader,
   type AgentEvent, type AgentPromptOptions, ExtensionRegistry, type AgentRunTrigger,
-  TerminalComponentSession, type TerminalComponentContext,
+  TerminalComponentSession, type TerminalComponentContext, type ExtensionRuntimeContext,
 } from '@ai-harness/core';
 const terminal = new TerminalComponentSession<string>(context => ({ render: size => [String(size.columns)], handleInput: data => { context.complete(data); } }),
   { size: { columns: 80, rows: 24 }, signal: new AbortController().signal, onInvalidate() {} });
@@ -63,6 +63,12 @@ componentContext.complete(3);
 // @ts-expect-error no Pi theme/TUI alias is implicitly provided
 componentContext.theme;
 terminal.close();
+declare const nativeContext: ExtensionRuntimeContext;
+await nativeContext.requestTerminalComponent?.(context => ({ render: () => ['native'], handleInput: text => { context.complete(text); } }), { title: 'Native' });
+// @ts-expect-error native requests require host display metadata
+nativeContext.requestTerminalComponent?.(() => ({ render: () => [] }));
+// @ts-expect-error executable components return frame lines, not an HTML payload
+nativeContext.requestTerminalComponent?.(() => '<b>unsupported</b>', { title: 'Native' });
 const version: 2 = AI_HARNESS_CORE_API_VERSION;
 declare const provider: AiProvider;
 const binding: AgentProvider = { kind: 'instance', name: 'custom', provider };
@@ -193,7 +199,7 @@ import { readFile, readdir } from 'node:fs/promises';
 import path from 'node:path';
 import {
   AI_HARNESS_CORE_API_VERSION, createAgentSession, createAgentResourceLoader,
-  AiProvider, JsonlSessionStore, deserializeSession, ExtensionRegistry, TerminalComponentSession,
+  AiProvider, JsonlSessionStore, deserializeSession, ExtensionRegistry, TerminalComponentSession, SessionManager,
 } from '@ai-harness/core';
 const owner = new AbortController(); let componentContext, disposed = 0;
 const terminal = new TerminalComponentSession(context => {
@@ -284,6 +290,17 @@ assert.equal(reviewed.snapshot().usage.totalTokens, 6);
 await reviewed.dispose();
 assert.equal(extensions.list().length, 1);
 await extensions.unloadAll();
+let ownedUi, capturedRequester;
+await extensions.load('component-owner', api => api.registerCommand('component-owner', { description: 'Native component ownership', handler: async (_args, context) => {
+  capturedRequester = context.requestTerminalComponent;
+  return JSON.stringify(await capturedRequester(() => ({ render: () => ['owned component'] }), { title: 'Native' }));
+} }));
+const componentOperation = extensions.getCommand('component-owner').handler('', { sessionManager: new SessionManager(), notify() {}, requestTerminalComponent: (factory, options) => {
+  ownedUi = new TerminalComponentSession(factory, { size: { columns: 80, rows: 24 }, signal: options.signal, onInvalidate() {} }); return ownedUi.result;
+} });
+await ownedUi.ready; assert.deepEqual(ownedUi.render().lines, ['owned component']);
+await extensions.unload('component-owner'); assert.equal(await componentOperation, JSON.stringify({ status: 'cancelled' }));
+assert.deepEqual(await capturedRequester(() => { throw new Error('Retired factory must not execute'); }, { title: 'Late' }), { status: 'cancelled' });
 console.log('SDK public consumer: memory, custom store, resume, events, redaction, usage, fork/clone, resources, typed triggers and continuation hooks OK');
 `;
 
