@@ -33,10 +33,38 @@ beforeAll(async () => {
   const server = await start({ port: 0, host: '127.0.0.1', dataDir: data, allowedRoots: [root], defaultCwd: cwd,
     runtimeServicesFactory: async (proxy, options) => { services = await createRuntimeServices(proxy, options); return services; } });
   base = `http://127.0.0.1:${server.port}`;
+  const credentialInitialization = vi.spyOn(services.sessionManager, 'loadAllSessions');
+  expect((await fetch(`${base}/api/plugins/release-notes?cwd=${encodeURIComponent(cwd)}`, { headers })).status).toBe(200);
+  expect((await post('plugins/release-notes/initialize', { cwd })).status).toBe(200);
+  expect(credentialInitialization).not.toHaveBeenCalled(); // New note reads/writes cannot acquire provider credentials.
   expect((await fetch(`${base}/api/workspaces/default`, { headers })).status).toBe(200);
+  expect(credentialInitialization).toHaveBeenCalled(); // Ordinary ingress still initializes normally.
   await services.trustManager.trust(cwd);
 });
 afterAll(async () => { await stop(); vi.restoreAllMocks(); vi.unstubAllEnvs(); await rm(root, { recursive: true, force: true }); });
+
+it('exposes passive authenticated package notes and explicit receipt-bound acknowledgement over HTTP', async () => {
+  const source=path.join(root,'http-publisher');await mkdir(source);
+  const manifest=path.join(source,'package.json');const writeVersion=async(version:string)=>writeFile(manifest,JSON.stringify({name:'http-publisher',version,aiHarness:{prompts:['prompt.md']}}));
+  await writeVersion('1.0.0');await writeFile(path.join(source,'prompt.md'),'# Synthetic');await writeFile(path.join(source,'CHANGELOG.md'),'## 2.0.0\n<script>INERT</script>\n## 1.0.0\nInitial');
+  const installed=await post('plugins',{cwd,scope:'project',source,action:'install'});expect(installed.status).toBe(200);
+  const url=`${base}/api/plugins/release-notes?cwd=${encodeURIComponent(cwd)}`;
+  const get=async()=>{const response=await fetch(url,{headers});expect(response.status).toBe(200);return response.json();};
+  const first=(await get()).packages.find((pkg:any)=>pkg.packageName==='http-publisher');
+  const durable=await readFile(path.join(data,'plugins.json'));await get();expect(await readFile(path.join(data,'plugins.json'))).toEqual(durable);
+  expect(first.firstEncounter).toBe(true);expect(first.unreadEntries).toEqual([]);expect((await fetch(url)).status).toBe(401);
+  expect((await fetch(`${base}/api/plugins/release-notes/initialize`,{method:'POST',headers:{Authorization:'Bearer extension-user','Content-Type':'application/json'},body:JSON.stringify({cwd})})).status).toBe(403);
+  expect((await post('plugins/release-notes/initialize',{cwd,version:'99.0.0'})).status).toBe(400);
+  expect((await post('plugins/release-notes/initialize',{cwd})).status).toBe(200);await writeVersion('2.0.0');
+  const changed=(await get()).packages.find((pkg:any)=>pkg.key===first.key);expect(changed.unreadEntries).toHaveLength(1);expect(changed.entries[0].markdown).toContain('<script>');
+  expect((await post('plugins/release-notes/acknowledge',{cwd,key:first.key,receipt:first.receipt})).status).toBe(409);
+  await services.trustManager.untrust(cwd);
+  expect((await post('plugins/release-notes/acknowledge',{cwd,key:changed.key,receipt:changed.receipt})).status).toBe(409);
+  await services.trustManager.trust(cwd);
+  expect((await post('plugins/release-notes/acknowledge',{cwd,key:changed.key,receipt:changed.receipt})).status).toBe(200);
+  expect((await get()).packages.find((pkg:any)=>pkg.key===first.key).unreadEntries).toEqual([]);
+  expect((await post('plugins',{cwd,scope:'project',key:first.key,action:'remove'})).status).toBe(200);
+});
 
 it('runs loaded transformations and custom continuation through actual authenticated HTTP, replay and JSONL', async () => {
   const inputs: string[] = [];

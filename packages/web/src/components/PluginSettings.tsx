@@ -6,6 +6,7 @@ import type {
   PluginScope,
   PluginUpdateResult,
 } from '@ai-harness/core';
+import { PluginReleaseNotes } from './PluginReleaseNotes';
 import { useI18n } from '../hooks/useI18n';
 import {
   checkPluginUpdates,
@@ -313,6 +314,8 @@ export function PluginSettings({ presented }: { presented: boolean }) {
         </div>
         {catalog && <span className="plugin-generation">{t('settings.plugins.generation', { generation: catalog.generation })}</span>}
       </div>
+
+      {catalog && presented && <PluginReleaseNotes key={`${context.cwd}:${context.projectId}:${workspace?.trusted}`} cwd={context.cwd} projectId={context.projectId} locale={locale} revision={catalog.updatedAt} />}
 
       {catalog && !catalog.projectResourcesLoaded && (
         <p className="status-warning plugin-trust-notice" role="status">{t('settings.plugins.untrustedProject')}</p>

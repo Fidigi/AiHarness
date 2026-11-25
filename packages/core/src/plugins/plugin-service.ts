@@ -10,7 +10,7 @@ import {
   writeFile,
 } from 'node:fs/promises';
 import path from 'node:path';
-import { packageReleaseNotes } from './package-release-notes.js';
+import { packageReleaseNotes, compareReleaseVersions } from './package-release-notes.js';
 import { readStableDirectoryEntries, openStableDirectoryHandle } from '../security/stable-directory.js';
 import { isExtensionModulePath } from '../extensions/module-format.js';
 import { releaseStableLockPath } from '../security/stable-lock.js';
@@ -18,6 +18,7 @@ import type { AgentPackageSource, ResolvedAgentSettings } from '../config/agent-
 import type {
   PluginCatalog,
   PluginReleaseNotes,
+  PluginReleaseNotesStatus,
   PluginPackageReleaseNotes,
   PluginDiagnostic,
   PluginEnableBatchResult,
@@ -74,6 +75,7 @@ interface PluginStateFile {
   version: typeof FILE_VERSION;
   generation: number;
   packages: StoredPlugin[];
+  releaseNoteVersions?: Record<string, string>;
 }
 
 interface StoredPlugin {
@@ -1526,6 +1528,51 @@ export class PluginService {
       || record.scope === 'global' && !isWorkspaceControlledPackage(record, context)).map(({ item }) => item) };
   }
 
+  private releaseNoteKey(projectId: string, pkg: PluginPackageReleaseNotes): string {
+    return pluginHash(`${pkg.configurationSource === '<temporary>' ? projectId : ''}:${pkg.key}`);
+  }
+
+  /** Passive: collection and GET never initialize or acknowledge versions. */
+  async getReleaseNoteStatus(input: PluginContextInput = {}): Promise<PluginReleaseNotesStatus> {
+    const notes = await this.getReleaseNotes(input);
+    const versions = this.state.releaseNoteVersions ?? {};
+    return { ...notes, packages: notes.packages.map(pkg => {
+      const seen = versions[this.releaseNoteKey(notes.projectId, pkg)];
+      return { ...pkg, firstEncounter: seen === undefined,
+        receipt: createHash('sha256').update(JSON.stringify([notes.projectId, pkg])).digest('hex'),
+        unreadEntries: seen === undefined ? [] : pkg.entries.filter(entry => (compareReleaseVersions(entry.version, seen) ?? 0) > 0) };
+    }) };
+  }
+
+  /** Explicit silent initial baseline only; never advances an existing watermark. */
+  async initializeReleaseNotes(input: PluginContextInput = {}): Promise<PluginReleaseNotesStatus> {
+    return this.saveReleaseNoteVersions(input);
+  }
+
+  /** Acknowledge only an unchanged, freshly admitted publication, never client-supplied versions. */
+  async acknowledgeReleaseNotes(input: PluginContextInput & { key: string; receipt: string }): Promise<PluginReleaseNotesStatus> {
+    return this.saveReleaseNoteVersions(input, { key: input.key, receipt: input.receipt });
+  }
+
+  private async saveReleaseNoteVersions(input: PluginContextInput, acknowledgement?: {key: string; receipt: string}): Promise<PluginReleaseNotesStatus> {
+    return this.queued(async () => {
+      const notes = await this.getReleaseNoteStatus(input);
+      const selected = acknowledgement ? notes.packages.filter(pkg => pkg.key === acknowledgement.key && pkg.receipt === acknowledgement.receipt && pkg.state === 'available') : notes.packages.filter(pkg => pkg.firstEncounter && ['available','missing','disabled'].includes(pkg.state) && pkg.version && compareReleaseVersions(pkg.version, pkg.version) === 0);
+      if (acknowledgement && selected.length !== 1) throw httpError('Release notes changed or are unavailable.', 409, 'PLUGIN_NOTES_STALE');
+      const versions = { ...this.state.releaseNoteVersions };
+      for (const pkg of selected) {
+        const key = this.releaseNoteKey(notes.projectId, pkg), previous = versions[key];
+        if (pkg.version && (previous === undefined || (compareReleaseVersions(pkg.version, previous) ?? 0) > 0)) versions[key] = pkg.version;
+      }
+      if (Object.keys(versions).length > 1_000) throw httpError('Release note state limit reached.', 409, 'PLUGIN_NOTES_LIMIT');
+      if (JSON.stringify(versions) !== JSON.stringify(this.state.releaseNoteVersions ?? {})) {
+        this.state.releaseNoteVersions = versions;
+        try { await this.persist(); } catch (error) { await this.refreshState(); throw error; }
+      }
+      return this.getReleaseNoteStatus(input);
+    });
+  }
+
   /** Resolve an enabled prompt as inert text; executable or markup content is never evaluated. */
   async resolvePrompt(name: string, input: PluginContextInput = {}): Promise<{ content: string; source: string } | undefined> {
     const requested = name.trim().toLowerCase();
@@ -2103,7 +2150,11 @@ export class PluginService {
       if (parsed.version !== FILE_VERSION || !Array.isArray(parsed.packages)
         || parsed.packages.length > MAX_PACKAGES
         || !Number.isSafeInteger(parsed.generation) || (parsed.generation ?? -1) < 0
-        || !parsed.packages.every(record => this.validStored(record))) {
+        || !parsed.packages.every(record => this.validStored(record))
+        || (parsed.releaseNoteVersions !== undefined && (!parsed.releaseNoteVersions || typeof parsed.releaseNoteVersions !== 'object'
+          || Array.isArray(parsed.releaseNoteVersions) || Object.keys(parsed.releaseNoteVersions).length > 1_000
+          || !Object.entries(parsed.releaseNoteVersions).every(([key, value]) => /^[a-f0-9]{20}$/.test(key)
+            && typeof value === 'string' && value.length <= 100 && compareReleaseVersions(value, value) === 0)))) {
         throw new Error('Plugin state is invalid or uses an unsupported version.');
       }
       const keys = new Set(parsed.packages.map(record => record.key));
@@ -2112,6 +2163,7 @@ export class PluginService {
         version: FILE_VERSION,
         generation: parsed.generation!,
         packages: structuredClone(parsed.packages),
+        ...(parsed.releaseNoteVersions ? { releaseNoteVersions: { ...parsed.releaseNoteVersions } } : {}),
       };
     }
     if (JSON.stringify(next) !== JSON.stringify(this.state)) {

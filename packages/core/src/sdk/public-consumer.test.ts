@@ -77,6 +77,10 @@ const noteBody: string | undefined = notes.packages[0]?.entries[0]?.markdown;
 await plugins.getReleaseNotes({ afterVersions: { key: 42 } });
 // @ts-expect-error native notes do not accept Pi metadata aliases
 await plugins.getReleaseNotes({ piChangelogPath: 'CHANGELOG.md' });
+await plugins.initializeReleaseNotes({ cwd: '/tmp' });
+await plugins.acknowledgeReleaseNotes({ key: 'native-key', receipt: 'opaque-receipt', cwd: '/tmp' });
+// @ts-expect-error acknowledgement never accepts client version authority
+await plugins.acknowledgeReleaseNotes({ key: 'native-key', version: '99.0.0' });
 void noteBody;
 const version: 2 = AI_HARNESS_CORE_API_VERSION;
 declare const provider: AiProvider;
@@ -295,6 +299,9 @@ const noteKey = noteCatalog.packages[0].key, noteState = await readFile(path.joi
 const releaseNotes = await plugins.getReleaseNotes({ cwd, afterVersions: { [noteKey]: '1.0.0' } });
 assert.deepEqual(releaseNotes.packages[0].entries, [{ version: '2.0.0', markdown: '## 2.0.0\\nPUBLISHER_NOTE' }]);
 assert.equal(releaseNotes.packages[0].state, 'available'); assert.deepEqual(await readFile(path.join(noteData, 'plugins.json')), noteState);
+const initialNotes = await plugins.initializeReleaseNotes({ cwd });
+assert.equal(initialNotes.packages[0].firstEncounter, false); assert.deepEqual(initialNotes.packages[0].unreadEntries, []);
+await plugins.acknowledgeReleaseNotes({ cwd, key: noteKey, receipt: initialNotes.packages[0].receipt });
 const extensions = new ExtensionRegistry();
 const triggerKinds = [];
 await extensions.load('review', api => {

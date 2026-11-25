@@ -3,6 +3,7 @@
 // AiHarness CLI - Regular readline and fullscreen TUI entry point
 // ============================================================
 
+import { presentPackageReleaseNotes } from './cli/package-release-notes.js';
 import {
   AgentMessageQueue,
   retainAgentWork,
@@ -2433,6 +2434,17 @@ async function main(): Promise<void> {
     rl.prompt();
   }
 
+  if (applicationMode === 'interactive' && process.stdout.isTTY && process.stdin.isTTY) {
+    try {
+      await presentPackageReleaseNotes({ service: pluginService, cwd: workspaceCwd, projectTrusted: cliArguments.projectTrust ?? sessionProjectTrust,
+        fresh: startupSession.messages.length === 0 && !(cliArguments.session || cliArguments.continueSession || cliArguments.resume || cliArguments.fork),
+        condensed: settingsResolution.settings.collapseChangelog === true,
+        write: async text => {
+          terminal.writeOutput(redactOutput(text));
+          await new Promise<void>((resolve, reject) => process.stdout.write('', error => error ? reject(error) : resolve()));
+        } });
+    } catch { reportError('Package release notes could not be presented or acknowledged.'); }
+  }
   process.stdout.write('\x1b[?2004h');
 
   if (initialPrompts.length) {

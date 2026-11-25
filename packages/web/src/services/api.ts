@@ -17,6 +17,7 @@ import type {
   McpConfigInventory,
   ModelCatalog,
   PluginCatalog,
+  PluginReleaseNotesStatus,
   PluginEnableBatchResult,
   PluginEnableChange,
   PluginReloadResult,
@@ -1547,6 +1548,20 @@ export async function getMcpConfig(cwd?: string): Promise<ApiResponse<McpConfigI
 export type PluginMutationAction = 'install' | 'enable' | 'disable' | 'remove' | 'update';
 
 /** Read metadata only. Install and remote checks always require an explicit POST action. */
+export async function pluginReleaseNotes(input: { cwd?: string; projectId?: string; key?: string; receipt?: string }, action?: 'initialize' | 'acknowledge'): Promise<ApiResponse<PluginReleaseNotesStatus>> {
+  try {
+    const query = new URLSearchParams();
+    if (input.cwd) query.set('cwd', input.cwd);
+    if (input.projectId) query.set('projectId', input.projectId);
+    const response = await apiFetch(`${API_BASE}/plugins/release-notes${action ? '/' + action : query.size ? '?' + query : ''}`, action ? {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(input),
+    } : undefined);
+    const data = await response.json() as PluginReleaseNotesStatus;
+    if (!response.ok) return { success: false, error: 'Release notes unavailable' };
+    return { success: true, data };
+  } catch { return { success: false, error: 'Release notes unavailable' }; }
+}
+
 export async function getPluginCatalog(
   cwd?: string,
   projectId?: string,

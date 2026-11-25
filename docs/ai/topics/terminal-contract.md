@@ -83,7 +83,8 @@ The following inventory covers every canonical `AgentSettings` top-level field; 
 | `terminal` (showImages, imageWidthCells, clearOnShrink, showTerminalProgress, hyperlinks, images, trueColor), `markdown` (codeBlockIndent, mermaid) | Unsupported stored-only fields/groups; no protocol negotiation/rendering/image blocking authority |
 | `cacheWarming` | Consumed per provider turn; default `streaming`, optional `off`/`idle`, potentially billable economic/time-bounded replay; see [dispatch policies](./model-dispatch-policies.md) |
 | `showCacheMissNotices` | Consumed for bounded active-branch historical cache notices at startup and idle prompt boundaries in both hosts; reload affects subsequent presentation, never erases regular scrollback or disables billable warming |
-| `lastChangelogVersion`, `collapseChangelog`, `enableInstallTelemetry`, `enableAnalytics`, `trackingId`, `deviceId`, `warnings.anthropicExtraUsage` | Unsupported stored-only; no implied update, telemetry or billing-warning implementation |
+| `collapseChangelog` | Consumed for fresh-session package notes in both real TTY hosts: condensed package/version lines versus inert full text; silent initial baseline, acknowledge after output/flush, no resumed/forked or print/JSON/RPC output. Future-startup preference only; no AiHarness changelog authoring |
+| `lastChangelogVersion`, `enableInstallTelemetry`, `enableAnalytics`, `trackingId`, `deviceId`, `warnings.anthropicExtraUsage` | Unsupported stored-only; no implied update, telemetry or billing-warning implementation |
 
 `queueMode`/`websockets` legacy intent has the documented native migrations; `$schema` is editor metadata, not behavior. Native timeout bounds/global-only rules and package/resource dialects still apply.
 
@@ -98,6 +99,8 @@ Each configured unsupported top-level field produces a fixed value-free warning 
 5. Fullscreen command-output redraws show `editor busy` until the host releases foreground input ownership; output alone is not settlement. Active provider streaming retains steering/follow-up hints, and interrupt/concurrent-input admission stays unchanged.
 
 ## Associated tests
+
+- `packages/cli/src/cli/package-release-notes.test.ts` and the `release-notes` variants in `cli/terminal-interactions-process.test.ts`: awaited output-before-ack, failed output leaves unread, condensation, silent initial baseline, empty-session resume suppression, real regular/fullscreen updates and unchanged seen state/valid machine output across print/JSON/RPC. Core owns persistent scope/highest-seen semantics; see [publisher notes](./native-extension-contract.md#publisher-release-notes-and-owned-acknowledgement).
 
 - `packages/cli/src/tui/terminal-interactions.test.ts` and `cli/terminal-interactions-process.test.ts`: executable native components (command/direct/model tools, framed paste, resize, errors and disposal) alongside bounded confirm/select/input/editor, exact duplicate-label values, Unicode/word/undo/multiline editing, updates/deadlines/abort/stale-generation control, commands/direct/model tools, PTY draft restoration/inert paste/cancel/stop/exit; installed-executable subset reruns both real hosts outside checkout.
 - `packages/cli/src/tui/terminal-settings.test.ts`: implemented warming/notice modes are not stored-only warnings; `cli/cache-notices-process.test.ts` verifies actual regular/fullscreen historical visibility without provider work.

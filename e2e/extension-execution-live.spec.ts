@@ -9,7 +9,7 @@ test.describe.configure({mode:'serial'}); // These cases replace the same host-o
 // The scoped filter/toggle chain needs nearly a fresh protected-read window.
 // Reserve it before the case; do not retry a request or relax the server limiter.
 test.use({protectedReadReserve:290});
-for (const lifecycle of ['disable','update-remove','configured','scope-mask','bulk-global'] as const) test(`native package Settings ${lifecycle} actions reach real output hooks and withdraw only after reload`, async ({ page }, testInfo) => {
+for (const lifecycle of ['disable','update-remove','configured','scope-mask','bulk-global','release-notes'] as const) test(`native package Settings ${lifecycle} actions reach real output hooks and withdraw only after reload`, async ({ page }, testInfo) => {
   await page.goto('/');
   const workspace = await page.request.get('/api/workspaces/default').then(response => response.json()) as { cwd: string; id: string };
   const packageRoot = path.join(workspace.cwd, '.ai-harness/packages/execution-live');
@@ -63,6 +63,7 @@ for (const lifecycle of ['disable','update-remove','configured','scope-mask','bu
     });
   };`;
   await writeFile(extension,source);
+  if(lifecycle==='release-notes') await writeFile(path.join(packageRoot,'CHANGELOG.md'),'## 3.0.0\nFUTURE_NOTES\n## 2.0.0\nPUBLISHER_BROWSER_NOTE <script>window.notesExecuted=true</script> ![image](https://invalid.example/notes.png)\n## 1.0.0\nINITIAL_NOTES');
   try {
     if(lifecycle==='configured') await writeDeclarations([packageRoot]);
     await expect(page.locator('.workspace-button small')).not.toBeEmpty();
@@ -121,6 +122,28 @@ for (const lifecycle of ['disable','update-remove','configured','scope-mask','bu
       expect(await effects()).toEqual([]);
     }
     } else await expect(section.getByRole('article',{name:'browser-execution-proof',exact:true})).toHaveCount(0);
+    if (lifecycle === 'release-notes') {
+      let modelPosts=0;page.on('request',request=>{if(request.method()==='POST'&&request.url().includes('/api/agent/runs'))modelPosts++;});
+      const notes=section.getByRole('region',{name:'Plugin release notes',exact:true});
+      await expect(notes.getByText('browser-execution-proof — 1.0.0',{exact:true})).toBeVisible();
+      await expect(notes.getByRole('heading')).toContainText('(0 unread)');
+      const change=async(version:string)=>{const file=path.join(packageRoot,'package.json'),manifest=JSON.parse(await readFile(file,'utf8'));manifest.version=version;await writeFile(file,JSON.stringify(manifest));
+        await section.getByRole('button',{name:'Refresh',exact:true}).click();};
+      await change('2.0.0');await expect(notes.getByRole('heading')).toContainText('(1 unread)');
+      if(await notes.locator('details').getAttribute('open')===null)await notes.locator('summary').click();
+      await expect(notes.locator('pre')).toBeVisible();await expect(notes.locator('pre')).toContainText('PUBLISHER_BROWSER_NOTE <script>');
+      await expect(notes.locator('pre')).not.toContainText('FUTURE_NOTES');await expect(notes.locator('script,img')).toHaveCount(0);
+      expect(await page.evaluate(()=>Boolean((window as any).notesExecuted))).toBe(false);expect(await effects()).toEqual([]);
+      await page.reload();await expect(page.locator('.workspace-button small')).not.toBeEmpty();
+      await expect(page.locator('.settings-dialog')).toBeVisible();await selectSettingsCategory(page,'plugins');
+      await expect(notes.getByRole('heading')).toContainText('(1 unread)');
+      if(await notes.locator('details').getAttribute('open')===null)await notes.locator('summary').click();
+      await expect(notes.getByRole('button',{name:'Mark as read',exact:true})).toBeVisible();
+      await notes.getByRole('button',{name:'Mark as read',exact:true}).click();await expect(notes.getByRole('heading')).toContainText('(0 unread)');
+      await change('1.0.0');await expect(notes.getByRole('heading')).toContainText('(0 unread)');
+      await change('3.0.0');await expect(notes.getByRole('heading')).toContainText('(1 unread)');
+      expect(modelPosts).toBe(0);expect(await effects()).toEqual([]);return;
+    }
     if (lifecycle === 'disable') {
       await selectPluginPackage(page,'project','browser-execution-proof');
       const resources = section.getByRole('article',{name:'browser-execution-proof',exact:true});
@@ -139,7 +162,7 @@ for (const lifecycle of ['disable','update-remove','configured','scope-mask','bu
       const reply = page.waitForResponse(response => response.url().endsWith('/api/plugins/reload') && response.request().method() === 'POST');
       await section.getByRole('button', { name: 'Reload resources', exact: true }).click();
       const response = await reply;
-      expect(response.status()).toBe(200);
+      expect(response.status(), await response.text()).toBe(200);
       expect((await response.json()).reload).toMatchObject({errors:[],restartRequired:false});
       await expect(section.getByRole('button', { name: 'Reload resources', exact: true })).toBeEnabled();
       if (close) await closeSettings(page);
@@ -279,6 +302,8 @@ for (const lifecycle of ['disable','update-remove','configured','scope-mask','bu
     await expect(page.locator('.extension-widgets')).toHaveCount(0);
     await expect(page.locator('.message.assistant script')).toHaveCount(0);
     expect(await page.evaluate(() => (window as unknown as {extensionExecuted?:boolean}).extensionExecuted)).toBeUndefined();
+  } catch (error) {
+    console.error('Package Settings primary failure:', error); throw error;
   } finally {
     try {
       if(lifecycle==='configured') {

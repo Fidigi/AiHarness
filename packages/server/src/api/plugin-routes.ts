@@ -120,6 +120,26 @@ export function createPluginRouter(servicesPromise: Promise<RuntimeServices>): R
     }
   });
 
+  router.get('/release-notes', async (request, response, next) => {
+    try {
+      const services = await servicesPromise;
+      response.setHeader('Cache-Control', 'no-store');
+      response.json(await services.pluginService.getReleaseNoteStatus({ cwd: optionalString(request.query.cwd, 'cwd'), projectId: optionalString(request.query.projectId, 'projectId', 200) }));
+    } catch (error) { next(error); }
+  });
+
+  router.post('/release-notes/:action', requireCapability('packages'), async (request, response, next) => {
+    try {
+      const body = request.body;
+      if (!body || typeof body !== 'object' || Array.isArray(body) || Object.keys(body).some(key => !['cwd','projectId','key','receipt'].includes(key))) throw Object.assign(new Error('Invalid release note request.'), { status: 400, code: 'INVALID_PLUGIN_INPUT' });
+      const services = await servicesPromise, input = context(body);
+      response.setHeader('Cache-Control', 'no-store');
+      if (request.params.action === 'initialize' && body.key === undefined && body.receipt === undefined) response.json(await services.pluginService.initializeReleaseNotes(input));
+      else if (request.params.action === 'acknowledge' && typeof body.key === 'string' && body.key.length <= 250 && typeof body.receipt === 'string' && /^[a-f0-9]{64}$/.test(body.receipt)) response.json(await services.pluginService.acknowledgeReleaseNotes({ ...input, key: body.key, receipt: body.receipt }));
+      else throw Object.assign(new Error('Invalid release note request.'), { status: 400, code: 'INVALID_PLUGIN_INPUT' });
+    } catch (error) { next(error); }
+  });
+
   router.patch('/enabled', requireCapability('packages'), async (request, response, next) => {
     try {
       const services = await servicesPromise;

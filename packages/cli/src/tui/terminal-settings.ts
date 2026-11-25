@@ -6,7 +6,7 @@ export const UNSUPPORTED_CLI_SETTINGS = [
   'doubleEscapeAction', 'treeFilterMode', 'fullscreenExitOutput', 'fullscreenScrollbar',
   'fullscreenCopyOnSelect', 'fullscreenWheelScrollLines', 'editorPaddingX', 'outputPad',
   'autocompleteMaxVisible', 'showHardwareCursor', 'terminal', 'markdown',
-  'collapseChangelog', 'enableInstallTelemetry', 'enableAnalytics', 'trackingId', 'deviceId', 'warnings',
+  'enableInstallTelemetry', 'enableAnalytics', 'trackingId', 'deviceId', 'warnings',
 ] as const satisfies readonly (keyof AgentSettings)[];
 
 export function unsupportedCliSettings(settings: AgentSettings): string[] {

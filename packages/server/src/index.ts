@@ -638,6 +638,8 @@ export function createApp(config?: ServerConfig): express.Application {
   app.use('/api', async (request, _response, next) => {
     // Inventory and independent sidebar presentation never initialize credentials.
     if ((request.method === 'GET' && request.path === '/mcp')
+      || (request.method === 'GET' && /^\/plugins\/release-notes\/?$/i.test(request.path))
+      || (request.method === 'POST' && /^\/plugins\/release-notes\/(initialize|acknowledge)\/?$/i.test(request.path))
       || /^\/sessions\/ui-state\/?$/i.test(request.path)) {
       next();
       return;

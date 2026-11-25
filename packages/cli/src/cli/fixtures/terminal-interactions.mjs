@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -53,8 +54,48 @@ export default api => {
     return 'ANSWER '+kind+' '+JSON.stringify(answer);
   }});
 };`);
-let output = '', exited;
 const command = process.env.AIH_DIALOG_COMMAND;
+if (process.argv[3] === 'release-notes') {
+  const publisher=path.join(root,'publisher'), work=root, sessions=path.join(root,'notes-sessions');
+  await mkdir(publisher);await mkdir(sessions);
+  const setVersion=async version=>writeFile(path.join(publisher,'package.json'),JSON.stringify({name:'synthetic-publisher',version,aiHarness:{prompts:['prompt.md']}}));
+  await writeFile(path.join(publisher,'prompt.md'),'# Synthetic prompt');
+  await writeFile(path.join(publisher,'CHANGELOG.md'),'## 3.0.0\nCONDENSED_BODY\n## 2.0.0\nPUBLISHER_TTY_NOTE <script>inert</script>\n## 1.0.0\nINITIAL_BODY');
+  const start=async(extra,seen)=>{
+    let text='',exit;
+    const child=pty.spawn(command??process.execPath,[...(command?[]:['/app/packages/cli/dist/index.js']),'--offline','--approve','--no-context-files','--no-extensions','-e',entry,'-e',publisher,'--session-dir',sessions,'--no-builtin-tools','--model','dialogfixture/fixture','--tui-mode',mode,'--verbose',...extra],
+      {cwd:work,cols:160,rows:35,env:{PATH:process.env.PATH,HOME:root,AI_HARNESS_AGENT_DIR:agent,TERM:'xterm-256color',NO_COLOR:'1'}});
+    child.onData(value=>{text+=value;});child.onExit(value=>{exit=value;});
+    const wait=async(predicate)=>{const end=Date.now()+6000;while(!await predicate()){if(exit||Date.now()>end)throw new Error('Notes PTY: '+text);await new Promise(resolve=>setTimeout(resolve,10));}};
+    try {
+      await wait(async()=>text.includes('editor ready · Enter send')&&Object.values(JSON.parse(await readFile(path.join(agent,'plugins.json'),'utf8').catch(()=> '{}')).releaseNoteVersions??{}).includes(seen));
+      child.write('/exit\r');await wait(()=>exit);assert.equal(exit.exitCode,0);return text;
+    } finally {if(!exit)child.kill();}
+  };
+  try {
+    await setVersion('1.0.0');assert.ok(!(await start(['--session-id','notes-baseline'],'1.0.0')).includes('Package notes:'));
+    await setVersion('2.0.0');assert.ok(!(await start(['--session','notes-baseline'],'1.0.0')).includes('PUBLISHER_TTY_NOTE'));
+    for(const headless of ['print','json','rpc']) {
+      const result=await new Promise((resolve,reject)=>{
+        const child=spawn(command??process.execPath,[...(command?[]:['/app/packages/cli/dist/index.js']),'--offline','--approve','--no-context-files','--no-extensions','-e',entry,'-e',publisher,'--no-session','--no-builtin-tools','--model','dialogfixture/fixture',...(headless==='print'?['--print']:['--mode',headless]),...(headless==='rpc'?[]:['headless guard'])],
+          {cwd:work,env:{PATH:process.env.PATH,HOME:root,AI_HARNESS_AGENT_DIR:agent,NO_COLOR:'1'},stdio:['pipe','pipe','pipe']});
+        let stdout='',stderr='';const timer=setTimeout(()=>child.kill('SIGKILL'),6000);
+        child.stdout.on('data',data=>{stdout+=data;});child.stderr.on('data',data=>{stderr+=data;});child.once('error',reject);
+        child.once('close',(code,signal)=>{clearTimeout(timer);resolve({code,signal,stdout,stderr});});child.stdin.end(headless==='rpc'?JSON.stringify({type:'get_state',id:'notes-guard'})+'\n':'');
+      });
+      assert.equal(result.code,0,JSON.stringify(result));assert.equal(result.signal,null);
+      assert.ok(!result.stdout.includes('Package notes:'));assert.ok(!result.stdout.includes('PUBLISHER_TTY_NOTE'));
+      if(headless!=='print')for(const line of result.stdout.trim().split('\n').filter(Boolean))JSON.parse(line);
+      assert.ok(Object.values(JSON.parse(await readFile(path.join(agent,'plugins.json'),'utf8')).releaseNoteVersions).every(version=>version==='1.0.0'));
+    }
+    assert.ok((await start([],'2.0.0')).includes('PUBLISHER_TTY_NOTE'));
+    await writeFile(path.join(agent,'settings.json'),JSON.stringify({collapseChangelog:true}));await setVersion('3.0.0');
+    const condensed=await start([],'3.0.0');assert.ok(condensed.includes('Package notes: synthetic-publisher (3.0.0)'));assert.ok(!condensed.includes('CONDENSED_BODY'));
+    console.log('TERMINAL_NOTES_OK '+mode);
+  } finally {await rm(root,{recursive:true,force:true});}
+  process.exit(0);
+}
+let output = '', exited;
 const terminal = pty.spawn(command ?? process.execPath, [...(command ? [] : ['/app/packages/cli/dist/index.js']),
   '--offline','--approve','--no-context-files','--no-extensions','-e',entry,'--no-session','--no-builtin-tools','--model','dialogfixture/fixture','--tui-mode',mode,'--verbose'],
   {cwd:root,cols:160,rows:35,env:{PATH:process.env.PATH,HOME:root,AI_HARNESS_AGENT_DIR:agent,TERM:'xterm-256color',NO_COLOR:'1'}});

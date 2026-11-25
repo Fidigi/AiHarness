@@ -13,6 +13,11 @@ function compare(left: Version, right: Version): number {
   return left[0] - right[0] || left[1] - right[1] || left[2] - right[2];
 }
 
+export function compareReleaseVersions(left: string, right: string): number | undefined {
+  const a = version(left), b = version(right);
+  return a && b ? compare(a, b) : undefined;
+}
+
 /** Parse inert publisher text, never rewrite/generate notes or resolve links/assets. */
 export function packageReleaseNotes(text: string, installed: string, after?: string): PluginReleaseNoteEntry[] | undefined {
   const upper = version(installed), lower = after === undefined ? undefined : version(after);

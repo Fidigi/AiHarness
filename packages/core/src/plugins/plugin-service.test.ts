@@ -104,6 +104,59 @@ describe('parsePluginSource', () => {
 });
 
 describe('PluginService', () => {
+  it('persists silent initial baselines, passive unread state, exact acknowledgements and highest seen versions', async () => {
+    const root=await temporaryDirectory(),source=path.join(root,'seen-notes');await fixturePackage(source,'1.0.0');
+    const notesFile=path.join(source,'CHANGELOG.md'), manifestFile=path.join(source,'package.json');
+    await writeFile(notesFile,'## 3.0.0\nFuture\n## 2.0.0\nNew\n## 1.0.0\nInitial');
+    const {project,data,service}=await setup(root);await service.install({cwd:project,scope:'global',source});
+    const before=await readFile(path.join(data,'plugins.json'));
+    const first=(await service.getReleaseNoteStatus({cwd:project})).packages[0]!;
+    expect(first.firstEncounter).toBe(true);expect(first.unreadEntries).toEqual([]);expect(await readFile(path.join(data,'plugins.json'))).toEqual(before);
+    await service.initializeReleaseNotes({cwd:project});
+    const changeVersion=async(version:string)=>{const manifest=JSON.parse(await readFile(manifestFile,'utf8'));manifest.version=version;await writeFile(manifestFile,JSON.stringify(manifest));};
+    await changeVersion('2.0.0');
+    const next=(await service.getReleaseNoteStatus({cwd:project})).packages[0]!;expect(next.unreadEntries.map(entry=>entry.version)).toEqual(['2.0.0']);
+    await service.initializeReleaseNotes({cwd:project});expect((await service.getReleaseNoteStatus({cwd:project})).packages[0]!.unreadEntries).toHaveLength(1);
+    await writeFile(notesFile,'## 3.0.0\nFuture\n## 2.0.0\nEdited\n## 1.0.0\nInitial');
+    await expect(service.acknowledgeReleaseNotes({cwd:project,key:next.key,receipt:next.receipt})).rejects.toMatchObject({code:'PLUGIN_NOTES_STALE'});
+    const current=(await service.getReleaseNoteStatus({cwd:project})).packages[0]!;
+    await service.acknowledgeReleaseNotes({cwd:project,key:current.key,receipt:current.receipt});
+    await changeVersion('1.0.0');const down=(await service.getReleaseNoteStatus({cwd:project})).packages[0]!;expect(down.unreadEntries).toEqual([]);
+    await service.acknowledgeReleaseNotes({cwd:project,key:down.key,receipt:down.receipt});await changeVersion('3.0.0');
+    const reloaded=(await setup(root)).service;expect((await reloaded.getReleaseNoteStatus({cwd:project})).packages[0]!.unreadEntries.map(entry=>entry.version)).toEqual(['3.0.0']);
+    expect((await reloaded.getCatalog({cwd:project})).generation).toBe(0);
+  });
+
+  it('isolates global, project and temporary watermarks without trusting another workspace receipt', async () => {
+    const root=await temporaryDirectory(),source=path.join(root,'isolated-notes');await fixturePackage(source,'1.0.0');await writeFile(path.join(source,'CHANGELOG.md'),'## 2.0.0\nNew\n## 1.0.0\nInitial');
+    const {project,data,service,trust}=await setup(root);await trust.trust(project);
+    await service.install({cwd:project,scope:'global',source});await service.initializeReleaseNotes({cwd:project});
+    const manifest=JSON.parse(await readFile(path.join(source,'package.json'),'utf8'));manifest.version='2.0.0';await writeFile(path.join(source,'package.json'),JSON.stringify(manifest));
+    const installed=await service.install({cwd:project,scope:'project',source});
+    const selected=(await service.getReleaseNoteStatus({cwd:project})).packages[0]!;expect(selected.firstEncounter).toBe(true);await service.initializeReleaseNotes({cwd:project});
+    await service.setEnabled({cwd:project,scope:'project',key:installed.packages.find(pkg=>pkg.scope==='project')!.key,enabled:false});
+    expect((await service.getReleaseNoteStatus({cwd:project})).packages[0]!.unreadEntries).toHaveLength(1);
+    const settings=await loadAgentSettings({cwd:project,agentDir:data,agentDirTrusted:true,projectTrusted:true});await service.resolveRuntimePackages(settings,{temporarySources:[source]});
+    const temporary=(await service.getReleaseNoteStatus({cwd:project})).packages[0]!;expect(temporary.firstEncounter).toBe(true);await service.initializeReleaseNotes({cwd:project});
+    const other=path.join(root,'other');await mkdir(other);
+    const otherSettings=await loadAgentSettings({cwd:other,agentDir:data,agentDirTrusted:true,projectTrusted:false});await service.resolveRuntimePackages(otherSettings,{temporarySources:[source]});
+    const elsewhere=(await service.getReleaseNoteStatus({cwd:other})).packages[0]!;expect(elsewhere.firstEncounter).toBe(true);
+    await expect(service.acknowledgeReleaseNotes({cwd:other,key:temporary.key,receipt:temporary.receipt})).rejects.toMatchObject({code:'PLUGIN_NOTES_STALE'});
+  });
+
+  it('silently tracks an optional missing changelog so later publisher notes can become unread', async () => {
+    const root=await temporaryDirectory(),source=path.join(root,'optional-notes');await fixturePackage(source,'1.0.0');const {project,service}=await setup(root);
+    await service.install({cwd:project,scope:'global',source});const baseline=await service.initializeReleaseNotes({cwd:project});expect(baseline.packages[0]).toMatchObject({state:'missing',firstEncounter:false});
+    const file=path.join(source,'package.json'),manifest=JSON.parse(await readFile(file,'utf8'));manifest.version='2.0.0';await writeFile(file,JSON.stringify(manifest));await writeFile(path.join(source,'CHANGELOG.md'),'## 2.0.0\nPublisher added notes');
+    expect((await service.getReleaseNoteStatus({cwd:project})).packages[0]!.unreadEntries.map(entry=>entry.version)).toEqual(['2.0.0']);
+  });
+
+  it('refuses corrupt saved watermarks without resetting or overwriting them', async () => {
+    const root=await temporaryDirectory(),{project,data,service}=await setup(root),file=path.join(data,'plugins.json');
+    const bad=JSON.stringify({version:1,generation:0,packages:[],releaseNoteVersions:{invalid:'99.0.0'}});await writeFile(file,bad);
+    await expect(service.initializeReleaseNotes({cwd:project})).rejects.toThrow('Plugin state is invalid');expect(await readFile(file,'utf8')).toBe(bad);
+  });
+
   it('reads publisher notes for all four active resource kinds without executing, installing or marking anything seen', async () => {
     const root = await temporaryDirectory(), run = vi.fn(async () => { throw new Error('Passive read spawned a process'); });
     const {project,data,service} = await setup(root,{run});

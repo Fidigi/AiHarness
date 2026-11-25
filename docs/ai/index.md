@@ -8,7 +8,7 @@ Line counts are approximate context estimates, not completion or test-coverage c
 
 | Domain | File | Context load |
 |---|---|---:|
-| Project overview | [`project-map.md`](./project-map.md) | ~735 lines |
+| Project overview | [`project-map.md`](./project-map.md) | ~760 lines |
 | Providers, native policies, credentials and OAuth | [`topics/providers.md`](./topics/providers.md) | ~2070 lines |
 | Copilot and Codex subscription providers | [`topics/subscription-providers.md`](./topics/subscription-providers.md) | ~430 lines |
 | Provider/configuration inventory and host composition | [`topics/provider-matrix.md`](./topics/provider-matrix.md) | ~210 lines |
@@ -21,11 +21,11 @@ Line counts are approximate context estimates, not completion or test-coverage c
 | Native extension/embedding contract | [`topics/native-extension-contract.md`](./topics/native-extension-contract.md) | ~170 lines |
 | CLI, standalone commands, JSON and RPC | [`topics/cli-reference.md`](./topics/cli-reference.md) | ~465 lines |
 | CLI invocation, channels and exit policy | [`topics/cli-invocation-contract.md`](./topics/cli-invocation-contract.md) | ~130 lines |
-| Terminal actions, editing and active/stored settings | [`topics/terminal-contract.md`](./topics/terminal-contract.md) | ~115 lines |
+| Terminal actions, editing and active/stored settings | [`topics/terminal-contract.md`](./topics/terminal-contract.md) | ~125 lines |
 | Terminal theme discovery and palette ownership | [`topics/themes.md`](./topics/themes.md) | ~80 lines |
 | Native editor schemas and installed assets | [`topics/editor-schemas.md`](./topics/editor-schemas.md) | ~85 lines |
 | QuickJS code mode and nested/model helpers | [`topics/codemode.md`](./topics/codemode.md) | ~160 lines |
-| REST, SSE, WebSocket and server lifecycle | [`topics/server-api.md`](./topics/server-api.md) | ~275 lines |
+| REST, SSE, WebSocket and server lifecycle | [`topics/server-api.md`](./topics/server-api.md) | ~280 lines |
 | React application, stores and view lifetimes | [`topics/web-app-architecture.md`](./topics/web-app-architecture.md) | ~280 lines |
 | Detached stream reconstruction | [`topics/detached-streams.md`](./topics/detached-streams.md) | ~95 lines |
 | Separate static demonstration and publication | [`topics/static-demo.md`](./topics/static-demo.md) | ~120 lines |

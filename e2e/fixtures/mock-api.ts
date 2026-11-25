@@ -1153,6 +1153,10 @@ export async function installMockApi(page: Page, options: MockApiOptions = {}): 
       };
       await fulfillJson(route, skillCatalog); return;
     }
+    if (url.pathname === '/api/plugins/release-notes' && method === 'GET') {
+      const workspace = describeWorkspace(url.searchParams.get('cwd'));
+      await fulfillJson(route, { cwd: workspace.cwd, projectId: workspace.id, truncated: false, packages: [] }); return;
+    }
     if (url.pathname === '/api/plugins' && method === 'GET') {
       if (url.searchParams.get('refresh') === 'true') pluginCatalog.updatedAt = '2025-01-01T12:01:00.000Z';
       const requestedWorkspace = describeWorkspace(url.searchParams.get('cwd'));

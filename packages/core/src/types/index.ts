@@ -409,6 +409,14 @@ export interface PluginReleaseNotes {
   packages: PluginPackageReleaseNotes[];
 }
 
+export interface PluginReleaseNotesStatus extends Omit<PluginReleaseNotes, 'packages'> {
+  packages: Array<PluginPackageReleaseNotes & {
+    receipt: string;
+    firstEncounter: boolean;
+    unreadEntries: PluginReleaseNoteEntry[];
+  }>;
+}
+
 export interface PluginCatalog {
   /** Present only on the explicit update-all result, never persisted or attached to passive catalogue reads. */
   updateBatch?: { outcomes: PluginUpdateOutcome[]; cancelled: boolean };
