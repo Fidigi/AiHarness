@@ -1,6 +1,6 @@
 # Audit Report — Pi and Pi Web / AiHarness Functional Arbitration
 
-> **Status: IN PROGRESS** (2026-11-24)
+> **Status: IN PROGRESS** (2026-11-25)
 >
 > Both comparison passes and focused plugin verification consolidated: 56 criteria, nineteen bounded findings closed and 37 open. The user prioritizes native plugin impact parity and has approved the two tool-result metadata/error-policy changes in §12; broader plugin equivalence and unrelated decisions remain open.
 
@@ -37,8 +37,8 @@
 | Status | Count | Details |
 |---|---:|---|
 | `DONE` | 19 | Six shared capabilities, two narrow non-gaps, ten bounded native plugin package/impact criteria and executable terminal/headless UI verified |
-| `PARTIAL` | 20 | Native foundations exist; specific semantic or verification gaps remain |
-| `ABSENT` | 5 | Dedicated capability not found in inspected native owners |
+| `PARTIAL` | 21 | Native foundations exist; specific semantic or verification gaps remain |
+| `ABSENT` | 4 | Dedicated capability not found in inspected native owners |
 | `TO BE DEFINED` | 12 | Product/security/capability scope arbitration required |
 | `BLOCKED` | 0 | No audit-wide external blocker |
 | `IN PROGRESS` | 0 | No criterion separately classified IN PROGRESS |
@@ -47,9 +47,9 @@
 
 This percentage is **not a functional parity score**. It measures closure of this report's deliberately bounded criteria, including unresolved decisions.
 
-**Latest closure checkpoint — §42:** PLG-10 and EXT-01 are DONE for the approved native effect/component scope. Provider-request/tool transformations, bounded continuation and session state retain fresh multi-host evidence; native executable components now reach both terminal hosts and authenticated headless Web, including idle commands without model runs. Source HTTP, emitted Server, real Chromium and genuinely installed terminal evidence remain distinct. Final27 complete files404 PASS, workspace/parity types PASS, two installed PTYs PASS and three Chromium cases/zero retries. EXT-02 remains the broader incomplete impact inventory; no universal Pi ABI/provider/OS equivalence is claimed. Global status: IN PROGRESS, 19/56 closed (33.9%), 37 open (20 PARTIAL, five ABSENT, 12 TO BE DEFINED). Progress reports name treated IDs and global totals.
+**Latest closure checkpoint — §42:** PLG-10 and EXT-01 are DONE for the approved native effect/component scope. Provider-request/tool transformations, bounded continuation and session state retain fresh multi-host evidence; native executable components now reach both terminal hosts and authenticated headless Web, including idle commands without model runs. Source HTTP, emitted Server, real Chromium and genuinely installed terminal evidence remain distinct. Final27 complete files404 PASS, workspace/parity types PASS, two installed PTYs PASS and three Chromium cases/zero retries. EXT-02 remains the broader incomplete impact inventory; no universal Pi ABI/provider/OS equivalence is claimed. Current global status after §43: IN PROGRESS, 19/56 closed (33.9%), 37 open (21 PARTIAL, four ABSENT, 12 TO BE DEFINED). Progress reports name treated IDs and global totals.
 
-**Latest implementation checkpoint — §42:** Server opts into a shared Core headless component host; canonical snapshots and per-component deltas never contain factories/results or fabricate model runs. Fresh allowed-root/trust/scope and head/revision checks protect bounded input; deletion, disconnect, reload, stop and shutdown withdraw owned work. Web's existing lazy inert dialog/ANSI renderer provides bounded serial native key batches, framed paste, cancellation and cold frame restoration. Existing quotas/deadlines remain unchanged; failed browser attempts and their frozen reproduction remain separate.
+**Latest implementation checkpoint — §43:** PLG-11 advances ABSENT → PARTIAL: explicit passive Core publisher-note reading now covers all four resource kinds, native selection/trust/filters, safe optional files, numeric installed/seen bounds and bounded inert output. The user approved the four native policies and clarified that only authoring AiHarness's own changelog is excluded. Seen-state and CLI/Web presentation remain unimplemented; reader output is not presentation or acknowledgement. Eight complete owning files176 PASS in frozen replay; the preceding SIGSEGV attempt remains separately failed with cause undetermined. No new HTTP/browser/installed-consumer credit.
 
 ### Summary by Surface
 
@@ -65,7 +65,7 @@ This percentage is **not a functional parity score**. It measures closure of thi
 | Files and previews | 0 | 5 | 0 | 1 | 0 | 0 | 0 | 6 |
 | Shared state and reconnect | 0 | 2 | 0 | 1 | 0 | 0 | 0 | 3 |
 | Tool/configuration/resource contracts | 1 | 0 | 0 | 2 | 0 | 0 | 0 | 3 |
-| Plugin package implementation | 10 | 0 | 1 | 0 | 0 | 0 | 0 | 11 |
+| Plugin package implementation | 10 | 1 | 0 | 0 | 0 | 0 | 0 | 11 |
 
 ## 3. Traceability by Surface
 
@@ -204,7 +204,7 @@ Each row states observed behavior, the bounded delta and evidence needed to clos
 | PLG-08 | DONE | **Bounded passive inventory is implemented.** A CLI standalone package administration and Server GET catalogue use Core package metadata; enabled paths still pass through a trusted executable loader. W `readPlugins` calls P resolution with an on-missing callback returning `skip`, producing diagnostics instead of installing missing packages during this list path. Focused native inventory/trust tests passed; this closes passive native inventory only, not every external-source or browser scenario. K8. | Source flow reviewed and existing Core/CLI-loader tests executed in the first focused Docker lot; no compatibility or full host lifecycle acceptance implied. |
 | PLG-09 | DONE | **Approved independent native updates.** §37 proves per-package publication/rollback, continuation after failure, cancellation preserving earlier commits, exact npm skips with explicit reinstall and strict configured Git refs. Ephemeral outcomes cross Core/CLI/HTTP/Web without passive persistence; actual CLI signals and HTTP disconnect stop active work. Local removal preserves source bytes; loaded commands stay admitted until reload. P also lacks global rollback; its scope batching/concurrency are not copied. K9/§37. | Bounded native completion under all three approved choices; no global transaction, script-side-effect rollback, Pi storage/CLI adapter or universal installed/OS qualification. |
 | PLG-10 | DONE | **Bounded native application effects verified.** §42 maps all five completion effects: physical provider request changes; guarded tool/result transformations; bounded continuation; durable branch-relative plugin/session state; executable native terminal and headless browser UI. Actual CLI modes, source HTTP/emitted Server, copied public Core, installed terminals and Chromium remain separate evidence. Native owner/hook/operation cancellation prevents stale publication. Pi API names/imports/store/renderer ABI are not the target; pinned Pi RPC also excludes custom component UI. K10/A6/§42. | Completed under the approved native effects/component scope with final27 files404 PASS, types, two installed PTYs and three zero-retry Chromium cases. Broader EXT-02, every provider/virtual-model/MCP/lifecycle combination, foreign code compatibility and terminal image/protocol criteria remain separate; no global parity certificate or GAP ACCEPTED exclusion. |
-| PLG-11 | ABSENT | **Package update changelogs.** P reads package changelogs and last-seen versions at a fresh launch, supports `pi.changelogPath` and condensed presentation. No equivalent per-package changelog ingestion/seen-version path was found in A plugin owners; CLI changelog/telemetry fields are explicitly stored-only. Update checks/version metadata are not release-note presentation. K11. | If selected, add bounded passive release-note discovery and seen-version state, with first-install/update/downgrade/scope tests and no untrusted HTML execution. |
+| PLG-11 | PARTIAL | **Publisher package notes: approved policy and passive Core reader.** §43 implements explicit bounded `PluginService.getReleaseNotes` for all four active resource kinds, native `aiHarness.changelogPath`, selection/trust/filters, optional safe files and `seen < entry <= installed` numeric windows. No notes are generated or human-reviewed by AiHarness. P's extension-only scope, collection-time seen mutation and missing installed upper bound are not copied. K11/§43. | Still required: silent initial baseline and scope/project-isolated highest-seen state; advance subsequent seen versions only after effective fresh-session CLI presentation or explicit Web acknowledgement; condensed CLI and Web Settings/unread presentation, with separate actual host evidence. Reader/helper/copied emitted Core results do not close these boundaries. |
 
 ## 4. Convention for Future Audits
 
@@ -355,6 +355,8 @@ Qualitative ordering only: no measured effort, performance benefit, exploit seve
 
 | 2026-11-24 | PLG-10 / EXT-01 headless delivery and closure; §42 | Both PARTIAL → DONE for approved native scope; EXT-02 stays PARTIAL | Core headless operation/DTOs/shared filter, Server command/input/stream/lifetime, Web lazy component keyboard/view guards and existing owning/browser/emitted fixtures | Browser first/frozen reprise each1 PASS/1 FAIL from selecting rather than submitting a palette command; corrected Send journey passes. Final27 files404 PASS, workspace/parity types PASS, two installed PTYs PASS, three Chromium PASS/zero retries, docs/diff/independent inventory PASS | Zero-model idle UI and real model-tool UI, fresh allowed roots/trust, stale input/batches, passive frames, disconnect/delete/reload/stop, cold inert browser reconstruction and complete requirement map. Global19/56 closed/37 open; no Pi import/ABI or universal parity claim |
 
+| 2026-11-25 | PLG-11 approved publisher-note policy and passive Core reader; §43 | ABSENT → PARTIAL; no closure | Core bounded parser/read API/DTOs, five service cases, seven parser cases and existing emitted consumer; AI contract | Constructor/bound-fixture failures reproduced frozen before fixture correction; later TypeScript child SIGSEGV retained, full frozen replay eight files176 PASS, workspace/parity types PASS | Optional publisher text for four resource kinds, native selection/trust/paths and numeric windows; no generation/review of AiHarness notes. Seen-state and CLI/Web presentation remain open; no new HTTP/browser/installed credit. Global19/56 closed/37 open,21 PARTIAL/four ABSENT/12 TO BE DEFINED |
+
 ## 7. Glossary and Prefixes
 
 | Prefix/term | Scope |
@@ -424,7 +426,7 @@ These references were inspected for PLG-01–PLG-11. Fresh runtime credit is lim
 | K8 | W `app/api/plugins/route.ts:325–360` (`readPlugins`, missing-source skip); A Core `plugins/plugin-service.ts` catalogue/inventory, Server `api/plugin-routes.ts:103–122`, CLI standalone `cli/package-command.ts`; first focused native Docker lot |
 | K9 | A Core `plugins/plugin-service.ts:858–905,1049–1153` (install/remove/update/updateAll), `plugin-service.test.ts` staged npm/Git/rollback tests; P Core `package-manager.ts` install/reconciliation/update methods |
 | K10 | A Core `extensions/{extension-registry,native-module-alias,typescript-module}.ts`, `docs/ai/topics/native-extension-contract.md`; P `packages/coding-agent/src/core/extensions/types.ts` API/event signatures; W `lib/rpc-manager.ts` component adapter |
-| K11 | P `packages/coding-agent/docs/packages.md:80–98`, Core package changelog handling; A Core plugin state fields and CLI `tui/terminal-settings.ts` unsupported changelog fields; no native package-release-note implementation found in inspected owners |
+| K11 | P `packages/coding-agent/docs/packages.md:80–98`, Core package changelog handling; baseline A Core plugin state fields and CLI `tui/terminal-settings.ts` stored-only changelog fields. §43 now adds native Core `plugins/{plugin-service,package-release-notes}.ts`, public DTOs and copied emitted consumer coverage; seen-state and host presentation remain open |
 
 ### Detailed source anchors and existing coverage
 
@@ -1628,3 +1630,45 @@ make test-e2e E2E_ARGS='e2e/interaction-live-boundary.spec.ts e2e/extension-exec
 ```
 
 Every explicit PLG-10 completion effect and the approved EXT-01 capability above maps to actual artifacts; no required work remains within these bounded criteria. This does not close broader EXT-02, PLG-11 package changelogs, every renderer/profile/OS combination or the audit as a whole. **Audit: IN PROGRESS — 19/56 closed (33.9%), 37 open (20 PARTIAL, five ABSENT, 12 TO BE DEFINED).**
+
+## 43. PLG-11 — Approved Publisher Notes Policy and Passive Core Reader
+
+**2026-11-25 — PLG-11: ABSENT → PARTIAL; no criterion closure.** The user approved the four recommendations below and then clarified that their concern excludes only writing/maintaining AiHarness's own changelog. Reading optional publisher-provided plugin notes remains approved. This is neither deferral nor acceptance of an absent feature. AiHarness does not author, generate or human-review these notes; absent notes are normal.
+
+### Approved policy versus delivered scope
+
+| Decision | Pinned Pi / Pi Web | Approved native direction | Delivered in this lot |
+|---|---|---|---|
+| Eligible packages | Pi iterates loaded package extensions, not skill/prompt/theme-only packages | Cover all four selected active resource kinds using native identity/selection | Core reader, project masking, resource filters, configured/temporary sources and actual-root deduplication |
+| Presentation | Pi fresh conversations only, optional condensed output; no dedicated equivalent found in pinned Pi Web | Fresh-session CLI, optional condensation; Web Settings consultation/unread indication; no unsolicited print/JSON/RPC text | Not yet delivered; explicit Core reads only |
+| First encounter and seen state | Silent initial encounter; Pi advances recorded versions during collection | Silent initial baseline, then advance subsequent seen versions only after actual CLI presentation or explicit Web acknowledgement; isolate identity/scope/project; GET/collection is passive | No state reader/writer yet; the new read API accepts caller-owned numeric baselines and never advances them |
+| Release window/downgrade | Pi numeric comparison above seen, without explicit installed upper bound; collection records current version | Numeric major/minor/patch buckets, `seen < entry <= installed`; no downgrade notification, retain highest seen version | Pure window/downgrade filtering; highest-seen persistence still open |
+
+Upstream owners remain Pi `interactive-mode.ts` (`getExtensionChangelogUpdates`), `core/package-manager.ts` (`resolvePackageChangelogPath`), `utils/changelog.ts`, `core/source-info.ts` and `settings-manager.ts`, plus `docs/packages.md` in the pinned tree. Pi's own-application changelog is separate and is not an AiHarness authoring requirement. No upstream runtime or plugin execution is claimed.
+
+### Native implementation and coverage gap
+
+Existing package tests cover source resolution, metadata, resources and activation but not publisher notes. Core `plugins/package-release-notes.ts` adds inert heading/fence parsing with numeric bounds; public `PluginService.getReleaseNotes({cwd, afterVersions?})` returns `PluginReleaseNotes`/per-package states and entries. Its default explicit read has no baseline and returns parsed entries through the installed version; future hosts must implement the approved silent initial baseline rather than automatically displaying that whole result.
+
+The optional local default is `CHANGELOG.md`; native `aiHarness.changelogPath` selects a confined relative file, empty disables, and ill-typed fields keep the convention. Files must be bounded regular single-link UTF-8 text. Held-parent reads and root/metadata checks refuse unsafe links/escapes/schemes/changes. Each failure has a fixed per-package state with no failed body; missing files remain normal. Reader output does not enter catalogue snapshots or durable package state. Fresh trust is rechecked before publishing workspace-controlled results. No installation, refresh, subprocess, import, telemetry, download, HTML/JS execution or remote-image acquisition occurs.
+
+A call examines at most100 selected candidates, explicitly reporting `truncated`; note files retain the existing256-KiB text bound, <=1,000 second-level sections and2-MiB aggregate accepted entry-array budget. A package that cannot fit does not consume remaining note capacity or prevent smaller independent entries. These bounds do not raise existing catalogue, HTTP or manager limits. Five focused service cases and seven parser cases cover four kinds, scope/filter masks, trust withdrawal, configured/temporary deduplication, missing/custom/disabled paths, links/hardlinks/escapes/UTF-8/size, candidate/aggregate bounds, fenced/inert publisher content, unchanged durable bytes and no processes. Existing copied emitted public-consumer runtime/declarations exercise the native read API, valid/invalid baseline types and rejection of Pi aliases. This is not a genuinely packed installed consumer.
+
+### Attempts and qualification
+
+- `/tmp/plg11-core-first.log`: new targeted scope11 PASS/31 unselected. The later candidate-bound test was not yet present.
+- `/tmp/plg11-core-owning.log`: eight files174 PASS/one FAIL. The new emitted consumer incorrectly passed an options object to the existing positional `PluginService` constructor. Frozen image `plg11-core-first-frozen` reproduces this in `/tmp/plg11-core-reproduction.log`; fix the fixture, not the public constructor.
+- `/tmp/plg11-core-qualified.log`: eight files175 PASS/one FAIL. The initial bound fixture requested101 temporary sources and was correctly rejected by the existing100-source resolver limit. Frozen `plg11-core-bounds-frozen` reproduces it in `/tmp/plg11-core-bounds-reproduction.log`. Correct the fixture to100 temporary sources plus one independently registered package; no quota relaxation.
+- `/tmp/plg11-core-final-owning.log`: eight files175 PASS/one FAIL. The positive/negative declaration consumer's TypeScript child exited with `SIGSEGV`, no diagnostic stdout/stderr. Cause is undetermined. The attempt remains failed.
+- Exact full command replay in the same image/input state `plg11-core-segv-frozen`, `/tmp/plg11-core-segv-reproduction.log`: **eight complete files176 PASS**. The signal did not reproduce in that replay; this does not retroactively turn the failed attempt into a pass or establish an environment/toolchain cause.
+- `/tmp/plg11-core-types.log` and final `/tmp/plg11-core-final-types.log`: **workspace/parity types PASS**. The six changed production/test inputs match the full passing image byte-for-byte (`/tmp/plg11-core-source-{host,image}.log`). CLI package-command and Server configured-package tests above are existing regressions, not release-note presentation evidence. No new HTTP/browser/installed-consumer campaign is claimed.
+- `/tmp/plg11-core-docs.log`: documentation links/versioning PASS (111 Markdown files/1,645 local links); diff whitespace PASS. Independent Docker `/tmp/plg11-core-inventory.log`:56 unique IDs, all seven statuses and11 surface totals agree. The first checker bind-mount attempt did not provide a Python file (`/tmp/plg11-core-inventory-bind.log`); explicit `docker cp` supplies the unchanged checker/report for the passing assertion.
+
+Executed Docker scope (the frozen replay uses the same test arguments):
+
+```bash
+make test TEST_ARGS='packages/core/src/plugins packages/core/src/sdk/public-consumer.test.ts packages/cli/src/cli/package-command.test.ts packages/server/src/runtime/configured-plugin-service.test.ts'
+make typecheck
+```
+
+Remaining: silent initial baseline and isolated highest-seen persistence, presentation/acknowledgement ownership, fresh-session/resume/condensed CLI behavior and Web Settings/unread UI, plus separate real-host tests. Do not mark PLG-11 DONE from the parser, passive reader or copied emitted Core alone. **Audit: IN PROGRESS — 19/56 closed (33.9%), 37 open (21 PARTIAL, four ABSENT, 12 TO BE DEFINED).**

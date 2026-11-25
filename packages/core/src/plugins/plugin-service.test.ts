@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { chmod, mkdir, mkdtemp, readFile, readdir, rm, symlink, writeFile } from 'node:fs/promises';
+import { chmod, link, mkdir, mkdtemp, readFile, readdir, rm, symlink, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
@@ -104,6 +104,96 @@ describe('parsePluginSource', () => {
 });
 
 describe('PluginService', () => {
+  it('reads publisher notes for all four active resource kinds without executing, installing or marking anything seen', async () => {
+    const root = await temporaryDirectory(), run = vi.fn(async () => { throw new Error('Passive read spawned a process'); });
+    const {project,data,service} = await setup(root,{run});
+    const fields = {extensions:['src/**/*.js'],skills:['skills'],prompts:['prompts/*.md'],themes:['themes/*.json']};
+    for(const kind of Object.keys(fields) as Array<keyof typeof fields>) {
+      const source = path.join(root,'notes-'+kind);await fixturePackage(source,'2.0.0');
+      const manifest = JSON.parse(await readFile(path.join(source,'package.json'),'utf8'));
+      manifest.aiHarness = {extensions:[],skills:[],prompts:[],themes:[],[kind]:fields[kind]};
+      await writeFile(path.join(source,'package.json'),JSON.stringify(manifest));
+      await writeFile(path.join(source,'src/tool.js'),'throw new Error("Release notes imported executable code");');
+      await writeFile(path.join(source,'CHANGELOG.md'),'## [3.0.0]\nFUTURE\n## [2.0.0]\nPUBLISHER_NOTE <script>inert()</script>\n## [1.0.0]\nOLD');
+      await service.install({cwd:project,scope:'global',source});
+    }
+    const state=await readFile(path.join(data,'plugins.json')), files=await readdir(data);
+    const all=await service.getReleaseNotes({cwd:project});expect(all.packages).toHaveLength(4);
+    expect(all.packages.every(pkg=>pkg.state==='available'&&pkg.entries.length===2)).toBe(true);
+    const afterVersions=Object.fromEntries(all.packages.map(pkg=>[pkg.key,'1.0.0']));
+    const delta=await service.getReleaseNotes({cwd:project,afterVersions});
+    expect(delta.packages.every(pkg=>pkg.entries.length===1&&pkg.entries[0]!.version==='2.0.0')).toBe(true);
+    expect(JSON.stringify(delta)).not.toContain('FUTURE');expect(JSON.stringify(delta)).toContain('<script>');
+    expect(JSON.stringify(await service.getCatalog({cwd:project}))).not.toContain('PUBLISHER_NOTE');
+    expect(await readFile(path.join(data,'plugins.json'))).toEqual(state);expect(await readdir(data)).toEqual(files);expect(run).not.toHaveBeenCalled();
+    const again=await service.getReleaseNotes({cwd:project,afterVersions});expect(again).toEqual(delta);
+  });
+
+  it('handles optional/missing/disabled/local custom notes and refuses unsafe paths, links, bounds and UTF-8', async () => {
+    const root=await temporaryDirectory(),source=path.join(root,'notes-source'),outside=path.join(root,'outside');
+    await fixturePackage(source,'2.0.0');await mkdir(outside);await writeFile(path.join(outside,'leak.md'),'## 2.0.0\nDO_NOT_LEAK');
+    const {project,service}=await setup(root);await service.install({cwd:project,scope:'global',source});
+    const manifest=JSON.parse(await readFile(path.join(source,'package.json'),'utf8'));
+    const read=async(value?:unknown)=>{if(value===undefined)delete manifest.aiHarness.changelogPath;else manifest.aiHarness.changelogPath=value;
+      await writeFile(path.join(source,'package.json'),JSON.stringify(manifest));return(await service.getReleaseNotes({cwd:project})).packages[0]!;};
+    expect((await read()).state).toBe('missing');expect((await read('')).state).toBe('disabled');
+    await mkdir(path.join(source,'docs'));await writeFile(path.join(source,'docs/NOTES.md'),'## 2.0.0\nPublisher custom notes');
+    expect(await read('./docs/NOTES.md')).toMatchObject({state:'available',entries:[{version:'2.0.0'}]});
+    await symlink(outside,path.join(source,'linked-dir'));await symlink(path.join(outside,'leak.md'),path.join(source,'linked.md'));
+    await link(path.join(outside,'leak.md'),path.join(source,'hard.md'));
+    await writeFile(path.join(source,'big.md'),'x'.repeat(256*1024+1));await writeFile(path.join(source,'bad.md'),Buffer.from([0xc3,0x28]));
+    for(const file of ['../outside/leak.md',path.join(outside,'leak.md'),'https://invalid.example/notes','C:\\outside.md','linked-dir/leak.md','linked.md','hard.md','big.md','bad.md']) {
+      expect(await read(file)).toMatchObject({state:'unavailable',entries:[]});
+    }
+    await writeFile(path.join(source,'CHANGELOG.md'),'## 2.0.0\nDefault notes');
+    expect((await read(17)).state).toBe('available'); // Ill-typed metadata keeps the existing convention fallback.
+    const all=await service.getReleaseNotes({cwd:project});
+    expect((await service.getReleaseNotes({cwd:project,afterVersions:{[all.packages[0]!.key]:'bad-version'}})).packages[0]).toMatchObject({state:'unsupported-version',entries:[]});
+    expect(JSON.stringify(all)).not.toContain('DO_NOT_LEAK');
+  });
+
+  it('uses native project masking and current filters for notes, and drops bytes after trust is revoked', async () => {
+    const root=await temporaryDirectory(),source=path.join(root,'notes-scope');await fixturePackage(source,'2.0.0');await writeFile(path.join(source,'CHANGELOG.md'),'## 2.0.0\nSCOPED_NOTE');
+    const {project,service,trust}=await setup(root);await trust.trust(project);
+    await service.install({cwd:project,scope:'global',source});const installed=await service.install({cwd:project,scope:'project',source});
+    const selected=installed.packages.find(pkg=>pkg.scope==='project')!;
+    expect((await service.getReleaseNotes({cwd:project})).packages.map(pkg=>pkg.scope)).toEqual(['project']);
+    await service.configure({cwd:project,scope:'project',key:selected.key,resourceFilters:{extensions:[],skills:[],prompts:[],themes:[]}});
+    expect((await service.getReleaseNotes({cwd:project})).packages).toEqual([]); // Empty project masks global; no notes fallback.
+    await service.setEnabled({cwd:project,scope:'project',key:selected.key,enabled:false});
+    expect((await service.getReleaseNotes({cwd:project})).packages.map(pkg=>pkg.scope)).toEqual(['global']);
+    await service.setEnabled({cwd:project,scope:'project',key:selected.key,enabled:true});
+    await service.configure({cwd:project,scope:'project',key:selected.key,resourceFilters:{}});
+    const trusted=vi.spyOn(trust,'isTrusted').mockResolvedValueOnce(true).mockResolvedValue(false);
+    expect((await service.getReleaseNotes({cwd:project})).packages).toEqual([]);trusted.mockRestore();
+  });
+
+  it('bounds candidate and aggregate note work, reports truncation and continues after a package cannot fit', async () => {
+    const root=await temporaryDirectory(), {project,data,service}=await setup(root), sources:string[]=[];
+    for(let index=0;index<101;index++) {
+      const source=path.join(root,'bounded-notes-'+index);sources.push(source);await mkdir(source);
+      await writeFile(path.join(source,'package.json'),JSON.stringify({name:'synthetic-notes-'+index,version:'2.0.0',aiHarness:{prompts:['prompt.md']}}));
+      await writeFile(path.join(source,'prompt.md'),'# Synthetic prompt');
+      await writeFile(path.join(source,'CHANGELOG.md'),'## 2.0.0\n'+(index>=1&&index<=10?'x'.repeat(230_000):'small'));
+    }
+    const settings=await loadAgentSettings({cwd:project,agentDir:data,agentDirTrusted:true,projectTrusted:false});
+    await service.install({cwd:project,scope:'global',source:sources[0]!});
+    await service.resolveRuntimePackages(settings,{temporarySources:sources.slice(1)});
+    const notes=await service.getReleaseNotes({cwd:project});expect(notes.truncated).toBe(true);expect(notes.packages).toHaveLength(100);
+    expect(notes.packages.slice(0,9).every(pkg=>pkg.state==='available')).toBe(true);
+    expect(notes.packages[9]).toMatchObject({state:'unavailable',entries:[]});expect(notes.packages[10]!.state).toBe('available');
+    expect(notes.packages.reduce((bytes,pkg)=>bytes+Buffer.byteLength(JSON.stringify(pkg.entries)),0)).toBeLessThan(2*1024*1024);
+  });
+
+  it('reads configured and temporary local notes without materializing from a passive read', async () => {
+    const root=await temporaryDirectory(),source=path.join(root,'notes-configured');await fixturePackage(source,'2.0.0');await writeFile(path.join(source,'CHANGELOG.md'),'## 2.0.0\nDECLARED_NOTE');
+    const {project,data,service}=await setup(root);await writeFile(path.join(data,'settings.json'),JSON.stringify({packages:[source]}));
+    const settings=await loadAgentSettings({cwd:project,agentDir:data,agentDirTrusted:true,projectTrusted:false});
+    await service.resolveRuntimePackages(settings,{temporarySources:[source]});
+    const before=await readdir(data), notes=await service.getReleaseNotes({cwd:project});
+    expect(notes.packages).toHaveLength(1);expect(notes.packages[0]).toMatchObject({configurationSource:'<temporary>',state:'available'});
+    expect(notes.packages[0]!.key).toContain(':temporary:');expect(await readdir(data)).toEqual(before);
+  });
   it('checks only requested package scopes even without an individual key', async () => {
     const root = await temporaryDirectory();
     const source = path.join(root, 'source-plugin');

@@ -48,6 +48,7 @@ import {
   type AgentAuthDescriptor, type AgentModel, type AgentResourceLoader,
   type AgentEvent, type AgentPromptOptions, ExtensionRegistry, type AgentRunTrigger,
   TerminalComponentSession, type TerminalComponentContext, type ExtensionRuntimeContext,
+  type PluginService, type PluginReleaseNotes,
 } from '@ai-harness/core';
 const terminal = new TerminalComponentSession<string>(context => ({ render: size => [String(size.columns)], handleInput: data => { context.complete(data); } }),
   { size: { columns: 80, rows: 24 }, signal: new AbortController().signal, onInvalidate() {} });
@@ -69,6 +70,14 @@ await nativeContext.requestTerminalComponent?.(context => ({ render: () => ['nat
 nativeContext.requestTerminalComponent?.(() => ({ render: () => [] }));
 // @ts-expect-error executable components return frame lines, not an HTML payload
 nativeContext.requestTerminalComponent?.(() => '<b>unsupported</b>', { title: 'Native' });
+declare const plugins: PluginService;
+const notes: PluginReleaseNotes = await plugins.getReleaseNotes({ cwd: '/tmp', afterVersions: { 'native-key': '1.0.0' } });
+const noteBody: string | undefined = notes.packages[0]?.entries[0]?.markdown;
+// @ts-expect-error baseline values are version strings
+await plugins.getReleaseNotes({ afterVersions: { key: 42 } });
+// @ts-expect-error native notes do not accept Pi metadata aliases
+await plugins.getReleaseNotes({ piChangelogPath: 'CHANGELOG.md' });
+void noteBody;
 const version: 2 = AI_HARNESS_CORE_API_VERSION;
 declare const provider: AiProvider;
 const binding: AgentProvider = { kind: 'instance', name: 'custom', provider };
@@ -195,11 +204,12 @@ void [badConfig, invalidStore, invalidCredential];
 
 const runtime = `
 import assert from 'node:assert/strict';
-import { readFile, readdir } from 'node:fs/promises';
+import { readFile, readdir, writeFile, mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import {
   AI_HARNESS_CORE_API_VERSION, createAgentSession, createAgentResourceLoader,
   AiProvider, JsonlSessionStore, deserializeSession, ExtensionRegistry, TerminalComponentSession, SessionManager,
+  PluginService, WorkspaceManager, ProjectTrustManager,
 } from '@ai-harness/core';
 const owner = new AbortController(); let componentContext, disposed = 0;
 const terminal = new TerminalComponentSession(context => {
@@ -272,6 +282,19 @@ assert.deepEqual(resources.resources(), []);
 assert.deepEqual(await resources.reloadResources(), []);
 await resources.dispose();
 assert.ok(!(await readdir(cwd)).includes('.ai-harness'));
+const noteSource = path.join(cwd, 'synthetic-publisher'), noteData = path.join(cwd, 'notes-data');
+await mkdir(noteSource); await mkdir(noteData);
+await writeFile(path.join(noteSource, 'package.json'), JSON.stringify({ name: 'synthetic-publisher', version: '2.0.0', aiHarness: { prompts: ['prompt.md'] } }));
+await writeFile(path.join(noteSource, 'prompt.md'), '# Synthetic prompt');
+await writeFile(path.join(noteSource, 'CHANGELOG.md'), '## 3.0.0\\nFUTURE\\n## 2.0.0\\nPUBLISHER_NOTE\\n## 1.0.0\\nOLD');
+const noteWorkspace = new WorkspaceManager({ allowedRoots: [cwd], defaultCwd: cwd }); await noteWorkspace.initialize();
+const noteTrust = new ProjectTrustManager(path.join(noteData, 'trust.json')); await noteTrust.trust(cwd);
+const plugins = new PluginService(noteWorkspace, noteTrust, path.join(noteData, 'plugins.json'), noteData); await plugins.load();
+const noteCatalog = await plugins.install({ cwd, scope: 'global', source: noteSource });
+const noteKey = noteCatalog.packages[0].key, noteState = await readFile(path.join(noteData, 'plugins.json'));
+const releaseNotes = await plugins.getReleaseNotes({ cwd, afterVersions: { [noteKey]: '1.0.0' } });
+assert.deepEqual(releaseNotes.packages[0].entries, [{ version: '2.0.0', markdown: '## 2.0.0\\nPUBLISHER_NOTE' }]);
+assert.equal(releaseNotes.packages[0].state, 'available'); assert.deepEqual(await readFile(path.join(noteData, 'plugins.json')), noteState);
 const extensions = new ExtensionRegistry();
 const triggerKinds = [];
 await extensions.load('review', api => {

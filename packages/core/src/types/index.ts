@@ -383,6 +383,32 @@ export interface PluginUpdateOutcome {
   code?: 'PLUGIN_UPDATE_FAILED' | 'PROJECT_TRUST_REQUIRED' | 'INVALID_PLUGIN_NPM_COMMAND' | 'PLUGIN_NOT_FOUND' | 'PLUGIN_OPERATION_ABORTED';
 }
 
+export interface PluginReleaseNoteEntry {
+  version: string;
+  /** Inert publisher-provided Markdown, not generated or reviewed by AiHarness. */
+  markdown: string;
+}
+
+export interface PluginPackageReleaseNotes {
+  key: string;
+  source: string;
+  scope: PluginScope;
+  configurationSource?: string;
+  packageName?: string;
+  version?: string;
+  changelogPath?: string;
+  state: 'available' | 'missing' | 'disabled' | 'unavailable' | 'unsupported-version';
+  entries: PluginReleaseNoteEntry[];
+}
+
+export interface PluginReleaseNotes {
+  cwd: string;
+  projectId: string;
+  /** More selected candidates existed than this bounded read examined. */
+  truncated: boolean;
+  packages: PluginPackageReleaseNotes[];
+}
+
 export interface PluginCatalog {
   /** Present only on the explicit update-all result, never persisted or attached to passive catalogue reads. */
   updateBatch?: { outcomes: PluginUpdateOutcome[]; cancelled: boolean };

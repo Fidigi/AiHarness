@@ -10,12 +10,15 @@ import {
   writeFile,
 } from 'node:fs/promises';
 import path from 'node:path';
-import { readStableDirectoryEntries } from '../security/stable-directory.js';
+import { packageReleaseNotes } from './package-release-notes.js';
+import { readStableDirectoryEntries, openStableDirectoryHandle } from '../security/stable-directory.js';
 import { isExtensionModulePath } from '../extensions/module-format.js';
 import { releaseStableLockPath } from '../security/stable-lock.js';
 import type { AgentPackageSource, ResolvedAgentSettings } from '../config/agent-settings.js';
 import type {
   PluginCatalog,
+  PluginReleaseNotes,
+  PluginPackageReleaseNotes,
   PluginDiagnostic,
   PluginEnableBatchResult,
   PluginEnableChange,
@@ -534,6 +537,28 @@ async function readPackageText(filePath: string, maxBytes: number): Promise<stri
   } finally {
     await handle.close();
   }
+}
+
+async function readPackageChangelog(root: string, relative: string): Promise<string> {
+  if (!validRelativePath(relative) || /^[A-Za-z][A-Za-z0-9+.-]*:/.test(relative) || UNSAFE_METADATA_CHARACTERS.test(relative)) throw new Error('Invalid package changelog path.');
+  const target = path.resolve(root, relative.replaceAll('\\', '/'));
+  if (!inside(root, target) || target === root) throw new Error('Package changelog escaped its root.');
+  const parentPath = path.dirname(target), rootBefore = await lstat(root);
+  if (!rootBefore.isDirectory() || rootBefore.isSymbolicLink()) throw new Error('Unsafe package root.');
+  const parent = await openStableDirectoryHandle(parentPath);
+  try {
+    const opened = await parent.stat(), before = await lstat(parentPath);
+    if (!before.isDirectory() || before.isSymbolicLink() || before.dev !== opened.dev || before.ino !== opened.ino
+      || await realpath(parentPath) !== parentPath) throw new Error('Unsafe changelog directory.');
+    const anchored = process.platform === 'linux' ? path.join(`/proc/self/fd/${parent.fd}`, path.basename(target)) : target;
+    const text = await readPackageText(anchored, MAX_MANIFEST_BYTES);
+    const [after, rootAfter] = await Promise.all([lstat(parentPath), lstat(root)]);
+    if (!after.isDirectory() || after.isSymbolicLink() || after.dev !== opened.dev || after.ino !== opened.ino
+      || !rootAfter.isDirectory() || rootAfter.isSymbolicLink() || rootAfter.dev !== rootBefore.dev || rootAfter.ino !== rootBefore.ino) {
+      throw new Error('Package changelog directory changed.');
+    }
+    return text;
+  } finally { await parent.close(); }
 }
 
 async function readPackageManifest(root: string): Promise<{ value: Record<string, unknown>; fallback: boolean }> {
@@ -1446,6 +1471,59 @@ export class PluginService {
         },
       };
     });
+  }
+
+  /** Passive local notes for selected enabled packages of every resource kind. Never advances seen state. */
+  async getReleaseNotes(input: PluginContextInput & { afterVersions?: Readonly<Record<string, string>> } = {}): Promise<PluginReleaseNotes> {
+    input = { ...input, afterVersions: { ...input.afterVersions } };
+    await this.refreshState();
+    const context = await this.context(input), admission = { ...input, cwd: context.cwd, projectId: context.projectId };
+    const results: Array<{ item: PluginPackageReleaseNotes; record: StoredPlugin }> = [];
+    const paths = new Set<string>(); let bytes = 0;
+    const selected = await this.selectedRecords(context);
+    for (const { service, record } of selected.slice(0, MAX_PACKAGES)) {
+      if (context.cwd === this.runtimeCwd && service === this && this.unresolvedRuntimePackages.has(record.key)) continue;
+      const declaration = context.cwd === this.runtimeCwd ? this.runtimePackages.find(entry => entry.service === service)?.declaration : undefined;
+      const key = declaration === '<temporary>' ? record.key.replace(':', ':temporary:') : record.key;
+      const item: PluginPackageReleaseNotes = { key, source: record.source, scope: record.scope,
+        ...(declaration ? { configurationSource: declaration } : {}), state: 'unavailable', entries: [] };
+      try {
+        const { root, standaloneFile, displayRoot } = await service.resolveInstalled(record);
+        if (standaloneFile || paths.has(root)) continue;
+        paths.add(root);
+        const before = await lstat(root), metadataPath = path.join(root, 'package.json');
+        const metadataBefore = await lstat(metadataPath).catch(error => { if (errorCode(error) === 'ENOENT') return undefined; throw error; });
+        const inventory = await inventoryPackage(root, displayRoot, undefined, record.resourceFilters, service.filterLayers);
+        if (!inventory.resources.length) continue;
+        const manifest = (await readPackageManifest(root)).value;
+        item.packageName = cleanText(manifest.name, 214) ?? record.packageName;
+        item.version = cleanText(manifest.version, 100) ?? record.version;
+        const metadata = manifest.aiHarness && typeof manifest.aiHarness === 'object' && !Array.isArray(manifest.aiHarness)
+          ? manifest.aiHarness as Record<string, unknown> : {};
+        const relative = typeof metadata.changelogPath === 'string' ? metadata.changelogPath : 'CHANGELOG.md';
+        if (relative === '') item.state = 'disabled';
+        else if (!item.version || packageReleaseNotes('', item.version, input.afterVersions?.[key]) === undefined) item.state = 'unsupported-version';
+        else {
+          const text = await readPackageChangelog(root, relative);
+          const entries = packageReleaseNotes(text, item.version, input.afterVersions?.[key])!;
+          item.changelogPath = relative; item.entries = entries; item.state = 'available';
+        }
+        const after = await lstat(root), metadataAfter = await lstat(metadataPath).catch(error => { if (errorCode(error) === 'ENOENT') return undefined; throw error; });
+        if (after.isSymbolicLink() || before.dev !== after.dev || before.ino !== after.ino
+          || metadataBefore?.dev !== metadataAfter?.dev || metadataBefore?.ino !== metadataAfter?.ino
+          || metadataBefore?.size !== metadataAfter?.size || metadataBefore?.mtimeMs !== metadataAfter?.mtimeMs || metadataBefore?.ctimeMs !== metadataAfter?.ctimeMs) {
+          throw new Error('Package changed while reading release notes.');
+        }
+        const size = Buffer.byteLength(JSON.stringify(item.entries));
+        if (bytes + size > MAX_STATE_BYTES) throw new Error('Release notes exceed the shared bounded result size.');
+        bytes += size;
+      } catch (error) { item.entries = []; delete item.changelogPath;
+        item.state = errorCode(error) === 'ENOENT' || errorCode(error) === 'NOT_FOUND' ? 'missing' : 'unavailable'; }
+      results.push({ item, record });
+    }
+    const fresh = await this.context(admission);
+    return { cwd: context.cwd, projectId: context.projectId, truncated: selected.length > MAX_PACKAGES, packages: results.filter(({ record }) => fresh.projectTrusted
+      || record.scope === 'global' && !isWorkspaceControlledPackage(record, context)).map(({ item }) => item) };
   }
 
   /** Resolve an enabled prompt as inert text; executable or markup content is never evaluated. */
