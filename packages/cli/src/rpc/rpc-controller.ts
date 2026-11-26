@@ -4,6 +4,7 @@ import path from 'node:path';
 import { resolveVirtualModelFallback } from '@ai-harness/core';
 import {
   AgentMessageQueue,
+  createExtensionHostControl,
   retainAgentWork,
   AgentAbortError,
   SessionBranchCancelledError,
@@ -42,6 +43,8 @@ import type {
   ChatToolDefinition,
   CredentialRedactionStream,
   McpRetainedContent,
+  ExtensionHostControl,
+  ExtensionHostMessage,
   ExtensionRegistry,
   ExtensionRuntimeContext,
   ExtensionToolResult,
@@ -95,6 +98,8 @@ export interface RpcControllerContext {
   extensionRegistry: ExtensionRegistry;
   resourceManager?: ResourceManager;
   toolContext: ExtensionRuntimeContext;
+  /** Explicit allowed-root/canonical admission for extension-owned session actions. */
+  resolveHostControlCwd?(cwd: string): Promise<string>;
   providerName: string;
   model?: string;
   systemPrompt?: string;
@@ -160,6 +165,9 @@ interface RpcImage {
 }
 
 interface PreparedPrompt {
+  customType?: string;
+  triggerTurn?: boolean;
+  parts?: PreparedPrompt[];
   content: string;
   blocks: MessageContentBlock[];
   images: RpcImage[];
@@ -378,6 +386,10 @@ export class RpcController {
   private model: string | undefined;
   private thinking: RpcThinkingLevel;
   private readonly messageQueue: AgentMessageQueue<PreparedPrompt>;
+  private readonly nextTurnMessages = new AgentMessageQueue<PreparedPrompt>();
+  private hostControlLifetime = new AbortController();
+  private nextTurnScope?: {session: Session; cwd: string};
+  private detachHostControlEvents?: () => void;
   private autoRetryEnabled = true;
   private retryActive = false;
   private retryAbortController?: AbortController;
@@ -412,6 +424,11 @@ export class RpcController {
       steeringMode: context.steeringMode,
       followUpMode: context.followUpMode,
     });
+    if (context.resolveHostControlCwd) {
+      const deleted = ({sessionId}: {sessionId: string}) => { if (sessionId === this.currentSessionId) this.retireHostControls(); };
+      context.sessionManager.on('session:delete', deleted);
+      this.detachHostControlEvents = () => context.sessionManager.off('session:delete', deleted);
+    }
     this.autoRetryEnabled = context.retryEnabled ?? true;
     this.events = new JsonEventStream(
       record => this.emit(record),
@@ -541,6 +558,8 @@ export class RpcController {
   /** EOF retires even requests whose awaited admission has not resumed yet. */
   abortNavigation(): void {
     this.navigationRetired = true;
+    this.retireHostControls();
+    this.detachHostControlEvents?.(); this.detachHostControlEvents = undefined;
     this.promptAdmission?.controller.abort();
     this.activeNavigation?.controller.abort();
     this.activeContextReload?.controller.abort();
@@ -614,8 +633,8 @@ export class RpcController {
           if (this.activeRun && !this.runAccepting) throw new Error('Agent is settling; await agent_settled before prompting.');
           if (this.activeNavigation) throw new Error('prompt is not available while navigating the session tree.');
           if (this.activeRun) {
-            if (request.streamingBehavior === 'steer') this.messageQueue.enqueue('steer', prompt);
-            else if (request.streamingBehavior === 'followUp') this.messageQueue.enqueue('follow-up', prompt);
+            if (request.streamingBehavior === 'steer') this.enqueueMessage('steer', prompt);
+            else if (request.streamingBehavior === 'followUp') this.enqueueMessage('follow-up', prompt);
             else throw new Error("Agent is already processing. Specify streamingBehavior ('steer' or 'followUp') to queue the message.");
             await this.emitQueueUpdate();
             return success(id, command, { disposition: 'queued' });
@@ -628,7 +647,7 @@ export class RpcController {
           if (this.isExtensionCommand(message)) throw new Error('Extension commands are not allowed in steer; use prompt instead.');
           const prompt = await this.preparePrompt(message, request.images, signal!);
           this.assertNoContextReload(command);
-          this.messageQueue.enqueue('steer', prompt);
+          this.enqueueMessage('steer', prompt);
           await this.emitQueueUpdate();
           return success(id, command, { disposition: 'queued' });
         }
@@ -637,7 +656,7 @@ export class RpcController {
           if (this.isExtensionCommand(message)) throw new Error('Extension commands are not allowed in follow_up; use prompt instead.');
           const prompt = await this.preparePrompt(message, request.images, signal!);
           this.assertNoContextReload(command);
-          this.messageQueue.enqueue('follow-up', prompt);
+          this.enqueueMessage('follow-up', prompt);
           await this.emitQueueUpdate();
           return success(id, command, { disposition: 'queued' });
         }
@@ -651,6 +670,7 @@ export class RpcController {
           this.promptAdmission?.controller.abort();
           // Abort acknowledges withdrawal. agent_settled/close retain physical ownership.
           this.runAccepting = false;
+          this.retireHostControls();
           this.activeRun?.controller.abort();
           if (navigation) await navigation.done;
           if (contextReload) await contextReload.done;
@@ -1172,6 +1192,96 @@ export class RpcController {
     return this.extensionCommand(message) !== undefined;
   }
 
+  private retireHostControls(): void {
+    this.hostControlLifetime.abort(); this.hostControlLifetime = new AbortController();
+    this.nextTurnMessages.clear(); this.nextTurnScope = undefined;
+  }
+
+  private enqueueMessage(kind: AgentMessageQueueKind, prompt: PreparedPrompt): void {
+    if (this.messageQueue.size() + this.nextTurnMessages.size() >= 100) throw new Error('Agent message queue is full (100 entries).');
+    this.messageQueue.enqueue(kind, prompt);
+  }
+
+  private createHostControl(caller?: AbortSignal): ExtensionHostControl | undefined {
+    const session = this.context.sessionManager.get(this.currentSessionId), cwd = session?.cwd;
+    const resolveCwd = this.context.resolveHostControlCwd, trust = this.context.toolContext.isProjectTrusted;
+    if (!session || !cwd || !path.isAbsolute(cwd) || !resolveCwd || !trust || this.navigationRetired) return undefined;
+    const sessionId = session.id, scope = Object.freeze({sessionId,cwd});
+    const signal = AbortSignal.any([this.hostControlLifetime.signal, ...(caller ? [caller] : [])]);
+    const current = () => !signal.aborted && !this.navigationRetired && this.currentSessionId === sessionId
+      && this.context.sessionManager.get(sessionId) === session && session.cwd === cwd && this.context.toolContext.cwd === cwd;
+    const invoke = (message: ExtensionHostMessage | undefined, options?: {signal?: AbortSignal}) => {
+      const captured = this.activeRun;
+      const control = createExtensionHostControl({scope,signal,
+        authorize: async (_scope, actionSignal) => current() && !actionSignal.aborted && await resolveCwd(cwd) === cwd
+          && await trust(cwd) && current() && !actionSignal.aborted,
+        stop: () => {
+          if (!current() || !captured || this.activeRun !== captured || !this.runAccepting || captured.controller.signal.aborted) return false;
+          this.runAccepting = false; this.nextTurnMessages.clear(); captured.controller.abort(); return true;
+        },
+        send: async (value, _scope, actionSignal) => {
+          const available = () => current() && !actionSignal.aborted && this.activeRun === captured
+            && !this.promptAdmission && !this.activeNavigation && !this.activeContextReload && !this.activeBash && !this.compacting
+            && (!captured || this.runAccepting && !captured.controller.signal.aborted);
+          if (!available()) return false;
+          const raw: PreparedPrompt = {content:this.context.redactText?.(value.content) ?? value.content,images:[],blocks:[],
+            ...(value.kind === 'custom' ? {customType:value.type,triggerTurn:value.triggerTurn} : {})};
+          if (value.kind === 'custom' && value.delivery === 'nextTurn') {
+            if (this.messageQueue.size() + this.nextTurnMessages.size() >= 100) return false;
+            this.nextTurnScope = {session,cwd}; this.nextTurnMessages.enqueue('follow-up',raw); return true;
+          }
+          if (value.kind === 'custom' && value.triggerTurn === false || !captured && value.kind === 'custom' && !value.triggerTurn) {
+            if (captured) { this.enqueueMessage('follow-up',raw); await this.emitQueueUpdate(); }
+            else await this.persistPrompt(raw, actionSignal, true);
+            return true;
+          }
+          if (captured && value.kind === 'user' && value.delivery === undefined) return false;
+          const provider = this.context.provider, model = this.model, thinking = this.thinking;
+          const prepared = await this.preparePrompt(value.content, undefined, actionSignal, true, value.kind === 'custom' ? value.type : undefined);
+          if (!available() || await resolveCwd(cwd) !== cwd || !await trust(cwd)) return false;
+          if (!available() || this.context.provider !== provider || this.model !== model || this.thinking !== thinking) return false;
+          if (captured) { this.enqueueMessage(value.delivery === 'followUp' ? 'follow-up' : 'steer',prepared); await this.emitQueueUpdate(); }
+          else this.start(prepared,new AbortController()); // Admission ends here; accepted work owns its run lifetime.
+          return true;
+        },
+      });
+      return message === undefined ? control.stop(options) : control.send(message,options);
+    };
+    return Object.freeze({scope,send:(message:ExtensionHostMessage,options?:{signal?:AbortSignal}) => message === undefined
+      ? Promise.resolve({status:'refused' as const}) : invoke(message,options),stop:(options?:{signal?:AbortSignal}) => invoke(undefined,options)});
+  }
+
+  private async persistPrompt(prompt: PreparedPrompt, signal: AbortSignal, publish = false): Promise<Array<{content: string; blocks?: MessageContentBlock[]; customType?: string}>> {
+    const inputs: Array<{content: string; blocks?: MessageContentBlock[]; customType?: string}> = [];
+    for (const part of prompt.parts ?? [prompt]) {
+      if (signal.aborted) throw new AgentAbortError();
+      if (part.customType) {
+        await this.context.sessionManager.appendCustomMessage(this.currentSessionId,part.customType,part.content,{display:true},{signal});
+        if (publish) await this.events.customMessage(part.content,part.customType);
+        inputs.push(part);
+      } else {
+        const routed = part.blocks.some(block => block.type === 'image') && this.context.extensionRegistry.virtualModels.get(this.context.providerName,this.model)
+          ? await resolveRoutedImageTarget(this.context.sessionManager,this.currentSessionId,this.context.extensionRegistry.virtualModels,name=>this.configuredProvider(name),signal) : undefined;
+        const prepared = await prepareMessageImages(routed?.provider ?? this.context.provider,routed?.model ?? this.model,part.content,part.blocks,'prompt',this.context.agentSettings?.().images,signal);
+        await this.context.sessionManager.addMessage(this.currentSessionId,{role:'user',content:prepared.content,blocks:prepared.blocks},{signal});
+        inputs.push({...part,content:prepared.content,blocks:prepared.blocks});
+      }
+    }
+    return inputs;
+  }
+
+  private async flushQuietCustom(signal: AbortSignal): Promise<void> {
+    const queued = this.messageQueue.snapshot();
+    if (!queued.followUp.some(prompt=>prompt.customType && prompt.triggerTurn === false)) return;
+    this.messageQueue.clear();
+    for (const prompt of queued.steering) this.messageQueue.enqueue('steer',prompt);
+    for (const prompt of queued.followUp) {
+      if (prompt.customType && prompt.triggerTurn === false) await this.persistPrompt(prompt,signal,true);
+      else this.messageQueue.enqueue('follow-up',prompt);
+    }
+    await this.emitQueueUpdate();
+  }
+
   private async executeExtensionCommand(message: string): Promise<boolean> {
     const parsed = this.extensionCommand(message);
     if (!parsed) return false;
@@ -1182,6 +1292,7 @@ export class RpcController {
         currentSessionId: this.currentSessionId,
         provider: this.context.provider,
         providerName: this.context.providerName,
+        hostControl: this.createHostControl(),
       });
       if (typeof result === 'string' && result) this.context.toolContext.notify(result, 'info');
       return true;
@@ -1211,10 +1322,10 @@ export class RpcController {
     return message;
   }
 
-  private async preparePrompt(message: unknown, imagesValue: unknown, signal: AbortSignal): Promise<PreparedPrompt> {
+  private async preparePrompt(message: unknown, imagesValue: unknown, signal: AbortSignal, literal = false, customType?: string): Promise<PreparedPrompt> {
     if (signal.aborted) throw new AgentAbortError();
     const sessionId = this.currentSessionId;
-    const expanded = this.expandResourceCommand(requiredString(message, 'message'));
+    const expanded = literal ? requiredString(message, 'message') : this.expandResourceCommand(requiredString(message, 'message'));
     const content = this.context.redactText?.(expanded) ?? expanded;
     const rawImages = optionalImages(imagesValue);
     const images = this.context.redactJson?.(rawImages) ?? rawImages;
@@ -1226,6 +1337,7 @@ export class RpcController {
       sessionId: this.currentSessionId,
       provider: this.context.redactText?.(this.context.providerName) ?? this.context.providerName,
       input: content,
+      trigger: customType ? {kind:'custom',type:customType} : {kind:'user'},
       signal,
     });
     if (signal.aborted) throw new AgentAbortError();
@@ -1239,6 +1351,7 @@ export class RpcController {
     const transformed = safeHookData.input;
     if (!transformed.trim() && images.length === 0) throw new Error("Requête annulée : le hook d'extension a produit une entrée vide.");
     return {
+      ...(customType ? { customType } : {}),
       content: transformed,
       images,
       blocks: [
@@ -1270,6 +1383,9 @@ export class RpcController {
     let activeDynamicTools: RpcDynamicTools | undefined;
     let cleanupFailed = false;
     try {
+      const futureScope = this.nextTurnScope, future = this.nextTurnMessages.clear().ordered; this.nextTurnScope = undefined;
+      if (futureScope?.session === this.session() && futureScope?.cwd === this.session().cwd && futureScope.cwd === this.context.toolContext.cwd)
+        for (const pending of future) await this.persistPrompt(pending, signal, true);
       while (nextAgentPrompt) {
         if (signal.aborted) throw new AgentAbortError();
         const dynamicTools = await this.context.prepareDynamicTools?.(this.currentSessionId, signal);
@@ -1298,15 +1414,8 @@ export class RpcController {
 
         while (prompt) {
           if (signal.aborted) throw Object.assign(new Error("Exécution de l'agent interrompue."), { name: 'AbortError' });
-          const routed = prompt.blocks.some(block => block.type === 'image') && this.context.extensionRegistry.virtualModels.get(this.context.providerName, this.model)
-            ? await resolveRoutedImageTarget(this.context.sessionManager, this.currentSessionId, this.context.extensionRegistry.virtualModels, name => this.configuredProvider(name), signal) : undefined;
-          const prepared = await prepareMessageImages(routed?.provider ?? this.context.provider, routed?.model ?? this.model, prompt.content, prompt.blocks, 'prompt', this.context.agentSettings?.().images, signal);
-          this.events.continueAgent(prepared.content, prepared.blocks);
-          await this.context.sessionManager.addMessage(this.currentSessionId, {
-            role: 'user',
-            content: prepared.content,
-            blocks: prepared.blocks,
-          }, { signal });
+          const inputs = await this.persistPrompt(prompt, signal);
+          this.events.continueAgent(prompt.content, prompt.blocks, inputs);
 
           let activeToolCall: ToolCall | undefined;
           let activeToolOutput = '';
@@ -1347,6 +1456,7 @@ export class RpcController {
               currentSessionId: this.currentSessionId,
               provider: this.context.provider,
               providerName: this.context.providerName,
+              hostControl: this.createHostControl(signal),
               onProcessOutput: delta => {
                 if (!activeToolCall) return;
                 const safeDelta = activeToolRedactor?.push(delta)
@@ -1443,23 +1553,18 @@ export class RpcController {
             },
             onTurnEnd: () => this.events.endTurn(),
             beforeNextTurn: async () => {
+              await this.flushQuietCustom(signal);
               const steering = this.takeNextSteering();
               if (!steering) return;
-              const routed = steering.blocks.some(block => block.type === 'image') && this.context.extensionRegistry.virtualModels.get(this.context.providerName, this.model)
-                ? await resolveRoutedImageTarget(this.context.sessionManager, this.currentSessionId, this.context.extensionRegistry.virtualModels, name => this.configuredProvider(name), signal) : undefined;
-              const prepared = await prepareMessageImages(routed?.provider ?? this.context.provider, routed?.model ?? this.model, steering.content, steering.blocks, 'prompt', this.context.agentSettings?.().images, signal);
-              await this.events.continueAgent(prepared.content, prepared.blocks);
-              await this.context.sessionManager.addMessage(this.currentSessionId, {
-                role: 'user',
-                content: prepared.content,
-                blocks: prepared.blocks,
-              }, { signal });
+              const inputs = await this.persistPrompt(steering, signal);
+              this.events.continueAgent(steering.content, steering.blocks, inputs);
             },
             signal,
             provider: this.context.providerName,
             redactText: this.context.redactText,
           });
 
+          await this.flushQuietCustom(signal);
           prompt = this.takeNextSteering();
           if (prompt) await this.events.continueAgent(prompt.content, prompt.blocks);
         }
@@ -1487,6 +1592,7 @@ export class RpcController {
       if (cleanupFailed) throw error;
     } finally {
       this.runAccepting = false;
+      if (signal.aborted) this.nextTurnMessages.clear();
       try { await activeDynamicTools?.release?.(); }
       finally { this.retryActive = false; }
       if (!cleanupFailed) await this.events.settleAgent();
@@ -1714,12 +1820,14 @@ export class RpcController {
   }
 
   private resetQueues(): void {
+    this.retireHostControls();
     this.messageQueue.clear();
     this.emitQueueUpdate();
   }
 
   private combine(prompts: PreparedPrompt[]): PreparedPrompt {
     return {
+      ...(prompts.some(prompt => prompt.customType || prompt.parts) ? { parts: prompts.flatMap(prompt => prompt.parts ?? [prompt]) } : {}),
       content: prompts.map(prompt => prompt.content).join('\n\n'),
       images: prompts.flatMap(prompt => prompt.images),
       blocks: prompts.flatMap(prompt => prompt.blocks),

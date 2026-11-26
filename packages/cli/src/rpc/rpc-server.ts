@@ -448,6 +448,7 @@ export async function runRpcMode(options: RpcStartupOptions = {}): Promise<'SIGI
     const selectedTools = selectedStaticTools.filter(tool => isDeclaredToolExposure(agentToolExposure(tool)));
 
     controller = new RpcController({
+      resolveHostControlCwd: cwd => workspaceManager.resolve(cwd, {kind:'directory'}),
       offline,
       provider: startup.provider,
       providers,

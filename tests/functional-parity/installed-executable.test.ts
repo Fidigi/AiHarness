@@ -1028,6 +1028,14 @@ describe('CLI-RUN-01 genuine locally packed installed executable', () => {
     expect(result.stdout).toBe(''); expect(result.stderr).toBe('');
   });
 
+  it('executes owned session messages and stop through the actual installed RPC PATH-bin', async () => {
+    const worker = path.join(consumer, 'extension-host-control-rpc.mjs');
+    await cp(path.join(checkout, 'packages', 'cli', 'src', 'cli', 'fixtures', 'extension-host-control-rpc.mjs'), worker);
+    const result = await run(process.execPath, [worker, 'durable'], consumer, { ...environment, AIH_STATE_COMMAND: 'ai-harness' });
+    expect(result.code, result.stderr).toBe(0); expect(result.stderr).toBe('');
+    expect(result.stdout).toContain('EXTENSION_HOST_RPC_OK');
+  });
+
   it.each([
     { fixture: 'rpc', scenario: 'durable', marker: 'EXTENSION_SESSION_CLI_OK' },
     { fixture: 'headless', scenario: 'print-memory', marker: 'EXTENSION_SESSION_HEADLESS_OK' },

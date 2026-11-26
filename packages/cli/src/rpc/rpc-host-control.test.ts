@@ -1,0 +1,80 @@
+import { afterEach, expect, it, vi } from 'vitest';
+import { ExtensionRegistry, MockProvider, SessionManager, type ExtensionHostControl, type ExtensionHostMessage } from '@ai-harness/core';
+import { RpcController, type RpcControllerContext } from './rpc-controller.js';
+
+const controllers: RpcController[] = [], releases: Array<()=>void> = [];
+function gate() { let release!:()=>void;const promise=new Promise<void>(resolve=>{release=resolve;});releases.push(release);return{promise,release}; }
+afterEach(async()=>{releases.splice(0).forEach(release=>release());for(const controller of controllers.splice(0))await controller.close();});
+async function setup() {
+  const manager=new SessionManager(),session=await manager.create({cwd:'/workspace'}),registry=new ExtensionRegistry();registry.attachSessionManager(manager);
+  const provider=new MockProvider({type:'mock',model:'mock-model'}),calls:string[]=[],records:Array<Record<string,any>>=[],results:string[]=[];let trusted=true,retained:ExtensionHostControl|undefined;
+  const stream=vi.spyOn(provider,'streamChat').mockImplementation(async(messages,_chunk,complete)=>{calls.push(JSON.stringify(messages));complete?.({content:'RPC_HOST_ANSWER',usage:{promptTokens:1,completionTokens:1,totalTokens:2}});});
+  const trust=vi.fn(async()=>trusted);
+  const context:RpcControllerContext={provider,providerName:'mock',model:'mock-model',sessionManager:manager,sessionId:session.id,extensionRegistry:registry,tools:[],retryEnabled:false,
+    resolveHostControlCwd:async cwd=>cwd,toolContext:{cwd:'/workspace',currentSessionId:session.id,sessionManager:manager,provider,providerName:'mock',projectTrusted:true,isProjectTrusted:trust,notify:()=>{}}};
+  const controller=new RpcController(context,record=>{records.push(record);});controllers.push(controller);await controller.initialize();
+  await registry.load('host',api=>{
+    api.registerCommand('host',{description:'Native host send',handler:async(args,ctx)=>{retained=ctx.hostControl;const result=args==='stop'?await retained!.stop():await retained!.send(JSON.parse(args));results.push(result.status);return result.status;}});
+  });
+  const command=async(message:ExtensionHostMessage|'stop')=>{const response=await controller.handle({type:'prompt',message:'/host '+(message==='stop'?message:JSON.stringify(message))});expect(response?.success).toBe(true);return results.at(-1);};
+  return{manager,session,registry,provider,calls,records,stream,trust,context,controller,command,retained:()=>retained!,setTrusted:(value:boolean)=>{trusted=value;}};
+}
+it('starts real idle user/custom runs, parks nextTurn and emits custom JSONL without synthetic users',async()=>{
+  const f=await setup();expect(await f.command({kind:'custom',type:'review:quiet',content:'QUIET'})).toBe('accepted');expect(f.calls).toEqual([]);
+  expect(await f.command({kind:'custom',type:'review:next',content:'NEXT',delivery:'nextTurn'})).toBe('accepted');expect(f.calls).toEqual([]);
+  expect(await f.command({kind:'user',content:'USER'})).toBe('accepted');await f.controller.drain();expect(f.calls).toHaveLength(1);expect(f.calls[0]).toContain('QUIET');expect(f.calls[0]).toContain('NEXT');
+  expect(await f.retained().send({kind:'user',content:'STALE'})).toEqual({status:'cancelled'});
+  expect(await f.command({kind:'custom',type:'review:idle',content:'CUSTOM',triggerTurn:true})).toBe('accepted');await f.controller.drain();expect(f.calls).toHaveLength(2);
+  expect(f.session.messages.filter(message=>message.role==='user').map(message=>message.content)).toEqual(['USER']);
+  const ended=f.records.filter(record=>record.type==='message_end').map(record=>record.message);expect(ended.filter(message=>message.role==='user')).toHaveLength(1);
+  expect(ended.filter(message=>message.role==='custom').map(message=>message.customType)).toEqual(['review:quiet','review:next','review:idle']);
+});
+it('reuses active steer/follow-up and quiet boundaries, then stops only the captured current run',async()=>{
+  const f=await setup(),hold=gate(),entered=gate();let count=0;
+  f.stream.mockImplementation(async(messages,_chunk,complete)=>{f.calls.push(JSON.stringify(messages));if(++count===1){entered.release();await hold.promise;}complete?.({content:'answer'});});
+  expect((await f.controller.handle({type:'prompt',message:'INITIAL'}))?.success).toBe(true);await entered.promise;
+  expect(await f.command({kind:'user',content:'UNSPECIFIED'})).toBe('refused');
+  expect(await f.command({kind:'user',content:'STEER',delivery:'steer'})).toBe('accepted');
+  expect(await f.command({kind:'custom',type:'review:follow',content:'FOLLOW',delivery:'followUp'})).toBe('accepted');
+  expect(await f.command({kind:'custom',type:'review:quiet',content:'QUIET',triggerTurn:false})).toBe('accepted');hold.release();await f.controller.drain();
+  expect(f.calls).toHaveLength(3);expect(f.calls[1]).toContain('QUIET');expect(f.calls[1]).toContain('STEER');expect(f.calls[2]).toContain('FOLLOW');
+  expect(f.session.messages.filter(message=>message.role==='user').map(message=>message.content)).toEqual(['INITIAL','STEER']);
+  const second=gate(),secondEntered=gate();f.stream.mockImplementation(async()=>{secondEntered.release();await second.promise;});
+  await f.controller.handle({type:'prompt',message:'STOP_ME'});await secondEntered.promise;expect(await f.command('stop')).toBe('accepted');second.release();await f.controller.drain();
+  expect(f.records.filter(record=>record.type==='agent_settled')).toHaveLength(2);
+});
+it('withdraws pending authorization on EOF and denies revoked trust without model work',async()=>{
+  const f=await setup();f.setTrusted(false);expect(await f.command({kind:'user',content:'DENIED'})).toBe('refused');expect(f.calls).toEqual([]);
+  f.setTrusted(true);const auth=gate(),entered=gate();f.trust.mockImplementationOnce(async()=>{entered.release();await auth.promise;return true;});
+  const pending=f.command({kind:'user',content:'LATE'});await entered.promise;f.controller.abortNavigation();expect(await pending).toBe('cancelled');auth.release();expect(f.calls).toEqual([]);expect(f.session.messages).toEqual([]);
+});
+it('withdraws pending idle authority on operator abort without closing the RPC controller',async()=>{
+  const f=await setup(),auth=gate(),entered=gate();f.trust.mockImplementationOnce(async()=>{entered.release();await auth.promise;return true;});
+  const pending=f.command({kind:'user',content:'NOT_ADMITTED'});await entered.promise;await f.controller.handle({type:'abort'});auth.release();expect(await pending).toBe('cancelled');
+  expect(f.calls).toEqual([]);expect(await f.command({kind:'user',content:'FRESH'})).toBe('accepted');await f.controller.drain();expect(f.calls).toHaveLength(1);
+});
+it('never stops a replacement run after asynchronous authorization',async()=>{
+  const f=await setup(),first=gate(),firstEntered=gate(),second=gate(),secondEntered=gate();let count=0;
+  f.stream.mockImplementation(async(_messages,_chunk,complete)=>{if(++count===1){firstEntered.release();await first.promise;}else{secondEntered.release();await second.promise;}complete?.({content:'done'});});
+  await f.controller.handle({type:'prompt',message:'FIRST'});await firstEntered.promise;
+  const auth=gate(),authEntered=gate();f.trust.mockImplementationOnce(async()=>{authEntered.release();await auth.promise;return true;});
+  const stopping=f.command('stop');await authEntered.promise;first.release();await f.controller.drain();
+  await f.controller.handle({type:'prompt',message:'SECOND'});await secondEntered.promise;auth.release();expect(await stopping).toBe('refused');
+  expect(f.records.filter(record=>record.type==='agent_settled')).toHaveLength(1);second.release();await f.controller.drain();expect(f.records.filter(record=>record.type==='agent_settled')).toHaveLength(2);
+});
+it('keeps nextTurn bounded and withdraws it on session navigation',async()=>{
+  const f=await setup();for(let index=0;index<100;index++)expect(await f.command({kind:'custom',type:'review:next',content:'OLD_NEXT',delivery:'nextTurn'})).toBe('accepted');
+  expect(await f.command({kind:'custom',type:'review:next',content:'overflow',delivery:'nextTurn'})).toBe('refused');
+  expect((await f.controller.handle({type:'new_session'}))?.success).toBe(true);expect(await f.command({kind:'user',content:'NEW'})).toBe('accepted');await f.controller.drain();expect(f.calls[0]).not.toContain('OLD_NEXT');
+});
+it('gives model tools the actual owned send and stop capabilities',async()=>{
+  const f=await setup();f.context.tools=undefined;
+  await f.registry.load('tool-host',api=>{
+    api.registerTool({name:'host_tool',description:'Owned model send',execute:async(_args,ctx)=>({content:(await ctx.hostControl!.send({kind:'custom',type:'review:tool',content:'TOOL_CONTEXT',triggerTurn:false})).status})});
+    api.registerTool({name:'stop_tool',description:'Owned model stop',execute:async(_args,ctx)=>({content:(await ctx.hostControl!.stop()).status})});
+  });
+  for(const name of ['host_tool','stop_tool']) {
+    let count=0;f.stream.mockImplementation(async(messages,_chunk,complete)=>{if(++count===1)complete?.({content:'',toolCalls:[{id:'host-call',name,input:{}}]});else{expect(JSON.stringify(messages)).toContain('TOOL_CONTEXT');complete?.({content:'done'});}});
+    expect((await f.controller.handle({type:'prompt',message:'Model tool control'}))?.success).toBe(true);await f.controller.drain();expect(count).toBe(name==='host_tool'?2:1);
+  }
+});

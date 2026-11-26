@@ -346,7 +346,7 @@ describe('RPC command controller', () => {
       expect.any(AbortSignal),
     );
     expect(context.sessionManager.get('rpc-test-session')?.messages.find(message => message.name === 'tool_search')?.metadata)
-      .toEqual({ toolSearch: { loaded: ['mcp__docs__lookup'] } });
+      .toEqual({ toolSearch: { loaded: ['mcp__docs__lookup'] }, details: { loaded: ['mcp__docs__lookup'] } });
   });
 
   it('handles extension commands immediately without starting an agent run', async () => {
