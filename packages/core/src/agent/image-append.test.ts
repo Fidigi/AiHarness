@@ -47,6 +47,27 @@ it('prepares queued follow-up images at their own first append without rewriting
   try { await ready; f.runtime.enqueue(run.id, 'follow-up', 'queued', [next]); } finally { release(); }
   expect((await f.runtime.wait(run.id))?.phase).toBe('completed'); const users = f.manager.get(f.session.id)!.messages.filter(row => row.role === 'user'); expect(users).toHaveLength(2); expect(users[0].blocks).toContainEqual({ type: 'text', text: 'initial' }); expect(users[1].blocks).toContainEqual({ type: 'text', text: 'queued' }); for (const row of users) expect(width(row.blocks!.find(block => block.type === 'image') as Image)).toBe(64); expect(f.provider.calls.at(-1)?.find(row => row.id === users[0].id)?.blocks).toEqual(users[0].blocks); const journal = await readFile(path.join(f.root, f.session.id + '.jsonl'), 'utf8'); expect(journal).not.toContain(input.url); expect(journal).not.toContain(next.url);
 });
+it('prepares an ordinary queued image for an extension-selected destination without rewriting the initial image',async()=>{
+  const f=await fixture(),initial=image(),queued=image(480),destination=new ImageProvider({type:'picked',model:'small'});
+  await f.manager.update(f.session.id,{cwd:f.root});
+  const providers=new Map([['mock',f.provider],['picked',destination]]);
+  const runtime=new AgentRuntime({sessionManager:f.manager,extensionRegistry:f.registry,resolveProvider:name=>providers.get(name),isProjectTrusted:()=>true,resolveImageOptions:()=>f.settings,
+    resolveHostControlCwd:async cwd=>cwd,resolveHostControlRequest:async()=>({provider:'mock',model:'wide'}),
+    resolveHostSelection:async(session,_signal,current)=>({provider:current?.provider??session.providerConfig?.type??'mock',model:current?.model??session.model??'wide',thinking:'off',availableTools:['select_images'],activeTools:['select_images']}),
+    applyHostSelection:async(session,change,signal,_current,isCurrent)=>{if(change.kind!=='model'||change.provider!=='picked'||change.model!=='small'||signal.aborted||isCurrent?.()===false)return false;await f.manager.update(session.id,{providerConfig:{type:'picked',model:'small'},model:'small'});return true;}});
+  await f.registry.load('image-selection',api=>api.registerTool({name:'select_images',description:'Select the admitted image destination',execute:async(_input,context)=>({content:JSON.stringify(await context.hostControl!.selection!.apply({kind:'model',provider:'picked',model:'small'}))})}));
+  let entered!:()=>void,release!:()=>void;const ready=new Promise<void>(resolve=>{entered=resolve;}),hold=new Promise<void>(resolve=>{release=resolve;});
+  f.provider.streamChat=async(messages,_chunk,complete)=>{f.provider.calls.push(structuredClone(messages));entered();await hold;complete?.({content:'',model:'wide',toolCalls:[{id:'select-images',name:'select_images',input:{}}],usage:{promptTokens:8,completionTokens:2,totalTokens:10}});};
+  const run=await runtime.start({sessionId:f.session.id,cwd:f.root,provider:'mock',model:'wide',input:'initial image',blocks:[initial],maxRetries:0});
+  try{await ready;runtime.enqueue(run.id,'follow-up','queued image',[queued]);}finally{release();}
+  expect((await runtime.wait(run.id))?.phase).toBe('completed');expect(f.provider.calls).toHaveLength(1);expect(destination.calls).toHaveLength(2);
+  const users=f.session.messages.filter(message=>message.role==='user');expect(users).toHaveLength(2);
+  const first=users[0].blocks!.find(block=>block.type==='image') as Image,next=users[1].blocks!.find(block=>block.type==='image') as Image;
+  expect(width(first)).toBe(64);expect(width(next)).toBe(16);expect(destination.calls.at(-1)?.find(message=>message.id===users[0].id)?.blocks).toEqual(users[0].blocks);
+  expect(f.session.messages.at(-1)).toMatchObject({provider:'picked',model:'small'});expect(f.session.usage.totalTokens).toBe(30);
+  const journal=await readFile(path.join(f.root,f.session.id+'.jsonl'),'utf8');expect(journal).not.toContain(initial.url);expect(journal).not.toContain(queued.url);expect(journal).toContain(next.url);
+});
+
 it('uses last successful physical limits for virtual prompts and the current physical responder for tool images without speculative routing', async () => {
   const f = await fixture(), input = image(); let routes = 0;
   await f.registry.load('image-router', api => { api.registerVirtualModel({ provider: 'router', id: 'auto', route: () => ({ provider: 'physical', id: ++routes <= 2 ? 'wide' : 'small', state: { routes } }) }); });

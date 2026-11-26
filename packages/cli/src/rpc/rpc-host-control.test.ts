@@ -1,6 +1,7 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { ExtensionRegistry, MockProvider, SessionManager, type ExtensionHostControl, type ExtensionHostMessage, type ExtensionHostSelection } from '@ai-harness/core';
+import { ExtensionRegistry, MockProvider, SessionManager, getPublishedModelMetadata, type Message, type ExtensionHostControl, type ExtensionHostMessage, type ExtensionHostSelection } from '@ai-harness/core';
 import { RpcController, type RpcControllerContext } from './rpc-controller.js';
+import { modelImagePng } from '../../../../tests/fixtures/model-image.mjs';
 
 const controllers: RpcController[] = [], releases: Array<()=>void> = [];
 function gate() { let release!:()=>void;const promise=new Promise<void>(resolve=>{release=resolve;});releases.push(release);return{promise,release}; }
@@ -77,6 +78,12 @@ it('keeps idle deferred availability distinct from active declarations without p
 it('applies owned model/thinking/tool selection to the next physical turn without changing defaults',async()=>{
   const f=await setup(),next=new MockProvider({type:'mock',model:'o3'});let retained!:ExtensionHostSelection;
   f.context.providers=new Map([['mock',f.provider],['openai',next]]);
+  const limits=(maxWidth:number)=>({images:{resize:{maxWidth,maxHeight:maxWidth,maxBytes:4718592,jpegQuality:80}}});
+  vi.spyOn(f.provider,'getPublishedModels').mockReturnValue([{id:'mock-model',name:'Wide',capabilities:{imageInput:true,reasoning:false,toolCalls:true},inputLimits:limits(64)}]);
+  vi.spyOn(next,'getPublishedModels').mockReturnValue([{...getPublishedModelMetadata('openai','o3')!,inputLimits:limits(16)}]);
+  const entered=gate(),hold=gate(),widths:number[][]=[];
+  const images=(size:number)=>[{type:'image',mimeType:'image/png',data:modelImagePng(size,size/2).toString('base64')}];
+  const width=(message:Message)=>{const block=message.blocks!.find(block=>block.type==='image')!;return block.type==='image'?Buffer.from(block.url.split(',')[1],'base64').readUInt32BE(16):0;};
   await f.registry.load('selection-tools',api=>{
     api.registerTool({name:'kept',description:'Kept declaration',execute:()=>({content:'kept'})});
     api.registerTool({name:'hidden',description:'Not admitted by host',execute:()=>({content:'hidden'})});
@@ -89,11 +96,15 @@ it('applies owned model/thinking/tool selection to the next physical turn withou
     }});
   });
   f.context.tools=f.registry.getTools().filter(tool=>['select_tool','kept'].includes(tool.name)).map(tool=>({name:tool.name,description:tool.description,parameters:tool.parameters??{type:'object',properties:{}}}));
-  f.stream.mockImplementation(async(_messages,_chunk,complete)=>{complete?.({content:'',toolCalls:[{id:'choose',name:'select_tool',input:{}}]});});
-  const physical=vi.spyOn(next,'streamChat').mockImplementation(async(_messages,_chunk,complete,_error,options)=>{
+  f.stream.mockImplementation(async(_messages,_chunk,complete)=>{entered.release();await hold.promise;complete?.({content:'',toolCalls:[{id:'choose',name:'select_tool',input:{}}]});});
+  const physical=vi.spyOn(next,'streamChat').mockImplementation(async(messages,_chunk,complete,_error,options)=>{
+    widths.push(messages.filter(message=>message.role==='user').map(width));
     expect(options?.model).toBe('o3');expect(options?.thinking).toBe('high');expect(options?.tools?.map(tool=>tool.name)).toEqual(['kept']);complete?.({content:'selected answer'});
   });
-  expect((await f.controller.handle({type:'prompt',message:'FIRST'}))?.success).toBe(true);await f.controller.drain();expect(physical,JSON.stringify(f.records)).toHaveBeenCalledTimes(1);
+  expect((await f.controller.handle({type:'prompt',message:'FIRST',images:images(320)}))?.success).toBe(true);await entered.promise;
+  expect((await f.controller.handle({type:'follow_up',message:'QUEUED_IMAGE',images:images(480)}))?.success).toBe(true);hold.release();
+  await f.controller.drain();expect(physical,JSON.stringify(f.records)).toHaveBeenCalledTimes(2);expect(widths).toEqual([[64],[64,16]]);
+  const users=f.session.messages.filter(message=>message.role==='user');expect(users.map(width)).toEqual([64,16]);
   expect(f.session.model).toBe('o3');expect(f.session.thinking).toBe('high');expect(f.context.model).toBe('mock-model');
   expect(await retained.apply({kind:'tools',names:[]})).toEqual({status:'cancelled'});
 });

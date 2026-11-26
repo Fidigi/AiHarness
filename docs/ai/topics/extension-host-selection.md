@@ -83,7 +83,9 @@ Core cached-dynamic tests do not certify a new live MCP activation pathway. See 
 - Server `api/virtual-model-http.test.ts` preserves unloaded-router physical fallback and proves model-tool switching to a different configured synthetic provider with actual response/usage attribution. `api/typescript-extensions-process.test.ts` independently verifies compiled Core/Server command selection plus a model-tool cross-provider physical/persistence/accounting journey; this is not a packed installed Server receipt.
 - Real `e2e/extension-execution-live.spec.ts` host-control case selects while idle, reflects the canonical model without a client model POST, then executes native sends and cold-restores the model. Separate real provider/package regression cases preserve ordinary selection and lifecycle boundaries.
 
-See audit §§51–56 for exact commands, immutable source/image inputs and failed/passing receipts. EXT-02 remains PARTIAL; active selection is not builtin overlays, live registration, navigation/reload, physical wire interception, persistent UI/editor/shortcuts or immediate MCP activation.
+- Core `agent/image-append.test.ts`, Server `api/virtual-model-http.test.ts` and RPC `rpc/rpc-host-control.test.ts` separately prove ordinary queued images use the selected destination's append-time resize limits while earlier prepared images remain unchanged. CLI `cli/image-preparation-process.test.ts` additionally proves an owned RPC model-tool selection from a virtual to configured physical provider during a real loopback image/tool journey and cold restart. Keep the RPC input channel open until native settlement for live control; EOF still retires authority. These are ordinary user/tool images, not rich extension-originated messages or an installed/browser image-selection certificate.
+
+See audit §§51–58 for exact commands, immutable source/image inputs and failed/passing receipts. EXT-02 remains PARTIAL; active selection is not builtin overlays, live registration, navigation/reload, physical wire interception, persistent UI/editor/shortcuts or immediate MCP activation.
 
 ## Common Changes
 
