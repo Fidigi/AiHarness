@@ -1,3 +1,4 @@
+import { bindExtensionHostControl, type ExtensionHostControl } from './host-control.js';
 import type { TerminalComponentRequester } from './terminal-component.js';
 import type { AiProvider, ChatOptions, ChatResponse } from '../providers/index.js';
 import { streamProviderTurn } from '../agent/provider-turn.js';
@@ -125,6 +126,8 @@ export interface ExtensionRuntimeContext {
   requestInteraction?(request: ExtensionInteractionRequest): ExtensionInteractionPromise;
   /** Optional native executable UI host, never a serialized factory or browser code payload. */
   requestTerminalComponent?: TerminalComponentRequester;
+  /** Optional session-scoped host message/run admission, never a raw runtime or process controller. */
+  hostControl?: ExtensionHostControl;
   /** RPC presentation intents only; never terminal control sequences or input execution. */
   ui?: ExtensionRuntimeUI;
 }
@@ -312,7 +315,8 @@ interface LoadedExtension {
   cleanups: Array<() => void | Promise<void>>;
 }
 
-type StoredBeforeHook = BeforeHookHandler<BeforeHookMap[keyof BeforeHookMap]>;
+type HostBeforeHook<K extends keyof BeforeHookMap> = (data: Readonly<BeforeHookMap[K]>, hostSignal?: AbortSignal) => ReturnType<BeforeHookHandler<BeforeHookMap[K]>>;
+type StoredBeforeHook = HostBeforeHook<keyof BeforeHookMap>;
 type SessionEvent = 'session:create' | 'session:delete' | 'session:update' | 'session:switch'
   | 'message:add' | 'message:clear' | 'compaction:start' | 'compaction:end' | 'compaction:error';
 
@@ -583,6 +587,7 @@ export class ExtensionRegistry {
     const hostProgress = context.onProgress;
     const hostExecuteTool = context.executeTool;
     const hostTerminalComponent = context.requestTerminalComponent;
+    const hostControl = context.hostControl;
     const admission = toolAdmissions.get(context);
     const hook = await this.runBefore('before:tool', { tool: name, input, context }, signal);
     if (signal?.aborted) throw new Error(`Tool execution aborted: ${name}`);
@@ -597,7 +602,7 @@ export class ExtensionRegistry {
       admission?.();
       const executionContext = { ...hook.data.context, toolCallId: hostToolCallId,
         onProgress: hostToolCallId ? hostProgress : undefined, executeTool: hostExecuteTool,
-        requestTerminalComponent: hostTerminalComponent };
+        requestTerminalComponent: hostTerminalComponent, hostControl };
       if (signal?.aborted) throw new Error(`Tool execution aborted: ${name}`);
       const result = await execute(hook.data.input, executionContext, signal);
       await this.emit('tool:result', {
@@ -615,34 +620,35 @@ export class ExtensionRegistry {
     }
   }
 
-  private withTerminalComponents<T>(extension: LoadedExtension, context: ExtensionRuntimeContext,
+  private withHostCapabilities<T>(extension: LoadedExtension, context: ExtensionRuntimeContext,
     invoke: (context: ExtensionRuntimeContext) => T | Promise<T>, signal?: AbortSignal): T | Promise<T> {
-    const request = context.requestTerminalComponent;
-    if (!request) return invoke(context);
+    const request = context.requestTerminalComponent, control = context.hostControl;
+    if (!request && !control) return invoke(context);
     const operation = new AbortController();
     const lifetime = AbortSignal.any([extension.componentLifetime.signal, operation.signal, ...(signal ? [signal] : [])]);
     const bound: TerminalComponentRequester = (factory, options) => {
       const combined = options.signal ? AbortSignal.any([lifetime, options.signal]) : lifetime;
       return combined.aborted ? Promise.resolve({ status: 'cancelled' })
-        : request(factory, { ...options, signal: combined });
+        : request!(factory, { ...options, signal: combined });
     };
     return (async () => {
-      try { return await invoke({ ...context, requestTerminalComponent: bound }); }
+      try { return await invoke({ ...context, ...(request ? { requestTerminalComponent: bound } : {}),
+        ...(control ? { hostControl: bindExtensionHostControl(control, { sessionId: context.currentSessionId ?? '', cwd: context.cwd ?? '' }, lifetime) } : {}) }); }
       finally { operation.abort(); }
     })();
   }
 
-  private terminalComponentHook(extension: LoadedExtension, lifetime: AbortSignal, handler: StoredBeforeHook): StoredBeforeHook {
-    return data => {
-      if (!('context' in data) || !data.context.requestTerminalComponent) return handler(data);
-      const context = data.context, requester = context.requestTerminalComponent;
-      const signal = 'signal' in data && data.signal instanceof AbortSignal ? AbortSignal.any([lifetime, data.signal]) : lifetime;
-      return this.withTerminalComponents(extension, context, async bound => {
+  private hostCapabilityHook(extension: LoadedExtension, lifetime: AbortSignal, handler: StoredBeforeHook): StoredBeforeHook {
+    return (data, hostSignal) => {
+      if (!('context' in data) || !data.context.requestTerminalComponent && !data.context.hostControl) return handler(data);
+      const context = data.context, requester = context.requestTerminalComponent, control = context.hostControl;
+      const signal = AbortSignal.any([lifetime, ...(hostSignal ? [hostSignal] : []), ...('signal' in data && data.signal instanceof AbortSignal ? [data.signal] : [])]);
+      return this.withHostCapabilities(extension, context, async bound => {
         const view = { ...data, context: bound };
         const result = await handler(Object.isFrozen(data) ? Object.freeze(view) : view);
         // A context patch must not pass the just-retired hook requester to the next hook/tool.
         return result && typeof result === 'object' && 'context' in result && result.context
-          ? { ...result, context: { ...result.context, requestTerminalComponent: requester } } : result;
+          ? { ...result, context: { ...result.context, requestTerminalComponent: requester, hostControl: control } } : result;
       }, signal);
     };
   }
@@ -710,9 +716,9 @@ export class ExtensionRegistry {
       if (signal?.aborted) return { data: transformed, cancelled: true };
       let result: BeforeHookResult<BeforeHookMap[K]>;
       try {
-        const handler = entry.value as unknown as BeforeHookHandler<BeforeHookMap[K]>;
+        const handler = entry.value as unknown as HostBeforeHook<K>;
         if (agentSignal) transformed = { ...transformed, signal: agentSignal };
-        result = agentSignal ? await awaitAgentAdmission(() => handler(transformed), agentSignal) : await handler(transformed);
+        result = agentSignal ? await awaitAgentAdmission(() => handler(transformed, signal), agentSignal) : await handler(transformed, signal);
       } catch (error) {
         if (agentSignal?.aborted) return { data: transformed, cancelled: true };
         throw new Error(
@@ -984,13 +990,13 @@ export class ExtensionRegistry {
         active();
         const normalized = this.normalizeName(name);
         extension.cleanups.push(this.registerContribution(this.commands, normalized, { ...command,
-          handler: (args, context) => this.withTerminalComponents(extension, context, bound => command.handler(args, bound)) }, extension, 'command'));
+          handler: (args, context) => this.withHostCapabilities(extension, context, bound => command.handler(args, bound)) }, extension, 'command'));
       },
       registerTool: tool => {
         active();
         const normalized = this.normalizeName(tool.name);
         extension.cleanups.push(this.registerContribution(this.tools, normalized, { ...tool, name: normalized,
-          execute: (input, context, signal) => this.withTerminalComponents(extension, context, bound => tool.execute(input, bound, signal), signal) }, extension, 'tool'));
+          execute: (input, context, signal) => this.withHostCapabilities(extension, context, bound => tool.execute(input, bound, signal), signal) }, extension, 'tool'));
       },
       registerProvider: (type, provider) => {
         active();
@@ -1049,7 +1055,7 @@ export class ExtensionRegistry {
         const componentLifetime = new AbortController();
         const entry: Owned<StoredBeforeHook> = {
           owner: extension.id,
-          value: this.terminalComponentHook(extension, componentLifetime.signal, handler as unknown as StoredBeforeHook),
+          value: this.hostCapabilityHook(extension, componentLifetime.signal, handler as unknown as StoredBeforeHook),
         };
         hooks.push(entry);
         this.beforeHooks.set(event, hooks);

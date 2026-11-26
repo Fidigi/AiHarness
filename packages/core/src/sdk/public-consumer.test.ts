@@ -47,7 +47,7 @@ import {
   type CreateAgentSessionOptions, type SessionStore, type AgentCredential,
   type AgentAuthDescriptor, type AgentModel, type AgentResourceLoader,
   type AgentEvent, type AgentPromptOptions, ExtensionRegistry, type AgentRunTrigger,
-  TerminalComponentSession, type TerminalComponentContext, type ExtensionRuntimeContext,
+  TerminalComponentSession, type TerminalComponentContext, type ExtensionRuntimeContext, createExtensionHostControl,
   type PluginService, type PluginReleaseNotes,
 } from '@ai-harness/core';
 const terminal = new TerminalComponentSession<string>(context => ({ render: size => [String(size.columns)], handleInput: data => { context.complete(data); } }),
@@ -82,6 +82,18 @@ await plugins.acknowledgeReleaseNotes({ key: 'native-key', receipt: 'opaque-rece
 // @ts-expect-error acknowledgement never accepts client version authority
 await plugins.acknowledgeReleaseNotes({ key: 'native-key', version: '99.0.0' });
 void noteBody;
+const control = createExtensionHostControl({ scope: { sessionId: 'native', cwd: '/tmp' }, signal: new AbortController().signal,
+  authorize: async () => true, send: async () => true, stop: async () => true });
+await control.send({ kind: 'custom', type: 'review:message', content: 'native', triggerTurn: true, delivery: 'followUp' });
+await nativeContext.hostControl?.stop();
+// @ts-expect-error host scope is immutable, not caller retargetable
+control.scope.sessionId = 'foreign';
+// @ts-expect-error no process-wide shutdown authority
+control.shutdown();
+// @ts-expect-error no arbitrary runtime/controller exposure
+control.runtime;
+// @ts-expect-error a user message does not accept private next-turn delivery
+await control.send({ kind: 'user', content: 'native', delivery: 'nextTurn' });
 const version: 2 = AI_HARNESS_CORE_API_VERSION;
 declare const provider: AiProvider;
 const binding: AgentProvider = { kind: 'instance', name: 'custom', provider };
@@ -213,7 +225,7 @@ import path from 'node:path';
 import {
   AI_HARNESS_CORE_API_VERSION, createAgentSession, createAgentResourceLoader,
   AiProvider, JsonlSessionStore, deserializeSession, ExtensionRegistry, TerminalComponentSession, SessionManager,
-  PluginService, WorkspaceManager, ProjectTrustManager,
+  PluginService, WorkspaceManager, ProjectTrustManager, createExtensionHostControl,
 } from '@ai-harness/core';
 const owner = new AbortController(); let componentContext, disposed = 0;
 const terminal = new TerminalComponentSession(context => {
@@ -227,6 +239,12 @@ assert.deepEqual(await terminal.result, { status: 'completed', value: 'native re
 assert.equal(disposed, 1); assert.equal(componentContext.signal.aborted, true);
 assert.equal(componentContext.requestRender(), false); assert.equal(terminal.render(), undefined);
 owner.abort(); assert.equal(disposed, 1);
+const controlLifetime = new AbortController(), admitted = [];
+const hostControl = createExtensionHostControl({ scope: { sessionId: 'native', cwd: process.cwd() }, signal: controlLifetime.signal,
+  authorize: async () => true, send: async message => { admitted.push(message); return true; }, stop: async () => true });
+assert.deepEqual(await hostControl.send({ kind: 'user', content: 'explicit host admission', delivery: 'steer' }), { status: 'accepted' });
+assert.deepEqual(admitted, [{ kind: 'user', content: 'explicit host admission', delivery: 'steer' }]);
+controlLifetime.abort(); assert.deepEqual(await hostControl.stop(), { status: 'cancelled' });
 assert.equal(AI_HARNESS_CORE_API_VERSION, 2);
 assert.ok(import.meta.resolve('@ai-harness/core').startsWith(new URL('./node_modules/@ai-harness/core/', import.meta.url).href));
 class Mock extends AiProvider {

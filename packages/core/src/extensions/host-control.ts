@@ -1,0 +1,78 @@
+import path from 'node:path';
+import { awaitAgentAdmission } from '../agent/prestart-admission.js';
+import { copySessionCustomValue } from '../sessions/session-custom-data.js';
+
+export type ExtensionHostMessage =
+  | { kind: 'user'; content: string; delivery?: 'steer' | 'followUp' }
+  | { kind: 'custom'; type: string; content: string; triggerTurn?: boolean; delivery?: 'steer' | 'followUp' | 'nextTurn' };
+export interface ExtensionHostScope { readonly sessionId: string; readonly cwd: string }
+export interface ExtensionHostActionOptions { signal?: AbortSignal }
+/** Accepted means host admission, never model completion or durable stop settlement. */
+export interface ExtensionHostActionResult { readonly status: 'accepted' | 'refused' | 'cancelled' | 'failed' }
+export interface ExtensionHostControl {
+  readonly scope: ExtensionHostScope;
+  send(message: ExtensionHostMessage, options?: ExtensionHostActionOptions): Promise<ExtensionHostActionResult>;
+  stop(options?: ExtensionHostActionOptions): Promise<ExtensionHostActionResult>;
+}
+export interface ExtensionHostControlOptions {
+  /** Host must supply its canonical admitted workspace and exact session, never a client-selected scope. */
+  scope: ExtensionHostScope;
+  signal: AbortSignal;
+  authorize(scope: ExtensionHostScope, signal: AbortSignal): boolean | Promise<boolean>;
+  /** Recheck scope/lifetime at actual queue/run admission; return false for inadmissible state. */
+  send(message: ExtensionHostMessage, scope: ExtensionHostScope, signal: AbortSignal): boolean | Promise<boolean>;
+  /** Stop only the captured host run for this scope, never a process or replacement run. */
+  stop(scope: ExtensionHostScope, signal: AbortSignal): boolean | Promise<boolean>;
+}
+
+function copyMessage(value: ExtensionHostMessage): ExtensionHostMessage {
+  const message = copySessionCustomValue(value, 64 * 1024) as ExtensionHostMessage;
+  if (!message || typeof message !== 'object' || Array.isArray(message)
+    || typeof message.content !== 'string' || !message.content.trim() || message.content.includes('\0')) throw new Error('Invalid host message.');
+  const keys = message.kind === 'user' ? ['kind','content','delivery'] : ['kind','type','content','triggerTurn','delivery'];
+  if (Object.keys(message).some(key => !keys.includes(key))
+    || message.kind !== 'user' && message.kind !== 'custom'
+    || message.delivery !== undefined && !['steer','followUp',...(message.kind === 'custom' ? ['nextTurn'] : [])].includes(message.delivery)
+    || message.kind === 'custom' && (typeof message.type !== 'string' || !/^[a-zA-Z][a-zA-Z0-9:_.-]{0,127}$/.test(message.type)
+      || message.triggerTurn !== undefined && typeof message.triggerTurn !== 'boolean')) throw new Error('Invalid host message.');
+  return Object.freeze({ ...message });
+}
+
+/** Explicit host composition only. No runtime, credentials, queue, file or model is discovered here. */
+export function createExtensionHostControl(options: ExtensionHostControlOptions): ExtensionHostControl {
+  const scope = Object.freeze({ sessionId: options.scope.sessionId, cwd: options.scope.cwd });
+  if (typeof scope.sessionId !== 'string' || !scope.sessionId || scope.sessionId.length > 256 || /[\u0000-\u001f\u007f]/.test(scope.sessionId)
+    || typeof scope.cwd !== 'string' || !path.isAbsolute(scope.cwd) || scope.cwd.length > 4096 || scope.cwd.includes('\0')) throw new Error('Invalid host scope.');
+  const lifetime = options.signal, authorize = options.authorize, send = options.send, stop = options.stop;
+  const act = async (message: ExtensionHostMessage | undefined, actionOptions?: ExtensionHostActionOptions): Promise<ExtensionHostActionResult> => {
+    const signal = actionOptions?.signal ? AbortSignal.any([lifetime, actionOptions.signal]) : lifetime;
+    if (signal.aborted) return { status: 'cancelled' };
+    let copied: ExtensionHostMessage | undefined;
+    try { copied = message === undefined ? undefined : copyMessage(message); }
+    catch { return { status: 'refused' }; }
+    try {
+      if (await awaitAgentAdmission(() => authorize(scope, signal), signal) !== true) return { status: 'refused' };
+      if (signal.aborted) return { status: 'cancelled' };
+      const accepted = await awaitAgentAdmission(() => copied ? send(copied, scope, signal) : stop(scope, signal), signal);
+      return { status: accepted === true ? 'accepted' : 'refused' };
+    } catch { return { status: signal.aborted ? 'cancelled' : 'failed' }; }
+  };
+  return Object.freeze({ scope, send: (message: ExtensionHostMessage, actionOptions?: ExtensionHostActionOptions) => {
+    // Missing JS input must never become the stop action.
+    if (message === undefined) return Promise.resolve<ExtensionHostActionResult>({ status: 'refused' });
+    return act(message, actionOptions);
+  }, stop: (actionOptions?: ExtensionHostActionOptions) => act(undefined, actionOptions) });
+}
+
+/** Registry-only ownership wrapper; host admission and current-run capture remain the adapter's responsibility. */
+export function bindExtensionHostControl(host: ExtensionHostControl, scope: ExtensionHostScope, lifetime: AbortSignal): ExtensionHostControl {
+  const captured = Object.freeze({ sessionId: scope.sessionId, cwd: scope.cwd });
+  const same = host.scope.sessionId === captured.sessionId && host.scope.cwd === captured.cwd;
+  const signal = (options?: ExtensionHostActionOptions) => options?.signal ? AbortSignal.any([lifetime, options.signal]) : lifetime;
+  return Object.freeze({ scope: captured,
+    send: (message: ExtensionHostMessage, options?: ExtensionHostActionOptions) => lifetime.aborted ? Promise.resolve<ExtensionHostActionResult>({ status: 'cancelled' })
+      : same ? host.send(message, { signal: signal(options) }) : Promise.resolve<ExtensionHostActionResult>({ status: 'refused' }),
+    stop: (options?: ExtensionHostActionOptions) => lifetime.aborted ? Promise.resolve<ExtensionHostActionResult>({ status: 'cancelled' })
+      : same ? host.stop({ signal: signal(options) }) : Promise.resolve<ExtensionHostActionResult>({ status: 'refused' }),
+  });
+}

@@ -1,0 +1,57 @@
+import { expect, it, vi } from 'vitest';
+import { createExtensionHostControl, type ExtensionHostMessage, type ExtensionHostControlOptions } from '../index.js';
+
+function fixture() {
+  const owner=new AbortController(), authorize=vi.fn<ExtensionHostControlOptions['authorize']>(async()=>true), send=vi.fn<ExtensionHostControlOptions['send']>(async()=>true), stop=vi.fn<ExtensionHostControlOptions['stop']>(async()=>true);
+  const scope={sessionId:'session',cwd:'/workspace'};
+  return {owner,authorize,send,stop,scope,control:createExtensionHostControl({scope,signal:owner.signal,authorize,send,stop})};
+}
+it('captures a frozen scope and callbacks, copies messages before authorization and returns admission rather than model results',async()=>{
+  const f=fixture();let release!:(value:boolean)=>void;
+  f.authorize.mockImplementation(()=>new Promise(resolve=>{release=resolve;}));
+  const message:ExtensionHostMessage={kind:'user',content:'original',delivery:'steer'},pending=f.control.send(message);
+  message.content='changed';f.scope.sessionId='foreign';expect(Object.isFrozen(f.control.scope)).toBe(true);
+  release(true);expect(await pending).toEqual({status:'accepted'});
+  expect(f.send).toHaveBeenCalledWith({kind:'user',content:'original',delivery:'steer'},{sessionId:'session',cwd:'/workspace'},expect.any(AbortSignal));
+  expect(Object.isFrozen(f.send.mock.calls[0]![0])).toBe(true);
+});
+it.each([
+  {kind:'custom',type:'review:note',content:'quiet',triggerTurn:false},
+  {kind:'custom',type:'review:turn',content:'billable',triggerTurn:true},
+  {kind:'custom',type:'review:next',content:'later',delivery:'nextTurn'},
+  {kind:'user',content:'later',delivery:'followUp'},
+])('preserves native message provenance/delivery without starting a model itself: %j',async message=>{
+  const f=fixture();expect(await f.control.send(message as ExtensionHostMessage)).toEqual({status:'accepted'});expect(f.send.mock.calls[0]![0]).toEqual(message);
+});
+it('refuses invalid/accessor/oversized messages without invoking authorization, send or stop',async()=>{
+  const f=fixture();let accessed=false;
+  const invalid=[undefined,null,{}, {kind:'user',content:'x',delivery:'nextTurn'}, {kind:'user',content:'x',sessionId:'foreign'},
+    {kind:'custom',type:'bad type',content:'x'}, {kind:'custom',type:'ok',content:'x',triggerTurn:'yes'},
+    {kind:'user',content:' '},{kind:'user',content:'x\0y'},{kind:'user',content:'x'.repeat(65536)},
+    {kind:'user',get content(){accessed=true;return 'no';}}];
+  for(const message of invalid)expect(await f.control.send(message as ExtensionHostMessage)).toEqual({status:'refused'});
+  expect(accessed).toBe(false);expect(f.authorize).not.toHaveBeenCalled();expect(f.send).not.toHaveBeenCalled();expect(f.stop).not.toHaveBeenCalled();
+});
+it('reauthorizes each operation and exposes fixed refusal/failure states',async()=>{
+  const f=fixture();f.authorize.mockResolvedValueOnce(false);expect(await f.control.stop()).toEqual({status:'refused'});expect(f.stop).not.toHaveBeenCalled();
+  f.stop.mockResolvedValueOnce(false);expect(await f.control.stop()).toEqual({status:'refused'});
+  f.stop.mockRejectedValueOnce(new Error('PRIVATE_HOST_FAILURE'));expect(await f.control.stop()).toEqual({status:'failed'});
+  expect(await f.control.stop()).toEqual({status:'accepted'});expect(f.authorize).toHaveBeenCalledTimes(4);
+});
+it.each(['owner','caller'] as const)('cancels pending authorization and drains late rejections (%s)',async kind=>{
+  const f=fixture(),caller=new AbortController();let reject!:(error:Error)=>void;
+  f.authorize.mockImplementation(()=>new Promise((_resolve,no)=>{reject=no;}));
+  const pending=f.control.send({kind:'user',content:'not admitted'},{signal:caller.signal});
+  (kind==='owner'?f.owner:caller).abort();expect(await pending).toEqual({status:'cancelled'});reject(new Error('late'));
+  await new Promise(resolve=>setTimeout(resolve,0));expect(f.send).not.toHaveBeenCalled();
+});
+it('passes cancellation through dispatch without claiming rollback of admitted effects',async()=>{
+  const f=fixture();let finish!:(value:boolean)=>void;
+  f.send.mockImplementation(()=>new Promise(resolve=>{finish=resolve;}));
+  const pending=f.control.send({kind:'user',content:'pending'});await vi.waitFor(()=>expect(f.send).toHaveBeenCalled());
+  f.owner.abort();expect(await pending).toEqual({status:'cancelled'});expect(f.send.mock.calls[0]![2].aborted).toBe(true);finish(true);
+  expect(await f.control.stop()).toEqual({status:'cancelled'});expect(f.stop).not.toHaveBeenCalled();
+});
+it('requires an explicit absolute host scope',()=>{
+  const f=fixture();expect(()=>createExtensionHostControl({scope:{sessionId:'s',cwd:'relative'},signal:f.owner.signal,authorize:f.authorize,send:f.send,stop:f.stop})).toThrow('Invalid host scope');
+});

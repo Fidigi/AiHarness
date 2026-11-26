@@ -1,0 +1,63 @@
+import { expect, it, vi } from 'vitest';
+import { createExtensionHostControl, ExtensionRegistry, SessionManager, type ExtensionHostControl, type ExtensionHostControlOptions, type ExtensionRuntimeContext } from '../index.js';
+
+function fixture() {
+  const lifetime=new AbortController(),send=vi.fn<ExtensionHostControlOptions['send']>(async()=>true),stop=vi.fn<ExtensionHostControlOptions['stop']>(async()=>true);
+  const scope={sessionId:'session',cwd:'/workspace'};
+  const hostControl=createExtensionHostControl({scope,signal:lifetime.signal,authorize:()=>true,send,stop});
+  const context:ExtensionRuntimeContext={sessionManager:new SessionManager(),currentSessionId:scope.sessionId,cwd:scope.cwd,hostControl,notify(){}};
+  return{context,lifetime,send,stop,hostControl};
+}
+it.each(['command','tool'] as const)('retires an actual %s control on unload and refuses retained same-ID generations',async kind=>{
+  const registry=new ExtensionRegistry(),f=fixture();let retained!:ExtensionHostControl,finish!:()=>void;
+  const invoke=async(context:ExtensionRuntimeContext)=>{retained=context.hostControl!;const result=await retained.send({kind:'user',content:'owned'});if(result.status!=='accepted')return result.status;await new Promise<void>(resolve=>{finish=resolve;});return 'done';};
+  await registry.load('owner',api=>{api.registerCommand('control',{description:'Control',handler:(_args,context)=>invoke(context)});api.registerTool({name:'control',description:'Control',execute:async(_args,context)=>({content:await invoke(context)})});});
+  const command=registry.getCommand('control')!, pending=kind==='command'?command.handler('',f.context):registry.executeTool('control',{},f.context);
+  await vi.waitFor(()=>expect(f.send).toHaveBeenCalledTimes(1));await registry.unload('owner');
+  expect(await retained.stop()).toEqual({status:'cancelled'});expect(f.stop).not.toHaveBeenCalled();finish();await pending;
+  await registry.load('owner',api=>api.registerCommand('replacement',{description:'Replacement',handler:()=> 'new'}));
+  const stale=Promise.resolve(command.handler('',f.context));expect(await stale).toBe('cancelled');
+  expect(f.send).toHaveBeenCalledTimes(1);await registry.unloadAll();
+});
+it.each([false,true])('retires control when a command returns or throws (%s)',async throws=>{
+  const registry=new ExtensionRegistry(),f=fixture();let retained!:ExtensionHostControl;
+  await registry.load('owner',api=>api.registerCommand('control',{description:'Control',handler:(_args,context)=>{retained=context.hostControl!;if(throws)throw new Error('failure');return 'done';}}));
+  const pending=Promise.resolve(registry.getCommand('control')!.handler('',f.context));if(throws)await expect(pending).rejects.toThrow('failure');else expect(await pending).toBe('done');
+  expect(await retained.send({kind:'user',content:'late'})).toEqual({status:'cancelled'});expect(f.send).not.toHaveBeenCalled();await registry.unloadAll();
+});
+it('withdraws one owner without retiring an independent invocation on the same host',async()=>{
+  const registry=new ExtensionRegistry(),f=fixture(),controls=new Map<string,ExtensionHostControl>(),finish=new Map<string,()=>void>();
+  for(const name of ['one','two'])await registry.load(name,api=>api.registerCommand(name,{description:name,handler:async(_args,context)=>{
+    controls.set(name,context.hostControl!);await new Promise<void>(resolve=>finish.set(name,resolve));
+  }}));
+  const pending=['one','two'].map(name=>registry.getCommand(name)!.handler('',f.context));
+  await registry.unload('one');expect(await controls.get('one')!.stop()).toEqual({status:'cancelled'});expect(await controls.get('two')!.stop()).toEqual({status:'accepted'});
+  finish.forEach(resolve=>resolve());await Promise.all(pending);expect(f.stop).toHaveBeenCalledTimes(1);await registry.unloadAll();
+});
+
+it('refuses mismatched host session/workspace and preserves absent hosts and synchronous legacy commands',async()=>{
+  const registry=new ExtensionRegistry(),f=fixture();
+  await registry.load('owner',api=>api.registerCommand('control',{description:'Control',handler:async(_args,context)=>JSON.stringify(await context.hostControl!.stop())}));
+  for(const patch of [{currentSessionId:'foreign'},{cwd:'/foreign'}])expect(await registry.getCommand('control')!.handler('',{...f.context,...patch})).toContain('refused');
+  expect(f.stop).not.toHaveBeenCalled();
+  await registry.load('plain',api=>api.registerCommand('plain',{description:'Plain',handler:(_args,context)=>{expect(context.hostControl).toBeUndefined();return 'sync';}}));
+  expect(registry.getCommand('plain')!.handler('',{sessionManager:f.context.sessionManager,notify(){}})).toBe('sync');await registry.unloadAll();
+});
+it('does not accept injected hook authority and restores the host control across context patches',async()=>{
+  const registry=new ExtensionRegistry(),f=fixture(),fake=fixture();let retained!:ExtensionHostControl;
+  await registry.load('owner',api=>{
+    api.before('before:tool',async event=>{retained=event.context.hostControl!;expect(await retained.stop()).toEqual({status:'accepted'});return{context:{...event.context,hostControl:fake.hostControl}};});
+    api.before('before:tool',async event=>{expect(await event.context.hostControl!.stop()).toEqual({status:'accepted'});});
+    api.registerTool({name:'control',description:'Control',execute:async(_args,context)=>({content:JSON.stringify(await context.hostControl!.send({kind:'custom',type:'review:note',content:'inert',triggerTurn:false}))})});
+  });
+  expect((await registry.executeTool('control',{},f.context)).content).toContain('accepted');expect(f.stop).toHaveBeenCalledTimes(2);expect(f.send).toHaveBeenCalledTimes(1);expect(fake.stop).not.toHaveBeenCalled();expect(fake.send).not.toHaveBeenCalled();
+  expect(await retained.stop()).toEqual({status:'cancelled'});await registry.unloadAll();
+});
+it.each(['unsubscribe','caller'] as const)('withdraws a before-tool hook action on %s',async how=>{
+  const registry=new ExtensionRegistry(),f=fixture(),caller=new AbortController();let remove!:()=>void,finish!:(value:boolean)=>void;
+  f.send.mockImplementation(()=>new Promise(resolve=>{finish=resolve;}));
+  await registry.load('owner',api=>{remove=api.before('before:tool',async event=>{expect(await event.context.hostControl!.send({kind:'user',content:'pending'})).toEqual({status:'cancelled'});});});
+  const pending=registry.runBefore('before:tool',{tool:'probe',input:{},context:f.context},caller.signal);
+  await vi.waitFor(()=>expect(f.send).toHaveBeenCalled());if(how==='unsubscribe')remove();else caller.abort();await pending;finish(true);
+  expect(f.send.mock.calls[0]![2].aborted).toBe(true);await registry.unloadAll();
+});
