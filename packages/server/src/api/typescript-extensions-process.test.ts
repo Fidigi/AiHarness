@@ -10,14 +10,14 @@ it.each(['direct', 'manifest', 'package'] as const)('emitted Server %s discovery
   const { stdout, stderr } = await promisify(execFile)(process.execPath, ['--input-type=module', '--eval', `
     import assert from 'node:assert/strict'; import {mkdir,mkdtemp,readFile,rm,writeFile} from 'node:fs/promises';
     import os from 'node:os';import path from 'node:path';
-    import {ExtensionRegistry} from '@ai-harness/core';
+    import {ExtensionRegistry,MockProvider} from '@ai-harness/core';
     import {start,stop} from ${JSON.stringify(entry)};import {createRuntimeServices} from ${JSON.stringify(servicesEntry)};
     process.env.AI_HARNESS_AUTH_TOKEN='typed-admin';process.env.AI_HARNESS_ADMIN_TOKEN='typed-admin';
     const root=await mkdtemp(path.join(os.tmpdir(),'aih-typed-server-'));const cwd=path.join(root,'workspace');const next=path.join(root,'next');const data=path.join(root,'data');const marker=path.join(root,'marker');
     const manifestMode=${JSON.stringify(discovery === 'manifest')};const packageMode=${JSON.stringify(discovery === 'package')};
     const directory=workspace=>packageMode?path.join(workspace,'native-package'):path.join(workspace,'.ai-harness/extensions',...(manifestMode?['package']:[]));
     const file=workspace=>path.join(directory(workspace),...(manifestMode||packageMode?['src']:[]),'entry.ts');const helper=path.join(path.dirname(file(cwd)),'support/value.ts');
-    let services;
+    let services,hostProxy;
     try {
       for(const workspace of [cwd,next])await mkdir(path.dirname(file(workspace)),{recursive:true});await mkdir(path.dirname(helper),{recursive:true});
       if(manifestMode||packageMode)for(const workspace of [cwd,next]){await writeFile(path.join(directory(workspace),'package.json'),JSON.stringify({name:'typed-package',version:'1.0.0',aiHarness:{extensions:['src/entry.ts'],skills:[],prompts:[],themes:[]}}));await writeFile(path.join(directory(workspace),'index.mjs'),'throw new Error("Undeclared index executed");');}
@@ -25,7 +25,7 @@ it.each(['direct', 'manifest', 'package'] as const)('emitted Server %s discovery
       await writeFile(file(cwd), 'import type {ExtensionAPI} from "@ai-harness/core"; import {BUILTIN_EXTENSION_NAMES} from "@ai-harness/core"; import {value} from "./support/value"; import {appendFileSync} from "node:fs"; enum Phase {Ready=7}; appendFileSync('+JSON.stringify(marker)+',"imported"); export default (api:ExtensionAPI)=>api.registerTool({name:"typed_server_tool",description:value,parameters:{type:"object"},execute:()=>({content:value+":"+Phase.Ready+":"+Object.isFrozen(BUILTIN_EXTENSION_NAMES)})});');
       await mkdir(path.join(data,'extensions'),{recursive:true});
       await writeFile(path.join(data,'extensions','component.mjs'),'export default api=>{api.registerTool({name:"compiled_deferred",description:"Compiled admitted deferred tool",exposure:"deferred",execute:async()=>({content:"COMPILED_DEFERRED"})});let retained;api.registerCommand("compiled-component",{description:"Compiled headless host",handler:async(_args,ctx)=>JSON.stringify(await ctx.requestTerminalComponent(control=>({render:()=>["COMPILED_UI"],handleInput:()=>control.complete("compiled")}),{title:"Compiled UI"}))});api.registerCommand("compiled-host",{description:"Compiled session host",handler:async(operation,ctx)=>{if(operation==="select"){for(const change of [{kind:"model",provider:"mock",model:"mock-model"},{kind:"thinking",level:"max"},{kind:"tools",names:["compiled_deferred"]}]){const result=await ctx.hostControl.selection.apply(change);if(result.status!=="accepted")return JSON.stringify(result);}return JSON.stringify({status:"accepted"});}if(operation==="retained")return JSON.stringify(retained?await retained.send({kind:"user",content:"STALE"}):{status:"refused"});retained=ctx.hostControl;const messages={quiet:{kind:"custom",type:"compiled:quiet",content:"COMPILED_QUIET"},next:{kind:"custom",type:"compiled:next",content:"COMPILED_NEXT",delivery:"nextTurn"},user:{kind:"user",content:"COMPILED_USER"},custom:{kind:"custom",type:"compiled:idle",content:"COMPILED_CUSTOM",triggerTurn:true},steer:{kind:"user",content:"COMPILED_STEER",delivery:"steer"},follow:{kind:"custom",type:"compiled:follow",content:"COMPILED_FOLLOW",delivery:"followUp"},activequiet:{kind:"custom",type:"compiled:activequiet",content:"COMPILED_ACTIVE_QUIET",triggerTurn:false},ghost:{kind:"custom",type:"compiled:ghost",content:"COMPILED_DROP_NEXT",delivery:"nextTurn"}};return JSON.stringify(operation==="stop"?await retained.stop():await retained.send(messages[operation]));}});};');
-      const config={port:0,host:'127.0.0.1',dataDir:data,defaultCwd:cwd,allowedRoots:[cwd,next],runtimeServicesFactory:async(proxy,options)=>(services=await createRuntimeServices(proxy,options))};
+      const config={port:0,host:'127.0.0.1',dataDir:data,defaultCwd:cwd,allowedRoots:[cwd,next],runtimeServicesFactory:async(proxy,options)=>(hostProxy=proxy,services=await createRuntimeServices(proxy,options))};
       let server=await start(config);
       assert(services.extensionRegistry instanceof ExtensionRegistry);
       let base='http://127.0.0.1:'+server.port;const headers={Authorization:'Bearer typed-admin','Content-Type':'application/json'};
@@ -79,6 +79,15 @@ it.each(['direct', 'manifest', 'package'] as const)('emitted Server %s discovery
         const restored=await fetch(base+'/api/agent/sessions/'+idle.id+'/state',{headers});assert.equal(restored.status,200);const snapshot=await restored.json();assert.equal(snapshot.session.messages.filter(message=>message.role==='user').length,5);assert.equal(snapshot.session.usage.totalTokens,12);
         assert.equal((await services.sessionManager.getRawEntries(idle.id)).filter(entry=>entry.type==='custom_message').length,5);assert.equal(await host('retained'),'refused');
         console.log('PUBLIC_EMITTED_SERVER_HOST_CONTROL_OK');
+        let physicalCalls=0,initialCalls=0;
+        const destination=new MockProvider({type:'compiled-physical',model:'native'});
+        destination.streamChat=async(_messages,_chunk,complete,_error,options)=>{physicalCalls++;assert.equal(options.model,'native');complete({content:'COMPILED_PHYSICAL_REPLY',model:'native',usage:{promptTokens:2,completionTokens:1,totalTokens:3}});};
+        hostProxy.setCustomProvider('compiled-physical',destination);
+        await services.extensionRegistry.load('compiled-selector',api=>api.registerTool({name:'select_compiled_physical',description:'Select configured physical destination',execute:async(_input,context)=>({content:JSON.stringify(await context.hostControl.selection.apply({kind:'model',provider:'compiled-physical',model:'native'}))})}));
+        services.resolveProvider('mock').streamChat=async(_messages,_chunk,complete)=>{initialCalls++;complete({content:'',toolCalls:[{id:'compiled-select',name:'select_compiled_physical',input:{}}]});};
+        const switched=await post('agent/runs',{cwd,provider:'mock',model:'mock-model',input:'Change physical destination',toolPreset:'full',autoCompaction:false,maxRetries:0});assert.equal(switched.status,202);const changed=(await switched.json()).run;assert.equal((await services.agentRuntime.wait(changed.id)).phase,'completed');assert.equal(initialCalls,1);assert.equal(physicalCalls,1);
+        const changedSession=services.sessionManager.get(changed.sessionId);assert.equal(changedSession.messages.find(message=>message.name==='select_compiled_physical').content,JSON.stringify({status:'accepted'}));assert.equal(changedSession.providerConfig.type,'compiled-physical');assert.equal(changedSession.messages.at(-1).provider,'compiled-physical');assert.equal(changedSession.messages.at(-1).model,'native');assert.equal(changedSession.usage.totalTokens,3);assert.equal(hostProxy.getUsage('compiled-physical').requests,1);
+        console.log('PUBLIC_EMITTED_SERVER_PHYSICAL_SELECTION_OK');
       }
       const bindProvider=()=>{services.resolveProvider('mock').streamChat=async(messages,_chunk,complete)=>{
         const result=messages.find(message=>message.role==='tool');

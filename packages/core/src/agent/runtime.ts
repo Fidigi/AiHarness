@@ -933,14 +933,14 @@ export class AgentRuntime {
         const resolveSelection=this.hostControlOptions.resolveHostSelection;
         const selection=resolveSelection?await awaitAgentAdmission(()=>resolveSelection(session,run.controller.signal,selected??{provider:run.snapshot.provider,model:request.model}),run.controller.signal):undefined;
         const selectedName=selected?.provider??run.snapshot.provider,selectedModel=selected?.model??request.model;
-        const selectedProvider=selection?await awaitAgentAdmission(async()=>await this.resolveProvider(selectedName)??this.extensionRegistry.getVirtualProvider(selectedName),run.controller.signal):provider;
+        const selectedProvider=selected?await awaitAgentAdmission(async()=>await this.resolveProvider(selectedName)??this.extensionRegistry.getVirtualProvider(selectedName),run.controller.signal):provider;
         if(!selectedProvider)throw new Error('Selected provider unavailable.');
         const level = this.resolveThinking(session, request.thinking);
         const thinking = selection ? level : level === 'max' ? 'xhigh' : level;
         let messageId = '';
         let content = '';
         let reasoning = '';
-        let providerModel: string | undefined, physicalProvider = run.snapshot.provider;
+        let providerModel: string | undefined, physicalProvider = selectedName;
         const contextBudget = captureManagerProviderBudget(this.sessionManager);
         const response = await streamProviderTurn({
           provider:selectedProvider,
@@ -1027,7 +1027,9 @@ export class AgentRuntime {
         // The shared loop publishes authoritative checkpoints after output hooks.
         run.snapshot.partialMessage = undefined;
         run.snapshot.retry = undefined;
-        return response;
+        // The loop's admitted provider is only a fallback for ordinary turns; an owned
+        // selection must retain this turn's physical identity for persistence/accounting.
+        return selected?{...response,provider:response.provider??physicalProvider,model:response.model??providerModel??selectedModel}:response;
       },
     });
   }

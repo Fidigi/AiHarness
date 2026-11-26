@@ -76,5 +76,22 @@ it('rejects retired routes, retains direct embedding/isolated children and resum
     expect(JSON.stringify(wire)).not.toContain('PRIVATE_ROUTER_STATE');
     expect(hostProxy.getUsage('router')).toBeUndefined();
     expect(hostProxy.getUsage('physical')).toMatchObject({ requests: 4 });
-  } finally { await stop(); vi.unstubAllEnvs(); await rm(root, { recursive: true, force: true }); }
+
+    // Selection is an owned host effect, not registration or a metadata-only provider label.
+    await services.extensionRegistry.load('selector',api=>api.registerTool({name:'select_physical',description:'Select configured physical provider',execute:async(_input,context)=>{
+      return{content:JSON.stringify(await context.hostControl!.selection!.apply({kind:'model',provider:'physical',model:'native'}))};
+    }}));
+    const initial=vi.spyOn(services.resolveProvider('mock')!,'streamChat').mockImplementation(async(_messages,_chunk,complete)=>{
+      complete?.({content:'',toolCalls:[{id:'select-physical',name:'select_physical',input:{}}]});
+    });
+    const selected=await post('/api/agent/runs',{cwd:root,provider:'mock',model:'mock-model',input:'Select the configured physical provider',toolPreset:'full',autoCompaction:false,maxRetries:0});
+    expect(selected.status).toBe(202);const selectedRun=(await selected.json()).run;
+    expect((await services.agentRuntime.wait(selectedRun.id))?.phase).toBe('completed');expect(initial).toHaveBeenCalledOnce();
+    const selectedSession=services.sessionManager.get(selectedRun.sessionId)!;
+    expect(selectedSession.messages.find(message=>message.name==='select_physical')?.content).toBe(JSON.stringify({status:'accepted'}));
+    expect(selectedSession).toMatchObject({model:'native',providerConfig:{type:'physical'}});
+    expect(selectedSession.messages.at(-1)).toMatchObject({provider:'physical',model:'native',content:'physical reply',usage:{totalTokens:3}});
+    expect(calls).toEqual(Array(5).fill('native'));expect(hostProxy.getUsage('physical')).toMatchObject({requests:5});
+    initial.mockRestore();
+  } finally { await stop(); vi.restoreAllMocks(); vi.unstubAllEnvs(); await rm(root, { recursive: true, force: true }); }
 }, 30_000);

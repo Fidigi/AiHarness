@@ -58,6 +58,8 @@ Normal Server opts into explicit `resolveHostSelection`/`applyHostSelection` cal
 
 Physical turns and queued-image preparation resolve the explicitly selected provider/model. Initial ordinary run choices must not be overwritten by session defaults. Actual prepared declarations intersect selected tool names; a selected model without tool support removes declarations. Selection-aware runtimes forward full native thinking levels (including `max`); bare runtimes retain their earlier `max` → `xhigh` behavior. Reload/deletion/scope retirement clears local selection, while model/thinking use native durable session fields. Cold startup does not promise restoration of ephemeral tool-name selection.
 
+An unselected turn keeps its already-admitted provider, including native fallback after a virtual route unload; enabling selection must not force it through a missing logical alias again. After an explicit selection, actual turn provider/model identity supplies missing response labels before journal/accounting, rather than inheriting the run's original provider. Returned physical routing identities remain authoritative.
+
 Accepted mutations publish a payload-free `extension.selection` notification, not a fake run or model request. Web rereads canonical session/effective configuration under view/sequence, refresh-revision and setting-intent guards. Session provider presentation remains view-local; a later explicit operator provider choice clears that override without rewriting defaults or credentials. Only inert native fields reach the browser.
 
 ## Deferred Declaration Selection
@@ -73,15 +75,15 @@ Core cached-dynamic tests do not certify a new live MCP activation pathway. See 
 - Core `extensions/host-selection.test.ts`: copies/frozen state, bounds/accessors/unknown authority, passive privacy, owner/caller cancellation, late failure and real registry parent/child/context ownership.
 - CLI `rpc/rpc-host-control.test.ts`: a real model tool selects a configured provider/model, clamps thinking and removes unknown/host-excluded tools; the **next physical transport** receives the chosen model/thinking/tool array. Missing configuration refuses and retained handles cancel.
 - Existing complete RPC/JSON/private-state/process owners are reused, not replaced by synthetic callback admission alone.
-- `cli/fixtures/extension-host-control-rpc.mjs` adds selection of a configured native alias, thinking clamp and empty declarations to both emitted memory/durable scenarios. Its hard-coded Mock transport verifies actual subsequent request options; no live account or transport switch exists.
+- `cli/fixtures/extension-host-control-rpc.mjs` adds selection of a configured native alias, thinking clamp and an explicitly activated deferred declaration to both emitted memory/durable scenarios. Its hard-coded Mock transport verifies actual subsequent request options; no live account or transport switch exists.
 - The existing genuine outside-checkout packed/installed RPC PATH-bin test independently executes that same durable fixture. This is not Server/HTTP/browser or whole-installed-suite selection credit; Main CLI has its distinct fixture and installed scenarios described above.
 
 - Core `agent/runtime.test.ts` preserves bare-runtime legacy reasoning and proves full native levels on physical turns for selection-aware hosts.
 - Server `api/extension-execution-http.test.ts` uses an actual model tool to change the next physical model/thinking/tool array, cancels retained selection and refuses unconfigured/disabled models plus stale lookup after a replacement run. Configuration bytes remain unchanged by extension selection.
-- Server `api/typescript-extensions-process.test.ts` independently verifies compiled Core/Server command selection and subsequent physical options; this is not a packed installed Server receipt.
+- Server `api/virtual-model-http.test.ts` preserves unloaded-router physical fallback and proves model-tool switching to a different configured synthetic provider with actual response/usage attribution. `api/typescript-extensions-process.test.ts` independently verifies compiled Core/Server command selection plus a model-tool cross-provider physical/persistence/accounting journey; this is not a packed installed Server receipt.
 - Real `e2e/extension-execution-live.spec.ts` host-control case selects while idle, reflects the canonical model without a client model POST, then executes native sends and cold-restores the model. Separate real provider/package regression cases preserve ordinary selection and lifecycle boundaries.
 
-See audit §§51–54 for exact commands, immutable source/image inputs and failed/passing receipts. EXT-02 remains PARTIAL; active selection is not builtin overlays, live registration, navigation/reload, physical wire interception, persistent UI/editor/shortcuts or immediate MCP activation.
+See audit §§51–56 for exact commands, immutable source/image inputs and failed/passing receipts. EXT-02 remains PARTIAL; active selection is not builtin overlays, live registration, navigation/reload, physical wire interception, persistent UI/editor/shortcuts or immediate MCP activation.
 
 ## Common Changes
 
