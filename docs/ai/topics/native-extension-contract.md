@@ -6,6 +6,8 @@
 
 AiHarness is an independent product: Core API 2, extension API 1 and journal schema 2 are separate contracts. Import only the public `@ai-harness/core` root. JavaScript/TypeScript support does not imply foreign extension, SDK, RPC, file or renderer compatibility. Import native objects through the public root only.
 
+[IMPORTANT] EXT-02 is still PARTIAL: the [effect reconciliation](../../audit/pi-functional-differences/AUDIT-1.md#45-ext-02--effect-reconciliation-and-host-control-arbitration) distinguishes existing effects from unapproved host-control/provider-wire/persistent-render/MCP activation changes. A writable `SessionManager`, explicit embedding SDK or focused component does not implicitly grant current-host message/queue/abort/session/selection control. Some Server metadata effects already exist; check each actual consumer before declaring a missing power. New session-scoped host-control authority requires the recorded arbitration, not foreign aliases or a raw global controller.
+
 ## Main Entry Points
 
 | Path | Responsibility |
