@@ -145,6 +145,7 @@ export interface CommandContext {
   signal?: AbortSignal;
   requestInteraction?: ExtensionRuntimeContext['requestInteraction'];
   requestTerminalComponent?: ExtensionRuntimeContext['requestTerminalComponent'];
+  createHostControl?(signal?: AbortSignal): ExtensionRuntimeContext['hostControl'];
   providerLifetime?: AbortSignal;
   sessionManager: SessionManager;
   jsonlStore: JsonlSessionStore;
@@ -324,6 +325,7 @@ function createExtensionContext(ctx: CommandContext): ExtensionRuntimeContext {
       ...request, signal: signal && request.signal ? AbortSignal.any([signal, request.signal]) : signal ?? request.signal,
     }) } : {}),
     ...(ctx.requestTerminalComponent ? { requestTerminalComponent: ctx.requestTerminalComponent } : {}),
+    ...(ctx.createHostControl ? { hostControl: ctx.createHostControl(signal) } : {}),
     sessionManager: ctx.sessionManager,
     currentSessionId: ctx.currentSessionId,
     provider: ctx.provider,

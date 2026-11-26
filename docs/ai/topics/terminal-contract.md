@@ -6,6 +6,8 @@
 
 This is AiHarness's terminal contract. `packages/cli/src/index.ts` composes both hosts; Core still owns prompts, tools, queues, trust and persistence. Print/JSON/RPC do not enable terminal paste or load keybindings. CLI-04 installation/update remains separate.
 
+Owned `context.hostControl` now uses each host's existing model/queue/journal pipeline, not a terminal component or raw controller. Regular/fullscreen commands can send real idle/custom context or stop their exact current conversation; print/JSON gain only scoped model-tool effects and keep slash prompts literal. Accepted idle work survives command retirement, pending admission does not. Custom messages remain distinct from users/system renderers and cannot become restored user drafts on stop. Fresh trust/canonical scope, reload/navigation/deletion/interrupt withdrawal, real model-tool stop/settlement and subsequent host reuse have separate emitted/installed proofs. See the [native binding](./native-extension-contract.md#native-cli-binding); RPC's independent controller has its [own boundary](./native-extension-contract.md#native-rpc-binding).
+
 | Owner | Responsibility |
 |---|---|
 | `packages/cli/src/tui/editor-state.ts` | Owned UTF-16 draft/caret, grapheme operations, whitespace-word edits, bounded undo/redo and modal history separation |

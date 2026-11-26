@@ -3,14 +3,22 @@ import { fileURLToPath } from 'node:url';
 import { expect, it } from 'vitest';
 
 const fixture = fileURLToPath(new URL('./fixtures/extension-execution-probe.mjs', import.meta.url));
-it.each(['print', 'json', 'rpc', 'regular', 'fullscreen'])('native extension transformations and continuations in emitted %s', async mode => {
+const cases = [
+  ...['print', 'json', 'rpc', 'regular', 'fullscreen'].map(mode => ({mode,host:false,name:`native extension transformations and continuations in emitted ${mode}`})),
+  ...['print', 'json', 'regular', 'fullscreen'].map(mode => ({mode,host:true,name:`owned session host control in emitted ${mode}`})),
+];
+it.each(cases)('$name', async ({mode,host}) => {
   const result = await new Promise<{ code: number | null; signal: NodeJS.Signals | null; stdout: string; stderr: string }>((resolve, reject) => {
-    const child = spawn(process.execPath, [fixture, mode], { stdio: ['ignore', 'pipe', 'pipe'] });
+    const entry = host ? fileURLToPath(new URL('./fixtures/extension-host-control-main.mjs', import.meta.url)) : fixture;
+    const child = spawn(process.execPath, [entry, mode], { stdio: ['ignore', 'pipe', 'pipe'] });
     let stdout = '', stderr = '';
     const timer = setTimeout(() => child.kill('SIGKILL'), 20_000);
     child.stdout.on('data', chunk => { stdout += chunk; }); child.stderr.on('data', chunk => { stderr += chunk; });
     child.once('error', reject);
     child.once('close', (code, signal) => { clearTimeout(timer); resolve({ code, signal, stdout, stderr }); });
   });
-  expect(result, JSON.stringify(result)).toEqual({ code: 0, signal: null, stdout: 'EXTENSION_EXECUTION_OK\n', stderr: '' });
+  if (host) {
+    expect(result, JSON.stringify(result)).toMatchObject({code:0,signal:null,stderr:''});
+    expect(JSON.parse(result.stdout.trim().split('\n').at(-1)!)).toMatchObject({result:'EXTENSION_HOST_MAIN_OK',mode,queued:true,custom:true,stop:true,retirement:true});
+  } else expect(result, JSON.stringify(result)).toEqual({ code: 0, signal: null, stdout: 'EXTENSION_EXECUTION_OK\n', stderr: '' });
 }, 25_000);

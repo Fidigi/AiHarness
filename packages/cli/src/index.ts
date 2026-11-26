@@ -6,6 +6,7 @@
 import { presentPackageReleaseNotes } from './cli/package-release-notes.js';
 import {
   AgentMessageQueue,
+  createExtensionHostControl,
   retainAgentWork,
   assertCompactionTranscript,
   getSummaryModelMessages,
@@ -49,6 +50,8 @@ import {
 import type {
   AgentMessageQueueKind,
   AiProvider,
+  ExtensionHostControl,
+  ExtensionHostMessage,
   MessageContentBlock,
   PluginResourceKind,
   ResolvedAgentSettings,
@@ -151,6 +154,16 @@ interface InputDriver {
 interface InteractiveQueuedInput {
   content: string;
   imageBlocks?: MessageContentBlock[];
+  customType?: string;
+  triggerTurn?: boolean;
+}
+interface CliInputOptions {
+  allowCommands?: boolean;
+  imageBlocks?: MessageContentBlock[];
+  customType?: string;
+  admissionSignal?: AbortSignal;
+  onAdmission?(accepted: boolean): void;
+  validateAdmission?(): Promise<boolean>;
 }
 
 function coreThinkingLevel(level: CliThinkingLevel | undefined): ThinkingLevel | undefined {
@@ -627,6 +640,10 @@ async function main(): Promise<void> {
   let foregroundInputRunning = false;
   const inputWork = new Set<Promise<void>>();
   let activeAbortController: AbortController | null = null;
+  let conversationRun: {controller: AbortController; accepting: boolean} | undefined;
+  let hostControlLifetime = new AbortController();
+  const nextTurnMessages = new AgentMessageQueue<InteractiveQueuedInput>();
+  let nextTurnScope: {session: Session; cwd: string} | undefined;
   let systemThemeProbe: SystemThemeProbe | undefined;
   let filteredTerminalInput: KeypressFilteredInput | undefined;
   const keyBindings = new KeyBindingManager(redactOutput);
@@ -960,6 +977,7 @@ async function main(): Promise<void> {
     const result = await extensionLoader.reload();
     extensionDiagnosticCount = result.errors.length;
     if (result.committed) {
+      retireHostControls();
       terminalInteractions?.cancel();
       cliArguments = parseCliArguments(rawArguments, extensionRegistry.getOptions());
       extensionRegistry.setOptionValues(cliArguments.extensionOptions);
@@ -1354,8 +1372,12 @@ async function main(): Promise<void> {
   });
 
   ctx.currentSessionId = currentSessionId;
+  ctx.createHostControl = signal => createHostControl(signal);
   const activeSession = sessionManager.get(currentSessionId);
   if (!activeSession) throw new Error('Aucune session active.');
+  const retireDeletedHostScope = ({sessionId}: {sessionId: string}) => { if (sessionId === currentSessionId) retireHostControls(); };
+  sessionManager.on('session:delete',retireDeletedHostScope);
+  providerHost.signal.addEventListener('abort',()=>sessionManager.off('session:delete',retireDeletedHostScope),{once:true});
   fullscreenTerminal?.setPanelProvider(() => extensionRegistry.getUIComponents().map(component => {
     try {
       return component.render({
@@ -1441,7 +1463,7 @@ async function main(): Promise<void> {
     previouslyTaken: InteractiveQueuedInput[] = [],
   ): string | undefined => {
     const cleared = interactiveQueue.clear();
-    const pending = [...previouslyTaken, ...cleared.ordered];
+    const pending = [...previouslyTaken, ...cleared.ordered].filter(item => !item.customType);
     if (pending.length === 0) return undefined;
     const restored = [...pending.map(item => item.content), currentInput]
       .filter(Boolean)
@@ -1485,6 +1507,7 @@ async function main(): Promise<void> {
     }
 
     if (activeAbortController) {
+      retireHostControls();
       const restored = restoreQueuedInput(inputDriver.getValue());
       if (restored !== undefined) inputDriver.replaceValue(restored);
       activeAbortController.abort();
@@ -1520,10 +1543,77 @@ async function main(): Promise<void> {
     cancelActiveOperation();
   };
 
+  function retireHostControls(): void {
+    hostControlLifetime.abort(); hostControlLifetime = new AbortController();
+    nextTurnMessages.clear(); nextTurnScope = undefined;
+  }
+
+  function enqueueInput(kind: AgentMessageQueueKind, input: InteractiveQueuedInput): void {
+    if (interactiveQueue.size() + nextTurnMessages.size() >= 100) throw new Error('Agent message queue is full (100 entries).');
+    interactiveQueue.enqueue(kind,input);
+  }
+
+  async function publishCustomInput(input: InteractiveQueuedInput, signal: AbortSignal): Promise<void> {
+    await sessionManager.appendCustomMessage(currentSessionId,input.customType!,input.content,{display:true},{signal});
+    await jsonOutput?.events.customMessage(input.content,input.customType!);
+    displayCustomInput(input.content);
+  }
+
+  function displayCustomInput(input: string): void {
+    if (!printMode) {
+      const content = terminalText(input);
+      terminal.addTranscriptEntry({type:'system',content});
+      if (!fullscreenTerminal) terminal.writeOutput(content);
+    }
+  }
+
+  function createHostControl(caller?: AbortSignal): ExtensionHostControl | undefined {
+    const sessionId = ctx.currentSessionId ?? currentSessionId, session = sessionManager.get(sessionId), cwd = workspaceCwd;
+    if (!session || session.cwd !== cwd || shuttingDown || providerHost.signal.aborted) return undefined;
+    const scope = Object.freeze({sessionId,cwd});
+    const signal = AbortSignal.any([hostControlLifetime.signal,providerHost.signal,...(caller?[caller]:[])]);
+    const current = () => !signal.aborted && !shuttingDown && currentSessionId === sessionId && ctx.currentSessionId === sessionId
+      && sessionManager.get(sessionId) === session && session.cwd === cwd && ctx.cwd === cwd;
+    const invoke = (message: ExtensionHostMessage | undefined, options?: {signal?:AbortSignal}) => {
+      const captured = conversationRun;
+      const control = createExtensionHostControl({scope,signal,
+        authorize: async (_scope,actionSignal) => current() && !actionSignal.aborted
+          && await workspaceManager.resolve(cwd,{kind:'directory'}) === cwd && await checkProjectTrust(cwd) && current() && !actionSignal.aborted,
+        stop: () => {
+          if (!current() || !captured || conversationRun !== captured || !captured.accepting || captured.controller.signal.aborted) return false;
+          nextTurnMessages.clear(); captured.accepting = false; captured.controller.abort(); streamWriter?.cancel(); return true;
+        },
+        send: async (value,_scope,actionSignal) => {
+          const available = () => current() && !actionSignal.aborted && conversationRun === captured
+            && conversationRunning === Boolean(captured) && (!captured || captured.accepting && !captured.controller.signal.aborted);
+          if (!available()) return false;
+          const queued: InteractiveQueuedInput = {content:redactOutput(value.content),...(value.kind==='custom'?{customType:value.type,triggerTurn:value.triggerTurn}:{})};
+          if (value.kind==='custom' && value.delivery==='nextTurn') {
+            if (interactiveQueue.size()+nextTurnMessages.size() >= 100) return false;
+            nextTurnScope={session,cwd};nextTurnMessages.enqueue('follow-up',queued);return true;
+          }
+          if (captured) {
+            if (value.kind==='user' && value.delivery===undefined) return false;
+            enqueueInput(value.kind==='custom' && value.triggerTurn===false || value.delivery==='followUp'?'follow-up':'steer',queued);return true;
+          }
+          if (value.kind==='custom' && !value.triggerTurn) {await publishCustomInput(queued,actionSignal);return true;}
+          let resolve!: (accepted:boolean)=>void;const admitted = new Promise<boolean>(done=>{resolve=done;});
+          void processInput(queued.content,{allowCommands:false,customType:queued.customType,admissionSignal:actionSignal,onAdmission:resolve,
+            validateAdmission:async()=>current() && !actionSignal.aborted && await workspaceManager.resolve(cwd,{kind:'directory'})===cwd && await checkProjectTrust(cwd) && current() && !actionSignal.aborted})
+            .catch(error=>{reportError(error instanceof Error?error.message:String(error));process.exitCode=1;});
+          return admitted;
+        },
+      });
+      return message===undefined?control.stop(options):control.send(message,options);
+    };
+    return Object.freeze({scope,send:(message:ExtensionHostMessage,options?:{signal?:AbortSignal})=>message===undefined
+      ?Promise.resolve({status:'refused' as const}):invoke(message,options),stop:(options?:{signal?:AbortSignal})=>invoke(undefined,options)});
+  }
+
   /** Reserve physical input ownership before callbacks can initiate shutdown. */
   async function processInput(
     input: string,
-    options: { allowCommands?: boolean; imageBlocks?: MessageContentBlock[] } = {},
+    options: CliInputOptions = {},
   ): Promise<string | undefined> {
     if (shuttingDown) return undefined;
     let release!: () => void;
@@ -1531,18 +1621,18 @@ async function main(): Promise<void> {
     inputWork.add(done);
     const releaseWork = retainAgentWork();
     try { return await performInput(input, options); }
-    finally { inputWork.delete(done); release(); releaseWork(); }
+    finally { options.onAdmission?.(false); inputWork.delete(done); release(); releaseWork(); }
   }
 
   /** Process a command or conversation message within its owned input lifetime. */
   async function performInput(
     input: string,
-    options: { allowCommands?: boolean; imageBlocks?: MessageContentBlock[] },
+    options: CliInputOptions,
   ): Promise<string | undefined> {
     // Invalidate before EVERY branch/await: empty input, commands, shell and provider.
     promptBoundary.invalidate();
     statusRevision++;
-    let trimmed = input.trim();
+    let trimmed = options.customType ? input : input.trim();
     const unprocessedQueuedInputs: InteractiveQueuedInput[] = [];
     if (!trimmed) {
       if (!printMode) inputDriver.prompt();
@@ -1627,7 +1717,9 @@ async function main(): Promise<void> {
           } else await commandHandler.execute(trimmed);
 
           ctx = commandHandler.getContext();
+          const previousSession = currentSessionId;
           currentSessionId = ctx.currentSessionId ?? currentSessionId;
+          if (currentSessionId !== previousSession) retireHostControls();
 
           if (commandHandler.isExiting()) shutdown('Au revoir ! 👋');
           else refreshPrompt();
@@ -1637,6 +1729,7 @@ async function main(): Promise<void> {
     }
 
     const provider = ctx.provider;
+    let detachAdmission = (): void => {};
     try {
       if (!provider) throw new Error('Aucun provider IA configuré. Utilisez /provider.');
       if (!provider.validateConfig()) {
@@ -1651,6 +1744,11 @@ async function main(): Promise<void> {
       conversationRunning = true;
       const operationController = new AbortController();
       activeAbortController = operationController;
+      const ownedRun = {controller: operationController, accepting: true}; conversationRun = ownedRun;
+      const abortAdmission = () => operationController.abort();
+      options.admissionSignal?.addEventListener('abort', abortAdmission, {once:true});
+      if (options.admissionSignal?.aborted) abortAdmission();
+      detachAdmission = () => options.admissionSignal?.removeEventListener('abort',abortAdmission);
       const savedProviderName = sessionManager.get(currentSessionId)?.providerConfig?.type;
       const providerName = savedProviderName && ctx.providers.get(savedProviderName) === provider
         ? savedProviderName : provider.getProviderType();
@@ -1660,12 +1758,14 @@ async function main(): Promise<void> {
         queued: InteractiveQueuedInput,
         queueKind?: AgentMessageQueueKind,
         announceJson = false,
+        inputs?: Array<{content: string; blocks?: MessageContentBlock[]; customType?: string}>,
       ): Promise<boolean> => {
         try {
           const agentHook = await extensionRegistry.runBefore('before:agent', {
             sessionId: currentSessionId,
             provider: redactOutput(providerName),
             input: redactOutput(queued.content),
+            trigger: queued.customType ? {kind:'custom',type:queued.customType} : {kind:'user'},
             signal: operationController.signal,
           });
           if (operationController.signal.aborted) throw new Error('Request interrupted.');
@@ -1673,8 +1773,16 @@ async function main(): Promise<void> {
             throw new Error(agentHook.reason ?? "Requête annulée par un hook d'extension.");
           }
           const safeHookData = outputCredentialRedactor.redactJson(agentHook.data);
-          const userInput = safeHookData.input.trim();
-          if (!userInput) throw new Error("Requête annulée : le hook d'extension a produit une entrée vide.");
+          const userInput = queued.customType ? safeHookData.input : safeHookData.input.trim();
+          if (!userInput.trim()) throw new Error("Requête annulée : le hook d'extension a produit une entrée vide.");
+          if (announceJson && options.validateAdmission && !await options.validateAdmission()) throw new Error('Extension admission withdrawn.');
+          if (operationController.signal.aborted) throw new Error('Request interrupted.');
+          if (queued.customType) {
+            const descriptor = {content:userInput,customType:queued.customType};
+            if (announceJson) await jsonOutput?.events.startAgent(userInput,undefined,[descriptor]);
+            await sessionManager.appendCustomMessage(currentSessionId,queued.customType,userInput,{display:true},{signal:operationController.signal});
+            inputs?.push(descriptor);displayCustomInput(userInput);return true;
+          }
           const userBlocks: MessageContentBlock[] = [
             { type: 'text', text: userInput },
             ...outputCredentialRedactor.redactJson(
@@ -1691,6 +1799,7 @@ async function main(): Promise<void> {
             blocks: prepared.blocks,
             ...(queueKind ? { metadata: { queueKind } } : {}),
           }, { signal: operationController.signal });
+          inputs?.push({content:prepared.content,blocks:prepared.blocks});
           if (!printMode) {
             terminal.addTranscriptEntry({ type: 'user', content: userInput });
             terminal.displayUserMessage(userInput);
@@ -1708,16 +1817,32 @@ async function main(): Promise<void> {
         batch: InteractiveQueuedInput[],
       ): Promise<boolean> => {
         let persisted = false;
+        const inputs: Array<{content: string; blocks?: MessageContentBlock[]; customType?: string}> = [];
         for (const queued of batch) {
-          const accepted = await persistUserInput(queued, queueKind);
-          if (!accepted) unprocessedQueuedInputs.push(queued);
+          const accepted = await persistUserInput(queued, queueKind, false, inputs);
+          if (!accepted && !queued.customType) unprocessedQueuedInputs.push(queued);
           persisted = accepted || persisted;
         }
+        if (inputs.length) jsonOutput?.events.continueAgent('',undefined,inputs);
         return persisted;
       };
 
-      await persistUserInput({ content: trimmed, imageBlocks: options.imageBlocks }, undefined, true);
+      const flushQuietCustom = async (): Promise<void> => {
+        const snapshot = interactiveQueue.snapshot();
+        if (!snapshot.followUp.some(input=>input.customType && input.triggerTurn===false)) return;
+        interactiveQueue.clear();
+        for (const queued of snapshot.steering) interactiveQueue.enqueue('steer',queued);
+        for (const queued of snapshot.followUp) {
+          if (queued.customType && queued.triggerTurn===false) await publishCustomInput(queued,operationController.signal);
+          else interactiveQueue.enqueue('follow-up',queued);
+        }
+      };
+      const future = nextTurnMessages.clear().ordered, futureScope = nextTurnScope; nextTurnScope = undefined;
+      if (futureScope?.session === sessionManager.get(currentSessionId) && futureScope?.cwd === workspaceCwd && futureScope.session.cwd === workspaceCwd)
+        for (const pending of future) await publishCustomInput(pending, operationController.signal);
+      await persistUserInput({ content: trimmed, imageBlocks: options.imageBlocks, ...(options.customType ? {customType:options.customType} : {}) }, undefined, true);
       if (operationController.signal.aborted) throw new Error('Request interrupted.');
+      detachAdmission(); options.onAdmission?.(true);
       await extensionRegistry.emit('agent:start', { sessionId: currentSessionId, provider: providerName });
 
       let activeToolCall: ToolCall | undefined;
@@ -1816,6 +1941,7 @@ async function main(): Promise<void> {
           workspaceId: workspaceDescriptor.id,
           projectTrusted: isProjectTrusted(),
           isProjectTrusted: checkProjectTrust,
+          hostControl: createHostControl(operationController.signal),
           onProcessOutput: chunk => {
             if (!activeToolCall) return;
             const safeChunk = activeToolRedactor.push(chunk);
@@ -1955,6 +2081,7 @@ async function main(): Promise<void> {
         },
           onTurnEnd: () => jsonOutput?.events.endTurn(),
           beforeNextTurn: async () => {
+            await flushQuietCustom();
             await persistQueuedBatch('steer', interactiveQueue.take('steer'));
           },
           onFinalResponse: (content, response) => {
@@ -1966,6 +2093,7 @@ async function main(): Promise<void> {
         });
 
         if (operationController.signal.aborted) throw new Error('Request interrupted.');
+        await flushQuietCustom();
         await extensionRegistry.emit('agent:end', {
           sessionId: currentSessionId,
           contentLength: finalContent.length,
@@ -1981,6 +2109,7 @@ async function main(): Promise<void> {
         }
       }
 
+      ownedRun.accepting = false;
       if (jsonOutput) await jsonOutput.events.endAgent(false);
       return finalContent;
     } catch (error) {
@@ -1991,6 +2120,8 @@ async function main(): Promise<void> {
       if (!isStreaming && !activeAbortController?.signal.aborted) reportError(errorMessage);
       return undefined;
     } finally {
+      detachAdmission();
+      if (conversationRun) { conversationRun.accepting = false; if (conversationRun.controller.signal.aborted) nextTurnMessages.clear(); }
       if (activeAbortController?.signal.aborted) await mcpHost.releaseSession(currentSessionId);
       else mcpHost.finishPrompt(currentSessionId);
       await jsonOutput?.events.settleAgent();
@@ -2003,6 +2134,7 @@ async function main(): Promise<void> {
       terminalInteractions?.cancel();
       activeAbortController = null;
       conversationRunning = false;
+      conversationRun = undefined;
       keyBindings.setStreaming(false);
       effectiveStatusModel = undefined;
       if (!printMode && !shuttingDown) refreshPrompt();
@@ -2025,7 +2157,7 @@ async function main(): Promise<void> {
         return;
       }
       try {
-        interactiveQueue.enqueue(submission, { content: trimmed });
+        enqueueInput(submission, { content: trimmed });
         const queued = interactiveQueue.snapshot();
         reportOutput(`[${submission === 'steer' ? 'Steering' : 'Follow-up'} en file · ${queued.steering.length + queued.followUp.length}]`);
       } catch (error) {
