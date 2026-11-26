@@ -608,7 +608,8 @@ export class AgentRuntime {
         const run=active(),prepared=run?.preparedTools;
         const available=supportsTools===false?[]:prepared?.availableTools()??owned.availableTools??[...snapshot.availableTools];
         const declared=prepared?.definitions().map(tool=>tool.name)??(owned.tools?available:snapshot.activeTools);
-        return{...snapshot,...(run?{provider:owned.model?.provider??run.snapshot.provider,model:owned.model?.model??run.snapshot.model}:{}),availableTools:available,activeTools:declared.filter(name=>available.includes(name)&&(!owned.tools||owned.tools.has(name)))};
+        const model=owned.model?.model??run?.snapshot.model??snapshot.model;
+        return{...snapshot,...(run?{provider:owned.model?.provider??run.snapshot.provider}:{}),...(model===undefined?{}:{model}),availableTools:available,activeTools:declared.filter(name=>available.includes(name)&&(!owned.tools||owned.tools.has(name)))};
       },
       apply:async(change,_scope,actionSignal)=>{
         const captured=active(),capturedId=this.sessionRuns.get(sessionId);const valid=()=>current()&&!actionSignal.aborted&&active()===captured&&this.sessionRuns.get(sessionId)===capturedId&&!this.starting.has(sessionId)

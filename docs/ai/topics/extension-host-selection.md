@@ -31,7 +31,7 @@ Current delivery is the optional Core selection contract plus **actual RPC, Main
 - `apply({kind:'thinking',level})` uses native levels; the adapter clamps to current model capabilities.
 - `apply({kind:'tools',names})` selects model declarations from currently admitted names. Unknown/hidden/unavailable names are ignored, not privileged registration or connection requests. Empty names disables all declarations.
 
-Input/state own JSON is bounded to64 KiB; identifiers are nonblank/control-free strings up to256 characters; tool arrays cap at1,000. Accessors, unknown authority fields (including persistence/credentials) and invalid levels/types refuse before authorization. Read results reject unexpected host fields rather than leaking them. Copied state and nested arrays are frozen. Accepted means host mutation admission, not provider completion or cross-host fulfilment.
+Input/state own JSON is bounded to64 KiB; identifiers are nonblank/control-free strings up to256 characters; tool arrays cap at1,000. Accessors, unknown authority fields (including persistence/credentials) and invalid levels/types refuse before authorization. Read results reject unexpected host fields rather than leaking them. Copied state and nested arrays are frozen. Host producers must omit an unspecified optional `model` key rather than include own `undefined`; strict JSON/privacy validation is not relaxed. Accepted means host mutation admission, not provider completion or cross-host fulfilment.
 
 Owner/caller cancellation withdraws pending authority and drains late failures; admitted mutations are not rolled back. Registry command/tool/context-hook lifetimes retire retained child handles at return/throw/unload. Parent control, child selection and invocation scopes must all match; a deliberately inconsistent parent cannot grant a matching child. Existing context-hook patch protection preserves the whole original host capability.
 
@@ -68,7 +68,7 @@ Core `tools/tool-search.ts` owns passive `getAvailableTools()` and explicit `act
 
 Main, RPC and detached runtime use these same methods before actual declaration resolution, not a second tool registry. RPC distinguishes idle available metadata from active declarations without preparation or billing; native prepared loadouts are authoritative rather than augmented with stale startup declarations. Server uses explicit host-only `supportsTools` metadata instead of mistaking an empty static catalogue for model incapability; this field is stripped before public selection state. Model-without-tools and chat-only policy still remove declarations.
 
-Core cached-dynamic tests do not certify a new live MCP activation pathway. See audit §54 for exact source/HTTP/emitted/installed/browser evidence and §55 for remaining closure decisions.
+Core cached-dynamic tests do not certify a new live MCP activation pathway. Server `api/mcp-content-http.test.ts` now separately proves selection/execution against an already-admitted real stdio peer: passive idle inspection does not prepare MCP or start a model, and a model tool subsequently activates an available deferred resource operation for the next declarations. Explicit normal prompt preparation precedes this; immediate post-registration activation remains unapproved. See audit §§54/59 for evidence and §55 for remaining closure decisions.
 
 ## Associated Tests and Boundaries
 
@@ -85,7 +85,7 @@ Core cached-dynamic tests do not certify a new live MCP activation pathway. See 
 
 - Core `agent/image-append.test.ts`, Server `api/virtual-model-http.test.ts` and RPC `rpc/rpc-host-control.test.ts` separately prove ordinary queued images use the selected destination's append-time resize limits while earlier prepared images remain unchanged. CLI `cli/image-preparation-process.test.ts` additionally proves an owned RPC model-tool selection from a virtual to configured physical provider during a real loopback image/tool journey and cold restart. Keep the RPC input channel open until native settlement for live control; EOF still retires authority. These are ordinary user/tool images, not rich extension-originated messages or an installed/browser image-selection certificate.
 
-See audit §§51–58 for exact commands, immutable source/image inputs and failed/passing receipts. EXT-02 remains PARTIAL; active selection is not builtin overlays, live registration, navigation/reload, physical wire interception, persistent UI/editor/shortcuts or immediate MCP activation.
+See audit §§51–59 for exact commands, immutable source/image inputs and failed/passing receipts. EXT-02 remains PARTIAL; active selection is not builtin overlays, live registration, navigation/reload, physical wire interception, persistent UI/editor/shortcuts or immediate MCP activation.
 
 ## Common Changes
 

@@ -14,7 +14,7 @@ export function readAgentSelection(services:SelectionServices,session:Session,cu
       &&(!values.enabledTools||values.enabledTools.includes(tool.name))
       &&(values.toolPreset!=='read-only'||tool.readOnly===true)
       &&(tool.name!=='powershell'||values.powershellEnabled===true));
-  return{provider,model,thinking:values.thinking??'off',supportsTools,activeTools:admitted.filter(tool=>isDeclaredToolExposure(agentToolExposure(tool))).map(tool=>tool.name),availableTools:admitted.map(tool=>tool.name)};
+  return{provider,...(model===undefined?{}:{model}),thinking:values.thinking??'off',supportsTools,activeTools:admitted.filter(tool=>isDeclaredToolExposure(agentToolExposure(tool))).map(tool=>tool.name),availableTools:admitted.map(tool=>tool.name)};
 }
 /** Explicit mutation uses the existing configured catalogue and session-only persistence. */
 export async function applyAgentSelection(services:SelectionServices,session:Session,change:ExtensionHostSelectionChange,signal:AbortSignal,base?:Pick<ExtensionHostSelectionState,'provider'|'model'>,isCurrent?:()=>boolean):Promise<boolean> {

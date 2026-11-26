@@ -2,7 +2,7 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
 import { fileURLToPath } from 'node:url';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { start, stop } from '../index.js';
 import { createRuntimeServices, type RuntimeServices } from '../runtime/services.js';
 const previous = { AI_HARNESS_AUTH_TOKEN: process.env.AI_HARNESS_AUTH_TOKEN, AI_HARNESS_ADMIN_TOKEN: process.env.AI_HARNESS_ADMIN_TOKEN };
@@ -30,11 +30,12 @@ describe('authenticated MCP retained content HTTP boundary', () => {
     const peer = fileURLToPath(new URL('../../../core/src/mcp/fixtures/resource-server.mjs', import.meta.url));
     for (const [file, name] of [[projectExtension, 'projectdocs'], [globalExtension, 'globaldocs']]) {
       await mkdir(path.dirname(file), { recursive: true });
-      await writeFile(file, `export default api => { api.registerMcpServer('${name}', { command: ${JSON.stringify(process.execPath)}, args: [${JSON.stringify(peer)}], env: { MCP_SECRET: 'registration-private-secret' } }); };`);
+      await writeFile(file, `export default api => { api.registerMcpServer('${name}', { command: ${JSON.stringify(process.execPath)}, args: [${JSON.stringify(peer)}], env: { MCP_SECRET: 'registration-private-secret' }, toolExposure: ${JSON.stringify(name==='projectdocs'?{'resources/read':'deferred'}:{})} }); ${name==='projectdocs'?`api.registerCommand('inspect_admitted_mcp',{description:'Passive owned state',handler:async(_args,context)=>JSON.stringify(await context.hostControl.selection.read())});api.registerTool({name:'select_admitted_mcp',description:'Select an admitted cached MCP tool',execute:async(_input,context)=>{const control=context.hostControl.selection,state=await control.read();if(state.status!=='accepted'||!state.state.availableTools.includes('mcp__projectdocs__read_mcp_resource')||state.state.activeTools.includes('mcp__projectdocs__read_mcp_resource'))throw Error('Deferred MCP availability is wrong '+JSON.stringify(state));return{content:JSON.stringify(await control.apply({kind:'tools',names:['mcp__projectdocs__read_mcp_resource','unknown']}))};}});`:''} };`);
     }
     const headers = { Authorization: 'Bearer disposable-content-admin', Origin: base, 'Content-Type': 'application/json' };
     const post = (route: string, body: unknown) => fetch(base + '/api/' + route, { method: 'POST', headers, body: JSON.stringify(body) });
     const overview = async (directory: string) => (await fetch(`${base}/api/mcp?cwd=${encodeURIComponent(directory)}`, { headers })).json();
+    let restoreModel:(()=>void)|undefined;
     try {
       expect((await services.reloadResources({ cwd })).errors).toEqual([]);
       const inventory = await overview(cwd);
@@ -51,13 +52,29 @@ describe('authenticated MCP retained content HTTP boundary', () => {
       const tested = await post('mcp/test', { scope: 'project', name: 'projectdocs', cwd });
       expect(tested.status).toBe(200); expect((await tested.json()).result.state).toBe('connected');
       const session = await services.sessionManager.create({ cwd, title: 'Registered owner' });
+      const prepare=vi.spyOn(services.mcpHost,'prepareForPrompt');
+      try{const inspected=await post('agent/sessions/'+session.id+'/commands/inspect_admitted_mcp',{});expect(inspected.status).toBe(200);const state=JSON.parse((await inspected.json()).output);expect(state.status).toBe('accepted');expect(Object.hasOwn(state.state,'model')).toBe(false);expect(prepare).not.toHaveBeenCalled();expect(services.agentRuntime.getSessionRun(session.id)).toBeUndefined();expect(session.messages).toEqual([]);}finally{prepare.mockRestore();}
       const prepared = await services.mcpHost.prepareForPrompt({ sessionId: session.id, cwd });
       const result = await prepared.execute('mcp__projectdocs__read_mcp_resource', { uri: 'fixture://audio' }, { sessionManager: services.sessionManager, currentSessionId: session.id, notify() {} });
       const reference = /mcp-content:([a-f0-9-]{36})/u.exec(result.content)![1]!;
       const url = `${base}/api/mcp/content/${session.id}/${reference}`;
       expect((await fetch(url, { headers })).status).toBe(200);
+      let calls=0;
+      const model=vi.spyOn(services.resolveProvider('mock')!,'streamChat').mockImplementation(async(messages,_chunk,complete,_error,options)=>{
+        if(++calls===1)complete?.({content:'',toolCalls:[{id:'select-cached-mcp',name:'select_admitted_mcp',input:{}}]});
+        else{expect(options?.tools?.map(tool=>tool.name)).toEqual(['mcp__projectdocs__read_mcp_resource']);
+          if(calls===2)complete?.({content:'',toolCalls:[{id:'read-cached-mcp',name:'mcp__projectdocs__read_mcp_resource',input:{uri:'fixture://audio'}}]});
+          else{expect(messages.find(message=>message.name==='mcp__projectdocs__read_mcp_resource')?.content).toContain('mcp-content:');complete?.({content:'MCP_SELECTED_DONE'});}}
+      });restoreModel=()=>model.mockRestore();
+      const response=await post('agent/runs',{sessionId:session.id,cwd,provider:'mock',input:'Use the already admitted deferred MCP resource',toolPreset:'full',autoCompaction:false,maxRetries:0});expect(response.status).toBe(202);const{run}=await response.json();expect((await services.agentRuntime.wait(run.id))?.phase,JSON.stringify({calls,tools:session.messages.filter(message=>message.role==='tool'),failure:services.agentRuntime.journal.replay(session.id).events.filter(event=>event.type==='run.failed')})).toBe('completed');expect(calls).toBe(3);
+      expect(session.messages.find(message=>message.name==='select_admitted_mcp')?.content).toBe(JSON.stringify({status:'accepted'}));
+      const selectedResource=session.messages.find(message=>message.name==='mcp__projectdocs__read_mcp_resource')!,selectedReference=/mcp-content:([a-f0-9-]{36})/u.exec(selectedResource.content)![1]!;
+      expect(await (await fetch(`${base}/api/mcp/content/${session.id}/${selectedReference}`,{headers})).text()).toBe('disposable-audio');
+      restoreModel();restoreModel=undefined;
+      expect((await fetch(url,{headers})).status).toBe(200);
       expect((await post('agent/reload', { cwd })).status).toBe(200);
       expect((await fetch(url, { headers })).status).toBe(404);
+      expect((await fetch(`${base}/api/mcp/content/${session.id}/${selectedReference}`,{headers})).status).toBe(404);
       await expect(prepared.execute('mcp__projectdocs__read_mcp_resource', { uri: 'fixture://text' }, { sessionManager: services.sessionManager, notify() {} })).rejects.toThrow();
       const other = path.join(root, 'other'); await mkdir(other); await services.trustManager.setDecision(other, true);
       expect((await post('agent/reload', { cwd: other })).status).toBe(200);
@@ -68,6 +85,7 @@ describe('authenticated MCP retained content HTTP boundary', () => {
       expect(fresh.tools.some(tool => tool.name === 'mcp__globaldocs__read_mcp_resource')).toBe(true);
       expect(fresh.tools.some(tool => tool.name.startsWith('mcp__projectdocs__'))).toBe(false);
     } finally {
+      restoreModel?.();
       await rm(projectExtension, { force: true }); await rm(globalExtension, { force: true });
       await services.reloadResources({ cwd });
     }
