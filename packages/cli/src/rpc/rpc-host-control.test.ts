@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { ExtensionRegistry, MockProvider, SessionManager, type ExtensionHostControl, type ExtensionHostMessage } from '@ai-harness/core';
+import { ExtensionRegistry, MockProvider, SessionManager, type ExtensionHostControl, type ExtensionHostMessage, type ExtensionHostSelection } from '@ai-harness/core';
 import { RpcController, type RpcControllerContext } from './rpc-controller.js';
 
 const controllers: RpcController[] = [], releases: Array<()=>void> = [];
@@ -66,6 +66,38 @@ it('keeps nextTurn bounded and withdraws it on session navigation',async()=>{
   const f=await setup();for(let index=0;index<100;index++)expect(await f.command({kind:'custom',type:'review:next',content:'OLD_NEXT',delivery:'nextTurn'})).toBe('accepted');
   expect(await f.command({kind:'custom',type:'review:next',content:'overflow',delivery:'nextTurn'})).toBe('refused');
   expect((await f.controller.handle({type:'new_session'}))?.success).toBe(true);expect(await f.command({kind:'user',content:'NEW'})).toBe('accepted');await f.controller.drain();expect(f.calls[0]).not.toContain('OLD_NEXT');
+});
+it('applies owned model/thinking/tool selection to the next physical turn without changing defaults',async()=>{
+  const f=await setup(),next=new MockProvider({type:'mock',model:'o3'});let retained!:ExtensionHostSelection;
+  f.context.providers=new Map([['mock',f.provider],['openai',next]]);
+  await f.registry.load('selection-tools',api=>{
+    api.registerTool({name:'kept',description:'Kept declaration',execute:()=>({content:'kept'})});
+    api.registerTool({name:'hidden',description:'Not admitted by host',execute:()=>({content:'hidden'})});
+    api.registerTool({name:'select_tool',description:'Select next request',execute:async(_args,ctx)=>{
+      retained=ctx.hostControl!.selection!;expect((await retained.read()).status).toBe('accepted');
+      expect(await retained.apply({kind:'model',provider:'openai',model:'o3'})).toEqual({status:'accepted'});
+      expect(await retained.apply({kind:'thinking',level:'max'})).toEqual({status:'accepted'});
+      expect(await retained.apply({kind:'tools',names:['kept','missing','hidden']})).toEqual({status:'accepted'});
+      return{content:'selected'};
+    }});
+  });
+  f.context.tools=f.registry.getTools().filter(tool=>['select_tool','kept'].includes(tool.name)).map(tool=>({name:tool.name,description:tool.description,parameters:tool.parameters??{type:'object',properties:{}}}));
+  f.stream.mockImplementation(async(_messages,_chunk,complete)=>{complete?.({content:'',toolCalls:[{id:'choose',name:'select_tool',input:{}}]});});
+  const physical=vi.spyOn(next,'streamChat').mockImplementation(async(_messages,_chunk,complete,_error,options)=>{
+    expect(options?.model).toBe('o3');expect(options?.thinking).toBe('high');expect(options?.tools?.map(tool=>tool.name)).toEqual(['kept']);complete?.({content:'selected answer'});
+  });
+  expect((await f.controller.handle({type:'prompt',message:'FIRST'}))?.success).toBe(true);await f.controller.drain();expect(physical,JSON.stringify(f.records)).toHaveBeenCalledTimes(1);
+  expect(f.session.model).toBe('o3');expect(f.session.thinking).toBe('high');expect(f.context.model).toBe('mock-model');
+  expect(await retained.apply({kind:'tools',names:[]})).toEqual({status:'cancelled'});
+});
+it('denies unconfigured model selection and retires command selection handles',async()=>{
+  const f=await setup(),unconfigured=new MockProvider({type:'mock',model:'mock-model-2'});vi.spyOn(unconfigured,'validateConfig').mockReturnValue(false);
+  f.context.providers=new Map([['mock',f.provider],['unconfigured',unconfigured]]);let retained!:ExtensionHostSelection;
+  await f.registry.load('selection-command',api=>api.registerCommand('choose',{description:'Choose',handler:async(_args,ctx)=>{
+    retained=ctx.hostControl!.selection!;expect(await retained.apply({kind:'model',provider:'unconfigured',model:'mock-model-2'})).toEqual({status:'refused'});
+    const state=await retained.read();expect(state.status).toBe('accepted');if(state.status==='accepted')expect(state.state.provider).toBe('mock');return'checked';
+  }}));
+  expect((await f.controller.handle({type:'prompt',message:'/choose'}))?.success).toBe(true);expect(await retained.read()).toEqual({status:'cancelled'});expect(f.calls).toEqual([]);
 });
 it('gives model tools the actual owned send and stop capabilities',async()=>{
   const f=await setup();f.context.tools=undefined;

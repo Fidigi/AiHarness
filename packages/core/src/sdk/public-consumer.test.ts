@@ -47,7 +47,7 @@ import {
   type CreateAgentSessionOptions, type SessionStore, type AgentCredential,
   type AgentAuthDescriptor, type AgentModel, type AgentResourceLoader,
   type AgentEvent, type AgentPromptOptions, ExtensionRegistry, type AgentRunTrigger,
-  TerminalComponentSession, type TerminalComponentContext, type ExtensionRuntimeContext, createExtensionHostControl,
+  TerminalComponentSession, type TerminalComponentContext, type ExtensionRuntimeContext, createExtensionHostControl, createExtensionHostSelection,
   type PluginService, type PluginReleaseNotes,
 } from '@ai-harness/core';
 const terminal = new TerminalComponentSession<string>(context => ({ render: size => [String(size.columns)], handleInput: data => { context.complete(data); } }),
@@ -86,6 +86,17 @@ const control = createExtensionHostControl({ scope: { sessionId: 'native', cwd: 
   authorize: async () => true, send: async () => true, stop: async () => true });
 await control.send({ kind: 'custom', type: 'review:message', content: 'native', triggerTurn: true, delivery: 'followUp' });
 await nativeContext.hostControl?.stop();
+await nativeContext.hostControl?.selection?.apply({kind:'model',provider:'mock',model:'mock-model'});
+const selection = createExtensionHostSelection({scope:control.scope,signal:new AbortController().signal,authorize:()=>true,
+  read:()=>({provider:'mock',thinking:'off',activeTools:[],availableTools:[]}),apply:()=>true});
+await selection.apply({kind:'thinking',level:'max'});
+// @ts-expect-error extension selection cannot write global defaults
+await selection.apply({kind:'model',provider:'mock',model:'mock-model',persist:true});
+const selectionState = await selection.read();
+if(selectionState.status==='accepted') {
+  // @ts-expect-error state tool arrays are immutable
+  selectionState.state.activeTools.push('foreign');
+}
 // @ts-expect-error host scope is immutable, not caller retargetable
 control.scope.sessionId = 'foreign';
 // @ts-expect-error no process-wide shutdown authority
@@ -225,7 +236,7 @@ import path from 'node:path';
 import {
   AI_HARNESS_CORE_API_VERSION, createAgentSession, createAgentResourceLoader,
   AiProvider, JsonlSessionStore, deserializeSession, ExtensionRegistry, TerminalComponentSession, SessionManager,
-  PluginService, WorkspaceManager, ProjectTrustManager, createExtensionHostControl,
+  PluginService, WorkspaceManager, ProjectTrustManager, createExtensionHostControl, createExtensionHostSelection,
 } from '@ai-harness/core';
 const owner = new AbortController(); let componentContext, disposed = 0;
 const terminal = new TerminalComponentSession(context => {
@@ -244,7 +255,12 @@ const hostControl = createExtensionHostControl({ scope: { sessionId: 'native', c
   authorize: async () => true, send: async message => { admitted.push(message); return true; }, stop: async () => true });
 assert.deepEqual(await hostControl.send({ kind: 'user', content: 'explicit host admission', delivery: 'steer' }), { status: 'accepted' });
 assert.deepEqual(admitted, [{ kind: 'user', content: 'explicit host admission', delivery: 'steer' }]);
+const selection = createExtensionHostSelection({scope:hostControl.scope,signal:controlLifetime.signal,authorize:()=>true,
+  read:()=>({provider:'mock',thinking:'off',activeTools:['read'],availableTools:['read']}),apply:change=>{ admitted.push(change);return true; }});
+assert.deepEqual(await selection.apply({kind:'tools',names:[]}),{status:'accepted'});
+const selectionState=await selection.read();assert.equal(selectionState.status,'accepted');assert.equal(Object.isFrozen(selectionState.state.activeTools),true);
 controlLifetime.abort(); assert.deepEqual(await hostControl.stop(), { status: 'cancelled' });
+assert.deepEqual(await selection.read(),{status:'cancelled'});
 assert.equal(AI_HARNESS_CORE_API_VERSION, 2);
 assert.ok(import.meta.resolve('@ai-harness/core').startsWith(new URL('./node_modules/@ai-harness/core/', import.meta.url).href));
 class Mock extends AiProvider {

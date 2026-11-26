@@ -5,6 +5,9 @@ import { resolveVirtualModelFallback } from '@ai-harness/core';
 import {
   AgentMessageQueue,
   createExtensionHostControl,
+  createExtensionHostSelection,
+  agentToolExposure,
+  isDeclaredToolExposure,
   retainAgentWork,
   AgentAbortError,
   SessionBranchCancelledError,
@@ -386,6 +389,9 @@ export class RpcController {
   private model: string | undefined;
   private thinking: RpcThinkingLevel;
   private readonly messageQueue: AgentMessageQueue<PreparedPrompt>;
+  private selectedToolNames?: Set<string>;
+  private selectionDynamicTools: string[] = [];
+  private selectionRevision = 0;
   private readonly nextTurnMessages = new AgentMessageQueue<PreparedPrompt>();
   private hostControlLifetime = new AbortController();
   private nextTurnScope?: {session: Session; cwd: string};
@@ -1247,8 +1253,33 @@ export class RpcController {
       });
       return message === undefined ? control.stop(options) : control.send(message,options);
     };
-    return Object.freeze({scope,send:(message:ExtensionHostMessage,options?:{signal?:AbortSignal}) => message === undefined
+    const selection = createExtensionHostSelection({scope,signal,
+      authorize:async(_scope,actionSignal)=>current() && !actionSignal.aborted && await resolveCwd(cwd)===cwd && await trust(cwd) && current() && !actionSignal.aborted,
+      read:()=>current()?{provider:this.context.providerName,model:this.model,thinking:coreThinkingLevel(this.thinking),
+        activeTools:this.selectionTools().filter(name=>!this.selectedToolNames||this.selectedToolNames.has(name)),availableTools:this.selectionTools()}:undefined,
+      apply:async(change,_scope,actionSignal)=>{
+        const capturedRun=this.activeRun,revision=this.selectionRevision;
+        const valid=()=>current()&&!actionSignal.aborted&&this.activeRun===capturedRun&&revision===this.selectionRevision
+          &&!this.promptAdmission&&!this.activeNavigation&&!this.activeContextReload&&!this.compacting
+          &&(!capturedRun||this.runAccepting&&!capturedRun.controller.signal.aborted);
+        if(!valid())return false;
+        if(change.kind==='model') {
+          const selected=this.configuredProvider(change.provider),sources=new Map(this.context.providers??[[this.context.providerName,this.context.provider]]);
+          const available=await this.availableModels();
+          if(!valid()||!this.hasModelSources(sources)||!selected||!selected.validateConfig()||!available.some(model=>model.provider===change.provider&&model.id===change.model))return false;
+          if(await resolveCwd(cwd)!==cwd||!await trust(cwd)||!valid())return false;
+          this.selectionRevision++;await this.selectModel(change.provider,change.model,selected);
+        } else if(change.kind==='thinking') {this.selectionRevision++;await this.selectThinking(change.level);}
+        else {this.selectionRevision++;const allowed=new Set(this.selectionTools());this.selectedToolNames=new Set(change.names.filter(name=>allowed.has(name)));}
+        return true;
+      },
+    });
+    return Object.freeze({scope,selection,send:(message:ExtensionHostMessage,options?:{signal?:AbortSignal}) => message === undefined
       ? Promise.resolve({status:'refused' as const}) : invoke(message,options),stop:(options?:{signal?:AbortSignal}) => invoke(undefined,options)});
+  }
+
+  private selectionTools(): string[] {
+    return [...new Set([...(this.context.tools??this.context.extensionRegistry.getTools().filter(tool=>isDeclaredToolExposure(agentToolExposure(tool)))).map(tool=>tool.name),...this.selectionDynamicTools])];
   }
 
   private async persistPrompt(prompt: PreparedPrompt, signal: AbortSignal, publish = false): Promise<Array<{content: string; blocks?: MessageContentBlock[]; customType?: string}>> {
@@ -1399,10 +1430,11 @@ export class RpcController {
         const staticNames = new Set(staticTools.map(tool => tool.name.toLowerCase()));
         const resolveTools = (): ChatToolDefinition[] => {
           const dynamicDefinitions = dynamicTools?.resolveTools?.() ?? dynamicTools?.tools ?? [];
+          this.selectionDynamicTools=dynamicDefinitions.map(tool=>tool.name);
           return [
             ...staticTools,
             ...dynamicDefinitions.filter(tool => !staticNames.has(tool.name.toLowerCase())),
-          ];
+          ].filter(tool=>!this.selectedToolNames||this.selectedToolNames.has(tool.name));
         };
         await this.events.startAgent(nextAgentPrompt.content, nextAgentPrompt.blocks);
         await this.context.extensionRegistry.emit('agent:start', {
@@ -1820,6 +1852,7 @@ export class RpcController {
   }
 
   private resetQueues(): void {
+    this.selectionRevision++;this.selectedToolNames=undefined;this.selectionDynamicTools=[];
     this.retireHostControls();
     this.messageQueue.clear();
     this.emitQueueUpdate();

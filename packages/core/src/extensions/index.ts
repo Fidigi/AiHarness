@@ -3,6 +3,8 @@ export type { BuiltinExtensionName, BuiltinExtensionPolicy } from './builtin-ext
 export { TerminalTextFilter, terminalText } from './terminal-component-text.js';
 export { TerminalComponentSession } from './terminal-component.js';
 export type { TerminalComponent, TerminalComponentSize, TerminalComponentContext, TerminalComponentFactory, TerminalComponentResult, TerminalComponentFrame, TerminalComponentRequestOptions, TerminalComponentRequester } from './terminal-component.js';
+export { createExtensionHostSelection } from './host-selection.js';
+export type { ExtensionHostSelection, ExtensionHostSelectionOptions, ExtensionHostSelectionState, ExtensionHostSelectionChange, ExtensionHostSelectionReadResult } from './host-selection.js';
 export { createExtensionHostControl } from './host-control.js';
 export type { ExtensionHostControl, ExtensionHostControlOptions, ExtensionHostMessage, ExtensionHostScope, ExtensionHostActionOptions, ExtensionHostActionResult } from './host-control.js';
 export { ExtensionRegistry } from './extension-registry.js';

@@ -1,4 +1,5 @@
 import path from 'node:path';
+import { bindExtensionHostSelection, type ExtensionHostSelection } from './host-selection.js';
 import { awaitAgentAdmission } from '../agent/prestart-admission.js';
 import { copySessionCustomValue } from '../sessions/session-custom-data.js';
 
@@ -11,6 +12,7 @@ export interface ExtensionHostActionOptions { signal?: AbortSignal }
 export interface ExtensionHostActionResult { readonly status: 'accepted' | 'refused' | 'cancelled' | 'failed' }
 export interface ExtensionHostControl {
   readonly scope: ExtensionHostScope;
+  readonly selection?: ExtensionHostSelection;
   send(message: ExtensionHostMessage, options?: ExtensionHostActionOptions): Promise<ExtensionHostActionResult>;
   stop(options?: ExtensionHostActionOptions): Promise<ExtensionHostActionResult>;
 }
@@ -70,6 +72,7 @@ export function bindExtensionHostControl(host: ExtensionHostControl, scope: Exte
   const same = host.scope.sessionId === captured.sessionId && host.scope.cwd === captured.cwd;
   const signal = (options?: ExtensionHostActionOptions) => options?.signal ? AbortSignal.any([lifetime, options.signal]) : lifetime;
   return Object.freeze({ scope: captured,
+    ...(host.selection ? {selection:bindExtensionHostSelection(host.selection,captured,lifetime,host.scope)} : {}),
     send: (message: ExtensionHostMessage, options?: ExtensionHostActionOptions) => lifetime.aborted ? Promise.resolve<ExtensionHostActionResult>({ status: 'cancelled' })
       : same ? host.send(message, { signal: signal(options) }) : Promise.resolve<ExtensionHostActionResult>({ status: 'refused' }),
     stop: (options?: ExtensionHostActionOptions) => lifetime.aborted ? Promise.resolve<ExtensionHostActionResult>({ status: 'cancelled' })
