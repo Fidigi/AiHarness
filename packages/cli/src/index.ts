@@ -7,6 +7,9 @@ import { presentPackageReleaseNotes } from './cli/package-release-notes.js';
 import {
   AgentMessageQueue,
   createExtensionHostControl,
+  createExtensionHostSelection,
+  agentToolExposure,
+  isDeclaredToolExposure,
   retainAgentWork,
   assertCompactionTranscript,
   getSummaryModelMessages,
@@ -65,7 +68,7 @@ import { lstat } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import readline from 'readline';
 import chalk from 'chalk';
-import { CommandHandler } from './commands/handler.js';
+import { CommandHandler, availableCommandModels, selectCommandModel } from './commands/handler.js';
 import { TerminalUI } from './tui/terminal-ui.js';
 import { FullscreenUI } from './tui/fullscreen-ui.js';
 import { FullscreenInput } from './tui/fullscreen-input.js';
@@ -642,6 +645,9 @@ async function main(): Promise<void> {
   let activeAbortController: AbortController | null = null;
   let conversationRun: {controller: AbortController; accepting: boolean} | undefined;
   let hostControlLifetime = new AbortController();
+  let selectionRevision = 0;
+  let selectedToolNames: Set<string> | undefined;
+  let selectionAvailableTools: string[] | undefined;
   const nextTurnMessages = new AgentMessageQueue<InteractiveQueuedInput>();
   let nextTurnScope: {session: Session; cwd: string} | undefined;
   let systemThemeProbe: SystemThemeProbe | undefined;
@@ -977,7 +983,7 @@ async function main(): Promise<void> {
     const result = await extensionLoader.reload();
     extensionDiagnosticCount = result.errors.length;
     if (result.committed) {
-      retireHostControls();
+      retireHostControls(true);
       terminalInteractions?.cancel();
       cliArguments = parseCliArguments(rawArguments, extensionRegistry.getOptions());
       extensionRegistry.setOptionValues(cliArguments.extensionOptions);
@@ -1375,7 +1381,7 @@ async function main(): Promise<void> {
   ctx.createHostControl = signal => createHostControl(signal);
   const activeSession = sessionManager.get(currentSessionId);
   if (!activeSession) throw new Error('Aucune session active.');
-  const retireDeletedHostScope = ({sessionId}: {sessionId: string}) => { if (sessionId === currentSessionId) retireHostControls(); };
+  const retireDeletedHostScope = ({sessionId}: {sessionId: string}) => { if (sessionId === currentSessionId) retireHostControls(true); };
   sessionManager.on('session:delete',retireDeletedHostScope);
   providerHost.signal.addEventListener('abort',()=>sessionManager.off('session:delete',retireDeletedHostScope),{once:true});
   fullscreenTerminal?.setPanelProvider(() => extensionRegistry.getUIComponents().map(component => {
@@ -1543,7 +1549,8 @@ async function main(): Promise<void> {
     cancelActiveOperation();
   };
 
-  function retireHostControls(): void {
+  function retireHostControls(resetSelection = false): void {
+    if (resetSelection) {selectionRevision++;selectedToolNames=undefined;selectionAvailableTools=undefined;}
     hostControlLifetime.abort(); hostControlLifetime = new AbortController();
     nextTurnMessages.clear(); nextTurnScope = undefined;
   }
@@ -1606,7 +1613,29 @@ async function main(): Promise<void> {
       });
       return message===undefined?control.stop(options):control.send(message,options);
     };
-    return Object.freeze({scope,send:(message:ExtensionHostMessage,options?:{signal?:AbortSignal})=>message===undefined
+    const toolNames=()=>selectionAvailableTools??selectedTools().filter(tool=>isDeclaredToolExposure(agentToolExposure(tool))).map(tool=>tool.name);
+    const selection=createExtensionHostSelection({scope,signal,
+      authorize:async(_scope,actionSignal)=>current()&&!actionSignal.aborted&&await workspaceManager.resolve(cwd,{kind:'directory'})===cwd&&await checkProjectTrust(cwd)&&current()&&!actionSignal.aborted,
+      read:()=>current()&&ctx.provider?{provider:session.providerConfig?.type&&ctx.providers.get(session.providerConfig.type)===ctx.provider?session.providerConfig.type:ctx.provider.getProviderType(),model:ctx.provider.getConfiguredModel(),thinking:ctx.thinkingLevel,
+        availableTools:toolNames(),activeTools:toolNames().filter(name=>!selectedToolNames||selectedToolNames.has(name))}:undefined,
+      apply:async(change,_scope,actionSignal)=>{
+        const run=conversationRun,revision=selectionRevision;
+        const valid=()=>current()&&!actionSignal.aborted&&conversationRun===run&&revision===selectionRevision&&(!run||run.accepting&&!run.controller.signal.aborted);
+        if(!valid()||!ctx.provider)return false;
+        if(change.kind==='model'){
+          const sources=new Map(ctx.providers),models=await availableCommandModels(ctx),model=models.find(model=>model.provider===change.provider&&model.id===change.model);
+          if(!valid()||sources.size!==ctx.providers.size||[...sources].some(([name,provider])=>ctx.providers.get(name)!==provider)||!model||!ctx.providers.get(change.provider)?.validateConfig())return false;
+          if(await workspaceManager.resolve(cwd,{kind:'directory'})!==cwd||!await checkProjectTrust(cwd)||!valid())return false;
+          selectionRevision++;await selectCommandModel(ctx,model);
+          await sessionManager.update(sessionId,{model:change.model,providerConfig:{type:change.provider,model:change.model},thinking:ctx.thinkingLevel});
+        }else if(change.kind==='thinking'){
+          selectionRevision++;ctx.thinkingLevel=clampPublishedThinkingLevel(change.level,getSupportedThinkingLevels(session.providerConfig?.type&&ctx.providers.get(session.providerConfig.type)===ctx.provider?session.providerConfig.type:ctx.provider.getProviderType(),ctx.provider.getConfiguredModel(),extensionRegistry.virtualModels,ctx.provider));
+          await sessionManager.update(sessionId,{thinking:ctx.thinkingLevel});
+        }else{selectionRevision++;const allowed=new Set(toolNames());selectedToolNames=new Set(change.names.filter(name=>allowed.has(name)));}
+        return true;
+      },
+    });
+    return Object.freeze({scope,selection,send:(message:ExtensionHostMessage,options?:{signal?:AbortSignal})=>message===undefined
       ?Promise.resolve({status:'refused' as const}):invoke(message,options),stop:(options?:{signal?:AbortSignal})=>invoke(undefined,options)});
   }
 
@@ -1719,7 +1748,7 @@ async function main(): Promise<void> {
           ctx = commandHandler.getContext();
           const previousSession = currentSessionId;
           currentSessionId = ctx.currentSessionId ?? currentSessionId;
-          if (currentSessionId !== previousSession) retireHostControls();
+          if (currentSessionId !== previousSession) retireHostControls(true);
 
           if (commandHandler.isExiting()) shutdown('Au revoir ! 👋');
           else refreshPrompt();
@@ -1728,10 +1757,12 @@ async function main(): Promise<void> {
       }
     }
 
-    const provider = ctx.provider;
+    let provider: AiProvider;
     let detachAdmission = (): void => {};
     try {
-      if (!provider) throw new Error('Aucun provider IA configuré. Utilisez /provider.');
+      const configuredProvider = ctx.provider;
+      if (!configuredProvider) throw new Error('Aucun provider IA configuré. Utilisez /provider.');
+      provider = configuredProvider;
       if (!provider.validateConfig()) {
         const name = (provider as unknown as { config?: { type?: string } }).config?.type ?? 'inconnu';
         throw new Error(`Le provider « ${name} » n’est pas configuré.`);
@@ -1750,9 +1781,14 @@ async function main(): Promise<void> {
       if (options.admissionSignal?.aborted) abortAdmission();
       detachAdmission = () => options.admissionSignal?.removeEventListener('abort',abortAdmission);
       const savedProviderName = sessionManager.get(currentSessionId)?.providerConfig?.type;
-      const providerName = savedProviderName && ctx.providers.get(savedProviderName) === provider
+      let providerName = savedProviderName && ctx.providers.get(savedProviderName) === provider
         ? savedProviderName : provider.getProviderType();
-      const providerModel = (provider as unknown as { config?: { model?: string } }).config?.model;
+      let providerModel = (provider as unknown as { config?: { model?: string } }).config?.model;
+      const refreshSelection = (): void => {
+        if (!ctx.provider) throw new Error('Selected provider unavailable.');
+        provider=ctx.provider;const saved=sessionManager.get(currentSessionId)?.providerConfig?.type;
+        providerName=saved&&ctx.providers.get(saved)===provider?saved:provider.getProviderType();providerModel=provider.getConfiguredModel();
+      };
 
       const persistUserInput = async (
         queued: InteractiveQueuedInput,
@@ -1761,6 +1797,7 @@ async function main(): Promise<void> {
         inputs?: Array<{content: string; blocks?: MessageContentBlock[]; customType?: string}>,
       ): Promise<boolean> => {
         try {
+          refreshSelection();
           const agentHook = await extensionRegistry.runBefore('before:agent', {
             sessionId: currentSessionId,
             provider: redactOutput(providerName),
@@ -1915,6 +1952,10 @@ async function main(): Promise<void> {
           }
           return extensionRegistry.executeTool(name, input, context, signal);
         };
+        const resolveSelectedTools = () => {
+          const admitted=toolLoadout.getTools();selectionAvailableTools=admitted.map(tool=>tool.name);
+          return toChatToolDefinitions(admitted.filter(tool=>!selectedToolNames||selectedToolNames.has(tool.name)));
+        };
         let streamedAssistantContent = '';
         finalContent = await runToolLoop({
         ...(savedProviderName && ctx.providers.get(savedProviderName) === provider ? { provider: providerName } : {}),
@@ -1923,8 +1964,8 @@ async function main(): Promise<void> {
         extensionRegistry,
         imageAutoResize: settingsResolution.settings.images?.autoResize,
         resolveImageProvider: name => ctx.providers.get(name),
-        tools: toChatToolDefinitions(toolLoadout.getTools()),
-        resolveTools: () => toChatToolDefinitions(toolLoadout.getTools()),
+        tools: resolveSelectedTools(),
+        resolveTools: resolveSelectedTools,
         executeTool: executeSelectedTool,
         canExecuteInParallel: name => !toolLoadout.isDynamicTool(name) && extensionRegistry.getTools()
           .some(tool => tool.name.toLowerCase() === name.toLowerCase() && tool.readOnly === true),
@@ -1958,6 +1999,7 @@ async function main(): Promise<void> {
         },
         onTurnStart: () => jsonOutput?.events.startTurn(),
         streamTurn: async (messages, tools) => {
+          refreshSelection();
           const turnSessionId = currentSessionId;
           let partialContent = '', partialReasoning = '';
           streamedAssistantContent = '';

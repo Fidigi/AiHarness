@@ -14,9 +14,10 @@ const trust=new ProjectTrustManager(path.join(agent,'trust.json'));await trust.l
 await writeFile(entry,`import assert from 'node:assert/strict';
 import {appendFile} from 'node:fs/promises';
 import {MockProvider} from '@ai-harness/core';
-const trace=value=>appendFile(${JSON.stringify(trace)},JSON.stringify(value)+'\\n');let retained,requests=0;
+const trace=value=>appendFile(${JSON.stringify(trace)},JSON.stringify(value)+'\\n');let retained,requests=0,selected,retainedSelection;
 class Provider extends MockProvider {
- async streamChat(messages,chunk,complete) {
+ async streamChat(messages,chunk,complete,_error,options) {
+  if(selected){assert.equal(options.model,'selected');assert.equal(options.thinking,selected.thinking);assert.deepEqual(options.tools.map(tool=>tool.name),['stop_tool']);}
   const text=JSON.stringify(messages),last=messages.filter(m=>m.role==='user').at(-1)?.content;
   assert.ok(!text.includes('LIMIT_MARKER'));assert.ok(!text.includes('NEVER_RESTORE'));
   if(last==='SECOND')assert.ok(text.includes('NEXT_TOOL'));
@@ -30,16 +31,19 @@ export default api=>{
  api.on('agent:end',()=>{const count=requests;setImmediate(()=>{void trace({event:'settled',count});});});
  api.on('agent:error',()=>{const count=requests;setImmediate(()=>{void trace({event:'stopped',count});});});
  api.registerProvider('hostmain',{defaultConfig:{model:'fixture'},create:config=>new Provider(config)});
+ api.registerProvider('hostmain-selected',{defaultConfig:{model:'selected'},create:config=>new Provider(config)});
  api.before('before:agent',async data=>{if(data.input!=='HELD_ADMISSION')return;const signal=data.signal;if(signal.aborted)throw Error('withdrawn');let finish;const pending=new Promise(resolve=>{finish=resolve;});signal.addEventListener('abort',finish,{once:true});try{await trace({event:'held'});await pending;}finally{signal.removeEventListener('abort',finish);}throw Error('withdrawn');});
  api.registerTool({name:'host_tool',description:'Use actual session controls',execute:async(_args,ctx)=>{
   for(const message of [{kind:'custom',type:'proof:quiettool',content:'QUIET_TOOL',triggerTurn:false},{kind:'user',content:'STEER',delivery:'steer'},{kind:'custom',type:'proof:follow',content:'FOLLOW',delivery:'followUp'},{kind:'custom',type:'proof:nexttool',content:'NEXT_TOOL',delivery:'nextTurn'}])assert.equal((await ctx.hostControl.send(message)).status,'accepted');
+  retainedSelection=ctx.hostControl.selection;assert.ok(retainedSelection);assert.equal((await retainedSelection.apply({kind:'model',provider:'hostmain-selected',model:'selected'})).status,'accepted');assert.equal((await retainedSelection.apply({kind:'thinking',level:'max'})).status,'accepted');assert.equal((await retainedSelection.apply({kind:'tools',names:['stop_tool','unknown']})).status,'accepted');const state=await retainedSelection.read();assert.equal(state.status,'accepted');selected=state.state;assert.deepEqual(selected.activeTools,['stop_tool']);
   return{content:'HOST_TOOL_RESULT'};
  }});
  api.registerTool({name:'stop_tool',description:'Stop own run',execute:async(_args,ctx)=>{assert.equal((await ctx.hostControl.send({kind:'custom',type:'proof:discard',content:'NEVER_RESTORE',triggerTurn:false})).status,'accepted');const result=await ctx.hostControl.stop();await trace({event:'stop',status:result.status});return{content:result.status};}});
  api.registerCommand('host',{description:'Owned session effects',handler:async(operation,ctx)=>{
   const control=ctx.hostControl;assert.ok(control);assert.equal(control.scope.cwd,ctx.cwd);assert.equal(control.scope.sessionId,ctx.currentSessionId);
   let status='accepted';
-  if(operation==='retained')status=(await retained.send({kind:'user',content:'STALE'})).status;
+  if(operation==='selection-retained')status=(await retainedSelection.apply({kind:'tools',names:[]})).status;
+  else if(operation==='retained')status=(await retained.send({kind:'user',content:'STALE'})).status;
   else if(operation==='scope'){try{await ctx.sessionManager.update(ctx.currentSessionId,{cwd:'/foreign'});assert.equal((await control.send({kind:'user',content:'FOREIGN'})).status,'refused');}finally{await ctx.sessionManager.update(ctx.currentSessionId,{cwd:ctx.cwd});}}
   else if(operation==='limit'){for(let index=0;index<100;index++)assert.equal((await control.send({kind:'custom',type:'proof:limit',content:'LIMIT_MARKER',delivery:'nextTurn'})).status,'accepted');assert.equal((await control.send({kind:'custom',type:'proof:limit',content:'overflow',delivery:'nextTurn'})).status,'refused');}
   else {retained=control;const messages={quiet:{kind:'custom',type:'proof:quiet',content:'QUIET'},next:{kind:'custom',type:'proof:next',content:'NEXT_IDLE',delivery:'nextTurn'},user:{kind:'user',content:'USER'},custom:{kind:'custom',type:'proof:idle',content:'CUSTOM',triggerTurn:true},held:{kind:'user',content:'HELD_ADMISSION'}};status=(await control.send(messages[operation])).status;}
@@ -65,7 +69,7 @@ try{
   terminal=pty.spawn(command??process.execPath,args,{cwd,env,cols:160,rows:40});terminal.onData(text=>{output+=text;});terminal.onExit(result=>{exit=result;});await waitFor(()=>stripVTControlCharacters(output).includes('editor ready'));
   await host('scope');await host('limit');const before=output.length;terminal.write('/reload\r');await waitFor(()=>{const text=stripVTControlCharacters(output.slice(before)),marker=text.lastIndexOf('Reloaded ');return marker>=0&&text.indexOf('editor ready',marker)>=0;});
   await host('quiet');await host('next');assert.equal((await traces()).filter(row=>row.event==='model').length,0);await host('user');await settledModels(1);await host('retained','cancelled');await host('custom');await settledModels(2);
-  terminal.write('INITIAL\r');await settledModels(5);terminal.write('SECOND\r');await settledModels(6);
+  terminal.write('INITIAL\r');await settledModels(5);terminal.write('SECOND\r');await settledModels(6);await host('selection-retained','cancelled');
   const heldAt=output.length;terminal.write('/host held\r');await waitFor(async()=>(await traces()).some(row=>row.event==='held'));terminal.write('\x03');await commandDone('held','cancelled',heldAt);await waitFor(async()=>(await traces()).some(row=>row.event==='stopped'&&row.count===6));assert.equal((await traces()).filter(row=>row.event==='model').length,6);
   const refusedAt=output.length;terminal.write('/trust refuse\r');await waitFor(()=>{const text=stripVTControlCharacters(output.slice(refusedAt)),marker=text.lastIndexOf('Refus enregistré');return marker>=0&&text.indexOf('editor ready',marker)>=0;});await host('user','refused');assert.equal((await traces()).filter(row=>row.event==='model').length,6);
   const allowedAt=output.length;terminal.write('/trust allow\r');await waitFor(()=>{const text=stripVTControlCharacters(output.slice(allowedAt)),marker=text.lastIndexOf('Projet approuvé');return marker>=0&&text.indexOf('editor ready',marker)>=0;});
@@ -80,5 +84,6 @@ try{
  assert.deepEqual(entries.filter(row=>row.type==='message'&&row.role==='user').map(row=>row.content),tty?['USER','INITIAL','STEER','SECOND','STOP','AFTER_STOP']:['INITIAL','STEER','SECOND','STOP']);
  assert.equal(entries.filter(row=>row.type==='custom_message').length,tty?6:3);assert.equal(session.usage.totalTokens,tty?16:10);assert.ok(entries.some(row=>row.type==='message'&&row.role==='tool'&&row.name==='stop_tool'&&row.isError));
  assert.equal((await traces()).filter(row=>row.event==='model').length,tty?8:5);assert.ok(!JSON.stringify(entries).includes('LIMIT_MARKER'));assert.ok(!JSON.stringify(entries).includes('HELD_ADMISSION'));assert.ok(!JSON.stringify(entries).includes('NEVER_RESTORE'));
+ assert.deepEqual(JSON.parse(await readFile(path.join(agent,'settings.json'),'utf8')),{quietStartup:true,compaction:{enabled:false}});
  await rm(root,{recursive:true,force:true});console.log(JSON.stringify({result:'EXTENSION_HOST_MAIN_OK',mode,idle:tty,queued:true,custom:true,stop:true,retirement:true}));
 }finally{child?.kill('SIGKILL');if(terminal&&!exit)terminal.kill();}

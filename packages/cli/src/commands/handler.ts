@@ -386,7 +386,7 @@ function syncExtensionProviders(ctx: CommandContext): void {
   if (activeType && !ctx.providers.has(activeType)) ctx.provider = ctx.providers.get('mock');
 }
 
-async function availableCommandModels(ctx: CommandContext): Promise<ModelCatalogEntry[]> {
+export async function availableCommandModels(ctx: CommandContext): Promise<ModelCatalogEntry[]> {
   return flattenModelCatalog(await collectProviderModelCatalog(ctx.providers, {
     virtualModels: ctx.extensionRegistry?.virtualModels,
     discover: ctx.offline !== true,
@@ -431,7 +431,7 @@ function importedMessage(value: unknown): Message {
   };
 }
 
-async function selectCommandModel(
+export async function selectCommandModel(
   ctx: CommandContext,
   model: ModelCatalogEntry,
   thinkingLevel?: ThinkingLevel,

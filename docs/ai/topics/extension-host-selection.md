@@ -6,7 +6,7 @@
 
 The user approved active model/thinking/tool control after the message/queue/stop lot, requesting the same functional control as pinned Pi/Pi Web. Native APIs, scope/ownership and ordinary host selectors remain authoritative; no foreign ABI/import compatibility follows.
 
-Current delivery is the optional Core selection contract and **actual RPC composition**. Main CLI and detached runtime/Server-Web selection adapters are not yet supplied. Do not mistake earlier message/stop adapters for this new authority or ask again for approval of this same selection scope.
+Current delivery is the optional Core selection contract plus **actual RPC and Main CLI composition**. Detached runtime/Server-Web selection adapters are not yet supplied. Do not mistake earlier message/stop adapters for this new authority or ask again for approval of this same selection scope.
 
 ## Architecture and Entry Points
 
@@ -15,6 +15,7 @@ Current delivery is the optional Core selection contract and **actual RPC compos
 | Core `extensions/host-selection.ts` | Bounded own-data input/state, immutable scope, fresh authorization and fixed results |
 | Core `extensions/host-control.ts` | Optional `hostControl.selection`, registry lifetime and parent/child/context scope binding |
 | Core `extensions/index.ts` | Public-root selection factory and types |
+| CLI `index.ts`, `commands/handler.ts` | Main input/tool binding, ordinary selector reuse and live provider/tool consumers |
 | CLI `rpc/rpc-controller.ts` | Current selector state, ordinary model/thinking setters, next-turn tool declarations |
 | CLI `cli/fixtures/extension-host-control-rpc.mjs` | Emitted/installed synthetic control and physical-request evidence |
 
@@ -43,15 +44,21 @@ Owner/caller cancellation withdraws pending authority and drains late failures; 
 
 Active tool selection is controller-local and reset on native session navigation, not a settings-file rewrite. Model/thinking changes use normal session persistence. A revision guard refuses stale asynchronous selection publication. Ordinary operator abort retires pending capability lifetimes without silently undoing admitted selections.
 
+## Main CLI Flow
+
+Main commands/model tools use the same child capability and fresh canonical/session/trust/epoch/caller fencing. Model changes reuse `availableCommandModels`/`selectCommandModel` rather than dispatching command strings; session model/provider/thinking persist without a defaults-file rewrite. A revision/source-map guard checks asynchronous admission. Each physical turn and queued-image preparation refreshes the current provider/model; a startup-captured provider must not defeat selection from a model tool. Thinking clamps to current capabilities. Declarations intersect selected names with the actual loadout; passive names are admitted static/cached declarations, never MCP connection requests. Native navigation/reload/delete reset local selection, ordinary interruption does not undo it.
+
+The existing four-mode Main fixture now changes to a configured synthetic provider/model, applies clamped thinking and keeps only the stop tool. Subsequent physical requests assert all three selected values. TTY additionally calls the retired selection and expects cancellation; settings bytes and normal image/trust/settlement behavior remain protected. Separate genuinely installed regular/fullscreen/JSON scenarios execute the same probe. Deferred registrations are not automatically connected/activated by this first admitted-declaration selection contract; broader tool-exposure combinations are not silently certified or excluded.
+
 ## Associated Tests and Boundaries
 
 - Core `extensions/host-selection.test.ts`: copies/frozen state, bounds/accessors/unknown authority, passive privacy, owner/caller cancellation, late failure and real registry parent/child/context ownership.
 - CLI `rpc/rpc-host-control.test.ts`: a real model tool selects a configured provider/model, clamps thinking and removes unknown/host-excluded tools; the **next physical transport** receives the chosen model/thinking/tool array. Missing configuration refuses and retained handles cancel.
 - Existing complete RPC/JSON/private-state/process owners are reused, not replaced by synthetic callback admission alone.
 - `cli/fixtures/extension-host-control-rpc.mjs` adds selection of a configured native alias, thinking clamp and empty declarations to both emitted memory/durable scenarios. Its hard-coded Mock transport verifies actual subsequent request options; no live account or transport switch exists.
-- The existing genuine outside-checkout packed/installed RPC PATH-bin test independently executes that same durable fixture. This is not new Main CLI, Server/HTTP/browser or whole-installed-suite selection credit.
+- The existing genuine outside-checkout packed/installed RPC PATH-bin test independently executes that same durable fixture. This is not Server/HTTP/browser or whole-installed-suite selection credit; Main CLI has its distinct fixture and installed scenarios described above.
 
-See audit §51 for exact commands, immutable source/image inputs and failed/passing receipts. EXT-02 remains PARTIAL; active selection is not builtin overlays, live registration, navigation/reload, physical wire interception, persistent UI/editor/shortcuts or immediate MCP activation.
+See audit §§51–52 for exact commands, immutable source/image inputs and failed/passing receipts. EXT-02 remains PARTIAL; active selection is not builtin overlays, live registration, navigation/reload, physical wire interception, persistent UI/editor/shortcuts or immediate MCP activation.
 
 ## Common Changes
 
