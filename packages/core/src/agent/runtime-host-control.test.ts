@@ -1,0 +1,80 @@
+import { afterEach, expect, it, vi } from 'vitest';
+import { AgentRuntime, ExtensionRegistry, MockProvider, SessionManager } from '../index.js';
+
+const runtimes:AgentRuntime[]=[], releases:Array<()=>void>=[];
+function gate(){let release!:()=>void;const promise=new Promise<void>(resolve=>{release=resolve;});releases.push(release);return{promise,release};}
+afterEach(async()=>{releases.splice(0).forEach(release=>release());for(const runtime of runtimes.splice(0)){for(const run of runtime.listRunning()){try{runtime.stop(run.id);}catch{}await runtime.wait(run.id);}runtime.closeTerminalComponentHost();}});
+async function setup(){
+  const sessionManager=new SessionManager(),session=await sessionManager.create({cwd:'/workspace'}),extensionRegistry=new ExtensionRegistry();
+  const provider=new MockProvider({type:'mock'}),calls:string[]=[];let trusted=true;
+  const stream=vi.spyOn(provider,'streamChat').mockImplementation(async(messages,_chunk,complete)=>{calls.push(JSON.stringify(messages));complete?.({content:'answer',usage:{promptTokens:1,completionTokens:1,totalTokens:2}});});
+  const trust=vi.fn(async()=>trusted),policy=vi.fn(async()=>({provider:'mock',maxRetries:0}));
+  const runtime=new AgentRuntime({sessionManager,extensionRegistry,resolveProvider:()=>provider,isProjectTrusted:trust,
+    resolveHostControlCwd:async cwd=>cwd,resolveHostControlRequest:policy});runtimes.push(runtime);
+  return{runtime,sessionManager,session,extensionRegistry,provider,calls,stream,trust,policy,setTrusted:(value:boolean)=>{trusted=value;},control:runtime.createHostControl(session.id)!};
+}
+it('admits quiet/custom next-turn/user idle messages without synthetic users or cancellation of accepted work',async()=>{
+  const f=await setup(),caller=new AbortController(),control=f.runtime.createHostControl(f.session.id,caller.signal)!;
+  expect(await control.send({kind:'custom',type:'review:quiet',content:'QUIET'})).toEqual({status:'accepted'});expect(f.calls).toEqual([]);
+  expect(await control.send({kind:'custom',type:'review:next',content:'NEXT',delivery:'nextTurn'})).toEqual({status:'accepted'});expect(f.calls).toEqual([]);
+  expect((await f.sessionManager.getRawEntries(f.session.id)).filter(entry=>entry.type==='custom_message')).toHaveLength(1);
+  expect(await control.send({kind:'user',content:'USER'})).toEqual({status:'accepted'});caller.abort();
+  expect((await f.runtime.wait(f.runtime.getSessionRun(f.session.id)!.id))!.phase).toBe('completed');expect(f.calls).toHaveLength(1);expect(f.calls[0]).toContain('QUIET');expect(f.calls[0]).toContain('NEXT');
+  expect(f.session.messages.filter(message=>message.role==='user').map(message=>message.content)).toEqual(['USER']);
+  expect((await f.sessionManager.getRawEntries(f.session.id)).filter(entry=>entry.type==='custom_message')).toHaveLength(2);
+  expect(await control.send({kind:'user',content:'LATE'})).toEqual({status:'cancelled'});
+});
+it('starts a real custom-trigger run without a user entry',async()=>{
+  const f=await setup();expect(await f.control.send({kind:'custom',type:'review:idle',content:'CUSTOM',triggerTurn:true})).toEqual({status:'accepted'});
+  await f.runtime.wait(f.runtime.getSessionRun(f.session.id)!.id);expect(f.calls).toHaveLength(1);expect(f.calls[0]).toContain('CUSTOM');expect(f.session.messages.some(message=>message.role==='user')).toBe(false);
+});
+it('uses existing steer/follow-up scheduling and persists quiet/custom provenance without an extra quiet model call',async()=>{
+  const f=await setup(),hold=gate(),entered=gate();let count=0;
+  f.stream.mockImplementation(async(messages,_chunk,complete)=>{f.calls.push(JSON.stringify(messages));if(++count===1){entered.release();await hold.promise;}complete?.({content:'answer'});});
+  const run=await f.runtime.start({sessionId:f.session.id,cwd:'/workspace',provider:'mock',input:'INITIAL',maxRetries:0});await entered.promise;
+  expect(await f.control.send({kind:'user',content:'UNSPECIFIED'})).toEqual({status:'refused'});
+  expect(await f.control.send({kind:'user',content:'STEER',delivery:'steer'})).toEqual({status:'accepted'});
+  expect(await f.control.send({kind:'custom',type:'review:follow',content:'FOLLOW',delivery:'followUp'})).toEqual({status:'accepted'});
+  expect(await f.control.send({kind:'custom',type:'review:quiet',content:'QUIET',triggerTurn:false})).toEqual({status:'accepted'});
+  hold.release();await f.runtime.wait(run.id);expect(f.calls).toHaveLength(3);expect(f.calls[1]).toContain('STEER');expect(f.calls[1]).toContain('QUIET');expect(f.calls[2]).toContain('FOLLOW');
+  expect(f.session.messages.filter(message=>message.role==='user').map(message=>message.content)).toEqual(['INITIAL','STEER']);
+  const custom=(await f.sessionManager.getRawEntries(f.session.id)).filter(entry=>entry.type==='custom_message');expect(custom.map(entry=>entry.customType)).toEqual(['review:quiet','review:follow']);
+});
+it('does not stop a replacement run after asynchronous authorization',async()=>{
+  const f=await setup(),one=gate(),two=gate(),enteredOne=gate(),enteredTwo=gate();let count=0;
+  f.stream.mockImplementation(async(_messages,_chunk,complete)=>{if(++count===1){enteredOne.release();await one.promise;}else{enteredTwo.release();await two.promise;}complete?.({content:'done'});});
+  const first=await f.runtime.start({sessionId:f.session.id,cwd:'/workspace',provider:'mock',input:'one',maxRetries:0});await enteredOne.promise;
+  const auth=gate(),authEntered=gate();f.trust.mockImplementationOnce(async()=>{authEntered.release();await auth.promise;return true;});
+  const stopping=f.control.stop();await authEntered.promise;f.runtime.stop(first.id);one.release();await f.runtime.wait(first.id);
+  const second=await f.runtime.start({sessionId:f.session.id,cwd:'/workspace',provider:'mock',input:'two',maxRetries:0});await enteredTwo.promise;
+  await f.control.send({kind:'custom',type:'review:next',content:'KEEP_REPLACEMENT_NEXT',delivery:'nextTurn'});expect(()=>f.runtime.stop(first.id)).toThrow();
+  auth.release();expect(await stopping).toEqual({status:'refused'});expect(f.runtime.getRun(second.id)!.phase).toBe('streaming');two.release();await f.runtime.wait(second.id);
+  await f.control.send({kind:'user',content:'three'});await f.runtime.wait(f.runtime.getSessionRun(f.session.id)!.id);
+  expect((await f.sessionManager.getRawEntries(f.session.id)).some(entry=>entry.type==='custom_message'&&entry.content==='KEEP_REPLACEMENT_NEXT')).toBe(true);
+});
+it('refuses revoked/moved/deleted scopes and withdraws pending next-turn context on executable reload',async()=>{
+  const f=await setup();f.setTrusted(false);expect(await f.control.send({kind:'user',content:'DENIED'})).toEqual({status:'refused'});expect(f.calls).toEqual([]);
+  f.setTrusted(true);const delayed=f.runtime.captureHostControl();await f.control.send({kind:'custom',type:'review:next',content:'OBSOLETE',delivery:'nextTurn'});f.runtime.clearExtensionInteractions();
+  expect(await delayed(f.session.id)!.send({kind:'user',content:'LATE_BIND'})).toEqual({status:'cancelled'});
+  expect(await f.control.send({kind:'user',content:'STALE'})).toEqual({status:'cancelled'});
+  const fresh=f.runtime.createHostControl(f.session.id)!;await fresh.send({kind:'user',content:'FRESH'});await f.runtime.wait(f.runtime.getSessionRun(f.session.id)!.id);expect(f.calls[0]).not.toContain('OBSOLETE');
+  await fresh.send({kind:'custom',type:'review:old',content:'OLD_WORKSPACE_PENDING',delivery:'nextTurn'});
+  await f.sessionManager.update(f.session.id,{cwd:'/moved'});expect(await fresh.stop()).toEqual({status:'refused'});
+  const moved=f.runtime.createHostControl(f.session.id)!;await moved.send({kind:'user',content:'MOVED'});await f.runtime.wait(f.runtime.getSessionRun(f.session.id)!.id);expect(f.calls.at(-1)).not.toContain('OLD_WORKSPACE_PENDING');
+  await f.sessionManager.delete(f.session.id);expect(await moved.stop()).toEqual({status:'cancelled'});
+});
+it('cancels delayed idle policy admission without publishing a message or starting a model',async()=>{
+  const f=await setup(),hold=gate(),entered=gate(),caller=new AbortController();
+  f.policy.mockImplementation(async()=>{entered.release();await hold.promise;return{provider:'mock',maxRetries:0};});
+  const control=f.runtime.createHostControl(f.session.id,caller.signal)!,pending=control.send({kind:'user',content:'NOT_ADMITTED'});
+  await entered.promise;caller.abort();expect(await pending).toEqual({status:'cancelled'});hold.release();
+  await new Promise(resolve=>setTimeout(resolve,0));expect(f.calls).toEqual([]);expect(f.session.messages).toEqual([]);expect(f.runtime.getSessionRun(f.session.id)).toBeUndefined();
+});
+it('does not give an unconfigured embedding a host controller',async()=>{
+  const manager=new SessionManager(),session=await manager.create({cwd:'/workspace'}),runtime=new AgentRuntime({sessionManager:manager,extensionRegistry:new ExtensionRegistry(),resolveProvider:()=>undefined});runtimes.push(runtime);
+  expect(runtime.createHostControl(session.id)).toBeUndefined();
+});
+it('keeps custom next-turn and active messages within the same 100-entry admission limit',async()=>{
+  const f=await setup();for(let index=0;index<100;index++)expect(await f.control.send({kind:'custom',type:'review:next',content:'future',delivery:'nextTurn'})).toEqual({status:'accepted'});
+  expect(await f.control.send({kind:'custom',type:'review:next',content:'overflow',delivery:'nextTurn'})).toEqual({status:'refused'});expect(f.calls).toEqual([]);
+});

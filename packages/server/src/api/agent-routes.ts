@@ -1,19 +1,18 @@
 import { Router, type Request, type Response } from 'express';
 import {
-  loadAgentSettings,
   prepareCompactionContext,
   assertCompactionTranscript,
   getSummaryModelMessages,
   readCompactionSummary,
   copyCompactionResponse,
   normalizeProviderUsage,
-  resolveInstructionPrompt,
   type AgentEvent,
   type MessageContentBlock,
   type Session,
 } from '@ai-harness/core';
 import type { RuntimeServices } from '../runtime/services.js';
 import type { CommandEvent } from '../runtime/command-runtime.js';
+import { resolveAgentRunPolicy } from '../runtime/agent-run-policy.js';
 import { resolveEffectiveConfiguration } from '../config/effective-configuration.js';
 import { serializeSessionPage, sessionCacheNotices } from './session-pagination.js';
 import { requireCapability } from '../security/request-security.js';
@@ -240,6 +239,7 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>): Ro
       // Bind before session/trust awaits: an old command cannot inherit a later generation.
       const requestInteraction = services.agentRuntime.createExtensionInteractionRequester(request.params.sessionId);
       const requestTerminalComponent = services.agentRuntime.createTerminalComponentRequester(request.params.sessionId, controller.signal);
+      const bindHostControl = services.agentRuntime.captureHostControl(controller.signal);
       const execute = async (): Promise<void> => {
         const session = services.sessionManager.get(request.params.sessionId)
           ?? await services.sessionManager.loadFromStore(request.params.sessionId);
@@ -274,6 +274,7 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>): Ro
           ),
           requestInteraction,
           requestTerminalComponent,
+          hostControl: bindHostControl(session.id),
         });
         response.json({
           output: typeof output === 'string' ? services.redactText(output.slice(0, 200_000)) : '',
@@ -444,57 +445,12 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>): Ro
         response.status(409).json({ error: 'La session appartient à un autre workspace.' });
         return;
       }
-      const effective = resolveEffectiveConfiguration(services, {
-        projectId: workspace.id,
-        sessionId: session.id,
-        session,
-      });
-      const selectedProvider = (effective.provenance.provider?.scope === 'environment' ? effective.values.provider : requestedProvider)
-        ?? effective.values.provider ?? session.providerConfig?.type ?? 'mock';
-      const selectedModel = effective.values.model ?? requestedModel;
-      const configuredSystemPrompt = stringValue(body.systemPrompt, 'systemPrompt', { optional: true, max: 200_000 })
-        ?? effective.values.systemPrompt;
-      const instructions = await resolveInstructionPrompt({
-        cwd,
-        agentDir: services.agentSettings.agentDir,
-        agentDirTrusted: true,
-        projectTrusted: trusted,
-        systemPromptText: configuredSystemPrompt,
-      });
-      const modelSupportsTools = services.modelCatalog.getCapabilities(selectedProvider, selectedModel)?.toolCalls !== false;
-      const agentSettings = await loadAgentSettings({ cwd, projectTrusted: trusted });
+      const policy = await resolveAgentRunPolicy(services, session, { cwd, workspaceId: workspace.id, projectTrusted: trusted,
+        provider: requestedProvider, model: requestedModel,
+        systemPrompt: stringValue(body.systemPrompt, 'systemPrompt', { optional: true, max: 200_000 }),
+        maxRetries: integerValue(body.maxRetries, 2, 0, 5), maxToolRounds: integerValue(body.maxToolRounds, 8, 1, 32) });
       current();
-      const run = await services.agentRuntime.start({
-        signal: lifetime.signal,
-        sessionId: session.id,
-        cwd,
-        workspaceId: workspace.id,
-        provider: selectedProvider,
-        input,
-        blocks: userBlocks(body.blocks),
-        model: selectedModel,
-        thinking: effective.values.thinking,
-        thinkingBudgets: effective.values.thinkingBudgets ?? agentSettings.settings.thinkingBudgets,
-        cacheWarming: agentSettings.settings.cacheWarming,
-        toolPreset: effective.values.toolPreset,
-        persistSettings: false,
-        systemPrompt: instructions.systemPrompt,
-        maxRetries: integerValue(body.maxRetries, 2, 0, 5),
-        maxToolRounds: integerValue(body.maxToolRounds, 8, 1, 32),
-        allowedTools: modelSupportsTools ? effective.values.enabledTools : [],
-        codemode: {
-          enabled: services.codemodeSelfTest?.state === 'passed' ? undefined : false,
-          activation: effective.values.codemodeEnabled ? 'on' : 'automatic',
-          mode: effective.values.codemodeMode ?? agentSettings.settings.codemode?.mode,
-          inlineBudget: effective.values.codemodeInlineBudget ?? agentSettings.settings.codemode?.inlineBudget,
-          limits: effective.values.codemodeLimits ?? agentSettings.settings.codemode?.limits,
-        },
-        excludedTools: modelSupportsTools && effective.values.powershellEnabled !== true
-          ? ['powershell']
-          : undefined,
-        steeringMode: agentSettings.settings.steeringMode,
-        followUpMode: agentSettings.settings.followUpMode,
-      });
+      const run = await services.agentRuntime.start({ ...policy, signal: lifetime.signal, sessionId: session.id, cwd, input, blocks: userBlocks(body.blocks) });
       // Ownership transfers to the detached runtime at admission. Closing the
       // response or a later SSE subscription must not cancel the accepted run.
       lifetime.dispose();

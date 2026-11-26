@@ -9,7 +9,7 @@ test.describe.configure({mode:'serial'}); // These cases replace the same host-o
 // The scoped filter/toggle chain needs nearly a fresh protected-read window.
 // Reserve it before the case; do not retry a request or relax the server limiter.
 test.use({protectedReadReserve:290});
-for (const lifecycle of ['disable','update-remove','configured','scope-mask','bulk-global','release-notes'] as const) test(`native package Settings ${lifecycle} actions reach real output hooks and withdraw only after reload`, async ({ page }, testInfo) => {
+for (const lifecycle of ['disable','update-remove','configured','scope-mask','bulk-global','release-notes','host-control'] as const) test(`native package Settings ${lifecycle} actions reach real output hooks and withdraw only after reload`, async ({ page }, testInfo) => {
   await page.goto('/');
   const workspace = await page.request.get('/api/workspaces/default').then(response => response.json()) as { cwd: string; id: string };
   const packageRoot = path.join(workspace.cwd, '.ai-harness/packages/execution-live');
@@ -49,6 +49,9 @@ for (const lifecycle of ['disable','update-remove','configured','scope-mask','bu
   export default api => {
     record('factory');
     api.registerUI({name:'browser-package-proof',render:()=> 'BROWSER_PACKAGE_ACTIVE <script>window.packageWidgetExecuted=true</script>'});
+    api.registerCommand('host-user',{description:'Native host user send',handler:async(_args,ctx)=>JSON.stringify(await ctx.hostControl.send({kind:'user',content:'HOST_BROWSER_USER <script>window.hostControlExecuted=true</script>'}))});
+    api.registerCommand('host-custom',{description:'Native host custom send',handler:async(_args,ctx)=>JSON.stringify(await ctx.hostControl.send({kind:'custom',type:'review:browser',content:'HOST_BROWSER_CUSTOM',triggerTurn:true}))});
+    api.registerCommand('host-quiet',{description:'Native host quiet context',handler:async(_args,ctx)=>JSON.stringify(await ctx.hostControl.send({kind:'custom',type:'review:quiet',content:'HOST_BROWSER_QUIET',triggerTurn:false}))});
     const sessions = new Set();
     api.before('before:provider', data => {
       if (data.messages.some(message => message.role === 'user' && message.content === 'Native extension continuation proof')) sessions.add(data.options.sessionId);
@@ -213,6 +216,29 @@ for (const lifecycle of ['disable','update-remove','configured','scope-mask','bu
       expect(await page.evaluate(() => (window as unknown as {packageWidgetExecuted?:boolean}).packageWidgetExecuted)).toBeUndefined();
     };
     await reloadFromSettings();
+    if(lifecycle==='host-control') {
+      const created=await page.request.post('/api/sessions',{data:{cwd:workspace.cwd}});expect(created.status()).toBe(201);
+      const saved=await created.json();await page.goto(`/chat/${saved.id}?cwd=${encodeURIComponent(workspace.cwd)}`);
+      await expect(page.getByRole('textbox',{name:'Message composer',exact:true})).toBeVisible();let clientModelPosts=0;
+      page.on('request',request=>{if(request.method()==='POST'&&request.url().endsWith('/api/agent/runs'))clientModelPosts++;});
+      const invoke=async(name:string)=>{
+        const reply=page.waitForResponse(response=>response.url().endsWith('/commands/'+name)&&response.request().method()==='POST');
+        await page.getByRole('textbox',{name:'Message composer',exact:true}).fill('/'+name);
+        await expect(page.locator('.command-palette')).toContainText(name);await page.getByRole('button',{name:'Send',exact:true}).click();
+        const response=await reply;expect(response.status(),await response.text()).toBe(200);expect(JSON.parse((await response.json()).output)).toEqual({status:'accepted'});
+        return /\/sessions\/([^/]+)\/commands\//.exec(response.url())![1];
+      };
+      const id=await invoke('host-quiet'),state=async()=>{const response=await page.request.get(`/api/agent/sessions/${id}/state`);expect(response.status()).toBe(200);return response.json();};
+      expect((await state()).run).toBeUndefined();expect((await state()).session.messages).toEqual([]);
+      expect(await invoke('host-user')).toBe(id);await expect.poll(async()=>(await state()).run?.phase).toBe('completed');
+      await expect(page.locator('.message.assistant')).toHaveCount(1);await expect(page.locator('.message.assistant').last()).toContainText('[Mock AI Response]');
+      await expect(page.locator('.message.user').last()).toContainText('HOST_BROWSER_USER');
+      const first=await state();expect(first.session.messages.filter((message:{role:string})=>message.role==='user')).toHaveLength(1);
+      expect(await invoke('host-custom')).toBe(id);await expect.poll(async()=>{const current=await state();return current.run?.id!==first.run.id&&current.run?.phase==='completed';}).toBe(true);
+      await expect(page.locator('.message.assistant')).toHaveCount(2);expect((await state()).session.messages.filter((message:{role:string})=>message.role==='user')).toHaveLength(1);
+      expect(clientModelPosts).toBe(0);await expect(page.locator('.message script')).toHaveCount(0);expect(await page.evaluate(()=>Boolean((window as any).hostControlExecuted))).toBe(false);
+      await page.reload();await expect(page.locator('.message.assistant')).toHaveCount(2);return;
+    }
     const toggleScope=async(scope:'global'|'project',enabled:boolean)=>{
         const group=(await showPluginPackages(page)).getByRole('group',{name:scope==='global'?'Global':'Project',exact:true});
         const pending=page.waitForResponse(response=>response.url().endsWith('/api/plugins/enabled')&&response.request().method()==='PATCH');

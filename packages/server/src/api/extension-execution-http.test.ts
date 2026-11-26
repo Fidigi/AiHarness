@@ -14,6 +14,13 @@ beforeAll(async () => {
   root = await mkdtemp(path.join(os.tmpdir(), 'aih-ext-http-')); cwd = path.join(root, 'work'); data = path.join(root, 'data');
   await mkdir(cwd); await mkdir(path.join(data, 'extensions'), { recursive: true });
   await writeFile(path.join(data, 'extensions', 'review.mjs'), `export default api => {
+    let retained;
+    api.registerCommand('host_send',{description:'Native host send',handler:async(args,ctx)=>JSON.stringify(await ctx.hostControl.send(JSON.parse(args)))});
+    api.registerCommand('host_stop',{description:'Native host stop',handler:async(_args,ctx)=>JSON.stringify(await ctx.hostControl.stop())});
+    api.registerTool({name:'host_model_send',description:'Send model-owned quiet context',execute:async(_input,ctx)=>({content:JSON.stringify(await ctx.hostControl.send({kind:'custom',type:'review:tool',content:'HOST_TOOL_CONTEXT',triggerTurn:false}))})});
+    api.registerTool({name:'host_model_stop',description:'Stop own model run',execute:async(_input,ctx)=>({content:JSON.stringify(await ctx.hostControl.stop())})});
+    api.registerCommand('host_capture',{description:'Capture',handler:(_args,ctx)=>{retained=ctx.hostControl;return 'captured';}});
+    api.registerCommand('host_late',{description:'Late',handler:async()=>JSON.stringify(await retained.send({kind:'user',content:'STALE'}))});
     api.registerCommand('component_probe',{description:'Native component',handler:async(args,ctx)=>JSON.stringify(await ctx.requestTerminalComponent(control=>{
       let count=0; return { render:size=>[args==='oversize'?'x'.repeat(16385):'COMPONENT '+count+' WIDTH '+size.columns+' <script>unsafe()</script>\\x1b]52;c;discard\\x07'],
         handleInput:data=>{if(data==='j')count++;if(data==='\\r')control.complete(count);control.requestRender();} };
@@ -153,6 +160,44 @@ it('owns idle command components independently of model runs with fresh trust, c
   expect(await services.sessionManager.delete(sessionId)).toBe(true);
   expect(await (await deleted).json()).toMatchObject({output:JSON.stringify({status:'cancelled'})});
 }, 20000);
+
+it('admits real extension-originated idle/queued messages and current-run stop over authenticated commands', async () => {
+  const created=await post('sessions',{cwd});expect(created.status).toBe(201);const sessionId=(await created.json()).id;
+  const send=async(message:unknown)=>{const response=await post(`agent/sessions/${sessionId}/commands/host_send`,{args:JSON.stringify(message)});expect(response.status).toBe(200);return JSON.parse((await response.json()).output);};
+  const model=services.resolveProvider('mock')!,inputs:string[]=[];vi.spyOn(model,'streamChat').mockImplementation(async(messages,_chunk,complete)=>{inputs.push(JSON.stringify(messages));complete?.({content:'HOST_REPLY',usage:{promptTokens:1,completionTokens:1,totalTokens:2}});});
+  expect(await send({kind:'custom',type:'review:httpquiet',content:'HOST_QUIET'})).toEqual({status:'accepted'});expect(inputs).toHaveLength(0);
+  expect(await send({kind:'custom',type:'review:httpnext',content:'HOST_NEXT',delivery:'nextTurn'})).toEqual({status:'accepted'});expect(inputs).toHaveLength(0);
+  expect(await send({kind:'user',content:'HOST_USER'})).toEqual({status:'accepted'});await services.agentRuntime.wait(services.agentRuntime.getSessionRun(sessionId)!.id);
+  expect(inputs).toHaveLength(1);expect(inputs[0]).toContain('HOST_QUIET');expect(inputs[0]).toContain('HOST_NEXT');expect(inputs[0]).toContain('MODEL_ONLY:HOST_USER');
+  expect(services.sessionManager.get(sessionId)!.messages.filter(message=>message.role==='user').map(message=>message.content)).toEqual(['HOST_USER']);
+  expect(services.sessionManager.get(sessionId)!.messages.at(-1)?.content).toBe('OWNED:HOST_REPLY');
+  let release!:()=>void;const held=new Promise<void>(resolve=>{release=resolve;});let count=0;
+  vi.mocked(model.streamChat).mockImplementation(async(messages,_chunk,complete)=>{inputs.push(JSON.stringify(messages));if(++count===1)await held;complete?.({content:'QUEUED_REPLY'});});
+  const started=await post('agent/runs',{cwd,sessionId,provider:'mock',input:'HOST_HELD',maxRetries:0,autoCompaction:false});expect(started.status).toBe(202);const run=(await started.json()).run;
+  await vi.waitFor(()=>expect(count).toBe(1));expect(await send({kind:'user',content:'HOST_STEER',delivery:'steer'})).toEqual({status:'accepted'});
+  expect(await send({kind:'custom',type:'review:httpfollow',content:'HOST_FOLLOW',delivery:'followUp'})).toEqual({status:'accepted'});
+  expect(await send({kind:'custom',type:'review:quiet',content:'HOST_SILENT',triggerTurn:false})).toEqual({status:'accepted'});
+  release();await services.agentRuntime.wait(run.id);expect(count).toBe(3);
+  const custom=(await services.sessionManager.getRawEntries(sessionId)).filter(entry=>entry.type==='custom_message');expect(custom.map(entry=>entry.customType)).toContain('review:httpfollow');
+  expect(services.sessionManager.get(sessionId)!.messages.filter(message=>message.role==='user').map(message=>message.content)).not.toContain('HOST_FOLLOW');
+  expect((await post(`agent/sessions/${sessionId}/commands/host_capture`,{})).status).toBe(200);
+  const stale=await post(`agent/sessions/${sessionId}/commands/host_late`,{});expect(JSON.parse((await stale.json()).output)).toEqual({status:'cancelled'});
+  let finish!:()=>void;const stopped=new Promise<void>(resolve=>{finish=resolve;});vi.mocked(model.streamChat).mockImplementation(async(_messages,_chunk,complete)=>{await stopped;complete?.({content:'NOT_PUBLISHED'});});
+  const busy=await post('agent/runs',{cwd,sessionId,provider:'mock',input:'HOST_STOP',maxRetries:0,autoCompaction:false});expect(busy.status).toBe(202);const target=(await busy.json()).run;
+  const stopResponse=await post(`agent/sessions/${sessionId}/commands/host_stop`,{});expect(stopResponse.status).toBe(200);expect(JSON.parse((await stopResponse.json()).output)).toEqual({status:'accepted'});
+  finish();expect((await services.agentRuntime.wait(target.id))?.phase).toBe('stopped');
+  await services.trustManager.untrust(cwd);
+  try {const before=inputs.length;expect(await send({kind:'user',content:'DENIED'})).toEqual({status:'refused'});expect(inputs).toHaveLength(before);}
+  finally {await services.trustManager.trust(cwd);}
+  for(const tool of ['host_model_send','host_model_stop']) {
+    let modelCalls=0;vi.mocked(model.streamChat).mockImplementation(async(messages,_chunk,complete)=>{
+      if(++modelCalls===1)complete?.({content:'',toolCalls:[{id:'host-tool',name:tool,input:{}}]});
+      else {expect(JSON.stringify(messages)).toContain('HOST_TOOL_CONTEXT');complete?.({content:'HOST_TOOL_DONE'});}
+    });
+    const response=await post('agent/runs',{cwd,provider:'mock',input:'Host tool admission',toolPreset:'full',maxRetries:0,autoCompaction:false});expect(response.status).toBe(202);const active=(await response.json()).run;
+    expect((await services.agentRuntime.wait(active.id))?.phase).toBe(tool==='host_model_send'?'completed':'stopped');expect(modelCalls).toBe(tool==='host_model_send'?3:1); // Existing review settle hook adds its bounded custom continuation.
+  }
+});
 
 it('routes loaded model-tool components through the headless host and withdraws them on run stop', async () => {
   for (const outcome of ['accept','stop']) {

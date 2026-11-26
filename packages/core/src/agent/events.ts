@@ -61,6 +61,10 @@ export interface AgentEvent<T = unknown> {
 }
 
 export interface QueuedAgentMessage {
+  /** Native extension custom provenance, never a fabricated user message. */
+  customType?: string;
+  /** False persists at the settled prompt boundary without scheduling another model call. */
+  triggerTurn?: boolean;
   id: string;
   kind: 'steer' | 'follow-up';
   content: string;

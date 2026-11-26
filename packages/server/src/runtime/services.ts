@@ -20,6 +20,7 @@ import {
   SessionManager,
   testCodemodeSandbox,
   type CodemodeSelfTest,
+  type Session,
   WorkspaceManager,
   WorkspacePathError,
 } from '@ai-harness/core';
@@ -31,6 +32,7 @@ import type {
 } from '@ai-harness/core';
 import type { AiProxyServer } from '../api/proxy.js';
 import { ConfigurationStore } from '../config/config-store.js';
+import { resolveAgentRunPolicy } from './agent-run-policy.js';
 import { resolveEffectiveConfiguration } from '../config/effective-configuration.js';
 import { CommandRuntime } from './command-runtime.js';
 import { createConfiguredPluginService, type ConfiguredPluginOperation } from './configured-plugin-service.js';
@@ -271,6 +273,12 @@ export async function createRuntimeServices(
     });
   });
   const agentRuntime = new AgentRuntime({
+    ...(exclusiveHost ? {} : {
+      resolveHostControlCwd: (cwd: string) => workspaceManager.resolve(cwd, { kind: 'directory' }),
+      resolveHostControlRequest: async (session: Session) => resolveAgentRunPolicy(
+        { configurationStore, modelCatalog, agentSettings: providerSettings, codemodeSelfTest }, session,
+        { cwd: session.cwd!, workspaceId: session.workspaceId, projectTrusted: await trustManager.isTrusted(session.cwd!) }),
+    }),
     terminalComponents: true,
     resolveTerminalComponentCwd: cwd => workspaceManager.resolve(cwd, { kind: 'directory' }),
     sessionManager,

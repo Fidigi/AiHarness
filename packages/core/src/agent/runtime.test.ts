@@ -733,7 +733,7 @@ describe('AgentRuntime', () => {
       expect.any(AbortSignal),
     );
     const searchResult = sessionManager.get(session.id)?.messages.find(message => message.name === 'tool_search');
-    expect(searchResult?.metadata).toEqual({ toolSearch: { loaded: [deferredTool.name] } });
+    expect(searchResult?.metadata).toEqual({ toolSearch: { loaded: [deferredTool.name] }, details: { loaded: [deferredTool.name] } });
 
     const fork = await sessionManager.forkSession(session.id, undefined, 'Deferred branch');
     expect(fork).toBeTruthy();

@@ -44,6 +44,7 @@ import {
   type QueuedAgentMessage,
 } from './events.js';
 
+import { createExtensionHostControl, type ExtensionHostControl, type ExtensionHostMessage } from '../extensions/host-control.js';
 import { copyAgentRunTrigger, type AgentRunTrigger } from '../extensions/execution-hooks.js';
 import type { CodemodeSettings } from '../tools/codemode.js';
 import { assertInteractionCapacity, interactionHandle, interactionTimeout } from './interaction-handle.js';
@@ -53,6 +54,8 @@ export interface StartAgentRunRequest {
   cwd: string;
   /** Caller-owned cancellation across pending admission and the admitted run. */
   signal?: AbortSignal;
+  /** Trusted host control: caller owns admission only; accepted work transfers to the run. */
+  admissionOnly?: boolean;
   workspaceId?: string;
   provider: string;
   input: string;
@@ -81,6 +84,9 @@ export interface StartAgentRunRequest {
 }
 
 export interface AgentRuntimeOptions {
+  /** Explicit host composition; no automatic SDK/provider/default discovery. */
+  resolveHostControlRequest?(session: Session, signal: AbortSignal): Promise<Omit<StartAgentRunRequest, 'sessionId' | 'cwd' | 'input' | 'trigger' | 'signal' | 'admissionOnly'>>;
+  resolveHostControlCwd?(cwd: string): Promise<string>;
   /** Explicit Node headless component host; SDK/CLI runtimes do not acquire it implicitly. */
   terminalComponents?: boolean;
   /** Host allowed-root/canonical workspace admission, independent of the saved trust decision. */
@@ -249,6 +255,10 @@ export class AgentRuntime {
   private readonly interactions = new Map<string, PendingInteraction>();
   private interactionEpoch = 0;
   private readonly componentHost?: TerminalComponentHost;
+  private readonly hostControlOptions: Pick<AgentRuntimeOptions, 'resolveHostControlRequest' | 'resolveHostControlCwd'>;
+  private readonly hostControlSessions = new Map<string, { session: Session; cwd: string; lifetime: AbortController; next: AgentMessageQueue<QueuedAgentMessage> }>();
+  private hostControlLifetime = new AbortController();
+  private hostControlsClosed = false;
   private detachComponentEvents?: () => void;
   private readonly sessionManager: SessionManager;
   private readonly extensionRegistry: ExtensionRegistry;
@@ -266,6 +276,7 @@ export class AgentRuntime {
 
   constructor(options: AgentRuntimeOptions) {
     this.sessionManager = options.sessionManager;
+    this.hostControlOptions = { resolveHostControlRequest: options.resolveHostControlRequest, resolveHostControlCwd: options.resolveHostControlCwd };
     this.extensionRegistry = options.extensionRegistry;
     this.resolveProvider = options.resolveProvider;
     this.specializedProviders = options.specializedProviders;
@@ -295,8 +306,11 @@ export class AgentRuntime {
       publish: (sessionId, event) => { this.journal.publish(sessionId, 'extension.component', event); },
       redact: this.redactText,
     });
-    if (this.componentHost) {
-      const deleted = ({ sessionId }: { sessionId: string }) => this.componentHost?.cancel(sessionId);
+    if (this.componentHost || options.resolveHostControlRequest) {
+      const deleted = ({ sessionId }: { sessionId: string }) => {
+        this.componentHost?.cancel(sessionId);
+        this.hostControlSessions.get(sessionId)?.lifetime.abort(); this.hostControlSessions.delete(sessionId);
+      };
       this.sessionManager.on('session:delete', deleted);
       this.detachComponentEvents = () => this.sessionManager.off('session:delete', deleted);
     }
@@ -424,6 +438,7 @@ export class AgentRuntime {
       this.runs.set(runId, active);
       this.sessionRuns.set(session.id, runId);
       admitted = true;
+      if (request.admissionOnly) detach();
       this.publish(active, 'run.queued', { input: hook.data.input });
       const releaseWork = retainAgentWork();
       void this.execute(active, effectiveRequest, provider).catch(error => {
@@ -507,6 +522,82 @@ export class AgentRuntime {
       : interactionHandle(crypto.randomUUID(), Promise.resolve({ cancelled: true }), () => false, () => false);
   }
 
+  private retireHostControls(): void {
+    this.hostControlLifetime.abort(); this.hostControlLifetime = new AbortController();
+    for (const state of this.hostControlSessions.values()) state.lifetime.abort();
+    this.hostControlSessions.clear();
+  }
+
+  /** Capture executable epoch before an adapter awaits session/workspace preparation. */
+  captureHostControl(caller?: AbortSignal): (sessionId: string) => ExtensionHostControl | undefined {
+    const signal = AbortSignal.any([this.hostControlLifetime.signal, ...(caller ? [caller] : [])]);
+    return sessionId => this.createHostControl(sessionId, signal);
+  }
+
+  /** Explicit host composition; every call captures its current run before asynchronous authorization. */
+  createHostControl(sessionId: string, caller?: AbortSignal): ExtensionHostControl | undefined {
+    const resolveRequest = this.hostControlOptions.resolveHostControlRequest, resolveCwd = this.hostControlOptions.resolveHostControlCwd;
+    const session = this.sessionManager.get(sessionId), cwd = session?.cwd;
+    if (!resolveRequest || !resolveCwd || !session || !cwd || this.hostControlsClosed) return undefined;
+    let state = this.hostControlSessions.get(sessionId);
+    if (state?.session !== session || state?.cwd !== cwd) {
+      state?.lifetime.abort();
+      state = { session, cwd, lifetime: new AbortController(), next: new AgentMessageQueue() };
+      this.hostControlSessions.set(sessionId, state);
+    }
+    const owned = state;
+    const signal = AbortSignal.any([this.hostControlLifetime.signal, owned.lifetime.signal, ...(caller ? [caller] : [])]);
+    const current = () => !signal.aborted && this.sessionManager.get(sessionId) === session && session.cwd === cwd;
+    const active = () => { const id = this.sessionRuns.get(sessionId), run = id ? this.runs.get(id) : undefined; return run && !run.settled ? run : undefined; };
+    const scope = Object.freeze({ sessionId, cwd });
+    const invoke = (message: ExtensionHostMessage | undefined, options?: {signal?: AbortSignal}) => {
+      const captured = active();
+      const control = createExtensionHostControl({ scope, signal,
+        authorize: async (_scope, actionSignal) => {
+          if (!current() || actionSignal.aborted || await resolveCwd(cwd) !== cwd) return false;
+          const trusted = await this.isProjectTrusted(cwd);
+          return trusted && current() && !actionSignal.aborted;
+        },
+        stop: () => {
+          if (!current() || !captured || captured.snapshot.cwd !== cwd || active() !== captured || captured.controller.signal.aborted || ['completed','failed','stopped'].includes(captured.snapshot.phase)) return false;
+          owned.next.clear(); this.stop(captured.snapshot.id); return true;
+        },
+        send: async (value, _scope, actionSignal) => {
+          if (!current() || actionSignal.aborted || active() !== captured || this.starting.has(sessionId) || captured?.controller.signal.aborted
+            || captured && (captured.snapshot.cwd !== cwd || ['completed','failed','stopped'].includes(captured.snapshot.phase))) return false;
+          const queued: QueuedAgentMessage = { id: crypto.randomUUID(), kind: value.delivery === 'followUp' ? 'follow-up' : 'steer',
+            content: this.redactText(value.content), createdAt: new Date().toISOString(),
+            ...(value.kind === 'custom' ? { customType: value.type, triggerTurn: value.triggerTurn } : {}) };
+          if (value.kind === 'custom' && value.delivery === 'nextTurn') {
+            if (owned.next.size() + (captured?.queue.size() ?? 0) >= 100) return false;
+            owned.next.enqueue('follow-up', queued); return true;
+          }
+          if (captured) {
+            if (value.kind === 'user' && value.delivery === undefined || captured.queue.size() + owned.next.size() >= 100) return false;
+            if (value.kind === 'custom' && value.triggerTurn === false) queued.kind = 'follow-up';
+            captured.queue.enqueue(queued.kind, queued); this.publishQueue(captured); return true;
+          }
+          if (value.kind === 'custom' && !value.triggerTurn) {
+            await this.sessionManager.appendCustomMessage(sessionId, value.type, queued.content, { display: true }, { signal: actionSignal });
+            return true;
+          }
+          const policy = await resolveRequest(session, actionSignal);
+          if (!current() || actionSignal.aborted || active() !== captured || this.starting.has(sessionId)
+            || await resolveCwd(cwd) !== cwd || !await this.isProjectTrusted(cwd)) return false;
+          if (!current() || actionSignal.aborted || active() !== captured) return false;
+          await this.start({ ...policy, sessionId, cwd, input: queued.content,
+            trigger: value.kind === 'custom' ? { kind: 'custom', type: value.type } : { kind: 'user' }, signal: actionSignal, admissionOnly: true });
+          return true;
+        },
+      });
+      return message === undefined ? control.stop(options) : control.send(message, options);
+    };
+    return Object.freeze({ scope, send: (message: ExtensionHostMessage, options?: {signal?: AbortSignal}) => {
+      if (message === undefined) return Promise.resolve({ status: 'refused' as const });
+      return invoke(message, options);
+    }, stop: (options?: {signal?: AbortSignal}) => invoke(undefined, options) });
+  }
+
   createTerminalComponentRequester(sessionId: string, signal?: AbortSignal): TerminalComponentRequester {
     return this.componentHost?.bind(sessionId, signal) ?? (async () => ({ status: 'cancelled' }));
   }
@@ -520,11 +611,13 @@ export class AgentRuntime {
   cancelTerminalComponents(sessionId?: string): void { this.componentHost?.cancel(sessionId); }
   closeTerminalComponentHost(): void {
     this.componentHost?.shutdown(); this.detachComponentEvents?.(); this.detachComponentEvents = undefined;
+    this.hostControlsClosed = true; this.retireHostControls();
   }
 
   /** Call only after a successful executable/tool generation commit, never on failed rebuilds. */
   clearExtensionInteractions(): void {
     this.interactionEpoch++;
+    this.retireHostControls();
     this.componentHost?.cancel();
     for (const run of this.runs.values()) this.cancelInteractions(run);
   }
@@ -561,6 +654,7 @@ export class AgentRuntime {
       createdAt: new Date().toISOString(),
     };
     try {
+      if (run.queue.size() + (this.hostControlSessions.get(run.snapshot.sessionId)?.next.size() ?? 0) >= 100) throw new Error('Agent message queue is full (100 entries).');
       run.queue.enqueue(kind, message);
     } catch (error) {
       throw Object.assign(error instanceof Error ? error : new Error(String(error)), {
@@ -607,6 +701,7 @@ export class AgentRuntime {
       return this.redactJson({ ...cloneSnapshot(pending.snapshot), phase: 'stopped' });
     }
     const run = this.requireActive(runId);
+    this.hostControlSessions.get(run.snapshot.sessionId)?.next.clear();
     run.controller.abort();
     this.cancelInteractions(run);
     run.snapshot.retry = undefined;
@@ -638,16 +733,25 @@ export class AgentRuntime {
         const preparedTools = await this.prepareRunTools(run, request);
         if (run.controller.signal.aborted) throw new AgentAbortError();
         if (initial) {
+          const pending = this.hostControlSessions.get(run.snapshot.sessionId);
+          if (pending && pending.session === this.sessionManager.get(run.snapshot.sessionId) && pending.cwd === run.snapshot.cwd) await this.persistQueued(run, request, pending.next.clear().ordered);
           await this.persistInitial(run, request);
           initial = false;
         } else {
           await this.persistQueued(run, request, queued);
-          request = { ...request, trigger: { kind: 'user' } };
+          const triggering = [...queued].reverse().find(message => message.triggerTurn !== false);
+          request = { ...request, trigger: triggering?.customType ? { kind: 'custom', type: triggering.customType } : { kind: 'user' } };
           queued = [];
         }
         await this.executePrompt(run, request, provider, preparedTools);
         if (run.controller.signal.aborted) throw new AgentAbortError();
-        const batch = this.takeNextQueued(run);
+        await this.flushQuietCustom(run, request);
+        let batch = this.takeNextQueued(run);
+        while (batch && batch.items.every(message => message.customType && message.triggerTurn === false)) {
+          await this.persistQueued(run, request, batch.items);
+          if (run.controller.signal.aborted) throw new AgentAbortError();
+          batch = this.takeNextQueued(run);
+        }
         if (batch) {
           queued = batch.items;
           this.setPhase(run, 'prompting');
@@ -680,6 +784,7 @@ export class AgentRuntime {
     run.snapshot.extensionRequest = undefined;
     this.cancelInteractions(run);
     const stopped = !cleanupFailed && (run.controller.signal.aborted || failure instanceof AgentAbortError);
+    if (stopped) this.hostControlSessions.get(run.snapshot.sessionId)?.next.clear();
     const phase = stopped ? 'stopped' : failed ? 'failed' : 'completed';
     if (failed && !stopped) run.snapshot.error = this.redactText(failure instanceof Error ? failure.message : String(failure));
     this.setPhase(run, phase);
@@ -882,7 +987,18 @@ export class AgentRuntime {
     });
   }
 
+  private async flushQuietCustom(run: ActiveRun, request: StartAgentRunRequest): Promise<void> {
+    const snapshot = run.queue.snapshot();
+    if (![...snapshot.steering, ...snapshot.followUp].some(message => message.customType && message.triggerTurn === false)) return;
+    const ordered = run.queue.clear().ordered;
+    const quiet = ordered.filter(message => message.customType && message.triggerTurn === false);
+    for (const message of ordered) if (!quiet.includes(message)) run.queue.enqueue(message.kind, message);
+    this.publishQueue(run);
+    await this.persistQueued(run, request, quiet);
+  }
+
   private async flushSteering(run: ActiveRun, request: StartAgentRunRequest): Promise<void> {
+    await this.flushQuietCustom(run, request);
     await this.persistQueued(run, request, this.takeQueued(run, 'steer'));
   }
 
@@ -908,6 +1024,11 @@ export class AgentRuntime {
     queued: QueuedAgentMessage[],
   ): Promise<void> {
     for (const message of queued) {
+      if (message.customType) {
+        await this.sessionManager.appendCustomMessage(run.snapshot.sessionId, message.customType, message.content,
+          { display: true }, { signal: run.controller.signal });
+        continue;
+      }
       const prepared = await this.prepareUserImages(run, request, message.content, message.blocks);
       await this.sessionManager.addMessage(run.snapshot.sessionId, {
         role: 'user',
@@ -1096,7 +1217,9 @@ export class AgentRuntime {
     request: StartAgentRunRequest,
   ): Promise<ExtensionRuntimeContext> {
     const interactionEpoch = this.interactionEpoch;
-    if (this.componentHost) run.componentLifetime ??= new AbortController();
+    if (this.componentHost || this.hostControlOptions.resolveHostControlRequest) run.componentLifetime ??= new AbortController();
+    const bindControl = this.hostControlOptions.resolveHostControlRequest
+      ? this.captureHostControl(AbortSignal.any([run.controller.signal, run.componentLifetime!.signal])) : undefined;
     return {
       sessionManager: this.sessionManager,
       currentSessionId: run.snapshot.sessionId,
@@ -1112,6 +1235,7 @@ export class AgentRuntime {
       isProjectTrusted: cwd => this.isProjectTrusted(cwd),
       notify: (message, level = 'info') => this.publish(run, 'notice', { message, level }),
       requestInteraction: request => this.requestInteraction(run, request, interactionEpoch),
+      ...(bindControl ? { hostControl: bindControl(run.snapshot.sessionId) } : {}),
       ...(this.componentHost ? { requestTerminalComponent: this.componentHost.bind(run.snapshot.sessionId, AbortSignal.any([run.controller.signal, run.componentLifetime!.signal])) } : {}),
     };
   }
