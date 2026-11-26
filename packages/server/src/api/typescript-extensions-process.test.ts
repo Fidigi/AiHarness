@@ -24,7 +24,7 @@ it.each(['direct', 'manifest', 'package'] as const)('emitted Server %s discovery
       await writeFile(helper,'export const value: string = "first";');
       await writeFile(file(cwd), 'import type {ExtensionAPI} from "@ai-harness/core"; import {BUILTIN_EXTENSION_NAMES} from "@ai-harness/core"; import {value} from "./support/value"; import {appendFileSync} from "node:fs"; enum Phase {Ready=7}; appendFileSync('+JSON.stringify(marker)+',"imported"); export default (api:ExtensionAPI)=>api.registerTool({name:"typed_server_tool",description:value,parameters:{type:"object"},execute:()=>({content:value+":"+Phase.Ready+":"+Object.isFrozen(BUILTIN_EXTENSION_NAMES)})});');
       await mkdir(path.join(data,'extensions'),{recursive:true});
-      await writeFile(path.join(data,'extensions','component.mjs'),'export default api=>api.registerCommand("compiled-component",{description:"Compiled headless host",handler:async(_args,ctx)=>JSON.stringify(await ctx.requestTerminalComponent(control=>({render:()=>["COMPILED_UI"],handleInput:()=>control.complete("compiled")}),{title:"Compiled UI"}))});');
+      await writeFile(path.join(data,'extensions','component.mjs'),'export default api=>{let retained;api.registerCommand("compiled-component",{description:"Compiled headless host",handler:async(_args,ctx)=>JSON.stringify(await ctx.requestTerminalComponent(control=>({render:()=>["COMPILED_UI"],handleInput:()=>control.complete("compiled")}),{title:"Compiled UI"}))});api.registerCommand("compiled-host",{description:"Compiled session host",handler:async(operation,ctx)=>{if(operation==="retained")return JSON.stringify(retained?await retained.send({kind:"user",content:"STALE"}):{status:"refused"});retained=ctx.hostControl;const messages={quiet:{kind:"custom",type:"compiled:quiet",content:"COMPILED_QUIET"},next:{kind:"custom",type:"compiled:next",content:"COMPILED_NEXT",delivery:"nextTurn"},user:{kind:"user",content:"COMPILED_USER"},custom:{kind:"custom",type:"compiled:idle",content:"COMPILED_CUSTOM",triggerTurn:true},steer:{kind:"user",content:"COMPILED_STEER",delivery:"steer"},follow:{kind:"custom",type:"compiled:follow",content:"COMPILED_FOLLOW",delivery:"followUp"},activequiet:{kind:"custom",type:"compiled:activequiet",content:"COMPILED_ACTIVE_QUIET",triggerTurn:false},ghost:{kind:"custom",type:"compiled:ghost",content:"COMPILED_DROP_NEXT",delivery:"nextTurn"}};return JSON.stringify(operation==="stop"?await retained.stop():await retained.send(messages[operation]));}});};');
       const config={port:0,host:'127.0.0.1',dataDir:data,defaultCwd:cwd,allowedRoots:[cwd,next],runtimeServicesFactory:async(proxy,options)=>(services=await createRuntimeServices(proxy,options))};
       let server=await start(config);
       assert(services.extensionRegistry instanceof ExtensionRegistry);
@@ -53,6 +53,32 @@ it.each(['direct', 'manifest', 'package'] as const)('emitted Server %s discovery
       assert.equal((await post('agent/sessions/'+idle.id+'/components/'+frame.id+'/input',{revision:frame.revision,data:'\\r'})).status,200);
       assert.equal((await (await componentReply).json()).output,JSON.stringify({status:'completed',value:'compiled'}));
       assert.deepEqual(services.agentRuntime.snapshot(idle.id).components,[]);assert.equal(services.sessionManager.get(idle.id).messages.length,0);
+      if(${JSON.stringify(discovery === 'direct')}) {
+        const physical=[];let hold,entered,stopEntered;
+        services.resolveProvider('mock').streamChat=async(messages,_chunk,complete,_error,options)=>{
+          const body=JSON.stringify(messages);physical.push(body);assert(!body.includes('COMPILED_DROP_NEXT'));
+          const last=messages.filter(message=>message.role==='user').at(-1)?.content;
+          if(last==='COMPILED_ACTIVE'&&hold){entered();await hold.promise;hold=undefined;}
+          if(last==='COMPILED_STOP'){stopEntered();await new Promise(resolve=>{options.signal.addEventListener('abort',resolve,{once:true});if(options.signal.aborted)resolve();});return;}
+          complete({content:'COMPILED_HOST_REPLY',usage:{promptTokens:1,completionTokens:1,totalTokens:2}});
+        };
+        const host=async operation=>{const result=await post('agent/sessions/'+idle.id+'/commands/compiled-host',{args:operation});assert.equal(result.status,200);return JSON.parse((await result.json()).output).status;};
+        const wait=()=>services.agentRuntime.wait(services.agentRuntime.getSessionRun(idle.id).id);
+        assert.equal(await host('quiet'),'accepted');assert.equal(await host('next'),'accepted');assert.equal(physical.length,0);assert.equal(services.sessionManager.get(idle.id).messages.length,0);
+        assert.equal(await host('user'),'accepted');assert.equal((await wait()).phase,'completed');assert.equal(physical.length,1);assert(physical[0].includes('COMPILED_QUIET')&&physical[0].includes('COMPILED_NEXT'));
+        assert.equal(await host('retained'),'cancelled');assert.equal(await host('custom'),'accepted');await wait();assert.equal(physical.length,2);
+        const activeEntered=new Promise(resolve=>{entered=resolve;});let release;hold={promise:new Promise(resolve=>{release=resolve;})};
+        let active=await post('agent/runs',{sessionId:idle.id,cwd,provider:'mock',input:'COMPILED_ACTIVE',toolPreset:'chat-only',autoCompaction:false,maxRetries:0});assert.equal(active.status,202);await activeEntered;
+        for(const operation of ['steer','follow','activequiet'])assert.equal(await host(operation),'accepted');release();await wait();assert.equal(physical.length,5);assert(physical[3].includes('COMPILED_STEER')&&physical[3].includes('COMPILED_ACTIVE_QUIET'));assert(physical[4].includes('COMPILED_FOLLOW'));
+        const stoppedEntered=new Promise(resolve=>{stopEntered=resolve;});active=await post('agent/runs',{sessionId:idle.id,cwd,provider:'mock',input:'COMPILED_STOP',toolPreset:'chat-only',autoCompaction:false,maxRetries:0});assert.equal(active.status,202);await stoppedEntered;assert.equal(await host('ghost'),'accepted');assert.equal(await host('stop'),'accepted');assert.equal((await wait()).phase,'stopped');
+        active=await post('agent/runs',{sessionId:idle.id,cwd,provider:'mock',input:'COMPILED_AFTER_STOP',toolPreset:'chat-only',autoCompaction:false,maxRetries:0});assert.equal(active.status,202);await wait();assert.equal(physical.length,7);
+        await services.trustManager.refuse(cwd);try{assert.equal(await host('user'),'refused');assert.equal(physical.length,7);}finally{await services.trustManager.trust(cwd);}
+        assert.equal(services.sessionManager.get(idle.id).messages.filter(message=>message.role==='user').length,5);assert.equal(services.sessionManager.get(idle.id).usage.totalTokens,12);
+        await stop();server=await start(config);base='http://127.0.0.1:'+server.port;
+        const restored=await fetch(base+'/api/agent/sessions/'+idle.id+'/state',{headers});assert.equal(restored.status,200);const snapshot=await restored.json();assert.equal(snapshot.session.messages.filter(message=>message.role==='user').length,5);assert.equal(snapshot.session.usage.totalTokens,12);
+        assert.equal((await services.sessionManager.getRawEntries(idle.id)).filter(entry=>entry.type==='custom_message').length,5);assert.equal(await host('retained'),'refused');
+        console.log('PUBLIC_EMITTED_SERVER_HOST_CONTROL_OK');
+      }
       const bindProvider=()=>{services.resolveProvider('mock').streamChat=async(messages,_chunk,complete)=>{
         const result=messages.find(message=>message.role==='tool');
         if(result){assert.match(result.content,/^(first|second):7:true$/);complete({content:'done'});}
@@ -77,4 +103,5 @@ it.each(['direct', 'manifest', 'package'] as const)('emitted Server %s discovery
     } finally {await stop();await rm(root,{recursive:true,force:true});}
   `], { timeout: 30_000, maxBuffer: 256_000 });
   expect(stderr).toBe(''); expect(stdout).toContain('PUBLIC_TYPESCRIPT_SERVER_OK');
+  if (discovery === 'direct') expect(stdout).toContain('PUBLIC_EMITTED_SERVER_HOST_CONTROL_OK');
 }, 35_000);
