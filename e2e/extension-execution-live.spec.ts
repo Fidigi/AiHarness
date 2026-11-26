@@ -49,6 +49,7 @@ for (const lifecycle of ['disable','update-remove','configured','scope-mask','bu
   export default api => {
     record('factory');
     api.registerUI({name:'browser-package-proof',render:()=> 'BROWSER_PACKAGE_ACTIVE <script>window.packageWidgetExecuted=true</script>'});
+    api.registerCommand('host-select',{description:'Native owned selection',handler:async(_args,ctx)=>{const selection=ctx.hostControl.selection;for(const change of [{kind:'model',provider:'mock',model:'mock-model'},{kind:'thinking',level:'max'},{kind:'tools',names:[]}]){const result=await selection.apply(change);if(result.status!=='accepted')return JSON.stringify(result);}const current=await selection.read();if(current.status!=='accepted'||current.state.model!=='mock-model'||current.state.activeTools.length)throw Error('Selection not applied');return JSON.stringify({status:'accepted'});}});
     api.registerCommand('host-user',{description:'Native host user send',handler:async(_args,ctx)=>JSON.stringify(await ctx.hostControl.send({kind:'user',content:'HOST_BROWSER_USER <script>window.hostControlExecuted=true</script>'}))});
     api.registerCommand('host-custom',{description:'Native host custom send',handler:async(_args,ctx)=>JSON.stringify(await ctx.hostControl.send({kind:'custom',type:'review:browser',content:'HOST_BROWSER_CUSTOM',triggerTurn:true}))});
     api.registerCommand('host-quiet',{description:'Native host quiet context',handler:async(_args,ctx)=>JSON.stringify(await ctx.hostControl.send({kind:'custom',type:'review:quiet',content:'HOST_BROWSER_QUIET',triggerTurn:false}))});
@@ -230,14 +231,16 @@ for (const lifecycle of ['disable','update-remove','configured','scope-mask','bu
       };
       const id=await invoke('host-quiet'),state=async()=>{const response=await page.request.get(`/api/agent/sessions/${id}/state`);expect(response.status()).toBe(200);return response.json();};
       expect((await state()).run).toBeUndefined();expect((await state()).session.messages).toEqual([]);
+      expect(await invoke('host-select')).toBe(id);await expect(page.getByLabel('Select the model',{exact:true})).toHaveValue('mock-model');
+      expect((await state()).run).toBeUndefined();expect((await state()).session.messages).toEqual([]);
       expect(await invoke('host-user')).toBe(id);await expect.poll(async()=>(await state()).run?.phase).toBe('completed');
       await expect(page.locator('.message.assistant')).toHaveCount(1);await expect(page.locator('.message.assistant').last()).toContainText('[Mock AI Response]');
       await expect(page.locator('.message.user').last()).toContainText('HOST_BROWSER_USER');
-      const first=await state();expect(first.session.messages.filter((message:{role:string})=>message.role==='user')).toHaveLength(1);
+      const first=await state();expect(first.run.model).toBe('mock-model');expect(first.session.model).toBe('mock-model');expect(first.session.messages.filter((message:{role:string})=>message.role==='user')).toHaveLength(1);
       expect(await invoke('host-custom')).toBe(id);await expect.poll(async()=>{const current=await state();return current.run?.id!==first.run.id&&current.run?.phase==='completed';}).toBe(true);
       await expect(page.locator('.message.assistant')).toHaveCount(2);expect((await state()).session.messages.filter((message:{role:string})=>message.role==='user')).toHaveLength(1);
       expect(clientModelPosts).toBe(0);await expect(page.locator('.message script')).toHaveCount(0);expect(await page.evaluate(()=>Boolean((window as any).hostControlExecuted))).toBe(false);
-      await page.reload();await expect(page.locator('.message.assistant')).toHaveCount(2);return;
+      await page.reload();await expect(page.locator('.message.assistant')).toHaveCount(2);await expect(page.getByLabel('Select the model',{exact:true})).toHaveValue('mock-model');return;
     }
     const toggleScope=async(scope:'global'|'project',enabled:boolean)=>{
         const group=(await showPluginPackages(page)).getByRole('group',{name:scope==='global'?'Global':'Project',exact:true});

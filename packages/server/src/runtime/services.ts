@@ -33,6 +33,7 @@ import type {
 import type { AiProxyServer } from '../api/proxy.js';
 import { ConfigurationStore } from '../config/config-store.js';
 import { resolveAgentRunPolicy } from './agent-run-policy.js';
+import { readAgentSelection, applyAgentSelection } from './agent-selection-policy.js';
 import { resolveEffectiveConfiguration } from '../config/effective-configuration.js';
 import { CommandRuntime } from './command-runtime.js';
 import { createConfiguredPluginService, type ConfiguredPluginOperation } from './configured-plugin-service.js';
@@ -272,9 +273,13 @@ export async function createRuntimeServices(
       },
     });
   });
+  const selectionServices={configurationStore,modelCatalog,sessionManager,extensionRegistry,workspaceManager,trustManager,
+    resolveProvider:(name:string)=>proxy.getAgentProvider(name)??extensionRegistry.getVirtualProvider(name)};
   const agentRuntime = new AgentRuntime({
     ...(exclusiveHost ? {} : {
       resolveHostControlCwd: (cwd: string) => workspaceManager.resolve(cwd, { kind: 'directory' }),
+      resolveHostSelection: async (session,_signal,current) => readAgentSelection(selectionServices,session,current),
+      applyHostSelection: (session,change,signal,current,isCurrent) => applyAgentSelection(selectionServices,session,change,signal,current,isCurrent),
       resolveHostControlRequest: async (session: Session) => resolveAgentRunPolicy(
         { configurationStore, modelCatalog, agentSettings: providerSettings, codemodeSelfTest }, session,
         { cwd: session.cwd!, workspaceId: session.workspaceId, projectTrusted: await trustManager.isTrusted(session.cwd!) }),

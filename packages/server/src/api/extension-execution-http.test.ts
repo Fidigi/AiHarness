@@ -14,7 +14,15 @@ beforeAll(async () => {
   root = await mkdtemp(path.join(os.tmpdir(), 'aih-ext-http-')); cwd = path.join(root, 'work'); data = path.join(root, 'data');
   await mkdir(cwd); await mkdir(path.join(data, 'extensions'), { recursive: true });
   await writeFile(path.join(data, 'extensions', 'review.mjs'), `export default api => {
-    let retained;
+    let retained,retainedSelection;
+    api.registerCommand('host_select',{description:'Apply owned selection',handler:async(args,ctx)=>JSON.stringify(await ctx.hostControl.selection.apply(JSON.parse(args)))});
+    api.registerCommand('host_selection',{description:'Read owned selection',handler:async(_args,ctx)=>JSON.stringify(await ctx.hostControl.selection.read())});
+    api.registerCommand('host_selection_late',{description:'Retired selection',handler:async()=>JSON.stringify(await retainedSelection.read())});
+    api.registerTool({name:'host_select_tool',description:'Choose next physical request',execute:async(_args,ctx)=>{
+      retainedSelection=ctx.hostControl.selection;
+      for(const change of [{kind:'model',provider:'mock',model:'mock-model'},{kind:'thinking',level:'max'},{kind:'tools',names:['review_probe','unknown']}]){const result=await retainedSelection.apply(change);if(result.status!=='accepted')throw Error('Owned selection refused '+change.kind);}
+      return{content:JSON.stringify(await retainedSelection.read())};
+    }});
     api.registerCommand('host_send',{description:'Native host send',handler:async(args,ctx)=>JSON.stringify(await ctx.hostControl.send(JSON.parse(args)))});
     api.registerCommand('host_stop',{description:'Native host stop',handler:async(_args,ctx)=>JSON.stringify(await ctx.hostControl.stop())});
     api.registerTool({name:'host_model_send',description:'Send model-owned quiet context',execute:async(_input,ctx)=>({content:JSON.stringify(await ctx.hostControl.send({kind:'custom',type:'review:tool',content:'HOST_TOOL_CONTEXT',triggerTurn:false}))})});
@@ -197,6 +205,31 @@ it('admits real extension-originated idle/queued messages and current-run stop o
     const response=await post('agent/runs',{cwd,provider:'mock',input:'Host tool admission',toolPreset:'full',maxRetries:0,autoCompaction:false});expect(response.status).toBe(202);const active=(await response.json()).run;
     expect((await services.agentRuntime.wait(active.id))?.phase).toBe(tool==='host_model_send'?'completed':'stopped');expect(modelCalls).toBe(tool==='host_model_send'?3:1); // Existing review settle hook adds its bounded custom continuation.
   }
+});
+
+it('applies owned selection to the next physical Server turn without rewriting configuration',async()=>{
+  const configured=await readFile(path.join(data,'config.json')).catch(()=>Buffer.alloc(0));let calls=0;const thinkings:unknown[]=[];
+  vi.mocked(services.resolveProvider('mock')!.streamChat).mockImplementation(async(_messages,_chunk,complete,_error,options)=>{
+    if(++calls===1){expect(options?.model).toBe('starting-model');complete?.({content:'',toolCalls:[{id:'select',name:'host_select_tool',input:{}}]});}
+    else{expect(options?.model).toBe('mock-model');thinkings.push(options?.thinking);expect(options?.tools?.map(tool=>tool.name)).toEqual(['review_probe']);complete?.({content:'SELECTED_SERVER_REPLY'});}
+  });
+  const response=await post('agent/runs',{cwd,provider:'mock',model:'starting-model',input:'Select the next request',toolPreset:'full',autoCompaction:false,maxRetries:0});expect(response.status).toBe(202);const{run}=await response.json();
+  expect((await services.agentRuntime.wait(run.id))?.phase).toBe('completed');expect(calls).toBe(3);
+  const selectedEvents=services.agentRuntime.journal.replay(run.sessionId).events.filter(event=>event.type==='extension.selection');expect(selectedEvents).toHaveLength(3);expect(selectedEvents.every(event=>event.runId===run.id&&JSON.stringify(event.data)==='{}')).toBe(true);
+  const command=async(name:string,args='')=>{const response=await post(`agent/sessions/${run.sessionId}/commands/${name}`,{args});expect(response.status).toBe(200);return JSON.parse((await response.json()).output);};
+  expect(await command('host_selection_late')).toEqual({status:'cancelled'});
+  const selected=await command('host_selection');expect(selected.status).toBe('accepted');expect(selected.state.model).toBe('mock-model');expect(selected.state.activeTools).toEqual(['review_probe']);expect(thinkings).toEqual([selected.state.thinking,selected.state.thinking]);
+  expect(await command('host_select',JSON.stringify({kind:'model',provider:'unconfigured',model:'missing'}))).toEqual({status:'refused'});expect(calls).toBe(3);
+  expect(await readFile(path.join(data,'config.json')).catch(()=>Buffer.alloc(0))).toEqual(configured);
+  const catalogue=services.modelCatalog.getCatalog.bind(services.modelCatalog);let resume!:()=>void,reached=false;
+  const gate=new Promise<void>(resolve=>{resume=resolve;});const lookup=vi.spyOn(services.modelCatalog,'getCatalog').mockImplementationOnce(async refresh=>{reached=true;await gate;return catalogue(refresh);});
+  const pending=command('host_select',JSON.stringify({kind:'model',provider:'mock',model:'mock-model'}));
+  try{await vi.waitFor(()=>expect(reached).toBe(true));const response=await post('agent/runs',{sessionId:run.sessionId,cwd,provider:'mock',input:'Replacement run',toolPreset:'full',autoCompaction:false,maxRetries:0});expect(response.status).toBe(202);const replacement=(await response.json()).run;expect((await services.agentRuntime.wait(replacement.id))?.phase).toBe('completed');}
+  finally{resume();lookup.mockRestore();}
+  expect(await pending).toEqual({status:'refused'});expect(calls).toBe(4); // The replacement has no tool round, so the round-1 settle hook does not request continuation.
+  // Explicit operator policy change is fixture setup, never a write performed by the extension selector.
+  await services.configurationStore.patch('session',{enabledModels:[]},run.sessionId);
+  expect(await command('host_select',JSON.stringify({kind:'model',provider:'mock',model:'mock-model'}))).toEqual({status:'refused'});expect(calls).toBe(4);
 });
 
 it('routes loaded model-tool components through the headless host and withdraws them on run stop', async () => {

@@ -189,7 +189,7 @@ class BlockingProvider extends AiProvider {
   }
 }
 
-async function setup(provider: AiProvider, onUsage?: AgentRuntimeOptions['onUsage']) {
+async function setup(provider: AiProvider, onUsage?: AgentRuntimeOptions['onUsage'], selection: Pick<AgentRuntimeOptions,'resolveHostSelection'> = {}) {
   const sessionManager = new SessionManager();
   const session = await sessionManager.create({ cwd: process.cwd(), workspaceId: 'workspace-1' });
   const extensionRegistry = new ExtensionRegistry();
@@ -200,6 +200,7 @@ async function setup(provider: AiProvider, onUsage?: AgentRuntimeOptions['onUsag
     resolveProvider: () => provider,
     isProjectTrusted: () => true,
     onUsage,
+    ...selection,
   });
   return { runtime, sessionManager, session, extensionRegistry };
 }
@@ -368,10 +369,10 @@ describe('AgentRuntime', () => {
     expect(usage).toHaveBeenCalledOnce();
   });
 
-  it('reads live reasoning between tool turns and queued prompts, leaving in-flight options unchanged', async () => {
+  it.each([false,true])('reads live reasoning without changing in-flight options (native selection=%s)', async selection => {
     const provider = new MockProvider({ type: 'mock' });
     const options: ChatOptions[] = [];
-    const { runtime, sessionManager, session, extensionRegistry } = await setup(provider);
+    const { runtime, sessionManager, session, extensionRegistry } = await setup(provider,undefined,selection?{resolveHostSelection:async session=>({provider:'mock',thinking:session.thinking??'off',activeTools:['hold'],availableTools:['hold']})}:{});
     await sessionManager.update(session.id, { thinking: 'off' });
     let release!: () => void;
     const gate = new Promise<void>(resolve => { release = resolve; });
@@ -390,7 +391,7 @@ describe('AgentRuntime', () => {
     expect(options[0]?.thinking).toBe('off');
     release();
     await runtime.wait(run.id);
-    expect(options.map(request => request.thinking)).toEqual(['off', 'xhigh', 'xhigh']);
+    expect(options.map(request => request.thinking)).toEqual(selection?['off','max','max']:['off','xhigh','xhigh']);
     expect(sessionManager.get(session.id)?.thinking).toBe('max');
   });
 

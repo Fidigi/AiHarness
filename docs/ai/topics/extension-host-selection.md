@@ -6,7 +6,7 @@
 
 The user approved active model/thinking/tool control after the message/queue/stop lot, requesting the same functional control as pinned Pi/Pi Web. Native APIs, scope/ownership and ordinary host selectors remain authoritative; no foreign ABI/import compatibility follows.
 
-Current delivery is the optional Core selection contract plus **actual RPC and Main CLI composition**. Detached runtime/Server-Web selection adapters are not yet supplied. Do not mistake earlier message/stop adapters for this new authority or ask again for approval of this same selection scope.
+Current delivery is the optional Core selection contract plus **actual RPC, Main CLI and detached-runtime/Server-Web composition**. Do not mistake earlier message/stop adapters for this new authority or ask again for approval of this same selection scope.
 
 ## Architecture and Entry Points
 
@@ -18,6 +18,8 @@ Current delivery is the optional Core selection contract plus **actual RPC and M
 | CLI `index.ts`, `commands/handler.ts` | Main input/tool binding, ordinary selector reuse and live provider/tool consumers |
 | CLI `rpc/rpc-controller.ts` | Current selector state, ordinary model/thinking setters, next-turn tool declarations |
 | CLI `cli/fixtures/extension-host-control-rpc.mjs` | Emitted/installed synthetic control and physical-request evidence |
+| Core `agent/runtime.ts`, Server `runtime/agent-selection-policy.ts` and `services.ts` | Explicit owned composition, ordinary configured catalogue/session policy and live consumers |
+| Web `components/ChatView.tsx` | Canonical selection refresh without a model run or browser plugin code |
 
 ## Public Contracts
 
@@ -50,6 +52,14 @@ Main commands/model tools use the same child capability and fresh canonical/sess
 
 The existing four-mode Main fixture now changes to a configured synthetic provider/model, applies clamped thinking and keeps only the stop tool. Subsequent physical requests assert all three selected values. TTY additionally calls the retired selection and expects cancellation; settings bytes and normal image/trust/settlement behavior remain protected. Separate genuinely installed regular/fullscreen/JSON scenarios execute the same probe. Deferred registrations are not automatically connected/activated by this first admitted-declaration selection contract; broader tool-exposure combinations are not silently certified or excluded.
 
+## Detached Runtime and Server/Web Flow
+
+Normal Server opts into explicit `resolveHostSelection`/`applyHostSelection` callbacks; exclusive provider administration and borrowed SDK runtimes do not acquire authority. Passive policy reads use effective configuration and admitted static/cached declarations, never model discovery or MCP preparation. Explicit model application checks configured authentication, available/enabled models, environment locks, source stability and fresh canonical cwd/trust/configuration before session-only persistence. Thinking clamps to native capabilities; tool selection is runtime-local, not a configuration write. Host callbacks must honor cancellation and `isCurrent` before publishing after awaits; even an idle → replacement run → idle transition retires pending mutation authority.
+
+Physical turns and queued-image preparation resolve the explicitly selected provider/model. Initial ordinary run choices must not be overwritten by session defaults. Actual prepared declarations intersect selected tool names; a selected model without tool support removes declarations. Selection-aware runtimes forward full native thinking levels (including `max`); bare runtimes retain their earlier `max` → `xhigh` behavior. Reload/deletion/scope retirement clears local selection, while model/thinking use native durable session fields. Cold startup does not promise restoration of ephemeral tool-name selection.
+
+Accepted mutations publish a payload-free `extension.selection` notification, not a fake run or model request. Web rereads canonical session/effective configuration under view/sequence, refresh-revision and setting-intent guards. Session provider presentation remains view-local; a later explicit operator provider choice clears that override without rewriting defaults or credentials. Only inert native fields reach the browser.
+
 ## Associated Tests and Boundaries
 
 - Core `extensions/host-selection.test.ts`: copies/frozen state, bounds/accessors/unknown authority, passive privacy, owner/caller cancellation, late failure and real registry parent/child/context ownership.
@@ -58,7 +68,12 @@ The existing four-mode Main fixture now changes to a configured synthetic provid
 - `cli/fixtures/extension-host-control-rpc.mjs` adds selection of a configured native alias, thinking clamp and empty declarations to both emitted memory/durable scenarios. Its hard-coded Mock transport verifies actual subsequent request options; no live account or transport switch exists.
 - The existing genuine outside-checkout packed/installed RPC PATH-bin test independently executes that same durable fixture. This is not Server/HTTP/browser or whole-installed-suite selection credit; Main CLI has its distinct fixture and installed scenarios described above.
 
-See audit §§51–52 for exact commands, immutable source/image inputs and failed/passing receipts. EXT-02 remains PARTIAL; active selection is not builtin overlays, live registration, navigation/reload, physical wire interception, persistent UI/editor/shortcuts or immediate MCP activation.
+- Core `agent/runtime.test.ts` preserves bare-runtime legacy reasoning and proves full native levels on physical turns for selection-aware hosts.
+- Server `api/extension-execution-http.test.ts` uses an actual model tool to change the next physical model/thinking/tool array, cancels retained selection and refuses unconfigured/disabled models plus stale lookup after a replacement run. Configuration bytes remain unchanged by extension selection.
+- Server `api/typescript-extensions-process.test.ts` independently verifies compiled Core/Server command selection and subsequent physical options; this is not a packed installed Server receipt.
+- Real `e2e/extension-execution-live.spec.ts` host-control case selects while idle, reflects the canonical model without a client model POST, then executes native sends and cold-restores the model. Separate real provider/package regression cases preserve ordinary selection and lifecycle boundaries.
+
+See audit §§51–53 for exact commands, immutable source/image inputs and failed/passing receipts. EXT-02 remains PARTIAL; active selection is not builtin overlays, live registration, navigation/reload, physical wire interception, persistent UI/editor/shortcuts or immediate MCP activation.
 
 ## Common Changes
 

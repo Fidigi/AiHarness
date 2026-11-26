@@ -47,6 +47,7 @@ export type AgentEventType =
   | 'subagent.failed'
   | 'extension.ui'
   | 'extension.component'
+  | 'extension.selection'
   | 'notice';
 
 export interface AgentEvent<T = unknown> {

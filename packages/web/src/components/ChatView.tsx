@@ -228,6 +228,14 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
   const workspace = useSessionStore(state => state.workspace);
   const mobileKeyboard = useMobileKeyboard(mobileKeyboardViewKey(workspace?.id, workspace?.cwd, id, location.key));
   const selectedProviderType = useSessionStore(state => state.providers.active);
+  const [hostProvider,setHostProvider]=useState<{sessionId:string;provider:string}>();
+  const providerIntent=useRef(selectedProviderType);
+  useEffect(()=>{
+    if(providerIntent.current!==selectedProviderType){providerIntent.current=selectedProviderType;setHostProvider(undefined);}
+  },[selectedProviderType]);
+  useEffect(()=>{
+    setHostProvider(currentSession?.providerConfig?.type?{sessionId:currentSession.id,provider:currentSession.providerConfig.type}:undefined);
+  },[currentSession?.id,currentSession?.providerConfig?.type]);
   const [effectiveConfiguration, setEffectiveConfiguration] = useState<EffectiveConfiguration>();
   const configurationKey = `${workspace?.id ?? ''}:${currentSession?.id ?? ''}`;
   const [configurationReadyFor, setConfigurationReadyFor] = useState<string>();
@@ -240,7 +248,7 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
     ? savedVirtualSelection.provider as ProviderType : undefined;
   const activeProviderType = (effectiveConfiguration?.provenance.provider?.scope === 'environment'
     ? effectiveConfiguration.values.provider
-    : currentSession?.draft ? effectiveConfiguration?.values.provider : savedVirtualProvider) as ProviderType | undefined ?? selectedProviderType;
+    : currentSession?.draft ? effectiveConfiguration?.values.provider : savedVirtualProvider ?? (hostProvider?.sessionId===currentSession?.id?hostProvider?.provider:undefined)) as ProviderType | undefined ?? selectedProviderType;
   const providerConfig = useSessionStore(state => state.providers.available[activeProviderType]);
   const modelCatalog = useSessionStore(state => state.providers.catalog);
   const currentRun = useSessionStore(state => id ? getStoredRun(state.runs, id) : undefined);
@@ -833,7 +841,7 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
       const authority = getRunAuthority(state.runAuthorities, id);
       // Event correlation must be admitted before consuming sequence/presentation state.
       // Discovery/connection.ready, not an arbitrary foreign event, admits a new run.
-      const sessionEvent = event.type === 'notice' || event.type === 'extension.component' || event.type.startsWith('compaction.') || event.type.startsWith('subagent.');
+      const sessionEvent = event.type === 'notice' || event.type === 'extension.selection' || event.type === 'extension.component' || event.type.startsWith('compaction.') || event.type.startsWith('subagent.');
       // Core publishes terminal run.phase before its corresponding settlement
       // event. Admit that exact final event, not late tool/UI/notice callbacks.
       if (authority?.deleted) return;
@@ -860,6 +868,24 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
         || authority?.retired.includes(event.runId)))) return;
       if (lateTerminal) { terminalSequence = event.sequence; syncCanonical(); return; }
       sequence = event.sequence;
+      if (event.type === 'extension.selection') {
+        const revision=++effectiveRefreshVersion.current;
+        const intent=()=>['model','thinking','toolPreset','autoCompaction'].map(key=>settingMutationVersions.current.get(`${id}:${key}`)??0).join(',');
+        const mutation=intent();
+        const guard=captureCanonicalRunGuard(useSessionStore.getState(),id);
+        const [canonical,configuration]=await Promise.all([getAgentState(id),getEffectiveConfiguration(workspace.id,id)]);
+        if(!ownsView()||revision!==effectiveRefreshVersion.current||mutation!==intent())return;
+        if(canonical.success&&canonical.data&&canonical.data.lastSequence>=event.sequence){
+          const accepted=acceptInteractionSnapshot(canonical.data,guard);
+          if(accepted||canSyncCanonicalSession(useSessionStore.getState(),id,canonical.data,guard,interactionWatermark.current.sequence)){
+            syncSession(canonical.data.session);
+            const provider=canonical.data.session?.providerConfig?.type;
+            setHostProvider(provider?{sessionId:id,provider}:undefined);
+            if(configuration.success&&configuration.data)setEffectiveConfiguration(configuration.data);
+          }
+        }
+        return;
+      }
       if (event.type === 'extension.component') {
         const data = event.data as { action?: string; request?: TerminalComponentSnapshot; id?: string };
         let requests = componentAuthority.current.requests;

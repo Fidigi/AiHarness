@@ -44,6 +44,7 @@ import {
   type QueuedAgentMessage,
 } from './events.js';
 
+import { createExtensionHostSelection, type ExtensionHostSelectionState, type ExtensionHostSelectionChange } from '../extensions/host-selection.js';
 import { createExtensionHostControl, type ExtensionHostControl, type ExtensionHostMessage } from '../extensions/host-control.js';
 import { copyAgentRunTrigger, type AgentRunTrigger } from '../extensions/execution-hooks.js';
 import type { CodemodeSettings } from '../tools/codemode.js';
@@ -87,6 +88,9 @@ export interface AgentRuntimeOptions {
   /** Explicit host composition; no automatic SDK/provider/default discovery. */
   resolveHostControlRequest?(session: Session, signal: AbortSignal): Promise<Omit<StartAgentRunRequest, 'sessionId' | 'cwd' | 'input' | 'trigger' | 'signal' | 'admissionOnly'>>;
   resolveHostControlCwd?(cwd: string): Promise<string>;
+  resolveHostSelection?(session: Session, signal: AbortSignal, current?: Pick<ExtensionHostSelectionState,'provider'|'model'>): Promise<ExtensionHostSelectionState>;
+  /** Recheck signal/isCurrent immediately before native publication after asynchronous lookup. */
+  applyHostSelection?(session: Session, change: ExtensionHostSelectionChange, signal: AbortSignal, current?: Pick<ExtensionHostSelectionState,'provider'|'model'>, isCurrent?: () => boolean): Promise<boolean>;
   /** Explicit Node headless component host; SDK/CLI runtimes do not acquire it implicitly. */
   terminalComponents?: boolean;
   /** Host allowed-root/canonical workspace admission, independent of the saved trust decision. */
@@ -255,8 +259,8 @@ export class AgentRuntime {
   private readonly interactions = new Map<string, PendingInteraction>();
   private interactionEpoch = 0;
   private readonly componentHost?: TerminalComponentHost;
-  private readonly hostControlOptions: Pick<AgentRuntimeOptions, 'resolveHostControlRequest' | 'resolveHostControlCwd'>;
-  private readonly hostControlSessions = new Map<string, { session: Session; cwd: string; lifetime: AbortController; next: AgentMessageQueue<QueuedAgentMessage> }>();
+  private readonly hostControlOptions: Pick<AgentRuntimeOptions, 'resolveHostControlRequest' | 'resolveHostControlCwd' | 'resolveHostSelection' | 'applyHostSelection'>;
+  private readonly hostControlSessions = new Map<string, { session: Session; cwd: string; lifetime: AbortController; next: AgentMessageQueue<QueuedAgentMessage>; tools?: Set<string>; availableTools?: string[]; model?: {provider:string;model:string} }>();
   private hostControlLifetime = new AbortController();
   private hostControlsClosed = false;
   private detachComponentEvents?: () => void;
@@ -276,7 +280,7 @@ export class AgentRuntime {
 
   constructor(options: AgentRuntimeOptions) {
     this.sessionManager = options.sessionManager;
-    this.hostControlOptions = { resolveHostControlRequest: options.resolveHostControlRequest, resolveHostControlCwd: options.resolveHostControlCwd };
+    this.hostControlOptions = { resolveHostControlRequest: options.resolveHostControlRequest, resolveHostControlCwd: options.resolveHostControlCwd, resolveHostSelection: options.resolveHostSelection, applyHostSelection: options.applyHostSelection };
     this.extensionRegistry = options.extensionRegistry;
     this.resolveProvider = options.resolveProvider;
     this.specializedProviders = options.specializedProviders;
@@ -437,6 +441,7 @@ export class AgentRuntime {
       current();
       this.runs.set(runId, active);
       this.sessionRuns.set(session.id, runId);
+      const hostState=this.hostControlSessions.get(session.id);if(hostState){hostState.model=undefined;hostState.availableTools=undefined;}
       admitted = true;
       if (request.admissionOnly) detach();
       this.publish(active, 'run.queued', { input: hook.data.input });
@@ -592,7 +597,31 @@ export class AgentRuntime {
       });
       return message === undefined ? control.stop(options) : control.send(message, options);
     };
-    return Object.freeze({ scope, send: (message: ExtensionHostMessage, options?: {signal?: AbortSignal}) => {
+    const resolveSelection=this.hostControlOptions.resolveHostSelection,applySelection=this.hostControlOptions.applyHostSelection;
+    const selectionBase=()=>{const run=active();return run?owned.model??{provider:run.snapshot.provider,model:run.snapshot.model}:undefined;};
+    const selection=resolveSelection&&applySelection?createExtensionHostSelection({scope,signal,
+      authorize:async(_scope,actionSignal)=>current()&&!actionSignal.aborted&&await resolveCwd(cwd)===cwd&&await this.isProjectTrusted(cwd)&&current()&&!actionSignal.aborted,
+      read:async(_scope,actionSignal)=>{
+        const snapshot=await resolveSelection(session,actionSignal,selectionBase());if(!current()||actionSignal.aborted)return undefined;
+        const available=owned.model&&snapshot.availableTools.length===0?[]:owned.availableTools??[...snapshot.availableTools];
+        const run=active();
+        return{...snapshot,...(run?{provider:owned.model?.provider??run.snapshot.provider,model:owned.model?.model??run.snapshot.model}:{}),availableTools:available,activeTools:available.filter(name=>!owned.tools||owned.tools.has(name))};
+      },
+      apply:async(change,_scope,actionSignal)=>{
+        const captured=active(),capturedId=this.sessionRuns.get(sessionId);const valid=()=>current()&&!actionSignal.aborted&&active()===captured&&this.sessionRuns.get(sessionId)===capturedId&&!this.starting.has(sessionId)
+          &&(!captured||!captured.controller.signal.aborted&&!['completed','failed','stopped'].includes(captured.snapshot.phase));
+        if(!valid())return false;
+        if(change.kind==='tools'){
+          const snapshot=await resolveSelection(session,actionSignal,selectionBase());if(!valid())return false;
+          const allowed=new Set(owned.model&&snapshot.availableTools.length===0?[]:owned.availableTools??snapshot.availableTools);owned.tools=new Set(change.names.filter(name=>allowed.has(name)));this.publishSessionEvent(sessionId,'extension.selection',{});return true;
+        }
+        const accepted=await applySelection(session,change,actionSignal,selectionBase(),valid);
+        if(accepted&&change.kind==='model')owned.model={provider:change.provider,model:change.model};
+        if(accepted)this.publishSessionEvent(sessionId,'extension.selection',{});
+        return accepted;
+      },
+    }):undefined;
+    return Object.freeze({ scope, ...(selection?{selection}:{}), send: (message: ExtensionHostMessage, options?: {signal?: AbortSignal}) => {
       if (message === undefined) return Promise.resolve({ status: 'refused' as const });
       return invoke(message, options);
     }, stop: (options?: {signal?: AbortSignal}) => invoke(undefined, options) });
@@ -803,6 +832,11 @@ export class AgentRuntime {
     preparedTools: PreparedRunTools,
   ): Promise<void> {
     let latestMessageId: string | undefined;
+    const selectedDefinitions=()=>{
+      const definitions=preparedTools.definitions(),owned=this.hostControlSessions.get(run.snapshot.sessionId);
+      if(owned){owned.availableTools=definitions.map(tool=>tool.name);return definitions.filter(tool=>!owned.tools||owned.tools.has(tool.name));}
+      return definitions;
+    };
     await runToolLoop({
       sessionManager: this.sessionManager,
       sessionId: run.snapshot.sessionId,
@@ -812,8 +846,8 @@ export class AgentRuntime {
       resolveImageProvider: name => this.resolveProvider(name),
       imageAutoResize: (await awaitAgentAdmission(() => Promise.resolve(this.resolveImageOptions?.(run.snapshot.cwd)), run.controller.signal))?.autoResize,
       trigger: request.trigger,
-      tools: preparedTools.definitions(),
-      resolveTools: () => preparedTools.definitions(),
+      tools: selectedDefinitions(),
+      resolveTools: selectedDefinitions,
       canExecuteInParallel: name => preparedTools.canExecuteInParallel(name),
       executeTool: (name, input, context, signal) => preparedTools.execute(
         name, input, context, signal,
@@ -890,23 +924,29 @@ export class AgentRuntime {
         const currentMessages = this.effectiveMessages(run.snapshot.sessionId);
         const session = this.sessionManager.get(run.snapshot.sessionId);
         if (!session) throw new Error('Session introuvable.');
+        const selected=this.hostControlSessions.get(run.snapshot.sessionId)?.model;
+        const resolveSelection=this.hostControlOptions.resolveHostSelection;
+        const selection=resolveSelection?await awaitAgentAdmission(()=>resolveSelection(session,run.controller.signal,selected??{provider:run.snapshot.provider,model:request.model}),run.controller.signal):undefined;
+        const selectedName=selected?.provider??run.snapshot.provider,selectedModel=selected?.model??request.model;
+        const selectedProvider=selection?await awaitAgentAdmission(async()=>await this.resolveProvider(selectedName)??this.extensionRegistry.getVirtualProvider(selectedName),run.controller.signal):provider;
+        if(!selectedProvider)throw new Error('Selected provider unavailable.');
         const level = this.resolveThinking(session, request.thinking);
-        const thinking = level === 'max' ? 'xhigh' : level;
+        const thinking = selection ? level : level === 'max' ? 'xhigh' : level;
         let messageId = '';
         let content = '';
         let reasoning = '';
         let providerModel: string | undefined, physicalProvider = run.snapshot.provider;
         const contextBudget = captureManagerProviderBudget(this.sessionManager);
         const response = await streamProviderTurn({
-          provider,
-          providerName: run.snapshot.provider,
-          model: request.model,
+          provider:selectedProvider,
+          providerName:selectedName,
+          model:selectedModel,
           blockImages: (await awaitAgentAdmission(() => Promise.resolve(this.resolveImageOptions?.(run.snapshot.cwd)), run.controller.signal))?.blockImages,
           sessionId: run.snapshot.sessionId,
           sessionManager: this.sessionManager,
           messages: currentMessages.length ? currentMessages : messages,
           contextBudget,
-          tools: definitions,
+          tools: selected&&selection?.availableTools.length===0?[]:definitions,
           systemPrompt: request.systemPrompt,
           thinking,
           thinkingBudgets: request.thinkingBudgets,
@@ -1042,11 +1082,12 @@ export class AgentRuntime {
 
   private async prepareUserImages(run: ActiveRun, request: StartAgentRunRequest, content: string, blocks?: MessageContentBlock[]) {
     if (!blocks?.some(block => block.type === 'image')) return { content, blocks };
-    const provider = await awaitAgentAdmission(async () => await this.resolveProvider(run.snapshot.provider)
-      ?? this.extensionRegistry.getVirtualProvider(run.snapshot.provider), run.controller.signal);
-    const model = request.model ?? provider?.getConfiguredModel();
+    const selected=this.hostControlSessions.get(run.snapshot.sessionId)?.model,name=selected?.provider??run.snapshot.provider;
+    const provider = await awaitAgentAdmission(async () => await this.resolveProvider(name)
+      ?? this.extensionRegistry.getVirtualProvider(name), run.controller.signal);
+    const model = selected?.model??request.model ?? provider?.getConfiguredModel();
     if (!provider) return { content, blocks };
-    const routed = this.extensionRegistry.virtualModels.get(run.snapshot.provider, model)
+    const routed = this.extensionRegistry.virtualModels.get(name, model)
       ? await resolveRoutedImageTarget(this.sessionManager, run.snapshot.sessionId, this.extensionRegistry.virtualModels,
         name => this.resolveProvider(name), run.controller.signal) : undefined;
     const options = await awaitAgentAdmission(() => Promise.resolve(this.resolveImageOptions?.(run.snapshot.cwd)), run.controller.signal);
