@@ -15,7 +15,7 @@ let release,retained,entered=0,selection;
 const trace=value=>appendFile(${JSON.stringify(trace)},JSON.stringify(value)+'\\n');
 class OwnedProvider extends MockProvider {
  async streamChat(messages,_chunk,complete,_error,options) {
-  if(selection){assert.equal(options.model,"second");assert.equal(options.thinking,selection.thinking);assert.equal((options.tools??[]).length,0);}
+  if(selection){assert.equal(options.model,"second");assert.equal(options.thinking,selection.thinking);assert.deepEqual((options.tools??[]).map(tool=>tool.name),['selected_deferred']);}
   if(messages.filter(m=>m.role==='user').at(-1)?.content==='BLOCK') {
    const signal=options.signal;if(signal.aborted)throw new AgentAbortError();
    let finish;const pending=new Promise(resolve=>{finish=resolve;release=resolve;});signal.addEventListener('abort',finish,{once:true});
@@ -26,10 +26,11 @@ class OwnedProvider extends MockProvider {
  }
 }
 export default api=>{
+ api.registerTool({name:'selected_deferred',description:'Admitted deferred declaration',exposure:'deferred',execute:async()=>({content:'DEFERRED_RPC'})});
  api.registerProvider('selection-proof',{defaultConfig:{model:'second'},create:()=>new OwnedProvider({type:'mock',model:'second'})});
  api.registerCommand('owned',{description:'Owned session effects',handler:async(operation,ctx)=>{
   if(operation==='setup'){assert.ok(ctx.provider instanceof MockProvider);const mock=new OwnedProvider({type:'mock',model:'mock-model'});ctx.provider.streamChat=mock.streamChat.bind(mock);return;}
-  if(operation==='select'){const control=ctx.hostControl.selection;assert.ok(control);assert.equal((await control.apply({kind:'model',provider:'selection-proof',model:'second'})).status,'accepted');assert.equal((await control.apply({kind:'thinking',level:'max'})).status,'accepted');assert.equal((await control.apply({kind:'tools',names:[]})).status,'accepted');const result=await control.read();assert.equal(result.status,'accepted');assert.equal(result.state.model,'second');assert.deepEqual(result.state.activeTools,[]);selection=result.state;return;}
+  if(operation==='select'){const control=ctx.hostControl.selection;assert.ok(control);assert.equal((await control.apply({kind:'model',provider:'selection-proof',model:'second'})).status,'accepted');assert.equal((await control.apply({kind:'thinking',level:'max'})).status,'accepted');assert.equal((await control.apply({kind:'tools',names:['selected_deferred','unknown']})).status,'accepted');const result=await control.read();assert.equal(result.status,'accepted');assert.equal(result.state.model,'second');assert.deepEqual(result.state.activeTools,['selected_deferred']);selection=result.state;return;}
   if(operation==='release'){release();return;}
   if(operation==='retained'){assert.equal((await retained.send({kind:'user',content:'STALE'})).status,'cancelled');return;}
   if(operation==='verify'||operation==='restored') {

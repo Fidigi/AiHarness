@@ -67,6 +67,13 @@ it('keeps nextTurn bounded and withdraws it on session navigation',async()=>{
   expect(await f.command({kind:'custom',type:'review:next',content:'overflow',delivery:'nextTurn'})).toBe('refused');
   expect((await f.controller.handle({type:'new_session'}))?.success).toBe(true);expect(await f.command({kind:'user',content:'NEW'})).toBe('accepted');await f.controller.drain();expect(f.calls[0]).not.toContain('OLD_NEXT');
 });
+it('keeps idle deferred availability distinct from active declarations without preparing or billing',async()=>{
+  const f=await setup();f.context.availableToolNames=()=>['admitted_deferred'];let result:unknown;
+  await f.registry.load('idle-selection',api=>api.registerCommand('selection-idle',{description:'Passive state',handler:async(_args,ctx)=>{result=await ctx.hostControl!.selection!.read();}}));
+  expect((await f.controller.handle({type:'prompt',message:'/selection-idle'}))?.success).toBe(true);
+  expect(result).toMatchObject({status:'accepted',state:{availableTools:['admitted_deferred'],activeTools:[]}});expect(f.calls).toEqual([]);expect(f.session.messages).toEqual([]);
+});
+
 it('applies owned model/thinking/tool selection to the next physical turn without changing defaults',async()=>{
   const f=await setup(),next=new MockProvider({type:'mock',model:'o3'});let retained!:ExtensionHostSelection;
   f.context.providers=new Map([['mock',f.provider],['openai',next]]);

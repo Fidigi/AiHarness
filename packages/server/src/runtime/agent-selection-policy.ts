@@ -5,15 +5,16 @@ import type { RuntimeServices } from './services.js';
 
 type SelectionServices=Pick<RuntimeServices,'configurationStore'|'modelCatalog'|'sessionManager'|'extensionRegistry'|'resolveProvider'|'workspaceManager'|'trustManager'>;
 /** Passive effective selection: neither model discovery nor MCP preparation. */
-export function readAgentSelection(services:SelectionServices,session:Session,current?:Pick<ExtensionHostSelectionState,'provider'|'model'>):ExtensionHostSelectionState {
+export function readAgentSelection(services:SelectionServices,session:Session,current?:Pick<ExtensionHostSelectionState,'provider'|'model'>):ExtensionHostSelectionState & {supportsTools:boolean} {
   const {values}=resolveEffectiveConfiguration(services,{projectId:session.workspaceId,sessionId:session.id,session});
   const provider=current?.provider??values.provider??'mock',model=current?.model??values.model;
-  const tools=values.toolPreset==='chat-only'||services.modelCatalog.getCapabilities(provider,model)?.toolCalls===false?[]:
-    services.extensionRegistry.getTools().filter(tool=>isDeclaredToolExposure(agentToolExposure(tool))
+  const supportsTools=services.modelCatalog.getCapabilities(provider,model)?.toolCalls!==false;
+  const admitted=values.toolPreset==='chat-only'||!supportsTools?[]:
+    services.extensionRegistry.getTools().filter(tool=>(isDeclaredToolExposure(agentToolExposure(tool))||agentToolExposure(tool)==='deferred')
       &&(!values.enabledTools||values.enabledTools.includes(tool.name))
       &&(values.toolPreset!=='read-only'||tool.readOnly===true)
-      &&(tool.name!=='powershell'||values.powershellEnabled===true)).map(tool=>tool.name);
-  return{provider,model,thinking:values.thinking??'off',activeTools:tools,availableTools:tools};
+      &&(tool.name!=='powershell'||values.powershellEnabled===true));
+  return{provider,model,thinking:values.thinking??'off',supportsTools,activeTools:admitted.filter(tool=>isDeclaredToolExposure(agentToolExposure(tool))).map(tool=>tool.name),availableTools:admitted.map(tool=>tool.name)};
 }
 /** Explicit mutation uses the existing configured catalogue and session-only persistence. */
 export async function applyAgentSelection(services:SelectionServices,session:Session,change:ExtensionHostSelectionChange,signal:AbortSignal,base?:Pick<ExtensionHostSelectionState,'provider'|'model'>,isCurrent?:()=>boolean):Promise<boolean> {

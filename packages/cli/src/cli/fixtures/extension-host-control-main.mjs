@@ -17,13 +17,13 @@ import {MockProvider} from '@ai-harness/core';
 const trace=value=>appendFile(${JSON.stringify(trace)},JSON.stringify(value)+'\\n');let retained,requests=0,selected,retainedSelection;
 class Provider extends MockProvider {
  async streamChat(messages,chunk,complete,_error,options) {
-  if(selected){assert.equal(options.model,'selected');assert.equal(options.thinking,selected.thinking);assert.deepEqual(options.tools.map(tool=>tool.name),['stop_tool']);}
+  if(selected){assert.equal(options.model,'selected');assert.equal(options.thinking,selected.thinking);assert.deepEqual(options.tools.map(tool=>tool.name),['deferred_stop']);}
   const text=JSON.stringify(messages),last=messages.filter(m=>m.role==='user').at(-1)?.content;
   assert.ok(!text.includes('LIMIT_MARKER'));assert.ok(!text.includes('NEVER_RESTORE'));
   if(last==='SECOND')assert.ok(text.includes('NEXT_TOOL'));
   await trace({event:'model',last,request:++requests});
   if(last==='INITIAL'&&!messages.some(m=>m.role==='tool'&&m.name==='host_tool'))complete({content:'',toolCalls:[{id:'host',name:'host_tool',input:{}}],usage:{promptTokens:1,completionTokens:1,totalTokens:2}});
-  else if(last==='STOP')complete({content:'',toolCalls:[{id:'stop',name:'stop_tool',input:{}}],usage:{promptTokens:1,completionTokens:1,totalTokens:2}});
+  else if(last==='STOP')complete({content:'',toolCalls:[{id:'stop',name:selected?'deferred_stop':'stop_tool',input:{}}],usage:{promptTokens:1,completionTokens:1,totalTokens:2}});
   else {await chunk('MAIN_HOST_ANSWER');complete({content:'MAIN_HOST_ANSWER',usage:{promptTokens:1,completionTokens:1,totalTokens:2}});}
  }
 }
@@ -35,10 +35,12 @@ export default api=>{
  api.before('before:agent',async data=>{if(data.input!=='HELD_ADMISSION')return;const signal=data.signal;if(signal.aborted)throw Error('withdrawn');let finish;const pending=new Promise(resolve=>{finish=resolve;});signal.addEventListener('abort',finish,{once:true});try{await trace({event:'held'});await pending;}finally{signal.removeEventListener('abort',finish);}throw Error('withdrawn');});
  api.registerTool({name:'host_tool',description:'Use actual session controls',execute:async(_args,ctx)=>{
   for(const message of [{kind:'custom',type:'proof:quiettool',content:'QUIET_TOOL',triggerTurn:false},{kind:'user',content:'STEER',delivery:'steer'},{kind:'custom',type:'proof:follow',content:'FOLLOW',delivery:'followUp'},{kind:'custom',type:'proof:nexttool',content:'NEXT_TOOL',delivery:'nextTurn'}])assert.equal((await ctx.hostControl.send(message)).status,'accepted');
-  retainedSelection=ctx.hostControl.selection;assert.ok(retainedSelection);assert.equal((await retainedSelection.apply({kind:'model',provider:'hostmain-selected',model:'selected'})).status,'accepted');assert.equal((await retainedSelection.apply({kind:'thinking',level:'max'})).status,'accepted');assert.equal((await retainedSelection.apply({kind:'tools',names:['stop_tool','unknown']})).status,'accepted');const state=await retainedSelection.read();assert.equal(state.status,'accepted');selected=state.state;assert.deepEqual(selected.activeTools,['stop_tool']);
+  retainedSelection=ctx.hostControl.selection;assert.ok(retainedSelection);assert.equal((await retainedSelection.apply({kind:'model',provider:'hostmain-selected',model:'selected'})).status,'accepted');assert.equal((await retainedSelection.apply({kind:'thinking',level:'max'})).status,'accepted');assert.equal((await retainedSelection.apply({kind:'tools',names:['deferred_stop','unknown']})).status,'accepted');const state=await retainedSelection.read();assert.equal(state.status,'accepted');selected=state.state;assert.deepEqual(selected.activeTools,['deferred_stop']);
   return{content:'HOST_TOOL_RESULT'};
  }});
- api.registerTool({name:'stop_tool',description:'Stop own run',execute:async(_args,ctx)=>{assert.equal((await ctx.hostControl.send({kind:'custom',type:'proof:discard',content:'NEVER_RESTORE',triggerTurn:false})).status,'accepted');const result=await ctx.hostControl.stop();await trace({event:'stop',status:result.status});return{content:result.status};}});
+ const stop=async(_args,ctx)=>{assert.equal((await ctx.hostControl.send({kind:'custom',type:'proof:discard',content:'NEVER_RESTORE',triggerTurn:false})).status,'accepted');const result=await ctx.hostControl.stop();await trace({event:'stop',status:result.status});return{content:result.status};};
+ api.registerTool({name:'stop_tool',description:'Fresh-process stop without prior selection',execute:stop});
+ api.registerTool({name:'deferred_stop',description:'Selected deferred stop',exposure:'deferred',execute:stop});
  api.registerCommand('host',{description:'Owned session effects',handler:async(operation,ctx)=>{
   const control=ctx.hostControl;assert.ok(control);assert.equal(control.scope.cwd,ctx.cwd);assert.equal(control.scope.sessionId,ctx.currentSessionId);
   let status='accepted';
@@ -82,7 +84,7 @@ try{
  }
  const manager=new SessionManager({store:new JsonlSessionStore(sessions)});await manager.loadAllSessions();const entries=await manager.getRawEntries('host-main'),session=manager.get('host-main');
  assert.deepEqual(entries.filter(row=>row.type==='message'&&row.role==='user').map(row=>row.content),tty?['USER','INITIAL','STEER','SECOND','STOP','AFTER_STOP']:['INITIAL','STEER','SECOND','STOP']);
- assert.equal(entries.filter(row=>row.type==='custom_message').length,tty?6:3);assert.equal(session.usage.totalTokens,tty?16:10);assert.ok(entries.some(row=>row.type==='message'&&row.role==='tool'&&row.name==='stop_tool'&&row.isError));
+ assert.equal(entries.filter(row=>row.type==='custom_message').length,tty?6:3);assert.equal(session.usage.totalTokens,tty?16:10);assert.ok(entries.some(row=>row.type==='message'&&row.role==='tool'&&row.name===(tty?'deferred_stop':'stop_tool')&&row.isError));
  assert.equal((await traces()).filter(row=>row.event==='model').length,tty?8:5);assert.ok(!JSON.stringify(entries).includes('LIMIT_MARKER'));assert.ok(!JSON.stringify(entries).includes('HELD_ADMISSION'));assert.ok(!JSON.stringify(entries).includes('NEVER_RESTORE'));
  assert.deepEqual(JSON.parse(await readFile(path.join(agent,'settings.json'),'utf8')),{quietStartup:true,compaction:{enabled:false}});
  await rm(root,{recursive:true,force:true});console.log(JSON.stringify({result:'EXTENSION_HOST_MAIN_OK',mode,idle:tty,queued:true,custom:true,stop:true,retirement:true}));

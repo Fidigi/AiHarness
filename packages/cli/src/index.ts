@@ -648,6 +648,7 @@ async function main(): Promise<void> {
   let selectionRevision = 0;
   let selectedToolNames: Set<string> | undefined;
   let selectionAvailableTools: string[] | undefined;
+  let selectionToolLoadout: Pick<ReturnType<typeof createAgentToolLoadout>,'getTools'|'getAvailableTools'|'activateTools'> | undefined;
   const nextTurnMessages = new AgentMessageQueue<InteractiveQueuedInput>();
   let nextTurnScope: {session: Session; cwd: string} | undefined;
   let systemThemeProbe: SystemThemeProbe | undefined;
@@ -1550,7 +1551,7 @@ async function main(): Promise<void> {
   };
 
   function retireHostControls(resetSelection = false): void {
-    if (resetSelection) {selectionRevision++;selectedToolNames=undefined;selectionAvailableTools=undefined;}
+    if (resetSelection) {selectionRevision++;selectedToolNames=undefined;selectionAvailableTools=undefined;selectionToolLoadout=undefined;}
     hostControlLifetime.abort(); hostControlLifetime = new AbortController();
     nextTurnMessages.clear(); nextTurnScope = undefined;
   }
@@ -1613,11 +1614,11 @@ async function main(): Promise<void> {
       });
       return message===undefined?control.stop(options):control.send(message,options);
     };
-    const toolNames=()=>selectionAvailableTools??selectedTools().filter(tool=>isDeclaredToolExposure(agentToolExposure(tool))).map(tool=>tool.name);
+    const toolNames=()=>selectionToolLoadout?.getAvailableTools().map(tool=>tool.name)??selectionAvailableTools??selectedTools().filter(tool=>isDeclaredToolExposure(agentToolExposure(tool))||agentToolExposure(tool)==='deferred').map(tool=>tool.name);
     const selection=createExtensionHostSelection({scope,signal,
       authorize:async(_scope,actionSignal)=>current()&&!actionSignal.aborted&&await workspaceManager.resolve(cwd,{kind:'directory'})===cwd&&await checkProjectTrust(cwd)&&current()&&!actionSignal.aborted,
       read:()=>current()&&ctx.provider?{provider:session.providerConfig?.type&&ctx.providers.get(session.providerConfig.type)===ctx.provider?session.providerConfig.type:ctx.provider.getProviderType(),model:ctx.provider.getConfiguredModel(),thinking:ctx.thinkingLevel,
-        availableTools:toolNames(),activeTools:toolNames().filter(name=>!selectedToolNames||selectedToolNames.has(name))}:undefined,
+        availableTools:toolNames(),activeTools:(selectionToolLoadout?.getTools().map(tool=>tool.name)??selectedTools().filter(tool=>isDeclaredToolExposure(agentToolExposure(tool))||selectedToolNames?.has(tool.name)).map(tool=>tool.name)).filter(name=>!selectedToolNames||selectedToolNames.has(name))}:undefined,
       apply:async(change,_scope,actionSignal)=>{
         const run=conversationRun,revision=selectionRevision;
         const valid=()=>current()&&!actionSignal.aborted&&conversationRun===run&&revision===selectionRevision&&(!run||run.accepting&&!run.controller.signal.aborted);
@@ -1631,7 +1632,7 @@ async function main(): Promise<void> {
         }else if(change.kind==='thinking'){
           selectionRevision++;ctx.thinkingLevel=clampPublishedThinkingLevel(change.level,getSupportedThinkingLevels(session.providerConfig?.type&&ctx.providers.get(session.providerConfig.type)===ctx.provider?session.providerConfig.type:ctx.provider.getProviderType(),ctx.provider.getConfiguredModel(),extensionRegistry.virtualModels,ctx.provider));
           await sessionManager.update(sessionId,{thinking:ctx.thinkingLevel});
-        }else{selectionRevision++;const allowed=new Set(toolNames());selectedToolNames=new Set(change.names.filter(name=>allowed.has(name)));}
+        }else{selectionRevision++;const allowed=new Set(toolNames());selectedToolNames=new Set(change.names.filter(name=>allowed.has(name)));selectionToolLoadout?.activateTools(selectedToolNames);}
         return true;
       },
     });
@@ -1952,8 +1953,10 @@ async function main(): Promise<void> {
           }
           return extensionRegistry.executeTool(name, input, context, signal);
         };
+        selectionToolLoadout=toolLoadout;
         const resolveSelectedTools = () => {
-          const admitted=toolLoadout.getTools();selectionAvailableTools=admitted.map(tool=>tool.name);
+          if(selectedToolNames)toolLoadout.activateTools(selectedToolNames);
+          const admitted=toolLoadout.getTools();selectionAvailableTools=toolLoadout.getAvailableTools().map(tool=>tool.name);
           return toChatToolDefinitions(admitted.filter(tool=>!selectedToolNames||selectedToolNames.has(tool.name)));
         };
         let streamedAssistantContent = '';

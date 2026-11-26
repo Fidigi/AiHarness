@@ -14,13 +14,16 @@ beforeAll(async () => {
   root = await mkdtemp(path.join(os.tmpdir(), 'aih-ext-http-')); cwd = path.join(root, 'work'); data = path.join(root, 'data');
   await mkdir(cwd); await mkdir(path.join(data, 'extensions'), { recursive: true });
   await writeFile(path.join(data, 'extensions', 'review.mjs'), `export default api => {
+    api.registerTool({name:'host_deferred',description:'Owned deferred effect',exposure:'deferred',execute:async()=>({content:'HTTP_DEFERRED_EXECUTED'})});
+    api.registerTool({name:'host_hidden',description:'Never declared',exposure:'hidden',execute:async()=>{throw Error('Hidden promoted');}});
+    api.registerTool({name:'host_script',description:'Script only',exposure:'codemode',execute:async()=>{throw Error('Script promoted');}});
     let retained,retainedSelection;
     api.registerCommand('host_select',{description:'Apply owned selection',handler:async(args,ctx)=>JSON.stringify(await ctx.hostControl.selection.apply(JSON.parse(args)))});
     api.registerCommand('host_selection',{description:'Read owned selection',handler:async(_args,ctx)=>JSON.stringify(await ctx.hostControl.selection.read())});
     api.registerCommand('host_selection_late',{description:'Retired selection',handler:async()=>JSON.stringify(await retainedSelection.read())});
     api.registerTool({name:'host_select_tool',description:'Choose next physical request',execute:async(_args,ctx)=>{
       retainedSelection=ctx.hostControl.selection;
-      for(const change of [{kind:'model',provider:'mock',model:'mock-model'},{kind:'thinking',level:'max'},{kind:'tools',names:['review_probe','unknown']}]){const result=await retainedSelection.apply(change);if(result.status!=='accepted')throw Error('Owned selection refused '+change.kind);}
+      for(const change of [{kind:'model',provider:'mock',model:'mock-model'},{kind:'thinking',level:'max'},{kind:'tools',names:['review_probe','host_deferred','host_hidden','host_script','unknown']}]){const result=await retainedSelection.apply(change);if(result.status!=='accepted')throw Error('Owned selection refused '+change.kind);}
       return{content:JSON.stringify(await retainedSelection.read())};
     }});
     api.registerCommand('host_send',{description:'Native host send',handler:async(args,ctx)=>JSON.stringify(await ctx.hostControl.send(JSON.parse(args)))});
@@ -211,14 +214,14 @@ it('applies owned selection to the next physical Server turn without rewriting c
   const configured=await readFile(path.join(data,'config.json')).catch(()=>Buffer.alloc(0));let calls=0;const thinkings:unknown[]=[];
   vi.mocked(services.resolveProvider('mock')!.streamChat).mockImplementation(async(_messages,_chunk,complete,_error,options)=>{
     if(++calls===1){expect(options?.model).toBe('starting-model');complete?.({content:'',toolCalls:[{id:'select',name:'host_select_tool',input:{}}]});}
-    else{expect(options?.model).toBe('mock-model');thinkings.push(options?.thinking);expect(options?.tools?.map(tool=>tool.name)).toEqual(['review_probe']);complete?.({content:'SELECTED_SERVER_REPLY'});}
+    else{expect(options?.model).toBe('mock-model');thinkings.push(options?.thinking);expect(options?.tools?.map(tool=>tool.name)).toEqual(['review_probe','host_deferred']);complete?.(calls===2?{content:'',toolCalls:[{id:'deferred',name:'host_deferred',input:{}}]}:{content:'SELECTED_SERVER_REPLY'});}
   });
   const response=await post('agent/runs',{cwd,provider:'mock',model:'starting-model',input:'Select the next request',toolPreset:'full',autoCompaction:false,maxRetries:0});expect(response.status).toBe(202);const{run}=await response.json();
   expect((await services.agentRuntime.wait(run.id))?.phase).toBe('completed');expect(calls).toBe(3);
   const selectedEvents=services.agentRuntime.journal.replay(run.sessionId).events.filter(event=>event.type==='extension.selection');expect(selectedEvents).toHaveLength(3);expect(selectedEvents.every(event=>event.runId===run.id&&JSON.stringify(event.data)==='{}')).toBe(true);
   const command=async(name:string,args='')=>{const response=await post(`agent/sessions/${run.sessionId}/commands/${name}`,{args});expect(response.status).toBe(200);return JSON.parse((await response.json()).output);};
   expect(await command('host_selection_late')).toEqual({status:'cancelled'});
-  const selected=await command('host_selection');expect(selected.status).toBe('accepted');expect(selected.state.model).toBe('mock-model');expect(selected.state.activeTools).toEqual(['review_probe']);expect(thinkings).toEqual([selected.state.thinking,selected.state.thinking]);
+  const selected=await command('host_selection');expect(selected.status).toBe('accepted');expect(selected.state.model).toBe('mock-model');expect(selected.state.activeTools).toEqual(['review_probe','host_deferred']);expect(services.sessionManager.get(run.sessionId)?.messages.find(message=>message.name==='host_deferred')?.content).toContain('HTTP_DEFERRED_EXECUTED');expect(thinkings).toEqual([selected.state.thinking,selected.state.thinking]);
   expect(await command('host_select',JSON.stringify({kind:'model',provider:'unconfigured',model:'missing'}))).toEqual({status:'refused'});expect(calls).toBe(3);
   expect(await readFile(path.join(data,'config.json')).catch(()=>Buffer.alloc(0))).toEqual(configured);
   const catalogue=services.modelCatalog.getCatalog.bind(services.modelCatalog);let resume!:()=>void,reached=false;
@@ -230,6 +233,18 @@ it('applies owned selection to the next physical Server turn without rewriting c
   // Explicit operator policy change is fixture setup, never a write performed by the extension selector.
   await services.configurationStore.patch('session',{enabledModels:[]},run.sessionId);
   expect(await command('host_select',JSON.stringify({kind:'model',provider:'mock',model:'mock-model'}))).toEqual({status:'refused'});expect(calls).toBe(4);
+});
+
+it('removes declarations when owned selection changes to a model without tool support',async()=>{
+  const capabilities=services.modelCatalog.getCapabilities.bind(services.modelCatalog);const policy=vi.spyOn(services.modelCatalog,'getCapabilities').mockImplementation((provider,model)=>model==='mock-model'?{...capabilities(provider,model),toolCalls:false}:capabilities(provider,model));let calls=0;
+  try{
+    vi.mocked(services.resolveProvider('mock')!.streamChat).mockImplementation(async(_messages,_chunk,complete,_error,options)=>{
+      if(++calls===1)complete?.({content:'',toolCalls:[{id:'select-no-tools',name:'host_select_tool',input:{}}]});
+      else{expect(options?.model).toBe('mock-model');expect(options?.tools??[]).toEqual([]);complete?.({content:'NO_TOOLS_REPLY'});}
+    });
+    const response=await post('agent/runs',{cwd,provider:'mock',model:'starting-model',input:'Select no-tools model',toolPreset:'full',autoCompaction:false,maxRetries:0});expect(response.status).toBe(202);const{run}=await response.json();expect((await services.agentRuntime.wait(run.id))?.phase).toBe('completed');expect(calls).toBe(3);
+    const result=services.sessionManager.get(run.sessionId)?.messages.find(message=>message.name==='host_select_tool');expect(JSON.parse(String(result?.content))).toMatchObject({status:'accepted',state:{availableTools:[],activeTools:[]}});
+  }finally{policy.mockRestore();}
 });
 
 it('routes loaded model-tool components through the headless host and withdraws them on run stop', async () => {

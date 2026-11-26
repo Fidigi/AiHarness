@@ -88,7 +88,7 @@ export interface AgentRuntimeOptions {
   /** Explicit host composition; no automatic SDK/provider/default discovery. */
   resolveHostControlRequest?(session: Session, signal: AbortSignal): Promise<Omit<StartAgentRunRequest, 'sessionId' | 'cwd' | 'input' | 'trigger' | 'signal' | 'admissionOnly'>>;
   resolveHostControlCwd?(cwd: string): Promise<string>;
-  resolveHostSelection?(session: Session, signal: AbortSignal, current?: Pick<ExtensionHostSelectionState,'provider'|'model'>): Promise<ExtensionHostSelectionState>;
+  resolveHostSelection?(session: Session, signal: AbortSignal, current?: Pick<ExtensionHostSelectionState,'provider'|'model'>): Promise<ExtensionHostSelectionState & {supportsTools?:boolean}>;
   /** Recheck signal/isCurrent immediately before native publication after asynchronous lookup. */
   applyHostSelection?(session: Session, change: ExtensionHostSelectionChange, signal: AbortSignal, current?: Pick<ExtensionHostSelectionState,'provider'|'model'>, isCurrent?: () => boolean): Promise<boolean>;
   /** Explicit Node headless component host; SDK/CLI runtimes do not acquire it implicitly. */
@@ -127,6 +127,7 @@ interface ActiveRun {
   completion: Promise<void>;
   resolveCompletion(): void;
   settled: boolean;
+  preparedTools?: PreparedRunTools;
   queue: AgentMessageQueue<QueuedAgentMessage>;
 }
 
@@ -138,7 +139,8 @@ interface PendingInteraction {
 }
 
 interface PreparedRunTools {
-  definitions(): ChatToolDefinition[];
+  definitions(selected?: Iterable<string>): ChatToolDefinition[];
+  availableTools(): string[];
   canExecuteInParallel(name: string): boolean;
   execute(
     name: string,
@@ -602,10 +604,11 @@ export class AgentRuntime {
     const selection=resolveSelection&&applySelection?createExtensionHostSelection({scope,signal,
       authorize:async(_scope,actionSignal)=>current()&&!actionSignal.aborted&&await resolveCwd(cwd)===cwd&&await this.isProjectTrusted(cwd)&&current()&&!actionSignal.aborted,
       read:async(_scope,actionSignal)=>{
-        const snapshot=await resolveSelection(session,actionSignal,selectionBase());if(!current()||actionSignal.aborted)return undefined;
-        const available=owned.model&&snapshot.availableTools.length===0?[]:owned.availableTools??[...snapshot.availableTools];
-        const run=active();
-        return{...snapshot,...(run?{provider:owned.model?.provider??run.snapshot.provider,model:owned.model?.model??run.snapshot.model}:{}),availableTools:available,activeTools:available.filter(name=>!owned.tools||owned.tools.has(name))};
+        const {supportsTools,...snapshot}=await resolveSelection(session,actionSignal,selectionBase());if(!current()||actionSignal.aborted)return undefined;
+        const run=active(),prepared=run?.preparedTools;
+        const available=supportsTools===false?[]:prepared?.availableTools()??owned.availableTools??[...snapshot.availableTools];
+        const declared=prepared?.definitions().map(tool=>tool.name)??(owned.tools?available:snapshot.activeTools);
+        return{...snapshot,...(run?{provider:owned.model?.provider??run.snapshot.provider,model:owned.model?.model??run.snapshot.model}:{}),availableTools:available,activeTools:declared.filter(name=>available.includes(name)&&(!owned.tools||owned.tools.has(name)))};
       },
       apply:async(change,_scope,actionSignal)=>{
         const captured=active(),capturedId=this.sessionRuns.get(sessionId);const valid=()=>current()&&!actionSignal.aborted&&active()===captured&&this.sessionRuns.get(sessionId)===capturedId&&!this.starting.has(sessionId)
@@ -613,7 +616,8 @@ export class AgentRuntime {
         if(!valid())return false;
         if(change.kind==='tools'){
           const snapshot=await resolveSelection(session,actionSignal,selectionBase());if(!valid())return false;
-          const allowed=new Set(owned.model&&snapshot.availableTools.length===0?[]:owned.availableTools??snapshot.availableTools);owned.tools=new Set(change.names.filter(name=>allowed.has(name)));this.publishSessionEvent(sessionId,'extension.selection',{});return true;
+          const prepared=captured?.preparedTools;
+          const allowed=new Set(snapshot.supportsTools===false?[]:prepared?.availableTools()??owned.availableTools??snapshot.availableTools);owned.tools=new Set(change.names.filter(name=>allowed.has(name)));prepared?.definitions(owned.tools);this.publishSessionEvent(sessionId,'extension.selection',{});return true;
         }
         const accepted=await applySelection(session,change,actionSignal,selectionBase(),valid);
         if(accepted&&change.kind==='model')owned.model={provider:change.provider,model:change.model};
@@ -760,6 +764,7 @@ export class AgentRuntime {
       while (hasPrompt) {
         if (run.controller.signal.aborted) throw new AgentAbortError();
         const preparedTools = await this.prepareRunTools(run, request);
+        run.preparedTools=preparedTools;
         if (run.controller.signal.aborted) throw new AgentAbortError();
         if (initial) {
           const pending = this.hostControlSessions.get(run.snapshot.sessionId);
@@ -833,8 +838,8 @@ export class AgentRuntime {
   ): Promise<void> {
     let latestMessageId: string | undefined;
     const selectedDefinitions=()=>{
-      const definitions=preparedTools.definitions(),owned=this.hostControlSessions.get(run.snapshot.sessionId);
-      if(owned){owned.availableTools=definitions.map(tool=>tool.name);return definitions.filter(tool=>!owned.tools||owned.tools.has(tool.name));}
+      const owned=this.hostControlSessions.get(run.snapshot.sessionId),definitions=preparedTools.definitions(owned?.tools);
+      if(owned){owned.availableTools=preparedTools.availableTools();return definitions.filter(tool=>!owned.tools||owned.tools.has(tool.name));}
       return definitions;
     };
     await runToolLoop({
@@ -946,7 +951,7 @@ export class AgentRuntime {
           sessionManager: this.sessionManager,
           messages: currentMessages.length ? currentMessages : messages,
           contextBudget,
-          tools: selected&&selection?.availableTools.length===0?[]:definitions,
+          tools: selection?.supportsTools===false?[]:definitions,
           systemPrompt: request.systemPrompt,
           thinking,
           thinkingBudgets: request.thinkingBudgets,
@@ -1243,7 +1248,8 @@ export class AgentRuntime {
         return this.extensionRegistry.executeTool(name, input, context, signal);
     };
     return {
-      definitions: () => toChatToolDefinitions(loadout.getTools()),
+      definitions: selected => {if(selected)loadout.activateTools(selected);return toChatToolDefinitions(loadout.getTools());},
+      availableTools: () => loadout.getAvailableTools().map(tool=>tool.name),
       canExecuteInParallel: name => !loadout.isDynamicTool(name) && this.extensionRegistry.getTools()
         .some(tool => tool.name.toLowerCase() === name.toLowerCase() && tool.readOnly === true),
       execute,

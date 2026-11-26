@@ -50,7 +50,7 @@ Active tool selection is controller-local and reset on native session navigation
 
 Main commands/model tools use the same child capability and fresh canonical/session/trust/epoch/caller fencing. Model changes reuse `availableCommandModels`/`selectCommandModel` rather than dispatching command strings; session model/provider/thinking persist without a defaults-file rewrite. A revision/source-map guard checks asynchronous admission. Each physical turn and queued-image preparation refreshes the current provider/model; a startup-captured provider must not defeat selection from a model tool. Thinking clamps to current capabilities. Declarations intersect selected names with the actual loadout; passive names are admitted static/cached declarations, never MCP connection requests. Native navigation/reload/delete reset local selection, ordinary interruption does not undo it.
 
-The existing four-mode Main fixture now changes to a configured synthetic provider/model, applies clamped thinking and keeps only the stop tool. Subsequent physical requests assert all three selected values. TTY additionally calls the retired selection and expects cancellation; settings bytes and normal image/trust/settlement behavior remain protected. Separate genuinely installed regular/fullscreen/JSON scenarios execute the same probe. Deferred registrations are not automatically connected/activated by this first admitted-declaration selection contract; broader tool-exposure combinations are not silently certified or excluded.
+The existing four-mode Main fixture now changes to a configured synthetic provider/model, applies clamped thinking and keeps only the stop tool. Subsequent physical requests assert all three selected values. TTY additionally calls the retired selection and expects cancellation; settings bytes and normal image/trust/settlement behavior remain protected. Separate genuinely installed regular/fullscreen/JSON scenarios execute the same probe. Explicit selection now activates admitted deferred declarations through the shared loadout, including cached dynamic candidates. Reads remain passive; hidden/script-only tools and codemode-only presentation stay protected. Broader tool-exposure combinations are not silently certified or excluded.
 
 ## Detached Runtime and Server/Web Flow
 
@@ -59,6 +59,14 @@ Normal Server opts into explicit `resolveHostSelection`/`applyHostSelection` cal
 Physical turns and queued-image preparation resolve the explicitly selected provider/model. Initial ordinary run choices must not be overwritten by session defaults. Actual prepared declarations intersect selected tool names; a selected model without tool support removes declarations. Selection-aware runtimes forward full native thinking levels (including `max`); bare runtimes retain their earlier `max` → `xhigh` behavior. Reload/deletion/scope retirement clears local selection, while model/thinking use native durable session fields. Cold startup does not promise restoration of ephemeral tool-name selection.
 
 Accepted mutations publish a payload-free `extension.selection` notification, not a fake run or model request. Web rereads canonical session/effective configuration under view/sequence, refresh-revision and setting-intent guards. Session provider presentation remains view-local; a later explicit operator provider choice clears that override without rewriting defaults or credentials. Only inert native fields reach the browser.
+
+## Deferred Declaration Selection
+
+Core `tools/tool-search.ts` owns passive `getAvailableTools()` and explicit `activateTools(names)` on native loadouts. Availability includes admitted deferred metadata without waiting for source connections. Activation shares the existing1,000-name cap with search; unknown/hidden/codemode names cannot become direct declarations, and withdrawal removes cached declarations. Codemode-only mode remains authoritative. No forged tool-search receipt or branch activation is created by a host choice.
+
+Main, RPC and detached runtime use these same methods before actual declaration resolution, not a second tool registry. RPC distinguishes idle available metadata from active declarations without preparation or billing; native prepared loadouts are authoritative rather than augmented with stale startup declarations. Server uses explicit host-only `supportsTools` metadata instead of mistaking an empty static catalogue for model incapability; this field is stripped before public selection state. Model-without-tools and chat-only policy still remove declarations.
+
+Core cached-dynamic tests do not certify a new live MCP activation pathway. See audit §54 for exact source/HTTP/emitted/installed/browser evidence and §55 for remaining closure decisions.
 
 ## Associated Tests and Boundaries
 
@@ -73,7 +81,7 @@ Accepted mutations publish a payload-free `extension.selection` notification, no
 - Server `api/typescript-extensions-process.test.ts` independently verifies compiled Core/Server command selection and subsequent physical options; this is not a packed installed Server receipt.
 - Real `e2e/extension-execution-live.spec.ts` host-control case selects while idle, reflects the canonical model without a client model POST, then executes native sends and cold-restores the model. Separate real provider/package regression cases preserve ordinary selection and lifecycle boundaries.
 
-See audit §§51–53 for exact commands, immutable source/image inputs and failed/passing receipts. EXT-02 remains PARTIAL; active selection is not builtin overlays, live registration, navigation/reload, physical wire interception, persistent UI/editor/shortcuts or immediate MCP activation.
+See audit §§51–54 for exact commands, immutable source/image inputs and failed/passing receipts. EXT-02 remains PARTIAL; active selection is not builtin overlays, live registration, navigation/reload, physical wire interception, persistent UI/editor/shortcuts or immediate MCP activation.
 
 ## Common Changes
 

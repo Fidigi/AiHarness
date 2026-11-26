@@ -97,6 +97,10 @@ export type HostedToolSearchTool = ExtensionTool<Record<string, unknown>, ToolSe
 export interface ToolSearchLoadout<T extends RegisteredAgentTool> {
   /** Direct/model-only tools, the discovery tool, and branch-loaded matches. */
   getTools(): Array<T | HostedToolSearchTool | HostedCodemodeTool>;
+  /** Passive admitted declarations, including cached deferred candidates; never connects sources. */
+  getAvailableTools(): Array<T | HostedToolSearchTool | HostedCodemodeTool>;
+  /** Explicit host selection may activate deferred declarations within the existing activation cap. */
+  activateTools(names: Iterable<string>): void;
   /** True only for the synthetic search tool owned by this loadout. */
   isToolSearch(name: string): boolean;
   executeToolSearch(
@@ -417,6 +421,19 @@ export function createToolSearchLoadout<T extends RegisteredAgentTool>(
         .filter((tool): tool is T => Boolean(tool) && agentToolExposure(tool!) !== 'codemode');
       return [...direct, ...(searchTool ? [searchTool] : []), ...loaded];
     },
+    getAvailableTools() {
+      refreshCurrent();
+      return [...direct, ...(searchTool ? [searchTool] : []), ...[...searchable.values()].filter(tool=>agentToolExposure(tool)==='deferred')];
+    },
+    activateTools(names) {
+      refreshCurrent();
+      for(const name of loadedNames)if(!searchable.has(name))loadedNames.delete(name);
+      for(const name of boundedToolNames(names)){
+        if(loadedNames.size>=MAX_TOOL_SEARCH_LOADED)break;
+        const tool=searchable.get(name);
+        if(tool&&agentToolExposure(tool)==='deferred')loadedNames.add(name);
+      }
+    },
     isToolSearch(name) {
       return Boolean(searchTool) && normalizedName(name) === TOOL_SEARCH_TOOL_NAME;
     },
@@ -535,6 +552,11 @@ export function createAgentToolLoadout<
       }
       codemodeTool.description = `${CODEMODE_REGISTRATION.description}\nEffective host limits: ${JSON.stringify(limits)}. Scripts cannot override them.\n${inline}`;
       return [...(options.codemode?.mode === 'only' ? tools.filter(tool => !isNestedCallable(tool)) : tools), codemodeTool];
+    },
+    getAvailableTools() {
+      const tools=loadout.getAvailableTools();
+      if(!codemodeEnabled)return tools;
+      return [...(options.codemode?.mode==='only'?tools.filter(tool=>!isNestedCallable(tool)):tools),codemodeTool];
     },
     isCodemode: name => codemodeEnabled && normalizedName(name) === CODEMODE_TOOL_NAME,
     async executeCodemode(input, context, execute, signal) {

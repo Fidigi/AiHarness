@@ -485,6 +485,7 @@ export async function runRpcMode(options: RpcStartupOptions = {}): Promise<'SIGI
         return () => { contextSettings = next; };
       },
       tools: toChatToolDefinitions(selectedTools),
+      availableToolNames: sessionId => selectRegisteredTools(extensionRegistry.getTools(),cliToolSelectionOptions(()=>extensionRegistry.getTools(),{...toolSelectionOptions,preset:sessionManager.get(sessionId)?.toolPreset})).filter(tool=>isDeclaredToolExposure(agentToolExposure(tool))||agentToolExposure(tool)==='deferred').map(tool=>tool.name),
       readMcpContent: (sessionId, reference) => mcpHost!.readRetainedContent(sessionId, reference),
       prepareDynamicTools: async (sessionId, signal) => {
         try {
@@ -540,6 +541,8 @@ export async function runRpcMode(options: RpcStartupOptions = {}): Promise<'SIGI
           return {
             tools: toChatToolDefinitions(loadout.getTools()),
             resolveTools: () => toChatToolDefinitions(loadout.getTools()),
+            availableTools: () => loadout.getAvailableTools().map(tool=>tool.name),
+            activateTools: names => loadout.activateTools(names),
             execute,
             isHosted: name => loadout.isCodemode(name) || loadout.isToolSearch(name) || loadout.isDynamicTool(name),
             getToolResultMetadata: (name, result) => loadout.resultMetadata(name, result),

@@ -78,6 +78,9 @@ export interface RpcDynamicTools {
   tools: ChatToolDefinition[];
   /** Refresh declarations after a discovery tool activates matches. */
   resolveTools?(): ChatToolDefinition[];
+  /** Passive complete native loadout; presence makes its declarations authoritative. */
+  availableTools?(): string[];
+  activateTools?(names: Iterable<string>): void;
   execute(
     name: string,
     input: unknown,
@@ -111,6 +114,8 @@ export interface RpcControllerContext {
   /** Passive preparation; the returned privileged host callback publishes synchronously. */
   prepareContextSettingsReload?(signal: AbortSignal): Promise<() => void>;
   tools?: ChatToolDefinition[];
+  /** Passive admitted static names, including deferred declarations; never connects MCP. */
+  availableToolNames?(sessionId: string): string[];
   /** Resolve session-scoped tools (for example persistent MCP tools) before each prompt. */
   prepareDynamicTools?(sessionId: string, signal: AbortSignal): Promise<RpcDynamicTools>;
   /** Explicit operator read of a process-local, session-owned MCP binary reference. */
@@ -391,6 +396,7 @@ export class RpcController {
   private readonly messageQueue: AgentMessageQueue<PreparedPrompt>;
   private selectedToolNames?: Set<string>;
   private selectionDynamicTools: string[] = [];
+  private selectionLoadout?: RpcDynamicTools;
   private selectionRevision = 0;
   private readonly nextTurnMessages = new AgentMessageQueue<PreparedPrompt>();
   private hostControlLifetime = new AbortController();
@@ -1256,7 +1262,7 @@ export class RpcController {
     const selection = createExtensionHostSelection({scope,signal,
       authorize:async(_scope,actionSignal)=>current() && !actionSignal.aborted && await resolveCwd(cwd)===cwd && await trust(cwd) && current() && !actionSignal.aborted,
       read:()=>current()?{provider:this.context.providerName,model:this.model,thinking:coreThinkingLevel(this.thinking),
-        activeTools:this.selectionTools().filter(name=>!this.selectedToolNames||this.selectedToolNames.has(name)),availableTools:this.selectionTools()}:undefined,
+        activeTools:(this.selectionLoadout?.resolveTools?.().map(tool=>tool.name)??(this.selectedToolNames?this.selectionTools():(this.context.tools??this.context.extensionRegistry.getTools().filter(tool=>isDeclaredToolExposure(agentToolExposure(tool)))).map(tool=>tool.name))).filter(name=>!this.selectedToolNames||this.selectedToolNames.has(name)),availableTools:this.selectionTools()}:undefined,
       apply:async(change,_scope,actionSignal)=>{
         const capturedRun=this.activeRun,revision=this.selectionRevision;
         const valid=()=>current()&&!actionSignal.aborted&&this.activeRun===capturedRun&&revision===this.selectionRevision
@@ -1270,7 +1276,7 @@ export class RpcController {
           if(await resolveCwd(cwd)!==cwd||!await trust(cwd)||!valid())return false;
           this.selectionRevision++;await this.selectModel(change.provider,change.model,selected);
         } else if(change.kind==='thinking') {this.selectionRevision++;await this.selectThinking(change.level);}
-        else {this.selectionRevision++;const allowed=new Set(this.selectionTools());this.selectedToolNames=new Set(change.names.filter(name=>allowed.has(name)));}
+        else {this.selectionRevision++;const allowed=new Set(this.selectionTools());this.selectedToolNames=new Set(change.names.filter(name=>allowed.has(name)));this.selectionLoadout?.activateTools?.(this.selectedToolNames);}
         return true;
       },
     });
@@ -1279,7 +1285,8 @@ export class RpcController {
   }
 
   private selectionTools(): string[] {
-    return [...new Set([...(this.context.tools??this.context.extensionRegistry.getTools().filter(tool=>isDeclaredToolExposure(agentToolExposure(tool)))).map(tool=>tool.name),...this.selectionDynamicTools])];
+    if(this.selectionLoadout?.availableTools)return this.selectionLoadout.availableTools();
+    return [...new Set([...(this.context.availableToolNames?.(this.currentSessionId)??(this.context.tools??this.context.extensionRegistry.getTools().filter(tool=>isDeclaredToolExposure(agentToolExposure(tool)))).map(tool=>tool.name)),...this.selectionDynamicTools])];
   }
 
   private async persistPrompt(prompt: PreparedPrompt, signal: AbortSignal, publish = false): Promise<Array<{content: string; blocks?: MessageContentBlock[]; customType?: string}>> {
@@ -1421,6 +1428,7 @@ export class RpcController {
         if (signal.aborted) throw new AgentAbortError();
         const dynamicTools = await this.context.prepareDynamicTools?.(this.currentSessionId, signal);
         activeDynamicTools = dynamicTools;
+        this.selectionLoadout=dynamicTools;
         if (signal.aborted) throw new AgentAbortError();
         const staticTools = this.context.tools ?? this.context.extensionRegistry.getTools().map(tool => ({
           name: tool.name,
@@ -1429,8 +1437,10 @@ export class RpcController {
         }));
         const staticNames = new Set(staticTools.map(tool => tool.name.toLowerCase()));
         const resolveTools = (): ChatToolDefinition[] => {
+          if(this.selectedToolNames)dynamicTools?.activateTools?.(this.selectedToolNames);
           const dynamicDefinitions = dynamicTools?.resolveTools?.() ?? dynamicTools?.tools ?? [];
-          this.selectionDynamicTools=dynamicDefinitions.map(tool=>tool.name);
+          this.selectionDynamicTools=dynamicTools?.availableTools?.()??dynamicDefinitions.map(tool=>tool.name);
+          if(dynamicTools?.availableTools)return dynamicDefinitions.filter(tool=>!this.selectedToolNames||this.selectedToolNames.has(tool.name));
           return [
             ...staticTools,
             ...dynamicDefinitions.filter(tool => !staticNames.has(tool.name.toLowerCase())),
@@ -1852,7 +1862,7 @@ export class RpcController {
   }
 
   private resetQueues(): void {
-    this.selectionRevision++;this.selectedToolNames=undefined;this.selectionDynamicTools=[];
+    this.selectionRevision++;this.selectedToolNames=undefined;this.selectionDynamicTools=[];this.selectionLoadout=undefined;
     this.retireHostControls();
     this.messageQueue.clear();
     this.emitQueueUpdate();

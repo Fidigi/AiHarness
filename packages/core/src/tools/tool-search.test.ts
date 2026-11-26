@@ -7,6 +7,7 @@ import { toChatToolDefinitions } from './tool-selection.js';
 import {
   Bm25ToolRanker,
   DEFAULT_TOOL_SEARCH_LIMIT,
+  MAX_TOOL_SEARCH_LOADED,
   TOOL_SEARCH_TOOL_NAME,
   collectToolSearchLoadedNames,
   createAgentToolLoadout,
@@ -94,6 +95,22 @@ describe('tool search', () => {
       'docs_lookup',
     ]);
     expect(loadout.getTools().some(candidate => candidate.name === 'secret_admin')).toBe(false);
+  });
+
+  it('explicitly activates admitted deferred names without discovery, hidden promotion or forged search receipts',()=>{
+    const refresh=vi.fn(),cached=tool('remote_lookup','Cached peer lookup');let candidates=[cached];
+    const loadout=createAgentToolLoadout({staticTools:[tool('direct','Direct','direct'),tool('hidden','Secret','hidden'),tool('script','Script','codemode')],
+      dynamicSource:{directTools:[],hasPotentialSearchableTools:true,currentSearchableTools:()=>candidates,waitForSearchableTools:refresh,has:name=>name===cached.name}});
+    expect(loadout.getAvailableTools().map(tool=>tool.name)).toEqual(['direct','tool_search','remote_lookup']);
+    expect(loadout.getTools().map(tool=>tool.name)).toEqual(['direct','tool_search']);
+    loadout.activateTools(['remote_lookup','hidden','script','unknown']);
+    expect(loadout.getTools().map(tool=>tool.name)).toEqual(['direct','tool_search','remote_lookup']);
+    expect(refresh).not.toHaveBeenCalled();expect(loadout.activatedTools('tool_search',{content:'',details:{loaded:['remote_lookup']}})).toBeUndefined();
+    candidates=[];expect(loadout.getTools().map(tool=>tool.name)).toEqual(['direct','tool_search']);
+    const many=Array.from({length:MAX_TOOL_SEARCH_LOADED+1},(_,index)=>tool('deferred_'+index,'Deferred'));const bounded=createAgentToolLoadout({staticTools:many});bounded.activateTools(many.map(tool=>tool.name));expect(bounded.getTools()).toHaveLength(MAX_TOOL_SEARCH_LOADED+1); // Existing activation cap plus the discovery tool.
+    const only=createAgentToolLoadout({staticTools:[cached],codemode:{enabled:true,mode:'only'}});only.activateTools(['remote_lookup']);
+    expect(only.getAvailableTools().map(tool=>tool.name)).toEqual(['tool_search','codemode']);expect(only.getTools().map(tool=>tool.name)).toEqual(['tool_search','codemode']);
+    const excluded=createAgentToolLoadout({staticTools:[cached],selection:{allowedTools:[]}});excluded.activateTools(['remote_lookup']);expect(excluded.getAvailableTools()).toEqual([]);expect(excluded.getTools()).toEqual([]);
   });
 
   it('keeps codemode tools script-only after discovery and offers bounded on/only presentation', async () => {
