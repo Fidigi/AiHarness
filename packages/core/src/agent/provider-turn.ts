@@ -21,6 +21,7 @@ import { assertProviderRequestBudget, captureProviderRequestBudget, ProviderRequ
 import { ProviderRequestOptionsError } from './provider-request-options.js';
 import { captureProviderCallLabels, captureProviderMessages, prepareProviderPayload } from './provider-request-payload.js';
 import { AgentAbortError } from './agent-errors.js';
+import { withExtensionProviderTransport, ExtensionProviderTransportError } from '../extensions/provider-transport-hooks.js';
 import { awaitAgentAdmission } from './prestart-admission.js';
 import type { SessionManager } from '../sessions/session-manager.js';
 import { resolveVirtualModelFallback, VirtualModelRoutingError, type VirtualModelReason, type VirtualModelRequest } from '../providers/virtual-models.js';
@@ -82,6 +83,9 @@ export interface StreamProviderTurnOptions {
   redactJson?<T>(value: T): T;
   /** Build independent stateful scrubbers for text/reasoning chunk boundaries. */
   createTextRedactor?(): CredentialRedactionStream;
+  /** Native host authority only; never supplied by a request DTO or normalized hook patch. */
+  authorizeProviderTransport?(): boolean | Promise<boolean>;
+  enrollProviderCredential?(value: string): void;
 }
 
 function captureRedactor<K extends 'redactText' | 'redactJson'>(options: StreamProviderTurnOptions,
@@ -236,6 +240,7 @@ export async function streamProviderTurn(options: StreamProviderTurnOptions): Pr
         selection: { provider: virtual.provider, id: virtual.id, thinkingLevel: options.thinking ?? 'off' as ThinkingLevel } };
     } catch (error) {
       if (producedOutput || options.signal?.aborted || options.retrySignal?.aborted || attempt >= maxRetries
+        || error instanceof ExtensionProviderTransportError || error instanceof AgentAbortError
         || error instanceof ProviderRequestContextError || error instanceof ProviderContextOverflowError
         || error instanceof ProviderToolArgumentsError || error instanceof ProviderOutputBudgetError || error instanceof VirtualModelRoutingError) {
         if (attempt) await options.onRetryEnd?.({ success: false, attempt: attempt + 1, finalError: error });
@@ -267,6 +272,7 @@ async function streamPhysicalProviderTurn(options: StreamProviderTurnOptions & {
   const contextBudget = captureProviderRequestBudget(options), signal = options.signal, blockImages = options.blockImages === true;
   const sessionManager = options.sessionManager, sessionId = options.sessionId;
   const sourceSession = sessionId ? sessionManager?.get(sessionId) : undefined;
+  const sourceCwd = sourceSession?.cwd, authorizeTransport = options.authorizeProviderTransport, enroll = options.enrollProviderCredential;
   const current = (): void => { if (signal?.aborted) throw new AgentAbortError(); };
   current();
   const redactText = captureRedactor(options, 'redactText'), redactJson = captureRedactor(options, 'redactJson');
@@ -493,13 +499,22 @@ async function streamPhysicalProviderTurn(options: StreamProviderTurnOptions & {
           } else warmer.cancel('cache lifetime unavailable or unsafe replay');
         }
         providerLease();
-        await streamChat(
+        const dispatch = () => streamChat(
           requestMessages,
           deliver,
           result => { if (accepting && !signal?.aborted) { completedResponse = result; options.onTransportComplete?.(); } },
           error => { if (accepting && !signal?.aborted) streamError = error; },
           requestOptions,
         );
+        if (authorizeTransport && signal && sessionManager && sourceSession && sessionId && sourceCwd) {
+          const transportModel = requestOptions.model ?? (options.extensionRegistry.captureProviderHeadersAdmission().hasHandlers ? provider.getConfiguredModel() : undefined);
+          await withExtensionProviderTransport({ registry: options.extensionRegistry, signal,
+            scope: { sessionId, cwd: sourceCwd, provider: options.providerName, ...(transportModel ? { model: transportModel } : {}) },
+            authorize: async () => { await options.validateDispatch?.(requestOptions.model); return authorizeTransport(); },
+            current: () => { providerLease(); if (sessionManager.get(sessionId) !== sourceSession || sourceSession.cwd !== sourceCwd) throw new AgentAbortError(); },
+            enroll,
+          }, dispatch);
+        } else await dispatch();
       } catch (error) {
         providerFailure = error;
       } finally {
@@ -529,6 +544,8 @@ async function streamPhysicalProviderTurn(options: StreamProviderTurnOptions & {
         && !(error instanceof ProviderRequestContextError)
         && !(error instanceof ProviderContextOverflowError)
         && !(error instanceof ProviderOutputBudgetError)
+        && !(error instanceof ExtensionProviderTransportError)
+        && !(error instanceof AgentAbortError)
         && !(error instanceof ProviderToolArgumentsError)
         && !callbackDeliveryFailed
         && !signal?.aborted

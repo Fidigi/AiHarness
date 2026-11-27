@@ -1,8 +1,9 @@
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
+import { createServer } from 'node:http';
 import path from 'node:path';
-import { executeShellCommand, MockProvider, type AgentRunSnapshot, type ExtensionAPI } from '@ai-harness/core';
+import { executeShellCommand, MockProvider, OpenAiProvider, type AgentRunSnapshot, type ExtensionAPI } from '@ai-harness/core';
 import { start, stop } from '../index.js';
 import { createRuntimeServices, type RuntimeServices } from '../runtime/services.js';
 
@@ -60,6 +61,40 @@ beforeAll(async () => {
   await services.trustManager.trust(cwd);
 });
 afterAll(async () => { await stop(); vi.restoreAllMocks(); vi.unstubAllEnvs(); await rm(root, { recursive: true, force: true }); });
+
+it('binds authenticated HTTP runs to actual assembled native headers and masks newly supplied authentication', async () => {
+  const received: Array<{ authorization?: string; body: string }> = [];
+  const wire = createServer(async (request, response) => {
+    let body = ''; for await (const chunk of request) body += chunk;
+    received.push({ authorization: request.headers.authorization, body });
+    response.setHeader('Content-Type', 'text/event-stream');
+    response.end('data: ' + JSON.stringify({ choices: [{ delta: { content: 'HTTP_NATIVE_WIRE HTTP_NEW_PRIVATE' }, finish_reason: 'stop' }] }) + '\n\ndata: [DONE]\n\n');
+  });
+  await new Promise<void>(resolve => wire.listen(0, '127.0.0.1', resolve));
+  let api!: ExtensionAPI; await services.extensionRegistry.load('http-native-headers', value => { api = value; });
+  const original = services.resolveProvider('mock');
+  const remove = api.registerProvider('mock', { overlay: true, defaultConfig: { model: 'gpt-4o', apiKey: 'HTTP_ORIGINAL_PRIVATE' },
+    create: config => new OpenAiProvider({ ...config, type: 'openai', transport: 'sse', baseUrl: `http://127.0.0.1:${(wire.address() as import('node:net').AddressInfo).port}` }) });
+  const hook = vi.fn((event: import('@ai-harness/core').ExtensionProviderHeadersEvent) => {
+    expect(event.provider).toBe('mock'); expect(event.cwd).toBe(cwd); expect(event.model).toBe('gpt-4o');
+    expect(event.headers.authorization).toBe('Bearer HTTP_ORIGINAL_PRIVATE');
+    return { headers: { ...event.headers, authorization: 'Bearer HTTP_NEW_PRIVATE' } };
+  });
+  api.before('before:provider:headers', hook);
+  try {
+    const response = await post('agent/runs', { cwd, provider: 'mock', model: 'gpt-4o', input: 'HTTP_NATIVE_HEADER_INPUT', toolPreset: 'chat-only', autoCompaction: false, maxRetries: 0 });
+    expect(response.status).toBe(202); const { run } = await response.json();
+    const settled = await services.agentRuntime.wait(run.id); expect(settled.phase, JSON.stringify(settled)).toBe('completed');
+    expect(received.length).toBeGreaterThan(0); expect(hook).toHaveBeenCalledTimes(received.length);
+    expect(received.every(value => value.authorization === 'Bearer HTTP_NEW_PRIVATE' && JSON.parse(value.body).model === 'gpt-4o')).toBe(true);
+    const session = await fetch(`${base}/api/sessions/${run.sessionId}`, { headers }); expect(session.status).toBe(200);
+    const text = await session.text(); expect(text).toContain('HTTP_NATIVE_WIRE'); expect(text).not.toMatch(/HTTP_ORIGINAL_PRIVATE|HTTP_NEW_PRIVATE/);
+    expect(JSON.stringify(services.sessionManager.get(run.sessionId))).not.toMatch(/HTTP_ORIGINAL_PRIVATE|HTTP_NEW_PRIVATE/);
+  } finally {
+    remove(); await services.extensionRegistry.unload('http-native-headers'); expect(services.resolveProvider('mock')).toBe(original);
+    await new Promise<void>(resolve => { wire.close(() => resolve()); wire.closeAllConnections(); });
+  }
+});
 
 it('publishes a live owned builtin overlay through HTTP models and actual agent dispatch, then restores the native instance', async () => {
   const original = services.resolveProvider('mock')!;

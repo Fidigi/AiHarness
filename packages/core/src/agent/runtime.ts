@@ -115,6 +115,7 @@ export interface AgentRuntimeOptions {
   redactText?(value: string): string;
   redactJson?<T>(value: T): T;
   createTextRedactor?(): CredentialRedactionStream;
+  enrollProviderCredential?(value: string): void;
   /** Optional shared persistent MCP host used by CLI/RPC/Web adapters. */
   mcpHost?: McpSessionHost;
 }
@@ -281,6 +282,7 @@ export class AgentRuntime {
   private readonly redactText: (value: string) => string;
   private readonly redactJson: <T>(value: T) => T;
   private readonly createTextRedactor?: () => CredentialRedactionStream;
+  private readonly enrollProviderCredential?: AgentRuntimeOptions['enrollProviderCredential'];
   private readonly mcpHost?: McpSessionHost;
 
   constructor(options: AgentRuntimeOptions) {
@@ -298,6 +300,7 @@ export class AgentRuntime {
     this.redactText = options.redactText ?? (value => value);
     this.redactJson = options.redactJson ?? (value => value);
     this.createTextRedactor = options.createTextRedactor;
+    this.enrollProviderCredential = options.enrollProviderCredential;
     this.mcpHost = options.mcpHost;
     const resolveComponentCwd = options.resolveTerminalComponentCwd;
     if (options.terminalComponents) this.componentHost = new TerminalComponentHost({
@@ -1000,6 +1003,9 @@ export class AgentRuntime {
           redactText: this.redactText,
           redactJson: this.redactJson,
           createTextRedactor: this.createTextRedactor,
+          enrollProviderCredential: this.enrollProviderCredential,
+          authorizeProviderTransport: async () => (await this.resolveProvider?.(selectedName) ?? this.extensionRegistry.getVirtualProvider(selectedName)) === selectedProvider
+            && await this.isProjectTrusted(request.cwd),
           onStart: (providerName, model) => {
             physicalProvider = providerName; providerModel = model;
             this.setPhase(run, 'streaming');

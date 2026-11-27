@@ -307,6 +307,7 @@ export async function createRuntimeServices(
     redactText: value => proxy.redactText(value),
     redactJson: value => proxy.redactJson(value),
     createTextRedactor: () => proxy.getCredentialRedactor().createStream(),
+    enrollProviderCredential: value => proxy.getCredentialRedactor().add(value),
     // Third-party MCP processes/tools are not sandboxed to allowed roots.
     ...(exclusiveHost ? {} : { mcpHost }),
     onNotification: (category, run) => {

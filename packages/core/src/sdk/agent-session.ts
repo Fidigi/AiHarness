@@ -110,6 +110,7 @@ export async function createAgentSession(options: CreateAgentSessionOptions): Pr
     redactText: value => redactor.redact(value),
     redactJson: value => redactor.redactJson(value),
     createTextRedactor: () => redactor.createStream(),
+    enrollProviderCredential: value => redactor.add(value),
   });
   // Reuse Core's existing compaction lifecycle and event protocol.
   manager.on('compaction:start', event => { runtime.publishSessionEvent(event.sessionId, 'compaction.started', event); });

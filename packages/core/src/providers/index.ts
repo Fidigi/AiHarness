@@ -9,6 +9,8 @@ import { ProviderType } from '../types/index.js';
 import { calculateModelCost, calculatePublishedModelCost, clampPublishedThinkingLevel, getPublishedModelMetadata, getPublishedModels, getSupportedThinkingLevels, type PublishedModelMetadata } from './model-metadata.js';
 import { getProviderPublishedModel, updatePublishedProviderModel } from './provider-model-metadata.js';
 import { registerPublishedModelReader } from './published-model-reader.js';
+import { ExtensionProviderTransportError } from '../extensions/provider-transport-hooks.js';
+import { AgentAbortError } from '../agent/agent-errors.js';
 import { resolveProviderDiscoveryEndpoint } from './provider-endpoints.js';
 import { azureDeployments, normalizeAzureResponsesBaseUrl, usesAzureResponses } from './azure-config.js';
 import { azureCompletionReasoning, azureCompletionStreamValidator, azureProfileApi, azureProfileUsage, azurePublishedProfiles, prepareAzureCompletion, prepareAzureResponses, validateAzureCompletion } from './azure-profiles.js';
@@ -3439,7 +3441,7 @@ export class OpenAiResponsesProvider extends AiProvider {
           const reason = error instanceof ResponsesWebSocketFailure ? error.reason : error;
           const connectionLimit = reason instanceof ResponsesProtocolError
             && reason.code === 'websocket_connection_limit_reached';
-          if (!this.allowsSseFallback() || options?.signal?.aborted
+          if (!this.allowsSseFallback() || options?.signal?.aborted || reason instanceof ExtensionProviderTransportError || reason instanceof AgentAbortError
             || (reason instanceof ResponsesProtocolError && reason.providerFailure && !connectionLimit)) throw reason;
           const started = error instanceof ResponsesWebSocketFailure && error.started;
           if (started) throw reason;
@@ -3551,7 +3553,7 @@ export class OpenAiResponsesProvider extends AiProvider {
     const scopeSignal = providerNetworkScopeSignal(providerNetworkScope(this.config));
     const signal = AbortSignal.any([scopeSignal, ...(options?.signal ? [options.signal] : []), ...(timeout ? [timeout] : [])]);
     const stableTransportError = (error: unknown): unknown => (
-      timeout?.aborted && !options?.signal?.aborted
+      error instanceof ExtensionProviderTransportError || error instanceof AgentAbortError ? error : timeout?.aborted && !options?.signal?.aborted
         ? new ProviderNetworkError('request-timeout', 'The provider request timed out.')
         : error
     );

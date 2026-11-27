@@ -2079,6 +2079,7 @@ async function main(): Promise<void> {
           let partialContent = '', partialReasoning = '';
           streamedAssistantContent = '';
           let turnProvider = providerName, turnModel = providerModel;
+          const transportProvider = provider, transportSession = currentSessionId, transportCwd = workspaceCwd;
           return streamProviderTurn({
           provider,
           providerName,
@@ -2102,6 +2103,11 @@ async function main(): Promise<void> {
           redactText: redactOutput,
           redactJson: value => outputCredentialRedactor.redactJson(value),
           createTextRedactor: () => outputCredentialRedactor.createStream(),
+          enrollProviderCredential: value => outputCredentialRedactor.add(value),
+          authorizeProviderTransport: async () => {
+            const current = () => !shuttingDown && currentSessionId === transportSession && workspaceCwd === transportCwd && ctx.provider === transportProvider;
+            return current() && await checkProjectTrust(transportCwd) && current();
+          },
           onStart: async (effectiveProvider, effectiveModel) => {
             turnProvider = effectiveProvider;
             turnModel = effectiveModel;

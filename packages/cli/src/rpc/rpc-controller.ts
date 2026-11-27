@@ -151,6 +151,7 @@ export interface RpcControllerContext {
   redactText?: (value: string) => string;
   redactJson?: <T>(value: T) => T;
   createTextRedactor?: () => CredentialRedactionStream;
+  enrollProviderCredential?(value: string): void;
 }
 
 export interface RpcCommandRequest {
@@ -430,6 +431,17 @@ export class RpcController {
   private modelDiscovery?: Promise<Array<Record<string, unknown> & { provider: string; id: string }>>;
   private eventTail: Promise<void> = Promise.resolve();
   private eventFailure: unknown;
+
+  private async authorizeProviderTransport(provider: AiProvider, name: string, sessionId: string): Promise<boolean> {
+    const session = this.context.sessionManager.get(sessionId), cwd = session?.cwd;
+    const current = () => !this.navigationRetired && this.currentSessionId === sessionId
+      && this.context.provider === provider && this.context.providerName === name && this.context.sessionManager.get(sessionId) === session && session?.cwd === cwd;
+    if (!cwd || !path.isAbsolute(cwd) || !current()) return false;
+    const canonical = this.context.resolveHostControlCwd ? await this.context.resolveHostControlCwd(cwd) : cwd;
+    const trust = this.context.toolContext.isProjectTrusted;
+    const trusted = trust ? await trust(cwd) : this.context.toolContext.projectTrusted === true;
+    return canonical === cwd && trusted === true && current();
+  }
 
   /** Native composition only; not a protocol command or guest controller capability. */
   replaceConfiguredProvider(previous: AiProvider | undefined, current: AiProvider | undefined): void {
@@ -1558,6 +1570,7 @@ export class RpcController {
               let partialContent = '', partialReasoning = '';
               let physicalProvider = this.context.providerName, physicalModel = this.model;
               const retryController = new AbortController();
+              const transportProvider = this.context.provider, transportName = this.context.providerName, transportSessionId = this.currentSessionId;
               try {
                 return await streamProviderTurn({
                   provider: this.context.provider,
@@ -1579,6 +1592,8 @@ export class RpcController {
                   redactText: this.context.redactText,
                   redactJson: this.context.redactJson,
                   createTextRedactor: this.context.createTextRedactor,
+                  enrollProviderCredential: this.context.enrollProviderCredential,
+                  authorizeProviderTransport: () => this.authorizeProviderTransport(transportProvider, transportName, transportSessionId),
                   onStart: (provider, model) => {
                     physicalProvider = provider; physicalModel = model;
                     return this.events.startAssistant(provider, model);

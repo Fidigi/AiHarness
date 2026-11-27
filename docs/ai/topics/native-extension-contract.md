@@ -13,7 +13,7 @@ AiHarness is an independent product: Core API 2, extension API 1 and journal sch
 | Path | Responsibility |
 |---|---|
 | `packages/core/src/extensions/{host-control,host-selection,host-activity}.ts` | Explicit scoped actions, selection/activity reads, MCP refresh and capability lifetime binding |
-| `packages/core/src/extensions/{extension-registry,execution-hooks,input-hooks,provider-host}.ts` | Owned registrations, native event vocabulary, scoped provider publication, bounded output/continuation admission |
+| `packages/core/src/extensions/{extension-registry,execution-hooks,input-hooks,provider-host,provider-transport-hooks}.ts` | Owned registrations, native event vocabulary, scoped provider publication, bounded output/continuation admission |
 | `packages/core/src/agent/{terminal-component-host,events}.ts`, Core `extensions/terminal-component-text.ts` | Session/command-owned headless UI, bounded frame/input DTOs and shared control/SGR filtering |
 | `packages/core/src/agent/{tool-loop,runtime}.ts` | Shared output/turn/settlement boundaries and typed initial triggers |
 | `packages/core/src/{extensions/module-loader,plugins/plugin-service}.ts` | Trusted executable generations and explicit package administration |
@@ -37,6 +37,7 @@ AiHarness is an independent product: Core API 2, extension API 1 and journal sch
 | `context.hostControl.selection` | Owned current-session model/thinking/tool selection | Owned model-tool selection; no slash dispatcher | Owned passive state and actual model/thinking/tool selection | Owned command/model-tool selection, live physical consumers and canonical inert Web refresh | Explicit composition only |
 | `context.hostControl.refreshMcp` | Explicit command/model-tool normal MCP admission | Model-tool/hook admission; no slash dispatcher | Explicit command/model-tool/hook admission | Explicit normal Server command/context admission; browser dispatches native commands only | Explicit runtime + MCP host composition only |
 | `before:input` | Source-aware text/image transform or handled before model admission; commands/shell precede it | Same preflight; positional slash text stays literal | Prompt/steer/follow-up and owned user sends before native preparation | HTTP/Web user-input preflight with explicit no-run handled response | `submit` reports handled/started/queued; `prompt` preserves its actual-run return contract |
+| `before:provider:headers` | Privileged Node HTTP/WebSocket model-header fold | Same native model boundary | Same | Node only; browser never receives raw headers | Explicit model-operation composition; normal facade runtime supplies it |
 | `before:shell` | Actual operator `!`/`!!` replacement operations | No dispatcher; positional prompts stay literal | Native workspace bash protocol, existing tool pipeline retained | Actual shell API/browser replacement, native inert output | Explicit ShellCommandRuntime composition, not facade auto-grant |
 | `context.hostControl.activity` | Passive owned agent/queue snapshot | Passive read from model-tool context; no slash dispatcher | Passive owned idle/busy/queue snapshot | Native command/tool snapshot; inert browser result | Explicit runtime composition only |
 | `context.ui` | Absent | Absent | Plain-text status/widget/title/editor intents | Absent | Absent |
@@ -128,6 +129,16 @@ The facade's old config/instance bindings do not consume provider factories from
 
 Audit §69 separately qualifies primitive leases/passivity/failure, actual Main print/JSON/regular/fullscreen and RPC memory/durable probes, source authenticated HTTP, emitted Server, copied Core file/eval plus declarations, five genuine installed probes and real Chromium model publication/selection/physical output/removal. This generic bridge does **not** certify every provider/OAuth client combination or physical payload/auth-header/response/stream hooks; those remaining EXT-02 checks are not waived.
 
+### Actual assembled model headers
+
+Native `before:provider:headers` receives frozen session/canonical cwd, native dispatch provider name, optional requested/configured model/API, transport, signal and actual **unmasked authentication headers**. This is privileged Node authority approved in audit §60, not a browser DTO or a normalized `before:provider` alias. Ordered handlers return `{headers}` as a full replacement; null deletes a field. Own bounded JSON admits at most128 headers/128 KiB, validates token names/HTTP byte values and rejects duplicate casing, getters, executable/target/controller data. Refusal/errors are fixed, nonretryable and cannot trigger native Responses WebSocket-to-SSE fallback.
+
+Public `withExtensionProviderTransport` explicitly binds a registry, captured generation, immutable scope, caller signal, current-scope guard, fresh authorization and optional credential enrollment to one native model operation. `interceptProviderHeaders` propagates that context at a custom transport's actual boundary. Main/RPC and the runtime used by normal Server/SDK compose it around foreground physical dispatch; native HTTP and WebSocket acquisition intercept only after authentication assembly. No context means unchanged network behavior. Construction, catalogue reads and unbound discovery/auth/bootstrap requests acquire no hook authority. Retained async descendants cannot dispatch after operation settlement.
+
+Fresh native authorization runs before/after handlers; scope/lease/generation/caller checks precede actual network construction. Pending withdrawal prevents emission, not already accepted physical work or privileged Node effects. Native endpoint/proxy/deadline policy remains authoritative, including while a handler ignores cancellation. WebSocket pooling additionally keys the effective headers so changed authentication cannot reuse a connection authenticated under previous headers. Host redactors enroll original and replacement authentication before subsequent extensible callbacks/public streaming; no credential store or default is rewritten.
+
+Audit §70 separates loopback HTTP/real WebSocket, actual SDK, Main print/JSON/regular/fullscreen, RPC, authenticated HTTP, copied public declarations, installed PATH-bin and Chromium receipts. Header interception alone does **not** deliver payload replacement, response/parsed-event observations, OAuth registration or every authentication/profile combination; the remaining EXT-02 families still require implementation and qualification.
+
 ### Passive scoped agent activity
 
 `createExtensionHostActivity` and optional native `hostControl.activity.read({signal?})` return fixed refusal/cancellation/failure or accepted frozen `{idle,steering,followUp,nextTurn}`. Scope, callback snapshots, fresh authorization and generation/invocation/caller binding match the other host children. Native adapters read only current in-memory agent admission/run/queue state: no model/provider construction, package execution, discovery, MCP preparation, journal append, queue mutation or fabricated lifecycle. Readback contains counts, never queued contents/images or a controller. Primitive state is strict own JSON <=1 KiB with bounded nonnegative safe counts; native queues retain their existing shared100-entry limit.
@@ -152,6 +163,7 @@ Actual real-stdio evidence distinguishes Core ownership/policy, source HTTP, emi
 | `on('agent:*'/'provider:call:*'/'tool:*')` | Existing host observations, not foreign event aliases or a complete typed transcript. Core runtime journal is the SDK/Web run event source |
 | `before:input` | Source-aware user text/image transform or handled before model/run/journal admission; not command redispatch or physical wire authority |
 | `before:agent` | Initial input/provider transform; runtime supplies readonly user/custom trigger and startup signal. Direct legacy callers may omit trigger/signal; absent trigger means user |
+| `before:provider:headers` | Actual assembled HTTP/WebSocket model authentication read/full replacement by privileged Node; native scoped composition only, never public output |
 | `before:provider` | Per-request context transformation (`messages`) and options; final bounded/redacted payload validation and loadout recording remain authoritative. Does not rewrite the journal |
 | `before:tool` / `before:model` | Selected tool input/context or specialized request transformation, with existing authorization/capability rechecks |
 | `before:message` | After provider completion/accounting, before assistant publication: return `{content}` only. Cannot rewrite reasoning, tool calls, model, usage or source |
@@ -229,6 +241,8 @@ Use `createAgentSession` with explicit cwd/provider/trust; add `JsonlSessionStor
 Unsupported facade operations are not synthesized: automatic configured/persistent startup, executable/MCP/auth discovery, provider switching, custom React/terminal components, shell/HTML export, cross-process admission and arbitrary payload-ID remapping. Public negative declaration consumers enforce native names/options rather than relying on signature similarity.
 
 ## Associated Tests
+
+- Actual headers: Core `extensions/provider-transport-hooks.test.ts`, native network/WebSocket and copied `sdk/public-consumer.test.ts` owners; CLI `cli/fixtures/extension-provider-headers.mjs` through emitted and genuinely installed print/JSON/RPC/regular/fullscreen; Server `api/extension-execution-http.test.ts` and the separate real browser `Settings wire` journey. Audit §70 records executed versions and failed attempts, not universal provider-wire qualification.
 
 - Scoped provider publication: Core `extensions/provider-host.test.ts`, catalogue/SDK/public-consumer/prestart owners, Main handler and emitted execution/state fixtures, authenticated HTTP/emitted Server and real browser model-input journey; audit §69 distinguishes five actual installed probes from copied emission and states remaining authentication/transport combinations.
 

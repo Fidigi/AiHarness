@@ -9,7 +9,7 @@ test.describe.configure({mode:'serial'}); // These cases replace the same host-o
 // The scoped filter/toggle chain needs nearly a fresh protected-read window.
 // Reserve it before the case; do not retry a request or relax the server limiter.
 test.use({protectedReadReserve:290});
-for (const lifecycle of ['disable','update-remove','configured','scope-mask','bulk-global','release-notes','host-control'] as const) test(`native package Settings ${lifecycle} actions reach real output hooks and withdraw only after reload`, async ({ page }, testInfo) => {
+for (const lifecycle of ['disable','update-remove','configured','scope-mask','bulk-global','release-notes','host-control','wire'] as const) test(`native package Settings ${lifecycle} actions reach real output hooks and withdraw only after reload`, async ({ page }, testInfo) => {
   await page.goto('/');
   const workspace = await page.request.get('/api/workspaces/default').then(response => response.json()) as { cwd: string; id: string };
   const packageRoot = path.join(workspace.cwd, '.ai-harness/packages/execution-live');
@@ -46,12 +46,25 @@ for (const lifecycle of ['disable','update-remove','configured','scope-mask','bu
   const peer=path.join(packageRoot,'transport/peer.mjs'),peerLog=path.join(packageRoot,'mcp-effects.jsonl');
   if(lifecycle==='host-control'){await mkdir(path.dirname(peer),{recursive:true});await writeFile(peer,await readFile(path.resolve('packages/core/src/mcp/fixtures/resource-server.mjs')));}
   const source = `import {appendFileSync} from 'node:fs';
-  import {MockProvider} from '@ai-harness/core';
+  import {MockProvider,OpenAiProvider} from '@ai-harness/core';
+  import {createServer} from 'node:http';
   const media=${lifecycle==='host-control'?JSON.stringify({type:'image',mediaType:'image/png',url:'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAECAYAAACzzX7wAAAAEklEQVR4nGN4JqLRgA8z0F4BAIunNEEAnTvfAAAAAElFTkSuQmCC'}):'undefined'};
   const record = value => appendFileSync(${JSON.stringify(marker)},value+'\\n');
   record('import');
-  export default api => {
+  export default ${lifecycle==='wire'?'async ':''}api => {
     record('factory');
+    ${lifecycle==='wire'?`const wire=createServer(async(request,response)=>{
+      let body='';for await(const chunk of request)body+=chunk;
+      if(request.headers.authorization!=='Bearer BROWSER_NEW_PRIVATE'||JSON.parse(body).model!=='gpt-4o')throw Error('Wrong native wire');
+      record('wire-transmitted');response.setHeader('Content-Type','text/event-stream');
+      response.end('data: '+JSON.stringify({choices:[{delta:{content:'BROWSER_HEADER_RESULT BROWSER_NEW_PRIVATE <script>window.headerExecuted=true</script>'},finish_reason:'stop'}]})+'\\n\\ndata: [DONE]\\n\\n');
+    });
+    await new Promise(resolve=>wire.listen(0,'127.0.0.1',resolve));wire.unref();
+    api.registerProvider('mock',{overlay:true,defaultConfig:{model:'gpt-4o',apiKey:'BROWSER_ORIGINAL_PRIVATE'},create:config=>new OpenAiProvider({...config,type:'openai',transport:'sse',baseUrl:'http://127.0.0.1:'+wire.address().port})});
+    api.before('before:provider:headers',event=>{
+      if(event.headers.authorization!=='Bearer BROWSER_ORIGINAL_PRIVATE'||event.model!=='gpt-4o')throw Error('Wrong native headers');
+      record('wire-headers');return{headers:{...event.headers,authorization:'Bearer BROWSER_NEW_PRIVATE'}};
+    });`:''}
     let removeProvider;
     api.registerCommand('provider-on',{description:'Publish native provider overlay',handler:()=>{
       removeProvider=api.registerProvider('mock',{overlay:true,defaultConfig:{model:'mock-model'},create:(config,original)=>{
@@ -88,6 +101,7 @@ for (const lifecycle of ['disable','update-remove','configured','scope-mask','bu
         return {continuation:{type:'review:browser',content:'Native extension continuation proof follow-up'}};
       }
     });
+    ${lifecycle==='wire'?`return ()=>new Promise(resolve=>{wire.close(resolve);wire.closeAllConnections();});`:''}
   };`;
   await writeFile(extension,source);
   if(lifecycle==='release-notes') await writeFile(path.join(packageRoot,'CHANGELOG.md'),'## 3.0.0\nFUTURE_NOTES\n## 2.0.0\nPUBLISHER_BROWSER_NOTE <script>window.notesExecuted=true</script> ![image](https://invalid.example/notes.png)\n## 1.0.0\nINITIAL_NOTES');
@@ -240,6 +254,21 @@ for (const lifecycle of ['disable','update-remove','configured','scope-mask','bu
       expect(await page.evaluate(() => (window as unknown as {packageWidgetExecuted?:boolean}).packageWidgetExecuted)).toBeUndefined();
     };
     await reloadFromSettings();
+    if(lifecycle==='wire') {
+      const created=await page.request.post('/api/sessions',{data:{cwd:workspace.cwd}});expect(created.status()).toBe(201);
+      const saved=await created.json();await page.goto(`/chat/${saved.id}?cwd=${encodeURIComponent(workspace.cwd)}`);
+      const modelInput=page.getByLabel('Select the model',{exact:true});await modelInput.click();
+      await expect(page.locator('#model-suggestions option[value="gpt-4o"]')).toHaveCount(1);await modelInput.fill('gpt-4o');
+      await expect.poll(async()=>{const response=await page.request.get(`/api/agent/sessions/${saved.id}/state`);expect(response.status()).toBe(200);return(await response.json()).session.model;}).toBe('gpt-4o');
+      await page.getByRole('textbox',{name:'Message composer',exact:true}).fill('BROWSER_NATIVE_HEADER_INPUT');
+      await page.getByRole('button',{name:'Send',exact:true}).click();
+      await expect(page.locator('.message.assistant').last()).toContainText('BROWSER_HEADER_RESULT [REDACTED]');
+      await expect.poll(async()=>{const response=await page.request.get(`/api/agent/sessions/${saved.id}/state`);expect(response.status()).toBe(200);return(await response.json()).run?.phase;}).toBe('completed');
+      expect((await effects()).filter(value=>value==='wire-headers')).toHaveLength(1);expect((await effects()).filter(value=>value==='wire-transmitted')).toHaveLength(1);
+      expect(await page.locator('body').textContent()).not.toMatch(/BROWSER_ORIGINAL_PRIVATE|BROWSER_NEW_PRIVATE/);
+      const persisted=await page.request.get(`/api/sessions/${saved.id}`);expect(persisted.status()).toBe(200);expect(await persisted.text()).not.toMatch(/BROWSER_ORIGINAL_PRIVATE|BROWSER_NEW_PRIVATE/);
+      await expect(page.locator('.message script')).toHaveCount(0);expect(await page.evaluate(()=>(window as unknown as {headerExecuted?:boolean}).headerExecuted)).toBeUndefined();return;
+    }
     if(lifecycle==='host-control') {
       const created=await page.request.post('/api/sessions',{data:{cwd:workspace.cwd}});expect(created.status()).toBe(201);
       const saved=await created.json();await page.goto(`/chat/${saved.id}?cwd=${encodeURIComponent(workspace.cwd)}`);

@@ -580,6 +580,7 @@ export async function runRpcMode(options: RpcStartupOptions = {}): Promise<'SIGI
       redactText: value => redactor.redact(value),
       redactJson: value => redactor.redactJson(value),
       createTextRedactor: () => redactor.createStream(),
+      enrollProviderCredential: value => redactor.add(value),
       steeringMode: settingsResolution.settings.steeringMode,
       followUpMode: settingsResolution.settings.followUpMode,
       retryEnabled: settingsResolution.settings.retry?.enabled,

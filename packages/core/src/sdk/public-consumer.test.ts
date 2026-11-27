@@ -50,7 +50,21 @@ import {
   type AgentEvent, type AgentPromptOptions, ExtensionRegistry, type AgentRunTrigger,
   TerminalComponentSession, type TerminalComponentContext, type ExtensionRuntimeContext, createExtensionHostControl, createExtensionHostSelection,
   type PluginService, type PluginReleaseNotes, ownMessageBlocks, type InputMessageBlock, createExtensionHostActivity, bindExtensionProviderHost,
+  withExtensionProviderTransport, interceptProviderHeaders, type ExtensionProviderHeadersEvent, type ExtensionProviderHeadersPatch,
 } from '@ai-harness/core';
+declare const wireEvent: ExtensionProviderHeadersEvent;
+const wirePatch: ExtensionProviderHeadersPatch = { headers: { authorization: 'Bearer synthetic', 'x-remove': null } };
+// @ts-expect-error actual assembled data is a readonly Node snapshot
+wireEvent.headers.authorization = 'mutation';
+// @ts-expect-error scope cannot be replaced by a transport callback
+wireEvent.cwd = '/other';
+const wireRegistry = new ExtensionRegistry(), wireSignal = new AbortController().signal;
+await wireRegistry.load('wire-types', api => { api.before('before:provider:headers', event => ({ headers: { ...event.headers, ...wirePatch.headers } })); });
+await withExtensionProviderTransport({ registry: wireRegistry, scope: { sessionId: 'owned', cwd: '/tmp', provider: 'native' }, signal: wireSignal, authorize: () => true, current() {} }, async () => {
+  const result = await interceptProviderHeaders({ authorization: 'Bearer synthetic' }, 'http', wireSignal); result.current();
+});
+// @ts-expect-error native transport authority needs an explicit fresh authorizer and current-scope guard
+withExtensionProviderTransport({ registry: wireRegistry, scope: { sessionId: 'owned', cwd: '/tmp', provider: 'native' }, signal: wireSignal }, async () => {});
 const terminal = new TerminalComponentSession<string>(context => ({ render: size => [String(size.columns)], handleInput: data => { context.complete(data); } }),
   { size: { columns: 80, rows: 24 }, signal: new AbortController().signal, onInvalidate() {} });
 await terminal.ready;
