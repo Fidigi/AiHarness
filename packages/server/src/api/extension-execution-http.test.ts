@@ -61,6 +61,27 @@ beforeAll(async () => {
 });
 afterAll(async () => { await stop(); vi.restoreAllMocks(); vi.unstubAllEnvs(); await rm(root, { recursive: true, force: true }); });
 
+it('handles HTTP input before model work and transforms text/images before native append',async()=>{
+  const session=await services.sessionManager.create({cwd,title:'Input owner'}),provider=services.resolveProvider('mock')!;
+  const calls:string[]=[];let entered!:()=>void,release!:()=>void;const ready=new Promise<void>(resolve=>{entered=resolve;}),held=new Promise<void>(resolve=>{release=resolve;});
+  const stream=vi.spyOn(provider,'streamChat').mockImplementation(async(messages,_chunk,complete)=>{calls.push(JSON.stringify(messages));if(calls.length===1){entered();await held;}complete?.({content:'input result'});});
+  const prepare=vi.spyOn(services.mcpHost,'prepareForPrompt');
+  const media={type:'image' as const,mediaType:'image/png',url:'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAECAYAAACzzX7wAAAAEklEQVR4nGN4JqLRgA8z0F4BAIunNEEAnTvfAAAAAElFTkSuQmCC'};
+  await services.extensionRegistry.load('http-input',api=>{api.before('before:input',event=>{
+    expect(event.source).toBe('server');if(event.input.content==='HTTP_HANDLE_QUEUE')expect(event.delivery).toBe('steer');return event.input.content.startsWith('HTTP_HANDLE')?{handled:true}:{input:{content:'HTTP_INPUT_REPLACED',blocks:[media]}};
+  });});
+  try {
+    const handled=await post('agent/runs',{sessionId:session.id,cwd,provider:'mock',input:'HTTP_HANDLE'});expect(handled.status).toBe(200);expect(await handled.json()).toMatchObject({handled:true,session:{id:session.id,messages:[]}});
+    expect(calls).toEqual([]);expect(prepare).not.toHaveBeenCalled();expect(services.agentRuntime.getSessionRun(session.id)).toBeUndefined();expect(session.messages).toEqual([]);
+    const response=await post('agent/runs',{sessionId:session.id,cwd,provider:'mock',model:'mock-model',toolPreset:'chat-only',input:'ORIGINAL',autoCompaction:false});expect(response.status).toBe(202);
+    const {run}=await response.json();await ready;
+    const queued=await post('agent/runs/'+run.id+'/queue',{kind:'steer',content:'HTTP_HANDLE_QUEUE'});expect(queued.status).toBe(200);expect(await queued.json()).toMatchObject({id:run.id,inputHandled:true});
+    release();await services.agentRuntime.wait(run.id);expect(session.messages.filter(message=>message.role==='user')).toHaveLength(1);
+    expect(session.messages.find(message=>message.role==='user')?.content).toContain('HTTP_INPUT_REPLACED');expect(calls[0]).toContain('MODEL_ONLY:HTTP_INPUT_REPLACED');expect(calls[0]).not.toContain('ORIGINAL');
+    expect(calls[0]).toContain('selected model does not support image input');
+  }finally{release();await services.extensionRegistry.unload('http-input');stream.mockRestore();prepare.mockRestore();}
+});
+
 it('intercepts actual authenticated operator shell with native custom execution, streams and persistence but no model work', async () => {
   const session=await services.sessionManager.create({cwd,title:'Shell owner'});
   const model=vi.spyOn(services.resolveProvider('mock')!,'streamChat');

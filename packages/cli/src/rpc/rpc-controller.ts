@@ -4,6 +4,7 @@ import path from 'node:path';
 import { resolveVirtualModelFallback } from '@ai-harness/core';
 import {
   AgentMessageQueue,
+  processExtensionInput,
   ProcessAbortedError,
   createExtensionHostControl,
   createExtensionHostSelection,
@@ -261,7 +262,7 @@ function optionalImages(value: unknown): RpcImage[] {
   });
 }
 
-function imageBlocks(images: RpcImage[]): MessageContentBlock[] {
+function imageBlocks(images: RpcImage[]): Array<Extract<MessageContentBlock,{type:'image'}>> {
   return images.map(image => ({
     type: 'image',
     mediaType: image.mimeType,
@@ -645,7 +646,8 @@ export class RpcController {
             if (signal?.aborted) throw new AgentAbortError();
             return success(id, command, { disposition: 'handled' });
           }
-          const prompt = await this.preparePrompt(message, request.images, signal!);
+          const prompt = await this.preparePrompt(message, request.images, signal!,false,undefined,[],request.streamingBehavior==='steer'?'steer':request.streamingBehavior==='followUp'?'followUp':undefined);
+          if (!prompt) return success(id,command,{disposition:'handled'});
           this.assertNoContextReload(command);
           if (this.activeRun && !this.runAccepting) throw new Error('Agent is settling; await agent_settled before prompting.');
           if (this.activeNavigation) throw new Error('prompt is not available while navigating the session tree.');
@@ -662,7 +664,8 @@ export class RpcController {
         case 'steer': {
           const message = requiredString(request.message, 'message');
           if (this.isExtensionCommand(message)) throw new Error('Extension commands are not allowed in steer; use prompt instead.');
-          const prompt = await this.preparePrompt(message, request.images, signal!);
+          const prompt = await this.preparePrompt(message, request.images, signal!,false,undefined,[],'steer');
+          if (!prompt) return success(id,command,{disposition:'handled'});
           this.assertNoContextReload(command);
           this.enqueueMessage('steer', prompt);
           await this.emitQueueUpdate();
@@ -671,7 +674,8 @@ export class RpcController {
         case 'follow_up': {
           const message = requiredString(request.message, 'message');
           if (this.isExtensionCommand(message)) throw new Error('Extension commands are not allowed in follow_up; use prompt instead.');
-          const prompt = await this.preparePrompt(message, request.images, signal!);
+          const prompt = await this.preparePrompt(message, request.images, signal!,false,undefined,[],'followUp');
+          if (!prompt) return success(id,command,{disposition:'handled'});
           this.assertNoContextReload(command);
           this.enqueueMessage('follow-up', prompt);
           await this.emitQueueUpdate();
@@ -1258,8 +1262,8 @@ export class RpcController {
           }
           if (captured && value.kind === 'user' && value.delivery === undefined) return false;
           const provider = this.context.provider, model = this.model, thinking = this.thinking;
-          const prepared = await this.preparePrompt(value.content, undefined, actionSignal, true, value.kind === 'custom' ? value.type : undefined);
-          prepared.blocks.push(...blocks.filter(block=>block.type==='image'));
+          const prepared = await this.preparePrompt(value.content, undefined, actionSignal, true, value.kind === 'custom' ? value.type : undefined, blocks,value.kind==='user'?value.delivery:undefined);
+          if (!prepared) return true;
           if (!available() || await resolveCwd(cwd) !== cwd || !await trust(cwd)) return false;
           if (!available() || this.context.provider !== provider || this.model !== model || this.thinking !== thinking) return false;
           if (captured) { this.enqueueMessage(value.delivery === 'followUp' ? 'follow-up' : 'steer',prepared); await this.emitQueueUpdate(); }
@@ -1374,12 +1378,31 @@ export class RpcController {
     return message;
   }
 
-  private async preparePrompt(message: unknown, imagesValue: unknown, signal: AbortSignal, literal = false, customType?: string): Promise<PreparedPrompt> {
+  private async preparePrompt(message: unknown, imagesValue: unknown, signal: AbortSignal, literal = false, customType?: string, extraBlocks: MessageContentBlock[] = [],delivery?:'steer'|'followUp'): Promise<PreparedPrompt | undefined> {
     if (signal.aborted) throw new AgentAbortError();
-    const sessionId = this.currentSessionId;
-    const expanded = literal ? requiredString(message, 'message') : this.expandResourceCommand(requiredString(message, 'message'));
+    const sessionId = this.currentSessionId, session=this.session(), cwd=session.cwd??this.context.toolContext.cwd??process.cwd();
+    let text=requiredString(message,'message');
+    let preparedImages=[...imageBlocks(optionalImages(imagesValue)),...extraBlocks.filter((block):block is Extract<MessageContentBlock,{type:'image'}>=>block.type==='image')];
+    if (!customType) {
+      const control=this.createHostControl(signal);
+      const result=await processExtensionInput(this.context.extensionRegistry, {
+        sessionId,cwd,source:literal?'extension':'rpc',signal,...(delivery?{delivery}:{}),input:{content:text,blocks:preparedImages},
+        context:{...this.context.toolContext,currentSessionId:sessionId,cwd,...(control?{hostControl:control}:{})},
+      },async()=>{
+        const current=()=>!this.navigationRetired&&this.currentSessionId===sessionId&&this.context.sessionManager.get(sessionId)===session&&(session.cwd??this.context.toolContext.cwd??process.cwd())===cwd;
+        if(!current())return false;
+        const trust=this.context.toolContext.isProjectTrusted;
+        const trusted=trust?await trust(cwd):this.context.toolContext.projectTrusted===true;
+        const resolved=this.context.resolveHostControlCwd?await this.context.resolveHostControlCwd(cwd):cwd;
+        return trusted===true&&resolved===cwd&&current();
+      });
+      if(result.status==='handled')return undefined;
+      text=result.input.content;
+      preparedImages=(result.input.blocks??[]).filter((block):block is Extract<MessageContentBlock,{type:'image'}>=>block.type==='image').map(block=>({...block}));
+    }
+    const rawImages=optionalImages(preparedImages.map(block=>({type:'image',mimeType:block.mediaType,data:block.url.slice(block.url.indexOf(',')+1)})));
+    const expanded = literal ? text : this.expandResourceCommand(text);
     const content = this.context.redactText?.(expanded) ?? expanded;
-    const rawImages = optionalImages(imagesValue);
     const images = this.context.redactJson?.(rawImages) ?? rawImages;
     if (!content.trim() && images.length === 0) throw new Error('message must not be empty.');
     if (!this.context.provider.validateConfig()) {
@@ -1408,7 +1431,7 @@ export class RpcController {
       images,
       blocks: [
         ...(transformed ? [{ type: 'text' as const, text: transformed }] : []),
-        ...imageBlocks(images),
+        ...(this.context.redactJson?.(preparedImages)??preparedImages),
       ],
     };
   }

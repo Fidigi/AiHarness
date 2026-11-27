@@ -1,3 +1,5 @@
+import { processExtensionInput } from '../extensions/input-hooks.js';
+import type { InputMessageBlock } from '../sessions/message-blocks.js';
 import { AgentRuntime } from '../agent/runtime.js';
 import { AgentAbortError } from '../agent/tool-loop.js';
 import { AGENT_EVENT_PROTOCOL_VERSION, type AgentRunSnapshot } from '../agent/events.js';
@@ -187,6 +189,12 @@ export async function createAgentSession(options: CreateAgentSessionOptions): Pr
       loaded = candidate;
       return candidate;
     };
+    const preflight = async (content:string,blocks:InputMessageBlock[]|undefined,signal:AbortSignal,delivery?:'steer'|'followUp') => {
+      const captured=current();
+      return processExtensionInput(registry,{sessionId,cwd,source:'sdk',signal,...(delivery?{delivery}:{}),input:{content,...(blocks?{blocks}:{})},
+        context:{sessionManager:manager,currentSessionId:sessionId,cwd,notify:()=>{}}},async()=>
+        !disposed&&manager.get(sessionId)===captured&&await workspace.resolve(cwd,{kind:'directory'})===cwd&&await trust(cwd)===true&&!disposed);
+    };
     const api: AgentSession = {
       id: sessionId, cwd, capabilities, ownership,
       snapshot: () => safe(current()),
@@ -222,9 +230,15 @@ export async function createAgentSession(options: CreateAgentSessionOptions): Pr
           idle();
           busy = true;
           if (disposed || controller.signal.aborted) throw new AgentAbortError();
+          const promptBlocks=capturedOptions.blocks??defaults.blocks;
+          const processed=(capturedOptions.trigger??defaults.trigger)?.kind==='custom'
+            ? {status:'accepted' as const,input:{content:input,...(promptBlocks?{blocks:promptBlocks as InputMessageBlock[]}:{})}}
+            : await preflight(input,promptBlocks as InputMessageBlock[]|undefined,controller.signal);
+          if(processed.status==='handled')throw Object.assign(new Error('Input handled by an extension.'),{code:'AGENT_INPUT_HANDLED'});
           const run = await runtime.start({
             ...defaults, ...capturedOptions,
-            sessionId, cwd, provider: providerName, input, persistSettings: false,
+            sessionId, cwd, provider: providerName, input:processed.input.content,
+            blocks:processed.input.blocks?[...processed.input.blocks]:undefined,persistSettings: false,
             signal: controller.signal,
             model: capturedOptions.model ?? current().model ?? defaults.model,
             thinking: capturedOptions.thinking ?? current().thinking ?? defaults.thinking,
@@ -235,6 +249,19 @@ export async function createAgentSession(options: CreateAgentSessionOptions): Pr
         // Bind completion at admission, including starts that publish no run.
         settlement = starting.then(run => runtime.wait(run.id).finally(retire), () => undefined);
         return starting;
+      },
+      async submit(input,promptOptions={}) {
+        const {delivery,...request}=structuredClone(promptOptions);
+        if(!delivery){
+          try{return{disposition:'started',run:await api.prompt(input,request)};}
+          catch(error){if((error as {code?:string})?.code==='AGENT_INPUT_HANDLED')return{disposition:'handled'};throw error;}
+        }
+        if(Object.keys(request).some(key=>key!=='blocks'))throw new Error('Queued input accepts blocks only, not run-setting overrides.');
+        const captured=active(),signal=AbortSignal.any([branchLifetime.signal,...(promptController?[promptController.signal]:[])]);
+        const processed=await preflight(input,request.blocks as InputMessageBlock[]|undefined,signal,delivery);
+        if(processed.status==='handled')return{disposition:'handled'};
+        if(active().id!==captured.id)throw new Error('Agent run changed while admitting input.');
+        return{disposition:'queued',run:safe(runtime.enqueue(captured.id,delivery==='steer'?'steer':'follow-up',processed.input.content,processed.input.blocks?[...processed.input.blocks]:undefined))};
       },
       async promptAndWait(input, promptOptions) {
         const run = await api.prompt(input, promptOptions);

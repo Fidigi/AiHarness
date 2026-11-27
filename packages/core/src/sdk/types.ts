@@ -109,6 +109,8 @@ export interface AgentSession {
   exportSession(): SerializedSession;
   /** Snapshots options at admission. Terminal phases/events do NOT replace wait. */
   prompt(input: string, options?: AgentPromptOptions): Promise<AgentRunSnapshot>;
+  /** User-input preflight with an explicit no-run handled outcome; low-level steer/followUp remain synchronous. */
+  submit(input: string, options?: AgentPromptOptions & {delivery?:'steer'|'followUp'}): Promise<{disposition:'handled'}|{disposition:'started'|'queued';run:AgentRunSnapshot}>;
   promptAndWait(input: string, options?: AgentPromptOptions): Promise<AgentRunSnapshot>;
   wait(): Promise<AgentRunSnapshot | undefined>;
   /** Cancellation acknowledgement only. Await wait() for durable accounting. */

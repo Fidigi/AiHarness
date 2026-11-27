@@ -15,11 +15,11 @@ Line counts are approximate context estimates, not completion or test-coverage c
 | Virtual routing, physical dispatch and cache economics | [`topics/model-dispatch-policies.md`](./topics/model-dispatch-policies.md) | ~105 lines |
 | Sessions, persistence, compaction and branches | [`topics/sessions.md`](./topics/sessions.md) | ~220 lines |
 | Context edits and private loadout state | [`topics/session-context-state.md`](./topics/session-context-state.md) | ~95 lines |
-| TypeScript session SDK | [`topics/session-sdk.md`](./topics/session-sdk.md) | ~75 lines |
+| TypeScript session SDK | [`topics/session-sdk.md`](./topics/session-sdk.md) | ~85 lines |
 | Run admission, queues, cancellation and settlement | [`topics/run-lifecycle.md`](./topics/run-lifecycle.md) | ~130 lines |
 | Extensions, packages, loading and interactions | [`topics/extensions.md`](./topics/extensions.md) | ~260 lines |
 | Owned extension model/thinking/tool selection | [`topics/extension-host-selection.md`](./topics/extension-host-selection.md) | ~95 lines |
-| Native extension/embedding contract | [`topics/native-extension-contract.md`](./topics/native-extension-contract.md) | ~230 lines |
+| Native extension/embedding contract | [`topics/native-extension-contract.md`](./topics/native-extension-contract.md) | ~260 lines |
 | CLI, standalone commands, JSON and RPC | [`topics/cli-reference.md`](./topics/cli-reference.md) | ~465 lines |
 | CLI invocation, channels and exit policy | [`topics/cli-invocation-contract.md`](./topics/cli-invocation-contract.md) | ~130 lines |
 | Terminal actions, editing and active/stored settings | [`topics/terminal-contract.md`](./topics/terminal-contract.md) | ~125 lines |
@@ -46,7 +46,7 @@ Paths below are relative to the repository root. Pair the domain above with the 
 | Sessions, copies or compaction | `packages/core/src/sessions/{session-manager,message-blocks,serialization,compaction-generation,compaction-preparation}.ts`; preserve raw journal versus model/export projections |
 | SDK lifetime or store ownership | `packages/core/src/sdk/{agent-session,session-store,resource-loader}.ts`; no implicit executable/auth/MCP discovery |
 | Run lifecycle or tool execution | `packages/core/src/agent/{runtime,tool-loop,provider-turn}.ts`; preserve physical settlement separately from cancellation acknowledgement |
-| Owned extension host effects/activity | `packages/core/src/extensions/{host-control,host-selection,host-activity,shell-hooks}.ts`; inspect actual CLI/RPC/runtime composition and keep cached reads separate from actions/discovery |
+| Owned extension host effects/activity | `packages/core/src/extensions/{host-control,host-selection,host-activity,input-hooks,shell-hooks}.ts`; inspect actual CLI/RPC/runtime composition and keep cached reads separate from actions/discovery |
 | Extension loading or packages | `packages/core/src/extensions/{extension-registry,module-loader,module-manifest}.ts`, `packages/core/src/plugins/plugin-service.ts`; CLI/Server are host adapters |
 | CLI syntax or standalone commands | `packages/cli/src/{index,commands/handler}.ts`, `packages/cli/src/cli/{provider-auth-command,export-command}.ts`; check both TUI help surfaces and installed goldens |
 | Terminal editing/keybindings | `packages/cli/src/utils/{terminal-actions,keybinding-config,keybinding-source,keypress-gate,hotkey-view}.ts`, both input hosts and installed schema; keep passive browsing inert |

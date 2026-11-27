@@ -32,6 +32,23 @@ async function fixture() {
   return { registry, provider, options };
 }
 
+it('submits source-aware handled input without a run and transforms the next physical prompt',async()=>{
+  const f=await fixture(),sources:string[]=[];
+  await f.registry.load('input',api=>{api.before('before:input',event=>{sources.push(event.source);return event.input.content==='HANDLE'?{handled:true}:{input:{content:'SDK_INPUT_REPLACED'}};});});
+  const sdk=await createAgentSession(f.options);handles.push(sdk);
+  expect(await sdk.submit('HANDLE')).toEqual({disposition:'handled'});expect(await sdk.wait()).toBeUndefined();expect(sdk.messages()).toEqual([]);expect(f.provider.calls).toEqual([]);
+  const started=await sdk.submit('original');expect(started.disposition).toBe('started');await sdk.wait();
+  expect(sdk.messages().find(message=>message.role==='user')?.content).toBe('SDK_INPUT_REPLACED');expect(f.provider.calls[0]?.some(message=>message.content==='SDK_INPUT_REPLACED')).toBe(true);expect(sources).toEqual(['sdk','sdk']);
+});
+it('handles SDK streaming input before queue admission and retains synchronous low-level queue APIs',async()=>{
+  const f=await fixture();let entered!:()=>void,release!:()=>void;const ready=new Promise<void>(resolve=>{entered=resolve;}),held=new Promise<void>(resolve=>{release=resolve;});
+  f.provider.streamChat=async(messages,_chunk,complete)=>{f.provider.calls.push(structuredClone(messages));entered();await held;complete?.({content:'done'});};
+  await f.registry.load('input',api=>{api.before('before:input',event=>event.delivery?{handled:true}:undefined);});
+  const sdk=await createAgentSession(f.options);handles.push(sdk);await sdk.prompt('initial');await ready;
+  try{expect(await sdk.submit('not queued',{delivery:'steer'})).toEqual({disposition:'handled'});}finally{release();}await sdk.wait();
+  expect(sdk.messages().filter(message=>message.role==='user').map(message=>message.content)).toEqual(['initial']);expect(f.provider.calls).toHaveLength(1);
+});
+
 it('continues through typed custom context, conserves authentic usage and reconstructs state on resume/copy', async () => {
   const { registry, provider, options } = await fixture();
   const order: string[] = [];

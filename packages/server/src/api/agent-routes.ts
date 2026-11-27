@@ -1,6 +1,8 @@
 import { Router, type Request, type Response } from 'express';
 import {
   prepareCompactionContext,
+  processExtensionInput,
+  type InputMessageBlock,
   assertCompactionTranscript,
   getSummaryModelMessages,
   readCompactionSummary,
@@ -369,7 +371,8 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>): Ro
       const services = await servicesPromise;
       current();
       const body = request.body as Record<string, unknown>;
-      const input = stringValue(body.input, 'input')!;
+      let input = stringValue(body.input, 'input')!;
+      let blocks = userBlocks(body.blocks);
       let session: Session | undefined;
       if (typeof body.sessionId === 'string') {
         session = services.sessionManager.get(body.sessionId)
@@ -445,12 +448,26 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>): Ro
         response.status(409).json({ error: 'La session appartient à un autre workspace.' });
         return;
       }
+      const capturedSession=session,control=services.agentRuntime.captureHostControl(lifetime.signal)(session.id);
+      const processed=await processExtensionInput(services.extensionRegistry, {
+        sessionId:session.id,cwd,source:'server',signal:lifetime.signal,
+        input:{content:input,...(blocks?{blocks:blocks as InputMessageBlock[]}:{})},
+        context:{sessionManager:services.sessionManager,currentSessionId:session.id,cwd,
+          notify:(message,level='info')=>services.agentRuntime.publishSessionEvent(capturedSession.id,'notice',{message,level}),
+          ...(control?{hostControl:control}:{})},
+      },async()=>services.sessionManager.get(capturedSession.id)===capturedSession
+        &&await services.workspaceManager.resolve(cwd,{kind:'directory'})===cwd&&await services.trustManager.isTrusted(cwd)===true);
+      current();
+      if(processed.status==='handled'){
+        response.status(200).json({handled:true,session:serializeSessionPage(session,{limit:80}),workspace});return;
+      }
+      input=stringValue(processed.input.content,'input')!;blocks=userBlocks(processed.input.blocks);
       const policy = await resolveAgentRunPolicy(services, session, { cwd, workspaceId: workspace.id, projectTrusted: trusted,
         provider: requestedProvider, model: requestedModel,
         systemPrompt: stringValue(body.systemPrompt, 'systemPrompt', { optional: true, max: 200_000 }),
         maxRetries: integerValue(body.maxRetries, 2, 0, 5), maxToolRounds: integerValue(body.maxToolRounds, 8, 1, 32) });
       current();
-      const run = await services.agentRuntime.start({ ...policy, signal: lifetime.signal, sessionId: session.id, cwd, input, blocks: userBlocks(body.blocks) });
+      const run = await services.agentRuntime.start({ ...policy, signal: lifetime.signal, sessionId: session.id, cwd, input, blocks });
       // Ownership transfers to the detached runtime at admission. Closing the
       // response or a later SSE subscription must not cancel the accepted run.
       lifetime.dispose();
@@ -496,6 +513,7 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>): Ro
   });
 
   router.post('/runs/:runId/queue', async (request, response, next) => {
+    const lifetime=sessionCopyRequest(request,response);
     try {
       const { agentRuntime } = await servicesPromise;
       const kind = request.body?.kind;
@@ -503,16 +521,23 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>): Ro
         response.status(400).json({ error: 'kind doit valoir steer ou follow-up.' });
         return;
       }
-      const content = stringValue(request.body?.content, 'content')!;
-      response.status(202).json(agentRuntime.enqueue(
-        request.params.runId,
-        kind,
-        content,
-        userBlocks(request.body?.blocks),
-      ));
-    } catch (error) {
-      next(error);
-    }
+      const services=await servicesPromise,run=agentRuntime.getRun(request.params.runId);
+      if(!run)throw Object.assign(new Error('Run not found'),{status:404});
+      const session=services.sessionManager.get(run.sessionId);
+      if(!session)throw Object.assign(new Error('Session not found'),{status:404});
+      const cwd=run.cwd;
+      const control=agentRuntime.captureHostControl(lifetime.signal)(session.id);
+      const content=stringValue(request.body?.content,'content')!,blocks=userBlocks(request.body?.blocks);
+      const processed=await processExtensionInput(services.extensionRegistry,{sessionId:session.id,cwd,source:'server',signal:lifetime.signal,delivery:kind==='steer'?'steer':'followUp',
+        input:{content,...(blocks?{blocks:blocks as InputMessageBlock[]}:{})},
+        context:{sessionManager:services.sessionManager,currentSessionId:session.id,cwd,notify:(message,level='info')=>agentRuntime.publishSessionEvent(session.id,'notice',{message,level}),...(control?{hostControl:control}:{})}},
+        async()=>services.sessionManager.get(session.id)===session&&await services.workspaceManager.resolve(cwd,{kind:'directory'})===cwd&&await services.trustManager.isTrusted(cwd)===true);
+      lifetime.signal.throwIfAborted();
+      if(agentRuntime.getSessionRun(session.id)?.id!==run.id)throw Object.assign(new Error('Run changed while admitting input.'),{status:409});
+      if(processed.status==='handled'){response.status(200).json({...agentRuntime.getRun(run.id),inputHandled:true});return;}
+      response.status(202).json(agentRuntime.enqueue(run.id,kind,stringValue(processed.input.content,'content')!,userBlocks(processed.input.blocks)));
+    } catch (error) { next(error); }
+    finally {lifetime.dispose();}
   });
 
   router.delete('/runs/:runId/queue', async (request, response, next) => {

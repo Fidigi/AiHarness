@@ -143,11 +143,12 @@ export interface SessionMessagePage extends SessionMessagePageInfo, CacheNoticeP
   hasMore?: boolean;
 }
 
-export interface AgentStartResponse {
+export type AgentStartResponse = {
   run: AgentRunSnapshot;
+  handled?: false;
   session: ApiSession;
   workspace: WorkspaceDescriptor;
-}
+} | {handled:true;run?:never;session:ApiSession;workspace:WorkspaceDescriptor};
 
 export interface AgentStateResponse extends AgentStateSnapshot {
   session: ApiSession;

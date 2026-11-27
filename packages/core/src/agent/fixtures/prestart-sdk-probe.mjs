@@ -17,5 +17,17 @@ for(const action of['stop','dispose']){
   observations.push(observation);console.log('NATIVE_SDK_PRESTART_OBSERVATION '+JSON.stringify(observation));
  }finally{release.resolve();await api?.dispose();await registry.unloadAll();await rm(cwd,{recursive:true,force:true});}
 }
+{
+ const cwd=await mkdtemp(path.join(os.tmpdir(),'aih-sdk-input-')),registry=new ExtensionRegistry(),provider=new Provider();let api;
+ try{
+  await registry.load('sdk-user-input',extension=>{extension.before('before:input',event=>{assert.equal(event.source,'sdk');return event.input.content==='HANDLE_ONLY'?{handled:true}:{input:{content:'SDK_INPUT_REPLACED'}};});});
+  const disk=new JsonlSessionStore(path.join(cwd,'sessions'));
+  api=await createAgentSession({cwd,allowedRoots:[cwd],store:disk,extensionRegistry:registry,provider:{kind:'instance',name:'mock',provider},isProjectTrusted:()=>true,runDefaults:{allowedTools:[],maxRetries:0}});
+  const file=disk.getSessionFilePath(api.id),before=await readFile(file),events=[];api.subscribe(event=>events.push(event.type));
+  assert.deepEqual(await api.submit('HANDLE_ONLY'),{disposition:'handled'});assert.equal(await api.wait(),undefined);assert.equal(provider.calls,0);assert.deepEqual(api.messages(),[]);assert((await readFile(file)).equals(before));assert(!events.includes('run.started'));assert.equal(api.state().run,undefined);
+  assert.equal((await api.submit('replace me')).disposition,'started');await api.wait();assert.equal(provider.calls,1);assert.equal(api.messages().find(message=>message.role==='user').content,'SDK_INPUT_REPLACED');
+  console.log('NATIVE_SDK_INPUT_OBSERVATION '+JSON.stringify({handledWithoutRun:true,handledBytesUnchanged:true,actualReplacement:true}));
+ }finally{await api?.dispose();await registry.unloadAll();await rm(cwd,{recursive:true,force:true});}
+}
 assert.deepEqual(observations.map(o=>({action:o.action,promptStatus:o.prompt.status,providerCalls:o.providerCalls,users:o.persistedUsers.length,bytesUnchanged:o.bytesUnchanged})),['stop','dispose'].map(action=>({action,promptStatus:'rejected',providerCalls:0,users:0,bytesUnchanged:true})));
 console.log('native SDK prestart cancellation OK');

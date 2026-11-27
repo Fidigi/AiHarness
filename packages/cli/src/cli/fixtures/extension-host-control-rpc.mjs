@@ -13,7 +13,7 @@ await writeFile(entry,`import assert from 'node:assert/strict';
 import {appendFile} from 'node:fs/promises';
 import {MockProvider,AgentAbortError,executeShellCommand} from '@ai-harness/core';
 let release,retained,entered=0,selection,shellWrite,shellContextWrite,unsubscribeShell;
-const media={type:'image',mediaType:'image/png',url:'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAECAYAAACzzX7wAAAAEklEQVR4nGN4JqLRgA8z0F4BAIunNEEAnTvfAAAAAElFTkSuQmCC'};
+const media={type:'image',name:'owned-input.png',mediaType:'image/png',url:'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAECAYAAACzzX7wAAAAEklEQVR4nGN4JqLRgA8z0F4BAIunNEEAnTvfAAAAAElFTkSuQmCC'};
 const trace=value=>appendFile(${JSON.stringify(trace)},JSON.stringify(value)+'\\n');
 class OwnedProvider extends MockProvider {
  getPublishedModels(){return ['mock-model','second'].map(id=>({id,name:id,capabilities:{imageInput:true,toolCalls:true,reasoning:true}}));}
@@ -21,6 +21,7 @@ class OwnedProvider extends MockProvider {
   for(const message of messages)if(message.role==='user'&&/QUIET|NEXT|CUSTOM|STEER|FOLLOW|USER/u.test(message.content))assert.ok(message.blocks?.some(block=>block.type==='image'),'Missing actual rich model input: '+message.content);
   if(selection){assert.equal(options.model,"second");assert.equal(options.thinking,selection.thinking);assert.deepEqual((options.tools??[]).map(tool=>tool.name),['selected_deferred']);}
   if(messages.filter(m=>m.role==='user').at(-1)?.content==='BLOCK') {
+   assert.ok(messages.filter(m=>m.role==='user').at(-1).blocks?.some(block=>block.type==='image'),'Transformed RPC input image missing');
    const signal=options.signal;if(signal.aborted)throw new AgentAbortError();
    let finish;const pending=new Promise(resolve=>{finish=resolve;release=resolve;});signal.addEventListener('abort',finish,{once:true});
    try{await trace({event:'entered',sequence:++entered});await pending;}finally{signal.removeEventListener('abort',finish);}
@@ -30,6 +31,10 @@ class OwnedProvider extends MockProvider {
  }
 }
 export default api=>{
+ api.before('before:input',async event=>{
+  if(event.input.content==='RPC_INPUT_HANDLE'){assert.equal(event.source,'rpc');await trace({event:'input-handled',delivery:event.delivery??'idle'});return{handled:true};}
+  if(event.input.content==='RPC_INPUT_BLOCK'){assert.equal(event.source,'rpc');await trace({event:'input-replaced'});return{input:{content:'BLOCK',blocks:[media]}};}
+ });
  api.before('before:tool',data=>data.tool==='bash'?{input:{command:data.input.command==='rpc-shell-held'?'rpc-shell-held':'rpc-selected-operation',excludeFromContext:false}}:undefined);
  unsubscribeShell=api.before('before:shell',async event=>{
   if(event.command==='rpc-shell-held'){await trace({event:'shell-held',session:event.sessionId});await new Promise(()=>{});}
@@ -52,7 +57,7 @@ export default api=>{
   if(operation==='retained'){assert.equal((await retained.activity.read()).status,'cancelled');assert.equal((await retained.refreshMcp()).status,'cancelled');assert.equal((await retained.send({kind:'user',content:'STALE'})).status,'cancelled');return;}
   if(operation==='verify'||operation==='restored') {
    const session=ctx.sessionManager.get(ctx.currentSessionId),custom=(await ctx.sessionManager.getRawEntries(session.id)).filter(e=>e.type==='custom_message');
-   const expected=operation==='verify'||${JSON.stringify(mode)}==='durable';assert.equal(session.commands?.length??0,expected?2:0);if(expected){assert.equal(session.commands[0].output,'RPC_NATIVE_SHELL');assert.equal(session.commands[0].command,'rpc-selected-operation');assert.equal(session.commands[0].excludedFromContext,true);assert.equal(session.commands[1].status,'cancelled');assert.equal(session.commands[1].excludedFromContext,true);}assert.equal(custom.length,expected?5:0);assert.ok(custom.every(entry=>entry.blocks?.some(block=>block.type==='image')));assert.equal(session.messages.filter(m=>m.role==='user').length,expected?4:0);
+   const expected=operation==='verify'||${JSON.stringify(mode)}==='durable';assert.equal(session.commands?.length??0,expected?2:0);if(expected){assert.equal(session.commands[0].output,'RPC_NATIVE_SHELL');assert.equal(session.commands[0].command,'rpc-selected-operation');assert.equal(session.commands[0].excludedFromContext,true);assert.equal(session.commands[1].status,'cancelled');assert.equal(session.commands[1].excludedFromContext,true);}assert.equal(custom.length,expected?5:0);assert.ok(custom.every(entry=>entry.blocks?.some(block=>block.type==='image'&&block.name==='owned-input.png')));assert.equal(session.messages.filter(m=>m.role==='user').length,expected?4:0);
    await trace({event:operation,custom:custom.length});return;
   }
   retained=ctx.hostControl;assert.ok(retained);assert.equal(retained.scope.sessionId,ctx.currentSessionId);assert.equal(retained.scope.cwd,ctx.cwd);
@@ -77,12 +82,12 @@ function open(sessionId='owned-rpc'){
 async function entered(count){await deadline((async()=>{while(!(await traces()).some(record=>record.event==='entered'&&record.sequence===count))await new Promise(resolve=>setTimeout(resolve,10));})(),'provider entry');}
 try{
  const eof=open('owned-rpc-eof');const unpublished=eof.request('bash',{command:'rpc-shell-held',excludeFromContext:true});void unpublished.catch(()=>{});await deadline((async()=>{while(!(await traces()).some(row=>row.event==='shell-held'&&row.session==='owned-rpc-eof'))await new Promise(resolve=>setTimeout(resolve,10));})(),'EOF shell hook entry');await eof.close();assert.equal((await unpublished).data.cancelled,true);assert.equal((await unpublished).data.exitCode,130);await assert.rejects(readFile(path.join(cwd,'rpc-shell-effect')),{code:'ENOENT'});
- const first=open();await first.command('setup');const shell=await first.request('bash',{command:'rpc-shell-probe',excludeFromContext:true});assert.equal(shell.data.output,'RPC_NATIVE_SHELL');assert.equal(shell.data.exitCode,0);assert.equal(shell.data.cancelled,false);assert.equal(first.records.filter(r=>r.type==='bash_execution_update'&&r.id===shell.id).map(r=>r.delta).join(''),'RPC_NATIVE_SHELL');assert.equal(await readFile(path.join(cwd,'rpc-shell-effect'),'utf8'),'owned');await first.command('shell-retained');
+ const first=open();await first.command('setup');const handled=await first.request('prompt',{message:'RPC_INPUT_HANDLE'});assert.equal(handled.data.disposition,'handled');assert.equal(first.records.filter(r=>r.type==='agent_start').length,0);const shell=await first.request('bash',{command:'rpc-shell-probe',excludeFromContext:true});assert.equal(shell.data.output,'RPC_NATIVE_SHELL');assert.equal(shell.data.exitCode,0);assert.equal(shell.data.cancelled,false);assert.equal(first.records.filter(r=>r.type==='bash_execution_update'&&r.id===shell.id).map(r=>r.delta).join(''),'RPC_NATIVE_SHELL');assert.equal(await readFile(path.join(cwd,'rpc-shell-effect'),'utf8'),'owned');await first.command('shell-retained');
  const heldShell=first.request('bash',{command:'rpc-shell-held',excludeFromContext:true});void heldShell.catch(()=>{});await deadline((async()=>{while(!(await traces()).some(row=>row.event==='shell-held'&&row.session==='owned-rpc'))await new Promise(resolve=>setTimeout(resolve,10));})(),'shell hook entry');await first.command('cancel-shell');const cancelledShell=await heldShell;assert.equal(cancelledShell.data.cancelled,true);assert.equal(cancelledShell.data.exitCode,130);assert.equal(cancelledShell.data.output,'');
  assert.equal(first.records.filter(r=>r.type==='agent_start').length,0);await assert.rejects(readFile(peerLog),{code:'ENOENT'});await first.command('refresh');assert.ok((await readFile(peerLog,'utf8')).includes('tools/list'));assert.equal(first.records.filter(r=>r.type==='agent_start').length,0);await first.command('quiet');await first.command('next');await first.command('activity');assert.equal(first.records.filter(r=>r.type==='agent_start').length,0);
  await first.command('user');await first.waitSettled(1);await first.command('retained');await first.command('custom');await first.waitSettled(2);await first.command('select');
- await first.request('prompt',{message:'BLOCK'});await entered(1);for(const operation of ['steer','follow','activequiet'])await first.command(operation);await first.command('activity-busy');await first.command('release');await first.waitSettled(3);
- await first.request('prompt',{message:'BLOCK'});await entered(2);await first.command('stop');await first.waitSettled(4);await first.command('verify');
+ await first.request('prompt',{message:'RPC_INPUT_BLOCK'});await entered(1);assert.equal((await first.request('steer',{message:'RPC_INPUT_HANDLE'})).data.disposition,'handled');for(const operation of ['steer','follow','activequiet'])await first.command(operation);await first.command('activity-busy');await first.command('release');await first.waitSettled(3);
+ await first.request('prompt',{message:'RPC_INPUT_BLOCK'});await entered(2);await first.command('stop');await first.waitSettled(4);await first.command('verify');
  const messages=first.records.filter(r=>r.type==='message_end').map(r=>r.message);assert.equal(messages.filter(m=>m.role==='user').length,4);assert.equal(messages.filter(m=>m.role==='custom').length,5);assert.ok(messages.filter(m=>m.role==='custom').every(message=>message.blocks?.some(block=>block.type==='image')));
  assert.equal(messages.filter(m=>m.role==='assistant'&&m.usage?.totalTokens===2).length,5);await first.close();
  const restarted=open();await restarted.command('restored');await restarted.close();assert.ok((await traces()).some(record=>record.event==='restored'));

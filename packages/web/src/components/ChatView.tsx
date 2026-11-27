@@ -1560,6 +1560,10 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
       replaceSession(localId, result.data.session);
       clearAttachments(result.data.session.id);
       if (localId !== result.data.session.id) clearAttachments(localId);
+      if (result.data.handled) {
+        if (localId !== result.data.session.id) navigate(`/chat/${encodeURIComponent(result.data.session.id)}?cwd=${encodeURIComponent(workspace.cwd)}`, {replace:true});
+        return;
+      }
       const started = result.data.run;
       const live = getStoredRun(useSessionStore.getState().runs, result.data.session.id);
       const scope = interactionScopeRef.current;

@@ -6,6 +6,8 @@
 import { presentPackageReleaseNotes } from './cli/package-release-notes.js';
 import {
   AgentMessageQueue,
+  processExtensionInput,
+  type InputMessageBlock,
   interceptExtensionShell,
   createExtensionHostControl,
   createExtensionHostSelection,
@@ -164,6 +166,7 @@ interface InteractiveQueuedInput {
   triggerTurn?: boolean;
 }
 interface CliInputOptions {
+  inputProcessed?: boolean;
   allowCommands?: boolean;
   imageBlocks?: MessageContentBlock[];
   customType?: string;
@@ -1571,6 +1574,17 @@ async function main(): Promise<void> {
     nextTurnMessages.clear(); nextTurnScope = undefined;
   }
 
+  async function preflightInput(content:string,blocks:MessageContentBlock[]|undefined,caller:AbortSignal,source:'terminal'|'print'|'json'|'extension',delivery?:'steer'|'followUp') {
+    const sessionId=currentSessionId,cwd=workspaceCwd,session=sessionManager.get(sessionId),signal=AbortSignal.any([hostControlLifetime.signal,caller]);
+    const control=createHostControl(signal);
+    return processExtensionInput(extensionRegistry,{sessionId,cwd,source,signal,...(delivery?{delivery}:{}),input:{content,...(blocks?{blocks:blocks as InputMessageBlock[]}:{})},
+      context:{sessionManager,currentSessionId:sessionId,cwd,notify:(message,level)=>{if(level==='error')reportError(message);else reportOutput(message);},...(control?{hostControl:control}:{})}},
+      async()=>{
+        const current=()=>!shuttingDown&&currentSessionId===sessionId&&workspaceCwd===cwd&&sessionManager.get(sessionId)===session&&session?.cwd===cwd;
+        return current()&&await checkProjectTrust()===true&&current();
+      });
+  }
+
   function enqueueInput(kind: AgentMessageQueueKind, input: InteractiveQueuedInput): void {
     if (interactiveQueue.size() + nextTurnMessages.size() >= 100) throw new Error('Agent message queue is full (100 entries).');
     interactiveQueue.enqueue(kind,input);
@@ -1622,7 +1636,14 @@ async function main(): Promise<void> {
           const available = () => current() && !actionSignal.aborted && conversationRun === captured
             && conversationRunning === Boolean(captured) && (!captured || captured.accepting && !captured.controller.signal.aborted);
           if (!available()) return false;
-          const queued: InteractiveQueuedInput = {content:redactOutput(value.content),...(value.blocks?{imageBlocks:outputCredentialRedactor.redactJson(structuredClone(value.blocks))}:{}),...(value.kind==='custom'?{customType:value.type,triggerTurn:value.triggerTurn}:{})};
+          let content=value.content,blocks=value.blocks;
+          if(value.kind==='user'){
+            const processed=await preflightInput(content,blocks?[...blocks]:undefined,actionSignal,'extension',value.delivery);
+            if(processed.status==='handled')return true;
+            if(!available())return false;
+            content=processed.input.content;blocks=processed.input.blocks?[...processed.input.blocks]:undefined;
+          }
+          const queued: InteractiveQueuedInput = {content:redactOutput(content),...(blocks?{imageBlocks:outputCredentialRedactor.redactJson(structuredClone(blocks))}:{}),...(value.kind==='custom'?{customType:value.type,triggerTurn:value.triggerTurn}:{})};
           if (value.kind==='custom' && value.delivery==='nextTurn') {
             if (interactiveQueue.size()+nextTurnMessages.size() >= 100) return false;
             nextTurnScope={session,cwd};nextTurnMessages.enqueue('follow-up',queued);return true;
@@ -1633,7 +1654,7 @@ async function main(): Promise<void> {
           }
           if (value.kind==='custom' && !value.triggerTurn) {await publishCustomInput(queued,actionSignal);return true;}
           let resolve!: (accepted:boolean)=>void;const admitted = new Promise<boolean>(done=>{resolve=done;});
-          void processInput(queued.content,{allowCommands:false,imageBlocks:queued.imageBlocks,customType:queued.customType,admissionSignal:actionSignal,onAdmission:resolve,
+          void processInput(queued.content,{allowCommands:false,inputProcessed:true,imageBlocks:queued.imageBlocks,customType:queued.customType,admissionSignal:actionSignal,onAdmission:resolve,
             validateAdmission:async()=>current() && !actionSignal.aborted && await workspaceManager.resolve(cwd,{kind:'directory'})===cwd && await checkProjectTrust(cwd) && current() && !actionSignal.aborted})
             .catch(error=>{reportError(error instanceof Error?error.message:String(error));process.exitCode=1;});
           return admitted;
@@ -1715,7 +1736,7 @@ async function main(): Promise<void> {
         refreshPrompt();
         return undefined;
       }
-      const [resourceCommand = '', ...resourceArgs] = resourceParts;
+      const [resourceCommand = ''] = resourceParts;
       if (resourceCommand === 'skills') {
         const skills = resourceManager.listSkills();
         reportOutput(skills.length
@@ -1740,24 +1761,9 @@ async function main(): Promise<void> {
         refreshPrompt();
         return undefined;
       }
-      if (resourceCommand.startsWith('skill:')) {
-        if (settingsResolution.settings.enableSkillCommands === false) {
-          reportError('Les commandes de skill sont désactivées par enableSkillCommands.');
-          refreshPrompt();
-          return undefined;
-        }
-        try {
-          trimmed = resourceManager.invokeSkill(resourceCommand.slice('skill:'.length), resourceArgs.join(' '));
-        } catch (error) {
-          reportError(error instanceof Error ? error.message : String(error));
-          refreshPrompt();
-          return undefined;
-        }
-      } else {
+      if (!resourceCommand.startsWith('skill:')) {
         const prompt = resourceManager.getPrompt(resourceCommand);
-        if (prompt && !commandHandler.hasCommand(resourceCommand)) {
-          trimmed = resourceManager.expandPrompt(resourceCommand, resourceArgs);
-        } else {
+        if (!prompt || commandHandler.hasCommand(resourceCommand)) {
           if (trimmed === '/help') terminal.showHelp();
           else if (resourceCommand === 'navigate' || resourceCommand === 'fork' || resourceCommand === 'clone' || resourceCommand === 'mcp'
             || resourceCommand === 'login' || resourceCommand === 'tool' || extensionRegistry.getCommand(resourceCommand)) {
@@ -1787,6 +1793,37 @@ async function main(): Promise<void> {
           return undefined;
         }
       }
+    }
+
+    if (!options.customType && !options.inputProcessed) {
+      const controller=new AbortController(),previous=activeAbortController;
+      activeAbortController=controller;
+      try {
+        const signal=options.admissionSignal?AbortSignal.any([controller.signal,options.admissionSignal]):controller.signal;
+        const processed=await preflightInput(trimmed,options.imageBlocks,signal,printMode?(jsonOutput?'json':'print'):'terminal');
+        if(processed.status==='handled'){options.onAdmission?.(true);refreshPrompt();return undefined;}
+        trimmed=processed.input.content;
+        options={...options,inputProcessed:true,imageBlocks:processed.input.blocks?[...processed.input.blocks]:undefined};
+      } catch(error) {reportError(error instanceof Error?error.message:String(error));refreshPrompt();return undefined;}
+      finally {controller.abort();if(activeAbortController===controller)activeAbortController=previous;}
+    }
+    const beforeExpansion=trimmed;
+    if(options.allowCommands!==false&&trimmed.startsWith('/')) {
+      try {
+        const [name='',...args]=parseResourceCommandLine(trimmed.slice(1));
+        if(name.startsWith('skill:')) {
+          if(settingsResolution.settings.enableSkillCommands===false)throw new Error('Les commandes de skill sont désactivées par enableSkillCommands.');
+          trimmed=resourceManager.invokeSkill(name.slice('skill:'.length),args.join(' '));
+        } else if(resourceManager.getPrompt(name))trimmed=resourceManager.expandPrompt(name,args);
+      } catch(error) {reportError(error instanceof Error?error.message:String(error));refreshPrompt();return undefined;}
+    }
+
+    if(trimmed!==beforeExpansion&&options.imageBlocks?.some(block=>block.type==='text')){
+      let inserted=false;
+      options={...options,imageBlocks:options.imageBlocks.flatMap((block):MessageContentBlock[]=>{
+        if(block.type!=='text')return[block];
+        if(inserted)return[];inserted=true;return[{type:'text',text:trimmed}];
+      })};
     }
 
     let provider: AiProvider;
@@ -2235,7 +2272,12 @@ async function main(): Promise<void> {
         return;
       }
       try {
-        enqueueInput(submission, { content: trimmed });
+        const captured=conversationRun;
+        if(!captured)throw new Error('Agent is settling.');
+        const processed=await preflightInput(trimmed,undefined,captured.controller.signal,'terminal',submission==='steer'?'steer':'followUp');
+        if(processed.status==='handled'){inputDriver.prompt();return;}
+        if(conversationRun!==captured||!captured.accepting||captured.controller.signal.aborted)throw new Error('Agent run changed while admitting input.');
+        enqueueInput(submission, {content:processed.input.content,...(processed.input.blocks?{imageBlocks:[...processed.input.blocks]}:{})});
         const queued = interactiveQueue.snapshot();
         reportOutput(`[${submission === 'steer' ? 'Steering' : 'Follow-up'} en file · ${queued.steering.length + queued.followUp.length}]`);
       } catch (error) {

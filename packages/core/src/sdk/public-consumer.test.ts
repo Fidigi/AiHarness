@@ -147,6 +147,13 @@ await sdk.promptAndWait('review context', { trigger });
 const extensions = new ExtensionRegistry();
 await extensions.load('review', api => {
   api.before('before:message', data => ({ content: data.content.toUpperCase() }));
+   api.before('before:input', data => {
+     // @ts-expect-error source is immutable host metadata, not transform authority
+     data.source='server';
+     return {input:{content:data.input.content.toUpperCase()}};
+   });
+   // @ts-expect-error input hooks cannot change the current workspace or model
+   api.before('before:input', () => ({cwd:'/foreign'}));
    api.before('before:shell', async data => { await data.write('owned', 'stdout'); return {result:{exitCode:0}}; });
    // @ts-expect-error shell result cannot retarget a workspace or replace context authority
    api.before('before:shell', () => ({cwd:'/foreign'}));
@@ -312,6 +319,9 @@ const options = {
   auth: { secrets: ['disposable-credential'] }, isProjectTrusted: () => true,
   runDefaults: { model: 'external-mock', maxRetries: 0 },
 };
+const inputRegistry=new ExtensionRegistry();await inputRegistry.load('consumer-input',api=>{api.before('before:input',event=>{assert.equal(event.source,'sdk');return event.input.content==='HANDLE_ONLY'?{handled:true}:{input:{content:'first'}};});});
+const inputSdk=await createAgentSession({...options,extensionRegistry:inputRegistry});assert.deepEqual(await inputSdk.submit('HANDLE_ONLY'),{disposition:'handled'});assert.equal(await inputSdk.wait(),undefined);assert.deepEqual(inputSdk.messages(),[]);assert.equal(inputSdk.state().run,undefined);
+assert.equal((await inputSdk.submit('replace this')).disposition,'started');await inputSdk.wait();assert.equal(inputSdk.messages()[0].content,'first');await inputSdk.dispose();await inputRegistry.unloadAll();
 const memory = await createAgentSession(options);
 const events = [];
 memory.subscribe(event => events.push(event.type));

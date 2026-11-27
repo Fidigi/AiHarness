@@ -20,6 +20,30 @@ async function setup() {
   const command=async(message:ExtensionHostMessage|'stop')=>{const response=await controller.handle({type:'prompt',message:'/host '+(message==='stop'?message:JSON.stringify(message))});expect(response?.success).toBe(true);return results.at(-1);};
   return{manager,session,registry,provider,calls,records,stream,trust,context,controller,command,retained:()=>retained!,setTrusted:(value:boolean)=>{trusted=value;}};
 }
+it('handles native RPC input before model validation, journal append or agent lifecycle',async()=>{
+  const f=await setup(),validate=vi.spyOn(f.provider,'validateConfig'),normalized=vi.fn();
+  await f.registry.load('input',api=>{
+    api.before('before:agent',normalized);
+    api.before('before:input',async event=>{expect(event.source).toBe('rpc');expect(event.input.content).toBe('HANDLE_ONLY');expect(event.context.hostControl?.scope.sessionId).toBe(f.session.id);return{handled:true};});
+  });
+  expect(await f.controller.handle({type:'prompt',message:'HANDLE_ONLY'})).toMatchObject({success:true,data:{disposition:'handled'}});
+  expect(f.calls).toEqual([]);expect(f.session.messages).toEqual([]);expect(f.records.filter(record=>record.type==='agent_start')).toEqual([]);expect(validate).not.toHaveBeenCalled();expect(normalized).not.toHaveBeenCalled();
+});
+it('transforms RPC user input before actual execution and distinguishes extension-originated sends',async()=>{
+  const f=await setup(),sources:string[]=[];
+  await f.registry.load('input',api=>{api.before('before:input',event=>{sources.push(event.source);return{input:{content:event.source==='rpc'?'INPUT_REPLACED':'EXTENSION_REPLACED'}};});});
+  expect((await f.controller.handle({type:'prompt',message:'ORIGINAL'}))?.success).toBe(true);await f.controller.drain();
+  expect(f.session.messages.find(message=>message.role==='user')?.content).toBe('INPUT_REPLACED');expect(f.calls[0]).toContain('INPUT_REPLACED');expect(f.calls[0]).not.toContain('ORIGINAL');
+  expect(await f.command({kind:'user',content:'EXTENSION_ORIGINAL'})).toBe('accepted');await f.controller.drain();
+  expect(sources).toEqual(['rpc','extension']);expect(f.calls.at(-1)).toContain('EXTENSION_REPLACED');
+});
+it('withdraws pending RPC input handling on EOF before any journal or model admission',async()=>{
+  const f=await setup(),hold=gate(),entered=gate();
+  await f.registry.load('input',api=>{api.before('before:input',async()=>{entered.release();await hold.promise;return{input:{content:'LATE'}};});});
+  const pending=f.controller.handle({type:'prompt',message:'WITHDRAW'});await entered.promise;f.controller.abortNavigation();await pending;hold.release();
+  expect(f.calls).toEqual([]);expect(f.session.messages).toEqual([]);expect(f.records.filter(record=>record.type==='agent_start')).toEqual([]);
+});
+
 it('starts real idle user/custom runs, parks nextTurn and emits custom JSONL without synthetic users',async()=>{
   const f=await setup();expect(await f.command({kind:'custom',type:'review:quiet',content:'QUIET'})).toBe('accepted');expect(f.calls).toEqual([]);
   expect(await f.command({kind:'custom',type:'review:next',content:'NEXT',delivery:'nextTurn'})).toBe('accepted');expect(f.calls).toEqual([]);

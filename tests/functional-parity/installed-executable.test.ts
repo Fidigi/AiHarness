@@ -506,6 +506,7 @@ describe('CLI-RUN-01 genuine locally packed installed executable', () => {
       expect(result.code, result.stderr).toBe(0); expect(result.stderr).toBe('');
       expect(result.stdout.endsWith(mode === 'core' ? 'native prestart admission OK\n' : 'native SDK prestart cancellation OK\n')).toBe(true);
       expect(result.stdout.match(new RegExp(`^NATIVE_${mode === 'core' ? '' : 'SDK_'}PRESTART_OBSERVATION `, 'gm'))).toHaveLength(mode === 'core' ? 3 : 2);
+      if(mode==='sdk')expect(JSON.parse(result.stdout.split('\n').find(line=>line.startsWith('NATIVE_SDK_INPUT_OBSERVATION '))!.slice('NATIVE_SDK_INPUT_OBSERVATION '.length))).toEqual({handledWithoutRun:true,handledBytesUnchanged:true,actualReplacement:true});
     }
     await writeFile(path.join(consumer, 'prestart-public.ts'), `
       import { AI_HARNESS_CORE_API_VERSION, type StartAgentRunRequest, type BeforeAgentData,

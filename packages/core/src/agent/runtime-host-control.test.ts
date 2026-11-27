@@ -13,6 +13,15 @@ async function setup(){
     resolveHostControlCwd:async cwd=>cwd,resolveHostControlRequest:policy});runtimes.push(runtime);
   return{runtime,sessionManager,session,extensionRegistry,provider,calls,stream,trust,policy,setTrusted:(value:boolean)=>{trusted=value;},control:runtime.createHostControl(session.id)!};
 }
+it('preflights owned user sends before resolving model policy and preserves custom bypass',async()=>{
+  const f=await setup();let calls=0;
+  await f.extensionRegistry.load('input',api=>{api.before('before:input',event=>{calls++;expect(event.source).toBe('extension');return event.input.content==='HANDLE'?{handled:true}:{input:{content:'HOST_INPUT_REPLACED'}};});});
+  expect(await f.control.send({kind:'user',content:'HANDLE'})).toEqual({status:'accepted'});expect(f.policy).not.toHaveBeenCalled();expect(f.calls).toEqual([]);expect(f.session.messages).toEqual([]);expect(f.runtime.getSessionRun(f.session.id)).toBeUndefined();
+  expect(await f.control.send({kind:'custom',type:'input:quiet',content:'quiet',triggerTurn:false})).toEqual({status:'accepted'});expect(calls).toBe(1);
+  expect(await f.control.send({kind:'user',content:'ORIGINAL'})).toEqual({status:'accepted'});await f.runtime.wait(f.runtime.getSessionRun(f.session.id)!.id);
+  expect(calls).toBe(2);expect(f.session.messages.find(message=>message.role==='user')?.content).toBe('HOST_INPUT_REPLACED');expect(f.calls[0]).toContain('HOST_INPUT_REPLACED');
+});
+
 it('admits quiet/custom next-turn/user idle messages without synthetic users or cancellation of accepted work',async()=>{
   const f=await setup(),caller=new AbortController(),control=f.runtime.createHostControl(f.session.id,caller.signal)!;
   expect(await control.send({kind:'custom',type:'review:quiet',content:'QUIET'})).toEqual({status:'accepted'});expect(f.calls).toEqual([]);

@@ -2,7 +2,8 @@ import { TerminalComponentHost } from './terminal-component-host.js';
 import type { TerminalComponentRequester } from '../extensions/terminal-component.js';
 import type { AiProvider, ChatResponse, ChatToolDefinition, ThinkingBudgets } from '../providers/index.js';
 import { prepareMessageImages, resolveRoutedImageTarget } from '../media/message-images.js';
-import { ownMessageBlocks } from '../sessions/message-blocks.js';
+import { processExtensionInput } from '../extensions/input-hooks.js';
+import { ownMessageBlocks, type InputMessageBlock } from '../sessions/message-blocks.js';
 import { copyThinkingBudgets } from '../providers/thinking-budgets.js';
 import type { CredentialRedactionStream } from '../providers/credentials.js';
 import type { SpecializedProviderSource } from '../providers/specialized-models.js';
@@ -580,9 +581,21 @@ export class AgentRuntime {
         send: async (value, _scope, actionSignal) => {
           if (!current() || actionSignal.aborted || active() !== captured || this.starting.has(sessionId) || captured?.controller.signal.aborted
             || captured && (captured.snapshot.cwd !== cwd || ['completed','failed','stopped'].includes(captured.snapshot.phase))) return false;
+          let content=value.content,blocks=value.blocks;
+          if(value.kind==='user'){
+            const hostControl=this.createHostControl(sessionId,actionSignal);
+            const processed=await processExtensionInput(this.extensionRegistry,{sessionId,cwd,source:'extension',signal:actionSignal,...(value.delivery?{delivery:value.delivery}:{}),
+              input:{content,...(blocks?{blocks:blocks as InputMessageBlock[]}:{})},
+              context:{sessionManager:this.sessionManager,currentSessionId:sessionId,cwd,notify:(message,level='info')=>this.publishSessionEvent(sessionId,'notice',{message,level}),...(hostControl?{hostControl}:{})}},
+              async()=>current()&&!actionSignal.aborted&&active()===captured&&this.sessionRuns.get(sessionId)===capturedId&&!this.starting.has(sessionId)
+                &&await resolveCwd(cwd)===cwd&&await this.isProjectTrusted(cwd)===true&&current());
+            if(processed.status==='handled')return true;
+            if(!current()||actionSignal.aborted||active()!==captured||this.sessionRuns.get(sessionId)!==capturedId||this.starting.has(sessionId))return false;
+            content=processed.input.content;blocks=processed.input.blocks?[...processed.input.blocks]:undefined;
+          }
           const queued: QueuedAgentMessage = { id: crypto.randomUUID(), kind: value.delivery === 'followUp' ? 'follow-up' : 'steer',
-            content: this.redactText(value.content), createdAt: new Date().toISOString(),
-            ...(value.blocks?{blocks:this.redactJson(structuredClone(value.blocks))}:{}),
+            content: this.redactText(content), createdAt: new Date().toISOString(),
+            ...(blocks?{blocks:this.redactJson(structuredClone(blocks))}:{}),
             ...(value.kind === 'custom' ? { customType: value.type, triggerTurn: value.triggerTurn } : {}) };
           if (value.kind === 'custom' && value.delivery === 'nextTurn') {
             if (owned.next.size() + (captured?.queue.size() ?? 0) >= 100) return false;

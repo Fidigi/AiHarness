@@ -1,3 +1,4 @@
+import { copyExtensionInput, type ExtensionInputEvent, type ExtensionInputPatch } from './input-hooks.js';
 import { copyShellReplacement, type ExtensionShellEvent } from './shell-hooks.js';
 import type { ShellCommandReplacement } from '../tools/shell-command-runtime.js';
 import { AgentAbortError } from '../agent/agent-errors.js';
@@ -227,6 +228,7 @@ export interface ExtensionTurnEvent {
 }
 
 export interface BeforeHookMap {
+  'before:input': ExtensionInputEvent;
   /** Explicit operator shell only; model bash remains governed by tool hooks. */
   'before:shell': ExtensionShellEvent;
   /** Only action is consumed; economics, request identity and signal remain host-owned. */
@@ -256,7 +258,8 @@ export interface HookCancellation {
 }
 
 export type BeforeHookResult<T> = void | false | HookCancellation
-  | (T extends ExtensionShellEvent ? {result: ShellCommandReplacement}
+  | (T extends ExtensionInputEvent ? ExtensionInputPatch
+    : T extends ExtensionShellEvent ? {result: ShellCommandReplacement}
     : T extends ExtensionTurnEvent ? { continuation: ExtensionCustomTrigger | null }
     : T extends BeforeHookMap['before:message'] ? { content: string }
     : T extends BeforeHookMap['before:tool:result'] ? { result: Partial<ExtensionToolResult> }
@@ -272,6 +275,7 @@ export interface BeforeHookExecution<T> {
   summary?: BranchSummaryOutput;
   compactionSummary?: string;
   shellResult?: ShellCommandReplacement;
+  inputHandled?: boolean;
 }
 
 export interface ExtensionInfo {
@@ -335,6 +339,7 @@ const LIFECYCLE_EVENTS: Record<keyof EventMap, true> = {
   'tool:call': true, 'tool:result': true, 'tool:error': true, 'system:ready': true, 'system:shutdown': true,
 };
 const BEFORE_EVENTS: Record<keyof BeforeHookMap, true> = {
+  'before:input': true,
   'before:shell': true,
   'before:agent': true, 'before:provider': true, 'before:tool': true, 'before:model': true, 'before:cache:warm': true,
   'before:session:branch': true, 'before:session:summary': true, 'before:session:compaction': true,
@@ -740,6 +745,7 @@ export class ExtensionRegistry {
     data: BeforeHookMap[K],
     hostSignal?: AbortSignal,
   ): Promise<BeforeHookExecution<BeforeHookMap[K]>> {
+    if (event === 'before:input') return this.runInputBefore(data as ExtensionInputEvent) as unknown as Promise<BeforeHookExecution<BeforeHookMap[K]>>;
     if (event === 'before:shell') return this.runShellBefore(data as ExtensionShellEvent) as unknown as Promise<BeforeHookExecution<BeforeHookMap[K]>>;
     if (isExecutionHook(event)) {
       return this.runExecutionBefore(event, data as BeforeHookMap[ExecutionHookName]) as unknown as Promise<BeforeHookExecution<BeforeHookMap[K]>>;
@@ -778,6 +784,37 @@ export class ExtensionRegistry {
       if (agentSignal) transformed = { ...transformed, signal: agentSignal };
     }
     return { data: transformed, cancelled: false };
+  }
+
+  captureInputAdmission(): {readonly signal:AbortSignal;readonly hasHandlers:boolean;readonly run:(data:ExtensionInputEvent)=>Promise<BeforeHookExecution<ExtensionInputEvent>>} {
+    const signal=this.executionHookLifetime.signal;
+    return Object.freeze({signal,hasHandlers:!!this.beforeHooks.get('before:input')?.length,
+      run:(data:ExtensionInputEvent)=>this.runInputBefore({...data,signal:AbortSignal.any([data.signal,signal])})});
+  }
+
+  private async runInputBefore(data:ExtensionInputEvent):Promise<BeforeHookExecution<ExtensionInputEvent>> {
+    const signal=AbortSignal.any([data.signal,this.executionHookLifetime.signal]);
+    let transformed={...data,signal,input:copyExtensionInput(data.input)};
+    for(const entry of [...this.beforeHooks.get('before:input')??[]]) {
+      if(signal.aborted)return{data:transformed,cancelled:true};
+      try {
+        const view=Object.freeze({...transformed,input:copyExtensionInput(transformed.input)});
+        const result=await awaitAgentAdmission(()=>(entry.value as unknown as BeforeHookHandler<ExtensionInputEvent>)(view),signal);
+        if(signal.aborted||result===false)return{data:transformed,cancelled:true};
+        if(result===undefined)continue;
+        if(result&&typeof result==='object'&&Object.hasOwn(result,'cancel'))return{data:transformed,cancelled:true,reason:this.copyBranchCancellation(result)};
+        if(!result||typeof result!=='object'||Reflect.ownKeys(result).length!==1)throw new Error();
+        const handled=Object.getOwnPropertyDescriptor(result,'handled');
+        if(handled&&'value'in handled&&handled.value===true)return{data:transformed,cancelled:false,inputHandled:true};
+        const input=Object.getOwnPropertyDescriptor(result,'input');
+        if(!input||!('value'in input))throw new Error();
+        transformed={...transformed,input:copyExtensionInput(input.value)};
+      }catch {
+        if(signal.aborted)return{data:transformed,cancelled:true};
+        throw new Error('Extension input hook failed.');
+      }
+    }
+    return{data:transformed,cancelled:signal.aborted};
   }
 
   /** Native admission captures generation before asynchronous trust/root checks. */
@@ -1147,10 +1184,10 @@ export class ExtensionRegistry {
           if (current.length) this.beforeHooks.set(event, current);
           else this.beforeHooks.delete(event);
           if (sessionEvent) this.refreshBranchBindings();
-          if (isExecutionHook(event) || event === 'before:shell') this.retireExecutionHooks();
+          if (isExecutionHook(event) || event === 'before:shell' || event === 'before:input') this.retireExecutionHooks();
         };
         extension.cleanups.push(unsubscribe);
-        if (isExecutionHook(event) || event === 'before:shell') this.retireExecutionHooks();
+        if (isExecutionHook(event) || event === 'before:shell' || event === 'before:input') this.retireExecutionHooks();
         return unsubscribe;
       },
       events: this.events,
