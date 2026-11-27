@@ -1614,7 +1614,7 @@ async function main(): Promise<void> {
       });
       return message===undefined?control.stop(options):control.send(message,options);
     };
-    const toolNames=()=>selectionToolLoadout?.getAvailableTools().map(tool=>tool.name)??selectionAvailableTools??selectedTools().filter(tool=>isDeclaredToolExposure(agentToolExposure(tool))||agentToolExposure(tool)==='deferred').map(tool=>tool.name);
+    const toolNames=()=>selectionToolLoadout?.getAvailableTools().map(tool=>tool.name)??selectionAvailableTools??selectedTools().filter(tool=>agentToolExposure(tool)!=='hidden').map(tool=>tool.name);
     const selection=createExtensionHostSelection({scope,signal,
       authorize:async(_scope,actionSignal)=>current()&&!actionSignal.aborted&&await workspaceManager.resolve(cwd,{kind:'directory'})===cwd&&await checkProjectTrust(cwd)&&current()&&!actionSignal.aborted,
       read:()=>current()&&ctx.provider?{provider:session.providerConfig?.type&&ctx.providers.get(session.providerConfig.type)===ctx.provider?session.providerConfig.type:ctx.provider.getProviderType(),model:ctx.provider.getConfiguredModel(),thinking:ctx.thinkingLevel,

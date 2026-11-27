@@ -26,7 +26,7 @@ class OwnedProvider extends MockProvider {
  }
 }
 export default api=>{
- api.registerTool({name:'selected_deferred',description:'Admitted deferred declaration',exposure:'deferred',execute:async()=>({content:'DEFERRED_RPC'})});
+ api.registerTool({name:'selected_deferred',description:'Explicitly selected codemode declaration',exposure:'codemode',execute:async()=>({content:'DEFERRED_RPC'})});
  api.registerProvider('selection-proof',{defaultConfig:{model:'second'},create:()=>new OwnedProvider({type:'mock',model:'second'})});
  api.registerCommand('owned',{description:'Owned session effects',handler:async(operation,ctx)=>{
   if(operation==='setup'){assert.ok(ctx.provider instanceof MockProvider);const mock=new OwnedProvider({type:'mock',model:'mock-model'});ctx.provider.streamChat=mock.streamChat.bind(mock);return;}

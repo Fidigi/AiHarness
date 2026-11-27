@@ -40,7 +40,7 @@ export default api=>{
  }});
  const stop=async(_args,ctx)=>{assert.equal((await ctx.hostControl.send({kind:'custom',type:'proof:discard',content:'NEVER_RESTORE',triggerTurn:false})).status,'accepted');const result=await ctx.hostControl.stop();await trace({event:'stop',status:result.status});return{content:result.status};};
  api.registerTool({name:'stop_tool',description:'Fresh-process stop without prior selection',execute:stop});
- api.registerTool({name:'deferred_stop',description:'Selected deferred stop',exposure:'deferred',execute:stop});
+ api.registerTool({name:'deferred_stop',description:'Explicitly selected codemode stop',exposure:'codemode',execute:stop});
  api.registerCommand('host',{description:'Owned session effects',handler:async(operation,ctx)=>{
   const control=ctx.hostControl;assert.ok(control);assert.equal(control.scope.cwd,ctx.cwd);assert.equal(control.scope.sessionId,ctx.currentSessionId);
   let status='accepted';

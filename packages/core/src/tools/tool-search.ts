@@ -99,7 +99,7 @@ export interface ToolSearchLoadout<T extends RegisteredAgentTool> {
   getTools(): Array<T | HostedToolSearchTool | HostedCodemodeTool>;
   /** Passive admitted declarations, including cached deferred candidates; never connects sources. */
   getAvailableTools(): Array<T | HostedToolSearchTool | HostedCodemodeTool>;
-  /** Explicit host selection may activate deferred declarations within the existing activation cap. */
+  /** Explicit host selection may activate deferred/codemode declarations within the existing cap. */
   activateTools(names: Iterable<string>): void;
   /** True only for the synthetic search tool owned by this loadout. */
   isToolSearch(name: string): boolean;
@@ -356,6 +356,7 @@ export function createToolSearchLoadout<T extends RegisteredAgentTool>(
   const directNames = new Set(direct.map(tool => normalizedName(tool.name)));
   const registeredSearch = tools.some(tool => normalizedName(tool.name) === TOOL_SEARCH_TOOL_NAME);
   const loadedNames = new Set(boundedToolNames(options.initialLoadedTools ?? []));
+  const promotedNames = new Set<string>();
   const issuedDetails = new WeakSet<object>();
   let searchable = new Map<string, T>();
 
@@ -367,6 +368,7 @@ export function createToolSearchLoadout<T extends RegisteredAgentTool>(
       blocked,
     );
     searchable = new Map(next.map(tool => [normalizedName(tool.name), tool]));
+    for(const name of promotedNames)if(!searchable.has(name))promotedNames.delete(name);
   };
   replaceSearchable(tools);
 
@@ -418,20 +420,21 @@ export function createToolSearchLoadout<T extends RegisteredAgentTool>(
       refreshCurrent();
       const loaded = [...loadedNames]
         .map(name => searchable.get(name))
-        .filter((tool): tool is T => Boolean(tool) && agentToolExposure(tool!) !== 'codemode');
+        .filter((tool): tool is T => Boolean(tool) && (agentToolExposure(tool!) !== 'codemode'||promotedNames.has(normalizedName(tool!.name))));
       return [...direct, ...(searchTool ? [searchTool] : []), ...loaded];
     },
     getAvailableTools() {
       refreshCurrent();
-      return [...direct, ...(searchTool ? [searchTool] : []), ...[...searchable.values()].filter(tool=>agentToolExposure(tool)==='deferred')];
+      return [...direct, ...(searchTool ? [searchTool] : []), ...searchable.values()];
     },
     activateTools(names) {
       refreshCurrent();
       for(const name of loadedNames)if(!searchable.has(name))loadedNames.delete(name);
       for(const name of boundedToolNames(names)){
-        if(loadedNames.size>=MAX_TOOL_SEARCH_LOADED)break;
         const tool=searchable.get(name);
-        if(tool&&agentToolExposure(tool)==='deferred')loadedNames.add(name);
+        if(!tool||!loadedNames.has(name)&&loadedNames.size>=MAX_TOOL_SEARCH_LOADED)continue;
+        loadedNames.add(name);
+        if(agentToolExposure(tool)==='codemode')promotedNames.add(name);
       }
     },
     isToolSearch(name) {

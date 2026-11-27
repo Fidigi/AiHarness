@@ -10,7 +10,7 @@ export function readAgentSelection(services:SelectionServices,session:Session,cu
   const provider=current?.provider??values.provider??'mock',model=current?.model??values.model;
   const supportsTools=services.modelCatalog.getCapabilities(provider,model)?.toolCalls!==false;
   const admitted=values.toolPreset==='chat-only'||!supportsTools?[]:
-    services.extensionRegistry.getTools().filter(tool=>(isDeclaredToolExposure(agentToolExposure(tool))||agentToolExposure(tool)==='deferred')
+    services.extensionRegistry.getTools().filter(tool=>(agentToolExposure(tool)!=='hidden')
       &&(!values.enabledTools||values.enabledTools.includes(tool.name))
       &&(values.toolPreset!=='read-only'||tool.readOnly===true)
       &&(tool.name!=='powershell'||values.powershellEnabled===true));

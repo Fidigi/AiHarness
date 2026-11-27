@@ -49,7 +49,7 @@ for (const lifecycle of ['disable','update-remove','configured','scope-mask','bu
   export default api => {
     record('factory');
     api.registerUI({name:'browser-package-proof',render:()=> 'BROWSER_PACKAGE_ACTIVE <script>window.packageWidgetExecuted=true</script>'});
-    api.registerTool({name:'browser_deferred',description:'Admitted browser selection',exposure:'deferred',execute:async()=>({content:'BROWSER_DEFERRED'})});
+    api.registerTool({name:'browser_deferred',description:'Explicit browser codemode selection',exposure:'codemode',execute:async()=>({content:'BROWSER_DEFERRED'})});
     api.registerCommand('host-select',{description:'Native owned selection',handler:async(_args,ctx)=>{const selection=ctx.hostControl.selection;for(const change of [{kind:'model',provider:'mock',model:'mock-model'},{kind:'thinking',level:'max'},{kind:'tools',names:['browser_deferred']}]){const result=await selection.apply(change);if(result.status!=='accepted')return JSON.stringify(result);}const current=await selection.read();if(current.status!=='accepted'||current.state.model!=='mock-model'||current.state.activeTools.join(',')!=='browser_deferred')throw Error('Selection not applied');return JSON.stringify({status:'accepted'});}});
     api.registerCommand('host-user',{description:'Native host user send',handler:async(_args,ctx)=>JSON.stringify(await ctx.hostControl.send({kind:'user',content:'HOST_BROWSER_USER <script>window.hostControlExecuted=true</script>'}))});
     api.registerCommand('host-custom',{description:'Native host custom send',handler:async(_args,ctx)=>JSON.stringify(await ctx.hostControl.send({kind:'custom',type:'review:browser',content:'HOST_BROWSER_CUSTOM',triggerTurn:true}))});

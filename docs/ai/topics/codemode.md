@@ -108,7 +108,7 @@ The worker also has Node heap/stack resource limits and an empty inherited envir
 
 Hidden and model-only tools never enter the nested namespace. `codemode`, `tool_search`, and `spawn_subagent` are excluded even if mislabeled by a trusted registration. Current static/dynamic policy is recomputed before **every** nested operation, including queued calls, and a host-owned admission callback rechecks cancellation/name/owner/implementation after nested `before:tool` hooks and call observers, immediately before effects. Dynamic MCP candidates have already passed the session host's fresh read-only annotation filter; invocation rechecks the latest `readOnlyHint`. Discovery results, source text, guessed names or persisted metadata cannot grant permission. Static selected tools win name collisions.
 
-`direct` tools may be declared normally and called through scripts; `model-only` controls stay top-level; `deferred` tools become directly declared only after authenticated discovery for the next provider turn; `codemode` tools remain **script-only**, even after search; `hidden` tools are neither declared nor nested-callable. `only` removes nested-callable direct declarations, not model-only controls. MCP servers and trusted extensions remain ordinary privileged host/remote code: sandboxing JavaScript does not sandbox them or make dishonest read-only annotations safe.
+`direct` tools may be declared normally and called through scripts; `model-only` controls stay top-level; `deferred` tools become directly declared only after authenticated discovery for the next provider turn; `codemode` tools remain **script-only** after search alone; approved explicit [owned host selection](./extension-host-selection.md) may promote an admitted name, separately from search/branch activation; `hidden` tools are neither declared nor nested-callable. `only` removes nested-callable direct declarations, not model-only controls. MCP servers and trusted extensions remain ordinary privileged host/remote code: sandboxing JavaScript does not sandbox them or make dishonest read-only annotations safe.
 
 ## Persistence and Failure
 
@@ -152,7 +152,7 @@ Update `packages/core/src/tools/{codemode,codemode-worker}.ts` together. Keep ho
 
 ### Change selection, exposure or settings
 
-Update `packages/core/src/tools/tool-search.ts`, live MCP policy and each CLI/RPC/Server adapter. Preserve script-only/model-only boundaries and branch authentication; extend scoped HTTP tests and Light/Dark mobile/desktop browser proofs.
+Update `packages/core/src/tools/tool-search.ts`, live MCP policy and each CLI/RPC/Server adapter. Preserve search-only script exposure, explicit host-selection ownership, model-only controls, `only` presentation and branch authentication; extend scoped HTTP tests and Light/Dark mobile/desktop browser proofs.
 
 ## Related Domains
 
