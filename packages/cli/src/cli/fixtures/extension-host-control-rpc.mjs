@@ -13,9 +13,12 @@ await writeFile(entry,`import assert from 'node:assert/strict';
 import {appendFile} from 'node:fs/promises';
 import {MockProvider,AgentAbortError} from '@ai-harness/core';
 let release,retained,entered=0,selection;
+const media={type:'image',mediaType:'image/png',url:'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAECAYAAACzzX7wAAAAEklEQVR4nGN4JqLRgA8z0F4BAIunNEEAnTvfAAAAAElFTkSuQmCC'};
 const trace=value=>appendFile(${JSON.stringify(trace)},JSON.stringify(value)+'\\n');
 class OwnedProvider extends MockProvider {
+ getPublishedModels(){return ['mock-model','second'].map(id=>({id,name:id,capabilities:{imageInput:true,toolCalls:true,reasoning:true}}));}
  async streamChat(messages,_chunk,complete,_error,options) {
+  for(const message of messages)if(message.role==='user'&&/QUIET|NEXT|CUSTOM|STEER|FOLLOW|USER/u.test(message.content))assert.ok(message.blocks?.some(block=>block.type==='image'),'Missing actual rich model input: '+message.content);
   if(selection){assert.equal(options.model,"second");assert.equal(options.thinking,selection.thinking);assert.deepEqual((options.tools??[]).map(tool=>tool.name),['selected_deferred']);}
   if(messages.filter(m=>m.role==='user').at(-1)?.content==='BLOCK') {
    const signal=options.signal;if(signal.aborted)throw new AgentAbortError();
@@ -30,19 +33,19 @@ export default api=>{
  api.registerTool({name:'selected_deferred',description:'Explicitly selected codemode declaration',exposure:'codemode',execute:async()=>({content:'DEFERRED_RPC'})});
  api.registerProvider('selection-proof',{defaultConfig:{model:'second'},create:()=>new OwnedProvider({type:'mock',model:'second'})});
  api.registerCommand('owned',{description:'Owned session effects',handler:async(operation,ctx)=>{
-  if(operation==='setup'){assert.ok(ctx.provider instanceof MockProvider);const mock=new OwnedProvider({type:'mock',model:'mock-model'});ctx.provider.streamChat=mock.streamChat.bind(mock);return;}
+  if(operation==='setup'){assert.ok(ctx.provider instanceof MockProvider);const mock=new OwnedProvider({type:'mock',model:'mock-model'});ctx.provider.streamChat=mock.streamChat.bind(mock);ctx.provider.getPublishedModels=mock.getPublishedModels.bind(mock);return;}
   if(operation==='select'){const control=ctx.hostControl.selection;assert.ok(control);assert.equal((await control.apply({kind:'model',provider:'selection-proof',model:'second'})).status,'accepted');assert.equal((await control.apply({kind:'thinking',level:'max'})).status,'accepted');assert.equal((await control.apply({kind:'tools',names:['selected_deferred','unknown']})).status,'accepted');const result=await control.read();assert.equal(result.status,'accepted');assert.equal(result.state.model,'second');assert.deepEqual(result.state.activeTools,['selected_deferred']);selection=result.state;return;}
   if(operation==='refresh'){api.registerMcpServer('refresh-late',${JSON.stringify({command:process.execPath,args:[peer],env:{MCP_RICH_TOOL:'yes',MCP_RESOURCE_LOG:peerLog}})});assert.equal((await ctx.hostControl.refreshMcp()).status,'accepted');return;}
   if(operation==='release'){release();return;}
   if(operation==='retained'){assert.equal((await retained.refreshMcp()).status,'cancelled');assert.equal((await retained.send({kind:'user',content:'STALE'})).status,'cancelled');return;}
   if(operation==='verify'||operation==='restored') {
    const session=ctx.sessionManager.get(ctx.currentSessionId),custom=(await ctx.sessionManager.getRawEntries(session.id)).filter(e=>e.type==='custom_message');
-   const expected=operation==='verify'||${JSON.stringify(mode)}==='durable';assert.equal(custom.length,expected?5:0);assert.equal(session.messages.filter(m=>m.role==='user').length,expected?4:0);
+   const expected=operation==='verify'||${JSON.stringify(mode)}==='durable';assert.equal(custom.length,expected?5:0);assert.ok(custom.every(entry=>entry.blocks?.some(block=>block.type==='image')));assert.equal(session.messages.filter(m=>m.role==='user').length,expected?4:0);
    await trace({event:operation,custom:custom.length});return;
   }
   retained=ctx.hostControl;assert.ok(retained);assert.equal(retained.scope.sessionId,ctx.currentSessionId);assert.equal(retained.scope.cwd,ctx.cwd);
   const messages={quiet:{kind:'custom',type:'proof:quiet',content:'QUIET'},next:{kind:'custom',type:'proof:next',content:'NEXT',delivery:'nextTurn'},user:{kind:'user',content:'USER'},custom:{kind:'custom',type:'proof:idle',content:'CUSTOM',triggerTurn:true},steer:{kind:'user',content:'STEER',delivery:'steer'},follow:{kind:'custom',type:'proof:follow',content:'FOLLOW',delivery:'followUp'},activequiet:{kind:'custom',type:'proof:activequiet',content:'ACTIVE_QUIET',triggerTurn:false}};
-  const result=operation==='stop'?await retained.stop():await retained.send(messages[operation]);assert.equal(result.status,'accepted');await trace({event:'accepted',operation});
+  const result=operation==='stop'?await retained.stop():await retained.send({...messages[operation],blocks:[media]});assert.equal(result.status,'accepted');await trace({event:'accepted',operation});
  }});
 };`);
 const deadline=(promise,label)=>{let timer;return Promise.race([promise,new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('RPC host-control timeout: '+label)),5000);})]).finally(()=>clearTimeout(timer));};
@@ -65,7 +68,7 @@ try{
  await first.command('user');await first.waitSettled(1);await first.command('retained');await first.command('custom');await first.waitSettled(2);await first.command('select');
  await first.request('prompt',{message:'BLOCK'});await entered(1);for(const operation of ['steer','follow','activequiet'])await first.command(operation);await first.command('release');await first.waitSettled(3);
  await first.request('prompt',{message:'BLOCK'});await entered(2);await first.command('stop');await first.waitSettled(4);await first.command('verify');
- const messages=first.records.filter(r=>r.type==='message_end').map(r=>r.message);assert.equal(messages.filter(m=>m.role==='user').length,4);assert.equal(messages.filter(m=>m.role==='custom').length,5);
+ const messages=first.records.filter(r=>r.type==='message_end').map(r=>r.message);assert.equal(messages.filter(m=>m.role==='user').length,4);assert.equal(messages.filter(m=>m.role==='custom').length,5);assert.ok(messages.filter(m=>m.role==='custom').every(message=>message.blocks?.some(block=>block.type==='image')));
  assert.equal(messages.filter(m=>m.role==='assistant'&&m.usage?.totalTokens===2).length,5);await first.close();
  const restarted=open();await restarted.command('restored');await restarted.close();assert.ok((await traces()).some(record=>record.event==='restored'));
  await rm(root,{recursive:true,force:true});console.log(JSON.stringify({result:'EXTENSION_HOST_RPC_OK',mode,idle:true,queued:true,quiet:true,stop:true,restart:true}));

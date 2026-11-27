@@ -581,6 +581,7 @@ export class AgentRuntime {
             || captured && (captured.snapshot.cwd !== cwd || ['completed','failed','stopped'].includes(captured.snapshot.phase))) return false;
           const queued: QueuedAgentMessage = { id: crypto.randomUUID(), kind: value.delivery === 'followUp' ? 'follow-up' : 'steer',
             content: this.redactText(value.content), createdAt: new Date().toISOString(),
+            ...(value.blocks?{blocks:this.redactJson(structuredClone(value.blocks))}:{}),
             ...(value.kind === 'custom' ? { customType: value.type, triggerTurn: value.triggerTurn } : {}) };
           if (value.kind === 'custom' && value.delivery === 'nextTurn') {
             if (owned.next.size() + (captured?.queue.size() ?? 0) >= 100) return false;
@@ -592,14 +593,21 @@ export class AgentRuntime {
             captured.queue.enqueue(queued.kind, queued); this.publishQueue(captured); return true;
           }
           if (value.kind === 'custom' && !value.triggerTurn) {
-            await this.sessionManager.appendCustomMessage(sessionId, value.type, queued.content, { display: true }, { signal: actionSignal });
+            let prepared={content:queued.content,blocks:queued.blocks};
+            if(queued.blocks?.some(block=>block.type==='image')){
+              const policy=await resolveRequest(session,actionSignal);
+              if(!current()||actionSignal.aborted||active()!==captured||this.starting.has(sessionId)||await resolveCwd(cwd)!==cwd||!await this.isProjectTrusted(cwd))return false;
+              prepared=await this.prepareSessionImages(sessionId,cwd,policy.provider,policy.model,queued.content,queued.blocks,actionSignal);
+            }
+            if(await resolveCwd(cwd)!==cwd||!await this.isProjectTrusted(cwd)||!current()||actionSignal.aborted||active()!==captured||this.sessionRuns.get(sessionId)!==capturedId||this.starting.has(sessionId))return false;
+            await this.sessionManager.appendCustomMessage(sessionId, value.type, prepared.content, { display: true,...(prepared.blocks?{blocks:ownMessageBlocks(prepared.blocks)}:{}) }, { signal: actionSignal });
             return true;
           }
           const policy = await resolveRequest(session, actionSignal);
           if (!current() || actionSignal.aborted || active() !== captured || this.starting.has(sessionId)
             || await resolveCwd(cwd) !== cwd || !await this.isProjectTrusted(cwd)) return false;
           if (!current() || actionSignal.aborted || active() !== captured) return false;
-          await this.start({ ...policy, sessionId, cwd, input: queued.content,
+          await this.start({ ...policy, sessionId, cwd, input: queued.content, blocks:queued.blocks,
             trigger: value.kind === 'custom' ? { kind: 'custom', type: value.type } : { kind: 'user' }, signal: actionSignal, admissionOnly: true });
           return true;
         },
@@ -1096,17 +1104,21 @@ export class AgentRuntime {
   }
 
   private async prepareUserImages(run: ActiveRun, request: StartAgentRunRequest, content: string, blocks?: MessageContentBlock[]) {
+    return this.prepareSessionImages(run.snapshot.sessionId,run.snapshot.cwd,run.snapshot.provider,request.model,content,blocks,run.controller.signal);
+  }
+
+  private async prepareSessionImages(sessionId:string,cwd:string,initialProvider:string,initialModel:string|undefined,content:string,blocks:MessageContentBlock[]|undefined,signal:AbortSignal) {
     if (!blocks?.some(block => block.type === 'image')) return { content, blocks };
-    const selected=this.hostControlSessions.get(run.snapshot.sessionId)?.model,name=selected?.provider??run.snapshot.provider;
+    const selected=this.hostControlSessions.get(sessionId)?.model,name=selected?.provider??initialProvider;
     const provider = await awaitAgentAdmission(async () => await this.resolveProvider(name)
-      ?? this.extensionRegistry.getVirtualProvider(name), run.controller.signal);
-    const model = selected?.model??request.model ?? provider?.getConfiguredModel();
+      ?? this.extensionRegistry.getVirtualProvider(name), signal);
+    const model = selected?.model??initialModel ?? provider?.getConfiguredModel();
     if (!provider) return { content, blocks };
     const routed = this.extensionRegistry.virtualModels.get(name, model)
-      ? await resolveRoutedImageTarget(this.sessionManager, run.snapshot.sessionId, this.extensionRegistry.virtualModels,
-        name => this.resolveProvider(name), run.controller.signal) : undefined;
-    const options = await awaitAgentAdmission(() => Promise.resolve(this.resolveImageOptions?.(run.snapshot.cwd)), run.controller.signal);
-    return prepareMessageImages(routed?.provider ?? provider, routed?.model ?? model, content, blocks, 'prompt', options, run.controller.signal);
+      ? await resolveRoutedImageTarget(this.sessionManager, sessionId, this.extensionRegistry.virtualModels,
+        name => this.resolveProvider(name), signal) : undefined;
+    const options = await awaitAgentAdmission(() => Promise.resolve(this.resolveImageOptions?.(cwd)), signal);
+    return prepareMessageImages(routed?.provider ?? provider, routed?.model ?? model, content, blocks, 'prompt', options, signal);
   }
 
   private takeQueued(run: ActiveRun, kind: AgentMessageQueueKind): QueuedAgentMessage[] {

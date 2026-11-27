@@ -79,31 +79,37 @@ it('rejects retired routes, retains direct embedding/isolated children and resum
     expect(hostProxy.getUsage('physical')).toMatchObject({ requests: 4 });
 
     // Selection is an owned host effect, not registration or a metadata-only provider label.
-    await services.extensionRegistry.load('selector',api=>api.registerTool({name:'select_physical',description:'Select configured physical provider',execute:async(_input,context)=>{
+    await services.extensionRegistry.load('selector',api=>{api.registerTool({name:'select_physical',description:'Select configured physical provider',execute:async(_input,context)=>{
       return{content:JSON.stringify(await context.hostControl!.selection!.apply({kind:'model',provider:'physical',model:'native'}))};
-    }}));
+    }});api.registerCommand('queue_host_image',{description:'Queue native owned rich input',handler:async(kind,context)=>{
+      const message={content:'Host queued '+kind+' image',blocks:[image(480)],delivery:'followUp' as const};
+      return JSON.stringify(await context.hostControl!.send(kind==='custom'?{...message,kind:'custom',type:'media:http'}:{...message,kind:'user'}));
+    }});});
     const profile=(id:string,maxWidth:number):PublishedModelMetadata[]=>[{id,name:id,capabilities:{imageInput:true,reasoning:false,toolCalls:true},inputLimits:{images:{resize:{maxWidth,maxHeight:maxWidth,maxBytes:4718592,jpegQuality:80}}}}];
     const destination=services.resolveProvider('physical')!,outgoing=destination.streamChat.bind(destination),sent:Message[][]=[];
     vi.spyOn(destination,'getPublishedModels').mockReturnValue(profile('native',16));
     vi.spyOn(services.resolveProvider('mock')!,'getPublishedModels').mockReturnValue(profile('mock-model',64));
     vi.spyOn(destination,'streamChat').mockImplementation(async(...args)=>{sent.push(structuredClone(args[0]));await outgoing(...args);});
-    const image=(width:number):MessageContentBlock=>({type:'image',mediaType:'image/png',url:'data:image/png;base64,'+modelImagePng(width,width/2).toString('base64')});
+    const image=(width:number):Extract<MessageContentBlock,{type:'image'}>=>({type:'image',mediaType:'image/png',url:'data:image/png;base64,'+modelImagePng(width,width/2).toString('base64')});
     let entered!:()=>void,release!:()=>void;const ready=new Promise<void>(resolve=>{entered=resolve;}),hold=new Promise<void>(resolve=>{release=resolve;});
     const initial=vi.spyOn(services.resolveProvider('mock')!,'streamChat').mockImplementation(async(_messages,_chunk,complete)=>{
       entered();await hold;complete?.({content:'',toolCalls:[{id:'select-physical',name:'select_physical',input:{}}]});
     });
     const selected=await post('/api/agent/runs',{cwd:root,provider:'mock',model:'mock-model',input:'Select the configured physical provider',blocks:[image(320)],toolPreset:'full',autoCompaction:false,maxRetries:0});
     expect(selected.status).toBe(202);const selectedRun=(await selected.json()).run;
-    try{await ready;expect((await post('/api/agent/runs/'+selectedRun.id+'/queue',{kind:'follow-up',content:'Ordinary queued image',blocks:[image(480)]})).status).toBe(202);}finally{release();}
+    try{await ready;expect((await post('/api/agent/runs/'+selectedRun.id+'/queue',{kind:'follow-up',content:'Ordinary queued image',blocks:[image(480)]})).status).toBe(202);
+      for(const kind of ['user','custom']){const reply=await post('/api/agent/sessions/'+selectedRun.sessionId+'/commands/queue_host_image',{args:kind});expect(reply.status).toBe(200);expect(JSON.parse((await reply.json()).output)).toEqual({status:'accepted'});}
+    }finally{release();}
     expect((await services.agentRuntime.wait(selectedRun.id))?.phase).toBe('completed');expect(initial).toHaveBeenCalledOnce();
     const selectedSession=services.sessionManager.get(selectedRun.sessionId)!;
     expect(selectedSession.messages.find(message=>message.name==='select_physical')?.content).toBe(JSON.stringify({status:'accepted'}));
     expect(selectedSession).toMatchObject({model:'native',providerConfig:{type:'physical'}});
     expect(selectedSession.messages.at(-1)).toMatchObject({provider:'physical',model:'native',content:'physical reply',usage:{totalTokens:3}});
-    expect(calls).toEqual(Array(6).fill('native'));expect(hostProxy.getUsage('physical')).toMatchObject({requests:6});
-    const users=selectedSession.messages.filter(message=>message.role==='user');expect(users).toHaveLength(2);
-    const savedWidth=(message:Message)=>{const block=message.blocks!.find(block=>block.type==='image')!;return block.type==='image'?Buffer.from(block.url.split(',')[1],'base64').readUInt32BE(16):undefined;};
-    expect(savedWidth(users[0])).toBe(64);expect(savedWidth(users[1])).toBe(16);expect(sent.at(-1)?.find(message=>message.id===users[0].id)?.blocks).toEqual(users[0].blocks);expect(selectedSession.usage.totalTokens).toBe(6);
+    expect(calls).toEqual(Array(8).fill('native'));expect(hostProxy.getUsage('physical')).toMatchObject({requests:8});
+    const users=selectedSession.messages.filter(message=>message.role==='user');expect(users).toHaveLength(3);
+    const savedWidth=(message:Pick<Message,'blocks'>)=>{const block=message.blocks!.find(block=>block.type==='image')!;return block.type==='image'?Buffer.from(block.url.split(',')[1],'base64').readUInt32BE(16):undefined;};
+    expect(savedWidth(users[0])).toBe(64);expect(savedWidth(users[1])).toBe(16);expect(savedWidth(users[2])).toBe(16);expect(sent.at(-1)?.find(message=>message.id===users[0].id)?.blocks).toEqual(users[0].blocks);expect(selectedSession.usage.totalTokens).toBe(12);
+    const custom=(await services.sessionManager.getRawEntries(selectedSession.id)).find(entry=>entry.type==='custom_message'&&entry.customType==='media:http');expect(custom?.type).toBe('custom_message');if(custom?.type!=='custom_message')throw Error('Missing custom media');expect(savedWidth(custom)).toBe(16);expect(sent.at(-1)?.some(message=>message.content.includes('[Custom Message: media:http]')&&savedWidth(message)===16)).toBe(true);
     initial.mockRestore();
   } finally { await stop(); vi.restoreAllMocks(); vi.unstubAllEnvs(); await rm(root, { recursive: true, force: true }); }
 }, 30_000);

@@ -16,10 +16,13 @@ await writeFile(entry,`import assert from 'node:assert/strict';
 import {appendFile} from 'node:fs/promises';
 import {MockProvider} from '@ai-harness/core';
 const trace=value=>appendFile(${JSON.stringify(trace)},JSON.stringify(value)+'\\n');let retained,requests=0,selected,retainedSelection;
+const media={type:'image',mediaType:'image/png',url:'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAECAYAAACzzX7wAAAAEklEQVR4nGN4JqLRgA8z0F4BAIunNEEAnTvfAAAAAElFTkSuQmCC'};
 class Provider extends MockProvider {
+ getPublishedModels(){return ['fixture','selected'].map(id=>({id,name:id,capabilities:{imageInput:true,toolCalls:true,reasoning:true}}));}
  async streamChat(messages,chunk,complete,_error,options) {
   if(selected){assert.equal(options.model,'selected');assert.equal(options.thinking,selected.thinking);assert.deepEqual(options.tools.map(tool=>tool.name),['deferred_stop']);}
   const text=JSON.stringify(messages),last=messages.filter(m=>m.role==='user').at(-1)?.content;
+  for(const message of messages)if(message.role==='user'&&/QUIET|NEXT|CUSTOM|STEER|FOLLOW|USER/u.test(message.content))assert.ok(message.blocks?.some(block=>block.type==='image'),'Missing actual rich model input: '+message.content);
   assert.ok(!text.includes('LIMIT_MARKER'));assert.ok(!text.includes('NEVER_RESTORE'));
   if(last==='SECOND')assert.ok(text.includes('NEXT_TOOL'));
   await trace({event:'model',last,request:++requests});
@@ -37,7 +40,7 @@ export default api=>{
  api.registerMcpServer('refresh-fixture',${JSON.stringify({command:process.execPath,args:[peer],env:{MCP_RESOURCE_LOG:peerLog,MCP_RICH_TOOL:'yes'}})});
  api.registerTool({name:'host_tool',description:'Use actual session controls',execute:async(_args,ctx)=>{
   assert.equal((await ctx.hostControl.refreshMcp()).status,'accepted');
-  for(const message of [{kind:'custom',type:'proof:quiettool',content:'QUIET_TOOL',triggerTurn:false},{kind:'user',content:'STEER',delivery:'steer'},{kind:'custom',type:'proof:follow',content:'FOLLOW',delivery:'followUp'},{kind:'custom',type:'proof:nexttool',content:'NEXT_TOOL',delivery:'nextTurn'}])assert.equal((await ctx.hostControl.send(message)).status,'accepted');
+  for(const message of [{kind:'custom',type:'proof:quiettool',content:'QUIET_TOOL',triggerTurn:false},{kind:'user',content:'STEER',delivery:'steer'},{kind:'custom',type:'proof:follow',content:'FOLLOW',delivery:'followUp'},{kind:'custom',type:'proof:nexttool',content:'NEXT_TOOL',delivery:'nextTurn'}])assert.equal((await ctx.hostControl.send({...message,blocks:[media]})).status,'accepted');
   retainedSelection=ctx.hostControl.selection;assert.ok(retainedSelection);assert.equal((await retainedSelection.apply({kind:'model',provider:'hostmain-selected',model:'selected'})).status,'accepted');assert.equal((await retainedSelection.apply({kind:'thinking',level:'max'})).status,'accepted');assert.equal((await retainedSelection.apply({kind:'tools',names:['deferred_stop','unknown']})).status,'accepted');const state=await retainedSelection.read();assert.equal(state.status,'accepted');selected=state.state;assert.deepEqual(selected.activeTools,['deferred_stop']);
   return{content:'HOST_TOOL_RESULT'};
  }});
@@ -52,7 +55,7 @@ export default api=>{
   else if(operation==='refresh')status=(await control.refreshMcp()).status;
   else if(operation==='scope'){try{await ctx.sessionManager.update(ctx.currentSessionId,{cwd:'/foreign'});assert.equal((await control.send({kind:'user',content:'FOREIGN'})).status,'refused');}finally{await ctx.sessionManager.update(ctx.currentSessionId,{cwd:ctx.cwd});}}
   else if(operation==='limit'){for(let index=0;index<100;index++)assert.equal((await control.send({kind:'custom',type:'proof:limit',content:'LIMIT_MARKER',delivery:'nextTurn'})).status,'accepted');assert.equal((await control.send({kind:'custom',type:'proof:limit',content:'overflow',delivery:'nextTurn'})).status,'refused');}
-  else {retained=control;const messages={quiet:{kind:'custom',type:'proof:quiet',content:'QUIET'},next:{kind:'custom',type:'proof:next',content:'NEXT_IDLE',delivery:'nextTurn'},user:{kind:'user',content:'USER'},custom:{kind:'custom',type:'proof:idle',content:'CUSTOM',triggerTurn:true},held:{kind:'user',content:'HELD_ADMISSION'}};status=(await control.send(messages[operation])).status;}
+  else {retained=control;const messages={quiet:{kind:'custom',type:'proof:quiet',content:'QUIET'},next:{kind:'custom',type:'proof:next',content:'NEXT_IDLE',delivery:'nextTurn'},user:{kind:'user',content:'USER'},custom:{kind:'custom',type:'proof:idle',content:'CUSTOM',triggerTurn:true},held:{kind:'user',content:'HELD_ADMISSION'}};status=(await control.send({...messages[operation],blocks:[media]})).status;}
   await trace({event:'command',operation,status});return 'HOST_COMMAND '+operation+' '+status;
  }});
 };`);
@@ -83,12 +86,12 @@ try{
   terminal.write('\x04');await waitFor(()=>Boolean(exit));assert.equal(exit.exitCode,0,output);
  }else{
   assert.deepEqual(await headless(['INITIAL','SECOND']),{code:0,signal:null},stderr);assert.equal(stderr,'');
-  if(mode==='print')assert.equal(output.trim(),'MAIN_HOST_ANSWER');else{const records=output.trim().split('\n').map(line=>JSON.parse(line));assert.equal(records.filter(row=>row.type==='agent_settled').length,2);assert.equal(records.filter(row=>row.type==='message_end'&&row.message.role==='user').length,3);assert.equal(records.filter(row=>row.type==='message_end'&&row.message.role==='custom').length,3);}
+  if(mode==='print')assert.equal(output.trim(),'MAIN_HOST_ANSWER');else{const records=output.trim().split('\n').map(line=>JSON.parse(line));assert.equal(records.filter(row=>row.type==='agent_settled').length,2);assert.equal(records.filter(row=>row.type==='message_end'&&row.message.role==='user').length,3);assert.equal(records.filter(row=>row.type==='message_end'&&row.message.role==='custom').length,3);assert.ok(records.filter(row=>row.type==='message_end'&&row.message.role==='custom').every(row=>row.message.blocks?.some(block=>block.type==='image')));}
   assert.deepEqual(await headless(['STOP']),{code:1,signal:null},stderr);assert.match(stderr,/interromp|interrupt/i);
  }
  const manager=new SessionManager({store:new JsonlSessionStore(sessions)});await manager.loadAllSessions();const entries=await manager.getRawEntries('host-main'),session=manager.get('host-main');
  assert.deepEqual(entries.filter(row=>row.type==='message'&&row.role==='user').map(row=>row.content),tty?['USER','INITIAL','STEER','SECOND','STOP','AFTER_STOP']:['INITIAL','STEER','SECOND','STOP']);
- assert.equal(entries.filter(row=>row.type==='custom_message').length,tty?6:3);assert.equal(session.usage.totalTokens,tty?16:10);assert.ok(entries.some(row=>row.type==='message'&&row.role==='tool'&&row.name===(tty?'deferred_stop':'stop_tool')&&row.isError));
+ assert.ok(entries.filter(row=>row.type==='custom_message').every(row=>row.blocks?.some(block=>block.type==='image')));assert.equal(entries.filter(row=>row.type==='custom_message').length,tty?6:3);assert.equal(session.usage.totalTokens,tty?16:10);assert.ok(entries.some(row=>row.type==='message'&&row.role==='tool'&&row.name===(tty?'deferred_stop':'stop_tool')&&row.isError));
  assert.equal((await traces()).filter(row=>row.event==='model').length,tty?8:5);assert.ok(!JSON.stringify(entries).includes('LIMIT_MARKER'));assert.ok(!JSON.stringify(entries).includes('HELD_ADMISSION'));assert.ok(!JSON.stringify(entries).includes('NEVER_RESTORE'));
  assert.deepEqual(JSON.parse(await readFile(path.join(agent,'settings.json'),'utf8')),{quietStartup:true,compaction:{enabled:false}});
  await rm(root,{recursive:true,force:true});console.log(JSON.stringify({result:'EXTENSION_HOST_MAIN_OK',mode,idle:tty,queued:true,custom:true,stop:true,retirement:true}));

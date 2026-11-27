@@ -32,6 +32,7 @@ import {
   getProviderPublishedModels,
   getSupportedThinkingLevels,
   prepareMessageImages,
+  ownMessageBlocks,
   resolveRoutedImageTarget,
   normalizeProviderUsage,
   resolveAgentCompactionContextWindow,
@@ -1242,7 +1243,8 @@ export class RpcController {
             && !this.promptAdmission && !this.activeNavigation && !this.activeContextReload && !this.activeBash && !this.compacting
             && (!captured || this.runAccepting && !captured.controller.signal.aborted);
           if (!available()) return false;
-          const raw: PreparedPrompt = {content:this.context.redactText?.(value.content) ?? value.content,images:[],blocks:[],
+          const blocks=this.context.redactJson?.(structuredClone(value.blocks??[]))??structuredClone(value.blocks??[]);
+          const raw: PreparedPrompt = {content:this.context.redactText?.(value.content) ?? value.content,images:[],blocks,
             ...(value.kind === 'custom' ? {customType:value.type,triggerTurn:value.triggerTurn} : {})};
           if (value.kind === 'custom' && value.delivery === 'nextTurn') {
             if (this.messageQueue.size() + this.nextTurnMessages.size() >= 100) return false;
@@ -1256,6 +1258,7 @@ export class RpcController {
           if (captured && value.kind === 'user' && value.delivery === undefined) return false;
           const provider = this.context.provider, model = this.model, thinking = this.thinking;
           const prepared = await this.preparePrompt(value.content, undefined, actionSignal, true, value.kind === 'custom' ? value.type : undefined);
+          prepared.blocks.push(...blocks.filter(block=>block.type==='image'));
           if (!available() || await resolveCwd(cwd) !== cwd || !await trust(cwd)) return false;
           if (!available() || this.context.provider !== provider || this.model !== model || this.thinking !== thinking) return false;
           if (captured) { this.enqueueMessage(value.delivery === 'followUp' ? 'follow-up' : 'steer',prepared); await this.emitQueueUpdate(); }
@@ -1297,19 +1300,19 @@ export class RpcController {
 
   private async persistPrompt(prompt: PreparedPrompt, signal: AbortSignal, publish = false): Promise<Array<{content: string; blocks?: MessageContentBlock[]; customType?: string}>> {
     const inputs: Array<{content: string; blocks?: MessageContentBlock[]; customType?: string}> = [];
+    const sessionId=this.currentSessionId,session=this.context.sessionManager.get(sessionId),cwd=session?.cwd;
     for (const part of prompt.parts ?? [prompt]) {
       if (signal.aborted) throw new AgentAbortError();
+      const routed = part.blocks.some(block => block.type === 'image') && this.context.extensionRegistry.virtualModels.get(this.context.providerName,this.model)
+        ? await resolveRoutedImageTarget(this.context.sessionManager,sessionId,this.context.extensionRegistry.virtualModels,name=>this.configuredProvider(name),signal) : undefined;
+      const prepared = await prepareMessageImages(routed?.provider ?? this.context.provider,routed?.model ?? this.model,part.content,part.blocks,'prompt',this.context.agentSettings?.().images,signal);
       if (part.customType) {
-        await this.context.sessionManager.appendCustomMessage(this.currentSessionId,part.customType,part.content,{display:true},{signal});
-        if (publish) await this.events.customMessage(part.content,part.customType);
-        inputs.push(part);
-      } else {
-        const routed = part.blocks.some(block => block.type === 'image') && this.context.extensionRegistry.virtualModels.get(this.context.providerName,this.model)
-          ? await resolveRoutedImageTarget(this.context.sessionManager,this.currentSessionId,this.context.extensionRegistry.virtualModels,name=>this.configuredProvider(name),signal) : undefined;
-        const prepared = await prepareMessageImages(routed?.provider ?? this.context.provider,routed?.model ?? this.model,part.content,part.blocks,'prompt',this.context.agentSettings?.().images,signal);
-        await this.context.sessionManager.addMessage(this.currentSessionId,{role:'user',content:prepared.content,blocks:prepared.blocks},{signal});
-        inputs.push({...part,content:prepared.content,blocks:prepared.blocks});
-      }
+        const resolve=this.context.resolveHostControlCwd,trust=this.context.toolContext.isProjectTrusted;
+        if(!cwd||!resolve||!trust||await resolve(cwd)!==cwd||!await trust(cwd)||this.currentSessionId!==sessionId||this.context.sessionManager.get(sessionId)!==session||session.cwd!==cwd)throw new Error('Extension admission withdrawn.');signal.throwIfAborted();
+        await this.context.sessionManager.appendCustomMessage(sessionId,part.customType,prepared.content,{display:true,...(prepared.blocks?{blocks:ownMessageBlocks(prepared.blocks)}:{})},{signal});
+        if (publish) await this.events.customMessage(prepared.content,part.customType,prepared.blocks);
+      } else await this.context.sessionManager.addMessage(sessionId,{role:'user',content:prepared.content,blocks:prepared.blocks},{signal});
+      inputs.push({...part,content:prepared.content,blocks:prepared.blocks});
     }
     return inputs;
   }

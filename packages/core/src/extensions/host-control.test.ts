@@ -52,6 +52,18 @@ it('passes cancellation through dispatch without claiming rollback of admitted e
   f.owner.abort();expect(await pending).toEqual({status:'cancelled'});expect(f.send.mock.calls[0]![2].aborted).toBe(true);finish(true);
   expect(await f.control.stop()).toEqual({status:'cancelled'});expect(f.stop).not.toHaveBeenCalled();
 });
+it('copies and freezes native rich input before awaits and uses block text as canonical input',async()=>{
+  const f=fixture();let release!:(accepted:boolean)=>void;f.authorize.mockImplementationOnce(()=>new Promise(resolve=>{release=resolve;}));
+  const image={type:'image' as const,mediaType:'image/png',url:'data:image/png;base64,AA=='};
+  const pending=f.control.send({kind:'user',content:'compat',blocks:[{type:'text',text:'RICH_INPUT'},image]});image.url='mutated';release(true);expect(await pending).toEqual({status:'accepted'});
+  const sent=f.send.mock.calls[0]![0];expect(sent.content).toBe('RICH_INPUT');expect(sent.blocks).toContainEqual(expect.objectContaining({url:'data:image/png;base64,AA=='}));expect(Object.isFrozen(sent.blocks)).toBe(true);expect(Object.isFrozen(sent.blocks![0])).toBe(true);
+  expect(await f.control.send({kind:'custom',type:'media:only',content:'',blocks:[{type:'image',mediaType:'image/png',url:'data:image/png;base64,AA=='}]})).toEqual({status:'accepted'});expect(f.send.mock.calls[1]![0]).toMatchObject({kind:'custom',type:'media:only',content:'[Image]'});
+});
+it('rejects unsupported rich authority, accessors and aggregate input overflow before authorization',async()=>{
+  const f=fixture();let accessed=false;for(const blocks of [[{type:'reasoning',text:'private'}],[{type:'text',text:'x',provider:'foreign'}],[{type:'image',mediaType:'image/png',url:'https://example.invalid/x'}],[{type:'text',get text(){accessed=true;return 'no';}}],[{type:'text',text:'x'.repeat(65536)}],[{type:'image',mediaType:'image/png',url:'data:image/png;base64,'+'A'.repeat(4*1024*1024)}],Array.from({length:65},()=>({type:'text',text:'x'}))])expect(await f.control.send({kind:'user',content:'x',blocks:blocks as never})).toEqual({status:'refused'});
+  expect(accessed).toBe(false);expect(f.authorize).not.toHaveBeenCalled();expect(f.send).not.toHaveBeenCalled();
+});
+
 it('supplies MCP refresh only when composed, snapshots the callback and uses fresh owned authorization',async()=>{
   const f=fixture();expect(f.control.refreshMcp).toBeUndefined();
   const refreshMcp=vi.fn(async()=>true),options={scope:f.scope,signal:f.owner.signal,authorize:f.authorize,send:f.send,stop:f.stop,refreshMcp};const control=createExtensionHostControl(options);options.refreshMcp=vi.fn(async()=>false);

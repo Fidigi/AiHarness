@@ -288,12 +288,12 @@ export class JsonEventStream {
   private inputMessages(input: string, blocks: MessageContentBlock[] | undefined,
     inputs?: ReadonlyArray<{ content: string; blocks?: MessageContentBlock[]; customType?: string }>): JsonMessage[] {
     return (inputs ?? [{ content: input, blocks, customType: undefined }]).map(item => item.customType
-      ? { role: 'custom', customType: item.customType, content: item.content, display: true, timestamp: Date.now() }
+      ? { role: 'custom', customType: item.customType, content: item.content, ...(item.blocks?.length?{blocks:item.blocks}:{}), display: true, timestamp: Date.now() }
       : userMessage(item.content, item.blocks));
   }
 
-  async customMessage(content: string, customType: string): Promise<void> {
-    const [message] = this.inputMessages(content, undefined, [{ content, customType }]);
+  async customMessage(content: string, customType: string, blocks?:MessageContentBlock[]): Promise<void> {
+    const [message] = this.inputMessages(content, blocks, [{ content, customType,blocks }]);
     await this.emit({ type: 'message_start', message });
     await this.emit({ type: 'message_end', message });
     if (this.runOpen) this.runMessages.push(message!);

@@ -46,6 +46,7 @@ for (const lifecycle of ['disable','update-remove','configured','scope-mask','bu
   const peer=path.join(packageRoot,'transport/peer.mjs'),peerLog=path.join(packageRoot,'mcp-effects.jsonl');
   if(lifecycle==='host-control'){await mkdir(path.dirname(peer),{recursive:true});await writeFile(peer,await readFile(path.resolve('packages/core/src/mcp/fixtures/resource-server.mjs')));}
   const source = `import {appendFileSync} from 'node:fs';
+  const media=${lifecycle==='host-control'?JSON.stringify({type:'image',mediaType:'image/png',url:'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAECAYAAACzzX7wAAAAEklEQVR4nGN4JqLRgA8z0F4BAIunNEEAnTvfAAAAAElFTkSuQmCC'}):'undefined'};
   const record = value => appendFileSync(${JSON.stringify(marker)},value+'\\n');
   record('import');
   export default api => {
@@ -55,10 +56,11 @@ for (const lifecycle of ['disable','update-remove','configured','scope-mask','bu
     api.registerTool({name:'browser_deferred',description:'Explicit browser codemode selection',exposure:'codemode',execute:async()=>({content:'BROWSER_DEFERRED'})});
     api.registerCommand('host-select',{description:'Native owned selection',handler:async(_args,ctx)=>{const selection=ctx.hostControl.selection;for(const change of [{kind:'model',provider:'mock',model:'mock-model'},{kind:'thinking',level:'max'},{kind:'tools',names:['browser_deferred']}]){const result=await selection.apply(change);if(result.status!=='accepted')return JSON.stringify(result);}const current=await selection.read();if(current.status!=='accepted'||current.state.model!=='mock-model'||current.state.activeTools.join(',')!=='browser_deferred')throw Error('Selection not applied');return JSON.stringify({status:'accepted'});}});
     api.registerCommand('host-user',{description:'Native host user send',handler:async(_args,ctx)=>JSON.stringify(await ctx.hostControl.send({kind:'user',content:'HOST_BROWSER_USER <script>window.hostControlExecuted=true</script>'}))});
-    api.registerCommand('host-custom',{description:'Native host custom send',handler:async(_args,ctx)=>JSON.stringify(await ctx.hostControl.send({kind:'custom',type:'review:browser',content:'HOST_BROWSER_CUSTOM',triggerTurn:true}))});
+    api.registerCommand('host-custom',{description:'Native host custom send',handler:async(_args,ctx)=>{return JSON.stringify(await ctx.hostControl.send({kind:'custom',type:'review:browser',content:'HOST_BROWSER_CUSTOM',triggerTurn:true,...(media?{blocks:[media]}:{})}));}});
     api.registerCommand('host-quiet',{description:'Native host quiet context',handler:async(_args,ctx)=>JSON.stringify(await ctx.hostControl.send({kind:'custom',type:'review:quiet',content:'HOST_BROWSER_QUIET',triggerTurn:false}))});
     const sessions = new Set();
     api.before('before:provider', data => {
+      if(media&&data.messages.some(message=>message.role==='user'&&message.content.includes('HOST_BROWSER_CUSTOM'))){if(data.messages.some(message=>message.blocks?.some(block=>block.type==='image'))||!JSON.stringify(data.messages).includes('selected model does not support image input'))throw Error('Text-only image policy was not retained');record('rich-image-omitted');}
       if (data.messages.some(message => message.role === 'user' && message.content === 'Native extension continuation proof')) sessions.add(data.options.sessionId);
     });
     api.before('before:message', data => sessions.has(data.sessionId)
@@ -244,7 +246,7 @@ for (const lifecycle of ['disable','update-remove','configured','scope-mask','bu
       const first=await state();expect(first.run.model).toBe('mock-model');expect(first.session.model).toBe('mock-model');expect(first.session.messages.filter((message:{role:string})=>message.role==='user')).toHaveLength(1);
       expect(await invoke('host-custom')).toBe(id);await expect.poll(async()=>{const current=await state();return current.run?.id!==first.run.id&&current.run?.phase==='completed';}).toBe(true);
       await expect(page.locator('.message.assistant')).toHaveCount(2);expect((await state()).session.messages.filter((message:{role:string})=>message.role==='user')).toHaveLength(1);
-      expect(clientModelPosts).toBe(0);await expect(page.locator('.message script')).toHaveCount(0);expect(await page.evaluate(()=>Boolean((window as any).hostControlExecuted))).toBe(false);
+      expect(await effects()).toContain('rich-image-omitted');expect(clientModelPosts).toBe(0);await expect(page.locator('.message script')).toHaveCount(0);expect(await page.evaluate(()=>Boolean((window as any).hostControlExecuted))).toBe(false);
       await page.reload();await expect(page.locator('.message.assistant')).toHaveCount(2);await expect(page.getByLabel('Select the model',{exact:true})).toHaveValue('mock-model');return;
     }
     const toggleScope=async(scope:'global'|'project',enabled:boolean)=>{

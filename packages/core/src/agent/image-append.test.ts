@@ -54,6 +54,23 @@ it('admits owned rich custom journal data without a model and rejects accessors,
   await f.run('inspect');const projected=JSON.stringify(f.provider.calls[0]);expect(projected).toContain('CUSTOM_RICH');expect(projected).not.toContain('NOT_MODEL');expect(projected).not.toContain('changed');
 });
 
+it('admits idle rich host sends through native preparation without a quiet model turn or fabricated custom users',async()=>{
+  const f=await fixture();await f.manager.update(f.session.id,{cwd:f.root});const runtime=new AgentRuntime({sessionManager:f.manager,extensionRegistry:f.registry,resolveProvider:()=>f.provider,isProjectTrusted:()=>true,resolveImageOptions:()=>f.settings,resolveHostControlCwd:async cwd=>cwd,resolveHostControlRequest:async()=>({provider:'mock',model:'wide',maxRetries:0})});
+  try{const control=runtime.createHostControl(f.session.id)!;
+    expect(await control.send({kind:'custom',type:'media:quiet',content:'quiet media',blocks:[image()]})).toEqual({status:'accepted'});expect(f.provider.calls).toEqual([]);expect(runtime.getSessionRun(f.session.id)).toBeUndefined();expect(f.session.messages).toEqual([]);
+    const quiet=(await f.manager.getRawEntries(f.session.id)).find(entry=>entry.type==='custom_message') as {blocks:MessageContentBlock[]};expect(width(quiet.blocks.find(block=>block.type==='image') as Image)).toBe(64);
+    expect(await control.send({kind:'user',content:'',blocks:[image()]})).toEqual({status:'accepted'});await runtime.wait(runtime.getSessionRun(f.session.id)!.id);expect(f.provider.calls).toHaveLength(1);expect(f.session.messages.filter(message=>message.role==='user')).toHaveLength(1);
+    expect(await control.send({kind:'custom',type:'media:turn',content:'custom media turn',triggerTurn:true,blocks:[image()]})).toEqual({status:'accepted'});await runtime.wait(runtime.getSessionRun(f.session.id)!.id);expect(f.provider.calls).toHaveLength(2);expect(f.session.messages.filter(message=>message.role==='user')).toHaveLength(1);expect((await f.manager.getRawEntries(f.session.id)).filter(entry=>entry.type==='custom_message')).toHaveLength(2);
+    for(const call of f.provider.calls)expect(call.some(message=>message.blocks?.some(block=>block.type==='image'))).toBe(true);
+  }finally{runtime.closeTerminalComponentHost();}
+});
+
+it('withdraws a quiet rich send during image-option admission without a run, image append or model call',async()=>{
+  const f=await fixture();await f.manager.update(f.session.id,{cwd:f.root});let entered!:()=>void,release!:()=>void;const ready=new Promise<void>(resolve=>{entered=resolve;}),held=new Promise<void>(resolve=>{release=resolve;}),caller=new AbortController();
+  const runtime=new AgentRuntime({sessionManager:f.manager,extensionRegistry:f.registry,resolveProvider:()=>f.provider,isProjectTrusted:()=>true,resolveImageOptions:async()=>{entered();await held;return f.settings;},resolveHostControlCwd:async cwd=>cwd,resolveHostControlRequest:async()=>({provider:'mock',model:'wide'})});
+  try{const pending=runtime.createHostControl(f.session.id)!.send({kind:'custom',type:'media:cancelled',content:'Not admitted',blocks:[image()]},{signal:caller.signal});await ready;caller.abort();expect(await pending).toEqual({status:'cancelled'});release();await new Promise(resolve=>setTimeout(resolve,0));expect((await f.manager.getRawEntries(f.session.id)).filter(entry=>entry.type==='custom_message')).toEqual([]);expect(f.provider.calls).toEqual([]);expect(runtime.getSessionRun(f.session.id)).toBeUndefined();}finally{release();runtime.closeTerminalComponentHost();}
+});
+
 it('omits failed prompt images with a hint but preserves failed post-hook tool bytes and successful tool accounting', async () => {
   const malformed: Image = { type: 'image', mediaType: 'image/png', url: 'data:image/png;base64,AA==' }, f = await fixture(true, malformed); await f.run('tool invalid', [{ type: 'text', text: 'tool invalid' }, malformed]); const messages = f.manager.get(f.session.id)!.messages, user = messages.find(row => row.role === 'user')!, tool = messages.find(row => row.role === 'tool')!; expect(user.blocks!.some(block => block.type === 'image')).toBe(false); expect(user.content).toContain('Image omitted'); expect(tool.blocks).toContainEqual(malformed); expect(tool.isError).toBe(false); expect(f.manager.get(f.session.id)?.usage?.totalTokens).toBe(20);
 });
@@ -67,7 +84,7 @@ it('prepares queued follow-up images at their own first append without rewriting
   try { await ready; f.runtime.enqueue(run.id, 'follow-up', 'queued', [next]); } finally { release(); }
   expect((await f.runtime.wait(run.id))?.phase).toBe('completed'); const users = f.manager.get(f.session.id)!.messages.filter(row => row.role === 'user'); expect(users).toHaveLength(2); expect(users[0].blocks).toContainEqual({ type: 'text', text: 'initial' }); expect(users[1].blocks).toContainEqual({ type: 'text', text: 'queued' }); for (const row of users) expect(width(row.blocks!.find(block => block.type === 'image') as Image)).toBe(64); expect(f.provider.calls.at(-1)?.find(row => row.id === users[0].id)?.blocks).toEqual(users[0].blocks); const journal = await readFile(path.join(f.root, f.session.id + '.jsonl'), 'utf8'); expect(journal).not.toContain(input.url); expect(journal).not.toContain(next.url);
 });
-it('prepares an ordinary queued image for an extension-selected destination without rewriting the initial image',async()=>{
+it.each(['ordinary','user','custom'] as const)('prepares a %s queued image for an extension-selected destination without rewriting the initial image',async kind=>{
   const f=await fixture(),initial=image(),queued=image(480),destination=new ImageProvider({type:'picked',model:'small'});
   await f.manager.update(f.session.id,{cwd:f.root});
   const providers=new Map([['mock',f.provider],['picked',destination]]);
@@ -79,10 +96,14 @@ it('prepares an ordinary queued image for an extension-selected destination with
   let entered!:()=>void,release!:()=>void;const ready=new Promise<void>(resolve=>{entered=resolve;}),hold=new Promise<void>(resolve=>{release=resolve;});
   f.provider.streamChat=async(messages,_chunk,complete)=>{f.provider.calls.push(structuredClone(messages));entered();await hold;complete?.({content:'',model:'wide',toolCalls:[{id:'select-images',name:'select_images',input:{}}],usage:{promptTokens:8,completionTokens:2,totalTokens:10}});};
   const run=await runtime.start({sessionId:f.session.id,cwd:f.root,provider:'mock',model:'wide',input:'initial image',blocks:[initial],maxRetries:0});
-  try{await ready;runtime.enqueue(run.id,'follow-up','queued image',[queued]);}finally{release();}
+  try{await ready;if(kind==='ordinary')runtime.enqueue(run.id,'follow-up','queued image',[queued]);else {
+    const message={content:'queued image',blocks:[queued],delivery:'followUp' as const};
+    expect(await runtime.createHostControl(f.session.id)!.send(kind==='custom'?{...message,kind,type:'media:queued'}:{...message,kind:'user'})).toEqual({status:'accepted'});
+  }}finally{release();}
   expect((await runtime.wait(run.id))?.phase).toBe('completed');expect(f.provider.calls).toHaveLength(1);expect(destination.calls).toHaveLength(2);
-  const users=f.session.messages.filter(message=>message.role==='user');expect(users).toHaveLength(2);
-  const first=users[0].blocks!.find(block=>block.type==='image') as Image,next=users[1].blocks!.find(block=>block.type==='image') as Image;
+  const users=f.session.messages.filter(message=>message.role==='user');expect(users).toHaveLength(kind==='custom'?1:2);
+  const queuedEntry=kind==='custom'?(await f.manager.getRawEntries(f.session.id)).find(entry=>entry.type==='custom_message'&&entry.customType==='media:queued'):users[1];
+  const first=users[0].blocks!.find(block=>block.type==='image') as Image,next=(queuedEntry as {blocks:MessageContentBlock[]}).blocks.find(block=>block.type==='image') as Image;
   expect(width(first)).toBe(64);expect(width(next)).toBe(16);expect(destination.calls.at(-1)?.find(message=>message.id===users[0].id)?.blocks).toEqual(users[0].blocks);
   expect(f.session.messages.at(-1)).toMatchObject({provider:'picked',model:'small'});expect(f.session.usage.totalTokens).toBe(30);
   const journal=await readFile(path.join(f.root,f.session.id+'.jsonl'),'utf8');expect(journal).not.toContain(initial.url);expect(journal).not.toContain(queued.url);expect(journal).toContain(next.url);

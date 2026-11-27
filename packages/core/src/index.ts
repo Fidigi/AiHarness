@@ -13,6 +13,7 @@ export * from './sdk/index.js';
 
 // Explicit model-owned media preparation (hosts choose prompt/tool persistence policy).
 export { prepareMessageImages, resolveRoutedImageTarget } from './media/message-images.js';
+export { ownMessageBlocks, type InputMessageBlock } from './sessions/message-blocks.js';
 export { prepareModelImage } from './media/image-preparation.js';
 export type { PreparedModelImage, ImageResizeLimits } from './media/image-preparation.js';
 

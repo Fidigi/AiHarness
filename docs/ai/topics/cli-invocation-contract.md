@@ -103,6 +103,8 @@ Standalone auth accepts separate/equal login-only `--issuer` forms and rejects d
 | RPC input budget | 32 MiB UTF-8 JSON payload excluding LF/terminal CR; 64 MiB accumulated/pending handler input with pull backpressure; individual overflow emits body-free `RPC_FRAME_TOO_LARGE`, closes input and exits 1 after owned cleanup, without rolling back admitted writes |
 | RPC signal / EOF | Signal shutdown cancels and joins work, suppressing only its intentional premature stdin close; clean EOF drains accepted work and normally exits 0 |
 
+Owned rich extension sends retain native user/custom provenance and prepared image bytes. JSON/RPC custom input records carry `role:'custom'`, `customType`, compatibility `content`, optional inert `blocks` and `display:true`; quiet custom records do not fabricate an agent run. Image preparation occurs at first native append for the selected/routed target, not when parking a future message. Regular/fullscreen remain text-first, not a new inline-image terminal protocol; print/JSON positional slash prompts remain literal. See the [owned host contract](./native-extension-contract.md).
+
 Written output cannot be retracted. Signal ownership begins after startup admission, before header/prompts, and lasts through cleanup. [Run lifetimes](./run-lifecycle.md) distinguish earlier native OS termination, logical callback retirement, admitted writes and physical containment. A cancelled provider turn retains the admitted user message without inventing a successful assistant entry. An `abort` acknowledgement is not a durable-settlement barrier.
 
 ## Critical Flow

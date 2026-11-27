@@ -29,6 +29,7 @@ import {
   JsonlSessionStore,
   loadAgentSettings,
   prepareMessageImages,
+  ownMessageBlocks,
   resolveRoutedImageTarget,
   loadPromptFiles,
   McpOAuthCredentialManager,
@@ -1562,9 +1563,17 @@ async function main(): Promise<void> {
   }
 
   async function publishCustomInput(input: InteractiveQueuedInput, signal: AbortSignal): Promise<void> {
-    await sessionManager.appendCustomMessage(currentSessionId,input.customType!,input.content,{display:true},{signal});
-    await jsonOutput?.events.customMessage(input.content,input.customType!);
-    displayCustomInput(input.content);
+    const sessionId=currentSessionId,cwd=ctx.cwd,session=sessionManager.get(sessionId);let prepared={content:input.content,blocks:input.imageBlocks};
+    if(input.imageBlocks?.some(block=>block.type==='image')){
+      const provider=ctx.provider;if(!provider)throw new Error('Selected provider unavailable.');
+      const saved=sessionManager.get(sessionId)?.providerConfig?.type,name=saved&&ctx.providers.get(saved)===provider?saved:provider.getProviderType(),model=provider.getConfiguredModel();
+      const routed=extensionRegistry.virtualModels.get(name,model)?await resolveRoutedImageTarget(sessionManager,sessionId,extensionRegistry.virtualModels,key=>ctx.providers.get(key),signal):undefined;
+      prepared=await prepareMessageImages(routed?.provider??provider,routed?.model??model,input.content,input.imageBlocks,'prompt',settingsResolution.settings.images,signal);
+    }
+    if(await workspaceManager.resolve(cwd,{kind:'directory'})!==cwd||!await checkProjectTrust(cwd)||currentSessionId!==sessionId||ctx.currentSessionId!==sessionId||ctx.cwd!==cwd||sessionManager.get(sessionId)!==session||session?.cwd!==cwd)throw new Error('Extension admission withdrawn.');signal.throwIfAborted();
+    await sessionManager.appendCustomMessage(sessionId,input.customType!,prepared.content,{display:true,...(prepared.blocks?{blocks:ownMessageBlocks(prepared.blocks)}:{})},{signal});
+    await jsonOutput?.events.customMessage(prepared.content,input.customType!,prepared.blocks);
+    displayCustomInput(prepared.content);
   }
 
   function displayCustomInput(input: string): void {
@@ -1599,7 +1608,7 @@ async function main(): Promise<void> {
           const available = () => current() && !actionSignal.aborted && conversationRun === captured
             && conversationRunning === Boolean(captured) && (!captured || captured.accepting && !captured.controller.signal.aborted);
           if (!available()) return false;
-          const queued: InteractiveQueuedInput = {content:redactOutput(value.content),...(value.kind==='custom'?{customType:value.type,triggerTurn:value.triggerTurn}:{})};
+          const queued: InteractiveQueuedInput = {content:redactOutput(value.content),...(value.blocks?{imageBlocks:outputCredentialRedactor.redactJson(structuredClone(value.blocks))}:{}),...(value.kind==='custom'?{customType:value.type,triggerTurn:value.triggerTurn}:{})};
           if (value.kind==='custom' && value.delivery==='nextTurn') {
             if (interactiveQueue.size()+nextTurnMessages.size() >= 100) return false;
             nextTurnScope={session,cwd};nextTurnMessages.enqueue('follow-up',queued);return true;
@@ -1610,7 +1619,7 @@ async function main(): Promise<void> {
           }
           if (value.kind==='custom' && !value.triggerTurn) {await publishCustomInput(queued,actionSignal);return true;}
           let resolve!: (accepted:boolean)=>void;const admitted = new Promise<boolean>(done=>{resolve=done;});
-          void processInput(queued.content,{allowCommands:false,customType:queued.customType,admissionSignal:actionSignal,onAdmission:resolve,
+          void processInput(queued.content,{allowCommands:false,imageBlocks:queued.imageBlocks,customType:queued.customType,admissionSignal:actionSignal,onAdmission:resolve,
             validateAdmission:async()=>current() && !actionSignal.aborted && await workspaceManager.resolve(cwd,{kind:'directory'})===cwd && await checkProjectTrust(cwd) && current() && !actionSignal.aborted})
             .catch(error=>{reportError(error instanceof Error?error.message:String(error));process.exitCode=1;});
           return admitted;
@@ -1819,12 +1828,6 @@ async function main(): Promise<void> {
           if (!userInput.trim()) throw new Error("Requête annulée : le hook d'extension a produit une entrée vide.");
           if (announceJson && options.validateAdmission && !await options.validateAdmission()) throw new Error('Extension admission withdrawn.');
           if (operationController.signal.aborted) throw new Error('Request interrupted.');
-          if (queued.customType) {
-            const descriptor = {content:userInput,customType:queued.customType};
-            if (announceJson) await jsonOutput?.events.startAgent(userInput,undefined,[descriptor]);
-            await sessionManager.appendCustomMessage(currentSessionId,queued.customType,userInput,{display:true},{signal:operationController.signal});
-            inputs?.push(descriptor);displayCustomInput(userInput);return true;
-          }
           const userBlocks: MessageContentBlock[] = [
             { type: 'text', text: userInput },
             ...outputCredentialRedactor.redactJson(
@@ -1834,6 +1837,14 @@ async function main(): Promise<void> {
           const routed = userBlocks.some(block => block.type === 'image') && extensionRegistry.virtualModels.get(providerName, providerModel)
             ? await resolveRoutedImageTarget(sessionManager, currentSessionId, extensionRegistry.virtualModels, name => ctx.providers.get(name), operationController.signal) : undefined;
           const prepared = await prepareMessageImages(routed?.provider ?? provider, routed?.model ?? providerModel, userInput, userBlocks, 'prompt', settingsResolution.settings.images, operationController.signal);
+          if (announceJson && options.validateAdmission && !await options.validateAdmission()) throw new Error('Extension admission withdrawn.');
+          operationController.signal.throwIfAborted();
+          if (queued.customType) {
+            const descriptor = {content:prepared.content,blocks:prepared.blocks,customType:queued.customType};
+            if (announceJson) await jsonOutput?.events.startAgent(prepared.content,prepared.blocks,[descriptor]);
+            await sessionManager.appendCustomMessage(currentSessionId,queued.customType,prepared.content,{display:true,...(prepared.blocks?{blocks:ownMessageBlocks(prepared.blocks)}:{})},{signal:operationController.signal});
+            inputs?.push(descriptor);displayCustomInput(prepared.content);return true;
+          }
           if (announceJson) await jsonOutput?.events.startAgent(prepared.content, prepared.blocks);
           await sessionManager.addMessage(currentSessionId, {
             role: 'user',

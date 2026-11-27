@@ -49,7 +49,7 @@ import {
   type AgentAuthDescriptor, type AgentModel, type AgentResourceLoader,
   type AgentEvent, type AgentPromptOptions, ExtensionRegistry, type AgentRunTrigger,
   TerminalComponentSession, type TerminalComponentContext, type ExtensionRuntimeContext, createExtensionHostControl, createExtensionHostSelection,
-  type PluginService, type PluginReleaseNotes,
+  type PluginService, type PluginReleaseNotes, ownMessageBlocks, type InputMessageBlock,
 } from '@ai-harness/core';
 const terminal = new TerminalComponentSession<string>(context => ({ render: size => [String(size.columns)], handleInput: data => { context.complete(data); } }),
   { size: { columns: 80, rows: 24 }, signal: new AbortController().signal, onInvalidate() {} });
@@ -86,6 +86,10 @@ void noteBody;
 const control = createExtensionHostControl({ scope: { sessionId: 'native', cwd: '/tmp' }, signal: new AbortController().signal,
   authorize: async () => true, send: async () => true, stop: async () => true });
 await control.send({ kind: 'custom', type: 'review:message', content: 'native', triggerTurn: true, delivery: 'followUp' });
+const nativeBlocks:InputMessageBlock[]=ownMessageBlocks([{type:'image',mediaType:'image/png',url:'data:image/png;base64,AA=='}]);
+await control.send({kind:'user',content:'',blocks:nativeBlocks});
+// @ts-expect-error rich sends never accept assistant reasoning authority
+await control.send({kind:'custom',type:'media:native',content:'x',blocks:[{type:'reasoning',text:'private'}]});
 await nativeContext.hostControl?.stop();
 await nativeContext.hostControl?.selection?.apply({kind:'model',provider:'mock',model:'mock-model'});
 const selection = createExtensionHostSelection({scope:control.scope,signal:new AbortController().signal,authorize:()=>true,
@@ -240,7 +244,7 @@ import path from 'node:path';
 import {
   AI_HARNESS_CORE_API_VERSION, createAgentSession, createAgentResourceLoader,
   AiProvider, JsonlSessionStore, deserializeSession, ExtensionRegistry, TerminalComponentSession, SessionManager,
-  PluginService, WorkspaceManager, ProjectTrustManager, createExtensionHostControl, createExtensionHostSelection,
+  PluginService, WorkspaceManager, ProjectTrustManager, createExtensionHostControl, createExtensionHostSelection, ownMessageBlocks,
 } from '@ai-harness/core';
 const owner = new AbortController(); let componentContext, disposed = 0;
 const terminal = new TerminalComponentSession(context => {
@@ -259,6 +263,7 @@ const hostControl = createExtensionHostControl({ scope: { sessionId: 'native', c
   authorize: async () => true, send: async message => { admitted.push(message); return true; }, stop: async () => true });
 assert.deepEqual(await hostControl.send({ kind: 'user', content: 'explicit host admission', delivery: 'steer' }), { status: 'accepted' });
 assert.deepEqual(admitted, [{ kind: 'user', content: 'explicit host admission', delivery: 'steer' }]);
+assert.deepEqual(await hostControl.send({kind:'custom',type:'media:native',content:'',blocks:ownMessageBlocks([{type:'image',mediaType:'image/png',url:'data:image/png;base64,AA=='}])}),{status:'accepted'});assert.equal(admitted.at(-1).content,'[Image]');assert.equal(admitted.at(-1).blocks[0].type,'image');assert.equal(Object.isFrozen(admitted.at(-1).blocks),true);
 const selection = createExtensionHostSelection({scope:hostControl.scope,signal:controlLifetime.signal,authorize:()=>true,
   read:()=>({provider:'mock',thinking:'off',activeTools:['read'],availableTools:['read']}),apply:change=>{ admitted.push(change);return true; }});
 assert.deepEqual(await selection.apply({kind:'tools',names:[]}),{status:'accepted'});
@@ -508,10 +513,10 @@ console.log('SDK public review: fresh persisted canonical trust, queued options,
 `;
 
 describe('SDK emitted public package contract', () => {
-  it('runs a genuine built-Core consumer outside the installation', async () => {
+  it.each(['file','eval'] as const)('runs a genuine built-Core consumer outside the installation (%s)', async mode => {
     await consumer(async cwd => {
       await writeFile(path.join(cwd, 'consumer.mjs'), runtime);
-      const result = await exec(process.execPath, ['consumer.mjs'], { cwd, timeout: 30_000, maxBuffer: 1024 * 1024 });
+      const result = await exec(process.execPath, mode==='file'?['consumer.mjs']:['--input-type=module','--eval',runtime], { cwd, timeout: 30_000, maxBuffer: 1024 * 1024 });
       expect(result.stdout).toContain('SDK public consumer:');
       expect(result.stderr).toBe('');
       console.log(String(result.stdout).trim());

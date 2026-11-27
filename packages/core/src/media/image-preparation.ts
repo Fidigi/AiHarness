@@ -1,4 +1,5 @@
 import { Worker } from 'node:worker_threads';
+import { execArgv } from 'node:process';
 import type { AiProvider } from '../providers/index.js';
 import { getProviderPublishedModel } from '../providers/provider-model-metadata.js';
 import type { MessageContentBlock } from '../types/index.js';
@@ -24,7 +25,10 @@ async function acquire(signal: AbortSignal): Promise<() => void> {
 async function process(input: ImageProcessingInput, signal: AbortSignal): Promise<ProcessedImage | null> {
   const release = await acquire(signal); let worker: Worker | undefined;
   try {
-    signal.throwIfAborted(); worker = new Worker(new URL(import.meta.url.endsWith('.ts') ? '../../dist/media/image-worker.js' : './image-worker.js', import.meta.url), { workerData: input, resourceLimits: { maxOldGenerationSizeMb: 64 } });
+    const entry = new URL(import.meta.url.endsWith('.ts') ? '../../dist/media/image-worker.js' : './image-worker.js', import.meta.url);
+    // Node's string-input flag cannot bootstrap a file worker. Keep caller flags and import only this fixed native entry.
+    const stringInput = execArgv.some(argument => argument === '--input-type' || argument.startsWith('--input-type='));
+    signal.throwIfAborted(); worker = new Worker(stringInput ? `import(${JSON.stringify(entry.href)})` : entry, { ...(stringInput ? { eval: true } : {}), workerData: input, resourceLimits: { maxOldGenerationSizeMb: 64 } });
     return await new Promise<ProcessedImage | null>((resolve, reject) => {
       const abort = () => reject(signal.reason), done = () => signal.removeEventListener('abort', abort);
       signal.addEventListener('abort', abort, { once: true });

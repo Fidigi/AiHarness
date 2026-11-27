@@ -61,7 +61,9 @@ The [Pi functional differences audit 1](./pi-functional-differences/AUDIT-1.md) 
 
 EXT-02 bounded MCP delivery (§62): explicit scoped native MCP refresh without a fake model run, including actual post-load registration. Seventeen Docker owner files195 PASS, types PASS, four genuine installed Main/RPC consumers PASS and one real Chromium PASS; original failed fixtures/policy regression remain recorded. All §60 scope is approved, including assembled authentication-header mutation, but remaining effects are undelivered/unqualified. **EXT-02 PARTIAL;20/56 closed (35.7%),36 open**; no blanket accepted gap or closure claim.
 
-EXT-02 latest foundation (§63): optional owned rich custom journal blocks and runtime/SDK image preparation;299 tests across15 Docker files and types PASS, including copied emitted public Core runtime/declarations. Rich native host sends/rendering and their installed/browser combinations remain open; no new closure or repeated approval request.
+EXT-02 rich journal foundation (§63): optional owned rich custom journal blocks and runtime/SDK image preparation;299 tests across15 Docker files and types PASS, including copied emitted public Core runtime/declarations. Rich native host sends/rendering and their installed/browser combinations remain open; no new closure or repeated approval request.
+
+EXT-02 latest host delivery (§64): owned rich sends now reach native queues, JSON, actual selected model images and custom persistence across Main/RPC/Server. Final Docker owner scope168 PASS, types PASS, four installed PATH consumers and two real browser policy/vision journeys PASS; original compiler/SIGSEGV/timeout/fixture attempts remain failed receipts. Persistent rendering and the other approved families/combinations remain open. **EXT-02 PARTIAL;20/56 closed,36 open.**
 
 ## Common Prefixes
 
