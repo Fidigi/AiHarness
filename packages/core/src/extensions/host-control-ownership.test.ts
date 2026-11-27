@@ -1,20 +1,21 @@
 import { expect, it, vi } from 'vitest';
-import { createExtensionHostControl, ExtensionRegistry, SessionManager, type ExtensionHostControl, type ExtensionHostControlOptions, type ExtensionRuntimeContext } from '../index.js';
+import { createExtensionHostActivity, createExtensionHostControl, ExtensionRegistry, SessionManager, type ExtensionHostControl, type ExtensionHostControlOptions, type ExtensionRuntimeContext } from '../index.js';
 
 function fixture() {
   const lifetime=new AbortController(),send=vi.fn<ExtensionHostControlOptions['send']>(async()=>true),stop=vi.fn<ExtensionHostControlOptions['stop']>(async()=>true);
   const scope={sessionId:'session',cwd:'/workspace'};
-  const hostControl=createExtensionHostControl({scope,signal:lifetime.signal,authorize:()=>true,send,stop});
+  const activity=createExtensionHostActivity({scope,signal:lifetime.signal,authorize:()=>true,read:()=>({idle:true,steering:0,followUp:0,nextTurn:0})});
+  const hostControl=Object.freeze({...createExtensionHostControl({scope,signal:lifetime.signal,authorize:()=>true,send,stop}),activity});
   const context:ExtensionRuntimeContext={sessionManager:new SessionManager(),currentSessionId:scope.sessionId,cwd:scope.cwd,hostControl,notify(){}};
   return{context,lifetime,send,stop,hostControl};
 }
 it.each(['command','tool'] as const)('retires an actual %s control on unload and refuses retained same-ID generations',async kind=>{
   const registry=new ExtensionRegistry(),f=fixture();let retained!:ExtensionHostControl,finish!:()=>void;
-  const invoke=async(context:ExtensionRuntimeContext)=>{retained=context.hostControl!;const result=await retained.send({kind:'user',content:'owned'});if(result.status!=='accepted')return result.status;await new Promise<void>(resolve=>{finish=resolve;});return 'done';};
+  const invoke=async(context:ExtensionRuntimeContext)=>{retained=context.hostControl!;const result=await retained.send({kind:'user',content:'owned'});if(result.status!=='accepted')return result.status;expect((await retained.activity!.read()).status).toBe('accepted');await new Promise<void>(resolve=>{finish=resolve;});return 'done';};
   await registry.load('owner',api=>{api.registerCommand('control',{description:'Control',handler:(_args,context)=>invoke(context)});api.registerTool({name:'control',description:'Control',execute:async(_args,context)=>({content:await invoke(context)})});});
   const command=registry.getCommand('control')!, pending=kind==='command'?command.handler('',f.context):registry.executeTool('control',{},f.context);
   await vi.waitFor(()=>expect(f.send).toHaveBeenCalledTimes(1));await registry.unload('owner');
-  expect(await retained.stop()).toEqual({status:'cancelled'});expect(f.stop).not.toHaveBeenCalled();finish();await pending;
+  expect(await retained.activity!.read()).toEqual({status:'cancelled'});expect(await retained.stop()).toEqual({status:'cancelled'});expect(f.stop).not.toHaveBeenCalled();finish();await pending;
   await registry.load('owner',api=>api.registerCommand('replacement',{description:'Replacement',handler:()=> 'new'}));
   const stale=Promise.resolve(command.handler('',f.context));expect(await stale).toBe('cancelled');
   expect(f.send).toHaveBeenCalledTimes(1);await registry.unloadAll();

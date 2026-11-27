@@ -49,7 +49,7 @@ import {
   type AgentAuthDescriptor, type AgentModel, type AgentResourceLoader,
   type AgentEvent, type AgentPromptOptions, ExtensionRegistry, type AgentRunTrigger,
   TerminalComponentSession, type TerminalComponentContext, type ExtensionRuntimeContext, createExtensionHostControl, createExtensionHostSelection,
-  type PluginService, type PluginReleaseNotes, ownMessageBlocks, type InputMessageBlock,
+  type PluginService, type PluginReleaseNotes, ownMessageBlocks, type InputMessageBlock, createExtensionHostActivity,
 } from '@ai-harness/core';
 const terminal = new TerminalComponentSession<string>(context => ({ render: size => [String(size.columns)], handleInput: data => { context.complete(data); } }),
   { size: { columns: 80, rows: 24 }, signal: new AbortController().signal, onInvalidate() {} });
@@ -92,6 +92,13 @@ await control.send({kind:'user',content:'',blocks:nativeBlocks});
 await control.send({kind:'custom',type:'media:native',content:'x',blocks:[{type:'reasoning',text:'private'}]});
 await nativeContext.hostControl?.stop();
 await nativeContext.hostControl?.selection?.apply({kind:'model',provider:'mock',model:'mock-model'});
+const activity=createExtensionHostActivity({scope:control.scope,signal:new AbortController().signal,authorize:()=>true,read:()=>({idle:true,steering:0,followUp:0,nextTurn:1})});
+const activityState=await activity.read();if(activityState.status==='accepted'){
+  // @ts-expect-error passive activity is an immutable snapshot
+  activityState.state.nextTurn=2;
+}
+// @ts-expect-error activity never accepts a target session or runtime authority
+await activity.read({sessionId:'foreign'});
 const selection = createExtensionHostSelection({scope:control.scope,signal:new AbortController().signal,authorize:()=>true,
   read:()=>({provider:'mock',thinking:'off',activeTools:[],availableTools:[]}),apply:()=>true});
 await selection.apply({kind:'thinking',level:'max'});
@@ -244,7 +251,7 @@ import path from 'node:path';
 import {
   AI_HARNESS_CORE_API_VERSION, createAgentSession, createAgentResourceLoader,
   AiProvider, JsonlSessionStore, deserializeSession, ExtensionRegistry, TerminalComponentSession, SessionManager,
-  PluginService, WorkspaceManager, ProjectTrustManager, createExtensionHostControl, createExtensionHostSelection, ownMessageBlocks,
+  PluginService, WorkspaceManager, ProjectTrustManager, createExtensionHostControl, createExtensionHostSelection, ownMessageBlocks, createExtensionHostActivity,
 } from '@ai-harness/core';
 const owner = new AbortController(); let componentContext, disposed = 0;
 const terminal = new TerminalComponentSession(context => {
@@ -268,7 +275,8 @@ const selection = createExtensionHostSelection({scope:hostControl.scope,signal:c
   read:()=>({provider:'mock',thinking:'off',activeTools:['read'],availableTools:['read']}),apply:change=>{ admitted.push(change);return true; }});
 assert.deepEqual(await selection.apply({kind:'tools',names:[]}),{status:'accepted'});
 const selectionState=await selection.read();assert.equal(selectionState.status,'accepted');assert.equal(Object.isFrozen(selectionState.state.activeTools),true);
-controlLifetime.abort(); assert.deepEqual(await hostControl.stop(), { status: 'cancelled' });
+let activityReads=0;const activity=createExtensionHostActivity({scope:hostControl.scope,signal:controlLifetime.signal,authorize:()=>true,read:()=>{activityReads++;return{idle:true,steering:0,followUp:0,nextTurn:1};}});assert.equal(activityReads,0);const activityState=await activity.read();assert.deepEqual(activityState,{status:'accepted',state:{idle:true,steering:0,followUp:0,nextTurn:1}});assert.equal(Object.isFrozen(activityState.state),true);
+controlLifetime.abort(); assert.deepEqual(await activity.read(),{status:'cancelled'});assert.equal(activityReads,1);assert.deepEqual(await hostControl.stop(), { status: 'cancelled' });
 assert.deepEqual(await selection.read(),{status:'cancelled'});
 assert.equal(AI_HARNESS_CORE_API_VERSION, 2);
 assert.ok(import.meta.resolve('@ai-harness/core').startsWith(new URL('./node_modules/@ai-harness/core/', import.meta.url).href));

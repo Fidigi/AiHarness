@@ -24,6 +24,15 @@ it('admits quiet/custom next-turn/user idle messages without synthetic users or 
   expect((await f.sessionManager.getRawEntries(f.session.id)).filter(entry=>entry.type==='custom_message')).toHaveLength(2);
   expect(await control.send({kind:'user',content:'LATE'})).toEqual({status:'cancelled'});
 });
+it('reads actual idle/busy/parked queue activity without preparing tools or billing a read',async()=>{
+  const f=await setup(),activity=f.control.activity!;expect(await activity.read()).toEqual({status:'accepted',state:{idle:true,steering:0,followUp:0,nextTurn:0}});expect(f.policy).not.toHaveBeenCalled();expect(f.calls).toEqual([]);
+  const entered=gate(),held=gate();f.stream.mockImplementationOnce(async(messages,_chunk,complete)=>{f.calls.push(JSON.stringify(messages));entered.release();await held.promise;complete?.({content:'answer',usage:{promptTokens:1,completionTokens:1,totalTokens:2}});});
+  const run=await f.runtime.start({sessionId:f.session.id,cwd:'/workspace',provider:'mock',input:'held'});await entered.promise;
+  await f.control.send({kind:'user',content:'queued',delivery:'steer'});await f.control.send({kind:'custom',type:'activity:quiet',content:'quiet',triggerTurn:false});await f.control.send({kind:'custom',type:'activity:next',content:'future',delivery:'nextTurn'});
+  expect(await activity.read()).toEqual({status:'accepted',state:{idle:false,steering:1,followUp:1,nextTurn:1}});expect(f.calls).toHaveLength(1);held.release();await f.runtime.wait(run.id);
+  expect(await activity.read()).toEqual({status:'accepted',state:{idle:true,steering:0,followUp:0,nextTurn:1}});f.setTrusted(false);expect(await activity.read()).toEqual({status:'refused'});
+});
+
 it('starts a real custom-trigger run without a user entry',async()=>{
   const f=await setup();expect(await f.control.send({kind:'custom',type:'review:idle',content:'CUSTOM',triggerTurn:true})).toEqual({status:'accepted'});
   await f.runtime.wait(f.runtime.getSessionRun(f.session.id)!.id);expect(f.calls).toHaveLength(1);expect(f.calls[0]).toContain('CUSTOM');expect(f.session.messages.some(message=>message.role==='user')).toBe(false);

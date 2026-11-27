@@ -12,7 +12,7 @@ AiHarness is an independent product: Core API 2, extension API 1 and journal sch
 
 | Path | Responsibility |
 |---|---|
-| `packages/core/src/extensions/{host-control,host-selection}.ts` | Explicit scoped action/selection admission, optional native MCP refresh and capability lifetime binding |
+| `packages/core/src/extensions/{host-control,host-selection,host-activity}.ts` | Explicit scoped actions, selection/activity reads, MCP refresh and capability lifetime binding |
 | `packages/core/src/extensions/{extension-registry,execution-hooks}.ts` | Owned registrations, native event vocabulary, bounded output/continuation admission |
 | `packages/core/src/agent/{terminal-component-host,events}.ts`, Core `extensions/terminal-component-text.ts` | Session/command-owned headless UI, bounded frame/input DTOs and shared control/SGR filtering |
 | `packages/core/src/agent/{tool-loop,runtime}.ts` | Shared output/turn/settlement boundaries and typed initial triggers |
@@ -36,6 +36,7 @@ AiHarness is an independent product: Core API 2, extension API 1 and journal sch
 | `context.hostControl` | Owned idle/custom/queued sends and current-run stop | Owned model-tool sends/stop; positional slash text remains literal | Owned idle/queued/custom sends and current-run stop | Scoped command/model-tool sends and current-run stop in normal Server mode; see below | Explicit `AgentRuntime` composition only; no facade auto-grant |
 | `context.hostControl.selection` | Owned current-session model/thinking/tool selection | Owned model-tool selection; no slash dispatcher | Owned passive state and actual model/thinking/tool selection | Owned command/model-tool selection, live physical consumers and canonical inert Web refresh | Explicit composition only |
 | `context.hostControl.refreshMcp` | Explicit command/model-tool normal MCP admission | Model-tool/hook admission; no slash dispatcher | Explicit command/model-tool/hook admission | Explicit normal Server command/context admission; browser dispatches native commands only | Explicit runtime + MCP host composition only |
+| `context.hostControl.activity` | Passive owned agent/queue snapshot | Passive read from model-tool context; no slash dispatcher | Passive owned idle/busy/queue snapshot | Native command/tool snapshot; inert browser result | Explicit runtime composition only |
 | `context.ui` | Absent | Absent | Plain-text status/widget/title/editor intents | Absent | Absent |
 | Executable reload | Explicit `/reload` | Restart | Restart; settings reload is not executable reload | Explicit resource reload, same-cwd rollback / failed-workspace retirement | Explicit owner-managed loader; facade resources are Markdown only |
 
@@ -98,6 +99,12 @@ Seven focused controller cases and reused complete RPC/JSON/process owners disti
 Native user/custom persistence, queue modes, image preparation, provider/tool loops and accounting remain authoritative. Quiet context flushes at safe tool/prompt boundaries without another call; nextTurn remains an in-memory parked queue until native journal consumption, not a durable delivery promise. Mixed batches retain custom types/individual JSON inputs, share the existing 100-entry cap and cannot restore custom data as an editor user draft after interruption. Custom text renders once as inert system text; no persistent renderer grant. A stop can be followed by a normal new turn.
 
 Four new emitted print/JSON/regular/fullscreen journeys plus full existing handler, queues, trust, tool JSON, image, settings, output/length/error/settlement and private-state owners qualify these paths. Real TTY proof additionally covers saved-trust refusal, scope movement, deferred-admission Ctrl+C and committed reload of full parked queues. Fixture receipts deferred past native lifecycle events complement cached footer snapshots; they are not a new public completion API, forced input or a per-case retry. Separate genuinely packed/installed regular/fullscreen/JSON cases exercise the same probe. The two headless modes preserve ordinary exit/error behavior when their model tool stops the run.
+
+### Passive scoped agent activity
+
+`createExtensionHostActivity` and optional native `hostControl.activity.read({signal?})` return fixed refusal/cancellation/failure or accepted frozen `{idle,steering,followUp,nextTurn}`. Scope, callback snapshots, fresh authorization and generation/invocation/caller binding match the other host children. Native adapters read only current in-memory agent admission/run/queue state: no model/provider construction, package execution, discovery, MCP preparation, journal append, queue mutation or fabricated lifecycle. Readback contains counts, never queued contents/images or a controller. Primitive state is strict own JSON <=1 KiB with bounded nonnegative safe counts; native queues retain their existing shared100-entry limit.
+
+`idle` means no active/pending **agent** work, not that shell/UI/manual compaction is absent or that navigation/mutation is authorized. Parked nextTurn count may be nonzero while idle and remains ephemeral, not a delivery/durability promise. Captured handles cannot migrate to another session/cwd or survive retirement. SDK facade construction still grants no controller. Audit §65 separates primitive/source, no-MCP HTTP, emitted Main/RPC/Server, installed and real browser evidence; richer catalogue/command/flag metadata remains separate work.
 
 ### Explicit session-scoped MCP refresh
 

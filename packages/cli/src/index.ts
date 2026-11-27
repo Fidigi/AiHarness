@@ -8,6 +8,7 @@ import {
   AgentMessageQueue,
   createExtensionHostControl,
   createExtensionHostSelection,
+  createExtensionHostActivity,
   agentToolExposure,
   isDeclaredToolExposure,
   retainAgentWork,
@@ -1649,7 +1650,11 @@ async function main(): Promise<void> {
         return true;
       },
     });
-    return Object.freeze({scope,selection,...(builtinExtensions.mcp?{refreshMcp:(options?:{signal?:AbortSignal})=>invoke(undefined,options,true)}:{}),send:(message:ExtensionHostMessage,options?:{signal?:AbortSignal})=>message===undefined
+    const activity=createExtensionHostActivity({scope,signal,
+      authorize:async(_scope,readSignal)=>current()&&!readSignal.aborted&&await workspaceManager.resolve(cwd,{kind:'directory'})===cwd&&await checkProjectTrust(cwd)&&current()&&!readSignal.aborted,
+      read:()=>current()?{idle:!conversationRunning,steering:interactiveQueue.size('steer'),followUp:interactiveQueue.size('follow-up'),nextTurn:nextTurnMessages.size()}:undefined,
+    });
+    return Object.freeze({scope,selection,activity,...(builtinExtensions.mcp?{refreshMcp:(options?:{signal?:AbortSignal})=>invoke(undefined,options,true)}:{}),send:(message:ExtensionHostMessage,options?:{signal?:AbortSignal})=>message===undefined
       ?Promise.resolve({status:'refused' as const}):invoke(message,options),stop:(options?:{signal?:AbortSignal})=>invoke(undefined,options)});
   }
 

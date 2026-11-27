@@ -35,6 +35,8 @@ The [native host/SDK adaptation map](./native-extension-contract.md) specifies s
 
 The factory still loads no executable/auth/MCP resources. `sdk/execution-hooks.test.ts` and the external `sdk/public-consumer.test.ts` cover these additions; the manager's additive fourth `appendCustomMessage` admission argument supplies cancellation without changing v2/store requirements.
 
+Explicit lower-level runtime host composition also supplies optional `hostControl.activity.read()`: immutable agent-idle and steering/follow-up/nextTurn counts, fresh scope/trust and invocation/generation/caller retirement, without model/discovery/MCP work or queue mutation. It is not shell/UI/manual-compaction state or mutation authority. Public `createExtensionHostActivity` supports explicitly composed hosts; copied emitted file/eval consumers exercise its frozen data and cancellation. The facade does not acquire it automatically.
+
 ## Pending prompt ownership
 
 The facade reserves one prompt lifetime synchronously, before its serial turn reaches trust, `before:agent` or provider resolution. A second start is refused; earlier accepted model/history mutations retain their queue order. Once prompt preparation starts, history/settings mutations are busy. `stop()`/`dispose()` withdraw unpublished preparation before waiting for the serial tail; an ignored privileged hook need not resolve first. Busy refusal stays rejected even if the caller handles it after the first start. Disposal publishes one promise before synchronous abort reentry and keeps borrowed resources borrowed.

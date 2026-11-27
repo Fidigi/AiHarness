@@ -6,6 +6,7 @@ import {
   AgentMessageQueue,
   createExtensionHostControl,
   createExtensionHostSelection,
+  createExtensionHostActivity,
   agentToolExposure,
   isDeclaredToolExposure,
   retainAgentWork,
@@ -1289,7 +1290,11 @@ export class RpcController {
         return true;
       },
     });
-    return Object.freeze({scope,selection,...(this.context.refreshMcp?{refreshMcp:(options?:{signal?:AbortSignal})=>invoke(undefined,options,true)}:{}),send:(message:ExtensionHostMessage,options?:{signal?:AbortSignal}) => message === undefined
+    const activity=createExtensionHostActivity({scope,signal,
+      authorize:async(_scope,readSignal)=>current()&&!readSignal.aborted&&await resolveCwd(cwd)===cwd&&await trust(cwd)&&current()&&!readSignal.aborted,
+      read:()=>current()?{idle:!this.activeRun&&!this.promptAdmission,steering:this.messageQueue.size('steer'),followUp:this.messageQueue.size('follow-up'),nextTurn:this.nextTurnMessages.size()}:undefined,
+    });
+    return Object.freeze({scope,selection,activity,...(this.context.refreshMcp?{refreshMcp:(options?:{signal?:AbortSignal})=>invoke(undefined,options,true)}:{}),send:(message:ExtensionHostMessage,options?:{signal?:AbortSignal}) => message === undefined
       ? Promise.resolve({status:'refused' as const}) : invoke(message,options),stop:(options?:{signal?:AbortSignal}) => invoke(undefined,options)});
   }
 

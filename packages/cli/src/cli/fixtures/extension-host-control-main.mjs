@@ -41,6 +41,7 @@ export default api=>{
  api.registerTool({name:'host_tool',description:'Use actual session controls',execute:async(_args,ctx)=>{
   assert.equal((await ctx.hostControl.refreshMcp()).status,'accepted');
   for(const message of [{kind:'custom',type:'proof:quiettool',content:'QUIET_TOOL',triggerTurn:false},{kind:'user',content:'STEER',delivery:'steer'},{kind:'custom',type:'proof:follow',content:'FOLLOW',delivery:'followUp'},{kind:'custom',type:'proof:nexttool',content:'NEXT_TOOL',delivery:'nextTurn'}])assert.equal((await ctx.hostControl.send({...message,blocks:[media]})).status,'accepted');
+  assert.deepEqual((await ctx.hostControl.activity.read()).state,{idle:false,steering:1,followUp:2,nextTurn:1});
   retainedSelection=ctx.hostControl.selection;assert.ok(retainedSelection);assert.equal((await retainedSelection.apply({kind:'model',provider:'hostmain-selected',model:'selected'})).status,'accepted');assert.equal((await retainedSelection.apply({kind:'thinking',level:'max'})).status,'accepted');assert.equal((await retainedSelection.apply({kind:'tools',names:['deferred_stop','unknown']})).status,'accepted');const state=await retainedSelection.read();assert.equal(state.status,'accepted');selected=state.state;assert.deepEqual(selected.activeTools,['deferred_stop']);
   return{content:'HOST_TOOL_RESULT'};
  }});
@@ -50,7 +51,8 @@ export default api=>{
  api.registerCommand('host',{description:'Owned session effects',handler:async(operation,ctx)=>{
   const control=ctx.hostControl;assert.ok(control);assert.equal(control.scope.cwd,ctx.cwd);assert.equal(control.scope.sessionId,ctx.currentSessionId);
   let status='accepted';
-  if(operation==='selection-retained')status=(await retainedSelection.apply({kind:'tools',names:[]})).status;
+  if(operation==='activity'){const result=await control.activity.read();assert.equal(result.status,'accepted');assert.deepEqual(result.state,{idle:true,steering:0,followUp:0,nextTurn:1});}
+  else if(operation==='selection-retained')status=(await retainedSelection.apply({kind:'tools',names:[]})).status;
   else if(operation==='retained'){assert.equal((await retained.refreshMcp()).status,'cancelled');status=(await retained.send({kind:'user',content:'STALE'})).status;}
   else if(operation==='refresh')status=(await control.refreshMcp()).status;
   else if(operation==='scope'){try{await ctx.sessionManager.update(ctx.currentSessionId,{cwd:'/foreign'});assert.equal((await control.send({kind:'user',content:'FOREIGN'})).status,'refused');}finally{await ctx.sessionManager.update(ctx.currentSessionId,{cwd:ctx.cwd});}}
@@ -77,7 +79,7 @@ try{
   const pty=await import(process.env.AIH_TEST_MODULES_ROOT?pathToFileURL(path.join(process.env.AIH_TEST_MODULES_ROOT,'node-pty/lib/index.js')).href:'node-pty');
   terminal=pty.spawn(command??process.execPath,args,{cwd,env,cols:160,rows:40});terminal.onData(text=>{output+=text;});terminal.onExit(result=>{exit=result;});await waitFor(()=>stripVTControlCharacters(output).includes('editor ready'));
   await host('scope');await host('limit');const before=output.length;terminal.write('/reload\r');await waitFor(()=>{const text=stripVTControlCharacters(output.slice(before)),marker=text.lastIndexOf('Reloaded ');return marker>=0&&text.indexOf('editor ready',marker)>=0;});
-  await host('quiet');await host('next');assert.equal((await traces()).filter(row=>row.event==='model').length,0);await host('refresh');assert.ok((await readFile(peerLog,'utf8')).includes('tools/list'));assert.equal((await traces()).filter(row=>row.event==='model').length,0);await host('user');await settledModels(1);await host('retained','cancelled');await host('custom');await settledModels(2);
+  await host('quiet');await host('next');await host('activity');assert.equal((await traces()).filter(row=>row.event==='model').length,0);await host('refresh');assert.ok((await readFile(peerLog,'utf8')).includes('tools/list'));assert.equal((await traces()).filter(row=>row.event==='model').length,0);await host('user');await settledModels(1);await host('retained','cancelled');await host('custom');await settledModels(2);
   terminal.write('INITIAL\r');await settledModels(5);terminal.write('SECOND\r');await settledModels(6);await host('selection-retained','cancelled');
   const heldAt=output.length;terminal.write('/host held\r');await waitFor(async()=>(await traces()).some(row=>row.event==='held'));terminal.write('\x03');await commandDone('held','cancelled',heldAt);await waitFor(async()=>(await traces()).some(row=>row.event==='stopped'&&row.count===6));assert.equal((await traces()).filter(row=>row.event==='model').length,6);
   const refusedAt=output.length;terminal.write('/trust refuse\r');await waitFor(()=>{const text=stripVTControlCharacters(output.slice(refusedAt)),marker=text.lastIndexOf('Refus enregistré');return marker>=0&&text.indexOf('editor ready',marker)>=0;});await host('user','refused');await host('refresh','refused');assert.equal((await traces()).filter(row=>row.event==='model').length,6);
