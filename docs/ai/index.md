@@ -46,7 +46,7 @@ Paths below are relative to the repository root. Pair the domain above with the 
 | Sessions, copies or compaction | `packages/core/src/sessions/{session-manager,message-blocks,serialization,compaction-generation,compaction-preparation}.ts`; preserve raw journal versus model/export projections |
 | SDK lifetime or store ownership | `packages/core/src/sdk/{agent-session,session-store,resource-loader}.ts`; no implicit executable/auth/MCP discovery |
 | Run lifecycle or tool execution | `packages/core/src/agent/{runtime,tool-loop,provider-turn}.ts`; preserve physical settlement separately from cancellation acknowledgement |
-| Owned extension host effects/activity | `packages/core/src/extensions/{host-control,host-selection,host-activity}.ts`; inspect actual CLI/RPC/runtime composition and keep cached reads separate from actions/discovery |
+| Owned extension host effects/activity | `packages/core/src/extensions/{host-control,host-selection,host-activity,shell-hooks}.ts`; inspect actual CLI/RPC/runtime composition and keep cached reads separate from actions/discovery |
 | Extension loading or packages | `packages/core/src/extensions/{extension-registry,module-loader,module-manifest}.ts`, `packages/core/src/plugins/plugin-service.ts`; CLI/Server are host adapters |
 | CLI syntax or standalone commands | `packages/cli/src/{index,commands/handler}.ts`, `packages/cli/src/cli/{provider-auth-command,export-command}.ts`; check both TUI help surfaces and installed goldens |
 | Terminal editing/keybindings | `packages/cli/src/utils/{terminal-actions,keybinding-config,keybinding-source,keypress-gate,hotkey-view}.ts`, both input hosts and installed schema; keep passive browsing inert |

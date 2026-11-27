@@ -9,6 +9,7 @@ import {
   copyCompactionResponse,
   ExtensionModuleLoader,
   ExtensionRegistry,
+  interceptExtensionShell,
   JsonlSessionStore,
   loadAgentSettings,
   McpSessionHost,
@@ -553,6 +554,22 @@ export async function createRuntimeServices(
   });
 
   const commandRuntime = new CommandRuntime(sessionManager, {
+    intercept: operation => {
+      const session = sessionManager.get(operation.sessionId), hostControl = agentRuntime.captureHostControl(operation.signal)(operation.sessionId);
+      return interceptExtensionShell(extensionRegistry, operation, {
+        sessionManager, currentSessionId: operation.sessionId, cwd: operation.cwd,
+        notify: (message, level = 'info') => agentRuntime.publishSessionEvent(operation.sessionId, 'notice', {message, level}),
+        ...(hostControl ? {hostControl} : {}),
+      }, async () => {
+        const current = () => !!session && sessionManager.get(operation.sessionId) === session
+          && (!session.cwd || session.cwd === operation.cwd);
+        if (!current()) return false;
+        try {
+          const canonical = await workspaceManager.resolve(operation.cwd, {kind:'directory'});
+          return canonical === operation.cwd && await trustManager.isTrusted(canonical) && current();
+        } catch { return false; }
+      });
+    },
     redactText: value => proxy.redactText(value),
     redactJson: value => proxy.redactJson(value),
     createTextRedactor: () => proxy.getCredentialRedactor().createStream(),

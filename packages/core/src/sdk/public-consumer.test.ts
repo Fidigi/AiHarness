@@ -147,6 +147,9 @@ await sdk.promptAndWait('review context', { trigger });
 const extensions = new ExtensionRegistry();
 await extensions.load('review', api => {
   api.before('before:message', data => ({ content: data.content.toUpperCase() }));
+   api.before('before:shell', async data => { await data.write('owned', 'stdout'); return {result:{exitCode:0}}; });
+   // @ts-expect-error shell result cannot retarget a workspace or replace context authority
+   api.before('before:shell', () => ({cwd:'/foreign'}));
   api.before('before:tool:result', () => ({ result: { content: 'owned', structuredContent: { valid: true }, details: { reviewed: true }, usage: { totalTokens: 4 } } }));
   api.before('before:tool:result', () => ({ result: { usage: { costUsd: 0.01 } } }));
   api.before('before:turn:end', data => data.trigger.kind === 'user'
@@ -251,7 +254,7 @@ import path from 'node:path';
 import {
   AI_HARNESS_CORE_API_VERSION, createAgentSession, createAgentResourceLoader,
   AiProvider, JsonlSessionStore, deserializeSession, ExtensionRegistry, TerminalComponentSession, SessionManager,
-  PluginService, WorkspaceManager, ProjectTrustManager, createExtensionHostControl, createExtensionHostSelection, ownMessageBlocks, createExtensionHostActivity,
+  PluginService, WorkspaceManager, ProjectTrustManager, createExtensionHostControl, createExtensionHostSelection, ownMessageBlocks, createExtensionHostActivity, ShellCommandRuntime, interceptExtensionShell,
 } from '@ai-harness/core';
 const owner = new AbortController(); let componentContext, disposed = 0;
 const terminal = new TerminalComponentSession(context => {
@@ -293,6 +296,11 @@ class Mock extends AiProvider {
 }
 const provider = new Mock({ type: 'mock' });
 const cwd = process.cwd();
+const shellSessions=new SessionManager(),shellSession=await shellSessions.create({cwd}),shellExtensions=new ExtensionRegistry();
+await shellExtensions.load('copied-shell',api=>{api.before('before:shell',async data=>{await data.write('copied-native-shell');return{result:{exitCode:0}};});});
+const shellRuntime=new ShellCommandRuntime(shellSessions,{intercept:operation=>interceptExtensionShell(shellExtensions,operation,{sessionManager:shellSessions,currentSessionId:shellSession.id,cwd,notify:()=>{}},()=>true)});
+const shell=shellRuntime.start({sessionId:shellSession.id,cwd,command:'must-not-execute',excludedFromContext:true});
+assert.equal((await shellRuntime.wait(shell.id)).output,'copied-native-shell');assert.equal(shellSessions.get(shellSession.id).commands[0].excludedFromContext,true);await shellRuntime.shutdown();await shellExtensions.unloadAll();
 const options = {
   cwd, provider: { kind: 'instance', name: 'fixture', provider },
   auth: { secrets: ['disposable-credential'] }, isProjectTrusted: () => true,

@@ -6,6 +6,7 @@
 import { presentPackageReleaseNotes } from './cli/package-release-notes.js';
 import {
   AgentMessageQueue,
+  interceptExtensionShell,
   createExtensionHostControl,
   createExtensionHostSelection,
   createExtensionHostActivity,
@@ -1428,6 +1429,18 @@ async function main(): Promise<void> {
     reportError,
     redactText: redactOutput,
   }, {
+    intercept: operation => {
+      const session = sessionManager.get(operation.sessionId), hostControl = createHostControl(operation.signal);
+      return interceptExtensionShell(extensionRegistry, operation, {
+        sessionManager, currentSessionId: operation.sessionId, cwd: operation.cwd,
+        notify: (message, level) => { if (level === 'error') reportError(message); else reportOutput(message); },
+        ...(hostControl ? {hostControl} : {}),
+      }, async () => {
+        const current = () => !shuttingDown && currentSessionId === operation.sessionId && workspaceCwd === operation.cwd
+          && !!session && sessionManager.get(operation.sessionId) === session && session.cwd === operation.cwd;
+        return current() && await checkProjectTrust() === true && current();
+      });
+    },
     shellPath: () => settingsResolution.settings.shellPath,
     commandPrefix: () => settingsResolution.settings.shellCommandPrefix,
     redactText: redactOutput,

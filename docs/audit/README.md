@@ -65,7 +65,9 @@ EXT-02 rich journal foundation (§63): optional owned rich custom journal blocks
 
 EXT-02 rich host delivery (§64): owned rich sends now reach native queues, JSON, actual selected model images and custom persistence across Main/RPC/Server. Final Docker owner scope168 PASS, types PASS, four installed PATH consumers and two real browser policy/vision journeys PASS; original compiler/SIGSEGV/timeout/fixture attempts remain failed receipts. Persistent rendering and the other approved families/combinations remain open. **EXT-02 PARTIAL;20/56 closed,36 open.**
 
-EXT-02 latest bounded effect (§65): passive owned agent-idle/queue-count reads, with132 tests across12 complete Docker files, types, four genuine installed Main/RPC consumers and one real Chromium PASS. No read-side model/discovery/MCP or mutation authority; broader metadata and approved control/provider/wire/render/input families remain open. **EXT-02 PARTIAL;20/56 closed,36 open.**
+EXT-02 passive activity (§65): passive owned agent-idle/queue-count reads, with132 tests across12 complete Docker files, types, four genuine installed Main/RPC consumers and one real Chromium PASS. No read-side model/discovery/MCP or mutation authority; broader metadata and approved control/provider/wire/render/input families remain open. **EXT-02 PARTIAL;20/56 closed,36 open.**
+
+EXT-02 latest bounded effect (§66): actual Main/Web operator shell replacement operations through the native stream/journal/deadline engine;60 tests/eight complete Docker files, types, one real Chromium and four installed PASS on the final deadline-corrected image. Original installed worker SIGSEGV retained, cause undetermined; only regular/fullscreen are new installed shell witnesses. RPC operator shell and input preflight remain open. **EXT-02 PARTIAL;20/56 closed,36 open.**
 
 ## Common Prefixes
 

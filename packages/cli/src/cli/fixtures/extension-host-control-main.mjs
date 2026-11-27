@@ -14,7 +14,7 @@ await writeFile(path.join(agent,'settings.json'),JSON.stringify({quietStartup:tr
 const trust=new ProjectTrustManager(path.join(agent,'trust.json'));await trust.load();await trust.trust(cwd);
 await writeFile(entry,`import assert from 'node:assert/strict';
 import {appendFile} from 'node:fs/promises';
-import {MockProvider} from '@ai-harness/core';
+import {MockProvider,executeShellCommand} from '@ai-harness/core';
 const trace=value=>appendFile(${JSON.stringify(trace)},JSON.stringify(value)+'\\n');let retained,requests=0,selected,retainedSelection;
 const media={type:'image',mediaType:'image/png',url:'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAECAYAAACzzX7wAAAAEklEQVR4nGN4JqLRgA8z0F4BAIunNEEAnTvfAAAAAElFTkSuQmCC'};
 class Provider extends MockProvider {
@@ -32,6 +32,12 @@ class Provider extends MockProvider {
  }
 }
 export default api=>{
+ api.before('before:shell',async event=>{
+  assert.equal(event.command,'native-shell-probe');assert.equal(event.cwd,${JSON.stringify(cwd)});
+  assert.equal((await event.context.hostControl.activity.read()).state.idle,true);
+  const result=await executeShellCommand({command:JSON.stringify(process.execPath)+' -e '+JSON.stringify("process.stdout.write('MAIN_NATIVE_SHELL')"),cwd:event.cwd,signal:event.signal,timeoutMs:event.timeoutMs,onOutput:(chunk,stream)=>event.write(chunk,stream)});
+  await trace({event:'shell',exitCode:result.exitCode});return{result:{exitCode:result.exitCode}};
+ });
  api.on('agent:end',()=>{const count=requests;setImmediate(()=>{void trace({event:'settled',count});});});
  api.on('agent:error',()=>{const count=requests;setImmediate(()=>{void trace({event:'stopped',count});});});
  api.registerProvider('hostmain',{defaultConfig:{model:'fixture'},create:config=>new Provider(config)});
@@ -78,6 +84,7 @@ try{
  if(tty){
   const pty=await import(process.env.AIH_TEST_MODULES_ROOT?pathToFileURL(path.join(process.env.AIH_TEST_MODULES_ROOT,'node-pty/lib/index.js')).href:'node-pty');
   terminal=pty.spawn(command??process.execPath,args,{cwd,env,cols:160,rows:40});terminal.onData(text=>{output+=text;});terminal.onExit(result=>{exit=result;});await waitFor(()=>stripVTControlCharacters(output).includes('editor ready'));
+  const shellAt=output.length;terminal.write('!native-shell-probe\r');await waitFor(()=>{const text=stripVTControlCharacters(output.slice(shellAt)),marker=text.lastIndexOf('MAIN_NATIVE_SHELL');return marker>=0&&text.indexOf('editor ready',marker)>=0;});assert.ok((await traces()).some(row=>row.event==='shell'&&row.exitCode===0));assert.equal((await traces()).filter(row=>row.event==='model').length,0);
   await host('scope');await host('limit');const before=output.length;terminal.write('/reload\r');await waitFor(()=>{const text=stripVTControlCharacters(output.slice(before)),marker=text.lastIndexOf('Reloaded ');return marker>=0&&text.indexOf('editor ready',marker)>=0;});
   await host('quiet');await host('next');await host('activity');assert.equal((await traces()).filter(row=>row.event==='model').length,0);await host('refresh');assert.ok((await readFile(peerLog,'utf8')).includes('tools/list'));assert.equal((await traces()).filter(row=>row.event==='model').length,0);await host('user');await settledModels(1);await host('retained','cancelled');await host('custom');await settledModels(2);
   terminal.write('INITIAL\r');await settledModels(5);terminal.write('SECOND\r');await settledModels(6);await host('selection-retained','cancelled');
@@ -92,6 +99,7 @@ try{
   assert.deepEqual(await headless(['STOP']),{code:1,signal:null},stderr);assert.match(stderr,/interromp|interrupt/i);
  }
  const manager=new SessionManager({store:new JsonlSessionStore(sessions)});await manager.loadAllSessions();const entries=await manager.getRawEntries('host-main'),session=manager.get('host-main');
+ if(tty){assert.equal(session.commands.length,1);assert.equal(session.commands[0].output,'MAIN_NATIVE_SHELL');assert.equal(session.commands[0].command,'native-shell-probe');}
  assert.deepEqual(entries.filter(row=>row.type==='message'&&row.role==='user').map(row=>row.content),tty?['USER','INITIAL','STEER','SECOND','STOP','AFTER_STOP']:['INITIAL','STEER','SECOND','STOP']);
  assert.ok(entries.filter(row=>row.type==='custom_message').every(row=>row.blocks?.some(block=>block.type==='image')));assert.equal(entries.filter(row=>row.type==='custom_message').length,tty?6:3);assert.equal(session.usage.totalTokens,tty?16:10);assert.ok(entries.some(row=>row.type==='message'&&row.role==='tool'&&row.name===(tty?'deferred_stop':'stop_tool')&&row.isError));
  assert.equal((await traces()).filter(row=>row.event==='model').length,tty?8:5);assert.ok(!JSON.stringify(entries).includes('LIMIT_MARKER'));assert.ok(!JSON.stringify(entries).includes('HELD_ADMISSION'));assert.ok(!JSON.stringify(entries).includes('NEVER_RESTORE'));

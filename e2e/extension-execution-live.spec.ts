@@ -51,6 +51,11 @@ for (const lifecycle of ['disable','update-remove','configured','scope-mask','bu
   record('import');
   export default api => {
     record('factory');
+    api.before('before:shell',async event=>{
+      if(event.command!=='native-shell-probe')return;
+      const fs=await import('node:fs/promises');await fs.writeFile(${JSON.stringify(marker+'.shell')},'BROWSER_NODE_OPERATION');
+      await event.write('BROWSER_NATIVE_SHELL <script>window.shellExecuted=true</script>');record('shell');return{result:{exitCode:0}};
+    });
     ${lifecycle==='host-control'?`api.registerMcpServer('browser-refresh',${JSON.stringify({command:process.execPath,args:[peer],env:{MCP_RICH_TOOL:'yes',MCP_RESOURCE_LOG:peerLog}})});api.registerCommand('host-refresh',{description:'Explicit native MCP admission',handler:async(_args,ctx)=>JSON.stringify(await ctx.hostControl.refreshMcp())});`:''}
     api.registerUI({name:'browser-package-proof',render:()=> 'BROWSER_PACKAGE_ACTIVE <script>window.packageWidgetExecuted=true</script>'});
     api.registerTool({name:'browser_deferred',description:'Explicit browser codemode selection',exposure:'codemode',execute:async()=>({content:'BROWSER_DEFERRED'})});
@@ -236,6 +241,11 @@ for (const lifecycle of ['disable','update-remove','configured','scope-mask','bu
         const response=await reply;expect(response.status(),await response.text()).toBe(200);expect(JSON.parse((await response.json()).output)).toEqual({status:'accepted'});
         return /\/sessions\/([^/]+)\/commands\//.exec(response.url())![1];
       };
+      const shellReply=page.waitForResponse(response=>response.url().endsWith('/api/agent/commands')&&response.request().method()==='POST');
+      await page.getByRole('textbox',{name:'Message composer',exact:true}).fill('!!native-shell-probe');await page.getByRole('button',{name:'Send',exact:true}).click();
+      expect((await shellReply).status()).toBe(202);await expect(page.locator('.command-run')).toContainText('BROWSER_NATIVE_SHELL');await expect(page.locator('.command-run')).toContainText('exit 0');
+      expect(await readFile(marker+'.shell','utf8')).toBe('BROWSER_NODE_OPERATION');expect(await effects()).toContain('shell');expect(clientModelPosts).toBe(0);
+      expect(await page.evaluate(()=>(window as unknown as {shellExecuted?:boolean}).shellExecuted)).toBeUndefined();
       const id=await invoke('host-quiet'),state=async()=>{const response=await page.request.get(`/api/agent/sessions/${id}/state`);expect(response.status()).toBe(200);return response.json();};
       expect((await state()).run).toBeUndefined();expect((await state()).session.messages).toEqual([]);
       await expect(readFile(peerLog)).rejects.toMatchObject({code:'ENOENT'});expect(await invoke('host-refresh')).toBe(id);expect(await readFile(peerLog,'utf8')).toContain('tools/list');expect(clientModelPosts).toBe(0);

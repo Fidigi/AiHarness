@@ -1,3 +1,6 @@
+import { copyShellReplacement, type ExtensionShellEvent } from './shell-hooks.js';
+import type { ShellCommandReplacement } from '../tools/shell-command-runtime.js';
+import { AgentAbortError } from '../agent/agent-errors.js';
 import { bindExtensionHostControl, type ExtensionHostControl } from './host-control.js';
 import type { TerminalComponentRequester } from './terminal-component.js';
 import type { AiProvider, ChatOptions, ChatResponse } from '../providers/index.js';
@@ -224,6 +227,8 @@ export interface ExtensionTurnEvent {
 }
 
 export interface BeforeHookMap {
+  /** Explicit operator shell only; model bash remains governed by tool hooks. */
+  'before:shell': ExtensionShellEvent;
   /** Only action is consumed; economics, request identity and signal remain host-owned. */
   'before:cache:warm': CacheWarmingDecision & { readonly signal: AbortSignal };
   /** Final assistant text only: never usage, reasoning, model or tool-call authority. */
@@ -251,7 +256,8 @@ export interface HookCancellation {
 }
 
 export type BeforeHookResult<T> = void | false | HookCancellation
-  | (T extends ExtensionTurnEvent ? { continuation: ExtensionCustomTrigger | null }
+  | (T extends ExtensionShellEvent ? {result: ShellCommandReplacement}
+    : T extends ExtensionTurnEvent ? { continuation: ExtensionCustomTrigger | null }
     : T extends BeforeHookMap['before:message'] ? { content: string }
     : T extends BeforeHookMap['before:tool:result'] ? { result: Partial<ExtensionToolResult> }
     : T extends SessionBranchEvent ? never : T extends BranchSummaryEvent ? BranchSummaryOutput
@@ -265,6 +271,7 @@ export interface BeforeHookExecution<T> {
   /** Present only for before:session:summary; a detached validated override. */
   summary?: BranchSummaryOutput;
   compactionSummary?: string;
+  shellResult?: ShellCommandReplacement;
 }
 
 export interface ExtensionInfo {
@@ -328,6 +335,7 @@ const LIFECYCLE_EVENTS: Record<keyof EventMap, true> = {
   'tool:call': true, 'tool:result': true, 'tool:error': true, 'system:ready': true, 'system:shutdown': true,
 };
 const BEFORE_EVENTS: Record<keyof BeforeHookMap, true> = {
+  'before:shell': true,
   'before:agent': true, 'before:provider': true, 'before:tool': true, 'before:model': true, 'before:cache:warm': true,
   'before:session:branch': true, 'before:session:summary': true, 'before:session:compaction': true,
   'before:message': true, 'before:tool:result': true, 'before:turn:end': true, 'before:agent:settle': true,
@@ -696,6 +704,7 @@ export class ExtensionRegistry {
     data: BeforeHookMap[K],
     hostSignal?: AbortSignal,
   ): Promise<BeforeHookExecution<BeforeHookMap[K]>> {
+    if (event === 'before:shell') return this.runShellBefore(data as ExtensionShellEvent) as unknown as Promise<BeforeHookExecution<BeforeHookMap[K]>>;
     if (isExecutionHook(event)) {
       return this.runExecutionBefore(event, data as BeforeHookMap[ExecutionHookName]) as unknown as Promise<BeforeHookExecution<BeforeHookMap[K]>>;
     }
@@ -733,6 +742,39 @@ export class ExtensionRegistry {
       if (agentSignal) transformed = { ...transformed, signal: agentSignal };
     }
     return { data: transformed, cancelled: false };
+  }
+
+  /** Native admission captures generation before asynchronous trust/root checks. */
+  captureShellAdmission(): {readonly signal: AbortSignal; readonly run: (data: ExtensionShellEvent) => Promise<BeforeHookExecution<ExtensionShellEvent>>} {
+    const signal = this.executionHookLifetime.signal;
+    return Object.freeze({signal, run: (data: ExtensionShellEvent) => this.runShellBefore({...data, signal: AbortSignal.any([data.signal, signal])})});
+  }
+
+  private async runShellBefore(data: ExtensionShellEvent): Promise<BeforeHookExecution<ExtensionShellEvent>> {
+    const signal = AbortSignal.any([data.signal, this.executionHookLifetime.signal]);
+    const captured = Object.freeze({...data, signal});
+    for (const entry of [...this.beforeHooks.get('before:shell') ?? []]) {
+      if (signal.aborted) return {data: captured, cancelled: true};
+      const invocation = new AbortController();
+      try {
+        const view = Object.freeze({...captured, write: async (chunk: string, stream?: 'stdout' | 'stderr') => {
+          if (signal.aborted || invocation.signal.aborted) throw new AgentAbortError();
+          await data.write(chunk, stream);
+        }});
+        const result = await awaitAgentAdmission(() => (entry.value as unknown as BeforeHookHandler<ExtensionShellEvent>)(view), signal);
+        if (signal.aborted || result === false) return {data: captured, cancelled: true};
+        if (result === undefined) continue;
+        if (result && typeof result === 'object' && Object.hasOwn(result, 'cancel')) return {data: captured, cancelled: true, reason: this.copyBranchCancellation(result)};
+        if (!result || typeof result !== 'object' || Reflect.ownKeys(result).length !== 1) throw new Error();
+        const property = Object.getOwnPropertyDescriptor(result, 'result');
+        if (!property || !('value' in property)) throw new Error();
+        return {data: captured, cancelled: false, shellResult: copyShellReplacement(property.value)};
+      } catch {
+        if (signal.aborted) return {data: captured, cancelled: true};
+        throw new Error('Extension shell hook failed.');
+      } finally { invocation.abort(); }
+    }
+    return {data: captured, cancelled: signal.aborted};
   }
 
   private retireExecutionHooks(): void {
@@ -1068,10 +1110,10 @@ export class ExtensionRegistry {
           if (current.length) this.beforeHooks.set(event, current);
           else this.beforeHooks.delete(event);
           if (sessionEvent) this.refreshBranchBindings();
-          if (isExecutionHook(event)) this.retireExecutionHooks();
+          if (isExecutionHook(event) || event === 'before:shell') this.retireExecutionHooks();
         };
         extension.cleanups.push(unsubscribe);
-        if (isExecutionHook(event)) this.retireExecutionHooks();
+        if (isExecutionHook(event) || event === 'before:shell') this.retireExecutionHooks();
         return unsubscribe;
       },
       events: this.events,

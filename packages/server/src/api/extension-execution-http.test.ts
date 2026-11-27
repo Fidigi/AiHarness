@@ -2,7 +2,7 @@ import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import type { AgentRunSnapshot } from '@ai-harness/core';
+import { executeShellCommand, type AgentRunSnapshot } from '@ai-harness/core';
 import { start, stop } from '../index.js';
 import { createRuntimeServices, type RuntimeServices } from '../runtime/services.js';
 
@@ -60,6 +60,31 @@ beforeAll(async () => {
   await services.trustManager.trust(cwd);
 });
 afterAll(async () => { await stop(); vi.restoreAllMocks(); vi.unstubAllEnvs(); await rm(root, { recursive: true, force: true }); });
+
+it('intercepts actual authenticated operator shell with native custom execution, streams and persistence but no model work', async () => {
+  const session=await services.sessionManager.create({cwd,title:'Shell owner'});
+  const model=vi.spyOn(services.resolveProvider('mock')!,'streamChat');
+  const prepare=vi.spyOn(services.mcpHost,'prepareForPrompt');
+  await services.extensionRegistry.load('http-shell-owner',api=>{api.before('before:shell',async event=>{
+    expect(event.sessionId).toBe(session.id);expect(event.context.currentSessionId).toBe(session.id);
+    expect(await event.context.hostControl?.activity?.read()).toMatchObject({status:'accepted',state:{idle:true}});
+    const script="require('fs').writeFileSync('shell-http-effect','owned');process.stdout.write('HTTP_CUSTOM_SHELL')";
+    const result=await executeShellCommand({command:`"${process.execPath}" -e ${JSON.stringify(script)}`,cwd:event.cwd,
+      timeoutMs:event.timeoutMs,signal:event.signal,onOutput:(chunk,stream)=>event.write(chunk,stream)});
+    return{result:{exitCode:result.exitCode}};
+  });});
+  try {
+    const response=await post('agent/commands',{sessionId:session.id,cwd,command:'printf ORIGINAL_NOT_EXECUTED',excludedFromContext:false});
+    expect(response.status).toBe(202);const started=await response.json();
+    expect(await services.commandRuntime.wait(started.id)).toMatchObject({status:'completed',exitCode:0,output:'HTTP_CUSTOM_SHELL'});
+    expect(await readFile(path.join(cwd,'shell-http-effect'),'utf8')).toBe('owned');
+    const events=await fetch(`${base}/api/agent/commands/${started.id}/events?after=0`,{headers});expect(events.status).toBe(200);
+    expect(await events.text()).toContain('HTTP_CUSTOM_SHELL');
+    expect(services.sessionManager.get(session.id)?.commands?.at(-1)).toMatchObject({command:'printf ORIGINAL_NOT_EXECUTED',output:'HTTP_CUSTOM_SHELL',excludedFromContext:false});
+    expect(await readFile(path.join(data,'sessions',session.id+'.jsonl'),'utf8')).toContain('HTTP_CUSTOM_SHELL');
+    expect(services.agentRuntime.getSessionRun(session.id)).toBeUndefined();expect(model).not.toHaveBeenCalled();expect(prepare).not.toHaveBeenCalled();
+  } finally {await services.extensionRegistry.unload('http-shell-owner');model.mockRestore();prepare.mockRestore();}
+});
 
 it('exposes passive authenticated package notes and explicit receipt-bound acknowledgement over HTTP', async () => {
   const source=path.join(root,'http-publisher');await mkdir(source);
