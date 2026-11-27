@@ -559,6 +559,20 @@ export class ExtensionRegistry {
     return [...this.tools.values()].map(entry => ({ ...entry.value, extensionId: entry.owner }));
   }
 
+  private readonly operatorShellContexts = new WeakMap<ExtensionRuntimeContext, AbortSignal | undefined>();
+
+  /** Explicit operator entry; guest tool arguments never select this admission path. */
+  executeOperatorShell(input: {command: string; excludeFromContext?: boolean; timeout?: number}, context: ExtensionRuntimeContext,
+    signal?: AbortSignal, admissionSignal?: AbortSignal): Promise<ExtensionToolResult> {
+    if (signal?.aborted || admissionSignal?.aborted) return Promise.reject(new AgentAbortError());
+    const owned = {...context};
+    this.operatorShellContexts.set(owned,admissionSignal);
+    return this.executeTool('bash', input, owned, signal);
+  }
+
+  isOperatorShellContext(context: ExtensionRuntimeContext): boolean { return this.operatorShellContexts.has(context); }
+  operatorShellAdmissionSignal(context: ExtensionRuntimeContext): AbortSignal | undefined { return this.operatorShellContexts.get(context); }
+
   async executeTool(
     name: string,
     input: unknown,
@@ -597,13 +611,26 @@ export class ExtensionRegistry {
     const hostTerminalComponent = context.requestTerminalComponent;
     const hostControl = context.hostControl;
     const admission = toolAdmissions.get(context);
-    const hook = await this.runBefore('before:tool', { tool: name, input, context }, signal);
+    const operatorShell = this.operatorShellContexts.has(context);
+    const operatorContext = operatorShell ? {cwd:context.cwd,currentSessionId:context.currentSessionId,
+      sessionManager:context.sessionManager,isProjectTrusted:context.isProjectTrusted,projectTrusted:context.projectTrusted,
+      onProcessOutput:context.onProcessOutput,processOutputPath:context.processOutputPath,notify:context.notify} : undefined;
+    const operatorAdmission = this.operatorShellContexts.get(context);
+    const operatorExclusion = operatorShell ? (input as {excludeFromContext?: boolean}).excludeFromContext : undefined;
+    const beforeSignal = operatorAdmission ? AbortSignal.any([...(signal ? [signal] : []),operatorAdmission]) : signal;
+    const hook = operatorShell && beforeSignal
+      ? await awaitAgentAdmission(() => this.runBefore('before:tool', {tool:name,input,context},beforeSignal),beforeSignal)
+      : await this.runBefore('before:tool', {tool:name,input,context},signal);
+    if (beforeSignal?.aborted) throw new AgentAbortError();
     if (signal?.aborted) throw new Error(`Tool execution aborted: ${name}`);
     if (hook.cancelled) {
       throw new Error(hook.reason || `Tool execution cancelled by extension hook: ${name}`);
     }
 
-    await this.emit('tool:call', { tool: name, input: hook.data.input });
+    const executionInput = operatorShell && hook.data.input && typeof hook.data.input === 'object'
+      ? {...hook.data.input,excludeFromContext:operatorExclusion} : hook.data.input;
+    if (operatorShell && beforeSignal) await awaitAgentAdmission(() => this.emit('tool:call',{tool:name,input:executionInput}),beforeSignal);
+    else await this.emit('tool:call', { tool: name, input: executionInput });
     try {
       // Hooks may transform inputs/context, not replace host correlation or the
       // bounded progress sink. Nested codemode contexts have no outer call ID.
@@ -611,8 +638,13 @@ export class ExtensionRegistry {
       const executionContext = { ...hook.data.context, toolCallId: hostToolCallId,
         onProgress: hostToolCallId ? hostProgress : undefined, executeTool: hostExecuteTool,
         requestTerminalComponent: hostTerminalComponent, hostControl };
+      if (operatorShell) {
+        Object.assign(executionContext,operatorContext);
+        this.operatorShellContexts.set(executionContext,operatorAdmission);
+      }
+      if (operatorAdmission?.aborted) throw new AgentAbortError();
       if (signal?.aborted) throw new Error(`Tool execution aborted: ${name}`);
-      const result = await execute(hook.data.input, executionContext, signal);
+      const result = await execute(executionInput, executionContext, signal);
       await this.emit('tool:result', {
         tool: name,
         isError: Boolean(result.isError),
@@ -640,8 +672,12 @@ export class ExtensionRegistry {
         : request!(factory, { ...options, signal: combined });
     };
     return (async () => {
-      try { return await invoke({ ...context, ...(request ? { requestTerminalComponent: bound } : {}),
-        ...(control ? { hostControl: bindExtensionHostControl(control, { sessionId: context.currentSessionId ?? '', cwd: context.cwd ?? '' }, lifetime) } : {}) }); }
+      try {
+        const owned = {...context, ...(request ? {requestTerminalComponent:bound} : {}),
+          ...(control ? {hostControl:bindExtensionHostControl(control,{sessionId:context.currentSessionId??'',cwd:context.cwd??''},lifetime)} : {})};
+        if (this.operatorShellContexts.has(context)) this.operatorShellContexts.set(owned,this.operatorShellContexts.get(context));
+        return await invoke(owned);
+      }
       finally { operation.abort(); }
     })();
   }
@@ -757,10 +793,11 @@ export class ExtensionRegistry {
       if (signal.aborted) return {data: captured, cancelled: true};
       const invocation = new AbortController();
       try {
-        const view = Object.freeze({...captured, write: async (chunk: string, stream?: 'stdout' | 'stderr') => {
+        const write = async (chunk: string, stream?: 'stdout' | 'stderr'): Promise<void> => {
           if (signal.aborted || invocation.signal.aborted) throw new AgentAbortError();
           await data.write(chunk, stream);
-        }});
+        };
+        const view = Object.freeze({...captured, write, context: {...captured.context, onProcessOutput: (chunk: string) => write(chunk)}});
         const result = await awaitAgentAdmission(() => (entry.value as unknown as BeforeHookHandler<ExtensionShellEvent>)(view), signal);
         if (signal.aborted || result === false) return {data: captured, cancelled: true};
         if (result === undefined) continue;

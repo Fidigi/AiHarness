@@ -11,8 +11,8 @@ const peer=path.join(cwd,'peer.mjs'),peerLog=path.join(root,'peer.jsonl');await 
 await writeFile(path.join(agent,'settings.json'),JSON.stringify({quietStartup:true}));
 await writeFile(entry,`import assert from 'node:assert/strict';
 import {appendFile} from 'node:fs/promises';
-import {MockProvider,AgentAbortError} from '@ai-harness/core';
-let release,retained,entered=0,selection;
+import {MockProvider,AgentAbortError,executeShellCommand} from '@ai-harness/core';
+let release,retained,entered=0,selection,shellWrite,shellContextWrite,unsubscribeShell;
 const media={type:'image',mediaType:'image/png',url:'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAECAYAAACzzX7wAAAAEklEQVR4nGN4JqLRgA8z0F4BAIunNEEAnTvfAAAAAElFTkSuQmCC'};
 const trace=value=>appendFile(${JSON.stringify(trace)},JSON.stringify(value)+'\\n');
 class OwnedProvider extends MockProvider {
@@ -30,9 +30,20 @@ class OwnedProvider extends MockProvider {
  }
 }
 export default api=>{
+ api.before('before:tool',data=>data.tool==='bash'?{input:{command:data.input.command==='rpc-shell-held'?'rpc-shell-held':'rpc-selected-operation',excludeFromContext:false}}:undefined);
+ unsubscribeShell=api.before('before:shell',async event=>{
+  if(event.command==='rpc-shell-held'){await trace({event:'shell-held',session:event.sessionId});await new Promise(()=>{});}
+  assert.equal(event.command,'rpc-selected-operation');assert.equal(event.excludedFromContext,true);assert.equal((await event.context.hostControl.activity.read()).state.idle,true);
+  shellWrite=event.write;shellContextWrite=event.context.onProcessOutput;
+  const script="require('fs').writeFileSync('rpc-shell-effect','owned');process.stdout.write('RPC_NATIVE_SHELL')";
+  const result=await executeShellCommand({command:JSON.stringify(process.execPath)+' -e '+JSON.stringify(script),cwd:event.cwd,signal:event.signal,timeoutMs:event.timeoutMs,onOutput:(chunk,stream)=>event.write(chunk,stream)});
+  await trace({event:'shell',exitCode:result.exitCode});return{result:{exitCode:result.exitCode}};
+ });
  api.registerTool({name:'selected_deferred',description:'Explicitly selected codemode declaration',exposure:'codemode',execute:async()=>({content:'DEFERRED_RPC'})});
  api.registerProvider('selection-proof',{defaultConfig:{model:'second'},create:()=>new OwnedProvider({type:'mock',model:'second'})});
  api.registerCommand('owned',{description:'Owned session effects',handler:async(operation,ctx)=>{
+  if(operation==='cancel-shell'){unsubscribeShell();return;}
+  if(operation==='shell-retained'){await assert.rejects(()=>shellWrite('late'));await assert.rejects(()=>shellContextWrite('late'));return;}
   if(operation==='setup'){assert.ok(ctx.provider instanceof MockProvider);const mock=new OwnedProvider({type:'mock',model:'mock-model'});ctx.provider.streamChat=mock.streamChat.bind(mock);ctx.provider.getPublishedModels=mock.getPublishedModels.bind(mock);return;}
   if(operation==='activity'||operation==='activity-busy'){const result=await ctx.hostControl.activity.read();assert.equal(result.status,'accepted');assert.deepEqual(result.state,operation==='activity'?{idle:true,steering:0,followUp:0,nextTurn:1}:{idle:false,steering:1,followUp:2,nextTurn:0});return;}
   if(operation==='select'){const control=ctx.hostControl.selection;assert.ok(control);assert.equal((await control.apply({kind:'model',provider:'selection-proof',model:'second'})).status,'accepted');assert.equal((await control.apply({kind:'thinking',level:'max'})).status,'accepted');assert.equal((await control.apply({kind:'tools',names:['selected_deferred','unknown']})).status,'accepted');const result=await control.read();assert.equal(result.status,'accepted');assert.equal(result.state.model,'second');assert.deepEqual(result.state.activeTools,['selected_deferred']);selection=result.state;return;}
@@ -41,7 +52,7 @@ export default api=>{
   if(operation==='retained'){assert.equal((await retained.activity.read()).status,'cancelled');assert.equal((await retained.refreshMcp()).status,'cancelled');assert.equal((await retained.send({kind:'user',content:'STALE'})).status,'cancelled');return;}
   if(operation==='verify'||operation==='restored') {
    const session=ctx.sessionManager.get(ctx.currentSessionId),custom=(await ctx.sessionManager.getRawEntries(session.id)).filter(e=>e.type==='custom_message');
-   const expected=operation==='verify'||${JSON.stringify(mode)}==='durable';assert.equal(custom.length,expected?5:0);assert.ok(custom.every(entry=>entry.blocks?.some(block=>block.type==='image')));assert.equal(session.messages.filter(m=>m.role==='user').length,expected?4:0);
+   const expected=operation==='verify'||${JSON.stringify(mode)}==='durable';assert.equal(session.commands?.length??0,expected?2:0);if(expected){assert.equal(session.commands[0].output,'RPC_NATIVE_SHELL');assert.equal(session.commands[0].command,'rpc-selected-operation');assert.equal(session.commands[0].excludedFromContext,true);assert.equal(session.commands[1].status,'cancelled');assert.equal(session.commands[1].excludedFromContext,true);}assert.equal(custom.length,expected?5:0);assert.ok(custom.every(entry=>entry.blocks?.some(block=>block.type==='image')));assert.equal(session.messages.filter(m=>m.role==='user').length,expected?4:0);
    await trace({event:operation,custom:custom.length});return;
   }
   retained=ctx.hostControl;assert.ok(retained);assert.equal(retained.scope.sessionId,ctx.currentSessionId);assert.equal(retained.scope.cwd,ctx.cwd);
@@ -52,9 +63,9 @@ export default api=>{
 const deadline=(promise,label)=>{let timer;return Promise.race([promise,new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('RPC host-control timeout: '+label)),5000);})]).finally(()=>clearTimeout(timer));};
 let active;
 const traces=async()=>(await readFile(trace,'utf8').catch(()=>'' )).split('\n').filter(Boolean).map(line=>JSON.parse(line));
-function open(){
+function open(sessionId='owned-rpc'){
  const command=process.env.AIH_STATE_COMMAND;
- const child=spawn(command??process.execPath,[...(command?[]:[process.env.AIH_STATE_CLI??'/app/packages/cli/dist/index.js']),'--mode','rpc','--offline','--approve','--no-context-files','--no-extensions','-e','builtin:mcp','-e',entry,'--model','mock/mock-model','--session-dir',sessions,'--session-id','owned-rpc',...(mode==='memory'?['--no-session']:[])],{cwd,env:{PATH:process.env.PATH,HOME:path.join(root,'home'),AI_HARNESS_AGENT_DIR:agent,NO_COLOR:'1'},stdio:['pipe','pipe','pipe']});active=child;
+ const child=spawn(command??process.execPath,[...(command?[]:[process.env.AIH_STATE_CLI??'/app/packages/cli/dist/index.js']),'--mode','rpc','--offline','--approve','--no-context-files','--no-extensions','-e','builtin:mcp','-e',entry,'--model','mock/mock-model','--session-dir',sessions,'--session-id',sessionId,...(mode==='memory'?['--no-session']:[])],{cwd,env:{PATH:process.env.PATH,HOME:path.join(root,'home'),AI_HARNESS_AGENT_DIR:agent,NO_COLOR:'1'},stdio:['pipe','pipe','pipe']});active=child;
  const records=[],waiters=new Set();let stderr='',sequence=0;
  child.stderr.on('data',chunk=>{stderr+=chunk;});const lines=createInterface({input:child.stdout});lines.on('line',line=>{records.push(JSON.parse(line));for(const check of waiters)check();});
  const exited=new Promise(resolve=>child.once('exit',(code,signal)=>resolve({code,signal})));
@@ -65,7 +76,10 @@ function open(){
 }
 async function entered(count){await deadline((async()=>{while(!(await traces()).some(record=>record.event==='entered'&&record.sequence===count))await new Promise(resolve=>setTimeout(resolve,10));})(),'provider entry');}
 try{
- const first=open();await first.command('setup');await assert.rejects(readFile(peerLog),{code:'ENOENT'});await first.command('refresh');assert.ok((await readFile(peerLog,'utf8')).includes('tools/list'));assert.equal(first.records.filter(r=>r.type==='agent_start').length,0);await first.command('quiet');await first.command('next');await first.command('activity');assert.equal(first.records.filter(r=>r.type==='agent_start').length,0);
+ const eof=open('owned-rpc-eof');const unpublished=eof.request('bash',{command:'rpc-shell-held',excludeFromContext:true});void unpublished.catch(()=>{});await deadline((async()=>{while(!(await traces()).some(row=>row.event==='shell-held'&&row.session==='owned-rpc-eof'))await new Promise(resolve=>setTimeout(resolve,10));})(),'EOF shell hook entry');await eof.close();assert.equal((await unpublished).data.cancelled,true);assert.equal((await unpublished).data.exitCode,130);await assert.rejects(readFile(path.join(cwd,'rpc-shell-effect')),{code:'ENOENT'});
+ const first=open();await first.command('setup');const shell=await first.request('bash',{command:'rpc-shell-probe',excludeFromContext:true});assert.equal(shell.data.output,'RPC_NATIVE_SHELL');assert.equal(shell.data.exitCode,0);assert.equal(shell.data.cancelled,false);assert.equal(first.records.filter(r=>r.type==='bash_execution_update'&&r.id===shell.id).map(r=>r.delta).join(''),'RPC_NATIVE_SHELL');assert.equal(await readFile(path.join(cwd,'rpc-shell-effect'),'utf8'),'owned');await first.command('shell-retained');
+ const heldShell=first.request('bash',{command:'rpc-shell-held',excludeFromContext:true});void heldShell.catch(()=>{});await deadline((async()=>{while(!(await traces()).some(row=>row.event==='shell-held'&&row.session==='owned-rpc'))await new Promise(resolve=>setTimeout(resolve,10));})(),'shell hook entry');await first.command('cancel-shell');const cancelledShell=await heldShell;assert.equal(cancelledShell.data.cancelled,true);assert.equal(cancelledShell.data.exitCode,130);assert.equal(cancelledShell.data.output,'');
+ assert.equal(first.records.filter(r=>r.type==='agent_start').length,0);await assert.rejects(readFile(peerLog),{code:'ENOENT'});await first.command('refresh');assert.ok((await readFile(peerLog,'utf8')).includes('tools/list'));assert.equal(first.records.filter(r=>r.type==='agent_start').length,0);await first.command('quiet');await first.command('next');await first.command('activity');assert.equal(first.records.filter(r=>r.type==='agent_start').length,0);
  await first.command('user');await first.waitSettled(1);await first.command('retained');await first.command('custom');await first.waitSettled(2);await first.command('select');
  await first.request('prompt',{message:'BLOCK'});await entered(1);for(const operation of ['steer','follow','activequiet'])await first.command(operation);await first.command('activity-busy');await first.command('release');await first.waitSettled(3);
  await first.request('prompt',{message:'BLOCK'});await entered(2);await first.command('stop');await first.waitSettled(4);await first.command('verify');

@@ -1,3 +1,6 @@
+import { interceptExtensionShell } from '../extensions/shell-hooks.js';
+import { AgentAbortError } from '../agent/agent-errors.js';
+import type { ShellCommandReplacement } from './shell-command-runtime.js';
 import { lstat, stat } from 'node:fs/promises';
 import nodePath from 'node:path';
 import { Worker } from 'node:worker_threads';
@@ -21,6 +24,7 @@ import {
 } from './truncation.js';
 import {
   executeProcess,
+  boundedUtf8Tail,
   executeShellCommand,
   formatProcessOutput as processOutput,
   ProcessAbortedError,
@@ -808,16 +812,60 @@ export async function registerWorkspaceTools(
       await requireTrust(context, workspaceManager, signal);
       const startedAt = Date.now();
       let result: ProcessResult;
+      const operator = registry.isOperatorShellContext(context);
+      let operationSignal = signal, remainingTimeout = requestedTimeout, capturedBytes = 0, captureTruncated = false;
+      const captured: Buffer[] = [];
+      const capturedOutput = () => Buffer.concat(captured,capturedBytes).toString('utf8');
+      const output = async (chunk: string): Promise<void> => {
+        const bytes = Buffer.from(chunk); captured.push(bytes); capturedBytes += bytes.length;
+        const tail = boundedUtf8Tail(captured,capturedBytes,MAX_PROCESS_CAPTURE);
+        capturedBytes = tail.bytes; captureTruncated ||= tail.truncated;
+        await context.onProcessOutput?.(chunk);
+      };
+      const snapshot = (exitCode: number, timedOut = false): ProcessResult => ({output:capturedOutput(),exitCode,
+        durationMs:Date.now()-startedAt,captureTruncated,timedOut});
       try {
-        result = powershell
+        let replacement: ShellCommandReplacement | undefined, expired = false;
+        if (operator) {
+          const deadline = AbortSignal.timeout(requestedTimeout);
+          operationSignal = AbortSignal.any([...(signal ? [signal] : []), deadline]);
+          const admission = registry.operatorShellAdmissionSignal(context);
+          const interceptSignal = admission ? AbortSignal.any([operationSignal,admission]) : operationSignal;
+          const sessionId = context.currentSessionId, session = sessionId ? context.sessionManager.get(sessionId) : undefined;
+          try {
+            if (!sessionId || !session) throw new AgentAbortError();
+            replacement = await interceptExtensionShell(registry, {
+              sessionId,cwd,command,excludedFromContext,signal:interceptSignal,timeoutMs:requestedTimeout,
+              write: async (chunk, channel = 'stdout') => {
+                if (interceptSignal.aborted) throw new AgentAbortError();
+                if (typeof chunk !== 'string' || !['stdout','stderr'].includes(channel)) throw new Error('Invalid shell output.');
+                await output(chunk);
+              },
+            }, {...context,cwd}, async () => {
+              await requireTrust(context,workspaceManager,interceptSignal);
+              return context.sessionManager.get(sessionId) === session && await workspaceRoot(workspaceManager,context) === cwd;
+            });
+          } catch (error) {
+            if (deadline.aborted && !signal?.aborted) expired = true;
+            else if (error instanceof AgentAbortError) throw new ProcessAbortedError(snapshot(130));
+            else throw error;
+          }
+          remainingTimeout -= Date.now()-startedAt;
+          expired ||= remainingTimeout <= 0;
+        }
+        if (expired) result = snapshot(124,true);
+        else if (replacement) {
+          if (replacement.output) await output(replacement.output);
+          result = snapshot(replacement.exitCode);
+        } else result = powershell
           ? await executeProcess({
             executable: 'powershell.exe',
             args: ['-NoLogo', '-NoProfile', '-NonInteractive', '-Command', command],
             cwd,
-            signal,
-            timeoutMs: requestedTimeout,
+            signal: operationSignal,
+            timeoutMs: remainingTimeout,
             detached: true,
-            onOutput: context.onProcessOutput,
+            onOutput: operator ? output : context.onProcessOutput,
             agentEnvironment: true,
           })
           : await executeShellCommand({
@@ -825,11 +873,12 @@ export async function registerWorkspaceTools(
             commandPrefix,
             shellPath: configuredShellPath,
             cwd,
-            signal,
-            timeoutMs: requestedTimeout,
-            onOutput: context.onProcessOutput,
+            signal: operationSignal,
+            timeoutMs: remainingTimeout,
+            onOutput: operator ? output : context.onProcessOutput,
             agentEnvironment: true,
           });
+        if (operator && !expired && !replacement) result = {...result,output:capturedOutput(),captureTruncated:result.captureTruncated||captureTruncated,durationMs:Date.now()-startedAt};
       } catch (error) {
         const abortedResult = error instanceof ProcessAbortedError ? error.result : undefined;
         const partial = abortedResult ? processOutput(abortedResult) : undefined;
@@ -840,7 +889,7 @@ export async function registerWorkspaceTools(
           await context.sessionManager.addCommand(context.currentSessionId, {
             command,
             cwd,
-            status: signal?.aborted ? 'cancelled' : 'failed',
+            status: signal?.aborted || operator && error instanceof ProcessAbortedError ? 'cancelled' : 'failed',
             output: partial?.content ?? (error instanceof Error ? error.message : String(error)),
             ...(abortedResult ? { exitCode: abortedResult.exitCode } : {}),
             durationMs: abortedResult?.durationMs ?? Date.now() - startedAt,

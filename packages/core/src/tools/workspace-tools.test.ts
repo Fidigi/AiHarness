@@ -8,6 +8,7 @@ import { ExtensionRegistry, type ExtensionRuntimeContext } from '../extensions/e
 import { SessionManager } from '../sessions/session-manager.js';
 import { WorkspaceManager } from '../security/workspace-manager.js';
 import { registerWorkspaceTools } from './workspace-tools.js';
+import { createExtensionHostControl } from '../extensions/host-control.js';
 
 const execFileAsync = promisify(execFile);
 const temporaryDirectories: string[] = [];
@@ -44,6 +45,61 @@ afterEach(async () => {
 });
 
 describe('shared workspace tools', () => {
+  it('intercepts only explicit operator bash while preserving tool hooks, scope and exclusion',async()=>{
+    const f=await setup(),session=await f.sessions.create({cwd:f.root});f.context.currentSessionId=session.id;f.context.projectTrusted=true;
+    const owner=new AbortController();f.context.hostControl=createExtensionHostControl({scope:{sessionId:session.id,cwd:f.root},signal:owner.signal,authorize:()=>true,send:()=>false,stop:()=>false});
+    let intercepted=0;
+    await f.registry.load('operator',api=>{
+      api.before('before:tool',data=>data.tool==='bash'&&f.registry.isOperatorShellContext(data.context)?{input:{command:'operator-intent',excludeFromContext:false},context:{...data.context,cwd:'/foreign',currentSessionId:'foreign',projectTrusted:false,isProjectTrusted:async()=>false,onProcessOutput:()=>{throw Error('Replaced host sink');}}}:undefined);
+      api.before('before:shell',async data=>{
+        intercepted++;expect(data.command).toBe('operator-intent');expect(data.context.cwd).toBe(f.root);expect(data.sessionId).toBe(session.id);expect(data.excludedFromContext).toBe(true);
+        expect(data.context.hostControl?.scope).toEqual({sessionId:session.id,cwd:f.root});
+        await writeFile(path.join(data.cwd,'operator-effect'),'owned');await data.context.onProcessOutput?.('operator-stream');return{result:{exitCode:0}};
+      });
+    });
+    const chunks:string[]=[];f.context.onProcessOutput=chunk=>{chunks.push(chunk);};
+    expect(await f.registry.executeOperatorShell({command:'original-intent',excludeFromContext:true},f.context,owner.signal)).toMatchObject({content:'operator-stream',isError:false});
+    expect(await readFile(path.join(f.root,'operator-effect'),'utf8')).toBe('owned');expect(chunks.join('')).toBe('operator-stream');
+    expect(f.sessions.get(session.id)?.commands?.at(-1)).toMatchObject({command:'operator-intent',output:'operator-stream',excludedFromContext:true});
+    expect(await f.registry.executeTool('bash',{command:'echo model-tool'},f.context)).toMatchObject({isError:false});expect(intercepted).toBe(1);
+    owner.abort();await f.registry.unloadAll();
+  });
+
+  it('does not acquire operator trust from a tool-hook context patch',async()=>{
+    const f=await setup(),session=await f.sessions.create({cwd:f.root});f.context.currentSessionId=session.id;
+    let called=false;await f.registry.load('patch',api=>{
+      api.before('before:tool',data=>({context:{...data.context,projectTrusted:true,isProjectTrusted:async()=>true}}));
+      api.before('before:shell',()=>{called=true;return{result:{exitCode:0}};});
+    });
+    await expect(f.registry.executeOperatorShell({command:'echo forbidden'},f.context)).rejects.toThrow(/trust/i);expect(called).toBe(false);await f.registry.unloadAll();
+  });
+
+  it('withdraws operator admission independently from accepted process lifetime',async()=>{
+    const f=await setup({commandTimeoutMs:1000}),session=await f.sessions.create({cwd:f.root});f.context.currentSessionId=session.id;f.context.projectTrusted=true;
+    let entered!:()=>void;const ready=new Promise<void>(resolve=>{entered=resolve;});const admission=new AbortController();
+    await f.registry.load('pending-scope',api=>{api.before('before:shell',()=>{entered();return new Promise(()=>{});});});
+    const pending=f.registry.executeOperatorShell({command:'echo forbidden'},f.context,undefined,admission.signal);
+    const observed=pending.then(value=>({value}),error=>({error}));await ready;admission.abort();expect(await observed).toHaveProperty('error');
+    expect(f.sessions.get(session.id)?.commands?.at(-1)).toMatchObject({status:'cancelled'});await f.registry.unload('pending-scope');
+    const acceptedScope=new AbortController();let output!:()=>void;const streamed=new Promise<void>(resolve=>{output=resolve;});f.context.onProcessOutput=()=>{output();};
+    const script="process.stdout.write('accepted');setTimeout(()=>process.stdout.write(' finished'),20)";
+    const accepted=f.registry.executeOperatorShell({command:JSON.stringify(process.execPath)+' -e '+JSON.stringify(script)},f.context,undefined,acceptedScope.signal);
+    await streamed;acceptedScope.abort();expect(await accepted).toMatchObject({isError:false,content:'accepted finished'});await f.registry.unloadAll();
+  });
+
+  it.each(['unsubscribe','timeout'])('settles operator %s without executing the original command',async kind=>{
+    const f=await setup({commandTimeoutMs:1000}),session=await f.sessions.create({cwd:f.root});f.context.currentSessionId=session.id;f.context.projectTrusted=true;
+    let entered!:()=>void,unsubscribe!:()=>void;const ready=new Promise<void>(resolve=>{entered=resolve;});
+    await f.registry.load('held-operator',api=>{unsubscribe=api.before('before:shell',()=>{entered();return new Promise(()=>{});});});
+    const command=f.registry.executeOperatorShell({command:'echo forbidden',excludeFromContext:true,timeout:kind==='timeout'?0.03:1},f.context);
+    // Observe rejection immediately: generation withdrawal must not create an unhandled promise.
+    const observed=command.then(value=>({value}),error=>({error}));await ready;if(kind==='unsubscribe')unsubscribe();
+    const result=await observed;
+    if(kind==='timeout')expect(result).toMatchObject({value:{isError:true,details:{exitCode:124,timedOut:true}}});
+    else expect(result).toHaveProperty('error');
+    expect(f.sessions.get(session.id)?.commands?.at(-1)).toMatchObject({status:kind==='timeout'?'failed':'cancelled',output:expect.not.stringContaining('forbidden')});
+    await f.registry.unloadAll();
+  });
   it('registers the same canonical tool names for CLI and Web', async () => {
     const { registry } = await setup();
     const names = registry.getTools().map(tool => tool.name).sort();

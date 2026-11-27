@@ -4,6 +4,7 @@ import path from 'node:path';
 import { resolveVirtualModelFallback } from '@ai-harness/core';
 import {
   AgentMessageQueue,
+  ProcessAbortedError,
   createExtensionHostControl,
   createExtensionHostSelection,
   createExtensionHostActivity,
@@ -868,7 +869,9 @@ export class RpcController {
           if (request.excludeFromContext !== undefined && typeof request.excludeFromContext !== 'boolean') {
             throw new Error('excludeFromContext must be a boolean.');
           }
-          const controller = new AbortController();
+          const controller = new AbortController(), admissionSignal = this.hostControlLifetime.signal;
+          const operatorContext = {...this.context.toolContext,currentSessionId:this.currentSessionId,
+            provider:this.context.provider,providerName:this.context.providerName,hostControl:this.createHostControl(controller.signal)};
           const outputCapture = await createTemporaryProcessOutput({
             prefix: BASH_OUTPUT_DIRECTORY_PREFIX,
             retentionMs: fullOutputRetentionMs(this.context),
@@ -916,14 +919,11 @@ export class RpcController {
           const activeBash: ActiveBash = { controller, done: bashDone };
           this.activeBash = activeBash;
           try {
-            const result = await this.context.extensionRegistry.executeTool('bash', {
+            const result = await this.context.extensionRegistry.executeOperatorShell({
               command: shellCommand,
               excludeFromContext: request.excludeFromContext === true,
             }, {
-              ...this.context.toolContext,
-              currentSessionId: this.currentSessionId,
-              provider: this.context.provider,
-              providerName: this.context.providerName,
+              ...operatorContext,
               processOutputPath: fullOutputPath,
               onProcessOutput: delta => {
                 bashOutputTail = bashOutputTail.then(() => deliverOutput(
@@ -931,7 +931,7 @@ export class RpcController {
                 ));
                 return bashOutputTail;
               },
-            }, controller.signal);
+            }, controller.signal, admissionSignal);
             await bashOutputTail;
             await flushOutput();
             const safeResult = this.context.redactJson?.(result) ?? result;
@@ -948,7 +948,7 @@ export class RpcController {
               ...(truncated ? { fullOutputPath } : {}),
             });
           } catch (error) {
-            if (controller.signal.aborted) {
+            if (controller.signal.aborted || error instanceof ProcessAbortedError || error instanceof AgentAbortError) {
               await bashOutputTail;
               await flushOutput();
               const truncation = truncateToolTail(capturedOutput());

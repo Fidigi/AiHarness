@@ -150,6 +150,9 @@ await extensions.load('review', api => {
    api.before('before:shell', async data => { await data.write('owned', 'stdout'); return {result:{exitCode:0}}; });
    // @ts-expect-error shell result cannot retarget a workspace or replace context authority
    api.before('before:shell', () => ({cwd:'/foreign'}));
+   void extensions.executeOperatorShell({command:'native',excludeFromContext:true},nativeContext);
+   // @ts-expect-error operator shell admission cannot accept a replacement target
+   void extensions.executeOperatorShell({command:'native',cwd:'/foreign'},nativeContext);
   api.before('before:tool:result', () => ({ result: { content: 'owned', structuredContent: { valid: true }, details: { reviewed: true }, usage: { totalTokens: 4 } } }));
   api.before('before:tool:result', () => ({ result: { usage: { costUsd: 0.01 } } }));
   api.before('before:turn:end', data => data.trigger.kind === 'user'
@@ -254,7 +257,7 @@ import path from 'node:path';
 import {
   AI_HARNESS_CORE_API_VERSION, createAgentSession, createAgentResourceLoader,
   AiProvider, JsonlSessionStore, deserializeSession, ExtensionRegistry, TerminalComponentSession, SessionManager,
-  PluginService, WorkspaceManager, ProjectTrustManager, createExtensionHostControl, createExtensionHostSelection, ownMessageBlocks, createExtensionHostActivity, ShellCommandRuntime, interceptExtensionShell,
+  PluginService, WorkspaceManager, ProjectTrustManager, createExtensionHostControl, createExtensionHostSelection, ownMessageBlocks, createExtensionHostActivity, ShellCommandRuntime, interceptExtensionShell, registerWorkspaceTools,
 } from '@ai-harness/core';
 const owner = new AbortController(); let componentContext, disposed = 0;
 const terminal = new TerminalComponentSession(context => {
@@ -300,7 +303,10 @@ const shellSessions=new SessionManager(),shellSession=await shellSessions.create
 await shellExtensions.load('copied-shell',api=>{api.before('before:shell',async data=>{await data.write('copied-native-shell');return{result:{exitCode:0}};});});
 const shellRuntime=new ShellCommandRuntime(shellSessions,{intercept:operation=>interceptExtensionShell(shellExtensions,operation,{sessionManager:shellSessions,currentSessionId:shellSession.id,cwd,notify:()=>{}},()=>true)});
 const shell=shellRuntime.start({sessionId:shellSession.id,cwd,command:'must-not-execute',excludedFromContext:true});
-assert.equal((await shellRuntime.wait(shell.id)).output,'copied-native-shell');assert.equal(shellSessions.get(shellSession.id).commands[0].excludedFromContext,true);await shellRuntime.shutdown();await shellExtensions.unloadAll();
+assert.equal((await shellRuntime.wait(shell.id)).output,'copied-native-shell');assert.equal(shellSessions.get(shellSession.id).commands[0].excludedFromContext,true);await shellRuntime.shutdown();
+const shellWorkspace=new WorkspaceManager({allowedRoots:[cwd],defaultCwd:cwd});await shellWorkspace.initialize();await registerWorkspaceTools(shellExtensions,shellWorkspace);
+assert.equal((await shellExtensions.executeOperatorShell({command:'must-not-execute',excludeFromContext:true},{sessionManager:shellSessions,currentSessionId:shellSession.id,cwd,projectTrusted:true,notify:()=>{}})).content,'copied-native-shell');assert.equal(shellSessions.get(shellSession.id).commands.length,2);
+await shellExtensions.unloadAll();
 const options = {
   cwd, provider: { kind: 'instance', name: 'fixture', provider },
   auth: { secrets: ['disposable-credential'] }, isProjectTrusted: () => true,

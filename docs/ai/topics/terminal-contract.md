@@ -8,6 +8,8 @@ This is AiHarness's terminal contract. `packages/cli/src/index.ts` composes both
 
 Owned `context.hostControl` now uses each host's existing model/queue/journal pipeline, not a terminal component or raw controller. Regular/fullscreen commands can send real idle/custom context or stop their exact current conversation; print/JSON gain only scoped model-tool effects and keep slash prompts literal. Accepted idle work survives command retirement, pending admission does not. Custom messages remain distinct from users/system renderers and cannot become restored user drafts on stop. Fresh trust/canonical scope, reload/navigation/deletion/interrupt withdrawal, real model-tool stop/settlement and subsequent host reuse have separate emitted/installed proofs. See the [native binding](./native-extension-contract.md#native-cli-binding); RPC's independent controller has its [own boundary](./native-extension-contract.md#native-rpc-binding).
 
+Operator shell interception is separate from terminal input dispatch: native `before:shell` uses the existing Main/Web shell engine and RPC's existing workspace-tool pipeline (`executeOperatorShell`). RPC retains `before:tool`, correlation, redacted bounded chunks, full-output retention and command persistence; tool patches cannot replace operator session/cwd/trust/sink/exclusion. A captured admission lifetime withdraws pending hooks on EOF/navigation, not accepted process work. This grants no print/JSON shell dispatcher or model-tool origin marker. Audit §§66–67 records distinct emitted/installed/browser evidence.
+
 | Owner | Responsibility |
 |---|---|
 | `packages/cli/src/tui/editor-state.ts` | Owned UTF-16 draft/caret, grapheme operations, whitespace-word edits, bounded undo/redo and modal history separation |
