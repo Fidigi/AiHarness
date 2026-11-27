@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { AgentRuntime, ExtensionRegistry, MockProvider, SessionManager } from '../index.js';
+import { AgentRuntime, ExtensionRegistry, MockProvider, SessionManager, McpSessionHost } from '../index.js';
 
 const runtimes:AgentRuntime[]=[], releases:Array<()=>void>=[];
 function gate(){let release!:()=>void;const promise=new Promise<void>(resolve=>{release=resolve;});releases.push(release);return{promise,release};}
@@ -70,6 +70,17 @@ it('cancels delayed idle policy admission without publishing a message or starti
   await entered.promise;caller.abort();expect(await pending).toEqual({status:'cancelled'});hold.release();
   await new Promise(resolve=>setTimeout(resolve,0));expect(f.calls).toEqual([]);expect(f.session.messages).toEqual([]);expect(f.runtime.getSessionRun(f.session.id)).toBeUndefined();
 });
+it('uses scoped native MCP admission without creating a run and respects ordinary tool policy',async()=>{
+  const f=await setup(),mcpHost=new McpSessionHost({agentDir:'/workspace/agent'}),prepared=mcpHost.getPreparedTools(f.session.id),admit=vi.spyOn(mcpHost,'prepareForPrompt').mockResolvedValue(prepared);
+  const runtime=new AgentRuntime({sessionManager:f.sessionManager,extensionRegistry:f.extensionRegistry,resolveProvider:()=>f.provider,isProjectTrusted:f.trust,resolveHostControlCwd:async cwd=>cwd,resolveHostControlRequest:f.policy,mcpHost});runtimes.push(runtime);
+  try{const control=runtime.createHostControl(f.session.id)!;expect(await control.refreshMcp!()).toEqual({status:'accepted'});expect(admit).toHaveBeenCalledWith({sessionId:f.session.id,cwd:'/workspace',preset:undefined,signal:expect.any(AbortSignal)});expect(f.calls).toEqual([]);expect(f.session.messages).toEqual([]);expect(runtime.getSessionRun(f.session.id)).toBeUndefined();
+    f.policy.mockImplementation(async()=>({provider:'mock',maxRetries:0,toolPreset:'chat-only' as const}));expect(await control.refreshMcp!()).toEqual({status:'refused'});expect(admit).toHaveBeenCalledOnce();
+    f.setTrusted(false);expect(await control.refreshMcp!()).toEqual({status:'refused'});expect(admit).toHaveBeenCalledOnce();
+    f.setTrusted(true);f.policy.mockResolvedValue({provider:'mock',maxRetries:0});const statuses:string[]=[];await f.extensionRegistry.load('refresh',api=>api.before('before:agent:settle',async data=>{statuses.push((await data.context.hostControl!.refreshMcp!()).status);}));
+    const run=await runtime.start({sessionId:f.session.id,cwd:'/workspace',provider:'mock',input:'No tool connections',toolPreset:'chat-only',maxRetries:0});await runtime.wait(run.id);expect(statuses).toEqual(['refused']);expect(admit).toHaveBeenCalledOnce();
+  }finally{await mcpHost.shutdown();}
+});
+
 it('does not give an unconfigured embedding a host controller',async()=>{
   const manager=new SessionManager(),session=await manager.create({cwd:'/workspace'}),runtime=new AgentRuntime({sessionManager:manager,extensionRegistry:new ExtensionRegistry(),resolveProvider:()=>undefined});runtimes.push(runtime);
   expect(runtime.createHostControl(session.id)).toBeUndefined();

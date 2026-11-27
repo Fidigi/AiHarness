@@ -1029,17 +1029,19 @@ describe('CLI-RUN-01 genuine locally packed installed executable', () => {
   });
 
   it.each(['regular', 'fullscreen', 'json'])('executes owned session messages and stop through the actual installed main PATH-bin (%s)', async mode => {
-    const worker = path.join(consumer, `extension-host-control-main-${mode}.mjs`);
+    const worker = path.join(consumer, `extension-host-control-main-${mode}.mjs`), peer=path.join(consumer,`extension-host-control-peer-${mode}.mjs`);
+    await cp(path.join(checkout,'packages','core','src','mcp','fixtures','resource-server.mjs'),peer);
     await cp(path.join(checkout, 'packages', 'cli', 'src', 'cli', 'fixtures', 'extension-host-control-main.mjs'), worker);
-    const result = await run(process.execPath, [worker, mode], consumer, { ...environment, AIH_EXT_COMMAND: 'ai-harness', AIH_TEST_MODULES_ROOT: path.join(checkout, 'node_modules') });
+    const result = await run(process.execPath, [worker, mode], consumer, { ...environment, AIH_EXT_COMMAND: 'ai-harness', AIH_TEST_MODULES_ROOT: path.join(checkout, 'node_modules'), AIH_TEST_MCP_PEER:peer });
     expect(result.code, result.stderr).toBe(0); expect(result.stderr).toBe('');
     expect(result.stdout).toContain('EXTENSION_HOST_MAIN_OK');
   });
 
   it('executes owned session messages and stop through the actual installed RPC PATH-bin', async () => {
-    const worker = path.join(consumer, 'extension-host-control-rpc.mjs');
+    const worker = path.join(consumer, 'extension-host-control-rpc.mjs'),peer=path.join(consumer,'extension-host-control-rpc-peer.mjs');
+    await cp(path.join(checkout,'packages','core','src','mcp','fixtures','resource-server.mjs'),peer);
     await cp(path.join(checkout, 'packages', 'cli', 'src', 'cli', 'fixtures', 'extension-host-control-rpc.mjs'), worker);
-    const result = await run(process.execPath, [worker, 'durable'], consumer, { ...environment, AIH_STATE_COMMAND: 'ai-harness' });
+    const result = await run(process.execPath, [worker, 'durable'], consumer, { ...environment, AIH_STATE_COMMAND: 'ai-harness', AIH_TEST_MCP_PEER:peer });
     expect(result.code, result.stderr).toBe(0); expect(result.stderr).toBe('');
     expect(result.stdout).toContain('EXTENSION_HOST_RPC_OK');
   });

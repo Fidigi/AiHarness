@@ -7,6 +7,7 @@ import {createInterface} from 'node:readline';
 const mode=process.argv[2];assert.ok(['memory','durable'].includes(mode));
 const root=await mkdtemp(path.join(os.tmpdir(),'aih-owned-rpc-')),cwd=path.join(root,'work'),agent=path.join(root,'agent'),sessions=path.join(root,'sessions'),trace=path.join(root,'trace.jsonl'),entry=path.join(agent,'host.mjs');
 await mkdir(cwd);await mkdir(agent);console.log(JSON.stringify({root,mode,node:process.versions.node}));
+const peer=path.join(cwd,'peer.mjs'),peerLog=path.join(root,'peer.jsonl');await writeFile(peer,await readFile(process.env.AIH_TEST_MCP_PEER??new URL('../../../../core/src/mcp/fixtures/resource-server.mjs',import.meta.url)));
 await writeFile(path.join(agent,'settings.json'),JSON.stringify({quietStartup:true}));
 await writeFile(entry,`import assert from 'node:assert/strict';
 import {appendFile} from 'node:fs/promises';
@@ -31,8 +32,9 @@ export default api=>{
  api.registerCommand('owned',{description:'Owned session effects',handler:async(operation,ctx)=>{
   if(operation==='setup'){assert.ok(ctx.provider instanceof MockProvider);const mock=new OwnedProvider({type:'mock',model:'mock-model'});ctx.provider.streamChat=mock.streamChat.bind(mock);return;}
   if(operation==='select'){const control=ctx.hostControl.selection;assert.ok(control);assert.equal((await control.apply({kind:'model',provider:'selection-proof',model:'second'})).status,'accepted');assert.equal((await control.apply({kind:'thinking',level:'max'})).status,'accepted');assert.equal((await control.apply({kind:'tools',names:['selected_deferred','unknown']})).status,'accepted');const result=await control.read();assert.equal(result.status,'accepted');assert.equal(result.state.model,'second');assert.deepEqual(result.state.activeTools,['selected_deferred']);selection=result.state;return;}
+  if(operation==='refresh'){api.registerMcpServer('refresh-late',${JSON.stringify({command:process.execPath,args:[peer],env:{MCP_RICH_TOOL:'yes',MCP_RESOURCE_LOG:peerLog}})});assert.equal((await ctx.hostControl.refreshMcp()).status,'accepted');return;}
   if(operation==='release'){release();return;}
-  if(operation==='retained'){assert.equal((await retained.send({kind:'user',content:'STALE'})).status,'cancelled');return;}
+  if(operation==='retained'){assert.equal((await retained.refreshMcp()).status,'cancelled');assert.equal((await retained.send({kind:'user',content:'STALE'})).status,'cancelled');return;}
   if(operation==='verify'||operation==='restored') {
    const session=ctx.sessionManager.get(ctx.currentSessionId),custom=(await ctx.sessionManager.getRawEntries(session.id)).filter(e=>e.type==='custom_message');
    const expected=operation==='verify'||${JSON.stringify(mode)}==='durable';assert.equal(custom.length,expected?5:0);assert.equal(session.messages.filter(m=>m.role==='user').length,expected?4:0);
@@ -48,7 +50,7 @@ let active;
 const traces=async()=>(await readFile(trace,'utf8').catch(()=>'' )).split('\n').filter(Boolean).map(line=>JSON.parse(line));
 function open(){
  const command=process.env.AIH_STATE_COMMAND;
- const child=spawn(command??process.execPath,[...(command?[]:[process.env.AIH_STATE_CLI??'/app/packages/cli/dist/index.js']),'--mode','rpc','--offline','--approve','--no-context-files','--no-extensions','-e',entry,'--model','mock/mock-model','--session-dir',sessions,'--session-id','owned-rpc',...(mode==='memory'?['--no-session']:[])],{cwd,env:{PATH:process.env.PATH,HOME:path.join(root,'home'),AI_HARNESS_AGENT_DIR:agent,NO_COLOR:'1'},stdio:['pipe','pipe','pipe']});active=child;
+ const child=spawn(command??process.execPath,[...(command?[]:[process.env.AIH_STATE_CLI??'/app/packages/cli/dist/index.js']),'--mode','rpc','--offline','--approve','--no-context-files','--no-extensions','-e','builtin:mcp','-e',entry,'--model','mock/mock-model','--session-dir',sessions,'--session-id','owned-rpc',...(mode==='memory'?['--no-session']:[])],{cwd,env:{PATH:process.env.PATH,HOME:path.join(root,'home'),AI_HARNESS_AGENT_DIR:agent,NO_COLOR:'1'},stdio:['pipe','pipe','pipe']});active=child;
  const records=[],waiters=new Set();let stderr='',sequence=0;
  child.stderr.on('data',chunk=>{stderr+=chunk;});const lines=createInterface({input:child.stdout});lines.on('line',line=>{records.push(JSON.parse(line));for(const check of waiters)check();});
  const exited=new Promise(resolve=>child.once('exit',(code,signal)=>resolve({code,signal})));
@@ -59,7 +61,7 @@ function open(){
 }
 async function entered(count){await deadline((async()=>{while(!(await traces()).some(record=>record.event==='entered'&&record.sequence===count))await new Promise(resolve=>setTimeout(resolve,10));})(),'provider entry');}
 try{
- const first=open();await first.command('setup');await first.command('quiet');await first.command('next');assert.equal(first.records.filter(r=>r.type==='agent_start').length,0);
+ const first=open();await first.command('setup');await assert.rejects(readFile(peerLog),{code:'ENOENT'});await first.command('refresh');assert.ok((await readFile(peerLog,'utf8')).includes('tools/list'));assert.equal(first.records.filter(r=>r.type==='agent_start').length,0);await first.command('quiet');await first.command('next');assert.equal(first.records.filter(r=>r.type==='agent_start').length,0);
  await first.command('user');await first.waitSettled(1);await first.command('retained');await first.command('custom');await first.waitSettled(2);await first.command('select');
  await first.request('prompt',{message:'BLOCK'});await entered(1);for(const operation of ['steer','follow','activequiet'])await first.command(operation);await first.command('release');await first.waitSettled(3);
  await first.request('prompt',{message:'BLOCK'});await entered(2);await first.command('stop');await first.waitSettled(4);await first.command('verify');

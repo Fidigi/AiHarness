@@ -120,6 +120,8 @@ export interface RpcControllerContext {
   prepareDynamicTools?(sessionId: string, signal: AbortSignal): Promise<RpcDynamicTools>;
   /** Explicit operator read of a process-local, session-owned MCP binary reference. */
   readMcpContent?(sessionId: string, reference: string): Promise<McpRetainedContent | undefined>;
+  /** Explicit scoped normal MCP admission, with no provider turn. */
+  refreshMcp?(sessionId: string, signal: AbortSignal): Promise<boolean>;
   hooks?: { emit(event: string, data: Record<string, unknown>): Promise<void> };
   thinking?: ThinkingLevel;
   providerModels?: () => unknown[] | Promise<unknown[]>;
@@ -1222,11 +1224,15 @@ export class RpcController {
     const signal = AbortSignal.any([this.hostControlLifetime.signal, ...(caller ? [caller] : [])]);
     const current = () => !signal.aborted && !this.navigationRetired && this.currentSessionId === sessionId
       && this.context.sessionManager.get(sessionId) === session && session.cwd === cwd && this.context.toolContext.cwd === cwd;
-    const invoke = (message: ExtensionHostMessage | undefined, options?: {signal?: AbortSignal}) => {
+    const invoke = (message: ExtensionHostMessage | undefined, options?: {signal?: AbortSignal}, refresh = false) => {
       const captured = this.activeRun;
       const control = createExtensionHostControl({scope,signal,
         authorize: async (_scope, actionSignal) => current() && !actionSignal.aborted && await resolveCwd(cwd) === cwd
           && await trust(cwd) && current() && !actionSignal.aborted,
+        ...(this.context.refreshMcp?{refreshMcp:async(_scope:unknown,actionSignal:AbortSignal)=>{
+          if(!current()||actionSignal.aborted||this.activeNavigation||this.activeContextReload)return false;
+          return this.context.refreshMcp!(sessionId,actionSignal);
+        }}:{}),
         stop: () => {
           if (!current() || !captured || this.activeRun !== captured || !this.runAccepting || captured.controller.signal.aborted) return false;
           this.runAccepting = false; this.nextTurnMessages.clear(); captured.controller.abort(); return true;
@@ -1257,7 +1263,7 @@ export class RpcController {
           return true;
         },
       });
-      return message === undefined ? control.stop(options) : control.send(message,options);
+      return refresh?control.refreshMcp!(options):message === undefined ? control.stop(options) : control.send(message,options);
     };
     const selection = createExtensionHostSelection({scope,signal,
       authorize:async(_scope,actionSignal)=>current() && !actionSignal.aborted && await resolveCwd(cwd)===cwd && await trust(cwd) && current() && !actionSignal.aborted,
@@ -1280,7 +1286,7 @@ export class RpcController {
         return true;
       },
     });
-    return Object.freeze({scope,selection,send:(message:ExtensionHostMessage,options?:{signal?:AbortSignal}) => message === undefined
+    return Object.freeze({scope,selection,...(this.context.refreshMcp?{refreshMcp:(options?:{signal?:AbortSignal})=>invoke(undefined,options,true)}:{}),send:(message:ExtensionHostMessage,options?:{signal?:AbortSignal}) => message === undefined
       ? Promise.resolve({status:'refused' as const}) : invoke(message,options),stop:(options?:{signal?:AbortSignal}) => invoke(undefined,options)});
   }
 

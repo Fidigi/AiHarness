@@ -52,6 +52,19 @@ it('passes cancellation through dispatch without claiming rollback of admitted e
   f.owner.abort();expect(await pending).toEqual({status:'cancelled'});expect(f.send.mock.calls[0]![2].aborted).toBe(true);finish(true);
   expect(await f.control.stop()).toEqual({status:'cancelled'});expect(f.stop).not.toHaveBeenCalled();
 });
+it('supplies MCP refresh only when composed, snapshots the callback and uses fresh owned authorization',async()=>{
+  const f=fixture();expect(f.control.refreshMcp).toBeUndefined();
+  const refreshMcp=vi.fn(async()=>true),options={scope:f.scope,signal:f.owner.signal,authorize:f.authorize,send:f.send,stop:f.stop,refreshMcp};const control=createExtensionHostControl(options);options.refreshMcp=vi.fn(async()=>false);
+  expect(await control.refreshMcp!()).toEqual({status:'accepted'});expect(refreshMcp).toHaveBeenCalledWith(f.scope,expect.any(AbortSignal));expect(f.send).not.toHaveBeenCalled();expect(f.stop).not.toHaveBeenCalled();
+  f.authorize.mockResolvedValueOnce(false);expect(await control.refreshMcp!()).toEqual({status:'refused'});expect(refreshMcp).toHaveBeenCalledTimes(1);
+  f.owner.abort();expect(await control.refreshMcp!()).toEqual({status:'cancelled'});
+});
+it('withdraws a pending MCP refresh on caller cancellation without claiming transport rollback',async()=>{
+  const f=fixture(),caller=new AbortController();let finish!:(value:boolean)=>void;
+  const refreshMcp=vi.fn<NonNullable<ExtensionHostControlOptions['refreshMcp']>>(()=>new Promise(resolve=>{finish=resolve;}));const control=createExtensionHostControl({scope:f.scope,signal:f.owner.signal,authorize:f.authorize,send:f.send,stop:f.stop,refreshMcp});
+  const pending=control.refreshMcp!({signal:caller.signal});await vi.waitFor(()=>expect(refreshMcp).toHaveBeenCalledOnce());caller.abort();expect(await pending).toEqual({status:'cancelled'});expect(refreshMcp.mock.calls[0]![1].aborted).toBe(true);finish(true);
+});
+
 it('requires an explicit absolute host scope',()=>{
   const f=fixture();expect(()=>createExtensionHostControl({scope:{sessionId:'s',cwd:'relative'},signal:f.owner.signal,authorize:f.authorize,send:f.send,stop:f.stop})).toThrow('Invalid host scope');
 });

@@ -13,6 +13,8 @@ export interface ExtensionHostActionResult { readonly status: 'accepted' | 'refu
 export interface ExtensionHostControl {
   readonly scope: ExtensionHostScope;
   readonly selection?: ExtensionHostSelection;
+  /** Explicit normal MCP admission/refresh, never a model turn or a connection-success promise. */
+  refreshMcp?(options?: ExtensionHostActionOptions): Promise<ExtensionHostActionResult>;
   send(message: ExtensionHostMessage, options?: ExtensionHostActionOptions): Promise<ExtensionHostActionResult>;
   stop(options?: ExtensionHostActionOptions): Promise<ExtensionHostActionResult>;
 }
@@ -25,6 +27,7 @@ export interface ExtensionHostControlOptions {
   send(message: ExtensionHostMessage, scope: ExtensionHostScope, signal: AbortSignal): boolean | Promise<boolean>;
   /** Stop only the captured host run for this scope, never a process or replacement run. */
   stop(scope: ExtensionHostScope, signal: AbortSignal): boolean | Promise<boolean>;
+  refreshMcp?(scope: ExtensionHostScope, signal: AbortSignal): boolean | Promise<boolean>;
 }
 
 function copyMessage(value: ExtensionHostMessage): ExtensionHostMessage {
@@ -45,8 +48,8 @@ export function createExtensionHostControl(options: ExtensionHostControlOptions)
   const scope = Object.freeze({ sessionId: options.scope.sessionId, cwd: options.scope.cwd });
   if (typeof scope.sessionId !== 'string' || !scope.sessionId || scope.sessionId.length > 256 || /[\u0000-\u001f\u007f]/.test(scope.sessionId)
     || typeof scope.cwd !== 'string' || !path.isAbsolute(scope.cwd) || scope.cwd.length > 4096 || scope.cwd.includes('\0')) throw new Error('Invalid host scope.');
-  const lifetime = options.signal, authorize = options.authorize, send = options.send, stop = options.stop;
-  const act = async (message: ExtensionHostMessage | undefined, actionOptions?: ExtensionHostActionOptions): Promise<ExtensionHostActionResult> => {
+  const lifetime = options.signal, authorize = options.authorize, send = options.send, stop = options.stop, refreshMcp = options.refreshMcp;
+  const act = async (message: ExtensionHostMessage | undefined, actionOptions?: ExtensionHostActionOptions, refresh = false): Promise<ExtensionHostActionResult> => {
     const signal = actionOptions?.signal ? AbortSignal.any([lifetime, actionOptions.signal]) : lifetime;
     if (signal.aborted) return { status: 'cancelled' };
     let copied: ExtensionHostMessage | undefined;
@@ -55,11 +58,11 @@ export function createExtensionHostControl(options: ExtensionHostControlOptions)
     try {
       if (await awaitAgentAdmission(() => authorize(scope, signal), signal) !== true) return { status: 'refused' };
       if (signal.aborted) return { status: 'cancelled' };
-      const accepted = await awaitAgentAdmission(() => copied ? send(copied, scope, signal) : stop(scope, signal), signal);
+      const accepted = await awaitAgentAdmission(() => copied ? send(copied, scope, signal) : refresh ? refreshMcp!(scope, signal) : stop(scope, signal), signal);
       return { status: accepted === true ? 'accepted' : 'refused' };
     } catch { return { status: signal.aborted ? 'cancelled' : 'failed' }; }
   };
-  return Object.freeze({ scope, send: (message: ExtensionHostMessage, actionOptions?: ExtensionHostActionOptions) => {
+  return Object.freeze({ scope, ...(refreshMcp?{refreshMcp:(actionOptions?:ExtensionHostActionOptions)=>act(undefined,actionOptions,true)}:{}), send: (message: ExtensionHostMessage, actionOptions?: ExtensionHostActionOptions) => {
     // Missing JS input must never become the stop action.
     if (message === undefined) return Promise.resolve<ExtensionHostActionResult>({ status: 'refused' });
     return act(message, actionOptions);
@@ -72,6 +75,7 @@ export function bindExtensionHostControl(host: ExtensionHostControl, scope: Exte
   const same = host.scope.sessionId === captured.sessionId && host.scope.cwd === captured.cwd;
   const signal = (options?: ExtensionHostActionOptions) => options?.signal ? AbortSignal.any([lifetime, options.signal]) : lifetime;
   return Object.freeze({ scope: captured,
+    ...(host.refreshMcp?{refreshMcp:(options?:ExtensionHostActionOptions)=>lifetime.aborted?Promise.resolve<ExtensionHostActionResult>({status:'cancelled'}):same?host.refreshMcp!({signal:signal(options)}):Promise.resolve<ExtensionHostActionResult>({status:'refused'})}:{}),
     ...(host.selection ? {selection:bindExtensionHostSelection(host.selection,captured,lifetime,host.scope)} : {}),
     send: (message: ExtensionHostMessage, options?: ExtensionHostActionOptions) => lifetime.aborted ? Promise.resolve<ExtensionHostActionResult>({ status: 'cancelled' })
       : same ? host.send(message, { signal: signal(options) }) : Promise.resolve<ExtensionHostActionResult>({ status: 'refused' }),

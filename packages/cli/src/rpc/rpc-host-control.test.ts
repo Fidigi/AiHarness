@@ -68,6 +68,16 @@ it('keeps nextTurn bounded and withdraws it on session navigation',async()=>{
   expect(await f.command({kind:'custom',type:'review:next',content:'overflow',delivery:'nextTurn'})).toBe('refused');
   expect((await f.controller.handle({type:'new_session'}))?.success).toBe(true);expect(await f.command({kind:'user',content:'NEW'})).toBe('accepted');await f.controller.drain();expect(f.calls[0]).not.toContain('OLD_NEXT');
 });
+it('admits explicit scoped MCP refresh without a provider turn and withdraws stale command handles',async()=>{
+  const f=await setup(),refresh=vi.fn(async()=>true),statuses:string[]=[];let retained!:ExtensionHostControl;
+  f.context.refreshMcp=refresh;
+  await f.registry.load('refresh',api=>api.registerCommand('refresh-mcp',{description:'Explicit MCP admission',handler:async(_args,context)=>{retained=context.hostControl!;statuses.push((await retained.refreshMcp!()).status);}}));
+  const invoke=()=>f.controller.handle({type:'prompt',message:'/refresh-mcp'});
+  expect((await invoke())?.success).toBe(true);expect(statuses).toEqual(['accepted']);expect(refresh).toHaveBeenCalledWith(f.session.id,expect.any(AbortSignal));expect(f.calls).toEqual([]);expect(f.session.messages).toEqual([]);expect(await retained.refreshMcp!()).toEqual({status:'cancelled'});
+  f.setTrusted(false);await invoke();expect(statuses.at(-1)).toBe('refused');expect(refresh).toHaveBeenCalledOnce();
+  f.setTrusted(true);const auth=gate(),entered=gate();f.trust.mockImplementationOnce(async()=>{entered.release();await auth.promise;return true;});const pending=invoke();await entered.promise;f.controller.abortNavigation();auth.release();await pending;expect(statuses.at(-1)).toBe('cancelled');expect(refresh).toHaveBeenCalledOnce();
+});
+
 it('keeps idle deferred availability distinct from active declarations without preparing or billing',async()=>{
   const f=await setup();f.context.availableToolNames=()=>['admitted_deferred'];let result:unknown;
   await f.registry.load('idle-selection',api=>api.registerCommand('selection-idle',{description:'Passive state',handler:async(_args,ctx)=>{result=await ctx.hostControl!.selection!.read();}}));

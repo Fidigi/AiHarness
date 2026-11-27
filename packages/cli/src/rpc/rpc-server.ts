@@ -487,6 +487,10 @@ export async function runRpcMode(options: RpcStartupOptions = {}): Promise<'SIGI
       tools: toChatToolDefinitions(selectedTools),
       availableToolNames: sessionId => selectRegisteredTools(extensionRegistry.getTools(),cliToolSelectionOptions(()=>extensionRegistry.getTools(),{...toolSelectionOptions,preset:sessionManager.get(sessionId)?.toolPreset})).filter(tool=>agentToolExposure(tool)!=='hidden').map(tool=>tool.name),
       readMcpContent: (sessionId, reference) => mcpHost!.readRetainedContent(sessionId, reference),
+      ...(builtinExtensions.mcp?{refreshMcp:async(sessionId:string,signal:AbortSignal)=>{
+        const session=sessionManager.get(sessionId);if(!session?.cwd||cliToolsDisabled(options)||session.toolPreset==='chat-only')return false;
+        await mcpHost!.prepareForPrompt({sessionId,cwd:session.cwd,preset:session.toolPreset,signal});return true;
+      }}:{}),
       prepareDynamicTools: async (sessionId, signal) => {
         try {
           const session = sessionManager.get(sessionId);

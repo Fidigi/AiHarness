@@ -45,7 +45,7 @@ import {
 } from './events.js';
 
 import { createExtensionHostSelection, type ExtensionHostSelectionState, type ExtensionHostSelectionChange } from '../extensions/host-selection.js';
-import { createExtensionHostControl, type ExtensionHostControl, type ExtensionHostMessage } from '../extensions/host-control.js';
+import { createExtensionHostControl, type ExtensionHostControl, type ExtensionHostMessage, type ExtensionHostScope } from '../extensions/host-control.js';
 import { copyAgentRunTrigger, type AgentRunTrigger } from '../extensions/execution-hooks.js';
 import type { CodemodeSettings } from '../tools/codemode.js';
 import { assertInteractionCapacity, interactionHandle, interactionTimeout } from './interaction-handle.js';
@@ -557,14 +557,20 @@ export class AgentRuntime {
     const current = () => !signal.aborted && this.sessionManager.get(sessionId) === session && session.cwd === cwd;
     const active = () => { const id = this.sessionRuns.get(sessionId), run = id ? this.runs.get(id) : undefined; return run && !run.settled ? run : undefined; };
     const scope = Object.freeze({ sessionId, cwd });
-    const invoke = (message: ExtensionHostMessage | undefined, options?: {signal?: AbortSignal}) => {
-      const captured = active();
+    const invoke = (message: ExtensionHostMessage | undefined, options?: {signal?: AbortSignal}, refresh = false) => {
+      const captured = active(), capturedId=this.sessionRuns.get(sessionId);
       const control = createExtensionHostControl({ scope, signal,
         authorize: async (_scope, actionSignal) => {
           if (!current() || actionSignal.aborted || await resolveCwd(cwd) !== cwd) return false;
           const trusted = await this.isProjectTrusted(cwd);
           return trusted && current() && !actionSignal.aborted;
         },
+        ...(this.mcpHost?{refreshMcp:async(_scope:ExtensionHostScope,actionSignal:AbortSignal)=>{
+          const valid=()=>current()&&!actionSignal.aborted&&active()===captured&&this.sessionRuns.get(sessionId)===capturedId&&!this.starting.has(sessionId)&&!captured?.controller.signal.aborted;
+          if(!valid())return false;const policy=await resolveRequest(session,actionSignal);
+          if(!valid()||captured?.delegationPolicy.toolPreset==='chat-only'||captured?.delegationPolicy.allowedTools?.length===0||policy.toolPreset==='chat-only'||policy.allowedTools?.length===0||await resolveCwd(cwd)!==cwd||!await this.isProjectTrusted(cwd)||!valid())return false;
+          await this.mcpHost!.prepareForPrompt({sessionId,cwd,preset:policy.toolPreset,signal:actionSignal});return valid();
+        }}:{}),
         stop: () => {
           if (!current() || !captured || captured.snapshot.cwd !== cwd || active() !== captured || captured.controller.signal.aborted || ['completed','failed','stopped'].includes(captured.snapshot.phase)) return false;
           owned.next.clear(); this.stop(captured.snapshot.id); return true;
@@ -597,7 +603,7 @@ export class AgentRuntime {
           return true;
         },
       });
-      return message === undefined ? control.stop(options) : control.send(message, options);
+      return refresh?control.refreshMcp!(options):message === undefined ? control.stop(options) : control.send(message, options);
     };
     const resolveSelection=this.hostControlOptions.resolveHostSelection,applySelection=this.hostControlOptions.applyHostSelection;
     const selectionBase=()=>{const run=active();return run?owned.model??{provider:run.snapshot.provider,model:run.snapshot.model}:undefined;};
@@ -626,7 +632,7 @@ export class AgentRuntime {
         return accepted;
       },
     }):undefined;
-    return Object.freeze({ scope, ...(selection?{selection}:{}), send: (message: ExtensionHostMessage, options?: {signal?: AbortSignal}) => {
+    return Object.freeze({ scope, ...(this.mcpHost?{refreshMcp:(options?:{signal?:AbortSignal})=>invoke(undefined,options,true)}:{}), ...(selection?{selection}:{}), send: (message: ExtensionHostMessage, options?: {signal?: AbortSignal}) => {
       if (message === undefined) return Promise.resolve({ status: 'refused' as const });
       return invoke(message, options);
     }, stop: (options?: {signal?: AbortSignal}) => invoke(undefined, options) });

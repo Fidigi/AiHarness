@@ -43,6 +43,14 @@ it('refuses mismatched host session/workspace and preserves absent hosts and syn
   await registry.load('plain',api=>api.registerCommand('plain',{description:'Plain',handler:(_args,context)=>{expect(context.hostControl).toBeUndefined();return 'sync';}}));
   expect(registry.getCommand('plain')!.handler('',{sessionManager:f.context.sessionManager,notify(){}})).toBe('sync');await registry.unloadAll();
 });
+it('binds explicit MCP refresh to command scope and retires it with the invocation',async()=>{
+  const f=fixture(),registry=new ExtensionRegistry(),refreshMcp=vi.fn(async()=>true);let retained!:ExtensionHostControl;
+  const control=createExtensionHostControl({scope:f.hostControl.scope,signal:f.lifetime.signal,authorize:()=>true,send:f.send,stop:f.stop,refreshMcp});
+  await registry.load('refresh',api=>api.registerCommand('refresh',{description:'MCP admission',handler:async(_args,context)=>{retained=context.hostControl!;return(await retained.refreshMcp!()).status;}}));
+  const command=registry.getCommand('refresh')!;expect(await command.handler('',{...f.context,hostControl:control})).toBe('accepted');expect(await retained.refreshMcp!()).toEqual({status:'cancelled'});
+  expect(await command.handler('',{...f.context,hostControl:control,cwd:'/foreign'})).toBe('refused');expect(refreshMcp).toHaveBeenCalledOnce();expect(f.send).not.toHaveBeenCalled();await registry.unloadAll();
+});
+
 it('does not accept injected hook authority and restores the host control across context patches',async()=>{
   const registry=new ExtensionRegistry(),f=fixture(),fake=fixture();let retained!:ExtensionHostControl;
   await registry.load('owner',api=>{

@@ -1582,11 +1582,15 @@ async function main(): Promise<void> {
     const signal = AbortSignal.any([hostControlLifetime.signal,providerHost.signal,...(caller?[caller]:[])]);
     const current = () => !signal.aborted && !shuttingDown && currentSessionId === sessionId && ctx.currentSessionId === sessionId
       && sessionManager.get(sessionId) === session && session.cwd === cwd && ctx.cwd === cwd;
-    const invoke = (message: ExtensionHostMessage | undefined, options?: {signal?:AbortSignal}) => {
+    const invoke = (message: ExtensionHostMessage | undefined, options?: {signal?:AbortSignal}, refresh = false) => {
       const captured = conversationRun;
       const control = createExtensionHostControl({scope,signal,
         authorize: async (_scope,actionSignal) => current() && !actionSignal.aborted
           && await workspaceManager.resolve(cwd,{kind:'directory'}) === cwd && await checkProjectTrust(cwd) && current() && !actionSignal.aborted,
+        ...(builtinExtensions.mcp?{refreshMcp:async(_scope:unknown,actionSignal:AbortSignal)=>{
+          if(!current()||actionSignal.aborted||cliToolsDisabled(cliArguments)||session.toolPreset==='chat-only')return false;
+          await mcpHost.prepareForPrompt({sessionId,cwd,preset:session.toolPreset,signal:actionSignal});return true;
+        }}:{}),
         stop: () => {
           if (!current() || !captured || conversationRun !== captured || !captured.accepting || captured.controller.signal.aborted) return false;
           nextTurnMessages.clear(); captured.accepting = false; captured.controller.abort(); streamWriter?.cancel(); return true;
@@ -1612,7 +1616,7 @@ async function main(): Promise<void> {
           return admitted;
         },
       });
-      return message===undefined?control.stop(options):control.send(message,options);
+      return refresh?control.refreshMcp!(options):message===undefined?control.stop(options):control.send(message,options);
     };
     const toolNames=()=>selectionToolLoadout?.getAvailableTools().map(tool=>tool.name)??selectionAvailableTools??selectedTools().filter(tool=>agentToolExposure(tool)!=='hidden').map(tool=>tool.name);
     const selection=createExtensionHostSelection({scope,signal,
@@ -1636,7 +1640,7 @@ async function main(): Promise<void> {
         return true;
       },
     });
-    return Object.freeze({scope,selection,send:(message:ExtensionHostMessage,options?:{signal?:AbortSignal})=>message===undefined
+    return Object.freeze({scope,selection,...(builtinExtensions.mcp?{refreshMcp:(options?:{signal?:AbortSignal})=>invoke(undefined,options,true)}:{}),send:(message:ExtensionHostMessage,options?:{signal?:AbortSignal})=>message===undefined
       ?Promise.resolve({status:'refused' as const}):invoke(message,options),stop:(options?:{signal?:AbortSignal})=>invoke(undefined,options)});
   }
 

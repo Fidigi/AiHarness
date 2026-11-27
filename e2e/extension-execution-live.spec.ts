@@ -43,11 +43,14 @@ for (const lifecycle of ['disable','update-remove','configured','scope-mask','bu
   await writeFile(path.join(packageRoot,'content/prompts/ignored.md'),'EXCLUDED_RESOURCE');
   await writeFile(path.join(packageRoot,'palettes/browser-palette.json'),JSON.stringify({name:'Browser inventory palette',appearance:'dark',colors:{accent:'#123456'}}));
   await writeFile(path.join(packageRoot,'palettes/ignored.json'),'{EXCLUDED_RESOURCE');
+  const peer=path.join(packageRoot,'transport/peer.mjs'),peerLog=path.join(packageRoot,'mcp-effects.jsonl');
+  if(lifecycle==='host-control'){await mkdir(path.dirname(peer),{recursive:true});await writeFile(peer,await readFile(path.resolve('packages/core/src/mcp/fixtures/resource-server.mjs')));}
   const source = `import {appendFileSync} from 'node:fs';
   const record = value => appendFileSync(${JSON.stringify(marker)},value+'\\n');
   record('import');
   export default api => {
     record('factory');
+    ${lifecycle==='host-control'?`api.registerMcpServer('browser-refresh',${JSON.stringify({command:process.execPath,args:[peer],env:{MCP_RICH_TOOL:'yes',MCP_RESOURCE_LOG:peerLog}})});api.registerCommand('host-refresh',{description:'Explicit native MCP admission',handler:async(_args,ctx)=>JSON.stringify(await ctx.hostControl.refreshMcp())});`:''}
     api.registerUI({name:'browser-package-proof',render:()=> 'BROWSER_PACKAGE_ACTIVE <script>window.packageWidgetExecuted=true</script>'});
     api.registerTool({name:'browser_deferred',description:'Explicit browser codemode selection',exposure:'codemode',execute:async()=>({content:'BROWSER_DEFERRED'})});
     api.registerCommand('host-select',{description:'Native owned selection',handler:async(_args,ctx)=>{const selection=ctx.hostControl.selection;for(const change of [{kind:'model',provider:'mock',model:'mock-model'},{kind:'thinking',level:'max'},{kind:'tools',names:['browser_deferred']}]){const result=await selection.apply(change);if(result.status!=='accepted')return JSON.stringify(result);}const current=await selection.read();if(current.status!=='accepted'||current.state.model!=='mock-model'||current.state.activeTools.join(',')!=='browser_deferred')throw Error('Selection not applied');return JSON.stringify({status:'accepted'});}});
@@ -232,6 +235,7 @@ for (const lifecycle of ['disable','update-remove','configured','scope-mask','bu
       };
       const id=await invoke('host-quiet'),state=async()=>{const response=await page.request.get(`/api/agent/sessions/${id}/state`);expect(response.status()).toBe(200);return response.json();};
       expect((await state()).run).toBeUndefined();expect((await state()).session.messages).toEqual([]);
+      await expect(readFile(peerLog)).rejects.toMatchObject({code:'ENOENT'});expect(await invoke('host-refresh')).toBe(id);expect(await readFile(peerLog,'utf8')).toContain('tools/list');expect(clientModelPosts).toBe(0);
       expect(await invoke('host-select')).toBe(id);await expect(page.getByLabel('Select the model',{exact:true})).toHaveValue('mock-model');
       expect((await state()).run).toBeUndefined();expect((await state()).session.messages).toEqual([]);
       expect(await invoke('host-user')).toBe(id);await expect.poll(async()=>(await state()).run?.phase).toBe('completed');
