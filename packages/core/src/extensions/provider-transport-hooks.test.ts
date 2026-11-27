@@ -7,7 +7,7 @@ import { withExtensionProviderTransport, copyProviderHeaders, interceptProviderH
 import { fetchProviderResponse, acquireProviderWebSocket, createProviderNetworkScope, closeProviderNetworkDispatchers } from '../providers/provider-network.js';
 import { resolveAgentProviderNetworkSettings } from '../config/agent-settings.js';
 import { CredentialRedactor } from '../providers/credentials.js';
-import { OpenAiProvider, OpenAiResponsesProvider } from '../providers/index.js';
+import { OpenAiProvider, OpenAiResponsesProvider, AnthropicProvider, GeminiProvider } from '../providers/index.js';
 import { createAgentSession } from '../sdk/agent-session.js';
 
 const registries: ExtensionRegistry[] = [], servers: Server[] = [], sockets = new Set<import('node:stream').Duplex>();
@@ -20,7 +20,7 @@ async function fixture(responseBody = 'rotated-private-token') {
   const received: Array<{ headers: import('node:http').IncomingHttpHeaders; body: string }> = [];
   const server = createServer(async (request, response) => {
     let body = ''; for await (const chunk of request) body += chunk;
-    received.push({ headers: request.headers, body }); response.end(responseBody);
+    received.push({ headers: request.headers, body }); response.setHeader('x-auth-token', 'response-private-token'); response.end(responseBody);
   });
   servers.push(server); await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
   const url = `http://127.0.0.1:${(server.address() as import('node:net').AddressInfo).port}/model`;
@@ -55,6 +55,11 @@ it('couples the actual SDK/runtime native provider boundary and redacts newly tr
   const body = 'data: ' + JSON.stringify({ choices: [{ delta: { content: 'rotated-private-token' }, finish_reason: 'stop' }], usage: { prompt_tokens: 1, completion_tokens: 1, total_tokens: 2 } }) + '\n\ndata: [DONE]\n\n';
   const observed: unknown[] = [];
   const f = await fixture(body), config = { type: 'openai', model: 'gpt-4o', apiKey: 'original-private-token', baseUrl: f.url, transport: 'sse' as const };
+  f.api.before('before:provider:request', event => {
+    expect(event.stage).toBe('request'); expect(Object.isFrozen(event.payload.messages)).toBe(true);
+    return { payload: { ...event.payload, temperature: 0.25, metadata: { native: 'PAYLOAD_SENT' } } };
+  });
+  f.api.before('before:provider:request', event => { expect(event.payload.temperature).toBe(0.25); });
   f.api.before('before:provider:headers', event => {
     observed.push({ provider: event.provider, model: event.model, transport: event.transport });
     expect(event.provider).toBe('openai'); expect(event.model).toBe('gpt-4o'); expect(event.transport).toBe('http');
@@ -69,10 +74,91 @@ it('couples the actual SDK/runtime native provider boundary and redacts newly tr
     const result = await sdk.promptAndWait('ordinary native model input');
     expect(result.phase, f.redactor.redact(JSON.stringify({ result, received: f.received, events, observed }))).toBe('completed');
     expect(f.received).toHaveLength(1); expect(f.received[0].headers.authorization).toBe('Bearer rotated-private-token');
-    expect(JSON.parse(f.received[0].body)).toMatchObject({ model: 'gpt-4o', stream: true });
+    expect(JSON.parse(f.received[0].body)).toMatchObject({ model: 'gpt-4o', stream: true, temperature: 0.25, metadata: { native: 'PAYLOAD_SENT' } });
     expect(config.apiKey).toBe('original-private-token'); expect(sdk.messages().at(-1)?.content).toBe('[REDACTED]');
     expect(JSON.stringify([sdk.messages(), sdk.exportSession(), events])).not.toMatch(/original-private-token|rotated-private-token/);
   } finally { await sdk.dispose(); }
+});
+
+it('refuses request target/resource changes and executable patches before native physical emission', async () => {
+  const f = await fixture(), provider = new OpenAiProvider({ type: 'openai', model: 'gpt-4o', apiKey: 'original-private-token', baseUrl: f.url });
+  const changes = [{ model: 'foreign' }, { stream: true }, { max_tokens: 999999 }, { n: 2 }];
+  for (const change of changes) {
+    const dispose = f.api.before('before:provider:request', event => ({ payload: { ...event.payload, ...change } }));
+    await expect(withExtensionProviderTransport(f.options, () => provider.chat([{ role: 'user', content: 'ordinary' }], { model: 'gpt-4o', signal: f.owner.signal })))
+      .rejects.toThrow('Extension provider transport failed.');
+    expect(f.received).toEqual([]); dispose();
+  }
+  const dispose = f.api.before('before:provider:request', () => ({ get payload() { throw new Error('private-error'); } }));
+  await expect(withExtensionProviderTransport(f.options, () => provider.chat([{ role: 'user', content: 'ordinary' }], { model: 'gpt-4o' }))).rejects.toThrow('Extension provider transport failed.');
+  expect(f.received).toEqual([]); dispose();
+});
+
+it('withdraws an ignored request transformer before authentication/network dispatch', async () => {
+  const f = await fixture(), provider = new OpenAiProvider({ type: 'openai', model: 'gpt-4o', apiKey: 'original-private-token', baseUrl: f.url });
+  let enter!: () => void; const entered = new Promise<void>(resolve => { enter = resolve; });
+  const dispose = f.api.before('before:provider:request', async () => { enter(); await new Promise(() => {}); });
+  const pending = withExtensionProviderTransport(f.options, () => provider.chat([{ role: 'user', content: 'ordinary' }], { model: 'gpt-4o' }));
+  await entered; dispose(); await expect(pending).rejects.toMatchObject({ name: 'AbortError' }); expect(f.received).toEqual([]);
+});
+
+it('observes actual response headers and vendor JSON before normalization without any header-transform registration', async () => {
+  const raw = { choices: [{ delta: { content: 'response-private-token' }, finish_reason: 'stop' }], vendor: { opaque: 'RAW_VENDOR_FIELD' }, usage: { prompt_tokens: 2, completion_tokens: 1, total_tokens: 3 } };
+  const f = await fixture('data: ' + JSON.stringify(raw) + '\n\ndata: [DONE]\n\n'), seen: string[] = [];
+  const diagnostic = vi.spyOn(console, 'error').mockImplementation(() => {});
+  f.api.on('provider:transport:response', event => {
+    expect(event.status).toBe(200); expect(event.headers['x-auth-token']).toBe('response-private-token'); expect(Object.isFrozen(event.headers)).toBe(true); seen.push('response');
+  });
+  f.api.on('provider:transport:event', event => {
+    expect(event.api).toBe('openai-completions'); expect(event.transport).toBe('http');
+    const value = event.data as typeof raw; expect(value.vendor.opaque).toBe('RAW_VENDOR_FIELD'); expect(Object.isFrozen(value.vendor)).toBe(true);
+    expect(Reflect.set(value.choices[0].delta, 'content', 'FOREIGN_NORMALIZATION')).toBe(false); seen.push('event');
+    throw new Error('response-private-token');
+  });
+  const sdk = await createAgentSession({ cwd: process.cwd(), provider: { kind: 'instance', name: 'openai', provider: new OpenAiProvider({ type: 'openai', model: 'gpt-4o', apiKey: 'original-private-token', baseUrl: f.url, transport: 'sse' }) },
+    extensionRegistry: f.registry, auth: { redactor: f.redactor }, isProjectTrusted: () => true, runDefaults: { allowedTools: [], maxRetries: 0 } });
+  try {
+    expect((await sdk.promptAndWait('observe native provider')).phase).toBe('completed'); expect(seen).toEqual(['response', 'event']);
+    expect(sdk.messages().at(-1)?.content).toBe('[REDACTED]'); expect(f.received[0].headers.authorization).toBe('Bearer original-private-token');
+    expect(diagnostic.mock.calls).toEqual([['[EventEmitter] listener failed.']]);
+  } finally { diagnostic.mockRestore(); await sdk.dispose(); }
+});
+
+it.each([
+  { api: 'anthropic-messages', type: 'anthropic', model: 'claude-test', create: (config: import('../types/index.js').ProviderConfig) => new AnthropicProvider(config), events: [
+    { type: 'message_start', message: { id: 'message', role: 'assistant', model: 'claude-test', content: [], usage: { input_tokens: 1, output_tokens: 0 } }, vendorField: 'RAW_NATIVE' },
+    { type: 'content_block_start', index: 0, content_block: { type: 'text', text: '' } },
+    { type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text: 'WIRE_VENDOR' } },
+    { type: 'content_block_stop', index: 0 }, { type: 'message_delta', delta: { stop_reason: 'end_turn' }, usage: { output_tokens: 1 } }, { type: 'message_stop' },
+  ] },
+  { api: 'google-generative-ai', type: 'gemini', model: 'gemini-test', create: (config: import('../types/index.js').ProviderConfig) => new GeminiProvider(config), events: [
+    { candidates: [{ content: { role: 'model', parts: [{ text: 'WIRE_VENDOR' }] }, finishReason: 'STOP' }], vendorField: 'RAW_NATIVE' },
+  ] },
+  { api: 'openai-responses', type: 'openai', model: 'gpt-test', create: (config: import('../types/index.js').ProviderConfig) => new OpenAiResponsesProvider(config), events: [
+    { type: 'response.created', response: { id: 'response' }, vendorField: 'RAW_NATIVE' },
+    { type: 'response.output_text.delta', delta: 'WIRE_VENDOR' }, { type: 'response.completed', response: { id: 'response', model: 'gpt-test', usage: { input_tokens: 1, output_tokens: 1 } } },
+  ] },
+])('observes decoded native $api data before normalization through actual loopback SSE', async row => {
+  const f = await fixture(row.events.map(value => 'data: ' + JSON.stringify(value) + '\n\n').join('')), seen: unknown[] = [];
+  f.api.before('before:provider:request', event => ({ payload: row.api === 'google-generative-ai'
+    ? { ...event.payload, generationConfig: { ...event.payload.generationConfig as Record<string,unknown>, temperature: 0.25 } }
+    : { ...event.payload, metadata: row.api === 'anthropic-messages' ? { user_id: 'native-wire' } : { nativeWire: 'SSE_BODY' } } }));
+  f.api.on('provider:transport:event', event => { expect(event.api).toBe(row.api); seen.push(event.data); });
+  const provider = row.create({ type: row.type, model: row.model, baseUrl: f.url, apiKey: 'original-private-token', transport: 'sse' });
+  let response: import('../providers/index.js').ChatResponse | undefined;
+  await withExtensionProviderTransport({ ...f.options, scope: { ...f.options.scope, provider: row.type, model: row.model } }, () => provider.streamChat([{ role: 'user', content: 'native input' }], () => {}, value => { response = value; }, error => { throw error; }, { model: row.model, signal: f.owner.signal }));
+  expect(response?.content).toBe('WIRE_VENDOR'); expect(seen).toHaveLength(row.events.length); expect(seen[0]).toMatchObject({ vendorField: 'RAW_NATIVE' });
+  expect(f.received).toHaveLength(1); expect(JSON.parse(f.received[0].body)).toMatchObject(row.api === 'google-generative-ai' ? { generationConfig: { temperature: 0.25 } }
+    : { metadata: row.api === 'anthropic-messages' ? { user_id: 'native-wire' } : { nativeWire: 'SSE_BODY' } });
+});
+
+it('withdraws an ignored response observer without cancelling accepted physical bytes', async () => {
+  const f = await fixture(); let entered!: () => void;
+  const active = new Promise<void>(resolve => { entered = resolve; });
+  const dispose = f.api.on('provider:transport:response', async () => { entered(); await new Promise(() => {}); });
+  const pending = withExtensionProviderTransport(f.options, f.request); await active; dispose();
+  const response = await pending; expect(await response.text()).toBe('rotated-private-token'); expect(f.received).toHaveLength(1);
+  const next = f.registry.captureProviderHeadersAdmission(); dispose(); expect(next.signal.aborted).toBe(false);
 });
 
 it('transmits actual WebSocket upgrade authentication and keys cached connections by effective headers', async () => {

@@ -8,7 +8,7 @@ import type { AiProvider, ChatOptions, ChatResponse } from '../providers/index.j
 import { streamProviderTurn } from '../agent/provider-turn.js';
 import type { BeforeSpecializedModel, SpecializedModelType, SpecializedModelRequest, SpecializedProviderSource } from '../providers/specialized-models.js';
 import { ProviderFactory } from '../providers/index.js';
-import { copyProviderHeaders, type ExtensionProviderHeadersEvent, type ExtensionProviderHeadersPatch } from './provider-transport-hooks.js';
+import { copyProviderHeaders, copyProviderPayload, freezeProviderJson, type ExtensionProviderRequestEvent, type ExtensionProviderRequestPatch, type ExtensionProviderHeadersEvent, type ExtensionProviderHeadersPatch } from './provider-transport-hooks.js';
 import { VirtualModelRegistry, VirtualSelectionProvider, type VirtualModelDefinition } from '../providers/virtual-models.js';
 import type { CacheWarmer, CacheWarmingDecision } from '../providers/cache-warmer.js';
 import { RegisteredMcpServers, type ExtensionMcpSource } from '../mcp/registered-servers.js';
@@ -233,6 +233,7 @@ export interface ExtensionTurnEvent {
 export interface BeforeHookMap {
   'before:input': ExtensionInputEvent;
   /** Actual assembled authentication headers, privileged Node only. */
+  'before:provider:request': ExtensionProviderRequestEvent;
   'before:provider:headers': ExtensionProviderHeadersEvent;
   /** Explicit operator shell only; model bash remains governed by tool hooks. */
   'before:shell': ExtensionShellEvent;
@@ -263,7 +264,8 @@ export interface HookCancellation {
 }
 
 export type BeforeHookResult<T> = void | false | HookCancellation
-  | (T extends ExtensionProviderHeadersEvent ? ExtensionProviderHeadersPatch
+  | (T extends ExtensionProviderRequestEvent ? ExtensionProviderRequestPatch
+    : T extends ExtensionProviderHeadersEvent ? ExtensionProviderHeadersPatch
     : T extends ExtensionInputEvent ? ExtensionInputPatch
     : T extends ExtensionShellEvent ? {result: ShellCommandReplacement}
     : T extends ExtensionTurnEvent ? { continuation: ExtensionCustomTrigger | null }
@@ -342,11 +344,12 @@ const LIFECYCLE_EVENTS: Record<keyof EventMap, true> = {
   'message:add': true, 'message:clear': true, 'compaction:start': true, 'compaction:end': true, 'compaction:error': true,
   'agent:start': true, 'agent:end': true, 'agent:error': true,
   'provider:call:start': true, 'provider:call:end': true, 'provider:call:error': true,
+  'provider:transport:response': true, 'provider:transport:event': true,
   'tool:call': true, 'tool:result': true, 'tool:error': true, 'system:ready': true, 'system:shutdown': true,
 };
 const BEFORE_EVENTS: Record<keyof BeforeHookMap, true> = {
   'before:input': true,
-  'before:provider:headers': true,
+  'before:provider:request': true, 'before:provider:headers': true,
   'before:shell': true,
   'before:agent': true, 'before:provider': true, 'before:tool': true, 'before:model': true, 'before:cache:warm': true,
   'before:session:branch': true, 'before:session:summary': true, 'before:session:compaction': true,
@@ -785,8 +788,14 @@ export class ExtensionRegistry {
   }
 
   on<K extends keyof EventMap>(event: K, handler: EventHandler<EventMap[K]>): () => void {
-    this.lifecycle.on(event, handler);
-    return () => this.lifecycle.off(event, handler);
+    const transport = event === 'provider:transport:response' || event === 'provider:transport:event';
+    if (transport) this.retireExecutionHooks();
+    const attached: EventHandler<EventMap[K]> = transport ? data => {
+      if (!(data as EventMap['provider:transport:response'] | EventMap['provider:transport:event']).signal.aborted) return handler(data);
+    } : handler;
+    this.lifecycle.on(event, attached);
+    let subscribed = true;
+    return () => { if (!subscribed) return; subscribed = false; this.lifecycle.off(event, attached); if (transport) this.retireExecutionHooks(); };
   }
 
   emit<K extends keyof EventMap>(
@@ -802,6 +811,7 @@ export class ExtensionRegistry {
     data: BeforeHookMap[K],
     hostSignal?: AbortSignal,
   ): Promise<BeforeHookExecution<BeforeHookMap[K]>> {
+    if (event === 'before:provider:request') return this.runProviderRequestBefore(data as ExtensionProviderRequestEvent) as unknown as Promise<BeforeHookExecution<BeforeHookMap[K]>>;
     if (event === 'before:provider:headers') return this.runProviderHeadersBefore(data as ExtensionProviderHeadersEvent) as unknown as Promise<BeforeHookExecution<BeforeHookMap[K]>>;
     if (event === 'before:input') return this.runInputBefore(data as ExtensionInputEvent) as unknown as Promise<BeforeHookExecution<BeforeHookMap[K]>>;
     if (event === 'before:shell') return this.runShellBefore(data as ExtensionShellEvent) as unknown as Promise<BeforeHookExecution<BeforeHookMap[K]>>;
@@ -844,10 +854,44 @@ export class ExtensionRegistry {
     return { data: transformed, cancelled: false };
   }
 
-  captureProviderHeadersAdmission(): { readonly signal: AbortSignal; readonly hasHandlers: boolean; readonly run: (data: ExtensionProviderHeadersEvent, enroll?: (headers: Readonly<Record<string,string>>) => void) => Promise<BeforeHookExecution<ExtensionProviderHeadersEvent>> } {
+  captureProviderHeadersAdmission(): { readonly signal: AbortSignal; readonly hasHandlers: boolean;
+    readonly hasRequests: boolean; readonly hasResponses: boolean; readonly hasEvents: boolean;
+    readonly runRequest: (data: ExtensionProviderRequestEvent) => Promise<BeforeHookExecution<ExtensionProviderRequestEvent>>;
+    readonly observeResponse: (data: EventMap['provider:transport:response']) => Promise<void>;
+    readonly observeEvent: (data: EventMap['provider:transport:event']) => Promise<void>;
+    readonly run: (data: ExtensionProviderHeadersEvent, enroll?: (headers: Readonly<Record<string,string>>) => void) => Promise<BeforeHookExecution<ExtensionProviderHeadersEvent>> } {
     const signal = this.executionHookLifetime.signal;
-    return Object.freeze({ signal, hasHandlers: !!this.beforeHooks.get('before:provider:headers')?.length,
+    const hasResponses = this.lifecycle.hasListeners('provider:transport:response'), hasEvents = this.lifecycle.hasListeners('provider:transport:event');
+    const hasRequests = !!this.beforeHooks.get('before:provider:request')?.length;
+    return Object.freeze({ signal, hasHandlers: !!this.beforeHooks.get('before:provider:headers')?.length || hasRequests || hasResponses || hasEvents,
+      hasRequests, hasResponses, hasEvents,
+      runRequest: (data: ExtensionProviderRequestEvent) => this.runProviderRequestBefore({ ...data, signal: AbortSignal.any([data.signal, signal]) }),
+      observeResponse: (data: EventMap['provider:transport:response']) => this.emit('provider:transport:response', data),
+      observeEvent: (data: EventMap['provider:transport:event']) => this.emit('provider:transport:event', data),
       run: (data: ExtensionProviderHeadersEvent, enroll?: (headers: Readonly<Record<string,string>>) => void) => this.runProviderHeadersBefore({ ...data, signal: AbortSignal.any([data.signal, signal]) }, enroll) });
+  }
+
+  private async runProviderRequestBefore(data: ExtensionProviderRequestEvent): Promise<BeforeHookExecution<ExtensionProviderRequestEvent>> {
+    const signal = AbortSignal.any([data.signal, this.executionHookLifetime.signal]);
+    let transformed = { ...data, signal, payload: copyProviderPayload(data.payload) };
+    for (const entry of [...this.beforeHooks.get('before:provider:request') ?? []]) {
+      if (signal.aborted) return { data: transformed, cancelled: true };
+      try {
+        const view = Object.freeze({ ...transformed, payload: freezeProviderJson(copyProviderPayload(transformed.payload)) as Readonly<Record<string,unknown>> });
+        const result = await awaitAgentAdmission(() => (entry.value as unknown as BeforeHookHandler<ExtensionProviderRequestEvent>)(view), signal);
+        if (signal.aborted || result === false) return { data: transformed, cancelled: true };
+        if (result === undefined) continue;
+        if (result && typeof result === 'object' && Object.hasOwn(result, 'cancel')) return { data: transformed, cancelled: true, reason: this.copyBranchCancellation(result) };
+        if (!result || typeof result !== 'object' || Reflect.ownKeys(result).length !== 1) throw new Error();
+        const payload = Object.getOwnPropertyDescriptor(result, 'payload');
+        if (!payload || !('value' in payload)) throw new Error();
+        transformed = { ...transformed, payload: copyProviderPayload(payload.value) };
+      } catch {
+        if (signal.aborted) return { data: transformed, cancelled: true };
+        throw new Error('Extension provider request failed.');
+      }
+    }
+    return { data: transformed, cancelled: signal.aborted };
   }
 
   private async runProviderHeadersBefore(data: ExtensionProviderHeadersEvent, enroll?: (headers: Readonly<Record<string,string>>) => void): Promise<BeforeHookExecution<ExtensionProviderHeadersEvent>> {
@@ -1256,6 +1300,13 @@ export class ExtensionRegistry {
       on: (event, handler) => {
         active();
         if (!Object.hasOwn(LIFECYCLE_EVENTS, event)) throw new Error('Unsupported native lifecycle event.');
+        if (event === 'provider:transport:response' || event === 'provider:transport:event') {
+          const unsubscribe = this.on(event, data => {
+            if (this.loaded.get(extension.id) !== extension || (data as EventMap['provider:transport:response'] | EventMap['provider:transport:event']).signal.aborted) return;
+            return handler(data);
+          });
+          extension.cleanups.push(unsubscribe); return unsubscribe;
+        }
         this.lifecycle.on(event, handler);
         const unsubscribe = () => this.lifecycle.off(event, handler);
         extension.cleanups.push(unsubscribe);
@@ -1269,7 +1320,7 @@ export class ExtensionRegistry {
         active();
         if (!Object.hasOwn(BEFORE_EVENTS, event)) throw new Error('Unsupported native execution hook.');
         const hooks = this.beforeHooks.get(event) ?? [];
-        if ((sessionEvent || isExecutionHook(event) || event === 'before:provider:headers') && hooks.length >= 256) throw new Error('Session branch extension hook limit reached.');
+        if ((sessionEvent || isExecutionHook(event) || event === 'before:provider:request' || event === 'before:provider:headers') && hooks.length >= 256) throw new Error('Session branch extension hook limit reached.');
         const componentLifetime = new AbortController();
         const entry: Owned<StoredBeforeHook> = {
           owner: extension.id,
@@ -1286,10 +1337,10 @@ export class ExtensionRegistry {
           if (current.length) this.beforeHooks.set(event, current);
           else this.beforeHooks.delete(event);
           if (sessionEvent) this.refreshBranchBindings();
-          if (isExecutionHook(event) || event === 'before:shell' || event === 'before:input' || event === 'before:provider:headers') this.retireExecutionHooks();
+          if (isExecutionHook(event) || event === 'before:shell' || event === 'before:input' || event === 'before:provider:request' || event === 'before:provider:headers') this.retireExecutionHooks();
         };
         extension.cleanups.push(unsubscribe);
-        if (isExecutionHook(event) || event === 'before:shell' || event === 'before:input' || event === 'before:provider:headers') this.retireExecutionHooks();
+        if (isExecutionHook(event) || event === 'before:shell' || event === 'before:input' || event === 'before:provider:request' || event === 'before:provider:headers') this.retireExecutionHooks();
         return unsubscribe;
       },
       events: this.events,

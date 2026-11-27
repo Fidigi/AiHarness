@@ -7,7 +7,7 @@ import {
 } from 'undici';
 import type { AgentProviderNetworkSettings } from '../config/agent-settings.js';
 import { AgentAbortError } from '../agent/agent-errors.js';
-import { interceptProviderHeaders, hasExtensionProviderTransport, ExtensionProviderTransportError } from '../extensions/provider-transport-hooks.js';
+import { interceptProviderHeaders, hasExtensionProviderTransport, observeProviderResponse, bindProviderResponseSignal, ExtensionProviderTransportError } from '../extensions/provider-transport-hooks.js';
 
 const RETRYABLE_STATUSES = new Set([408, 409, 425, 429, 500, 502, 503, 504]);
 const nonRetryableSignals = new WeakSet<AbortSignal>();
@@ -308,7 +308,7 @@ export async function acquireProviderWebSocket(
     intercepted.current(); admit = intercepted.current;
     headers = Object.fromEntries(new Headers(intercepted.headers).entries());
     options = { ...options, signal: timeout.signal ?? signal };
-    if (requestedKey && requestedKey.length <= 1000) requestedKey = createHash('sha256').update(requestedKey).update('\0')
+    if (intercepted.changed && requestedKey && requestedKey.length <= 1000) requestedKey = createHash('sha256').update(requestedKey).update('\0')
       .update(JSON.stringify(Object.entries(headers).sort(([a],[b]) => a.localeCompare(b)))).digest('hex');
   }
   if (!requestedKey || requestedKey.length > 1_000) {
@@ -554,8 +554,11 @@ export async function fetchProviderResponse(
       } as RequestInit;
       intercepted.current();
       const response = await abortable(fetcher(endpoint.toString(), requestInit), timeout.signal);
+      await observeProviderResponse(response, timeout.signal ?? requestSignal);
       if (options.noRetryStatuses?.includes(response.status) || !RETRYABLE_STATUSES.has(response.status) || attempt >= maxRetries) {
-        return idleTimeoutResponse(response, policy.httpIdleTimeoutMs);
+        const bounded = idleTimeoutResponse(response, policy.httpIdleTimeoutMs);
+        bindProviderResponseSignal(bounded, timeout.signal ?? requestSignal);
+        return bounded;
       }
       // Do not let a non-cooperative body prevent the bounded retry policy from progressing.
       void response.body?.cancel().catch(() => undefined);

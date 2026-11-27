@@ -2,6 +2,8 @@
 // Event Emitter - Typed lifecycle hooks for core and extensions
 // ============================================================
 
+import type { ExtensionProviderResponseEvent, ExtensionProviderStreamEvent } from '../extensions/provider-transport-hooks.js';
+
 export type EventHandler<T = void> = (data: T) => void | Promise<void>;
 
 export interface EventMap {
@@ -24,6 +26,8 @@ export interface EventMap {
   'agent:start': { sessionId: string; provider: string };
   'agent:end': { sessionId: string; contentLength: number };
   'agent:error': { sessionId: string; error: string };
+  'provider:transport:response': ExtensionProviderResponseEvent;
+  'provider:transport:event': ExtensionProviderStreamEvent;
   'provider:call:start': { provider: string; model?: string };
   'provider:call:end': { provider: string; tokensUsed?: number; durationMs: number };
   'provider:call:error': { provider: string; error: string };

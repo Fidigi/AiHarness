@@ -10,7 +10,7 @@ it.each(['direct', 'manifest', 'package'] as const)('emitted Server %s discovery
   const { stdout, stderr } = await promisify(execFile)(process.execPath, ['--input-type=module', '--eval', `
     import assert from 'node:assert/strict'; import {mkdir,mkdtemp,readFile,rm,writeFile} from 'node:fs/promises';
     import os from 'node:os';import path from 'node:path';
-    import {ExtensionRegistry,MockProvider} from '@ai-harness/core';
+    import {ExtensionRegistry,MockProvider,OpenAiProvider} from '@ai-harness/core';import {createServer} from 'node:http';
     import {start,stop} from ${JSON.stringify(entry)};import {createRuntimeServices} from ${JSON.stringify(servicesEntry)};
     process.env.AI_HARNESS_AUTH_TOKEN='typed-admin';process.env.AI_HARNESS_ADMIN_TOKEN='typed-admin';
     const root=await mkdtemp(path.join(os.tmpdir(),'aih-typed-server-'));const cwd=path.join(root,'workspace');const next=path.join(root,'next');const data=path.join(root,'data');const marker=path.join(root,'marker');
@@ -92,6 +92,25 @@ it.each(['direct', 'manifest', 'package'] as const)('emitted Server %s discovery
          const providerRequest=await post('agent/runs',{cwd,sessionId:providerSession.id,provider:'mock',model:'compiled-overlay',toolPreset:'chat-only',input:'COMPILED_PROVIDER_INPUT',autoCompaction:false,maxRetries:0});assert.equal(providerRequest.status,202);assert.equal((await services.agentRuntime.wait((await providerRequest.json()).run.id)).phase,'completed');assert(services.sessionManager.get(providerSession.id).messages.some(message=>message.content==='COMPILED_PROVIDER_TRANSPORT'));
          const withdrawal=await post('agent/sessions/'+providerSession.id+'/commands/compiled-provider',{args:'off'});assert.equal(withdrawal.status,200);assert.equal((await withdrawal.json()).output,'removed');assert.equal(services.resolveProvider('mock'),providerOriginal);assert(!JSON.stringify(await services.modelCatalog.getCatalog(false)).includes('compiled-overlay'));
          console.log('PUBLIC_EMITTED_SERVER_PROVIDER_OK');
+        const wireReceipts=[];let wireApi,wireRequest=0,wireHeaders=0,wireResponse=0,wireEvent=0;
+        const wire=createServer(async(request,response)=>{
+          let body='';for await(const chunk of request)body+=chunk;
+          assert.equal(request.headers.authorization,'Bearer COMPILED_WIRE_NEW');assert.equal(JSON.parse(body).metadata.nativeWire,'COMPILED_BODY');wireReceipts.push(body);
+          response.setHeader('content-type','text/event-stream');response.end('data: '+JSON.stringify({vendor:'COMPILED_RAW',choices:[{delta:{content:'COMPILED_NATIVE_WIRE COMPILED_WIRE_NEW'},finish_reason:'stop'}]})+'\\n\\ndata: [DONE]\\n\\n');
+        });await new Promise(resolve=>wire.listen(0,'127.0.0.1',resolve));
+        await services.extensionRegistry.load('compiled-wire',api=>{wireApi=api;});
+        const wireRemove=wireApi.registerProvider('mock',{overlay:true,defaultConfig:{model:'gpt-4o',apiKey:'COMPILED_WIRE_ORIGINAL'},create:config=>new OpenAiProvider({...config,type:'openai',transport:'sse',baseUrl:'http://127.0.0.1:'+wire.address().port})});
+        wireApi.before('before:provider:request',event=>{wireRequest++;return{payload:{...event.payload,metadata:{nativeWire:'COMPILED_BODY'}}};});
+        wireApi.before('before:provider:headers',event=>{assert.equal(event.headers.authorization,'Bearer COMPILED_WIRE_ORIGINAL');wireHeaders++;return{headers:{...event.headers,authorization:'Bearer COMPILED_WIRE_NEW'}};});
+        wireApi.on('provider:transport:response',event=>{assert.equal(event.status,200);wireResponse++;});
+        wireApi.on('provider:transport:event',event=>{assert.equal(event.data.vendor,'COMPILED_RAW');wireEvent++;});
+        try {
+          const response=await post('agent/runs',{cwd,provider:'mock',model:'gpt-4o',input:'COMPILED_WIRE_INPUT',toolPreset:'chat-only',autoCompaction:false,maxRetries:0});assert.equal(response.status,202);
+          const {run}=await response.json();const settled=await services.agentRuntime.wait(run.id);assert.equal(settled.phase,'completed',JSON.stringify(settled));
+          assert.deepEqual([wireReceipts.length,wireRequest,wireHeaders,wireResponse,wireEvent],[1,1,1,1,1]);
+          const text=JSON.stringify(services.sessionManager.get(run.sessionId));assert(text.includes('COMPILED_NATIVE_WIRE'));assert(!/COMPILED_WIRE_ORIGINAL|COMPILED_WIRE_NEW/.test(text));
+        } finally {wireRemove();await services.extensionRegistry.unload('compiled-wire');await new Promise(resolve=>{wire.close(resolve);wire.closeAllConnections();});}
+        console.log('PUBLIC_EMITTED_SERVER_WIRE_OK');
         let physicalCalls=0,initialCalls=0;
         const destination=new MockProvider({type:'compiled-physical',model:'native'});
         destination.streamChat=async(_messages,_chunk,complete,_error,options)=>{physicalCalls++;assert.equal(options.model,'native');complete({content:'COMPILED_PHYSICAL_REPLY',model:'native',usage:{promptTokens:2,completionTokens:1,totalTokens:3}});};
@@ -126,5 +145,5 @@ it.each(['direct', 'manifest', 'package'] as const)('emitted Server %s discovery
     } finally {await stop();await rm(root,{recursive:true,force:true});}
   `], { timeout: 30_000, maxBuffer: 256_000 });
   expect(stderr).toBe(''); expect(stdout).toContain('PUBLIC_TYPESCRIPT_SERVER_OK');
-  if (discovery === 'direct') expect(stdout).toContain('PUBLIC_EMITTED_SERVER_HOST_CONTROL_OK');
+  if (discovery === 'direct') { expect(stdout).toContain('PUBLIC_EMITTED_SERVER_HOST_CONTROL_OK'); expect(stdout).toContain('PUBLIC_EMITTED_SERVER_WIRE_OK'); }
 }, 35_000);

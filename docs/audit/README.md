@@ -77,6 +77,8 @@ EXT-02 provider-publication delivery (§69): explicit registry-local builtin pro
 
 EXT-02 actual-header delivery (§70): privileged scoped Node read/full replacement of assembled HTTP/WebSocket authentication, effective-header connection reuse, native deadlines and process-local redaction. **163 tests/14 complete Docker files on an unchanged-image replay**, types, **five genuine installed** print/JSON/RPC/PTY consumers and **one real Chromium PASS**. The first final-image headless child SIGSEGV remains failed/undetermined; earlier build/metadata/assertion failures stay separate. Payload/response/parsed-event, OAuth/live-auth, sessions, persistent UI/editor/shortcuts, richer metadata and final reconciliation remain required. **EXT-02 PARTIAL;20/56 closed,36 open; the tracked closure objective is not complete.**
 
+EXT-02 foreground wire stages (§71): native pre-serialization/signing payload replacement plus actual HTTP response and pre-normalization C/A/G/R/WebSocket/CRC-Bedrock observations, retaining native selectors/budgets/accounting and observer withdrawal versus accepted I/O. **1,781 tests/20 complete Docker files**, types, **six genuine installed** CLI/SDK probes and **one Chromium PASS**. Original wrong-boundary A/G probes and build-only typing failure remain recorded. Live-auth/auxiliary combinations, native OAuth registration, sessions, persistent presentation and richer metadata still require closure. **EXT-02 PARTIAL;20/56 closed,36 open; no completion claimed.**
+
 ## Common Prefixes
 
 | Prefix | Surface |

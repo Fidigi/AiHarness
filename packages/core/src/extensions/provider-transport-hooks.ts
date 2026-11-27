@@ -18,6 +18,28 @@ export interface ExtensionProviderHeadersEvent {
   readonly headers: Readonly<Record<string, string>>;
 }
 export interface ExtensionProviderHeadersPatch { headers: Record<string, string | null> }
+export interface ExtensionProviderRequestEvent extends Omit<ExtensionProviderHeadersEvent, 'stage' | 'headers' | 'transport'> {
+  readonly stage: 'request';
+  /** Actual JSON; native selectors, mode/accounting and resource ceilings remain admitted. */
+  readonly payload: Readonly<Record<string, unknown>>;
+}
+export interface ExtensionProviderRequestPatch { payload: Record<string, unknown> }
+export function copyProviderPayload(value: unknown): Record<string, unknown> {
+  const data = copySessionCustomValue(value, 16 * 1024 * 1024);
+  if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error('Invalid provider payload.');
+  return data as Record<string, unknown>;
+}
+export interface ExtensionProviderResponseEvent extends Omit<ExtensionProviderHeadersEvent, 'stage' | 'transport'> {
+  readonly stage: 'response';
+  readonly transport: 'http';
+  readonly status: number;
+}
+export interface ExtensionProviderStreamEvent extends Omit<ExtensionProviderHeadersEvent, 'stage' | 'headers' | 'transport'> {
+  readonly stage: 'event';
+  readonly transport: 'http' | 'websocket' | 'bedrock';
+  /** Detached frozen provider JSON before native normalization; observation only. */
+  readonly data: unknown;
+}
 
 /** Internal fixed failure: normal transport retries/fallback must not bypass a refused extension fold. */
 export class ExtensionProviderTransportError extends Error {
@@ -50,8 +72,12 @@ interface TransportContext {
   enroll?(value: string): void;
   closed: boolean;
 }
+const responseSignals = new WeakMap<Response, AbortSignal>();
+export function providerResponseSignal(response: Response): AbortSignal | undefined { return responseSignals.get(response); }
+export function bindProviderResponseSignal(response: Response, signal: AbortSignal): void { responseSignals.set(response, signal); }
 const contexts = new AsyncLocalStorage<TransportContext | undefined>();
 export function hasExtensionProviderTransport(): boolean { return contexts.getStore() !== undefined; }
+export function hasExtensionProviderRequest(): boolean { return contexts.getStore()?.admission.hasRequests === true; }
 function enrollHeaders(headers: Readonly<Record<string,string>>, enroll?: (value: string) => void): void {
   if (!enroll) return;
   for (const [name,value] of Object.entries(headers)) {
@@ -90,7 +116,7 @@ export async function withExtensionProviderTransport<T>(options: {
 }
 
 /** Called only at the real network boundary, after native authentication has assembled headers. */
-export async function interceptProviderHeaders(headers: RequestInit['headers'], transport: 'http' | 'websocket', signal: AbortSignal): Promise<{ headers: RequestInit['headers']; current(): void }> {
+export async function interceptProviderHeaders(headers: RequestInit['headers'], transport: 'http' | 'websocket', signal: AbortSignal): Promise<{ headers: RequestInit['headers']; changed?: boolean; current(): void }> {
   const context = contexts.getStore();
   if (!context) return { headers, current() {} };
   const combined = AbortSignal.any([signal, context.signal, context.admission.signal]);
@@ -113,9 +139,89 @@ export async function interceptProviderHeaders(headers: RequestInit['headers'], 
     if (result.cancelled) throw new Error('Provider headers cancelled.');
     await authorize();
     enrollHeaders(result.data.headers, context.enroll);
-    return { headers: result.data.headers, current };
+    const changed = Object.keys(owned).length !== Object.keys(result.data.headers).length
+      || Object.keys(owned).some(key => result.data.headers[key] !== owned[key]);
+    return { headers: result.data.headers, changed, current };
   } catch {
     current();
     throw new ExtensionProviderTransportError();
   }
+}
+
+/** Return bounded wire data; selector/resource authority remains native admission. */
+export async function interceptProviderRequest<T extends Record<string, unknown>>(payload: T): Promise<T> {
+  const context = contexts.getStore();
+  if (!context?.admission.hasRequests) return payload;
+  const combined = AbortSignal.any([context.signal, context.admission.signal]);
+  const current = () => {
+    if (context.closed || combined.aborted) throw new AgentAbortError();
+    try { context.current(); } catch { throw new AgentAbortError(); }
+  };
+  const authorize = async () => {
+    current(); if (await awaitAgentAdmission(() => context.authorize(), combined) !== true) throw new ExtensionProviderTransportError(); current();
+  };
+  try {
+    await authorize();
+    const original = copyProviderPayload(payload);
+    const result = await context.admission.runRequest({ ...context.scope, stage: 'request', signal: combined,
+      payload: freezeProviderJson(copyProviderPayload(original)) as Readonly<Record<string,unknown>> });
+    current(); if (result.cancelled) throw new ExtensionProviderTransportError(); await authorize();
+    const next = copyProviderPayload(result.data.payload);
+    const field = (value: unknown, path: string[]): unknown => path.reduce<unknown>((item, key) =>
+      item && typeof item === 'object' && !Array.isArray(item) ? Object.getOwnPropertyDescriptor(item, key)?.value : undefined, value);
+    // Selection, execution mode, accounting and resource ceilings belong to ordinary native admission.
+    const protectedPaths = [['model'], ['stream'], ['stream_options'], ['n'], ['best_of'], ['max_tokens'], ['max_completion_tokens'], ['max_output_tokens'],
+      ['thinking'], ['reasoning'], ['reasoning_effort'], ['generationConfig','maxOutputTokens'], ['generationConfig','thinkingConfig'], ['inferenceConfig','maxTokens'],
+      ['additionalModelRequestFields','thinking'], ['additionalModelRequestFields','reasoning_config'], ['additionalModelRequestFields','reasoningConfig'], ['additionalModelRequestFields','reasoning_effort']];
+    for (const path of protectedPaths) if (JSON.stringify(field(original,path)) !== JSON.stringify(field(next,path))) throw new ExtensionProviderTransportError();
+    return next as T;
+  } catch { current(); throw new ExtensionProviderTransportError(); }
+}
+
+/** Observation cannot cancel or replace an already accepted physical response. */
+async function observeAccepted(context: TransportContext, signal: AbortSignal,
+  publish: (signal: AbortSignal) => Promise<void>): Promise<void> {
+  const combined = AbortSignal.any([signal, context.signal, context.admission.signal]);
+  const current = () => {
+    if (context.closed || combined.aborted) return false;
+    try { context.current(); return true; } catch { return false; }
+  };
+  if (!current()) return;
+  try {
+    if (await awaitAgentAdmission(() => context.authorize(), combined) !== true || !current()) return;
+    await awaitAgentAdmission(() => publish(combined), combined);
+  } catch { /* Withdraw observers, not accepted I/O/accounting or the native decoder. */ }
+}
+
+export async function observeProviderResponse(response: Response, signal: AbortSignal): Promise<void> {
+  bindProviderResponseSignal(response, signal);
+  const context = contexts.getStore();
+  if (!context || context.closed) return;
+  let headers: Readonly<Record<string,string>>;
+  try { headers = Object.freeze(copyProviderHeaders(Object.fromEntries(response.headers.entries()))); enrollHeaders(headers, context.enroll); }
+  catch { return; }
+  if (!context.admission.hasResponses) return;
+  await observeAccepted(context, signal, async combined => {
+    await context.admission.observeResponse(Object.freeze({ ...context.scope, stage: 'response', transport: 'http',
+      signal: combined, status: response.status, headers }));
+  });
+}
+
+export function freezeProviderJson(value: unknown): unknown {
+  if (value && typeof value === 'object') { for (const child of Object.values(value)) freezeProviderJson(child); Object.freeze(value); }
+  return value;
+}
+
+/** Call immediately after native JSON/event decoding, before provider-specific normalization. */
+export async function observeProviderStreamEvent(data: unknown, options: {
+  api: string; transport: ExtensionProviderStreamEvent['transport']; signal?: AbortSignal; response?: Response;
+}): Promise<void> {
+  const context = contexts.getStore();
+  if (!context?.admission.hasEvents) return;
+  const signal = (options.response && providerResponseSignal(options.response)) ?? options.signal ?? context.signal;
+  await observeAccepted(context, signal, async combined => {
+    const owned = freezeProviderJson(copySessionCustomValue(data, 32 * 1024 * 1024));
+    await context.admission.observeEvent(Object.freeze({ ...context.scope, api: options.api, stage: 'event',
+      transport: options.transport, signal: combined, data: owned }));
+  });
 }

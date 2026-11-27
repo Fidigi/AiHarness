@@ -19,26 +19,29 @@ import {createServer} from 'node:http';
 import {writeFileSync} from 'node:fs';
 import {OpenAiProvider} from '@ai-harness/core';
 export default async api => {
-  let read=false,received=false,calls=0,expectedProvider;
+  let read=false,received=false,calls=0,expectedProvider,requestSeen=false,responseSeen=false,eventSeen=false;
   const server=createServer(async(request,response)=>{
     let body='';for await(const chunk of request)body+=chunk;
     assert.equal(request.headers.authorization,'Bearer WIRE_NEW_PRIVATE');
     assert.equal(request.headers['x-remove'],undefined);
-    assert.equal(JSON.parse(body).model,'gpt-4o');received=true;calls++;
-    response.setHeader('Content-Type','text/event-stream');
-    response.end('data: '+JSON.stringify({choices:[{delta:{content:'NATIVE_HEADER_RESULT WIRE_NEW_PRIVATE'},finish_reason:'stop'}],usage:{prompt_tokens:2,completion_tokens:1,total_tokens:3}})+'\\n\\ndata: [DONE]\\n\\n');
+    assert.equal(JSON.parse(body).model,'gpt-4o');assert.equal(JSON.parse(body).metadata.nativeWire,'WIRE_NATIVE_PAYLOAD');received=true;calls++;
+    response.setHeader('Content-Type','text/event-stream');response.setHeader('x-native-response','OBSERVABLE');
+    response.end('data: '+JSON.stringify({vendorField:'WIRE_RAW_EVENT',choices:[{delta:{content:'NATIVE_HEADER_RESULT WIRE_NEW_PRIVATE'},finish_reason:'stop'}],usage:{prompt_tokens:2,completion_tokens:1,total_tokens:3}})+'\\n\\ndata: [DONE]\\n\\n');
   });
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));server.unref();
   api.registerProvider('mock',{overlay:true,defaultConfig:{model:'gpt-4o',apiKey:'WIRE_ORIGINAL_PRIVATE'},create:config=>new OpenAiProvider({...config,type:'openai',transport:'sse',baseUrl:'http://127.0.0.1:'+server.address().port,headers:{'x-remove':'remove'}})});
   api.before('before:provider',event=>{expectedProvider=event.provider;});
+  api.before('before:provider:request',event=>{requestSeen=true;return{payload:{...event.payload,metadata:{nativeWire:'WIRE_NATIVE_PAYLOAD'}}};});
+  api.on('provider:transport:response',event=>{assert.equal(event.status,200);assert.equal(event.headers['x-native-response'],'OBSERVABLE');responseSeen=true;});
+  api.on('provider:transport:event',event=>{assert.equal(event.api,'openai-completions');assert.equal(event.data.vendorField,'WIRE_RAW_EVENT');assert.ok(Object.isFrozen(event.data.choices[0].delta));eventSeen=true;});
   api.before('before:provider:headers',event=>{
     writeFileSync(${JSON.stringify(trace)},JSON.stringify({provider:event.provider,model:event.model,transport:event.transport}));
     assert.equal(event.headers.authorization,'Bearer WIRE_ORIGINAL_PRIVATE');assert.equal(event.model,'gpt-4o');assert.equal(event.provider,expectedProvider);
     read=true;return{headers:{...event.headers,authorization:'Bearer WIRE_NEW_PRIVATE','x-remove':null}};
   });
   api.before('before:turn:end',async event=>{
-    assert.ok(read&&received);assert.equal(calls,1);
-    await event.context.sessionManager.appendCustomEntry(event.sessionId,'wire:receipt',{read,received,calls});
+    assert.ok(read&&received&&requestSeen&&responseSeen&&eventSeen);assert.equal(calls,1);
+    await event.context.sessionManager.appendCustomEntry(event.sessionId,'wire:receipt',{read,received,calls,requestSeen,responseSeen,eventSeen});
   });
   return ()=>new Promise(resolve=>{server.close(resolve);server.closeAllConnections();});
 };`);
@@ -85,6 +88,6 @@ try {
   assert.ok(!/WIRE_ORIGINAL_PRIVATE|WIRE_NEW_PRIVATE/.test(disk));
   const manager = new SessionManager({ store: new JsonlSessionStore(sessions) }); await manager.loadAllSessions();
   const entries = await manager.getRawEntries('wire-headers');
-  assert.ok(entries.some(entry => entry.type === 'custom' && entry.customType === 'wire:receipt' && entry.data.read && entry.data.received && entry.data.calls === 1));
+  assert.ok(entries.some(entry => entry.type === 'custom' && entry.customType === 'wire:receipt' && entry.data.read && entry.data.received && entry.data.requestSeen && entry.data.responseSeen && entry.data.eventSeen && entry.data.calls === 1));
   process.stdout.write('NATIVE_HEADERS_' + mode.toUpperCase() + '_OK\n');
 } finally { child?.kill('SIGKILL'); terminal?.kill(); await rm(root, { recursive: true, force: true }); }

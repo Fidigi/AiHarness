@@ -1,4 +1,5 @@
 import { crc32 } from 'node:zlib';
+import { observeProviderStreamEvent } from '../extensions/provider-transport-hooks.js';
 import { parseProviderToolArguments } from './tool-arguments.js';
 import { bedrockRedactedBytes, bedrockReplayBlocks } from './bedrock-replay.js';
 import type { ChatResponse, StreamChunkCallback } from './index.js';
@@ -78,6 +79,10 @@ async function* events(response: Response, signal?: AbortSignal): AsyncGenerator
         let headers: Map<string, string>;
         try { headers = eventHeaders(frame.subarray(12, 12 + headerLength)); } catch { invalid(); }
         if (headers.get(':message-type') === 'exception' || headers.get(':message-type') === 'error') {
+          let fault: unknown;
+          try { fault = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(frame.subarray(12 + headerLength, -4))); } catch { /* Preserve the original native error. */ }
+          if (fault !== undefined) await observeProviderStreamEvent({ type: headers.get(':exception-type') ?? headers.get(':message-type'), data: fault },
+            { api: 'bedrock-converse-stream', transport: 'bedrock', response, signal });
           throw new Error('Bedrock streaming error.');
         }
         const type = headers.get(':event-type');
@@ -89,6 +94,7 @@ async function* events(response: Response, signal?: AbortSignal): AsyncGenerator
         let data: unknown;
         try { data = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(payload)); } catch { invalid(); }
         if (!record(data)) invalid();
+        await observeProviderStreamEvent({ type, data }, { api: 'bedrock-converse-stream', transport: 'bedrock', response, signal }); active(signal);
         frame = Buffer.alloc(12); written = 0;
         yield { type, data };
       }

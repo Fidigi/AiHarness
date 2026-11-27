@@ -19,6 +19,7 @@ import { CredentialRedactor } from './credentials.js';
 import { ExtensionRegistry } from '../extensions/extension-registry.js';
 import { runToolLoop } from '../agent/tool-loop.js';
 import { streamProviderTurn } from '../agent/provider-turn.js';
+import { withExtensionProviderTransport } from '../extensions/provider-transport-hooks.js';
 
 const messages: Message[] = [{ id: 'u', role: 'user', content: 'hello', timestamp: new Date(0) }];
 const create = (extra = {}) => new BedrockProvider({ type: 'bedrock', accessKeyId: 'DISPOSABLE', secretAccessKey: 'disposable-secret', region: 'us-east-1', model: 'model:0', ...extra });
@@ -341,7 +342,7 @@ describe('native Bedrock ConverseStream', () => {
       const chunks: Buffer[] = []; for await (const chunk of request) chunks.push(Buffer.from(chunk));
       captured = { path: request.url, headers: request.headers, body: JSON.parse(Buffer.concat(chunks).toString()) };
       reply.writeHead(200, { 'content-type': 'application/vnd.amazon.eventstream' });
-      reply.write(frame('messageStart', { role: 'assistant' }));
+      reply.write(frame('messageStart', { role: 'assistant', vendorField: 'UNNORMALIZED_BEDROCK' }));
       reply.write(frame('contentBlockDelta', { contentBlockIndex: 0, delta: { text: 'first' } }));
       await gate;
       reply.end(Buffer.concat([
@@ -359,13 +360,29 @@ describe('native Bedrock ConverseStream', () => {
     await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
     const provider = create({ baseUrl: `http://127.0.0.1:${(server.address() as { port: number }).port}/proxy`, sessionToken: 'disposable-session' });
     let completion: ChatResponse | undefined, reasoning = '';
-    await provider.streamChat(messages, (text, event) => {
+    const registry = new ExtensionRegistry(), observed: string[] = [];
+    await registry.load('bedrock-wire', api => {
+      api.before('before:provider:request', event => { observed.push('request'); return { payload: { ...event.payload, additionalModelRequestFields: { nativeWire: 'BODY_BEFORE_SIGNATURE' } } }; });
+      api.before('before:provider:headers', event => { expect(event.headers.authorization).toContain('AWS4-HMAC-SHA256 Credential=DISPOSABLE/'); expect(event.headers['x-amz-security-token']).toBe('disposable-session'); observed.push('headers'); });
+      api.on('provider:transport:response', event => { expect(event.status).toBe(200); expect(event.headers['content-type']).toBe('application/vnd.amazon.eventstream'); observed.push('response'); });
+      api.on('provider:transport:event', event => {
+        expect(event.transport).toBe('bedrock'); expect(event.api).toBe('bedrock-converse-stream');
+        const value = event.data as { type: string; data: Record<string, unknown> }; expect(Object.isFrozen(value.data)).toBe(true); observed.push(value.type);
+        if (value.type === 'messageStart') expect(value.data.vendorField).toBe('UNNORMALIZED_BEDROCK');
+        if (value.type === 'contentBlockDelta' && (value.data.delta as {text?:string}).text === 'first') expect(completion).toBeUndefined();
+      });
+    });
+    try { await withExtensionProviderTransport({ registry, scope: { sessionId: 'bedrock-wire', cwd: process.cwd(), provider: 'bedrock', model: 'override:1' },
+      signal: new AbortController().signal, authorize: () => true, current() {} }, () => provider.streamChat(messages, (text, event) => {
       if (text === 'first') { expect(completion).toBeUndefined(); release(); }
       if (event?.type === 'reasoning_delta') reasoning += (event.data as { content: string }).content;
-    }, value => { completion = value; }, undefined, { model: 'override:1', maxTokens: 20, tools: [{ name: 'echo', description: 'echo', parameters: { type: 'object' } }] });
+    }, value => { completion = value; }, undefined, { model: 'override:1', maxTokens: 20, tools: [{ name: 'echo', description: 'echo', parameters: { type: 'object' } }] })); }
+    finally { await registry.unloadAll(); }
+    expect(observed.slice(0,5)).toEqual(['request','headers','response','messageStart','contentBlockDelta']); expect(observed.at(-1)).toBe('metadata');
     expect(captured.path).toBe('/proxy/model/override%3A1/converse-stream');
     expect(captured.headers).toMatchObject({ authorization: expect.stringContaining('AWS4-HMAC-SHA256 Credential=DISPOSABLE/'), 'x-amz-security-token': 'disposable-session' });
-    expect(captured.body).toMatchObject({ messages: [{ role: 'user', content: [{ text: 'hello' }] }], inferenceConfig: { maxTokens: 20 }, toolConfig: { tools: [{ toolSpec: { name: 'echo' } }] } });
+    expect(captured.body).toMatchObject({ messages: [{ role: 'user', content: [{ text: 'hello' }] }], inferenceConfig: { maxTokens: 20 }, toolConfig: { tools: [{ toolSpec: { name: 'echo' } }] }, additionalModelRequestFields: { nativeWire: 'BODY_BEFORE_SIGNATURE' } });
+    expect(captured.headers).toMatchObject({ 'x-amz-content-sha256': createHash('sha256').update(JSON.stringify(captured.body)).digest('hex') });
     expect(reasoning).toBe('consider');
     expect(completion).toMatchObject({ api: 'bedrock-converse-stream', content: 'first', reasoning: 'consider', model: 'override:1', toolCalls: [{ id: 'tool', name: 'echo', input: { x: 1 } }], usage: { promptTokens: 7, completionTokens: 2, cacheReadTokens: 3, cacheWriteTokens: 1, totalTokens: 13 } });
     expect(provider.getModelApi()).toBe('bedrock-converse-stream');

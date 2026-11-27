@@ -55,12 +55,15 @@ for (const lifecycle of ['disable','update-remove','configured','scope-mask','bu
     record('factory');
     ${lifecycle==='wire'?`const wire=createServer(async(request,response)=>{
       let body='';for await(const chunk of request)body+=chunk;
-      if(request.headers.authorization!=='Bearer BROWSER_NEW_PRIVATE'||JSON.parse(body).model!=='gpt-4o')throw Error('Wrong native wire');
+      if(request.headers.authorization!=='Bearer BROWSER_NEW_PRIVATE'||JSON.parse(body).model!=='gpt-4o'||JSON.parse(body).metadata.nativeWire!=='BROWSER_PAYLOAD')throw Error('Wrong native wire');
       record('wire-transmitted');response.setHeader('Content-Type','text/event-stream');
-      response.end('data: '+JSON.stringify({choices:[{delta:{content:'BROWSER_HEADER_RESULT BROWSER_NEW_PRIVATE <script>window.headerExecuted=true</script>'},finish_reason:'stop'}]})+'\\n\\ndata: [DONE]\\n\\n');
+      response.end('data: '+JSON.stringify({vendorField:'BROWSER_RAW_EVENT',choices:[{delta:{content:'BROWSER_HEADER_RESULT BROWSER_NEW_PRIVATE <script>window.headerExecuted=true</script>'},finish_reason:'stop'}]})+'\\n\\ndata: [DONE]\\n\\n');
     });
     await new Promise(resolve=>wire.listen(0,'127.0.0.1',resolve));wire.unref();
     api.registerProvider('mock',{overlay:true,defaultConfig:{model:'gpt-4o',apiKey:'BROWSER_ORIGINAL_PRIVATE'},create:config=>new OpenAiProvider({...config,type:'openai',transport:'sse',baseUrl:'http://127.0.0.1:'+wire.address().port})});
+    api.before('before:provider:request',event=>{record('wire-payload');return{payload:{...event.payload,metadata:{nativeWire:'BROWSER_PAYLOAD'}}};});
+    api.on('provider:transport:response',event=>{if(event.status!==200)throw Error('Wrong actual response');record('wire-response');});
+    api.on('provider:transport:event',event=>{if(event.data.vendorField!=='BROWSER_RAW_EVENT')throw Error('Missing raw vendor data');record('wire-event');});
     api.before('before:provider:headers',event=>{
       if(event.headers.authorization!=='Bearer BROWSER_ORIGINAL_PRIVATE'||event.model!=='gpt-4o')throw Error('Wrong native headers');
       record('wire-headers');return{headers:{...event.headers,authorization:'Bearer BROWSER_NEW_PRIVATE'}};
@@ -265,6 +268,7 @@ for (const lifecycle of ['disable','update-remove','configured','scope-mask','bu
       await expect(page.locator('.message.assistant').last()).toContainText('BROWSER_HEADER_RESULT [REDACTED]');
       await expect.poll(async()=>{const response=await page.request.get(`/api/agent/sessions/${saved.id}/state`);expect(response.status()).toBe(200);return(await response.json()).run?.phase;}).toBe('completed');
       expect((await effects()).filter(value=>value==='wire-headers')).toHaveLength(1);expect((await effects()).filter(value=>value==='wire-transmitted')).toHaveLength(1);
+      for(const kind of ['wire-payload','wire-response','wire-event'])expect((await effects()).filter(value=>value===kind)).toHaveLength(1);
       expect(await page.locator('body').textContent()).not.toMatch(/BROWSER_ORIGINAL_PRIVATE|BROWSER_NEW_PRIVATE/);
       const persisted=await page.request.get(`/api/sessions/${saved.id}`);expect(persisted.status()).toBe(200);expect(await persisted.text()).not.toMatch(/BROWSER_ORIGINAL_PRIVATE|BROWSER_NEW_PRIVATE/);
       await expect(page.locator('.message script')).toHaveCount(0);expect(await page.evaluate(()=>(window as unknown as {headerExecuted?:boolean}).headerExecuted)).toBeUndefined();return;

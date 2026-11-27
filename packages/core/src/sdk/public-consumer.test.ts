@@ -50,7 +50,8 @@ import {
   type AgentEvent, type AgentPromptOptions, ExtensionRegistry, type AgentRunTrigger,
   TerminalComponentSession, type TerminalComponentContext, type ExtensionRuntimeContext, createExtensionHostControl, createExtensionHostSelection,
   type PluginService, type PluginReleaseNotes, ownMessageBlocks, type InputMessageBlock, createExtensionHostActivity, bindExtensionProviderHost,
-  withExtensionProviderTransport, interceptProviderHeaders, type ExtensionProviderHeadersEvent, type ExtensionProviderHeadersPatch,
+  withExtensionProviderTransport, interceptProviderRequest, interceptProviderHeaders, observeProviderResponse, observeProviderStreamEvent,
+  type ExtensionProviderRequestEvent, type ExtensionProviderResponseEvent, type ExtensionProviderStreamEvent, type ExtensionProviderHeadersEvent, type ExtensionProviderHeadersPatch,
 } from '@ai-harness/core';
 declare const wireEvent: ExtensionProviderHeadersEvent;
 const wirePatch: ExtensionProviderHeadersPatch = { headers: { authorization: 'Bearer synthetic', 'x-remove': null } };
@@ -59,9 +60,20 @@ wireEvent.headers.authorization = 'mutation';
 // @ts-expect-error scope cannot be replaced by a transport callback
 wireEvent.cwd = '/other';
 const wireRegistry = new ExtensionRegistry(), wireSignal = new AbortController().signal;
-await wireRegistry.load('wire-types', api => { api.before('before:provider:headers', event => ({ headers: { ...event.headers, ...wirePatch.headers } })); });
+await wireRegistry.load('wire-types', api => {
+  api.before('before:provider:headers', event => ({ headers: { ...event.headers, ...wirePatch.headers } }));
+  api.before('before:provider:request', event => ({ payload: { ...event.payload, temperature: 0.25 } }));
+  api.on('provider:transport:response', event => { const response: ExtensionProviderResponseEvent = event; void response; });
+  api.on('provider:transport:event', event => { const stream: ExtensionProviderStreamEvent = event; void stream; });
+});
+declare const wireRequest: ExtensionProviderRequestEvent;
+// @ts-expect-error the payload view is readonly; explicit own-data replacement is required
+wireRequest.payload.model = 'foreign';
 await withExtensionProviderTransport({ registry: wireRegistry, scope: { sessionId: 'owned', cwd: '/tmp', provider: 'native' }, signal: wireSignal, authorize: () => true, current() {} }, async () => {
   const result = await interceptProviderHeaders({ authorization: 'Bearer synthetic' }, 'http', wireSignal); result.current();
+  await interceptProviderRequest({ model: 'native', temperature: 0.25 });
+  const response = new Response('{}'); await observeProviderResponse(response, wireSignal);
+  await observeProviderStreamEvent({ vendor: true }, { api: 'native', transport: 'http', response });
 });
 // @ts-expect-error native transport authority needs an explicit fresh authorizer and current-scope guard
 withExtensionProviderTransport({ registry: wireRegistry, scope: { sessionId: 'owned', cwd: '/tmp', provider: 'native' }, signal: wireSignal }, async () => {});
@@ -591,6 +603,15 @@ describe('SDK emitted public package contract', () => {
       console.log(String(result.stdout).trim());
     });
   }, 40_000);
+
+  it('runs native request/header/response/event effects through the copied emitted SDK and durable public store', async () => {
+    await consumer(async cwd => {
+      const probe = path.join(cwd, 'provider-transport-probe.mjs');
+      await cp(path.resolve('packages/core/src/sdk/fixtures/provider-transport-probe.mjs'), probe);
+      const result = await exec(process.execPath, [probe], { cwd });
+      expect(result.stdout).toBe('PUBLIC_SDK_NATIVE_TRANSPORT_OK\n'); expect(result.stderr).toBe('');
+    });
+  });
 
   it('checks positive and rejected public declaration calls using real package exports', async () => {
     await consumer(async cwd => {

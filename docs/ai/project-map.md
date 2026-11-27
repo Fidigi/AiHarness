@@ -555,7 +555,7 @@ Core `extensions/provider-host.ts` explicitly binds registry-local builtin overl
 
 ### Scoped model transport headers
 
-Core `extensions/provider-transport-hooks.ts` explicitly composes foreground model authority and actual HTTP/WebSocket assembled-header read/replacement. Main/RPC/runtime adapters retain fresh native scope/trust and process-local secret enrollment; browser receives no raw headers. Effective headers bind WebSocket reuse. Payload replacement, response/parsed-stream observation, OAuth registration and whole EXT-02 closure remain separate; use the [native contract](./topics/native-extension-contract.md#actual-assembled-model-headers) and audit §70 for exact evidence.
+Core `extensions/provider-transport-hooks.ts` explicitly composes foreground model scope, payload replacement before serialization/signing, actual HTTP/WebSocket assembled-header folds and accepted-response/decoded-JSON observations. Main/RPC/runtime adapters retain fresh native scope/trust, original constructor intent, admitted selectors/budgets and secret enrollment; browser receives no raw transport DTOs. Effective headers bind changed-authentication socket reuse without changing observation-only reuse. Use the [native contract](./topics/native-extension-contract.md#native-payload-and-accepted-response-observations) and audit §§70–71; OAuth registration, applicable auth/auxiliary combinations and whole EXT-02 closure remain separate.
 
 ### Explicit host-control admission primitive
 

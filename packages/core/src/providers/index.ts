@@ -9,7 +9,7 @@ import { ProviderType } from '../types/index.js';
 import { calculateModelCost, calculatePublishedModelCost, clampPublishedThinkingLevel, getPublishedModelMetadata, getPublishedModels, getSupportedThinkingLevels, type PublishedModelMetadata } from './model-metadata.js';
 import { getProviderPublishedModel, updatePublishedProviderModel } from './provider-model-metadata.js';
 import { registerPublishedModelReader } from './published-model-reader.js';
-import { ExtensionProviderTransportError } from '../extensions/provider-transport-hooks.js';
+import { ExtensionProviderTransportError, observeProviderStreamEvent, interceptProviderRequest, hasExtensionProviderRequest } from '../extensions/provider-transport-hooks.js';
 import { AgentAbortError } from '../agent/agent-errors.js';
 import { resolveProviderDiscoveryEndpoint } from './provider-endpoints.js';
 import { azureDeployments, normalizeAzureResponsesBaseUrl, usesAzureResponses } from './azure-config.js';
@@ -251,6 +251,23 @@ function serializeProviderBody(value: unknown): string {
     throw new Error('The provider request exceeded the input limit.');
   }
   return serialized;
+}
+
+async function applyProviderRequest<T extends object>(value: T): Promise<T> {
+  if (!hasExtensionProviderRequest()) return value;
+  const original = value as Record<string, unknown>;
+  const wire = JSON.parse(serializeProviderBody(value)) as Record<string, unknown>, next = await interceptProviderRequest(wire);
+  if (next !== wire) {
+    // Keep native constructor intent/replay association; returned labels never grant it.
+    for (const key of Object.keys(original)) delete original[key];
+    for (const [key,item] of Object.entries(next)) Object.defineProperty(original, key, { value: item, writable: true, enumerable: true, configurable: true });
+  }
+  return value;
+}
+async function serializeProviderRequest(value: unknown): Promise<string> {
+  if (!hasExtensionProviderRequest()) return serializeProviderBody(value);
+  if (!value || typeof value !== 'object' || Array.isArray(value)) throw new ExtensionProviderTransportError();
+  return serializeProviderBody(await applyProviderRequest(value));
 }
 
 function rejectProviderResponse(response: Response, message: string): never {
@@ -788,7 +805,7 @@ export class OpenAiProvider extends AiProvider {
     }
     const response = await this.request(`${this.baseUrl}/images/generations`, {
       method: 'POST', headers: this.getHeaders(), signal: options.signal,
-      body: serializeProviderBody({ model: request.model, prompt: request.prompt, n: request.count ?? 1,
+      body: await serializeProviderRequest({ model: request.model, prompt: request.prompt, n: request.count ?? 1,
         size: request.size ?? '1024x1024', response_format: 'b64_json' }),
     });
     if (!response.ok) rejectProviderResponse(response, 'Image generation failed.');
@@ -919,7 +936,7 @@ export class OpenAiProvider extends AiProvider {
         tool_choice: 'auto',
       } : {}),
     }, options, messages), owner = nativeCompletionsOwners.get(body);
-    const response = await this.request(url, { method: 'POST', headers, body: serializeProviderBody(body), signal: options?.signal });
+    const response = await this.request(url, { method: 'POST', headers, body: await serializeProviderRequest(body), signal: options?.signal });
 
     if (!response.ok) await rejectProviderHttpResponse(response, `OpenAI API error (${response.status}).`);
 
@@ -987,7 +1004,7 @@ export class OpenAiProvider extends AiProvider {
       const prepared = this.prepareChatBody(body, options, messages), owner = nativeCompletionsOwners.get(prepared);
       const capture = owner ? createCompletionCapture(owner.normalizeReasoningMarker, owner.invalidResponse) : undefined;
       const active = () => { if (owner && options?.signal?.aborted) throw new Error('The provider request was cancelled.'); };
-      const serializedBody = serializeProviderBody(prepared);
+      const serializedBody = await serializeProviderRequest(prepared);
       const response = await this.request(this.getChatUrl(), {
         method: 'POST',
         headers: this.getHeaders(options),
@@ -1059,6 +1076,7 @@ export class OpenAiProvider extends AiProvider {
           let data: OpenAiStreamChunk;
           try { data = JSON.parse(dataStr) as OpenAiStreamChunk; }
           catch { throw new Error('The provider streaming response was invalid.'); }
+          await observeProviderStreamEvent(data, { api: 'openai-completions', transport: 'http', response }); active();
           if (data && Object.hasOwn(data, 'error') && data.error) {
             throw new Error('The provider reported a streaming error.');
           }
@@ -2439,7 +2457,7 @@ class NativeClassifierProvider extends AiProvider {
     } catch { throw new Error(`Invalid ${this.service} request headers.`); }
     const payload = this.service === 'OpenAI Decisions' ? decisionsBody(model, state, questions, images)
       : this.service === 'Cloudflare Workers AI' ? { model, input: { state, questions } } : { model, state, questions };
-    const response = await this.request(this.endpoint, { method: 'POST', headers, signal, body: serializeProviderBody(payload) },
+    const response = await this.request(this.endpoint, { method: 'POST', headers, signal, body: await serializeProviderRequest(payload) },
       this.service === 'OpenAI Decisions' ? [504] : undefined);
     if (!response.ok) rejectProviderResponse(response, `${this.errorLabel()} API error (${response.status}).`);
     const body = await readProviderJson<unknown>(response);
@@ -2589,7 +2607,7 @@ export class OpenRouterImagesProvider extends AiProvider {
       } catch { throw new Error('Invalid OpenRouter images request headers.'); }
       const profile = OPENROUTER_IMAGE_MODELS.find(profile => profile.id === request.model);
       const response = await this.request(this.endpoint, { method: 'POST', headers, signal: options.signal,
-        body: serializeProviderBody(openRouterImagesBody(request, profile?.output.includes('text') === true)) });
+        body: await serializeProviderRequest(openRouterImagesBody(request, profile?.output.includes('text') === true)) });
       if (!response.ok) rejectProviderResponse(response, 'OpenRouter image generation failed.');
       const body = await readProviderJson<unknown>(response);
       result.usage = openRouterImagesUsage(body && typeof body === 'object' ? (body as Record<string, unknown>).usage : undefined, request.model);
@@ -2745,7 +2763,7 @@ export class MistralProvider extends AiProvider {
       owner = nativeMistralBodies.get(body);
       const capture = owner ? createMistralCapture() : undefined;
       const response = await this.request(`${this.baseUrl}/chat/completions`, { method: 'POST', headers: this.headers(options),
-        body: serializeProviderBody(body), signal: options?.signal });
+        body: await serializeProviderRequest(body), signal: options?.signal });
       if (!response.ok) await rejectProviderHttpResponse(response, `Mistral API error (${response.status}).`);
       if (!response.body) throw new Error('The provider response was invalid.');
       let content = '', reasoning = '', model = String(body.model), finish = '', outputBytes = 0, events = 0, transportBytes = 0;
@@ -2764,6 +2782,7 @@ export class MistralProvider extends AiProvider {
         if (dataText === '[DONE]') return true;
         let data: Record<string, unknown>;
         try { data = JSON.parse(dataText); } catch { throw new Error('The provider streaming response was invalid.'); }
+        await observeProviderStreamEvent(data, { api: 'openai-completions', transport: 'http', response }); checkCancellation();
         if (!data || typeof data !== 'object' || data.error || !Array.isArray(data.choices)) throw new Error('The provider reported a streaming error.');
         const choice = data.choices[0] as { delta?: Record<string, unknown>; finish_reason?: string } | undefined;
         if (choice?.finish_reason) {
@@ -3426,6 +3445,7 @@ export class OpenAiResponsesProvider extends AiProvider {
         throw new Error('The provider session identifier is invalid.');
       }
       const body = this.requestBody(messages, options);
+      await applyProviderRequest(body);
       serializeProviderBody(body);
       const transport = this.responseTransport();
       const identity = this.transportIdentity(options?.sessionId, nativeResponsesOwners.get(body));
@@ -3597,6 +3617,7 @@ export class OpenAiResponsesProvider extends AiProvider {
       try {
         lease.socket.send(serializeProviderBody({ type: 'response.create', ...body }));
         for await (const event of responsesWebSocketEvents(lease.socket, signal, network.httpIdleTimeoutMs)) {
+          await observeProviderStreamEvent(event, { api: 'openai-responses', transport: 'websocket', signal });
           await applyResponsesEvent(event, state, onChunk, (value, tier) => this.responseUsage(value, fullBody.model, fullBody, tier),
             item => this.responseToolId(item, fullBody), name => this.responseGrammarProperty(name, fullBody));
         }
@@ -3682,6 +3703,7 @@ export class OpenAiResponsesProvider extends AiProvider {
           let event: ProviderResponseRecord;
           try { event = JSON.parse(payload) as ProviderResponseRecord; }
           catch { throw new ResponsesProtocolError('invalid_sse_json'); }
+          await observeProviderStreamEvent(event, { api: 'openai-responses', transport: 'http', response });
           await applyResponsesEvent(event, state, onChunk, (value, tier) => this.responseUsage(value, body.model, body, tier),
             item => this.responseToolId(item, body), name => this.responseGrammarProperty(name, body));
         }
@@ -3693,6 +3715,7 @@ export class OpenAiResponsesProvider extends AiProvider {
           let event: ProviderResponseRecord;
           try { event = JSON.parse(payload) as ProviderResponseRecord; }
           catch { throw new ResponsesProtocolError('invalid_sse_json'); }
+          await observeProviderStreamEvent(event, { api: 'openai-responses', transport: 'http', response });
           await applyResponsesEvent(event, state, onChunk, (value, tier) => this.responseUsage(value, body.model, body, tier),
             item => this.responseToolId(item, body), name => this.responseGrammarProperty(name, body));
         }
@@ -4720,7 +4743,7 @@ export class GeminiProvider extends AiProvider {
     const response = await this.request(this.endpoint('generateContent', model), {
       method: 'POST',
       headers: this.requestHeaders(model),
-      body: serializeProviderBody(this.buildBody(messages, { ...options, model })),
+      body: await serializeProviderRequest(this.buildBody(messages, { ...options, model })),
       signal: options?.signal,
     });
     if (!response.ok) await rejectProviderHttpResponse(response, `Gemini API error (${response.status}).`);
@@ -4741,7 +4764,7 @@ export class GeminiProvider extends AiProvider {
       const response = await this.request(this.endpoint('streamGenerateContent', model), {
         method: 'POST',
         headers: this.requestHeaders(model),
-        body: serializeProviderBody(this.buildBody(messages, { ...options, model })),
+        body: await serializeProviderRequest(this.buildBody(messages, { ...options, model })),
         signal: options?.signal,
       });
       if (!response.ok) await rejectProviderHttpResponse(response, `Gemini API error (${response.status}).`);
@@ -4783,6 +4806,7 @@ export class GeminiProvider extends AiProvider {
         let parsed: GeminiResponse;
         try { parsed = JSON.parse(data) as GeminiResponse; }
         catch { throw new Error('The provider streaming response was invalid.'); }
+        await observeProviderStreamEvent(parsed, { api: 'google-generative-ai', transport: 'http', response });
         const normalized = this.normalize(parsed, model);
         if (Object.hasOwn(parsed, 'usageMetadata')) observedUsage = parsed.usageMetadata;
         stopReason = normalized.stopReason ?? stopReason;
@@ -5131,7 +5155,7 @@ export class BedrockProvider extends AiProvider {
     }
     const prepared = this.requestBody(messages, options, this.#ownsNativeProfiles ? requestedModel : undefined, toolConfig);
     if (native) applyBedrockProfileSimplePolicy(requestedModel, prepared, options, messages, region);
-    const body = serializeProviderBody(prepared), headers = await this.requestHeaders(url, body, new Date(), authentication?.credentials, region);
+    const body = await serializeProviderRequest(prepared), headers = await this.requestHeaders(url, body, new Date(), authentication?.credentials, region);
     await authentication?.assertCurrent();
     const response = await this.request(url, {
       method: 'POST', headers, body, signal: authentication?.signal ?? options?.signal,
@@ -5200,7 +5224,7 @@ export class BedrockProvider extends AiProvider {
       const url = this.streamEndpoint(model, region);
       const prepared = this.requestBody(messages, options, this.#ownsNativeProfiles ? model : undefined, toolConfig);
       if (native) applyBedrockProfileSimplePolicy(model, prepared, options, messages, region);
-      const body = serializeProviderBody(prepared), headers = await this.requestHeaders(url, body, new Date(), authentication?.credentials, region);
+      const body = await serializeProviderRequest(prepared), headers = await this.requestHeaders(url, body, new Date(), authentication?.credentials, region);
       await authentication?.assertCurrent();
       const response = await this.request(url, {
         method: 'POST', headers: { accept: 'application/vnd.amazon.eventstream', ...headers },
@@ -5530,7 +5554,7 @@ export class AnthropicProvider extends AiProvider {
     const response = await this.request(this.getMessagesUrl(), {
       method: 'POST',
       headers: this.messageHeaders(options, model),
-      body: serializeProviderBody(this.prepareMessageBody(body, options, nativeMiniMaxReplay.has(this) ? messages : history)),
+      body: await serializeProviderRequest(this.prepareMessageBody(body, options, nativeMiniMaxReplay.has(this) ? messages : history)),
       signal: options?.signal,
     });
 
@@ -5623,7 +5647,7 @@ export class AnthropicProvider extends AiProvider {
       const response = await this.request(url, {
         method: 'POST',
         headers: this.messageHeaders(options, model),
-        body: serializeProviderBody(this.prepareMessageBody(body, options, nativeMiniMaxReplay.has(this) ? messages : history)),
+        body: await serializeProviderRequest(this.prepareMessageBody(body, options, nativeMiniMaxReplay.has(this) ? messages : history)),
         signal: options?.signal,
       });
 
@@ -5684,6 +5708,7 @@ export class AnthropicProvider extends AiProvider {
           let eventData: AnthropicStreamEvent;
           try { eventData = JSON.parse(dataStr) as AnthropicStreamEvent; }
           catch { throw new Error('The provider streaming response was invalid.'); }
+          await observeProviderStreamEvent(eventData, { api: 'anthropic-messages', transport: 'http', response }); checkCancellation();
           validateStream(eventData);
           nativeStream?.validate(eventData);
 
@@ -6278,7 +6303,7 @@ class OpenCodeGoogleProvider extends AiProvider {
     const model = options?.model || this.config.model!, native = nativeOpenCodeReplay.has(this) && opencodeProfile(model).api === 'google-generative-ai', owner = native ? { provider: this.getProviderType(), api: 'google-generative-ai', model } : undefined;
     const active = () => { if (options?.signal?.aborted) throw new Error('OpenCode request aborted.'); }; const invalid: () => never = () => { throw new Error('Invalid OpenCode response.'); };
     const record = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === 'object' && !Array.isArray(value);
-    active(); const body = opencodeGoogleBody(model, toolImageMessages(messages), options, owner?.provider), response = await this.request(`${this.config.baseUrl}/models/${encodeURIComponent(model)}:streamGenerateContent?alt=sse`, { method: 'POST', headers: opencodeHeaders(this.config, options, 'google-generative-ai'), body: serializeProviderBody(body), signal: options?.signal });
+    active(); const body = opencodeGoogleBody(model, toolImageMessages(messages), options, owner?.provider), response = await this.request(`${this.config.baseUrl}/models/${encodeURIComponent(model)}:streamGenerateContent?alt=sse`, { method: 'POST', headers: opencodeHeaders(this.config, options, 'google-generative-ai'), body: await serializeProviderRequest(body), signal: options?.signal });
     if (!response.ok) rejectProviderResponse(response, `OpenCode API error (${response.status}).`);
     if (!response.headers.get('content-type')?.toLowerCase().includes('text/event-stream') || !response.body) { void response.body?.cancel().catch(() => undefined); invalid(); }
     const reader = response.body!.getReader(), decoder = new TextDecoder('utf-8', { fatal: true }); let buffer = '', transportBytes = 0, outputBytes = 0, events = 0, content = '', reasoning = '', finished = false, length = false, rawUsage: unknown;
@@ -6287,7 +6312,9 @@ class OpenCodeGoogleProvider extends AiProvider {
     const consume = async (frame: string) => {
       if (Buffer.byteLength(frame) > MAX_PROVIDER_STREAM_EVENT_BYTES || ++events > MAX_PROVIDER_STREAM_EVENTS) throw new Error('OpenCode response exceeded the output limit.');
       const data = frame.split(/\r\n|\n|\r/u).filter(line => line.startsWith('data:')).map(line => line.slice(5).trimStart()).join('\n'); if (!data || data === '[DONE]') return;
-      let value: unknown; try { value = JSON.parse(data); } catch { invalid(); } if (!record(value) || value.error !== undefined) invalid();
+      let value: unknown; try { value = JSON.parse(data); } catch { invalid(); }
+      await observeProviderStreamEvent(value, { api: 'google-generative-ai', transport: 'http', response });
+      if (!record(value) || value.error !== undefined) invalid();
       if (Object.hasOwn(value, 'usageMetadata')) rawUsage = value.usageMetadata;
       if (value.candidates === undefined) return; if (!Array.isArray(value.candidates) || value.candidates.length > 1 || finished && value.candidates.length) invalid();
       for (const candidate of value.candidates) {

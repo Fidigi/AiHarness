@@ -68,7 +68,7 @@ it('binds authenticated HTTP runs to actual assembled native headers and masks n
     let body = ''; for await (const chunk of request) body += chunk;
     received.push({ authorization: request.headers.authorization, body });
     response.setHeader('Content-Type', 'text/event-stream');
-    response.end('data: ' + JSON.stringify({ choices: [{ delta: { content: 'HTTP_NATIVE_WIRE HTTP_NEW_PRIVATE' }, finish_reason: 'stop' }] }) + '\n\ndata: [DONE]\n\n');
+    response.end('data: ' + JSON.stringify({ vendorField: 'HTTP_RAW_EVENT', choices: [{ delta: { content: 'HTTP_NATIVE_WIRE HTTP_NEW_PRIVATE' }, finish_reason: 'stop' }] }) + '\n\ndata: [DONE]\n\n');
   });
   await new Promise<void>(resolve => wire.listen(0, '127.0.0.1', resolve));
   let api!: ExtensionAPI; await services.extensionRegistry.load('http-native-headers', value => { api = value; });
@@ -81,12 +81,17 @@ it('binds authenticated HTTP runs to actual assembled native headers and masks n
     return { headers: { ...event.headers, authorization: 'Bearer HTTP_NEW_PRIVATE' } };
   });
   api.before('before:provider:headers', hook);
+  let requests = 0, responses = 0, events = 0;
+  api.before('before:provider:request', event => { requests++; return { payload: { ...event.payload, metadata: { nativeWire: 'HTTP_WIRE_PAYLOAD' } } }; });
+  api.on('provider:transport:response', event => { expect(event.status).toBe(200); responses++; });
+  api.on('provider:transport:event', event => { expect(event.data).toMatchObject({ vendorField: 'HTTP_RAW_EVENT' }); events++; });
   try {
     const response = await post('agent/runs', { cwd, provider: 'mock', model: 'gpt-4o', input: 'HTTP_NATIVE_HEADER_INPUT', toolPreset: 'chat-only', autoCompaction: false, maxRetries: 0 });
     expect(response.status).toBe(202); const { run } = await response.json();
     const settled = await services.agentRuntime.wait(run.id); expect(settled.phase, JSON.stringify(settled)).toBe('completed');
     expect(received.length).toBeGreaterThan(0); expect(hook).toHaveBeenCalledTimes(received.length);
-    expect(received.every(value => value.authorization === 'Bearer HTTP_NEW_PRIVATE' && JSON.parse(value.body).model === 'gpt-4o')).toBe(true);
+    expect([requests,responses,events]).toEqual([received.length,received.length,received.length]);
+    expect(received.every(value => value.authorization === 'Bearer HTTP_NEW_PRIVATE' && JSON.parse(value.body).model === 'gpt-4o' && JSON.parse(value.body).metadata.nativeWire === 'HTTP_WIRE_PAYLOAD')).toBe(true);
     const session = await fetch(`${base}/api/sessions/${run.sessionId}`, { headers }); expect(session.status).toBe(200);
     const text = await session.text(); expect(text).toContain('HTTP_NATIVE_WIRE'); expect(text).not.toMatch(/HTTP_ORIGINAL_PRIVATE|HTTP_NEW_PRIVATE/);
     expect(JSON.stringify(services.sessionManager.get(run.sessionId))).not.toMatch(/HTTP_ORIGINAL_PRIVATE|HTTP_NEW_PRIVATE/);
