@@ -4,6 +4,7 @@ import { promisify } from 'node:util';
 import { cp, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
+import { modelImagePng } from '../../../../tests/fixtures/model-image.mjs';
 
 const execute = promisify(execFile);
 async function exec(...args: Parameters<typeof execute>): Promise<Awaited<ReturnType<typeof execute>>> {
@@ -160,6 +161,9 @@ const fork: AgentSession = await sdk.fork('user-id', { before: true });
 await sdk.branchBefore('user-id'); await sdk.clone('copy');
 sdk.compactionTarget(); await sdk.applyCompaction('summary', 'first-kept', { usage: { totalTokens: 5 } });
 const manager = new SessionManager();
+void manager.appendCustomMessage('session','media:review','compat',{blocks:[{type:'text',text:'rich'},{type:'image',mediaType:'image/png',url:'data:image/png;base64,AA=='}]});
+// @ts-expect-error custom input blocks do not grant reasoning/assistant authority
+void manager.appendCustomMessage('session','media:review','compat',{blocks:[{type:'reasoning',text:'private'}]});
 const reason: CompactionReason = 'manual';
 const preparation: PreparedCompactionContext | null = prepareCompactionContext(manager, 'session-id', reason);
 const cut: CompactionCut | null = selectCompactionCut([], [], 1, reason);
@@ -336,6 +340,10 @@ assert.equal(releaseNotes.packages[0].state, 'available'); assert.deepEqual(awai
 const initialNotes = await plugins.initializeReleaseNotes({ cwd });
 assert.equal(initialNotes.packages[0].firstEncounter, false); assert.deepEqual(initialNotes.packages[0].unreadEntries, []);
 await plugins.acknowledgeReleaseNotes({ cwd, key: noteKey, receipt: initialNotes.packages[0].receipt });
+const richStore=new JsonlSessionStore(path.join(cwd,'rich-journal')),richManager=new SessionManager({store:richStore}),richSession=await richManager.create({title:'Rich custom'});
+const richBlocks=[{type:'text',text:'PUBLIC_RICH'},{type:'image',mediaType:'image/png',url:'data:image/png;base64,AA=='}];
+const richEntry=await richManager.appendCustomMessage(richSession.id,'media:review','compat',{blocks:richBlocks,display:false,details:{private:'PRIVATE_RICH'}});richBlocks[0].text='mutated';assert.equal(richEntry.blocks[0].text,'PUBLIC_RICH');assert.equal(richSession.messages.length,0);
+const richCold=new SessionManager({store:new JsonlSessionStore(path.join(cwd,'rich-journal'))});await richCold.loadAllSessions();assert.deepEqual((await richCold.getRawEntries(richSession.id)).find(entry=>entry.id===richEntry.id).blocks,richEntry.blocks);
 const extensions = new ExtensionRegistry();
 const triggerKinds = [];
 await extensions.load('review', api => {
@@ -345,11 +353,12 @@ await extensions.load('review', api => {
     ? { continuation: { type: 'review:next', content: 'public continuation' } } : undefined);
 });
 const reviewed = await createAgentSession({ ...options, extensionRegistry: extensions });
-assert.equal((await reviewed.promptAndWait('public custom context', { trigger: { kind: 'custom', type: 'automation:review' } })).phase, 'completed');
+assert.equal((await reviewed.promptAndWait('public custom context', { trigger: { kind: 'custom', type: 'automation:review' }, blocks:[{type:'image',mediaType:'image/png',url:${JSON.stringify('data:image/png;base64,'+modelImagePng(8,4).toString('base64'))}}] })).phase, 'completed');
 assert.deepEqual(triggerKinds, ['custom']);
 assert.equal(reviewed.messages().filter(message => message.role === 'user').length, 0);
 assert.equal(reviewed.messages().at(-1).content, 'owned:consumer:[REDACTED]');
 assert.equal((await reviewed.history()).filter(entry => entry.type === 'custom_message').length, 2);
+assert.equal((await reviewed.history()).find(entry=>entry.type==='custom_message').blocks[0].type,'image');
 assert.equal(reviewed.snapshot().usage.totalTokens, 6);
 await reviewed.dispose();
 assert.equal(extensions.list().length, 1);

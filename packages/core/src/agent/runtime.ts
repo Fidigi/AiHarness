@@ -2,6 +2,7 @@ import { TerminalComponentHost } from './terminal-component-host.js';
 import type { TerminalComponentRequester } from '../extensions/terminal-component.js';
 import type { AiProvider, ChatResponse, ChatToolDefinition, ThinkingBudgets } from '../providers/index.js';
 import { prepareMessageImages, resolveRoutedImageTarget } from '../media/message-images.js';
+import { ownMessageBlocks } from '../sessions/message-blocks.js';
 import { copyThinkingBudgets } from '../providers/thinking-budgets.js';
 import type { CredentialRedactionStream } from '../providers/credentials.js';
 import type { SpecializedProviderSource } from '../providers/specialized-models.js';
@@ -350,8 +351,8 @@ export class AgentRuntime {
       allowedSkills: request.allowedSkills?.map(value => this.redactText(value)),
       allowedExtensions: request.allowedExtensions?.map(value => this.redactText(value)),
     };
-    if (effectiveRequest.trigger?.kind === 'custom' && effectiveRequest.blocks?.length) {
-      throw new Error('Custom triggers accept text only.');
+    if (effectiveRequest.trigger?.kind === 'custom' && effectiveRequest.blocks) {
+      effectiveRequest.blocks = ownMessageBlocks(effectiveRequest.blocks);
     }
     const controller = new AbortController();
     const callerSignal = request.signal;
@@ -1057,12 +1058,12 @@ export class AgentRuntime {
   }
 
   private async persistInitial(run: ActiveRun, request: StartAgentRunRequest): Promise<void> {
+    const prepared = await this.prepareUserImages(run, request, request.input, request.blocks);
     if (request.trigger?.kind === 'custom') {
-      await this.sessionManager.appendCustomMessage(run.snapshot.sessionId, request.trigger.type, request.input,
-        { display: true }, { signal: run.controller.signal });
+      await this.sessionManager.appendCustomMessage(run.snapshot.sessionId, request.trigger.type, prepared.content,
+        { display: true, ...(prepared.blocks ? { blocks: ownMessageBlocks(prepared.blocks) } : {}) }, { signal: run.controller.signal });
       return;
     }
-    const prepared = await this.prepareUserImages(run, request, request.input, request.blocks);
     await this.sessionManager.addMessage(run.snapshot.sessionId, {
       role: 'user',
       content: prepared.content,
@@ -1078,12 +1079,12 @@ export class AgentRuntime {
     queued: QueuedAgentMessage[],
   ): Promise<void> {
     for (const message of queued) {
+      const prepared = await this.prepareUserImages(run, request, message.content, message.blocks);
       if (message.customType) {
-        await this.sessionManager.appendCustomMessage(run.snapshot.sessionId, message.customType, message.content,
-          { display: true }, { signal: run.controller.signal });
+        await this.sessionManager.appendCustomMessage(run.snapshot.sessionId, message.customType, prepared.content,
+          { display: true, ...(prepared.blocks ? { blocks: ownMessageBlocks(prepared.blocks) } : {}) }, { signal: run.controller.signal });
         continue;
       }
-      const prepared = await this.prepareUserImages(run, request, message.content, message.blocks);
       await this.sessionManager.addMessage(run.snapshot.sessionId, {
         role: 'user',
         content: prepared.content,

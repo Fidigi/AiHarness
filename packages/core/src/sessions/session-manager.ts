@@ -30,6 +30,7 @@ import {
 import type { BranchNavigationOptions, BranchNavigationResult, BranchSummaryEvent, BranchSummaryHook, BranchSummaryOutput } from './branch-summarization.js';
 import { copyBranchSummaryAccounting, copyBranchSummaryEvent, copyBranchSummaryOutput } from './session-branch-summary.js';
 import { copySessionCustomValue } from './session-custom-data.js';
+import { ownMessageBlocks, type InputMessageBlock } from './message-blocks.js';
 import { collectFileOperations, copyContextEdit, copyLoadout, loadoutChanges, reconstructLoadout, validContextStateEntry } from './session-context-state.js';
 import type { SessionContextEdit, SessionLoadout, SessionCompactionCheckpoint } from './session-context-state.js';
 import { selectCompactionCut } from './compaction-cut.js';
@@ -147,6 +148,7 @@ export interface CustomMessageEntry extends SessionEntryBase {
   parentEntryId?: string;
   customType: string;
   content: string;
+  blocks?: InputMessageBlock[];
   display: boolean;
   details?: unknown;
 }
@@ -205,6 +207,11 @@ function isPersistedUsage(value: unknown): boolean {
   });
 }
 
+function validCustomMessageBlocks(value: unknown): boolean {
+  if (value === undefined) return true;
+  try { ownMessageBlocks(value); return true; } catch { return false; }
+}
+
 function isSessionEntry(value: unknown): value is SessionEntry {
   if (!value || typeof value !== 'object') return false;
   const entry = value as Record<string, unknown>;
@@ -243,7 +250,7 @@ function isSessionEntry(value: unknown): value is SessionEntry {
       return (entry.parentEntryId === undefined || typeof entry.parentEntryId === 'string')
         && typeof entry.customType === 'string' && isBoundedSessionString(entry.customType, 256)
         && Boolean(entry.customType)
-        && (entry.type === 'custom' || (typeof entry.content === 'string' && typeof entry.display === 'boolean'));
+        && (entry.type === 'custom' || (typeof entry.content === 'string' && typeof entry.display === 'boolean' && validCustomMessageBlocks(entry.blocks)));
     case 'branch_summary':
       return (entry.parentEntryId === undefined || typeof entry.parentEntryId === 'string')
         && (entry.fromEntryId === undefined || typeof entry.fromEntryId === 'string')
@@ -2011,7 +2018,7 @@ export class SessionManager {
         }
       } else {
         if (entry.type === 'custom') copySessionCustomValue(entry.data);
-        else if (entry.type === 'custom_message') copySessionCustomValue(entry.details);
+        else if (entry.type === 'custom_message') { copySessionCustomValue(entry.details); if (entry.blocks !== undefined) ownMessageBlocks(entry.blocks); }
         boundedSessionJson(entry, 2 * 1024 * 1024, 'Custom session entry exceeds its size limit.');
       }
       entryIds.add(entry.id);
@@ -2749,21 +2756,22 @@ export class SessionManager {
 
   /** Display is a UI preference only; every custom_message contributes its content to context. */
   async appendCustomMessage(sessionId: string, customType: string, content: string,
-    options: { display?: boolean; details?: unknown } = {}, admission: SessionBranchOptions = {}): Promise<CustomMessageEntry | null> {
+    options: { display?: boolean; details?: unknown; blocks?: InputMessageBlock[] } = {}, admission: SessionBranchOptions = {}): Promise<CustomMessageEntry | null> {
     if (typeof customType !== 'string' || !customType || !isBoundedSessionString(customType, 256)) {
       throw new Error('Custom session type is invalid.');
     }
     if (!options || typeof options !== 'object' || Array.isArray(options)) throw new Error('Custom session message is invalid.');
-    const copiedOptions: { display?: boolean; details?: unknown } = {};
+    const copiedOptions: { display?: boolean; details?: unknown; blocks?: InputMessageBlock[] } = {};
     for (const key of Reflect.ownKeys(options)) {
-      if (key !== 'display' && key !== 'details') throw new Error('Custom session message is invalid.');
+      if (key !== 'display' && key !== 'details' && key !== 'blocks') throw new Error('Custom session message is invalid.');
       const property = Object.getOwnPropertyDescriptor(options, key);
       if (!property || !('value' in property)) throw new Error('Custom session message is invalid.');
       if (property.value === undefined) continue;
       if (key === 'display') {
         if (typeof property.value !== 'boolean') throw new Error('Custom session message is invalid.');
         copiedOptions.display = property.value;
-      } else copiedOptions.details = copySessionCustomValue(property.value);
+      } else if (key === 'blocks') copiedOptions.blocks = ownMessageBlocks(property.value, this.redactText);
+      else copiedOptions.details = copySessionCustomValue(property.value);
     }
     if (typeof content !== 'string') throw new Error('Custom session message is invalid.');
     const safeContent = this.redactText(content);
@@ -2772,6 +2780,7 @@ export class SessionManager {
       id: `custom-message-${crypto.randomUUID()}`, type: 'custom_message', version: SESSION_SCHEMA_VERSION,
       timestamp: Date.now(), customType: this.redactText(customType), content: safeContent,
       display: copiedOptions.display !== false,
+      ...(copiedOptions.blocks !== undefined ? { blocks: copiedOptions.blocks } : {}),
       ...(copiedOptions.details !== undefined ? { details: this.redactJson(copiedOptions.details) } : {}),
     }, undefined, admission);
   }
