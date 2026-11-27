@@ -251,6 +251,7 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
     : currentSession?.draft ? effectiveConfiguration?.values.provider : savedVirtualProvider ?? (hostProvider?.sessionId===currentSession?.id?hostProvider?.provider:undefined)) as ProviderType | undefined ?? selectedProviderType;
   const providerConfig = useSessionStore(state => state.providers.available[activeProviderType]);
   const modelCatalog = useSessionStore(state => state.providers.catalog);
+  const hydrateModelCatalog = useSessionStore(state => state.hydrateModelCatalog);
   const currentRun = useSessionStore(state => id ? getStoredRun(state.runs, id) : undefined);
   const input = useSessionStore(state => id ? getSessionRecord(state.drafts, id) ?? '' : '');
   const attachments = useSessionStore(state => id ? getSessionRecord(state.attachments, id) ?? EMPTY_ATTACHMENTS : EMPTY_ATTACHMENTS);
@@ -2368,6 +2369,7 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
               placeholder={`${t('chat.setting.auto')} · ${model}`}
               title={t('chat.settingScope', { scope: t(`chat.scope.${modelScope}`) })}
               aria-label={t('settings.selectModel')}
+              onFocus={() => void hydrateModelCatalog()}
               disabled={modelLocked}
               onChange={event => void changeSetting('model', event.target.value || undefined)}
             />

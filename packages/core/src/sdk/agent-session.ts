@@ -68,10 +68,10 @@ export async function createAgentSession(options: CreateAgentSessionOptions): Pr
     if (config.headers && typeof config.headers === 'object') {
       redactor.addAll(Object.values(config.headers).filter((value): value is string => typeof value === 'string'));
     }
-  } else if (binding.kind === 'instance') {
+  } else if (binding.kind === 'instance' || binding.kind === 'host') {
     providerName = binding.name;
     if (!providerName.trim()) throw new Error('Provider name is required.');
-    provider = binding.provider;
+    if (binding.kind === 'instance') provider = binding.provider;
   } else {
     throw new Error('Invalid provider binding.');
   }
@@ -100,6 +100,7 @@ export async function createAgentSession(options: CreateAgentSessionOptions): Pr
     resolveProvider: name => {
       // Hook-based switches cannot silently activate another provider.
       if (name !== providerName) return undefined;
+      if (binding.kind === 'host') return binding.providers.get(providerName);
       if (!provider && config) provider = ProviderFactory.create({ ...config, [PROVIDER_NETWORK_SCOPE]: scope });
       return provider;
     },

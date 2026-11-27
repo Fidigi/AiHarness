@@ -243,7 +243,7 @@ export {
   inferModelCapabilities,
 } from './providers/model-metadata.js';
 export { getCustomModelEditorSchema } from './providers/model-editor-schema.js';
-export { getProviderPublishedModel, getProviderPublishedModels } from './providers/provider-model-metadata.js';
+export { getProviderPublishedModel, getProviderPublishedModels, getProviderPublication, readPublishedProviderApi } from './providers/provider-model-metadata.js';
 export type {
   PublishedModelMetadata,
   PublishedThinkingLevel,

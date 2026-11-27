@@ -208,6 +208,7 @@ export async function createRuntimeServices(
   // Hydrate once, after encrypted provider secrets join the full locked legacy scrub.
   await sessionManager.loadAllSessions();
   const modelCatalog = new ModelCatalogService(proxy, () => providerRegistry.getModels(), undefined, () => extensionRegistry.virtualModels);
+  proxy.bindExtensionProviders(extensionRegistry, type => modelCatalog.invalidateProvider(type));
   await proxy.initializeUsage(
     path.join(dataDir, 'usage-metrics.json'),
     (provider, model) => modelCatalog.getPricing(provider, model),

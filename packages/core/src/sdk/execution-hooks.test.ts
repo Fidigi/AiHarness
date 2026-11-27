@@ -1,10 +1,11 @@
-import { afterEach, expect, it } from 'vitest';
+import { afterEach, expect, it, vi } from 'vitest';
 import { mkdtemp, rm } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { AiProvider, type ChatOptions, type ChatResponse, type StreamChunkCallback } from '../providers/index.js';
 import type { Message } from '../types/index.js';
 import { ExtensionRegistry, type ExtensionAPI } from '../extensions/extension-registry.js';
+import { bindExtensionProviderHost } from '../extensions/provider-host.js';
 import { JsonlSessionStore } from '../sessions/session-manager.js';
 import { createAgentSession } from './agent-session.js';
 import type { AgentSession } from './types.js';
@@ -31,6 +32,39 @@ async function fixture() {
   const options = { cwd, provider: { kind: 'instance' as const, name: 'mock', provider }, isProjectTrusted: () => true, extensionRegistry: registry };
   return { registry, provider, options };
 }
+
+it('uses an explicit caller-owned live provider graph without promoting borrowed registries or resolving passive/handled reads', async () => {
+  const f = await fixture(), providers = new Map<string, AiProvider>([['mock', f.provider]]);
+  const get = vi.spyOn(providers, 'get');
+  const host = bindExtensionProviderHost({ registry: f.registry, providers, configure: (type, definition) => ({ ...definition.defaultConfig, type }) });
+  let api!: ExtensionAPI, constructions = 0;
+  await f.registry.load('providers', value => { api = value; value.before('before:input', event => event.input.content === 'handled' ? { handled: true } : undefined); });
+  const sdk = await createAgentSession({ ...f.options, provider: { kind: 'host', name: 'mock', providers } }); handles.push(sdk);
+  const borrowed = await createAgentSession(f.options); handles.push(borrowed);
+  try {
+    sdk.snapshot(); sdk.state(); sdk.messages(); await sdk.history();
+    expect(sdk.ownership.provider).toBe('caller'); expect(get).not.toHaveBeenCalled();
+    expect(await sdk.submit('handled')).toEqual({ disposition: 'handled' }); expect(get).not.toHaveBeenCalled();
+    expect((await sdk.promptAndWait('base')).phase).toBe('completed');
+    expect(f.provider.calls).toHaveLength(1);
+    const remove = api.registerProvider('mock', { overlay: true, create: (_config, original) => {
+      constructions++; expect(original).toBe(f.provider);
+      const provider = new Provider();
+      provider.streamChat = async (messages, _chunk, complete) => { provider.calls.push(structuredClone(messages)); complete?.({ content: 'SDK_LIVE_OVERLAY', model: 'physical-overlay' }); };
+      return provider;
+    } });
+    const reads = get.mock.calls.length;
+    sdk.snapshot(); sdk.state(); sdk.messages(); await sdk.history();
+    expect(get.mock.calls.length).toBe(reads); expect(constructions).toBe(1);
+    expect((await sdk.promptAndWait('overlay')).phase).toBe('completed');
+    expect(sdk.messages().some(message => message.content === 'SDK_LIVE_OVERLAY')).toBe(true);
+    expect((await borrowed.promptAndWait('borrowed stays original')).phase).toBe('completed');
+    expect(borrowed.messages().some(message => message.content === 'SDK_LIVE_OVERLAY')).toBe(false);
+    remove(); expect(providers.get('mock')).toBe(f.provider);
+    expect((await sdk.promptAndWait('restored')).phase).toBe('completed');
+    expect(f.provider.calls).toHaveLength(3); expect(constructions).toBe(1);
+  } finally { host.dispose(); await f.registry.unloadAll(); }
+});
 
 it('submits source-aware handled input without a run and transforms the next physical prompt',async()=>{
   const f=await fixture(),sources:string[]=[];

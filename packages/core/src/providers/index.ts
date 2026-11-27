@@ -7,7 +7,7 @@
 import type { Message, MessageContentBlock, ProviderConfig, ToolCall, TokenUsage } from '../types/index.js';
 import { ProviderType } from '../types/index.js';
 import { calculateModelCost, calculatePublishedModelCost, clampPublishedThinkingLevel, getPublishedModelMetadata, getPublishedModels, getSupportedThinkingLevels, type PublishedModelMetadata } from './model-metadata.js';
-import { getProviderPublishedModel } from './provider-model-metadata.js';
+import { getProviderPublishedModel, updatePublishedProviderModel } from './provider-model-metadata.js';
 import { registerPublishedModelReader } from './published-model-reader.js';
 import { resolveProviderDiscoveryEndpoint } from './provider-endpoints.js';
 import { azureDeployments, normalizeAzureResponsesBaseUrl, usesAzureResponses } from './azure-config.js';
@@ -579,6 +579,7 @@ export abstract class AiProvider {
   /** Change the model selected for subsequent requests without exposing provider credentials. */
   setConfiguredModel(model: string): void {
     this.config.model = model;
+    updatePublishedProviderModel(this, model);
   }
 }
 
@@ -680,10 +681,14 @@ export class ProviderFactory {
     }
   }
 
+  static isBuiltin(type: string): boolean {
+    return ['openai','anthropic','google','cerebras','mistral-conversations','azure','vertex','bedrock','local','mock'].includes(type.trim().toLowerCase());
+  }
+
   /** Register a provider factory at runtime. Built-in names cannot be replaced. */
   static register(type: string, factory: (config: ProviderConfig) => AiProvider): () => void {
     const normalized = type.trim().toLowerCase();
-    if (!normalized || ['openai', 'anthropic', 'google', 'cerebras', 'mistral-conversations', 'azure', 'vertex', 'bedrock', 'local', 'mock'].includes(normalized)) {
+    if (!normalized || this.isBuiltin(normalized)) {
       throw new Error(`Cannot register reserved provider type: ${type}`);
     }
     if (this.dynamicProviders.has(normalized)) {

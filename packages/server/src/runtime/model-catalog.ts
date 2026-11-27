@@ -3,6 +3,8 @@ import {
   discoverProviderModelIds,
   getPublishedModelMetadata,
   getProviderPublishedModels,
+  getProviderPublication,
+  readPublishedProviderApi,
   inferModelCapabilities,
   type PublishedModelMetadata,
   type AiProvider,
@@ -40,9 +42,10 @@ export class ModelCatalogService {
   async getCatalog(refresh = false): Promise<ProviderModelCatalog[]> {
     const changedSource = this.proxy.getProviders().some(({ type }) => {
       const provider = this.proxy.getAgentProvider(type);
+      if (provider && getProviderPublication(provider)) return false;
       return provider?.isModelDiscoveryAuthoritative?.() || provider?.canDiscoverModels() && this.discoverySources.get(type) !== provider;
     });
-    if (refresh || changedSource || !this.updatedAt || Date.now() - this.refreshedAt >= this.cacheTtlMs) await this.refresh();
+    if (refresh || changedSource || !this.updatedAt || Date.now() - this.refreshedAt >= this.cacheTtlMs) await this.refresh(refresh);
     return this.buildCatalog();
   }
 
@@ -80,7 +83,7 @@ export class ModelCatalogService {
     this.updatedAt = undefined;
   }
 
-  async refresh(): Promise<void> {
+  async refresh(includeExtensions = true): Promise<void> {
     if (this.refreshPromise) return this.refreshPromise;
     this.refreshPromise = (async () => {
       for (const [type, source] of this.discoverySources) {
@@ -89,8 +92,12 @@ export class ModelCatalogService {
           this.discovered.delete(type);
         }
       }
-      const configuredProviders = this.proxy.getProviders().filter(({ type }) =>
-        this.proxy.getAgentProvider(type)?.canDiscoverModels());
+      const configuredProviders = this.proxy.getProviders().filter(({ type }) => {
+        const provider = this.proxy.getAgentProvider(type);
+        if (!provider) return false;
+        const publication = getProviderPublication(provider);
+        return publication ? includeExtensions && publication.canDiscover : provider.canDiscoverModels();
+      });
       await Promise.all(configuredProviders.map(async ({ type }) => {
         const provider = this.proxy.getAgentProvider(type);
         if (!provider) return;
@@ -118,16 +125,16 @@ export class ModelCatalogService {
     for (const model of this.customModels()) {
       if (!providerStates.has(model.provider)) providerStates.set(model.provider, this.proxy.isConfigured(model.provider));
     }
-    const catalog = buildProviderModelCatalog([...providerStates].map(([provider, configured]) => ({
-      provider,
-      configured,
-      configuredModel: this.proxy.getAgentProvider(provider)?.getConfiguredModel(),
-      discoveryAuthoritative: this.proxy.getAgentProvider(provider)?.isModelDiscoveryAuthoritative?.() === true,
-      publishedModels: this.proxy.getAgentProvider(provider) ? getProviderPublishedModels(this.proxy.getAgentProvider(provider)!) : undefined,
-      getModelApi: (model: string) => this.proxy.getAgentProvider(provider)?.getModelApi?.(model),
-      discoveredModels: this.discoverySources.get(provider) === this.proxy.getAgentProvider(provider)
-        ? this.discovered.get(provider) : undefined,
-    })), this.customModels());
+    const catalog = buildProviderModelCatalog([...providerStates].map(([provider, configured]) => {
+      const instance = this.proxy.getAgentProvider(provider), publication = instance ? getProviderPublication(instance) : undefined;
+      return { provider, configured,
+        configuredModel: publication ? publication.configuredModel : instance?.getConfiguredModel(),
+        discoveryAuthoritative: publication?.discoveryAuthoritative ?? instance?.isModelDiscoveryAuthoritative?.() === true,
+        publishedModels: instance ? getProviderPublishedModels(instance) : undefined,
+        getModelApi: (model: string) => instance ? readPublishedProviderApi(instance, model) : undefined,
+        discoveredModels: this.discoverySources.get(provider) === instance ? this.discovered.get(provider) : publication?.cachedModels,
+      };
+    }), this.customModels());
     return this.virtualModels?.().overlayCatalog(catalog) ?? catalog;
   }
 }

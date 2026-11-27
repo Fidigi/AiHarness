@@ -16,7 +16,7 @@ The Core API-major-2 root entry exports `createAgentSession`, `createAgentResour
 
 ## Invariants
 
-- Factory/read operations do not discover models/resources, construct providers, load executables/MCP, execute credential commands or open an encrypted store. Explicit prompts lazily construct named built-ins; custom providers are borrowed instances, not global dynamic registrations.
+- Factory/read operations do not discover models/resources, construct providers, load executables/MCP, execute credential commands or open an encrypted store. Explicit prompts lazily construct named built-ins; custom providers are borrowed instances or an explicitly supplied single-name live host graph, not global dynamic registrations.
 - Execution defaults to denied. Canonical allowed roots and the host's independently owned fresh decision gate prompts/resource loads. No SDK trust write or project-controlled approval marker.
 - Omitted store means true memory. Caller stores must preserve raw v2 parent graphs, Date projections, atomic requireAbsent, bounded locking/redaction and promised durability. Share a redactor for shared stores/providers.
 - Capture value options/borrowed identities before initialization and mutable method arguments at admission. Public reads, events, usage/policy/summary callbacks and store bridge data are detached/redacted; callback mutation cannot change durable accounting/history.
@@ -36,6 +36,12 @@ The [native host/SDK adaptation map](./native-extension-contract.md) specifies s
 The factory still loads no executable/auth/MCP resources. `sdk/execution-hooks.test.ts` and the external `sdk/public-consumer.test.ts` cover these additions; the manager's additive fourth `appendCustomMessage` admission argument supplies cancellation without changing v2/store requirements.
 
 Explicit lower-level runtime host composition also supplies optional `hostControl.activity.read()`: immutable agent-idle and steering/follow-up/nextTurn counts, fresh scope/trust and invocation/generation/caller retirement, without model/discovery/MCP work or queue mutation. It is not shell/UI/manual-compaction state or mutation authority. Public `createExtensionHostActivity` supports explicitly composed hosts; copied emitted file/eval consumers exercise its frozen data and cancellation. The facade does not acquire it automatically.
+
+## Explicit live provider graph
+
+`provider:{kind:'host',name,providers:ReadonlyMap<string,AiProvider>}` explicitly borrows the caller's live native graph. Only name is admitted; hooks cannot activate other map entries. Factory/reads/handled input neither read the map nor construct/discover providers. Active model admission resolves its current instance. Config/instance bindings remain fixed even with a borrowed registry: no implicit provider factory, credential/default write, OAuth service or original-profile/SDK scope is granted. Disposal leaves the map, bindings and providers caller-owned.
+
+Public `bindExtensionProviderHost` is an independent explicit composition primitive for owned local overlays/live catalogue publication; the facade never installs it automatically. Audit §69 separates SDK unit ownership, copied emitted file/eval/declarations and actual packed Core/SDK durable overlay/restoration from other hosts and outstanding OAuth/wire combinations. See [provider publication](./native-extension-contract.md#registry-local-provider-overlays-and-live-publication).
 
 ## User-input preflight
 

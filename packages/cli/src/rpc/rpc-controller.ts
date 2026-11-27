@@ -431,6 +431,13 @@ export class RpcController {
   private eventTail: Promise<void> = Promise.resolve();
   private eventFailure: unknown;
 
+  /** Native composition only; not a protocol command or guest controller capability. */
+  replaceConfiguredProvider(previous: AiProvider | undefined, current: AiProvider | undefined): void {
+    this.selectionRevision++;
+    this.modelCache = undefined;
+    if (current && this.context.provider === previous) this.context.provider = current;
+  }
+
   constructor(
     private readonly context: RpcControllerContext,
     private readonly emitRaw: (record: Record<string, unknown>) => void | Promise<void>,

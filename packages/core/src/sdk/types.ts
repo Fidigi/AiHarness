@@ -19,7 +19,9 @@ export type AgentBuiltinProvider = 'openai' | 'anthropic' | 'google' | 'cerebras
 export type AgentProviderConfig = ProviderConfig & { type: AgentBuiltinProvider };
 export type AgentProvider =
   | { kind: 'config'; config: AgentProviderConfig }
-  | { kind: 'instance'; name: string; provider: AiProvider };
+  | { kind: 'instance'; name: string; provider: AiProvider }
+  /** Explicit caller-owned live graph; only this name is admitted, never discovered or constructed by the facade. */
+  | { kind: 'host'; name: string; providers: ReadonlyMap<string, AiProvider> };
 
 /** No implicit environment/command/store credential resolution or OAuth login. */
 export interface AgentAuthOptions {

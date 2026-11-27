@@ -49,7 +49,7 @@ import {
   type AgentAuthDescriptor, type AgentModel, type AgentResourceLoader,
   type AgentEvent, type AgentPromptOptions, ExtensionRegistry, type AgentRunTrigger,
   TerminalComponentSession, type TerminalComponentContext, type ExtensionRuntimeContext, createExtensionHostControl, createExtensionHostSelection,
-  type PluginService, type PluginReleaseNotes, ownMessageBlocks, type InputMessageBlock, createExtensionHostActivity,
+  type PluginService, type PluginReleaseNotes, ownMessageBlocks, type InputMessageBlock, createExtensionHostActivity, bindExtensionProviderHost,
 } from '@ai-harness/core';
 const terminal = new TerminalComponentSession<string>(context => ({ render: size => [String(size.columns)], handleInput: data => { context.complete(data); } }),
   { size: { columns: 80, rows: 24 }, signal: new AbortController().signal, onInvalidate() {} });
@@ -145,7 +145,16 @@ await sdk.wait();
 const trigger: AgentRunTrigger = { kind: 'custom', type: 'review:check' };
 await sdk.promptAndWait('review context', { trigger });
 const extensions = new ExtensionRegistry();
+const graph = new Map<string, AiProvider>([['mock', provider]]);
+const host = bindExtensionProviderHost({registry:extensions,providers:graph,configure:(type,definition,original)=>({ ...definition.defaultConfig, type })});
+const live: AgentProvider = {kind:'host',name:'mock',providers:graph};
+// @ts-expect-error a borrowed graph is read-only through facade options
+live.providers.set('foreign',provider);
+const hosted = await createAgentSession({cwd:'/tmp',provider:live});
+host.refresh(); host.dispose(); await hosted.dispose();
 await extensions.load('review', api => {
+  const remove: () => void = api.registerProvider('mock',{overlay:true,create:(_config,original)=>original ?? provider});
+  remove();
   api.before('before:message', data => ({ content: data.content.toUpperCase() }));
    api.before('before:input', data => {
      // @ts-expect-error source is immutable host metadata, not transform authority
@@ -264,7 +273,7 @@ import path from 'node:path';
 import {
   AI_HARNESS_CORE_API_VERSION, createAgentSession, createAgentResourceLoader,
   AiProvider, JsonlSessionStore, deserializeSession, ExtensionRegistry, TerminalComponentSession, SessionManager,
-  PluginService, WorkspaceManager, ProjectTrustManager, createExtensionHostControl, createExtensionHostSelection, ownMessageBlocks, createExtensionHostActivity, ShellCommandRuntime, interceptExtensionShell, registerWorkspaceTools,
+  PluginService, WorkspaceManager, ProjectTrustManager, createExtensionHostControl, createExtensionHostSelection, ownMessageBlocks, createExtensionHostActivity, ShellCommandRuntime, interceptExtensionShell, registerWorkspaceTools, bindExtensionProviderHost,
 } from '@ai-harness/core';
 const owner = new AbortController(); let componentContext, disposed = 0;
 const terminal = new TerminalComponentSession(context => {
@@ -322,6 +331,10 @@ const options = {
 const inputRegistry=new ExtensionRegistry();await inputRegistry.load('consumer-input',api=>{api.before('before:input',event=>{assert.equal(event.source,'sdk');return event.input.content==='HANDLE_ONLY'?{handled:true}:{input:{content:'first'}};});});
 const inputSdk=await createAgentSession({...options,extensionRegistry:inputRegistry});assert.deepEqual(await inputSdk.submit('HANDLE_ONLY'),{disposition:'handled'});assert.equal(await inputSdk.wait(),undefined);assert.deepEqual(inputSdk.messages(),[]);assert.equal(inputSdk.state().run,undefined);
 assert.equal((await inputSdk.submit('replace this')).disposition,'started');await inputSdk.wait();assert.equal(inputSdk.messages()[0].content,'first');await inputSdk.dispose();await inputRegistry.unloadAll();
+const graphRegistry=new ExtensionRegistry(),graphProviders=new Map([['mock',provider]]),graphHost=bindExtensionProviderHost({registry:graphRegistry,providers:graphProviders,configure:(type,definition)=>({...definition.defaultConfig,type})});let graphApi;
+await graphRegistry.load('consumer-provider',api=>{graphApi=api;});const graphSdk=await createAgentSession({...options,extensionRegistry:graphRegistry,provider:{kind:'host',name:'mock',providers:graphProviders}});
+const graphRemove=graphApi.registerProvider('mock',{overlay:true,create:()=>{const instance=new Mock({type:'mock'});instance.streamChat=async(_messages,_chunk,complete)=>complete({content:'COPIED_CORE_OVERLAY',model:'external-mock'});return instance;}});
+assert.equal((await graphSdk.promptAndWait('live provider')).phase,'completed');assert.ok(graphSdk.messages().some(message=>message.content==='COPIED_CORE_OVERLAY'));graphRemove();assert.equal(graphProviders.get('mock'),provider);assert.equal((await graphSdk.promptAndWait('restored provider')).phase,'completed');assert.equal(graphSdk.messages().at(-1).content,'consumer:[REDACTED]');await graphSdk.dispose();graphHost.dispose();await graphRegistry.unloadAll();
 const memory = await createAgentSession(options);
 const events = [];
 memory.subscribe(event => events.push(event.type));

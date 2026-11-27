@@ -15,18 +15,18 @@ Line counts are approximate context estimates, not completion or test-coverage c
 | Virtual routing, physical dispatch and cache economics | [`topics/model-dispatch-policies.md`](./topics/model-dispatch-policies.md) | ~105 lines |
 | Sessions, persistence, compaction and branches | [`topics/sessions.md`](./topics/sessions.md) | ~220 lines |
 | Context edits and private loadout state | [`topics/session-context-state.md`](./topics/session-context-state.md) | ~95 lines |
-| TypeScript session SDK | [`topics/session-sdk.md`](./topics/session-sdk.md) | ~85 lines |
+| TypeScript session SDK | [`topics/session-sdk.md`](./topics/session-sdk.md) | ~90 lines |
 | Run admission, queues, cancellation and settlement | [`topics/run-lifecycle.md`](./topics/run-lifecycle.md) | ~130 lines |
 | Extensions, packages, loading and interactions | [`topics/extensions.md`](./topics/extensions.md) | ~260 lines |
 | Owned extension model/thinking/tool selection | [`topics/extension-host-selection.md`](./topics/extension-host-selection.md) | ~95 lines |
-| Native extension/embedding contract | [`topics/native-extension-contract.md`](./topics/native-extension-contract.md) | ~260 lines |
+| Native extension/embedding contract | [`topics/native-extension-contract.md`](./topics/native-extension-contract.md) | ~270 lines |
 | CLI, standalone commands, JSON and RPC | [`topics/cli-reference.md`](./topics/cli-reference.md) | ~465 lines |
 | CLI invocation, channels and exit policy | [`topics/cli-invocation-contract.md`](./topics/cli-invocation-contract.md) | ~130 lines |
 | Terminal actions, editing and active/stored settings | [`topics/terminal-contract.md`](./topics/terminal-contract.md) | ~125 lines |
 | Terminal theme discovery and palette ownership | [`topics/themes.md`](./topics/themes.md) | ~80 lines |
 | Native editor schemas and installed assets | [`topics/editor-schemas.md`](./topics/editor-schemas.md) | ~85 lines |
 | QuickJS code mode and nested/model helpers | [`topics/codemode.md`](./topics/codemode.md) | ~160 lines |
-| REST, SSE, WebSocket and server lifecycle | [`topics/server-api.md`](./topics/server-api.md) | ~280 lines |
+| REST, SSE, WebSocket and server lifecycle | [`topics/server-api.md`](./topics/server-api.md) | ~295 lines |
 | React application, stores and view lifetimes | [`topics/web-app-architecture.md`](./topics/web-app-architecture.md) | ~280 lines |
 | Detached stream reconstruction | [`topics/detached-streams.md`](./topics/detached-streams.md) | ~95 lines |
 | Separate static demonstration and publication | [`topics/static-demo.md`](./topics/static-demo.md) | ~120 lines |

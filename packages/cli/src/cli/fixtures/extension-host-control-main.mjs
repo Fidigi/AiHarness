@@ -33,7 +33,20 @@ class Provider extends MockProvider {
  }
 }
 export default api=>{
+ let providerProbe,providerSession;
+ api.on('agent:end',async()=>{if(providerProbe){const remove=providerProbe;providerProbe=undefined;remove();await trace({event:'provider-restored',sessionId:providerSession});}});
  api.before('before:input',async event=>{
+  if(event.input.content==='PROVIDER_PROBE'){
+   providerSession=event.sessionId;
+   providerProbe=api.registerProvider('mock',{overlay:true,defaultConfig:{model:'mock-model-v1'},create:(config,original)=>{
+    assert.ok(original);const provider=new MockProvider(config);
+    provider.getPublishedModels=()=>[{id:'mock-model-v1',name:'Native live overlay',capabilities:{imageInput:false,reasoning:false,toolCalls:true}}];
+    provider.streamChat=async(messages,chunk,complete,_error,options)=>{assert.equal(options.sessionId,providerSession);assert.equal(messages.filter(message=>message.role==='user').at(-1).content,'PROVIDER_PROBE');await trace({event:'provider-physical',sessionId:providerSession});await chunk('MAIN_NATIVE_OVERLAY');complete({content:'MAIN_NATIVE_OVERLAY',usage:{promptTokens:1,completionTokens:1,totalTokens:2}});};
+    return provider;
+   }});
+   if(event.source==='terminal')assert.equal((await event.context.hostControl.selection.apply({kind:'model',provider:'mock',model:'mock-model-v1'})).status,'accepted');
+   await trace({event:'provider-admitted',source:event.source,sessionId:providerSession});
+  }
   if(event.input.content==='MAIN_INPUT_HANDLE'){if(event.source==='terminal')event.context.notify('MAIN_INPUT_HANDLED');await trace({event:'input-handled',source:event.source});return{handled:true};}
   if(event.input.content==='INPUT_INITIAL'){await trace({event:'input-replaced',source:event.source});return{input:{content:'INITIAL',blocks:[media]}};}
  });
@@ -81,8 +94,8 @@ async function waitFor(predicate){const until=Date.now()+8000;while(!await predi
 async function settledModels(count){await waitFor(async()=>{const text=stripVTControlCharacters(output),last=text.lastIndexOf('MAIN_HOST_ANSWER');return (await traces()).some(row=>row.event==='settled'&&row.count===count)&&last>=0&&text.indexOf('editor ready',last)>=0;});}
 async function commandDone(operation,status,offset){await waitFor(async()=>(await traces()).some(row=>row.event==='command'&&row.operation===operation&&row.status===status));await waitFor(()=>{const text=stripVTControlCharacters(output.slice(offset)),marker=text.lastIndexOf('HOST_COMMAND '+operation+' '+status);return marker>=0&&text.indexOf('editor ready',marker)>=0;});}
 async function host(operation,status='accepted'){const offset=output.length;terminal.write('/host '+operation+'\r');await commandDone(operation,status,offset);}
-async function headless(prompts){
- output='';stderr='';child=spawn(command??process.execPath,[...args,...prompts],{cwd,env,stdio:['ignore','pipe','pipe']});child.stdout.on('data',chunk=>{output+=chunk;});child.stderr.on('data',chunk=>{stderr+=chunk;});
+async function headless(prompts,selectedArgs=args){
+ output='';stderr='';child=spawn(command??process.execPath,[...selectedArgs,...prompts],{cwd,env,stdio:['ignore','pipe','pipe']});child.stdout.on('data',chunk=>{output+=chunk;});child.stderr.on('data',chunk=>{stderr+=chunk;});
  const timer=setTimeout(()=>child.kill('SIGKILL'),10000);const result=await new Promise(resolve=>child.once('close',(code,signal)=>resolve({code,signal})));clearTimeout(timer);child=undefined;return result;
 }
 try{
@@ -98,18 +111,23 @@ try{
   const refusedAt=output.length;terminal.write('/trust refuse\r');await waitFor(()=>{const text=stripVTControlCharacters(output.slice(refusedAt)),marker=text.lastIndexOf('Refus enregistré');return marker>=0&&text.indexOf('editor ready',marker)>=0;});await host('user','refused');await host('refresh','refused');assert.equal((await traces()).filter(row=>row.event==='model').length,6);
   const allowedAt=output.length;terminal.write('/trust allow\r');await waitFor(()=>{const text=stripVTControlCharacters(output.slice(allowedAt)),marker=text.lastIndexOf('Projet approuvé');return marker>=0&&text.indexOf('editor ready',marker)>=0;});
   terminal.write('STOP\r');await waitFor(async()=>(await traces()).some(row=>row.event==='stopped'&&row.count===7));terminal.write('AFTER_STOP\r');await settledModels(8);
+  const providerAt=output.length;terminal.write('PROVIDER_PROBE\r');await waitFor(()=>{const text=stripVTControlCharacters(output.slice(providerAt)),marker=text.lastIndexOf('MAIN_NATIVE_OVERLAY');return marker>=0&&text.indexOf('editor ready',marker)>=0;});await waitFor(async()=>(await traces()).some(row=>row.event==='provider-restored'));
   terminal.write('\x04');await waitFor(()=>Boolean(exit));assert.equal(exit.exitCode,0,output);
  }else{
   assert.deepEqual(await headless(['MAIN_INPUT_HANDLE','INPUT_INITIAL','SECOND']),{code:0,signal:null},stderr);assert.equal(stderr,'');
   if(mode==='print')assert.equal(output.trim(),'MAIN_HOST_ANSWER');else{const records=output.trim().split('\n').map(line=>JSON.parse(line));assert.equal(records.filter(row=>row.type==='agent_settled').length,2);assert.equal(records.filter(row=>row.type==='message_end'&&row.message.role==='user').length,3);assert.equal(records.filter(row=>row.type==='message_end'&&row.message.role==='custom').length,3);assert.ok(records.filter(row=>row.type==='message_end'&&row.message.role==='custom').every(row=>row.message.blocks?.some(block=>block.type==='image')));}
   assert.deepEqual(await headless(['STOP']),{code:1,signal:null},stderr);assert.match(stderr,/interromp|interrupt/i);
+  const providerArgs=args.map((value,index)=>args[index-1]==='--model'?'mock/mock-model-v1':args[index-1]==='--session-id'?'provider-main':value);
+  assert.deepEqual(await headless(['PROVIDER_PROBE'],providerArgs),{code:0,signal:null},stderr);assert.equal(stderr,'');
+  if(mode==='print')assert.equal(output.trim(),'MAIN_NATIVE_OVERLAY');else assert.ok(output.split('\n').filter(Boolean).map(line=>JSON.parse(line)).some(row=>row.type==='message_end'&&row.message.role==='assistant'&&row.message.content.some(block=>block.type==='text'&&block.text==='MAIN_NATIVE_OVERLAY')));
  }
  const manager=new SessionManager({store:new JsonlSessionStore(sessions)});await manager.loadAllSessions();const entries=await manager.getRawEntries('host-main'),session=manager.get('host-main');
  if(tty){assert.equal(session.commands.length,1);assert.equal(session.commands[0].output,'MAIN_NATIVE_SHELL');assert.equal(session.commands[0].command,'native-shell-probe');}
- assert.deepEqual(entries.filter(row=>row.type==='message'&&row.role==='user').map(row=>row.content),tty?['USER','INITIAL','STEER','SECOND','STOP','AFTER_STOP']:['INITIAL','STEER','SECOND','STOP']);
- assert.ok(entries.filter(row=>row.type==='custom_message').every(row=>row.blocks?.some(block=>block.type==='image')));assert.equal(entries.filter(row=>row.type==='custom_message').length,tty?6:3);assert.equal(session.usage.totalTokens,tty?16:10);assert.ok(entries.some(row=>row.type==='message'&&row.role==='tool'&&row.name===(tty?'deferred_stop':'stop_tool')&&row.isError));
+ assert.deepEqual(entries.filter(row=>row.type==='message'&&row.role==='user').map(row=>row.content),tty?['USER','INITIAL','STEER','SECOND','STOP','AFTER_STOP','PROVIDER_PROBE']:['INITIAL','STEER','SECOND','STOP']);
+ assert.ok(entries.filter(row=>row.type==='custom_message').every(row=>row.blocks?.some(block=>block.type==='image')));assert.equal(entries.filter(row=>row.type==='custom_message').length,tty?6:3);assert.equal(session.usage.totalTokens,tty?18:10);assert.ok(entries.some(row=>row.type==='message'&&row.role==='tool'&&row.name===(tty?'deferred_stop':'stop_tool')&&row.isError));
  assert.ok((await traces()).some(row=>row.event==='input-handled'&&row.source===(tty?'terminal':mode)));assert.ok((await traces()).some(row=>row.event==='input-replaced'&&row.source===(tty?'terminal':mode)));
  assert.equal((await traces()).filter(row=>row.event==='model').length,tty?8:5);assert.ok(!JSON.stringify(entries).includes('LIMIT_MARKER'));assert.ok(!JSON.stringify(entries).includes('HELD_ADMISSION'));assert.ok(!JSON.stringify(entries).includes('NEVER_RESTORE'));
+ const providerRows=await traces(),providerScope=providerRows.find(row=>row.event==='provider-admitted');assert.ok(providerScope);assert.equal(providerScope.source,tty?'terminal':mode);assert.ok(providerRows.some(row=>row.event==='provider-physical'&&row.sessionId===providerScope.sessionId));assert.ok(providerRows.some(row=>row.event==='provider-restored'&&row.sessionId===providerScope.sessionId));const providerSession=manager.get(providerScope.sessionId);assert.equal(providerSession.messages.filter(message=>message.role==='user').at(-1).content,'PROVIDER_PROBE');assert.equal(providerSession.usage.totalTokens,tty?18:2);
  assert.deepEqual(JSON.parse(await readFile(path.join(agent,'settings.json'),'utf8')),{quietStartup:true,compaction:{enabled:false}});
  await rm(root,{recursive:true,force:true});console.log(JSON.stringify({result:'EXTENSION_HOST_MAIN_OK',mode,idle:tty,queued:true,custom:true,stop:true,retirement:true}));
 }finally{child?.kill('SIGKILL');if(terminal&&!exit)terminal.kill();}

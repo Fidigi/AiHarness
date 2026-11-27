@@ -937,6 +937,7 @@ async function main(): Promise<void> {
       models: cliArguments.models,
       apiKey: cliArguments.apiKey,
     }, settingsResolution.settings);
+    commandHandler.refreshExtensionProviders();
     const refreshedStartup = await resolveStartupProvider(configuredProviders, { ...refreshedModelSettings.selection, offline }, process.env, extensionRegistry.virtualModels, refreshedRuntime);
     refreshedStartup.scopeDiagnostics?.forEach(() => process.stderr.write('Warning: A model scope entry could not be resolved.\n'));
     commandContext.provider = refreshedStartup.provider;
@@ -1105,6 +1106,7 @@ async function main(): Promise<void> {
       credentialService: providerRuntime.credentials,
       providerLifetime: providerRuntime.signal,
       providerCredentialValues: providerRuntime.values,
+      enrollProviderCredential: value => outputCredentialRedactor.add(value),
       allowCredentialReveal: applicationMode === 'interactive'
         && process.stdin.isTTY === true && process.stdout.isTTY === true,
       providerNetwork: providerRuntime.network,

@@ -3,6 +3,7 @@ export type { BuiltinExtensionName, BuiltinExtensionPolicy } from './builtin-ext
 export { TerminalTextFilter, terminalText } from './terminal-component-text.js';
 export { TerminalComponentSession } from './terminal-component.js';
 export type { TerminalComponent, TerminalComponentSize, TerminalComponentContext, TerminalComponentFactory, TerminalComponentResult, TerminalComponentFrame, TerminalComponentRequestOptions, TerminalComponentRequester } from './terminal-component.js';
+export { bindExtensionProviderHost } from './provider-host.js';
 export { processExtensionInput } from './input-hooks.js';
 export type { ExtensionInputEvent, ExtensionInputValue, ExtensionInputSource, ExtensionInputPatch, ExtensionInputResult } from './input-hooks.js';
 export { interceptExtensionShell } from './shell-hooks.js';

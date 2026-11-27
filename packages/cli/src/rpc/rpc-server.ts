@@ -4,6 +4,7 @@ import os from 'node:os';
 import type { Readable } from 'node:stream';
 import {
   agentToolExposure,
+  bindExtensionProviderHost,
   collectToolSearchLoadedNames,
   createAgentToolLoadout,
   createMcpOAuthProviderFactory,
@@ -389,7 +390,20 @@ export async function runRpcMode(options: RpcStartupOptions = {}): Promise<'SIGI
       metaOAuth: providerRuntime.metaOAuth,
       xaiOAuth: providerRuntime.xaiOAuth,
       network: providerRuntime.network,
-      extensionProviders: extensionRegistry.getProviderDefinitions(),
+    });
+    const configuredRuntime = providerRuntime;
+    bindExtensionProviderHost({ registry: extensionRegistry, providers, signal: providerHost.signal,
+      configure: (type, definition) => {
+        const secret = definition.defaultConfig?.apiKey;
+        if (typeof secret === 'string') redactor.add(secret);
+        const network = configuredRuntime.network, credential = configuredRuntime.values.get(type);
+        return { ...definition.defaultConfig, ...(credential ? { apiKey: credential } : {}),
+          transport: network.transport, ...(network.httpProxy ? { httpProxy: network.httpProxy } : {}),
+          httpIdleTimeoutMs: network.httpIdleTimeoutMs, websocketConnectTimeoutMs: network.websocketConnectTimeoutMs,
+          requestTimeoutMs: network.requestTimeoutMs, providerMaxRetries: network.maxRetries,
+          providerMaxRetryDelayMs: network.maxRetryDelayMs, type };
+      },
+      changed: (_type, previous, current) => controller?.replaceConfiguredProvider(previous, current),
     });
     extensionRegistry.addVirtualProviders(providers);
     const effectiveModels = applyAgentModelSettings({

@@ -46,11 +46,21 @@ for (const lifecycle of ['disable','update-remove','configured','scope-mask','bu
   const peer=path.join(packageRoot,'transport/peer.mjs'),peerLog=path.join(packageRoot,'mcp-effects.jsonl');
   if(lifecycle==='host-control'){await mkdir(path.dirname(peer),{recursive:true});await writeFile(peer,await readFile(path.resolve('packages/core/src/mcp/fixtures/resource-server.mjs')));}
   const source = `import {appendFileSync} from 'node:fs';
+  import {MockProvider} from '@ai-harness/core';
   const media=${lifecycle==='host-control'?JSON.stringify({type:'image',mediaType:'image/png',url:'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAECAYAAACzzX7wAAAAEklEQVR4nGN4JqLRgA8z0F4BAIunNEEAnTvfAAAAAElFTkSuQmCC'}):'undefined'};
   const record = value => appendFileSync(${JSON.stringify(marker)},value+'\\n');
   record('import');
   export default api => {
     record('factory');
+    let removeProvider;
+    api.registerCommand('provider-on',{description:'Publish native provider overlay',handler:()=>{
+      removeProvider=api.registerProvider('mock',{overlay:true,defaultConfig:{model:'mock-model'},create:(config,original)=>{
+        if(!original)throw Error('Native base missing');const provider=new MockProvider(config);
+        provider.getPublishedModels=()=>{record('provider-metadata');return ['mock-model','browser-overlay-model'].map(id=>({id,name:id,contextWindow:65536,capabilities:{imageInput:false,reasoning:false,toolCalls:true}}));};
+        provider.streamChat=async(messages,chunk,complete,_error,options)=>{if(options.model!=='browser-overlay-model'||messages.filter(message=>message.role==='user').at(-1)?.content!=='BROWSER_PROVIDER_INPUT')throw Error('Native live selection missing');record('provider-physical');await chunk('BROWSER_NATIVE_PROVIDER <script>window.providerExecuted=true</script>');complete({content:'BROWSER_NATIVE_PROVIDER <script>window.providerExecuted=true</script>',model:'browser-overlay-model'});};return provider;
+      }});return JSON.stringify({status:'accepted'});
+    }});
+    api.registerCommand('provider-off',{description:'Restore native provider',handler:()=>{removeProvider();record('provider-restored');return JSON.stringify({status:'accepted'});}});
     api.before('before:input',event=>{if(event.input.content==='BROWSER_INPUT_HANDLE'){record('input-handled');return{handled:true};}});
     api.before('before:shell',async event=>{
       if(event.command!=='native-shell-probe')return;
@@ -264,7 +274,13 @@ for (const lifecycle of ['disable','update-remove','configured','scope-mask','bu
       expect(await invoke('host-custom')).toBe(id);await expect.poll(async()=>{const current=await state();return current.run?.id!==first.run.id&&current.run?.phase==='completed';}).toBe(true);
       await expect(page.locator('.message.assistant')).toHaveCount(2);expect((await state()).session.messages.filter((message:{role:string})=>message.role==='user')).toHaveLength(1);
       expect(await effects()).toContain('rich-image-omitted');expect(clientModelPosts).toBe(1);await expect(page.locator('.message script')).toHaveCount(0);expect(await page.evaluate(()=>Boolean((window as any).hostControlExecuted))).toBe(false);
-      await page.reload();await expect(page.locator('.message.assistant')).toHaveCount(2);await expect(page.getByLabel('Select the model',{exact:true})).toHaveValue('mock-model');return;
+      await page.reload();await expect(page.locator('.message.assistant')).toHaveCount(2);await expect(page.getByLabel('Select the model',{exact:true})).toHaveValue('mock-model');
+      expect(await invoke('provider-on')).toBe(id);const metadataCalls=(await effects()).filter(value=>value==='provider-metadata').length;expect(metadataCalls).toBe(1);
+      const modelInput=page.getByLabel('Select the model',{exact:true});await modelInput.click();await expect(page.locator('#model-suggestions option[value="browser-overlay-model"]')).toHaveCount(1);expect((await effects()).filter(value=>value==='provider-metadata')).toHaveLength(metadataCalls);
+      await modelInput.fill('browser-overlay-model');await expect.poll(async()=>(await state()).session.model).toBe('browser-overlay-model');
+      await page.getByRole('textbox',{name:'Message composer',exact:true}).fill('BROWSER_PROVIDER_INPUT');await page.getByRole('button',{name:'Send',exact:true}).click();await expect(page.locator('.message.assistant')).toHaveCount(3);await expect(page.locator('.message.assistant').last()).toContainText('BROWSER_NATIVE_PROVIDER');await expect.poll(async()=>(await state()).run?.phase).toBe('completed');expect(await effects()).toContain('provider-physical');expect(clientModelPosts).toBe(2);
+      await expect(page.locator('.message script')).toHaveCount(0);expect(await page.evaluate(()=>(window as unknown as {providerExecuted?:boolean}).providerExecuted)).toBeUndefined();
+      expect(await invoke('provider-off')).toBe(id);expect(await effects()).toContain('provider-restored');await modelInput.click();await expect(page.locator('#model-suggestions option[value="browser-overlay-model"]')).toHaveCount(0);await modelInput.fill('mock-model');await expect.poll(async()=>(await state()).session.model).toBe('mock-model');return;
     }
     const toggleScope=async(scope:'global'|'project',enabled:boolean)=>{
         const group=(await showPluginPackages(page)).getByRole('group',{name:scope==='global'?'Global':'Project',exact:true});

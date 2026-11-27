@@ -31,6 +31,9 @@ import {
   resolveModelReference,
   resolveModelScope,
   ProviderFactory,
+  bindExtensionProviderHost,
+  getProviderPublication,
+  getProviderPublishedModels,
   SessionBranchCancelledError,
   serializeSessionForExport,
   readBoundedResourceText,
@@ -147,6 +150,7 @@ export interface CommandContext {
   requestTerminalComponent?: ExtensionRuntimeContext['requestTerminalComponent'];
   createHostControl?(signal?: AbortSignal): ExtensionRuntimeContext['hostControl'];
   providerLifetime?: AbortSignal;
+  enrollProviderCredential?(value: string | undefined): void;
   sessionManager: SessionManager;
   jsonlStore: JsonlSessionStore;
   terminal: TerminalUI;
@@ -195,6 +199,7 @@ export interface CommandMcpControl {
 export interface CommandWorkspaceContext {
   offline?: boolean;
   providerLifetime?: AbortSignal;
+  enrollProviderCredential?(value: string | undefined): void;
   writeWarning?: (message: string) => void;
   cwd: string;
   workspaceManager?: WorkspaceManager;
@@ -343,47 +348,44 @@ function createExtensionContext(ctx: CommandContext): ExtensionRuntimeContext {
   };
 }
 
+const providerHosts = new WeakMap<CommandContext, { host: ReturnType<typeof bindExtensionProviderHost>; signal?: AbortSignal }>();
 function syncExtensionProviders(ctx: CommandContext): void {
-  // Owned providers can expose a builtin transport type; retain the selected
-  // registration by instance so reload does not keep its retired factory alive.
-  const activeExtension = [...ctx.extensionProviderNames].find(name => ctx.providers.get(name) === ctx.provider);
-  const selectedModel = ctx.provider?.getConfiguredModel();
-  for (const name of ctx.extensionProviderNames) ctx.providers.delete(name);
-  ctx.extensionProviderNames.clear();
-
-  for (const { type, definition } of ctx.extensionRegistry?.getProviderDefinitions() ?? []) {
-    try {
-      const network = ctx.providerNetwork;
-      const credential = ctx.providerCredentialValues?.get(type);
-      const provider = ProviderFactory.create({
-        ...definition.defaultConfig,
-        ...(credential ? { apiKey: credential } : {}),
-        ...(network ? {
-          transport: network.transport,
-          ...(network.httpProxy ? { httpProxy: network.httpProxy } : {}),
-          httpIdleTimeoutMs: network.httpIdleTimeoutMs,
-          websocketConnectTimeoutMs: network.websocketConnectTimeoutMs,
-          requestTimeoutMs: network.requestTimeoutMs,
-          providerMaxRetries: network.maxRetries,
+  const registry = ctx.extensionRegistry;
+  if (!registry) return;
+  let binding = providerHosts.get(ctx);
+  if (binding && binding.signal !== ctx.providerLifetime) { binding.host.dispose(); providerHosts.delete(ctx); binding = undefined; }
+  if (!binding) {
+    const host = bindExtensionProviderHost({ registry, providers: ctx.providers, signal: ctx.providerLifetime,
+      configure: (type, definition) => {
+        const secret = definition.defaultConfig?.apiKey;
+        if (typeof secret === 'string') ctx.enrollProviderCredential?.(secret);
+        const network = ctx.providerNetwork, credential = ctx.providerCredentialValues?.get(type);
+        return { ...definition.defaultConfig, ...(credential ? { apiKey: credential } : {}), ...(network ? {
+          transport: network.transport, ...(network.httpProxy ? { httpProxy: network.httpProxy } : {}),
+          httpIdleTimeoutMs: network.httpIdleTimeoutMs, websocketConnectTimeoutMs: network.websocketConnectTimeoutMs,
+          requestTimeoutMs: network.requestTimeoutMs, providerMaxRetries: network.maxRetries,
           providerMaxRetryDelayMs: network.maxRetryDelayMs,
-        } : {}),
-        type,
-      });
-      ctx.providers.set(type, provider);
-      ctx.extensionProviderNames.add(type);
-    } catch (error) {
-      ctx.terminal.showError(safeText(ctx, `Failed to initialize extension provider "${type}": ${error instanceof Error ? error.message : String(error)}`));
-    }
-  }
-
-  ctx.extensionRegistry?.addVirtualProviders(ctx.providers);
-  if (activeExtension) {
-    const replacement = ctx.providers.get(activeExtension);
-    ctx.provider = replacement ?? ctx.providers.get('mock');
-    if (selectedModel) replacement?.setConfiguredModel(selectedModel);
-  }
-  const activeType = ctx.provider?.getProviderType();
-  if (activeType && !ctx.providers.has(activeType)) ctx.provider = ctx.providers.get('mock');
+        } : {}), type };
+      },
+      changed: (_type, previous, current) => {
+        if (ctx.provider === previous) {
+          const lifetime = ctx.providerLifetime;
+          if (lifetime?.aborted) ctx.provider = current ?? ctx.providers.get('mock');
+          else {
+            const model = previous ? getProviderPublication(previous)?.configuredModel ?? previous.getConfiguredModel() : undefined;
+            if (lifetime?.aborted || ctx.provider !== previous) return;
+            ctx.provider = current ?? ctx.providers.get('mock');
+            const published = current ? getProviderPublishedModels(current) : undefined;
+            if (model && (published === undefined || published.some(row => row.id === model))) current?.setConfiguredModel(model);
+          }
+        }
+        ctx.extensionProviderNames.clear();
+        for (const row of registry.getProviderDefinitions()) ctx.extensionProviderNames.add(row.type);
+      },
+    });
+    providerHosts.set(ctx, { host, signal: ctx.providerLifetime });
+  } else binding.host.refresh();
+  registry.addVirtualProviders(ctx.providers);
 }
 
 export async function availableCommandModels(ctx: CommandContext): Promise<ModelCatalogEntry[]> {
@@ -1712,8 +1714,16 @@ const commands: CommandEntry[] = [
     description: 'Reload extension modules',
     handler: async (_args, ctx) => {
       if (!ctx.extensionRegistry) return chalk.yellow('Extension loading is not configured.');
+      const selected = [...ctx.providers].find(([, provider]) => provider === ctx.provider)?.[0];
+      const model = ctx.provider?.getConfiguredModel(), sessionId = ctx.currentSessionId;
       await ctx.extensionRegistry.reload();
       syncExtensionProviders(ctx);
+      const replacement = selected ? ctx.providers.get(selected) : undefined;
+      if (replacement && ctx.currentSessionId === sessionId && !ctx.signal?.aborted) {
+        ctx.provider = replacement;
+        const published = getProviderPublishedModels(replacement);
+        if (model && (published === undefined || published.some(row => row.id === model))) replacement.setConfiguredModel(model);
+      }
       return chalk.green(`Reloaded ${ctx.extensionRegistry.list().length} extension(s).`);
     },
   },
@@ -1758,6 +1768,7 @@ export class CommandHandler {
       modelPatterns: workspace.modelPatterns,
       offline: workspace.offline,
       providerLifetime: workspace.providerLifetime,
+      enrollProviderCredential: workspace.enrollProviderCredential,
       settingsInfo: workspace.settingsInfo,
       agentSettings: workspace.agentSettings,
       credentialService: workspace.credentialService,
@@ -1771,6 +1782,8 @@ export class CommandHandler {
     };
     syncExtensionProviders(this.ctx);
   }
+
+  refreshExtensionProviders(): void { syncExtensionProviders(this.ctx); }
 
   hasCommand(name: string): boolean {
     const normalized = name.trim().toLowerCase().replace(/^\//, '');
@@ -1837,6 +1850,7 @@ export class CommandHandler {
       const previousSession = this.ctx.currentSessionId;
       this.refreshCompactionSettings();
       const output = await selectedCommand.handler(args, commandContext);
+      syncExtensionProviders(this.ctx);
       this.refreshCompactionSettings(previousProvider !== this.ctx.provider
         || previousModel !== this.ctx.provider?.getConfiguredModel() || previousSession !== this.ctx.currentSessionId);
       if (typeof output === 'string') {

@@ -3,6 +3,79 @@ import { getPublishedModelMetadata, type PublishedThinkingLevel, type PublishedM
 import type { ModelPricing } from '../types/index.js';
 import { readOwnedPublishedModel } from './published-model-reader.js';
 
+type Source = Pick<AiProvider, 'getPublishedModels' | 'getModelApi'>;
+type Snapshot = {
+  models: PublishedModelMetadata[] | undefined;
+  apis: Readonly<Record<string, string | undefined>>;
+  configuredModel?: string;
+  available: boolean;
+  discoveryAuthoritative: boolean;
+  canDiscover: boolean;
+  cachedModels: string[];
+};
+const snapshots = new WeakMap<Source, Array<{ value: Snapshot }>>();
+const retiredSnapshots = new WeakMap<Source, { value: Snapshot }>();
+function publishedSnapshot(provider: Source): { value: Snapshot } | undefined {
+  return snapshots.get(provider)?.at(-1) ?? retiredSnapshots.get(provider);
+}
+
+/** Native composition captures guest metadata during an explicit registration, not a read. */
+export function captureProviderMetadata(provider: AiProvider): Snapshot {
+  const models = readPublishedModels(provider, undefined, true);
+  const apis: Record<string, string | undefined> = Object.create(null);
+  for (const model of models ?? []) {
+    try { const api = provider.getModelApi?.(model.id); apis[model.id] = typeof api === 'string' && /^[a-z][a-z0-9-]{0,63}$/.test(api) ? api : undefined; }
+    catch { apis[model.id] = undefined; }
+  }
+  const configuredModel = provider.getConfiguredModel();
+  const cached = provider.getCachedAvailableModelIds?.(), cachedModels: string[] = [];
+  if (Array.isArray(cached)) {
+    const count = data(cached, 'length');
+    for (let index = 0; index < Math.min(typeof count === 'number' ? count : 0, 500); index++) {
+      const value = data(cached, String(index)); if (text(value)) cachedModels.push(value.trim());
+    }
+  }
+  return { models, apis, cachedModels, ...(text(configuredModel) ? { configuredModel } : {}), available: provider.validateConfig() === true,
+    discoveryAuthoritative: provider.isModelDiscoveryAuthoritative?.() === true, canDiscover: provider.canDiscoverModels() === true };
+}
+
+/** Exact snapshot retirement restores any independently owned earlier publication. */
+export function publishProviderMetadata(provider: Source, value: Snapshot, retain = false): () => void {
+  const entries = snapshots.get(provider) ?? [];
+  const entry = { value: structuredClone(value) };
+  entries.push(entry); snapshots.set(provider, entries);
+  if (retain) retiredSnapshots.set(provider, entry);
+  let retired = false;
+  return () => {
+    if (retired) return;
+    retired = true;
+    const index = entries.indexOf(entry);
+    if (index >= 0) entries.splice(index, 1);
+    if (!entries.length && snapshots.get(provider) === entries) snapshots.delete(provider);
+  };
+}
+
+export function getProviderPublication(provider: Source): Omit<Snapshot, 'models' | 'apis'> | undefined {
+  const value = publishedSnapshot(provider)?.value;
+  if (!value) return undefined;
+  return { ...(value.configuredModel ? { configuredModel: value.configuredModel } : {}), available: value.available,
+    discoveryAuthoritative: value.discoveryAuthoritative, canDiscover: value.canDiscover, cachedModels: [...value.cachedModels] };
+}
+
+export function updatePublishedProviderModel(provider: Source, model: string): void {
+  const entry = publishedSnapshot(provider);
+  if (!entry) return;
+  if (text(model)) entry.value.configuredModel = model.trim(); else delete entry.value.configuredModel;
+}
+
+export function readPublishedProviderApi(provider: Source, model: string): string | undefined {
+  const snapshot = publishedSnapshot(provider);
+  if (typeof model !== 'string') return undefined;
+  if (!snapshot) return provider.getModelApi?.(model);
+  const api = data(snapshot.value.apis, model);
+  return typeof api === 'string' ? api : undefined;
+}
+
 function data(value: unknown, key: string): unknown {
   if (!value || typeof value !== 'object') return undefined;
   try { return Object.getOwnPropertyDescriptor(value, key)?.value; } catch { return undefined; }
@@ -27,8 +100,10 @@ export function getDeclaredProviderPublishedModel(
 }
 
 function readPublishedModels(
-  provider: Pick<AiProvider, 'getPublishedModels' | 'getModelApi'>, model?: string,
+  provider: Pick<AiProvider, 'getPublishedModels' | 'getModelApi'>, model?: string, capture = false,
 ): PublishedModelMetadata[] | undefined {
+  const snapshot = capture ? undefined : publishedSnapshot(provider);
+  if (snapshot) return structuredClone(snapshot.value.models?.filter(row => model === undefined || row.id === model));
   let raw: unknown;
   try { raw = (model === undefined ? undefined : readOwnedPublishedModel(provider, model)) ?? provider.getPublishedModels?.(); } catch { return []; }
   if (raw === undefined) return undefined;

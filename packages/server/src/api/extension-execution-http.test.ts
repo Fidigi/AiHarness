@@ -2,7 +2,7 @@ import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { executeShellCommand, type AgentRunSnapshot } from '@ai-harness/core';
+import { executeShellCommand, MockProvider, type AgentRunSnapshot, type ExtensionAPI } from '@ai-harness/core';
 import { start, stop } from '../index.js';
 import { createRuntimeServices, type RuntimeServices } from '../runtime/services.js';
 
@@ -60,6 +60,41 @@ beforeAll(async () => {
   await services.trustManager.trust(cwd);
 });
 afterAll(async () => { await stop(); vi.restoreAllMocks(); vi.unstubAllEnvs(); await rm(root, { recursive: true, force: true }); });
+
+it('publishes a live owned builtin overlay through HTTP models and actual agent dispatch, then restores the native instance', async () => {
+  const original = services.resolveProvider('mock')!;
+  const files = ['providers.json', 'provider-secrets.enc'].map(name => path.join(data, name));
+  const bytes = (file: string) => readFile(file).catch(error => { if ((error as NodeJS.ErrnoException).code === 'ENOENT') return undefined; throw error; });
+  const before = await Promise.all(files.map(bytes)), settings = vi.spyOn(services.configurationStore, 'update');
+  let api!: ExtensionAPI, input = '', calls = 0, metadataCalls = 0;
+  await services.extensionRegistry.load('http-provider-owner', value => { api = value; });
+  try {
+    const remove = api.registerProvider('mock', { overlay: true, defaultConfig: { model: 'live-http-model', apiKey: 'synthetic-overlay-http-secret' }, create: (config, inherited) => {
+      expect(inherited).toBe(original);
+      const provider = new MockProvider(config);
+      provider.getModelApi = () => { metadataCalls++; return 'openai-completions'; };
+      provider.getPublishedModels = () => { metadataCalls++; return [{ id: 'live-http-model', name: 'Live synthetic-overlay-http-secret <script>inert</script>', api: 'openai-completions', contextWindow: 8192, capabilities: { reasoning: false, imageInput: false, toolCalls: true } }]; };
+      provider.streamChat = async (messages, chunk, complete) => { calls++; input = JSON.stringify(messages); await chunk('HTTP_OVERLAY_TRANSPORT'); complete?.({ content: 'HTTP_OVERLAY_TRANSPORT', model: 'live-http-model' }); };
+      return provider;
+    } });
+    const instance = services.resolveProvider('mock')!, captured = metadataCalls;
+    expect(instance).not.toBe(original);
+    const catalogue = await fetch(`${base}/api/models`, { headers }); expect(catalogue.status).toBe(200);
+    const text = await catalogue.text();
+    expect(text).toContain('live-http-model'); expect(text).toContain('<script>inert</script>');
+    expect(text).not.toContain('synthetic-overlay-http-secret');
+    expect(metadataCalls).toBe(captured); expect(calls).toBe(0); expect(settings).not.toHaveBeenCalled();
+    const response = await post('agent/runs', { cwd, provider: 'mock', model: 'live-http-model', toolPreset: 'chat-only', input: 'LIVE_OVERLAY_INPUT', autoCompaction: false, maxRetries: 0 });
+    expect(response.status).toBe(202); const { run } = await response.json();
+    expect((await services.agentRuntime.wait(run.id)).phase).toBe('completed');
+    expect(calls).toBeGreaterThan(0); expect(input).toContain('LIVE_OVERLAY_INPUT');
+    expect(services.sessionManager.get(run.sessionId)?.messages.some(message => message.content.includes('HTTP_OVERLAY_TRANSPORT'))).toBe(true);
+    remove();
+    expect(services.resolveProvider('mock')).toBe(original);
+    expect(JSON.stringify(await services.modelCatalog.getCatalog(false))).not.toContain('live-http-model');
+    expect(await Promise.all(files.map(bytes))).toEqual(before); expect(settings).not.toHaveBeenCalled();
+  } finally { await services.extensionRegistry.unload('http-provider-owner'); settings.mockRestore(); }
+});
 
 it('handles HTTP input before model work and transforms text/images before native append',async()=>{
   const session=await services.sessionManager.create({cwd,title:'Input owner'}),provider=services.resolveProvider('mock')!;

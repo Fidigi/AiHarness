@@ -178,7 +178,9 @@ export interface ExtensionTool<TInput = Record<string, unknown>, TDetails = unkn
 
 export interface ExtensionProvider {
   defaultConfig?: Omit<ProviderConfig, 'type'>;
-  create(config: ProviderConfig): AiProvider;
+  /** Explicit registry-local replacement; never changes the global builtin factory. */
+  overlay?: true;
+  create(config: ProviderConfig, original?: AiProvider): AiProvider;
 }
 
 export interface ExtensionUIContext {
@@ -296,7 +298,7 @@ export interface ExtensionAPI {
   getOption(name: string): ExtensionOptionValue | undefined;
   registerCommand(name: string, command: ExtensionCommand): void;
   registerTool(tool: ExtensionTool): void;
-  registerProvider(type: string, provider: ExtensionProvider): void;
+  registerProvider(type: string, provider: ExtensionProvider): () => void;
   registerVirtualModel(definition: VirtualModelDefinition): () => void;
   /** Temporary owned MCP server. Files win; same-owner replacement retires old bindings. */
   registerMcpServer(name: string, config: McpServerRuntimeConfig): () => void;
@@ -396,6 +398,56 @@ export class ExtensionRegistry {
   private readonly contributionLayers = new WeakMap<object, Map<string, Array<Owned<unknown>>>>();
   private contributionOrder = 0;
   private readonly providerRouters = new Map<string, () => void>();
+  private readonly providerListeners = new Set<(type: string) => void>();
+  private readonly providerOwners = new WeakMap<AiProvider, Array<{ type: string; definition: ExtensionProvider; signal?: AbortSignal }>>();
+  private readonly providerBases = new WeakSet<AiProvider>();
+
+  /** Native composition borrows bases; an alias must not turn them into extension-owned transports. */
+  trackProviderBase(provider: AiProvider): void { this.providerBases.add(provider); }
+  isProviderBase(provider: AiProvider): boolean { return this.providerBases.has(provider); }
+
+  /** Scoped host construction. A builtin overlay never replaces a process-wide factory. */
+  createProvider(config: ProviderConfig, original?: AiProvider, signal?: AbortSignal): AiProvider {
+    if (signal?.aborted) throw new Error('Extension provider host is no longer active.');
+    const entry = this.providers.get(String(config.type).trim().toLowerCase());
+    if (!entry) return ProviderFactory.create(config);
+    const owner = this.loaded.get(entry.owner);
+    if (!owner || owner.componentLifetime.signal.aborted) throw new Error('Extension provider is no longer active.');
+    const provider = entry.value.create(config, original);
+    if (owner.componentLifetime.signal.aborted || this.loaded.get(entry.owner) !== owner || this.providers.get(String(config.type).trim().toLowerCase()) !== entry) throw new Error('Extension provider generation changed.');
+    if (provider !== original && !this.providerBases.has(provider)) {
+      const owners = this.providerOwners.get(provider) ?? [];
+      owners.push({ type: String(config.type).trim().toLowerCase(), definition: entry.value, signal });
+      this.providerOwners.set(provider, owners);
+    }
+    return provider;
+  }
+
+  /** Retained Node objects remain privileged; native model dispatch does not reuse retired contributions. */
+  assertProviderActive(provider: AiProvider): void { this.captureProviderLease(provider)(); }
+
+  /** Capture exact admissions: regranting the same Node singleton cannot revive an awaited request. */
+  captureProviderLease(provider: AiProvider): () => void {
+    const active = ({ type, definition, signal }: { type: string; definition: ExtensionProvider; signal?: AbortSignal }) =>
+      !signal?.aborted && this.providers.get(type)?.value === definition;
+    const owners = this.providerBases.has(provider) ? undefined : this.providerOwners.get(provider)?.filter(active);
+    const current = () => {
+      if (owners && (!owners.length || !owners.every(active))) throw new Error('Extension provider is no longer active.');
+    };
+    current();
+    return current;
+  }
+
+  /** Explicit native host composition; observers run on registration, never on a read. */
+  onProviderChange(listener: (type: string) => void): () => void {
+    this.providerListeners.add(listener);
+    return () => { this.providerListeners.delete(listener); };
+  }
+
+  private publishProviderChange(type: string): void {
+    for (const warmer of this.providerCaches) warmer.cancel('provider generation changed');
+    for (const listener of this.providerListeners) listener(type);
+  }
   private readonly commands = new Map<string, Owned<ExtensionCommand>>();
   private readonly tools = new Map<string, Owned<ExtensionTool>>();
   private readonly providers = new Map<string, Owned<ExtensionProvider>>();
@@ -1117,18 +1169,32 @@ export class ExtensionRegistry {
       registerProvider: (type, provider) => {
         active();
         const normalized = this.normalizeName(type);
-        const remove = this.registerContribution(this.providers, normalized, provider, extension, 'provider', true);
-        try {
-          if (!this.providerRouters.has(normalized)) this.providerRouters.set(normalized, ProviderFactory.register(normalized,
-            config => { const create = this.providers.get(normalized)!.value.create; return create(config); }));
-        } catch (error) { remove(); throw error; }
-        extension.cleanups.push(() => {
+        const builtin = ProviderFactory.isBuiltin(normalized);
+        if (builtin && provider.overlay !== true) throw new Error(`Cannot register reserved provider type: ${type}`);
+        const definition: ExtensionProvider = Object.freeze({ ...provider });
+        const remove = this.registerContribution(this.providers, normalized, definition, extension, 'provider', true, provider.overlay === true);
+        let removed = false;
+        const onAbort = () => { try { dispose(); } catch { /* A failed restoration remains unavailable; abort listeners must not throw. */ } };
+        const dispose = () => {
+          if (removed) return;
+          removed = true;
+          extension.componentLifetime.signal.removeEventListener('abort', onAbort);
           remove();
           if (!this.providers.has(normalized)) {
             this.providerRouters.get(normalized)?.();
             this.providerRouters.delete(normalized);
           }
-        });
+          this.publishProviderChange(normalized);
+        };
+        try {
+          if (!builtin && !this.providerRouters.has(normalized)) this.providerRouters.set(normalized, ProviderFactory.register(normalized,
+            config => { const create = this.providers.get(normalized)!.value.create; return create(config); }));
+          this.publishProviderChange(normalized);
+          active();
+        } catch (error) { dispose(); throw error; }
+        extension.componentLifetime.signal.addEventListener('abort', onAbort, { once: true });
+        extension.cleanups.push(dispose);
+        return dispose;
       },
       registerVirtualModel: definition => {
         active();
@@ -1203,9 +1269,9 @@ export class ExtensionRegistry {
   }
 
   private registerContribution<T>(registry: Map<string, Owned<T>>, name: string, value: T,
-    extension: LoadedExtension, kind: string, lastWins = false): () => void {
+    extension: LoadedExtension, kind: string, lastWins = false, overlay = false): () => void {
     const previous = registry.get(name);
-    if (previous && (!extension.packageContributions || !this.loaded.get(previous.owner)?.packageContributions || previous.owner === extension.id)) {
+    if (previous && !overlay && (!extension.packageContributions || !this.loaded.get(previous.owner)?.packageContributions || previous.owner === extension.id)) {
       this.assertAvailable(registry, name, kind);
     }
     let names = this.contributionLayers.get(registry);

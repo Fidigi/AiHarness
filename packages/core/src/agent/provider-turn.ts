@@ -120,6 +120,7 @@ function abortableDelay(delayMs: number, signal?: AbortSignal): Promise<void> {
  * preserving streamed text/reasoning deltas for any frontend adapter.
  */
 export async function streamProviderTurn(options: StreamProviderTurnOptions): Promise<ChatResponse> {
+  const selectionLease = options.extensionRegistry.captureProviderLease(options.provider);
   if (options.blockImages) options = { ...options, messages: blockMessageImages(options.messages) };
   const models = options.extensionRegistry.virtualModels;
   const hasVirtual = models.list().some(model => model.provider === options.providerName);
@@ -132,7 +133,7 @@ export async function streamProviderTurn(options: StreamProviderTurnOptions): Pr
     if (options.sessionManager && options.sessionId && options.sessionManager.get(options.sessionId)) {
       options.sessionManager.setCompactionContextWindow(options.sessionManager.getCompactionContextWindow(), options.sessionId);
     }
-    return streamPhysicalProviderTurn(options);
+    return streamPhysicalProviderTurn(options, selectionLease);
   }
   const virtual = definition ?? resumed!.virtual;
   let failed: VirtualModelRequest['failed'];
@@ -147,6 +148,7 @@ export async function streamProviderTurn(options: StreamProviderTurnOptions): Pr
         : name === options.providerName ? options.provider : undefined },
     });
     const { provider, selection } = resolved;
+    const physicalLease = options.extensionRegistry.captureProviderLease(provider);
     const metadata = getProviderPublishedModel(selection.provider, selection.id, provider);
     const api = provider.getModelApi?.(selection.id);
     const project = (input: Message[]): Message[] => input.flatMap(message => {
@@ -228,7 +230,7 @@ export async function streamProviderTurn(options: StreamProviderTurnOptions): Pr
         onTextDelta: delta => { producedOutput = true; return options.onTextDelta?.(delta); },
         onReasoningDelta: delta => { producedOutput = true; return options.onReasoningDelta?.(delta); },
         onProviderEvent: event => { if (event.type === 'tool_call') producedOutput = true; return options.onProviderEvent?.(event); },
-      });
+      }, () => { selectionLease(); physicalLease(); });
       accepted = { ...response, provider: selection.provider, model: response.model ?? selection.id,
         thinkingLevel: selection.thinkingLevel,
         selection: { provider: virtual.provider, id: virtual.id, thinkingLevel: options.thinking ?? 'off' as ThinkingLevel } };
@@ -260,7 +262,8 @@ async function streamPhysicalProviderTurn(options: StreamProviderTurnOptions & {
   prepareDispatch?(messages: Message[], options: import('../providers/index.js').ChatOptions): {
     messages: Message[]; options: import('../providers/index.js').ChatOptions;
   };
-}): Promise<ChatResponse> {
+}, providerLease = options.extensionRegistry.captureProviderLease(options.provider)): Promise<ChatResponse> {
+  providerLease();
   const contextBudget = captureProviderRequestBudget(options), signal = options.signal, blockImages = options.blockImages === true;
   const sessionManager = options.sessionManager, sessionId = options.sessionId;
   const sourceSession = sessionId ? sessionManager?.get(sessionId) : undefined;
@@ -489,6 +492,7 @@ async function streamPhysicalProviderTurn(options: StreamProviderTurnOptions & {
             });
           } else warmer.cancel('cache lifetime unavailable or unsafe replay');
         }
+        providerLease();
         await streamChat(
           requestMessages,
           deliver,

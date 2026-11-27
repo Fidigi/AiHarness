@@ -31,7 +31,18 @@ class OwnedProvider extends MockProvider {
  }
 }
 export default api=>{
+ let providerProbe,providerSession;
+ api.on('agent:end',async()=>{if(providerProbe){const remove=providerProbe;providerProbe=undefined;remove();await trace({event:'provider-restored',sessionId:providerSession});}});
  api.before('before:input',async event=>{
+  if(event.input.content==='RPC_PROVIDER_PROBE'){
+   providerSession=event.sessionId;
+   providerProbe=api.registerProvider('mock',{overlay:true,defaultConfig:{model:'mock-model'},create:(config,original)=>{
+    assert.ok(original);const provider=new MockProvider(config);
+    provider.getPublishedModels=()=>[{id:'mock-model',name:'RPC live overlay',capabilities:{imageInput:false,reasoning:false,toolCalls:true}}];
+    provider.streamChat=async(messages,chunk,complete,_error,options)=>{assert.equal(options.sessionId,providerSession);assert.equal(messages.filter(message=>message.role==='user').at(-1).content,'RPC_PROVIDER_PROBE');await trace({event:'provider-physical',sessionId:providerSession});await chunk('RPC_NATIVE_OVERLAY');complete({content:'RPC_NATIVE_OVERLAY',usage:{promptTokens:1,completionTokens:1,totalTokens:2}});};return provider;
+   }});
+   await trace({event:'provider-admitted',source:event.source,sessionId:providerSession});
+  }
   if(event.input.content==='RPC_INPUT_HANDLE'){assert.equal(event.source,'rpc');await trace({event:'input-handled',delivery:event.delivery??'idle'});return{handled:true};}
   if(event.input.content==='RPC_INPUT_BLOCK'){assert.equal(event.source,'rpc');await trace({event:'input-replaced'});return{input:{content:'BLOCK',blocks:[media]}};}
  });
@@ -91,5 +102,9 @@ try{
  const messages=first.records.filter(r=>r.type==='message_end').map(r=>r.message);assert.equal(messages.filter(m=>m.role==='user').length,4);assert.equal(messages.filter(m=>m.role==='custom').length,5);assert.ok(messages.filter(m=>m.role==='custom').every(message=>message.blocks?.some(block=>block.type==='image')));
  assert.equal(messages.filter(m=>m.role==='assistant'&&m.usage?.totalTokens===2).length,5);await first.close();
  const restarted=open();await restarted.command('restored');await restarted.close();assert.ok((await traces()).some(record=>record.event==='restored'));
+ const provider=open('owned-rpc-provider');await provider.request('prompt',{message:'RPC_PROVIDER_PROBE'});await provider.waitSettled(1);assert.ok(provider.records.some(row=>row.type==='message_end'&&row.message.role==='assistant'&&row.message.content.some(block=>block.type==='text'&&block.text==='RPC_NATIVE_OVERLAY')));
+ await provider.request('prompt',{message:'BASE_AFTER_PROVIDER'});await provider.waitSettled(2);assert.notEqual(provider.records.filter(row=>row.type==='message_end'&&row.message.role==='assistant').at(-1).message.content.filter(block=>block.type==='text').map(block=>block.text).join(''),'RPC_NATIVE_OVERLAY');await provider.close();
+ const providerRows=await traces();assert.ok(providerRows.some(row=>row.event==='provider-admitted'&&row.source==='rpc'&&row.sessionId==='owned-rpc-provider'));assert.ok(providerRows.some(row=>row.event==='provider-physical'&&row.sessionId==='owned-rpc-provider'));assert.ok(providerRows.some(row=>row.event==='provider-restored'&&row.sessionId==='owned-rpc-provider'));
+ assert.deepEqual(JSON.parse(await readFile(path.join(agent,'settings.json'),'utf8')),{quietStartup:true});
  await rm(root,{recursive:true,force:true});console.log(JSON.stringify({result:'EXTENSION_HOST_RPC_OK',mode,idle:true,queued:true,quiet:true,stop:true,restart:true}));
 }finally{active?.kill('SIGKILL');}

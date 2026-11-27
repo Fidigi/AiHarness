@@ -63,7 +63,7 @@ export function createModelRouter(servicesPromise: Promise<RuntimeServices>): Ro
         request.query.refresh === '1' || request.query.refresh === 'true',
       );
       response.setHeader('Cache-Control', 'no-store');
-      response.json(withEnabledState(providers, services, projectId));
+      response.json(services.redactJson(withEnabledState(providers, services, projectId)));
     } catch (error) {
       next(error);
     }
@@ -119,7 +119,7 @@ export function createModelRouter(servicesPromise: Promise<RuntimeServices>): Ro
         { enabledModels },
         projectId,
       );
-      response.json(withEnabledState(providers, services, projectId));
+      response.json(services.redactJson(withEnabledState(providers, services, projectId)));
     } catch (error) {
       next(error);
     }
