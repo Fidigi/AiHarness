@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { MockProvider, ProviderFactory } from '../providers';
 import { SessionManager } from '../sessions/session-manager';
 import { AI_HARNESS_EXTENSION_API_VERSION } from '../public-api-version';
-import { ExtensionRegistry, type ExtensionRuntimeContext } from './extension-registry';
+import { ExtensionRegistry, type ExtensionAPI, type ExtensionRuntimeContext } from './extension-registry';
 
 function context(sessionManager = new SessionManager()): ExtensionRuntimeContext {
   return {
@@ -229,6 +229,13 @@ describe('ExtensionRegistry', () => {
     expect(registry.getUIComponents()).toEqual([]);
   });
 
+  it('rejects a UI registration retired during capture and never enters a retired panel callback',async()=>{
+    const registry=new ExtensionRegistry(),render=vi.fn(()=> 'frame');let api!:ExtensionAPI;
+    await registry.load('panel',value=>{api=value;api.registerUI({name:'first',render});});
+    const captured=registry.getUIComponents()[0];let closed:Promise<boolean>|undefined;
+    expect(()=>api.registerUI({name:'late',get render(){closed=registry.unload('panel');return render;}})).toThrow();await closed;
+    await registry.load('panel',value=>value.registerUI({name:'first',render}));expect(()=>captured.render({})).toThrow();expect(render).not.toHaveBeenCalled();expect(registry.getUIComponents().map(row=>row.name)).toEqual(['first']);await registry.unloadAll();
+  });
   it('bridges SessionManager lifecycle events', async () => {
     const registry = new ExtensionRegistry();
     const manager = new SessionManager();

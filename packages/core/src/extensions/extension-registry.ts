@@ -488,6 +488,8 @@ export class ExtensionRegistry {
   private readonly commands = new Map<string, Owned<ExtensionCommand>>();
   private readonly tools = new Map<string, Owned<ExtensionTool>>();
   private readonly providers = new Map<string, Owned<ExtensionProvider>>();
+  private panelRevision=0;
+  getUIRevision():number{return this.panelRevision;}
   private readonly uiComponents = new Map<string, Owned<ExtensionUIComponent>>();
   private readonly beforeHooks = new Map<keyof BeforeHookMap, Array<Owned<StoredBeforeHook>>>();
   private readonly loaded = new Map<string, LoadedExtension>();
@@ -1372,10 +1374,16 @@ export class ExtensionRegistry {
       registerMarkdownRenderer: renderer => {active();const dispose=this.markdownRenderers.register(renderer,extension.componentLifetime.signal);extension.cleanups.push(dispose);return dispose;},
       registerUI: component => {
         active();
-        const normalized = this.normalizeName(component.name);
-        this.assertAvailable(this.uiComponents, normalized, 'UI component');
-        this.uiComponents.set(normalized, { owner: extension.id, value: { ...component, name: normalized } });
-        extension.cleanups.push(() => this.removeOwned(this.uiComponents, normalized, extension.id));
+        const {name,placement,render}=component, normalized=this.normalizeName(name);
+        active();this.assertAvailable(this.uiComponents, normalized, 'UI component');
+        if(this.uiComponents.size>=64 || typeof render!=='function' || placement!==undefined && placement!=='header' && placement!=='status')throw Error('Invalid UI component.');
+        const entry={owner:extension.id,value:{name:normalized,placement,render:(context:ExtensionUIContext)=>{
+          active();const text=render(context);active();
+          if(typeof text!=='string'||Buffer.byteLength(text)>65536)throw Error('Invalid UI frame.');return text;
+        }}};
+        this.uiComponents.set(normalized,entry);this.panelRevision++;
+        const retire=()=>{if(this.uiComponents.get(normalized)===entry){this.uiComponents.delete(normalized);this.panelRevision++;}};
+        extension.componentLifetime.signal.addEventListener('abort',retire,{once:true});
       },
       on: (event, handler) => {
         active();
@@ -1461,7 +1469,4 @@ export class ExtensionRegistry {
     if (registry.has(name)) throw new Error(`Extension ${kind} already registered: ${name}`);
   }
 
-  private removeOwned<T>(registry: Map<string, Owned<T>>, name: string, owner: string): void {
-    if (registry.get(name)?.owner === owner) registry.delete(name);
-  }
 }

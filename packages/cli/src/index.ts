@@ -1422,17 +1422,27 @@ async function main(): Promise<void> {
   const retireDeletedHostScope = ({sessionId}: {sessionId: string}) => { if (sessionId === currentSessionId) retireHostControls(true); };
   sessionManager.on('session:delete',retireDeletedHostScope);
   providerHost.signal.addEventListener('abort',()=>sessionManager.off('session:delete',retireDeletedHostScope),{once:true});
-  fullscreenTerminal?.setPanelProvider(() => extensionRegistry.getUIComponents().map(component => {
-    try {
-      return component.render({
-        currentSessionId,
-        provider: String((ctx.provider as unknown as { config?: { type?: string } } | undefined)?.config?.type ?? 'unknown'),
-      });
-    } catch (error) {
-      return `[${component.name}] Erreur: ${error instanceof Error ? error.message : String(error)}`;
+  let panelCache:{current:()=>boolean;lines:string[]}|undefined;
+  fullscreenTerminal?.setPanelProvider(()=>panelCache?.current()?panelCache.lines:[]);
+  async function refreshPanels(){
+    if(!fullscreenTerminal)return;
+    panelCache=undefined;
+    const panels=extensionRegistry.getUIComponents().slice(0,32);if(!panels.length)return;
+    const revision=extensionRegistry.getUIRevision(),epoch=hostControlLifetime.signal,id=currentSessionId,cwd=workspaceCwd,session=sessionManager.get(id),provider=ctx.provider,providerKey=ctx.providerKey;
+    const current=()=>!shuttingDown&&!epoch.aborted&&revision===extensionRegistry.getUIRevision()&&workspaceCwd===cwd&&currentSessionId===id&&ctx.currentSessionId===id&&sessionManager.get(id)===session&&session?.cwd===cwd&&ctx.provider===provider&&ctx.providerKey===providerKey;
+    const authorized=async()=>current()&&await workspaceManager.resolve(cwd,{kind:'directory'}).catch(()=>undefined)===cwd&&await checkProjectTrust(cwd).catch(()=>false)&&current();
+    const lines:string[]=[];let bytes=0;
+    for(const panel of panels){
+      if(!await authorized()||!current())return;
+      try{
+        const line=terminalText(redactOutput(panel.render({currentSessionId:id,provider:providerKey}))),size=Buffer.byteLength(line);
+        if(bytes+size<=65536){lines.push(line);bytes+=size;}
+      }catch{/* Omit a failed frame; guest errors are not terminal content. */}
     }
-  }));
+    if(await authorized()&&current())panelCache={current,lines};
+  }
   await extensionRegistry.emit('system:ready');
+  await refreshPanels();
 
   // Seed the TUI viewport with the active persisted conversation and shell history.
   const startupEntries=printMode?[]:await sessionManager.getActiveBranchEntries(currentSessionId).catch(()=>[]);
@@ -2496,6 +2506,7 @@ async function main(): Promise<void> {
     fullscreenTerminal?.setInputBusy(true);
     try {
       await handleLine(input, submission);
+      if(input.trim())await refreshPanels();
     } finally {
       foregroundInputRunning = false;
       fullscreenTerminal?.setInputBusy(executableReloadRunning);
