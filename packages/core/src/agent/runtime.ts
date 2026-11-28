@@ -278,7 +278,7 @@ export class AgentRuntime {
   private hostControlLifetime = new AbortController();
   private readonly markdownInstance=crypto.randomUUID();
   private readonly markdownEnabled:boolean;
-  private readonly markdownCache=new Map<string,{session:Session;cwd:string;messageId:string;text:string;content:string;kind:'assistant'|'tool'|'call';name?:string;callId?:string;sequence?:number;revision:string;bytes:number}>();
+  private readonly markdownCache=new Map<string,{session:Session;cwd:string;messageId:string;text:string;content:string;kind:'assistant'|'tool'|'call'|'custom';name?:string;callId?:string;sequence?:number;revision:string;bytes:number}>();
   private markdownBytes=0;
   private detachMarkdown?:()=>void;
   private hostControlsClosed = false;
@@ -568,6 +568,7 @@ export class AgentRuntime {
         const row={presentationId:entry.messageId,text:this.redactText(entry.text),...(entry.sequence!==undefined?{sequence:entry.sequence}:{})},cost=Buffer.byteLength(JSON.stringify(row));
         if(bytes+cost<=512*1024 && calls.length+items.length<256){bytes+=cost;calls.push(row);}continue;
       }
+      if(entry.kind==='custom')continue; // Needs independent active-ancestry and trust admission.
       const message=messages.get(entry.messageId);
       if(entry.session!==session||entry.cwd!==session?.cwd||entry.revision!==revision||message?.content!==entry.content||message.role!==entry.kind||message.name!==entry.name||message.toolCallId!==entry.callId)continue;
       const text=this.redactText(entry.text),cost=Buffer.byteLength(JSON.stringify({messageId:entry.messageId,text}));if(bytes+cost>512*1024||items.length+calls.length>=256)continue;bytes+=cost;items.push({messageId:entry.messageId,text});
@@ -593,7 +594,26 @@ export class AgentRuntime {
     if(!display||!current()||display.revision!==this.extensionRegistry.getMarkdownRevision()||display.revision!==rendererRevision)return;
     this.cacheDisplay(session!,messageId,content,this.redactText(display.text),kind,name,callId);
   }
-  private cacheDisplay(session:Session,messageId:string,content:string,text:string,kind:'assistant'|'tool'|'call',name?:string,callId?:string,sequence?:number):void{
+  /** Read only after the transcript host has admitted a visible active-ancestry row. */
+  customDisplayText(session:Session,row:{id:string;customType:string;content:string}):string|undefined {
+    const cached=this.markdownCache.get(JSON.stringify([session.id,'message',row.id]));
+    return cached?.kind==='custom' && cached.session===session && cached.cwd===session.cwd && cached.name===row.customType && cached.content===row.content && cached.revision===this.markdownRevision()?cached.text:undefined;
+  }
+  private captureCustomDisplay(sessionId:string,caller:AbortSignal){
+    const resolve=this.hostControlOptions.resolveHostControlCwd,source=this.sessionManager.get(sessionId),cwd=source?.cwd;
+    if(!this.markdownEnabled || !resolve || !source || !cwd)return;
+    const revision=this.extensionRegistry.getMarkdownRevision(),signal=AbortSignal.any([caller,this.hostControlLifetime.signal]),sameTree=this.captureTreeEpoch(source);
+    return async(row:{id:string;customType:string;content:string})=>{
+      const current=()=>!signal.aborted && sameTree() && this.sessionManager.get(sessionId)===source && source.cwd===cwd && source.activeLeafId===row.id && revision===this.extensionRegistry.getMarkdownRevision();
+      if(current()){
+        const display=await this.extensionRegistry.renderCustomMessage(row.customType,this.redactText(row.content),{scope:{sessionId,cwd},signal,
+          authorize:async()=>current() && await resolve(cwd)===cwd && await this.isProjectTrusted(cwd) && current()});
+        if(display && current()){this.cacheDisplay(source,row.id,row.content,this.redactText(display.text),'custom',row.customType);return;}
+      }
+      if(this.sessionManager.get(sessionId)===source)this.publishSessionEvent(sessionId,'extension.presentation',{});
+    };
+  }
+  private cacheDisplay(session:Session,messageId:string,content:string,text:string,kind:'assistant'|'tool'|'call'|'custom',name?:string,callId?:string,sequence?:number):void{
     const sessionId=session.id,cwd=session.cwd!,key=JSON.stringify([sessionId,kind==='call'?'active':'message',messageId]),revision=this.markdownRevision(),bytes=Buffer.byteLength(text)+Buffer.byteLength(content)+Buffer.byteLength(key)+Buffer.byteLength(callId??'');
     this.markdownBytes-=this.markdownCache.get(key)?.bytes??0;this.markdownCache.delete(key);this.markdownCache.set(key,{session:session!,cwd,messageId,text,content,kind,name,callId,sequence,revision,bytes});this.markdownBytes+=bytes;
     const evicted=new Set<string>();
@@ -632,6 +652,7 @@ export class AgentRuntime {
     const scope = Object.freeze({ sessionId, cwd });
     const invoke = (message: ExtensionHostMessage | undefined, options?: {signal?: AbortSignal}, refresh = false) => {
       const captured = active(), capturedId=this.sessionRuns.get(sessionId);
+      const display=!captured && message!==undefined?this.captureCustomDisplay(sessionId,options?.signal?AbortSignal.any([signal,options.signal]):signal):undefined;
       const control = createExtensionHostControl({ scope, signal,
         authorize: async (_scope, actionSignal) => {
           if (!current() || actionSignal.aborted || await resolveCwd(cwd) !== cwd) return false;
@@ -685,7 +706,7 @@ export class AgentRuntime {
             }
             if(await resolveCwd(cwd)!==cwd||!await this.isProjectTrusted(cwd)||!current()||actionSignal.aborted||active()!==captured||this.sessionRuns.get(sessionId)!==capturedId||this.starting.has(sessionId))return false;
             const entry=await this.sessionManager.appendCustomMessage(sessionId, value.type, prepared.content, { display: true,...(prepared.blocks?{blocks:ownMessageBlocks(prepared.blocks)}:{}) }, { signal: actionSignal });
-            if(this.markdownEnabled && entry?.display && this.sessionManager.get(sessionId)===session)this.publishSessionEvent(sessionId,'extension.presentation',{});
+            if(entry?.display)await display?.(entry);
             return true;
           }
           const policy = await resolveRequest(session, actionSignal);
@@ -1088,6 +1109,7 @@ export class AgentRuntime {
         const costUsd = this.onUsage?.(response.provider ?? run.snapshot.provider, response.model ?? request.model, response.usage);
         if (costUsd !== undefined) response.usage.costUsd = costUsd;
       },
+      onContinuationDisplay:this.captureCustomDisplay(run.snapshot.sessionId,run.controller.signal),
       onFinalResponse: async (content, response, messageId) => {
         if (response.stopReason === 'length') return; // Already checkpointed before possible recovery.
         await this.admitMarkdown(run,messageId,content,'assistant');
@@ -1231,10 +1253,12 @@ export class AgentRuntime {
   }
 
   private async persistInitial(run: ActiveRun, request: StartAgentRunRequest): Promise<void> {
+    const display=request.trigger?.kind==='custom'?this.captureCustomDisplay(run.snapshot.sessionId,run.controller.signal):undefined;
     const prepared = await this.prepareUserImages(run, request, request.input, request.blocks);
     if (request.trigger?.kind === 'custom') {
-      await this.sessionManager.appendCustomMessage(run.snapshot.sessionId, request.trigger.type, prepared.content,
+      const entry=await this.sessionManager.appendCustomMessage(run.snapshot.sessionId, request.trigger.type, prepared.content,
         { display: true, ...(prepared.blocks ? { blocks: ownMessageBlocks(prepared.blocks) } : {}) }, { signal: run.controller.signal });
+      if(entry?.display)await display?.(entry);
       return;
     }
     await this.sessionManager.addMessage(run.snapshot.sessionId, {
@@ -1252,10 +1276,12 @@ export class AgentRuntime {
     queued: QueuedAgentMessage[],
   ): Promise<void> {
     for (const message of queued) {
+      const display=message.customType?this.captureCustomDisplay(run.snapshot.sessionId,run.controller.signal):undefined;
       const prepared = await this.prepareUserImages(run, request, message.content, message.blocks);
       if (message.customType) {
-        await this.sessionManager.appendCustomMessage(run.snapshot.sessionId, message.customType, prepared.content,
+        const entry=await this.sessionManager.appendCustomMessage(run.snapshot.sessionId, message.customType, prepared.content,
           { display: true, ...(prepared.blocks ? { blocks: ownMessageBlocks(prepared.blocks) } : {}) }, { signal: run.controller.signal });
+        if(entry?.display)await display?.(entry);
         continue;
       }
       await this.sessionManager.addMessage(run.snapshot.sessionId, {

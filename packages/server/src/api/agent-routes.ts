@@ -688,7 +688,7 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>): Ro
         try{
           const branch=await read();
           if(branch.some(row=>row.type==='custom_message'&&row.display===true) && await services.workspaceManager.resolve(cwd,{kind:'directory'})===cwd && await services.trustManager.isTrusted(cwd)
-            && manager.get(session.id)===session && session.cwd===cwd && session.workspaceId===workspace && session.activeLeafId===leaf && branch.at(-1)?.id===leaf)items=visibleCustomText(branch,services.redactText);
+            && manager.get(session.id)===session && session.cwd===cwd && session.workspaceId===workspace && session.activeLeafId===leaf && branch.at(-1)?.id===leaf)items=visibleCustomText(branch,row=>services.redactText(services.agentRuntime.customDisplayText(session,row)??row.content));
         }catch{ /* A missing or untrusted ancestry has no display projection. */ }
       }
       response.json({...snapshot,session:{...serialized,...notices},...(requested?{visibleCustom:{cwd,items}}:{})});

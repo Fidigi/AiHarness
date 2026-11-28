@@ -90,11 +90,11 @@ export function getSessionMessagePage(
 }
 
 /** A cold transcript projection, never an extension callback or a model message. */
-export function visibleCustomText(entries:Awaited<ReturnType<SessionManager['getActiveBranchEntries']>>,redact:(text:string)=>string){
+export function visibleCustomText(entries:Awaited<ReturnType<SessionManager['getActiveBranchEntries']>>,textFor:(entry:{id:string;customType:string;content:string})=>string){
   const items:Array<{id:string;text:string}>=[];let bytes=0;
   for(let i=entries.length-1;i>=0 && items.length<256;i--){
     const entry=entries[i];if(entry.type!=='custom_message'||entry.display!==true)continue;
-    const row={id:entry.id,text:redact(entry.content)},size=Buffer.byteLength(JSON.stringify(row));
+    const row={id:entry.id,text:textFor(entry)},size=Buffer.byteLength(JSON.stringify(row));
     if(bytes+size>512*1024)continue;
     bytes+=size;items.push(row);
   }

@@ -20,6 +20,14 @@ it.each([false,true])('composes accepted Markdown caches only when explicitly en
  expect(JSON.stringify(await f.sessionManager.getRawEntries(f.session.id))).not.toContain('DISPLAY_ONLY');const next=await f.runtime.start({sessionId:f.session.id,cwd:'/workspace',provider:'mock',input:'next'});await f.runtime.wait(next.id);expect(f.calls.at(-1)).not.toContain('DISPLAY_ONLY');
  const revision=f.runtime.snapshot(f.session.id).markdown?.revision;await f.extensionRegistry.unload('markdown');if(enabled){expect(f.runtime.snapshot(f.session.id).markdown?.items).toEqual([]);expect(f.runtime.snapshot(f.session.id).markdown?.revision).not.toBe(revision);expect(f.runtime.journal.replay(f.session.id).events.some(event=>event.type==='extension.presentation')).toBe(true);}
 });
+it('decorates only accepted runtime custom rows without changing the next physical request',async()=>{
+ const f=await setup(true),render=vi.fn((e:{text:string})=>'DISPLAY '+e.text);await f.extensionRegistry.load('custom',api=>{api.registerMessageRenderer('note',render);});
+ for(const message of [{content:'quiet',triggerTurn:false},{content:'next',delivery:'nextTurn' as const},{content:'initial',triggerTurn:true}])expect(await f.control.send({kind:'custom',type:'note',...message})).toEqual({status:'accepted'});
+ await f.runtime.wait(f.runtime.getSessionRun(f.session.id)!.id);
+ const rows=(await f.sessionManager.getRawEntries(f.session.id)).filter(row=>row.type==='custom_message');expect(rows.map(row=>row.content).sort()).toEqual(['initial','next','quiet']);
+ for(const row of rows)expect(f.runtime.customDisplayText(f.session,row)).toBe('DISPLAY '+row.content);
+ expect(render).toHaveBeenCalledTimes(3);expect(f.calls[0]).not.toContain('DISPLAY');expect(JSON.stringify(rows)).not.toContain('DISPLAY');await f.extensionRegistry.unload('custom');expect(f.runtime.customDisplayText(f.session,rows[0])).toBeUndefined();
+});
 it('withdraws the entire result decoration if fresh trust is lost inside the exact renderer',async()=>{
  const f=await setup(true),exact=vi.fn(()=>{f.setTrusted(false);return 'WITHDRAWN';});let first=true;
  f.stream.mockImplementation(async(_messages,_chunk,complete)=>{complete?.(first?{content:'',toolCalls:[{name:'work',id:'tool-call',input:{}}]}:{content:'end'});first=false;});
