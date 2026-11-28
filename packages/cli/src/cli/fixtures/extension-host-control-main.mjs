@@ -10,8 +10,16 @@ const forkScenario=process.argv[3]==='fork',reloadScenario=process.argv[3]==='re
 const root=await mkdtemp(path.join(os.tmpdir(),'aih-host-main-')),cwd=path.join(root,'work'),agent=path.join(root,'agent'),sessions=path.join(root,'sessions'),trace=path.join(root,'trace.jsonl'),entry=path.join(agent,'host.mjs');
 console.log(JSON.stringify({root,mode,node:process.versions.node}));await mkdir(cwd);await mkdir(agent);
 const peer=path.join(cwd,'peer.mjs'),peerLog=path.join(root,'peer.jsonl');await writeFile(peer,await readFile(process.env.AIH_TEST_MCP_PEER??new URL('../../../../core/src/mcp/fixtures/resource-server.mjs',import.meta.url)));
-await writeFile(path.join(agent,'settings.json'),JSON.stringify({quietStartup:true,compaction:{enabled:false}}));
+const settingsBytes=JSON.stringify({quietStartup:true,compaction:{enabled:false},...(markdownScenario?{showCacheMissNotices:false}:{})});await writeFile(path.join(agent,'settings.json'),settingsBytes);
 const trust=new ProjectTrustManager(path.join(agent,'trust.json'));await trust.load();await trust.trust(cwd);
+if(markdownScenario){
+ const store=new JsonlSessionStore(sessions),manager=new SessionManager({store}),session=await manager.create({id:'host-main',cwd});
+ await manager.appendCustomEntry(session.id,'fixture:private',{text:'COLD_PRIVATE_NOT_DISPLAYED'});
+ await manager.appendCustomMessage(session.id,'fixture:view','COLD_HIDDEN_NOT_DISPLAYED',{display:false});
+ const visible=await manager.appendCustomMessage(session.id,'fixture:view','COLD_VISIBLE_RAW',{display:true});
+ await manager.appendCustomMessage(session.id,'fixture:view','COLD_ABANDONED_NOT_DISPLAYED',{display:true});
+ assert.equal((await manager.navigateTree(session.id,visible.id)).status,'navigated');
+}
 await writeFile(entry,`import assert from 'node:assert/strict';
 import {appendFile,readFile} from 'node:fs/promises';
  import {randomUUID} from 'node:crypto';
@@ -106,7 +114,7 @@ export default async api=>{
  api.registerCommand('host',{description:'Owned session effects',handler:async(operation,ctx)=>{
   const control=ctx.hostControl;assert.ok(control);assert.equal(control.scope.cwd,ctx.cwd);assert.equal(control.scope.sessionId,ctx.currentSessionId);
   let status='accepted';
-  if(operation==='display-start'){navigatedSession=ctx.currentSessionId;assert.equal(renderCount,0);assert.equal((await control.send({kind:'custom',type:'fixture:view',content:'NATIVE_CUSTOM_SOURCE',triggerTurn:false})).status,'accepted');assert.equal(customCount,1);}
+  if(operation==='display-start'){navigatedSession=ctx.currentSessionId;assert.equal(renderCount,0);assert.equal(customCount,0);assert.equal((await control.send({kind:'custom',type:'fixture:view',content:'NATIVE_CUSTOM_SOURCE',triggerTurn:false})).status,'accepted');assert.equal(customCount,1);}
   else if(operation==='display-passive'){assert.equal(renderCount,2);const raw=JSON.stringify(await ctx.sessionManager.getRawEntries(ctx.currentSessionId));assert.ok(!raw.includes('DISPLAY_MARKDOWN'));assert.ok(!raw.includes('DISPLAY_TOOL_MARKDOWN'));assert.ok(raw.includes('TOOL_RAW_MARKDOWN'));assert.ok(raw.includes('NATIVE_CUSTOM_SOURCE'));assert.ok(!raw.includes('CUSTOM_DISPLAY_ONLY'));assert.equal(customCount,1);}
   else if(operation==='display-remove'){assert.equal(renderCount,4);assert.equal(customCount,2);assert.ok(!JSON.stringify(await ctx.sessionManager.getRawEntries(ctx.currentSessionId)).includes('CUSTOM_DISPLAY_ONLY')); removeMarkdown();removeCustom();}
   else if(operation==='display-final'){assert.equal(renderCount,4);assert.ok(!JSON.stringify(await ctx.sessionManager.getRawEntries(ctx.currentSessionId)).includes('DISPLAY_MARKDOWN'));}
@@ -167,6 +175,7 @@ try{
   const providerAt=output.length;terminal.write('PROVIDER_PROBE\r');await waitFor(()=>{const text=stripVTControlCharacters(output.slice(providerAt)),marker=text.lastIndexOf('MAIN_NATIVE_OVERLAY'),ready=text.lastIndexOf('editor ready');return marker>=0&&ready>marker&&ready>text.lastIndexOf('editor busy')&&ready>text.lastIndexOf('editor streaming');});await waitFor(async()=>(await traces()).some(row=>row.event==='provider-restored'));
   }
   if(markdownScenario){
+   if(mode==='regular')terminal.write('\x1b[5~');await waitFor(()=>stripVTControlCharacters(output).includes('COLD_VISIBLE_RAW'));assert.ok(!/COLD_(PRIVATE|HIDDEN|ABANDONED)_NOT_DISPLAYED|CUSTOM_DISPLAY_ONLY COLD_VISIBLE_RAW/.test(output));if(mode==='regular')terminal.write('\x1b[6~');
    await host('display-start');assert.ok(stripVTControlCharacters(output).includes('CUSTOM_DISPLAY_ONLY NATIVE_CUSTOM_SOURCE'));const customAt=output.length;terminal.write(mode==='fullscreen'?'\x0c':'\x1b[5~');await waitFor(()=>stripVTControlCharacters(output.slice(customAt)).includes('CUSTOM_DISPLAY_ONLY NATIVE_CUSTOM_SOURCE'));if(mode!=='fullscreen')terminal.write('\x1b[6~');terminal.write('NATIVE_DISPLAY_FIRST\r');await waitFor(async()=>(await traces()).some(row=>row.event==='navigation-settled'&&row.phase==='NATIVE_DISPLAY_FIRST')&&stripVTControlCharacters(output).includes('DISPLAY_MARKDOWN')&&stripVTControlCharacters(output).includes('DISPLAY_TOOL_MARKDOWN'));
    const at=output.length;terminal.write(mode==='fullscreen'?'\x0c':'\x1b[5~');await waitFor(()=>stripVTControlCharacters(output.slice(at)).includes('DISPLAY_MARKDOWN'));if(mode!=='fullscreen')terminal.write('\x1b[6~');await host('display-passive');
    terminal.write('NATIVE_DISPLAY_NEXT\r');await waitFor(async()=>(await traces()).some(row=>row.event==='navigation-settled'&&row.phase==='NATIVE_DISPLAY_NEXT'));assert.ok(stripVTControlCharacters(output).includes('CUSTOM_DISPLAY_ONLY NATIVE_CONTINUATION_SOURCE'));await host('display-remove');const removedAt=output.length;terminal.write(mode==='fullscreen'?'\x0c':'\x1b[5~');await waitFor(()=>{const offset=mode==='fullscreen'?output.lastIndexOf('\x1b[2J\x1b[H'):removedAt;if(offset<removedAt)return false;const text=stripVTControlCharacters(output.slice(offset));return text.includes('Mock AI Response')&&!text.includes('DISPLAY_MARKDOWN')&&!text.includes('DISPLAY_TOOL_MARKDOWN');});if(mode!=='fullscreen')terminal.write('\x1b[6~');await host('display-final');
@@ -198,6 +207,6 @@ try{
  assert.equal((await traces()).filter(row=>row.event==='model').length,tty?8:5);assert.ok(!JSON.stringify(entries).includes('LIMIT_MARKER'));assert.ok(!JSON.stringify(entries).includes('HELD_ADMISSION'));assert.ok(!JSON.stringify(entries).includes('NEVER_RESTORE'));
  const providerRows=await traces(),providerScope=providerRows.find(row=>row.event==='provider-admitted');assert.ok(providerScope);assert.equal(providerScope.source,tty?'terminal':mode);assert.ok(providerRows.some(row=>row.event==='provider-physical'&&row.sessionId===providerScope.sessionId));assert.ok(providerRows.some(row=>row.event==='provider-restored'&&row.sessionId===providerScope.sessionId));const providerSession=manager.get(providerScope.sessionId);assert.equal(providerSession.messages.filter(message=>message.role==='user').at(-1).content,'PROVIDER_PROBE');assert.equal(providerSession.usage.totalTokens,tty?18:2);
  }
- assert.deepEqual(JSON.parse(await readFile(path.join(agent,'settings.json'),'utf8')),{quietStartup:true,compaction:{enabled:false}});
+ assert.equal(await readFile(path.join(agent,'settings.json'),'utf8'),settingsBytes);
  await rm(root,{recursive:true,force:true});console.log(JSON.stringify({result:markdownScenario?'EXTENSION_HOST_MARKDOWN_MAIN_OK':reloadScenario?'EXTENSION_HOST_RELOAD_MAIN_OK':forkScenario?'EXTENSION_HOST_FORK_MAIN_OK':'EXTENSION_HOST_MAIN_OK',mode,idle:tty,queued:!focused,custom:!focused,stop:!focused,retirement:true,fork:forkScenario}));
 }finally{child?.kill('SIGKILL');if(terminal&&!exit)terminal.kill();}

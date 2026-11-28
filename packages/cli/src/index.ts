@@ -87,7 +87,7 @@ import { FullscreenInput } from './tui/fullscreen-input.js';
 import { TerminalInteractions } from './tui/terminal-interactions.js';
 import { EditorState } from './tui/editor-state.js';
 import { unsupportedCliSettings } from './tui/terminal-settings.js';
-import { cliCacheNotices } from './tui/cache-notices.js';
+import { cliCacheNotices, formatCliCacheNotices } from './tui/cache-notices.js';
 import { KeypressFilteredInput } from './utils/keypress-gate.js';
 import { configuredThemeSelection, configuredThemeSources } from './cli/theme-sources.js';
 import {
@@ -1435,10 +1435,16 @@ async function main(): Promise<void> {
   await extensionRegistry.emit('system:ready');
 
   // Seed the TUI viewport with the active persisted conversation and shell history.
-  const startupCacheNotices = printMode ? [] : await cliCacheNotices(sessionManager, currentSessionId,
-    settingsResolution.settings.showCacheMissNotices !== false);
+  const startupEntries=printMode?[]:await sessionManager.getActiveBranchEntries(currentSessionId).catch(()=>[]);
+  const startupCacheNotices = settingsResolution.settings.showCacheMissNotices===false?[]:formatCliCacheNotices(startupEntries);
+  // History reads must never execute an extension renderer. Restore only explicitly visible raw text.
+  const visibleCustom=startupEntries.flatMap(row=>row.type==='custom_message'&&row.display===true?[row]:[]).slice(-500);
+  const restoreCustom=activeSession.cwd===workspaceCwd && visibleCustom.length>0
+    && await workspaceManager.resolve(workspaceCwd,{kind:'directory'}).catch(()=>undefined)===workspaceCwd && await checkProjectTrust(workspaceCwd).catch(()=>false)
+    && sessionManager.get(currentSessionId)===activeSession && activeSession.cwd===workspaceCwd && activeSession.activeLeafId===startupEntries.at(-1)?.id;
   const shownCacheNotices = new Set(startupCacheNotices.map(notice => `${currentSessionId}:${notice.id}`));
   const startupHistory = [
+    ...(restoreCustom?visibleCustom.map(row=>({type:'system' as const,content:terminalText(redactOutput(row.content)),timestamp:new Date(row.timestamp)})):[]),
     ...(sessionManager.get(currentSessionId)?.messages ?? []).flatMap(message => [{
       type: message.role === 'user' || message.role === 'assistant' ? message.role : 'system' as const,
       content: redactOutput(message.content),

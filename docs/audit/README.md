@@ -117,6 +117,8 @@ EXT-02 §90: additional explicit command opt-in for native new/clone followed by
 
 EXT-02 §92: command-owned idle waiting observes real startup/agent settlement without stopping a run or following a busy replacement. Separate HTTP, emitted and installed Main/RPC, public SDK and Chromium receipts. EXT-02 remains PARTIAL.
 
+EXT-02 §93: exact custom-message display for accepted Main sends and hook continuations. Actual regular/fullscreen rendering, revision-aware passive replay, raw next-provider context and trusted cold restoration of only visible active-branch rows, with no cold callback. Separate emitted, copied SDK and genuinely installed evidence; Web custom-message display remains open.
+
 ## Common Prefixes
 
 | Prefix | Surface |
