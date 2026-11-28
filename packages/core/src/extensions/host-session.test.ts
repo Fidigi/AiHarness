@@ -17,7 +17,7 @@ it('captures scope and owns a command action before awaiting authorization',asyn
 });
 it('rejects executable/path/foreign actions before native work and fixes private errors',async()=>{
   const f=fixture();let accessed=false;
-  for(const action of [{kind:'new',cwd:'/other'},{kind:'switch',sessionId:'../foreign'},{kind:'switch',sessionId:'..'},{kind:'switch',get sessionId(){accessed=true;return 'target';}}]){
+  for(const action of [{kind:'navigate',entryId:'../foreign'},{kind:'navigate',entryId:'native',summarize:true},{kind:'new',cwd:'/other'},{kind:'switch',sessionId:'../foreign'},{kind:'switch',sessionId:'..'},{kind:'switch',get sessionId(){accessed=true;return 'target';}}]){
     expect(await f.session.apply(action as never)).toEqual({status:'refused'});
   }
   expect(f.apply).not.toHaveBeenCalled();expect(accessed).toBe(false);
@@ -30,6 +30,10 @@ it('withdraws an ignored authorization with the old scope but permits its own ad
   const fresh=fixture();fresh.apply.mockImplementationOnce((_action,_scope,_signal,commit)=>{commit();fresh.epoch.abort();return 'new-session';});
   expect(await fresh.session.apply({kind:'new'})).toEqual({status:'accepted',sessionId:'new-session'});
   expect(await fresh.session.apply({kind:'new'})).toEqual({status:'cancelled'});
+});
+it('owns an exact entry target without admitting summary or session retargeting fields',async()=>{
+  const f=fixture();expect(await f.session.apply({kind:'navigate',entryId:'entry-id'})).toEqual({status:'accepted',sessionId:'target'});
+  expect(f.apply.mock.calls[0][0]).toEqual({kind:'navigate',entryId:'entry-id'});
 });
 it('retains owner cancellation after native commit without claiming rollback',async()=>{
   const f=fixture();let accepted=false,finish!:(value:string)=>void;

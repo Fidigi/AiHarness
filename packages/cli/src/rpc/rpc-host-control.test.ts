@@ -33,6 +33,21 @@ it('couples owned command new/switch actions to the actual RPC current session a
   expect(f.session.messages.some(message=>message.role==='user'&&message.content==='AFTER_NAVIGATION')).toBe(true);
   expect(f.manager.get(created.sessionId!)!.messages).toEqual([]);expect(f.records.some(record=>record.type==='session_info_changed')).toBe(true);
 });
+it('navigates the actual RPC active ancestry, retires parked context and excludes abandoned history from the next model call',async()=>{
+  const f=await setup(),results:string[]=[];
+  for(const message of ['TREE_ROOT','TREE_ABANDONED']){await f.controller.handle({type:'prompt',message});await f.controller.drain();}
+  const root=f.session.messages.find(message=>message.content==='TREE_ROOT')!.id;
+  await f.command({kind:'custom',type:'tree:discard',content:'TREE_PARKED',delivery:'nextTurn'});
+  const chat=vi.spyOn(f.provider,'chat');
+  await f.registry.load('tree',api=>api.registerCommand('tree',{description:'Owned active ancestry',handler:async(_args,ctx)=>{const control=ctx.hostControl!.session!;const result=await control.apply({kind:'navigate',entryId:root});results.push(result.status);if(result.status==='accepted')expect((await control.apply({kind:'new'})).status).toBe('cancelled');}}));
+  const before=f.session.activeLeafId;f.trust.mockResolvedValueOnce(true).mockResolvedValueOnce(true).mockResolvedValueOnce(false);
+  await f.controller.handle({type:'prompt',message:'/tree'});expect(results).toEqual(['refused']);expect(f.session.activeLeafId).toBe(before);
+  expect(await f.controller.handle({type:'prompt',message:'/tree'})).toMatchObject({success:true});expect(results).toEqual(['refused','accepted']);expect(f.session.activeLeafId).toBe(root);expect(chat).not.toHaveBeenCalled();
+  await f.controller.handle({type:'prompt',message:'TREE_AFTER'});await f.controller.drain();
+  expect(f.calls.at(-1)).toContain('TREE_ROOT');expect(f.calls.at(-1)).toContain('TREE_AFTER');expect(f.calls.at(-1)).not.toContain('TREE_ABANDONED');expect(f.calls.at(-1)).not.toContain('TREE_PARKED');
+  expect(JSON.stringify(await f.manager.getRawEntries(f.session.id))).toContain('TREE_ABANDONED');
+});
+
 it('refuses foreign-workspace command navigation and withdraws pending scope authority on operator abort', async () => {
   const f=await setup(),results:string[]=[],foreign=await f.manager.create({cwd:'/foreign'});
   await f.registry.load('navigation',api=>api.registerCommand('navigate',{description:'Navigation guard',handler:async(args,ctx)=>{const result=await ctx.hostControl!.session!.apply(JSON.parse(args));results.push(result.status);return result.status;}}));

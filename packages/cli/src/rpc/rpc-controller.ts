@@ -1271,6 +1271,14 @@ export class RpcController {
           const admission = { check, commit: () => { check(); accept(); this.pendingSessionCommands.delete(controller); }, target: async (session: Session) => {
             destination = session; check(); if (session.cwd !== cwd || await resolve(cwd) !== cwd || !await trust(cwd)) throw new AgentAbortError(); check();
           } };
+          if (action.kind === 'navigate') {
+            const result = await this.context.sessionManager.navigateTree(source.id,action.entryId,{summarize:false,signal},{
+              authorize:async()=>{await admission.target(source);return true;},commit:admission.commit,
+            });
+            if (result.status !== 'navigated') return undefined;
+            if (this.currentSessionId === source.id && this.context.sessionManager.get(source.id) === source) this.resetQueues();
+            return source.id;
+          }
           return action.kind === 'new' ? await this.newSession(undefined,admission) : await this.switchSession(action.sessionId,admission);
         } catch(error) { if (error instanceof AgentAbortError) return undefined; throw error; }
         finally { signal.removeEventListener('abort',release); release(); }

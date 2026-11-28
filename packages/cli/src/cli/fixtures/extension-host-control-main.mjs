@@ -15,7 +15,7 @@ const trust=new ProjectTrustManager(path.join(agent,'trust.json'));await trust.l
 await writeFile(entry,`import assert from 'node:assert/strict';
 import {appendFile} from 'node:fs/promises';
 import {MockProvider,executeShellCommand} from '@ai-harness/core';
-const trace=value=>appendFile(${JSON.stringify(trace)},JSON.stringify(value)+'\\n');let retained,requests=0,selected,retainedSelection,originalSession,navigatedSession,retainedSession;
+const trace=value=>appendFile(${JSON.stringify(trace)},JSON.stringify(value)+'\\n');let retained,requests=0,selected,retainedSelection,originalSession,navigatedSession,retainedSession,treeInput;
 const media={type:'image',mediaType:'image/png',url:'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAECAYAAACzzX7wAAAAEklEQVR4nGN4JqLRgA8z0F4BAIunNEEAnTvfAAAAAElFTkSuQmCC'};
 class Provider extends MockProvider {
  getPublishedModels(){return ['fixture','selected'].map(id=>({id,name:id,capabilities:{imageInput:true,toolCalls:true,reasoning:true}}));}
@@ -35,6 +35,7 @@ class Provider extends MockProvider {
 async function checkContext(ctx){const result=await ctx.hostControl.context.read();assert.equal(result.status,'accepted');assert.equal(result.state.tokens,ctx.sessionManager.estimateContextTokens(ctx.currentSessionId));assert.equal(result.state.contextWindow,ctx.sessionManager.getCompactionContextWindow(ctx.currentSessionId)??null);assert.ok(Object.isFrozen(result.state));if(result.state.systemPrompt!==undefined)assert.equal(typeof result.state.systemPrompt,'string');await trace({event:'context',tokens:result.state.tokens,window:result.state.contextWindow});}
 export default api=>{
  let providerProbe,providerSession;
+ api.before('before:provider',data=>{const last=data.messages.filter(message=>message.role==='user').at(-1)?.content;if(last?.startsWith('NATIVE_TREE_'))treeInput=last;if(last==='NATIVE_TREE_AFTER'){assert.ok(JSON.stringify(data.messages).includes('NATIVE_NAV_NEW_PROMPT'));assert.ok(!JSON.stringify(data.messages).includes('NATIVE_TREE_ABANDONED'));}});
  api.on('agent:end',async()=>{if(providerProbe){const remove=providerProbe;providerProbe=undefined;remove();await trace({event:'provider-restored',sessionId:providerSession});}});
  api.before('before:input',async event=>{
   if(event.input.content==='PROVIDER_PROBE'){
@@ -57,7 +58,7 @@ export default api=>{
   const result=await executeShellCommand({command:JSON.stringify(process.execPath)+' -e '+JSON.stringify("process.stdout.write('MAIN_NATIVE_SHELL')"),cwd:event.cwd,signal:event.signal,timeoutMs:event.timeoutMs,onOutput:(chunk,stream)=>event.write(chunk,stream)});
   await trace({event:'shell',exitCode:result.exitCode});return{result:{exitCode:result.exitCode}};
  });
- api.on('agent:end',event=>{if(event.sessionId===navigatedSession)setImmediate(()=>{void trace({event:'navigation-settled',sessionId:event.sessionId});});const count=requests;setImmediate(()=>{void trace({event:'settled',count});});});
+ api.on('agent:end',event=>{if(event.sessionId===navigatedSession)setImmediate(()=>{void trace({event:'navigation-settled',sessionId:event.sessionId,phase:treeInput});});const count=requests;setImmediate(()=>{void trace({event:'settled',count});});});
  api.on('agent:error',()=>{const count=requests;setImmediate(()=>{void trace({event:'stopped',count});});});
  api.registerProvider('hostmain',{defaultConfig:{model:'fixture'},create:config=>new Provider(config)});
  api.registerProvider('hostmain-selected',{defaultConfig:{model:'selected'},create:config=>new Provider(config)});
@@ -78,8 +79,9 @@ export default api=>{
   let status='accepted';
   if(operation==='nav-new'){originalSession=ctx.currentSessionId;retainedSession=control.session;assert.ok(retainedSession);const result=await retainedSession.apply({kind:'new'});assert.equal(result.status,'accepted');navigatedSession=result.sessionId;assert.notEqual(originalSession,navigatedSession);assert.equal(ctx.currentSessionId,originalSession);assert.notEqual((await retainedSession.apply({kind:'new'})).status,'accepted');await trace({event:'navigation-created',sessionId:navigatedSession});}
   else if(operation==='nav-context'){assert.equal(ctx.currentSessionId,navigatedSession);assert.equal((await retainedSession.apply({kind:'new'})).status,'cancelled');}
+  else if(operation==='nav-tree'){const target=ctx.sessionManager.get(ctx.currentSessionId).messages.find(message=>message.content==='NATIVE_NAV_NEW_PROMPT').id;assert.equal((await control.session.apply({kind:'navigate',entryId:target})).status,'accepted');assert.equal((await control.session.apply({kind:'new'})).status,'cancelled');}
   else if(operation==='nav-return'){assert.equal(ctx.currentSessionId,navigatedSession);assert.equal((await control.session.apply({kind:'switch',sessionId:originalSession})).status,'accepted');}
-  else if(operation==='nav-verify'){assert.equal(ctx.currentSessionId,originalSession);assert.ok(JSON.stringify(ctx.sessionManager.get(navigatedSession).messages).includes('NATIVE_NAV_NEW_PROMPT'));assert.ok(!JSON.stringify(ctx.sessionManager.get(originalSession).messages).includes('NATIVE_NAV_NEW_PROMPT'));}
+  else if(operation==='nav-verify'){assert.equal(ctx.currentSessionId,originalSession);assert.ok(JSON.stringify(ctx.sessionManager.get(navigatedSession).messages).includes('NATIVE_NAV_NEW_PROMPT'));assert.ok(!JSON.stringify(ctx.sessionManager.get(originalSession).messages).includes('NATIVE_NAV_NEW_PROMPT'));const active=JSON.stringify(ctx.sessionManager.get(navigatedSession).messages);assert.ok(active.includes('NATIVE_TREE_AFTER'));assert.ok(!active.includes('NATIVE_TREE_ABANDONED'));assert.ok(JSON.stringify(await ctx.sessionManager.getRawEntries(navigatedSession)).includes('NATIVE_TREE_ABANDONED'));}
   else if(operation==='activity'){await checkContext(ctx);const result=await control.activity.read();assert.equal(result.status,'accepted');assert.deepEqual(result.state,{idle:true,steering:0,followUp:0,nextTurn:1});}
   else if(operation==='selection-retained')status=(await retainedSelection.apply({kind:'tools',names:[]})).status;
   else if(operation==='retained'){assert.equal((await retained.refreshMcp()).status,'cancelled');status=(await retained.send({kind:'user',content:'STALE'})).status;}
@@ -117,7 +119,7 @@ try{
   const allowedAt=output.length;terminal.write('/trust allow\r');await waitFor(()=>{const text=stripVTControlCharacters(output.slice(allowedAt)),marker=text.lastIndexOf('Projet approuvé');return marker>=0&&text.indexOf('editor ready',marker)>=0;});
   terminal.write('STOP\r');await waitFor(async()=>(await traces()).some(row=>row.event==='stopped'&&row.count===7));terminal.write('AFTER_STOP\r');await settledModels(8);
   const providerAt=output.length;terminal.write('PROVIDER_PROBE\r');await waitFor(()=>{const text=stripVTControlCharacters(output.slice(providerAt)),marker=text.lastIndexOf('MAIN_NATIVE_OVERLAY');return marker>=0&&text.indexOf('editor ready',marker)>=0;});await waitFor(async()=>(await traces()).some(row=>row.event==='provider-restored'));
-  await host('nav-new');await host('nav-context');const navigationAt=output.length;terminal.write('NATIVE_NAV_NEW_PROMPT\r');await waitFor(async()=>(await traces()).some(row=>row.event==='navigation-settled')&&stripVTControlCharacters(output.slice(navigationAt)).includes('editor ready'));await host('nav-return');await host('nav-verify');
+  await host('nav-new');await host('nav-context');const navigationAt=output.length;terminal.write('NATIVE_NAV_NEW_PROMPT\r');await waitFor(async()=>(await traces()).some(row=>row.event==='navigation-settled')&&stripVTControlCharacters(output.slice(navigationAt)).includes('editor ready'));terminal.write('NATIVE_TREE_ABANDONED\r');await waitFor(async()=>(await traces()).some(row=>row.event==='navigation-settled'&&row.phase==='NATIVE_TREE_ABANDONED'));await host('nav-tree');terminal.write('NATIVE_TREE_AFTER\r');await waitFor(async()=>(await traces()).some(row=>row.event==='navigation-settled'&&row.phase==='NATIVE_TREE_AFTER'));await host('nav-return');await host('nav-verify');
   terminal.write('\x04');await waitFor(()=>Boolean(exit));assert.equal(exit.exitCode,0,output);
  }else{
   assert.deepEqual(await headless(['MAIN_INPUT_HANDLE','INPUT_INITIAL','SECOND']),{code:0,signal:null},stderr);assert.equal(stderr,'');

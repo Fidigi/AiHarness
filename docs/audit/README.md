@@ -83,6 +83,8 @@ EXT-02 cached context (§72): optional scoped base-prompt/native active-history 
 
 EXT-02 active session navigation (§73): command-only owned new/switch changes the actual Main/RPC current session and next ordinary prompt destination; emitted PTYs, memory/durable RPC and cold restart are distinct from journal CRUD. **237 tests/11 complete Docker files**, types and **four genuine installed PASS** (JSON remains a no-dispatch regression). Old scope/generation withdrawal, late target checks and same-workspace trust are fenced without rolling back accepted storage. Other session hosts/actions, OAuth/auxiliary combinations, persistent presentation and metadata still require closure. **EXT-02 PARTIAL;20/56 closed,36 open.**
 
+EXT-02 exact tree selection (§74): owned Main/RPC commands select actual active ancestry without a model summary, clear parked context and retire old controls; next model inputs exclude abandoned data while raw history and cold RPC restore retain native semantics. **339 tests/18 complete files pass on a separate unchanged-image replay**, types and **four genuine installed PASS**. The first final campaign remains **338 PASS/one fullscreen startup SIGSEGV**, undetermined; replay does not diagnose or erase it. Other approved session/auth/presentation/metadata requirements remain open. **EXT-02 PARTIAL;20/56 closed,36 open.**
+
 ## Common Prefixes
 
 | Prefix | Surface |

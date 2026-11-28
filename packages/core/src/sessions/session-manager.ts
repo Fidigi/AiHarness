@@ -2868,12 +2868,13 @@ export class SessionManager {
    * revalidated before a single durable publication; admitted writes are not rollback.
    */
   async navigateTree(sessionId: string, entryId: string,
-    options: BranchNavigationOptions = {}): Promise<BranchNavigationResult> {
+    options: BranchNavigationOptions = {}, admission?: { authorize(): boolean | Promise<boolean>; commit(): void }): Promise<BranchNavigationResult> {
+    const host = admission ? {authorize:admission.authorize,commit:admission.commit} : undefined;
     const settings = copyBranchNavigationOptions(options, this.branchSummaryHooks.size > 0);
     if (settings.signal?.aborted) return { status: 'cancelled' };
     if (!isValidSessionId(sessionId) || !isValidEntryId(entryId)) return { status: 'not-found' };
     return this.withBranchTicket<BranchNavigationResult>(sessionId, settings.signal, async ticket => {
-      try { return await this.navigateTreeWithAdmission(sessionId, entryId, { ...settings, signal: ticket.signal }, ticket, settings.signal); }
+      try { return await this.navigateTreeWithAdmission(sessionId, entryId, { ...settings, signal: ticket.signal }, ticket, settings.signal, host); }
       catch (error) {
         if (ticket.authorityWithdrawn) return { status: 'stale' };
         if (ticket.signal.aborted || error instanceof SessionBranchCancelledError) return { status: 'cancelled' };
@@ -2883,7 +2884,7 @@ export class SessionManager {
   }
 
   private async navigateTreeWithAdmission(sessionId: string, entryId: string, settings: BranchNavigationOptions,
-    ticket: SessionBranchTicket, callerSignal?: AbortSignal): Promise<BranchNavigationResult> {
+    ticket: SessionBranchTicket, callerSignal?: AbortSignal, host?: { authorize(): boolean | Promise<boolean>; commit(): void }): Promise<BranchNavigationResult> {
     const stamp = (session: Session, entries: readonly SessionEntry[]): string => createHash('sha256')
       .update(JSON.stringify(session)).update('\n').update(JSON.stringify(entries)).digest('hex');
     const snapshot = await ticket.waitFor(this.withSessionMutation(sessionId, async () => {
@@ -2934,6 +2935,9 @@ export class SessionManager {
       const raw = await this.getRawEntries(sessionId);
       if (settings.signal?.aborted) return { status: 'cancelled' };
       if (stamp(current, raw) !== snapshot.stamp) return { status: 'stale' };
+      if (host && await ticket.waitFor(Promise.resolve().then(() => host.authorize())) !== true) return { status: 'cancelled' };
+      ticket.check();
+      if (this.sessions.get(sessionId) !== current || stamp(current, raw) !== snapshot.stamp) return { status: 'stale' };
       const path = sessionEntryPath(legacyContextEntries(raw, snapshot.legacyBoundary), entryId).entries;
       const metadata: Record<string, unknown> = { ...current.metadata, hasBranchedHistory: true, activeLeafReset: false,
         ...(snapshot.legacyBoundary ? { legacyRootBoundaryId: snapshot.legacyBoundary } : {}),
@@ -2970,7 +2974,7 @@ export class SessionManager {
       const next: Session = { ...current, activeLeafId: summary?.id ?? entryId, metadata,
         messages, commands: commands.length ? commands : undefined, updatedAt: new Date() };
       boundedSessionJson(next, MAX_SESSION_FILE_BYTES, 'Session file exceeds its size limit.');
-      await this.persistSession(next, summary ? [summary] : [], {}, () => { ticket.admit(); });
+      await this.persistSession(next, summary ? [summary] : [], {}, () => { host?.commit(); ticket.admit(); });
       Object.assign(current, next);
       if (!this.usesSessionStore() && summary) this.volatileEntries.get(sessionId)?.push(summary);
       return { status: 'navigated', entryId: next.activeLeafId, ...(summary ? { summary: structuredClone(summary) } : {}) };

@@ -1709,9 +1709,10 @@ async function main(): Promise<void> {
           ||commandHandler.getContext()!==commandContext||destination&&(sessionManager.get(destination.id)!==destination||destination.cwd!==cwd))throw new AgentAbortError();};
         const release=()=>{if(activeSessionNavigation===owner)activeSessionNavigation=undefined;};
         activeSessionNavigation=owner;actionSignal.addEventListener('abort',release,{once:true});
-        try {return await applyCommandSessionAction(commandContext,action,{signal:actionSignal,check,commit:()=>{check();accept();},target:async target=>{
+        try {const targetId=await applyCommandSessionAction(commandContext,action,{signal:actionSignal,check,commit:()=>{check();accept();},target:async target=>{
           destination=target;check();if(target.cwd!==cwd||await workspaceManager.resolve(cwd,{kind:'directory'})!==cwd||!await checkProjectTrust(cwd))throw new AgentAbortError();check();
-        }});} catch(error) {if(error instanceof AgentAbortError)return undefined;throw error;}
+        }});if(targetId && action.kind==='navigate' && currentSessionId===sessionId && ctx.currentSessionId===sessionId)retireHostControls(true);return targetId;
+        } catch(error) {if(error instanceof AgentAbortError)return undefined;throw error;}
         finally {actionSignal.removeEventListener('abort',release);release();}
       },
     }) : undefined;

@@ -63,6 +63,9 @@ if(cachedResult.status==='accepted') { const state: ExtensionHostContextState = 
 const commandSession: ExtensionHostSession = createExtensionHostSession({scope:{sessionId:'owned',cwd:'/tmp'},signal:new AbortController().signal,
   authorize:()=>true,apply:(_action,_scope,_signal,commit)=>{commit();return 'next';}});
 await commandSession.apply({kind:'new'});
+await commandSession.apply({kind:'navigate',entryId:'native-entry'});
+// @ts-expect-error tree selection does not implicitly authorize a model summary
+await commandSession.apply({kind:'navigate',entryId:'native-entry',summarize:true});
 const sessionResult = await commandSession.apply({kind:'switch',sessionId:'native-id'});
 if(sessionResult.status==='accepted') {
   const nextId: string = sessionResult.sessionId; void nextId;

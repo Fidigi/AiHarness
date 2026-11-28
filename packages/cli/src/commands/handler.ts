@@ -366,6 +366,15 @@ async function switchCommandSession(ctx: CommandContext, target: string, admissi
 }
 /** Native Main adapter: shares the ordinary /new and /switch effects, without dispatching input. */
 export async function applyCommandSessionAction(ctx: CommandContext, action: ExtensionHostSessionAction, admission: CommandSessionAdmission): Promise<string | undefined> {
+  if (action.kind === 'navigate') {
+    admission.check();
+    const session = ctx.currentSessionId ? ctx.sessionManager.get(ctx.currentSessionId) : undefined;
+    if (!session) return undefined;
+    const result = await ctx.sessionManager.navigateTree(session.id,action.entryId,{summarize:false,signal:admission.signal},{
+      authorize:async()=>{await admission.target(session);return true;},commit:admission.commit,
+    });
+    return result.status === 'navigated' ? session.id : undefined;
+  }
   return action.kind === 'new' ? (await createCommandSession(ctx, `Conversation ${ctx.sessionManager.list().length + 1}`,admission)).id
     : (await switchCommandSession(ctx,action.sessionId,admission))?.session.id;
 }
