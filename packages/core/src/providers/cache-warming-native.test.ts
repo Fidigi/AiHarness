@@ -16,7 +16,7 @@ afterEach(async () => {
     server.closeAllConnections(); server.close(() => resolve());
   })));
 });
-async function fixture(failWarm = false) {
+async function fixture(failWarm = false, afterWarmSent?:()=>Promise<void>) {
   const bodies: Array<Record<string, unknown>> = [];
   const keys:Array<string|undefined>=[];
   const usage = { input_tokens: 10, output_tokens: 2, cache_read_input_tokens: 20, cache_creation_input_tokens: 100,
@@ -25,6 +25,7 @@ async function fixture(failWarm = false) {
     keys.push(request.headers['x-api-key'] as string|undefined);
     const chunks: Buffer[] = []; for await (const chunk of request) chunks.push(Buffer.from(chunk));
     const body = JSON.parse(Buffer.concat(chunks).toString()) as Record<string, unknown>; bodies.push(body);
+    if(body.max_tokens===1)await afterWarmSent?.();
     if (failWarm && body.max_tokens === 1) { response.writeHead(503); response.end('unavailable'); return; }
     if (!body.stream) { response.setHeader('Content-Type', 'application/json'); response.end(JSON.stringify({
       model: body.model, content: [{ type: 'text', text: 'ok' }], stop_reason: 'end_turn', usage,
@@ -148,6 +149,14 @@ it.each(['accept','withdraw','ceiling'] as const)('binds scheduled warm transpor
     await vi.waitFor(()=>expect(getSessionCacheWarmer(f.manager,f.session.id).status.state).toBe('inactive'));expect(f.keys).toEqual(['synthetic-mapped']);expect(responses).toBe(1);expect(events).toBe(foregroundEvents);
     expect((await f.manager.getRawEntries(f.session.id)).some(entry=>entry.type==='custom'&&entry.customType==='provider.cache_warm')).toBe(false);
   }
+});
+it('withdraws observers but accounts accepted warm bytes when selection changes after network dispatch',async()=>{
+  const f=await fixture(false,async():Promise<void>=>{await f.manager.update(f.session.id,{model:'replacement'});});
+  const responses=vi.fn(),events=vi.fn();await f.registry.load('observe',api=>{api.on('provider:transport:response',responses);api.on('provider:transport:event',events);});
+  clock();await f.dispatch('anthropic','short','off',()=>true);const priorEvents=events.mock.calls.length;
+  await vi.advanceTimersByTimeAsync(270_000);
+  await vi.waitFor(async()=>expect((await f.manager.getRawEntries(f.session.id)).at(-1)).toMatchObject({customType:'provider.cache_warm',data:{model:'claude-sonnet-4-6',usage:{outputTokens:1}}}));
+  expect(f.bodies).toHaveLength(2);expect(responses).toHaveBeenCalledTimes(1);expect(events).toHaveBeenCalledTimes(priorEvents);expect(getSessionCacheWarmer(f.manager,f.session.id).status.state).toBe('inactive');
 });
 it('never retries a paid warm transport even when the physical provider config allows retries', async () => {
   const f = await fixture(true); clock(); await f.dispatch();

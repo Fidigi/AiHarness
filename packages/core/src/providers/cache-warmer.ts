@@ -128,12 +128,15 @@ export class CacheWarmer {
     this.inactive = { state: 'inactive', reason };
   }
   async dispose(): Promise<void> { this.cancel(); await Promise.all([...this.pending]); }
+  private staleReason(run: ActiveWarm): string | undefined {
+    if (this.mode === 'off' || !run.request.isCurrent()) return 'conversation context changed';
+    if (Date.now() >= run.startedAt + (run.phase === 'idle' ? 30 : 60) * 60_000) return 'cache warming safety limit';
+    return undefined;
+  }
   private current(run: ActiveWarm): boolean {
     if (this.active !== run || run.controller.signal.aborted) return false;
-    if (this.mode === 'off' || !run.request.isCurrent()) { this.cancel('conversation context changed'); return false; }
-    if (Date.now() >= run.startedAt + (run.phase === 'idle' ? 30 : 60) * 60_000) {
-      this.cancel('cache warming safety limit'); return false;
-    }
+    const reason=this.staleReason(run);
+    if (reason) { this.cancel(reason); return false; }
     return true;
   }
   private evaluate(run: ActiveWarm): CacheWarmingDecision {
@@ -190,7 +193,8 @@ export class CacheWarmer {
         // Limit pending hook authority, not settlement/accounting for an accepted network request.
         const admission = AbortSignal.any([run.controller.signal, AbortSignal.timeout(Math.max(1,run.deadline-Date.now()))]);
         await request.withTransport(admission, () => {
-          if (!this.current(run) || Date.now()>run.deadline || admission.aborted) throw new Error('Cache refresh admission expired.');
+          // Observers also call this after fetch: refusing them must not abort response decoding.
+          if (this.active!==run || admission.aborted || Date.now()>run.deadline || this.staleReason(run)) throw new Error('Cache refresh admission expired.');
         }, dispatch);
       } else await dispatch();
     } catch { failure = true; }
