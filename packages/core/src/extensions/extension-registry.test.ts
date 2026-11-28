@@ -60,6 +60,12 @@ describe('ExtensionRegistry', () => {
     expect(observedVersion).toBe(AI_HARNESS_EXTENSION_API_VERSION);
   });
 
+  it('keeps the optional write-only draft sink within a single invocation and refuses controls/oversize',async()=>{
+    const registry=new ExtensionRegistry(),writes:string[]=[];let late:((text:string)=>void)|undefined;
+    await registry.load('draft',api=>api.registerCommand('fill',{description:'Fill',handler:(_args,_ctx,set)=>{late=set;queueMicrotask(()=>set?.('late microtask'));set?.('\x1b[0m');set?.('é'.repeat(32769));set?.('');set?.('/literal\n!literal');}}));
+    const fill=registry.getCommand('fill')!;await fill.handler('',context());expect(late).toBeUndefined();
+    await fill.handler('',context(),text=>writes.push(text));late?.('late');expect(writes).toEqual(['','/literal\n!literal']);await registry.unloadAll();
+  });
   it('loads, invokes and unloads extension commands', async () => {
     const registry = new ExtensionRegistry();
     await registry.load('hello', api => {

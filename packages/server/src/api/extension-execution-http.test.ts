@@ -76,6 +76,16 @@ it('publishes inert accepted Markdown over authenticated state, preserves raw jo
  }finally{stream.mockRestore();await services.extensionRegistry.unload('http-markdown');}
 });
 
+it('returns a redacted draft only to the opting-in command request, not state or a replacement owner',async()=>{
+ const session=await(await post('sessions',{cwd})).json();const route=`agent/sessions/${session.id}/commands/draft-intent`;
+ let started!:()=>void,release!:()=>void;const ready=new Promise<void>(r=>started=r),gate=new Promise<void>(r=>release=r);
+ enrollOAuthSecret('PRIVATE_DRAFT_TOKEN');
+ await services.extensionRegistry.load('draft-owner',api=>api.registerCommand('draft-intent',{description:'Edit caller draft',handler:async(args,_ctx,set)=>{set?.('/inert PRIVATE_DRAFT_TOKEN');if(args==='hold'){started();await gate;}return 'ok';}}));
+ try{expect(await(await post(route,{})).json()).toEqual({output:'ok'});expect(await(await post(route,{acceptDraftText:true})).json()).toEqual({output:'ok',draftIntent:{cwd,sessionId:session.id,text:'/inert [REDACTED]'}});
+ const pending=post(route,{acceptDraftText:true,args:'hold'});await ready;await services.extensionRegistry.unload('draft-owner');release();expect(await(await pending).json()).toEqual({output:'ok'});expect(services.agentRuntime.getSessionRun(session.id)).toBeUndefined();expect(JSON.stringify(services.sessionManager.get(session.id))).not.toContain('/inert');
+ }finally{release();await services.extensionRegistry.unload('draft-owner');}
+});
+
 it('reads owned cached context over HTTP without model work or metadata callbacks', async () => {
   const created=await post('sessions',{cwd});expect(created.status).toBe(201);const session=await created.json();
   await services.sessionManager.update(session.id,{metadata:{systemPrompt:'HTTP_CACHED_CONTEXT'}});services.sessionManager.setCompactionContextWindow(64000,session.id);

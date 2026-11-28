@@ -242,6 +242,9 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>): Ro
       const requestInteraction = services.agentRuntime.createExtensionInteractionRequester(request.params.sessionId);
       const requestTerminalComponent = services.agentRuntime.createTerminalComponentRequester(request.params.sessionId, controller.signal);
       const bindHostControl = services.agentRuntime.captureHostControl(controller.signal);
+      const intentOwner = services.extensionRegistry.getCommand(request.params.name);
+      const intentSource = services.sessionManager.get(request.params.sessionId);
+      const intentCwd = intentSource?.cwd;
       const execute = async (): Promise<void> => {
         const session = services.sessionManager.get(request.params.sessionId)
           ?? await services.sessionManager.loadFromStore(request.params.sessionId);
@@ -262,6 +265,13 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>): Ro
         const providerName = services.redactText(
           effective.values.provider ?? String(session.providerConfig?.type ?? 'mock'),
         );
+        const current = () => !controller.signal.aborted && command === intentOwner && session === intentSource
+          && services.sessionManager.get(session.id) === session && session.cwd === intentCwd
+          && services.extensionRegistry.getCommand(request.params.name) === command;
+        let draftText: string | undefined;
+        const hostControl = bindHostControl(session.id);
+        const projectTrusted = session.cwd ? await services.trustManager.isTrusted(session.cwd) : false;
+        const acceptsIntent = request.body?.acceptDraftText === true && !!intentCwd && !!hostControl && projectTrusted && current();
         const output = await command.handler(args, {
           sessionManager: services.sessionManager,
           currentSessionId: session.id,
@@ -270,15 +280,20 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>): Ro
           toolPreset: effective.values.toolPreset,
           cwd: session.cwd,
           workspaceId: session.workspaceId,
-          projectTrusted: session.cwd ? await services.trustManager.isTrusted(session.cwd) : false,
+          projectTrusted,
           notify: (message, level = 'info') => services.agentRuntime.publishSessionEvent(
             session.id, 'notice', { message, level },
           ),
           requestInteraction,
           requestTerminalComponent,
-          hostControl: bindHostControl(session.id),
-        });
+          hostControl,
+        }, acceptsIntent ? text => { if (current()) draftText = text; } : undefined);
+        const publish = draftText !== undefined && intentCwd && current()
+          && await services.workspaceManager.resolve(intentCwd,{kind:'directory'}) === intentCwd
+          && await services.trustManager.isTrusted(intentCwd) && current();
+        const text = publish ? services.redactText(draftText!) : undefined;
         response.json({
+          ...(text !== undefined && Buffer.byteLength(text)<=65_536 ? {draftIntent:{sessionId:session.id,cwd:intentCwd,text}} : {}),
           output: typeof output === 'string' ? services.redactText(output.slice(0, 200_000)) : '',
         });
         };

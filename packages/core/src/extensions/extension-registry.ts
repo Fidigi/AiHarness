@@ -150,7 +150,8 @@ export interface ExtensionRuntimeContext {
 export interface ExtensionCommand {
   description: string;
   usage?: string;
-  handler(args: string, context: ExtensionRuntimeContext): void | string | Promise<void | string>;
+  /** Optional request-local draft intent sink. No readback, dispatch or submission. */
+  handler(args: string, context: ExtensionRuntimeContext, setDraftText?: (text: string) => void): void | string | Promise<void | string>;
 }
 
 const toolAdmissions = new WeakMap<ExtensionRuntimeContext, () => void>();
@@ -1268,7 +1269,21 @@ export class ExtensionRegistry {
       registerCommand: (name, command) => {
         active();
         const normalized = this.normalizeName(name);
-        const registered:ExtensionCommand={...command,handler:(args,context)=>this.withHostCapabilities(extension,context,bound=>command.handler(args,bound),undefined,true)};
+        const registered:ExtensionCommand={...command,handler:(args,context,sink)=>this.withHostCapabilities(extension,context,bound=>{
+          if (!sink) return command.handler(args,bound);
+          let open = true;
+          const lifetime = extension.componentLifetime.signal;
+          const setText = (text:string) => {
+            if (!open || lifetime.aborted || typeof text !== 'string' || Buffer.byteLength(text)>65_536 || /[\x00-\x08\x0b-\x1f\x7f-\x9f]/.test(text)) return;
+            sink(text);
+          };
+          try {
+            const result = command.handler(args,bound,setText);
+            if (result && typeof result === 'object') return Promise.resolve(result).finally(()=>{open=false;});
+            open=false;
+            return result;
+          } catch (error) { open=false; throw error; }
+        },undefined,true)};
         const metadata=copySessionCustomValue({description:registered.description,...(registered.usage===undefined?{}:{usage:registered.usage})},64*1024) as {description:string;usage?:string};
         if(typeof metadata.description!=='string'||metadata.description.length>16384||metadata.usage!==undefined&&(typeof metadata.usage!=='string'||metadata.usage.length>16384))throw new Error('Invalid command metadata.');
         this.commandMetadata.set(registered,Object.freeze(metadata));

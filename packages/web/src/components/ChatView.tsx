@@ -1252,6 +1252,18 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
     if (!currentSession || !workspace || !raw.startsWith('/')) return false;
     const [name, ...parts] = raw.slice(1).trim().split(/\s+/);
     const argument = parts.join(' ');
+    const mount = interactionMount.current, drafts = useSessionStore.getState().drafts;
+    const runOwnedCommand = async (command:string) => {
+      const result = await runExtensionCommand(currentSession.id, command, argument, true);
+      const intent = result.data?.draftIntent, state = useSessionStore.getState();
+      // Draft map identity also rejects text ABA, without persisting a capability or revision.
+      if (result.success && intent?.sessionId === currentSession.id && intent.cwd === workspace.cwd
+        && mount && mount === interactionMount.current && interactionEpochRef.current === interactionEpoch
+        && drafts === state.drafts && !getRunAuthority(state.runAuthorities,currentSession.id)?.deleted
+        && typeof intent.text === 'string' && intent.text.length <= 65_536 && new TextEncoder().encode(intent.text).length <= 65_536
+        && !/[\x00-\x08\x0b-\x1f\x7f-\x9f]/.test(intent.text)) setDraft(currentSession.id,intent.text);
+      return result;
+    };
     // Resolve ownership afresh: a reload can change who owns /mcp while a run streams.
     if (name.toLocaleLowerCase() === 'mcp') {
       const latest = await getAgentPalette(workspace.cwd, workspace.id);
@@ -1264,7 +1276,7 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
       if (owner) {
         if (currentSession.draft) setNotice(t('chat.extensionCommandFailed'), 'warning');
         else {
-          const result = await runExtensionCommand(currentSession.id, 'mcp', argument);
+          const result = await runOwnedCommand('mcp');
           if (!result.success) setNotice(result.error || t('chat.extensionCommandFailed'));
           else if (result.data?.output) setNotice(result.data.output, 'info');
         }
@@ -1403,7 +1415,7 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
         }
         const extension = palette.find(item => item.name === name && item.source === 'extension');
         if (extension && !currentSession.draft) {
-          const result = await runExtensionCommand(currentSession.id, name, argument);
+          const result = await runOwnedCommand(name);
           if (!result.success) setNotice(result.error || t('chat.extensionCommandFailed'));
           else if (result.data?.output) setNotice(result.data.output, 'info', { timeoutMs: 10_000 });
           return true;
