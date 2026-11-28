@@ -24,6 +24,7 @@ export class ExtensionMarkdownRenderers {
  private changed():void{this.revision++;this.epoch.abort();this.epoch=new AbortController();for(const listener of this.listeners){try{listener();}catch{/* Host display failure cannot retain an owner's revision. */}}}
  private readonly entries=new Map<symbol,{handler:DisplayHandler;signal:AbortSignal;type?:string}>();
  getRevision():number{return this.revision;}
+ hasTool(name:string,stage:ExtensionToolDisplayStage):boolean{return validType(name)&&validStage(stage)&&[...this.entries.values()].some(entry=>entry.type===`tool/${stage}/${name}`);}
  registerTool(name:string,stage:ExtensionToolDisplayStage,renderer:ExtensionToolRenderer,owner:AbortSignal):()=>void{
   if(!validType(name)||!validStage(stage)||typeof renderer!=='function')throw Error('Invalid tool renderer registration.');
   return this.add(({sessionId,cwd,text,signal},callId)=>renderer(Object.freeze({sessionId,cwd,text,signal,name,stage,callId:callId!})),owner,`tool/${stage}/${name}`);

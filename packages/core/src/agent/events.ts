@@ -89,6 +89,8 @@ export interface ExtensionInteractionSnapshot extends Omit<ExtensionInteractionR
 }
 
 export interface ActiveToolSnapshot {
+  /** Ephemeral display correlation only, never accepted as input or executor identity. */
+  presentationId?:string;
   id: string;
   name: string;
   input: unknown;
@@ -143,7 +145,7 @@ export interface TerminalComponentSnapshot {
   createdAt: string;
 }
 
-export interface AgentMarkdownSnapshot { cwd:string;revision:string; items:Array<{messageId:string;text:string}> }
+export interface AgentMarkdownSnapshot { cwd:string;revision:string; items:Array<{messageId:string;text:string}>; calls?:Array<{presentationId:string;text:string}> }
 
 export interface AgentStateSnapshot {
   /** Inert accepted display cache. Never model/journal content or executable renderer source. */

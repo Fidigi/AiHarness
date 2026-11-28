@@ -121,6 +121,8 @@ EXT-02 §93: exact custom-message display for accepted Main sends and hook conti
 
 EXT-02 §94: exact tool name/stage display-only rendering on real Main call/progress/result paths, plus cancellation before executor admission. Two actual installed PTYs distinguish display from original tool work/journal/model context. Other persistent presentation and cross-host combinations remain open.
 
+EXT-02 §§95–96: Server/Web display for exact tool results and active calls. Committed row receipts prevent reentrant misattribution; revocation drops the full pending result decoration. Live call frames use invocation identities and the original bounded canonical cache. HTTP, emitted controls, actual Chromium and installed regressions remain distinct. EXT-02 stays PARTIAL.
+
 ## Common Prefixes
 
 | Prefix | Surface |

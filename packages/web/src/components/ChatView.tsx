@@ -356,13 +356,13 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
     componentAuthority.current = { view: interactionView, sequence: snapshot.lastSequence, requests };
     setComponentFrames({ view: interactionView, requests });
   };
-  const [markdownFrames,setMarkdownFrames]=useState<{view:string;items:ReadonlyMap<string,string>}>({view:interactionView,items:new Map()});
+  const [markdownFrames,setMarkdownFrames]=useState<{view:string;items:ReadonlyMap<string,string>;calls:ReadonlyMap<string,string>}>({view:interactionView,items:new Map(),calls:new Map()});
   const markdownAuthority=useRef({view:interactionView,sequence:-1});
   if(markdownAuthority.current.view!==interactionView)markdownAuthority.current={view:interactionView,sequence:-1};
   const acceptMarkdown=(snapshot:AgentStateSnapshot)=>{
     if(!interactionMount.current||interactionAddressRef.current!==interactionView||snapshot.sessionId!==id||!Number.isSafeInteger(snapshot.lastSequence)||snapshot.lastSequence<Math.max(markdownAuthority.current.sequence,interactionWatermark.current.sequence)||getRunAuthority(useSessionStore.getState().runAuthorities,snapshot.sessionId)?.deleted)return;
-    const value=snapshot.markdown===undefined?{items:new Map<string,string>()}:readMarkdownSnapshot(snapshot.markdown,workspace?.cwd);if(!value)return;
-    markdownAuthority.current={view:interactionView,sequence:snapshot.lastSequence};setMarkdownFrames({view:interactionView,items:value.items});
+    const value=snapshot.markdown===undefined?{items:new Map<string,string>(),calls:new Map<string,string>()}:readMarkdownSnapshot(snapshot.markdown,workspace?.cwd);if(!value)return;
+    markdownAuthority.current={view:interactionView,sequence:snapshot.lastSequence};setMarkdownFrames({view:interactionView,items:value.items,calls:value.calls});
   };
   const componentAction = async (componentId: string, input: { keys?: string[]; cancelled?: boolean }, signal?: AbortSignal) => {
     const authority = componentAuthority.current;
@@ -2291,6 +2291,8 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
         </div>
       )}
 
+      {currentRun?.phase==='tool' && markdownFrames.view===interactionView && runTools(currentRun).map(tool=>tool.presentationId && markdownFrames.calls.has(tool.presentationId)
+        ? <pre className="tool-call-display" key={tool.presentationId}>{markdownFrames.calls.get(tool.presentationId)}</pre> : null)}
       {runTools(currentRun).map(tool => tool.name !== 'codemode'
         ? <ToolProgressBoundary key={`${currentRun!.id}:${tool.id}`} value={tool.progress} toolCallId={tool.id} toolName={tool.name} />
         : <Suspense key={`${currentRun!.id}:${tool.id}`} fallback={null}><CodemodeCard running input={tool.input} calls={tool.nestedCalls} /></Suspense>)}

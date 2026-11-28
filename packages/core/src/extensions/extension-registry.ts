@@ -499,6 +499,7 @@ export class ExtensionRegistry {
   private readonly markdownRenderers=new ExtensionMarkdownRenderers();
   getMarkdownRevision():number{return this.markdownRenderers.getRevision();}
   onMarkdownChange(listener:()=>void):()=>void{return this.markdownRenderers.onChange(listener);}
+  hasToolRenderer(name:string,stage:ExtensionToolDisplayStage):boolean{return this.markdownRenderers.hasTool(name,stage);}
   renderToolResult(name:string,callId:string,text:string,host:Omit<ExtensionMarkdownHost,'kind'|'name'>,redact:(text:string)=>string):Promise<ExtensionMarkdownDisplay|undefined>{return this.markdownRenderers.renderResult(name,callId,text,host,redact);}
   renderToolDisplay(name:string,stage:ExtensionToolDisplayStage,callId:string,text:string,host:Omit<ExtensionMarkdownHost,'kind'|'name'>):Promise<ExtensionMarkdownDisplay|undefined>{return this.markdownRenderers.renderTool(name,stage,callId,text,host);}
   renderCustomMessage(type:string,text:string,host:Omit<ExtensionMarkdownHost,'kind'|'name'>):Promise<ExtensionMarkdownDisplay|undefined>{return this.markdownRenderers.renderMessage(type,text,host);}

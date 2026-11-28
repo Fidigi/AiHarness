@@ -40,6 +40,7 @@ import {
   type AgentEvent,
   type AgentEventType,
   type AgentPhase,
+  type ActiveToolSnapshot,
   type AgentRunSnapshot,
   type AgentStateSnapshot,
   type ExtensionInteractionSnapshot,
@@ -275,7 +276,7 @@ export class AgentRuntime {
   private hostControlLifetime = new AbortController();
   private readonly markdownInstance=crypto.randomUUID();
   private readonly markdownEnabled:boolean;
-  private readonly markdownCache=new Map<string,{session:Session;cwd:string;messageId:string;text:string;content:string;kind:'assistant'|'tool';name?:string;callId?:string;revision:string;bytes:number}>();
+  private readonly markdownCache=new Map<string,{session:Session;cwd:string;messageId:string;text:string;content:string;kind:'assistant'|'tool'|'call';name?:string;callId?:string;revision:string;bytes:number}>();
   private markdownBytes=0;
   private detachMarkdown?:()=>void;
   private hostControlsClosed = false;
@@ -556,12 +557,20 @@ export class AgentRuntime {
   private markdownRevision():string{return `${this.markdownInstance}:${this.extensionRegistry.getMarkdownRevision()}`;}
   private markdownSnapshot(sessionId:string):NonNullable<AgentStateSnapshot['markdown']>{
     const revision=this.markdownRevision(),session=this.sessionManager.get(sessionId),messages=new Map(session?.messages.map(message=>[message.id,message])??[]),items:Array<{messageId:string;text:string}>=[];let bytes=0;
+    const calls:NonNullable<NonNullable<AgentStateSnapshot['markdown']>['calls']>=[];
+    const id=this.sessionRuns.get(sessionId),run=id?this.runs.get(id):undefined;
+    const active=run&&!run.settled&&!run.controller.signal.aborted?run.snapshot.activeTools??[run.snapshot.activeTool]:[];
     for(const entry of [...this.markdownCache.values()].reverse()){
+      if(entry.kind==='call'){
+        if(entry.session!==session||entry.cwd!==session?.cwd||entry.revision!==revision||!active.some(tool=>tool?.presentationId===entry.messageId&&tool.id===entry.callId&&tool.name===entry.name))continue;
+        const row={presentationId:entry.messageId,text:this.redactText(entry.text)},cost=Buffer.byteLength(JSON.stringify(row));
+        if(bytes+cost<=512*1024 && calls.length+items.length<256){bytes+=cost;calls.push(row);}continue;
+      }
       const message=messages.get(entry.messageId);
       if(entry.session!==session||entry.cwd!==session?.cwd||entry.revision!==revision||message?.content!==entry.content||message.role!==entry.kind||message.name!==entry.name||message.toolCallId!==entry.callId)continue;
-      const text=this.redactText(entry.text),cost=Buffer.byteLength(JSON.stringify({messageId:entry.messageId,text}));if(bytes+cost>512*1024||items.length>=256)continue;bytes+=cost;items.push({messageId:entry.messageId,text});
+      const text=this.redactText(entry.text),cost=Buffer.byteLength(JSON.stringify({messageId:entry.messageId,text}));if(bytes+cost>512*1024||items.length+calls.length>=256)continue;bytes+=cost;items.push({messageId:entry.messageId,text});
     }
-    return {cwd:session?.cwd??'',revision,items};
+    return {cwd:session?.cwd??'',revision,items,...(calls.length?{calls}:{})};
   }
   private async admitMarkdown(run:ActiveRun,messageId:string|undefined,content:string,kind:'assistant'|'tool',name?:string,expectedCallId?:string):Promise<void>{
     const resolve=this.hostControlOptions.resolveHostControlCwd;if(!this.markdownEnabled||!resolve||!messageId)return;
@@ -575,7 +584,10 @@ export class AgentRuntime {
       ? await this.extensionRegistry.renderToolResult(this.redactText(name),this.redactText(callId),raw,host,this.redactText)
       : await this.extensionRegistry.renderMarkdown(raw,{...host,kind,name});
     if(!display||!current()||display.revision!==this.extensionRegistry.getMarkdownRevision()||display.revision!==rendererRevision)return;
-    const key=JSON.stringify([sessionId,messageId]),text=this.redactText(display.text),revision=this.markdownRevision(),bytes=Buffer.byteLength(text)+Buffer.byteLength(content)+Buffer.byteLength(key)+Buffer.byteLength(callId??'');
+    this.cacheDisplay(session!,messageId,content,this.redactText(display.text),kind,name,callId);
+  }
+  private cacheDisplay(session:Session,messageId:string,content:string,text:string,kind:'assistant'|'tool'|'call',name?:string,callId?:string):void{
+    const sessionId=session.id,cwd=session.cwd!,key=JSON.stringify([sessionId,kind==='call'?'active':'message',messageId]),revision=this.markdownRevision(),bytes=Buffer.byteLength(text)+Buffer.byteLength(content)+Buffer.byteLength(key)+Buffer.byteLength(callId??'');
     this.markdownBytes-=this.markdownCache.get(key)?.bytes??0;this.markdownCache.delete(key);this.markdownCache.set(key,{session:session!,cwd,messageId,text,content,kind,name,callId,revision,bytes});this.markdownBytes+=bytes;
     const evicted=new Set<string>();
     while(this.markdownBytes>16*1024*1024||this.markdownCache.size>1000){const [old,entry]=this.markdownCache.entries().next().value!;this.markdownCache.delete(old);this.markdownBytes-=entry.bytes;evicted.add(entry.session.id);}
@@ -970,12 +982,25 @@ export class AgentRuntime {
           ...(response.stopReason === 'length' ? { stopReason: 'length' } : {}),
         });
       },
-      onToolCall: call => {
-        const tool = { id: call.id, name: call.name, input: structuredClone(call.input), startedAt: new Date().toISOString() };
+      onToolCall: async call => {
+        const name=this.redactText(call.name),resolve=this.hostControlOptions.resolveHostControlCwd;
+        const present=this.markdownEnabled&&resolve&&this.extensionRegistry.hasToolRenderer(name,'call');
+        const sessionId=run.snapshot.sessionId,cwd=run.snapshot.cwd,source=present?this.sessionManager.get(sessionId):undefined;
+        const revision=this.extensionRegistry.getMarkdownRevision(),epoch=this.hostControlLifetime.signal;
+        const tool:ActiveToolSnapshot = { ...(present?{presentationId:crypto.randomUUID()}:{}),id: call.id, name: call.name, input: structuredClone(call.input), startedAt: new Date().toISOString() };
         if (run.snapshot.activeTool) run.snapshot.activeTools = [...(run.snapshot.activeTools ?? [run.snapshot.activeTool]), tool];
         run.snapshot.activeTool = run.snapshot.activeTools?.[0] ?? tool;
         this.setPhase(run, 'tool');
         this.publish(run, 'tool.started', call);
+        if(present && tool.presentationId){
+          const signal=AbortSignal.any([run.controller.signal,epoch]);
+          const current=()=>!signal.aborted && revision===this.extensionRegistry.getMarkdownRevision() && !this.hostControlsClosed && source?.cwd===cwd && this.sessionManager.get(sessionId)===source
+            && (run.snapshot.activeTool===tool||run.snapshot.activeTools?.includes(tool)===true);
+          if(!current())return;
+          let raw:string;try{raw=this.redactText(`${name}(${JSON.stringify(tool.input)})`);}catch{return;}
+          const display=await this.extensionRegistry.renderToolDisplay(name,'call',this.redactText(call.id),raw,{scope:{sessionId,cwd},signal,authorize:async()=>current()&&await resolve(cwd)===cwd&&await this.isProjectTrusted(cwd)&&current()});
+          if(display && current() && display.revision===this.extensionRegistry.getMarkdownRevision())this.cacheDisplay(source!,tool.presentationId,'',this.redactText(display.text),'call',tool.name,tool.id);
+        }
       },
       onToolProgress: progress => {
         const tool = run.snapshot.activeTools?.find(tool => tool.id === progress.toolCallId) ?? run.snapshot.activeTool;
@@ -1000,6 +1025,9 @@ export class AgentRuntime {
       },
       onToolResult: async (result,messageId) => {
         await this.admitMarkdown(run,messageId,result.content,'tool',result.call.name,result.call.id);
+        for(const tool of run.snapshot.activeTools??[run.snapshot.activeTool])if(tool?.id===result.call.id && tool.presentationId){
+          const key=JSON.stringify([run.snapshot.sessionId,'active',tool.presentationId]);this.markdownBytes-=this.markdownCache.get(key)?.bytes??0;this.markdownCache.delete(key);
+        }
         if (run.snapshot.activeTools) {
           run.snapshot.activeTools = run.snapshot.activeTools.filter(tool => tool.id !== result.call.id);
           run.snapshot.activeTool = run.snapshot.activeTools[0];

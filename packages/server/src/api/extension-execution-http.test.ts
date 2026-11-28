@@ -89,6 +89,17 @@ it('returns a redacted draft only to the opting-in command request, not state or
  }finally{release();await services.extensionRegistry.unload('draft-owner');}
 });
 
+it('publishes a passive live call frame only while its exact invocation and renderer survive',async()=>{
+ const provider=services.resolveProvider('mock')!;let first=true,unregister!:()=>void,entered!:()=>void,release!:()=>void;
+ const ready=new Promise<void>(done=>entered=done),gate=new Promise<void>(done=>release=done),renderer=vi.fn(()=> 'LIVE_CALL_ONLY');
+ const stream=vi.spyOn(provider,'streamChat').mockImplementation(async(_messages,_chunk,complete)=>{complete?.(first?{content:'',toolCalls:[{id:'native-call',name:'held_frame',input:{value:1}}]}:{content:'finished'});first=false;});
+ await services.extensionRegistry.load('held-frame',api=>{unregister=api.registerToolRenderer('held_frame','call',renderer);api.registerTool({name:'held_frame',description:'Held',execute:async input=>{expect(input).toEqual({value:1});entered();await gate;return {content:'raw tool'};}});});
+ try{const response=await post('agent/runs',{cwd,provider:'mock',input:'run a tool',toolPreset:'full',autoCompaction:false,maxRetries:0});expect(response.status).toBe(202);const {run}=await response.json();await ready;
+ const read=async()=>{const response=await fetch(`${base}/api/agent/sessions/${run.sessionId}/state`,{headers});expect(response.status).toBe(200);return response.json();};
+ const state=await read();expect(state.run.activeTool.id).toBe('native-call');expect(state.markdown.calls).toEqual([{presentationId:state.run.activeTool.presentationId,text:'LIVE_CALL_ONLY'}]);await read();expect(renderer).toHaveBeenCalledOnce();unregister();expect((await read()).markdown.calls).toBeUndefined();release();expect((await services.agentRuntime.wait(run.id)).phase).toBe('completed');expect(JSON.stringify(services.sessionManager.get(run.sessionId))).not.toContain('LIVE_CALL_ONLY');
+ }finally{release();stream.mockRestore();await services.extensionRegistry.unload('held-frame');}
+});
+
 it('decorates the exact committed tool and assistant rows even when message listeners append indistinguishable peers',async()=>{
  const session=await services.sessionManager.create({cwd}),provider=services.resolveProvider('mock')!;let turns=0,peer=false;
  const stream=vi.spyOn(provider,'streamChat').mockImplementation(async(_messages,_chunk,complete)=>{turns++;complete?.(turns===1?{content:'',toolCalls:[{id:'same-call',name:'review_probe',input:{}}]}:{content:'final'});});
