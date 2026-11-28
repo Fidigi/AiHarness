@@ -1,3 +1,4 @@
+import { ExtensionOAuthProviders, type ExtensionOAuthProvider, type ExtensionOAuthProviderHandle } from './oauth-provider.js';
 import { ExtensionMarkdownRenderers, type ExtensionMarkdownRenderer, type ExtensionMarkdownHost, type ExtensionMarkdownDisplay } from './markdown-renderer.js';
 import { normalizeExtensionShortcut, type ExtensionShortcut } from './shortcuts.js';
 import { copyExtensionInput, type ExtensionInputEvent, type ExtensionInputPatch } from './input-hooks.js';
@@ -316,6 +317,7 @@ export interface ExtensionAPI {
   registerMarkdownRenderer(renderer:ExtensionMarkdownRenderer):()=>void;
   registerTool(tool: ExtensionTool): void;
   registerProvider(type: string, provider: ExtensionProvider): () => void;
+  registerOAuthProvider(id:string,provider:ExtensionOAuthProvider):ExtensionOAuthProviderHandle;
   registerVirtualModel(definition: VirtualModelDefinition): () => void;
   /** Temporary owned MCP server. Files win; same-owner replacement retires old bindings. */
   registerMcpServer(name: string, config: McpServerRuntimeConfig): () => void;
@@ -489,6 +491,8 @@ export class ExtensionRegistry {
   private shuttingDown = false;
   private readonly branchManagers = new Map<SessionManager, { references: number; detach: () => void }>();
   private reloadHandler?: () => Promise<void>;
+  private readonly oauthProviders=new ExtensionOAuthProviders();
+  getOAuthProviders():Array<{id:string;name:string;extensionId:string}>{return this.oauthProviders.descriptors();}
   private readonly markdownRenderers=new ExtensionMarkdownRenderers();
   getMarkdownRevision():number{return this.markdownRenderers.getRevision();}
   onMarkdownChange(listener:()=>void):()=>void{return this.markdownRenderers.onChange(listener);}
@@ -1331,6 +1335,7 @@ export class ExtensionRegistry {
         active();
         return this.mcpServers.unregister(extension, name);
       },
+      registerOAuthProvider:(id,provider)=>{active();const handle=this.oauthProviders.register(id,provider,extension.id,extension.componentLifetime.signal);extension.cleanups.push(handle.dispose);return handle;},
       registerMarkdownRenderer: renderer => {active();const dispose=this.markdownRenderers.register(renderer,extension.componentLifetime.signal);extension.cleanups.push(dispose);return dispose;},
       registerUI: component => {
         active();

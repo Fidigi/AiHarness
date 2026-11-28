@@ -3,11 +3,12 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import { createServer } from 'node:http';
 import path from 'node:path';
-import { executeShellCommand, MockProvider, OpenAiProvider, type AgentRunSnapshot, type ExtensionAPI } from '@ai-harness/core';
+import { executeShellCommand, MockProvider, OpenAiProvider, ProviderCredentialService, type AgentRunSnapshot, type ExtensionAPI } from '@ai-harness/core';
 import { start, stop } from '../index.js';
 import { createRuntimeServices, type RuntimeServices } from '../runtime/services.js';
 
 let root: string, cwd: string, data: string, base: string, services: RuntimeServices;
+let enrollOAuthSecret:(value:string)=>void;
 const headers = { Authorization: 'Bearer extension-admin', 'Content-Type': 'application/json' };
 const post = (route: string, body: unknown) => fetch(`${base}/api/${route}`, { method: 'POST', headers, body: JSON.stringify(body) });
 beforeAll(async () => {
@@ -50,7 +51,7 @@ beforeAll(async () => {
     api.before('before:agent:settle', data=>data.round===1 ? {continuation:{type:'review:http',content:'HTTP_CONTINUATION'}} : undefined);
   };`);
   const server = await start({ port: 0, host: '127.0.0.1', dataDir: data, allowedRoots: [root], defaultCwd: cwd,
-    runtimeServicesFactory: async (proxy, options) => { services = await createRuntimeServices(proxy, options); return services; } });
+    runtimeServicesFactory: async (proxy, options) => { enrollOAuthSecret=value=>proxy.getCredentialRedactor().add(value); services = await createRuntimeServices(proxy, options); return services; } });
   base = `http://127.0.0.1:${server.port}`;
   const credentialInitialization = vi.spyOn(services.sessionManager, 'loadAllSessions');
   expect((await fetch(`${base}/api/plugins/release-notes?cwd=${encodeURIComponent(cwd)}`, { headers })).status).toBe(200);
@@ -91,6 +92,16 @@ it('reads owned cached context over HTTP without model work or metadata callback
     expect(state.catalogue.models.length).toBeGreaterThan(0);expect(models.mock.calls.length).toBe(before);expect(stream).not.toHaveBeenCalled();
     services.modelCatalog.invalidateProvider('mock');const invalidated=await post(`agent/sessions/${session.id}/commands/context-reader`,{args:''});expect(invalidated.status).toBe(200);expect(JSON.parse((await invalidated.json()).output).state.catalogue.models).toBeNull();expect(models.mock.calls.length).toBe(before);
   } finally {await services.extensionRegistry.unload('http-context');models.mockRestore();stream.mockRestore();}
+});
+
+it('consumes explicitly owned OAuth login refresh and key through authenticated HTTP native transport without native-account access',async()=>{
+ const received:string[]=[];const wire=createServer((request,response)=>{received.push(request.headers.authorization??'');response.setHeader('content-type','text/event-stream');response.end('data: '+JSON.stringify({choices:[{delta:{content:'HTTP_OAUTH_ANSWER HTTP_OAUTH_REFRESH HTTP_OAUTH_NEXT HTTP_OAUTH_FRESH'},finish_reason:'stop'}]})+'\n\ndata: [DONE]\n\n');});await new Promise<void>(resolve=>wire.listen(0,'127.0.0.1',resolve));
+ let api!:ExtensionAPI;await services.extensionRegistry.load('http-oauth',value=>{api=value;});const credentials=new ProviderCredentialService();let login=0,refresh=0,keys=0;const oauth=api.registerOAuthProvider('http-oauth',{name:'Synthetic HTTP OAuth',login:async()=>{login++;return{version:1,type:'oauth',accessToken:'HTTP_OAUTH_OLD',refreshToken:'HTTP_OAUTH_REFRESH',expiresAt:1};},refreshToken:async()=>{refresh++;return{version:1,type:'oauth',accessToken:'HTTP_OAUTH_FRESH',refreshToken:'HTTP_OAUTH_NEXT',expiresAt:Date.now()+3600000};},getApiKey:current=>{keys++;return 'mapped-'+current.accessToken;}});
+ const baseUrl=`http://127.0.0.1:${(wire.address() as import('node:net').AddressInfo).port}`;const original=services.resolveProvider('mock');const remove=api.registerProvider('mock',{overlay:true,defaultConfig:{model:'gpt-4o',apiKey:'SYNTHETIC_UNBOUND'},create:config=>{const provider=new OpenAiProvider({...config,type:'openai',baseUrl});provider.streamChat=async(messages,chunk,complete,error,options)=>{
+  const scope={sessionId:options!.sessionId!,cwd};const host={scope,signal:options!.signal!,authorize:async()=>{await services.trustManager.load();return !!services.sessionManager.get(scope.sessionId)&&await services.trustManager.isTrusted(cwd);},enroll:(value:string)=>{credentials.redactor.add(value);enrollOAuthSecret(value);}};const session=oauth.createSession(host);await credentials.setOAuth('http-oauth',await session.login(),false);const current=await credentials.resolve('http-oauth',{env:{},signal:session.signal,oauthRefresh:(value,signal)=>oauth.createSession({...host,signal}).refreshToken(value)});if(current?.credential.type!=='oauth')throw Error('Missing synthetic credential');const key=await session.getApiKey(current.credential);return new OpenAiProvider({...config,type:'openai',baseUrl,apiKey:key}).streamChat(messages,chunk,complete,error,options);
+ };return provider;}});
+ try{expect([login,refresh,keys]).toEqual([0,0,0]);services.extensionRegistry.getOAuthProviders();expect([login,refresh,keys]).toEqual([0,0,0]);const response=await post('agent/runs',{cwd,provider:'mock',model:'gpt-4o',input:'HTTP_OAUTH_INPUT',toolPreset:'chat-only',autoCompaction:false,maxRetries:0});expect(response.status).toBe(202);const {run}=await response.json();expect((await services.agentRuntime.wait(run.id)).phase).toBe('completed');expect(received.length).toBeGreaterThan(0);expect(received.every(value=>value==='Bearer mapped-HTTP_OAUTH_FRESH')).toBe(true);expect([login,refresh,keys]).toEqual([received.length,received.length,received.length]);const source=JSON.stringify(services.sessionManager.get(run.sessionId));expect(source).toContain('HTTP_OAUTH_ANSWER');expect(source).not.toMatch(/HTTP_OAUTH_FRESH|HTTP_OAUTH_REFRESH|HTTP_OAUTH_NEXT/);for(let i=0;i<2;i++)expect((await fetch(`${base}/api/agent/sessions/${run.sessionId}/state`,{headers})).status).toBe(200);expect([login,refresh,keys]).toEqual([received.length,received.length,received.length]);expect((await fetch(`${base}/api/agent/sessions/${run.sessionId}/state`)).status).toBe(401);
+ }finally{remove();await services.extensionRegistry.unload('http-oauth');expect(services.resolveProvider('mock')).toBe(original);await new Promise<void>(resolve=>{wire.close(()=>resolve());wire.closeAllConnections();});}
 });
 
 it('binds authenticated HTTP runs to actual assembled native headers and masks newly supplied authentication', async () => {

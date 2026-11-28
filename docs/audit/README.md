@@ -101,6 +101,8 @@ EXT-02 display-only Markdown (§81): owned ordered assistant/tool display callba
 
 EXT-02 normal Server/Web Markdown (§82): explicit active Node rendering for final assistant/tool results, durable-ID/source-fenced bounded process cache, passive canonical state and scoped invalidation; native Web Markdown receives only inert per-view text, with original messages/context/copy/export unchanged. **Eleven complete Docker files111 PASS**, types, **three Chromium PASS/zero retries** (new tool/assistant/cold/removal plus existing control/wire) and **three genuine installed boundary regressions PASS** on separate unchanged-image control. Wrong streaming-ID, preexisting details assertions and compiler/worker failures are retained distinctly. EXT-02 remains PARTIAL; totals20/56 closed,36 open; other rendering/editor, auth and host lifecycle combinations remain required.
 
+EXT-02 owned generic OAuth (§83): passive owned registration, explicit scoped login/refresh/key and login-only inert UI callbacks; native generic credential refresh adapter preserves encrypted CAS/deadlines/newer writers and refuses native issuer upgrades. **Ten complete Docker files133 PASS**, types and **two genuine installed PASS** (new native Main login/refresh/mapped loopback request plus old public SDK regression). Actual authenticated Server HTTP separately proves fresh trust, mapped physical key, reflected-token redaction and passive reads. Original compile/import setup errors and initial shell SIGSEGV remain recorded; final success is not a crash diagnosis. No automatic auth chooser/account/store/default/facade/browser grant; EXT-02 stays PARTIAL,20/56 closed,36 open.
+
 ## Common Prefixes
 
 | Prefix | Surface |

@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { copySessionCustomValue } from '../sessions/session-custom-data.js';
 import { refreshXaiToken, validXaiOAuthIdentity, type XaiOAuthIdentity } from './xai-oauth.js';
 import { refreshMetaApiKey, validMetaOAuthIdentity, type MetaOAuthIdentity } from './meta-oauth.js';
 import { refreshAnthropicToken, validAnthropicOAuthIdentity, type AnthropicOAuthIdentity } from './anthropic-oauth.js';
@@ -87,6 +88,8 @@ export interface ProviderOAuthRefreshConfig {
 }
 
 export interface ResolveProviderCredentialOptions {
+  /** Explicit generic OAuth adapter. Never used for native subscription credentials. */
+  oauthRefresh?: (current: Readonly<ProviderOAuthCredential>, signal: AbortSignal) => Promise<ProviderOAuthCredential>;
   env?: NodeJS.ProcessEnv;
   /** Subscription consumers must select their issuer; ordinary API-key consumers cannot resolve subscription tokens. */
   subscriptionProvider?: 'github-copilot' | 'openai-codex' | 'kimi-coding' | 'anthropic' | 'meta' | 'xai';
@@ -929,6 +932,7 @@ export class ProviderCredentialService {
   }
 
   async resolve(provider: string, options: ResolveProviderCredentialOptions = {}): Promise<ResolvedProviderCredential | undefined> {
+    options = { ...options };
     const id = providerId(provider);
     const generation = this.generations.get(id) ?? 0;
     const env = options.env ?? process.env;
@@ -1048,7 +1052,7 @@ export class ProviderCredentialService {
       return { credential: structuredClone(credential), descriptor: descriptor(provider, credential, source) };
     }
     if (options.allowRefresh === false) return undefined;
-    if (!credential.refreshToken || !options.oauth && !credential.subscription) {
+    if (!credential.refreshToken || !options.oauth && !options.oauthRefresh && !credential.subscription) {
       throw new ProviderCredentialError('refresh-unavailable', 'The provider credential has expired and cannot be refreshed.');
     }
     const refreshed = await this.refresh(credential, options.oauth, options);
@@ -1083,6 +1087,17 @@ export class ProviderCredentialService {
       : DEFAULT_REFRESH_TIMEOUT_MS;
     const timeout = AbortSignal.timeout(timeoutMs);
     const signal = options.signal ? AbortSignal.any([options.signal, timeout]) : timeout;
+    if (!current.subscription && options.oauthRefresh) {
+      try {
+        signal.throwIfAborted();
+        const refreshed = validateCredential(copySessionCustomValue(await abortable(Promise.resolve(options.oauthRefresh(Object.freeze(structuredClone(current)), signal)), signal), 256 * 1024));
+        if (refreshed.type !== 'oauth' || refreshed.subscription) throw new Error('Invalid generic OAuth refresh.');
+        return refreshed;
+      } catch {
+        if (options.signal?.aborted) throw options.signal.reason;
+        throw new ProviderCredentialError('refresh-failed', 'The provider credential could not be refreshed.');
+      }
+    }
     if (current.subscription?.provider === 'openai-codex') {
       try {
         const refreshed = await refreshOpenAICodexToken(current.refreshToken!, current.subscription.accountId, {

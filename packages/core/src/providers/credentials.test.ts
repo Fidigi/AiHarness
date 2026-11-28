@@ -99,6 +99,23 @@ describe('ProviderCredentialService', () => {
     })).rejects.toMatchObject({ code: 'command-failed', message: 'The provider credential command failed.' });
   });
 
+  it('explicitly refreshes generic OAuth through a callback under native encrypted CAS and redaction', async () => {
+    const {service:credentials,filePath}=await service();await credentials.setOAuth('extension-flow',{accessToken:'synthetic-old',refreshToken:'synthetic-refresh',expiresAt:1});
+    const callback=vi.fn(async current=>{expect(Object.isFrozen(current)).toBe(true);expect(current.accessToken).toBe('synthetic-old');return {version:1 as const,type:'oauth' as const,accessToken:'synthetic-fresh',refreshToken:'synthetic-next',expiresAt:Date.now()+3600000};});
+    const result=await credentials.resolve('extension-flow',{env:{},oauthRefresh:callback});expect(result?.descriptor.source).toBe('encrypted-store');expect(credentials.readStoredCredential('extension-flow')?.type).toBe('oauth');expect(credentials.redactor.redact('synthetic-fresh synthetic-next')).not.toContain('synthetic-');expect((await readFile(filePath,'utf8'))).not.toContain('synthetic-fresh');expect(callback).toHaveBeenCalledOnce();
+  });
+  it('does not let a late generic OAuth refresh overwrite a newer native writer',async()=>{
+    const {service:credentials}=await service();await credentials.setOAuth('extension-flow',{accessToken:'synthetic-old',refreshToken:'synthetic-refresh',expiresAt:1});let entered!:()=>void,finish!:()=>void;const ready=new Promise<void>(resolve=>{entered=resolve;});const held=new Promise<void>(resolve=>{finish=resolve;});
+    const pending=credentials.resolve('extension-flow',{env:{},oauthRefresh:async()=>{entered();await held;return {version:1,type:'oauth',accessToken:'synthetic-late',expiresAt:Date.now()+3600000};}});await ready;await credentials.setApiKey('extension-flow','synthetic-new-writer');finish();await expect(pending).rejects.toMatchObject({code:'credential-changed'});expect((await credentials.resolve('extension-flow',{env:{}}))?.credential).toMatchObject({type:'api-key',apiKey:'synthetic-new-writer'});
+  });
+  it('withdraws an ignored generic OAuth refresh without publishing late credentials',async()=>{
+    const {service:credentials}=await service();await credentials.setOAuth('extension-flow',{accessToken:'synthetic-old',refreshToken:'synthetic-refresh',expiresAt:1});const controller=new AbortController();let entered!:()=>void,finish!:()=>void;const ready=new Promise<void>(resolve=>{entered=resolve;});const held=new Promise<void>(resolve=>{finish=resolve;});const pending=credentials.resolve('extension-flow',{env:{},signal:controller.signal,oauthRefresh:async()=>{entered();await held;return {version:1,type:'oauth',accessToken:'synthetic-late',expiresAt:Date.now()+3600000};}});await ready;controller.abort(Error('Withdrawn'));await expect(pending).rejects.toThrow('Withdrawn');finish();await Promise.resolve();expect(credentials.readStoredCredential('extension-flow')).toMatchObject({accessToken:'synthetic-old'});
+  });
+  it('never routes native issuer credentials to a generic OAuth callback or accepts an issuer upgrade',async()=>{
+    const {service:credentials}=await service();await credentials.setOAuth('extension-flow',{accessToken:'synthetic-old',refreshToken:'synthetic-refresh',expiresAt:1});const subscription={provider:'anthropic' as const,grantId:'293da824-4f8b-4d80-84b9-e542c22215eb'};
+    await expect(credentials.resolve('extension-flow',{env:{},oauthRefresh:async()=>({version:1,type:'oauth',accessToken:'synthetic-private',refreshToken:'synthetic-refresh',expiresAt:Date.now()+3600000,subscription})})).rejects.toMatchObject({code:'refresh-failed'});expect(credentials.readStoredCredential('extension-flow')).toMatchObject({accessToken:'synthetic-old'});
+    await credentials.setOAuth('extension-flow',{accessToken:'synthetic-native',refreshToken:'synthetic-refresh',expiresAt:1,subscription});const callback=vi.fn();await expect(credentials.resolve('extension-flow',{env:{},subscriptionProvider:'anthropic',oauthRefresh:callback,fetcher:async()=>new Response('{}',{status:401})})).rejects.toMatchObject({code:'refresh-failed'});expect(callback).not.toHaveBeenCalled();
+  });
   it('refreshes an expired OAuth token and persists the replacement without leaking it', async () => {
     const { service: credentials } = await service();
     await credentials.setOAuth('openai', {
