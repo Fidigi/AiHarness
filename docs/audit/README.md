@@ -95,6 +95,8 @@ EXT-02 owned native draft editing/shortcuts (§78): persistent inert read/replac
 
 EXT-02 entry forks (§79): independent exact-user-prefix copy **and actual selection**, plus distinct same-journal before-user branching; real Main draft restoration without submit, final mutation admission, branch veto/unload and cold RPC source/copy preservation. **Nine complete Docker files243 PASS on a separate unchanged-image control**, five additional complete files114 regression PASS, workspace/parity types and **seven genuine installed PASS**, including three focused fork cases under the unchanged five-second limit. Earlier assertion/setup/startup/deadline failures remain separate, not erased. EXT-02 remains PARTIAL; cross-host lifecycle/auth/presentation reconciliation is still required; totals stay20/56 closed,36 open.
 
+EXT-02 owned executable Main reload (§80): fresh command-only admission reuses native reload; successful self-replacement cancels the old caller without renewing it. Accepted work retains its reservation/lease and busy UI through ignored factory work and Ctrl+C, then releases for real next-generation input; rejected import preservation and RPC refusal are separate. **Nine complete Docker files238 PASS, types and nine genuine installed PASS** (including two focused reload TTYs under the unchanged five-second deadline); failed compiler/mock/lifecycle/crash receipts remain documented. EXT-02 remains PARTIAL; totals20/56 closed,36 open, with cross-host/auth/persistent-presentation reconciliation still required.
+
 ## Common Prefixes
 
 | Prefix | Surface |

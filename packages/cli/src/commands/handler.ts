@@ -373,6 +373,13 @@ async function switchCommandSession(ctx: CommandContext, target: string, admissi
 }
 /** Native Main adapter: shares the ordinary /new and /switch effects, without dispatching input. */
 export async function applyCommandSessionAction(ctx: CommandContext, action: ExtensionHostSessionAction, admission: CommandSessionAdmission): Promise<string | {sessionId:string;text:string} | undefined> {
+  if(action.kind==='reload'){
+    admission.check();const source=ctx.currentSessionId?ctx.sessionManager.get(ctx.currentSessionId):undefined;if(!source||!ctx.extensionRegistry)return undefined;
+    await admission.target(source);admission.check();admission.commit();
+    const output=await commands.find(command=>command.name==='reload')!.handler([],ctx);
+    if(typeof output==='string'&&output)ctx.terminal.writeOutput(output);
+    return source.id;
+  }
   if(action.kind==='fork'){
     admission.check();const source=ctx.currentSessionId?ctx.sessionManager.get(ctx.currentSessionId):undefined;if(!source)return undefined;
     await admission.target(source);

@@ -88,6 +88,12 @@ it('selects an independent user-entry prefix fork, preserves its source and send
  await f.controller.handle({type:'prompt',message:'COPY_AFTER'});await f.controller.drain();expect(f.calls.at(-1)).toContain('COPY_ROOT');expect(f.calls.at(-1)).toContain('COPY_AFTER');expect(f.calls.at(-1)).not.toContain('COPY_SELECTED');expect(f.calls.at(-1)).not.toContain('COPY_ABANDONED');expect(JSON.stringify(f.session.messages)).toBe(before);
 });
 
+it('refuses executable reload in RPC without manufacturing a loader or model turn',async()=>{
+ const f=await setup(),results:string[]=[],reload=vi.spyOn(f.registry,'reload');
+ await f.registry.load('reload-refusal',api=>api.registerCommand('owned-reload',{description:'No implicit executable loader',handler:async(_args,ctx)=>{results.push((await ctx.hostControl!.session!.apply({kind:'reload'})).status);}}));
+ await f.controller.handle({type:'prompt',message:'/owned-reload'});expect(results).toEqual(['refused']);expect(reload).not.toHaveBeenCalled();expect(f.calls).toEqual([]);
+});
+
 it('vetoes owned clone before storage, then activates an independent native copy for the next RPC prompt',async()=>{
   const f=await setup(),results:Array<{status:string;sessionId?:string}>=[];
   await f.controller.handle({type:'prompt',message:'CLONE_SOURCE'});await f.controller.drain();

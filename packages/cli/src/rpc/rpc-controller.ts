@@ -1273,6 +1273,8 @@ export class RpcController {
           const admission = { check, commit: () => { check(); accept(); this.pendingSessionCommands.delete(controller); }, target: async (session: Session) => {
             destination = session; check(); if (session.cwd !== cwd || await resolve(cwd) !== cwd || !await trust(cwd)) throw new AgentAbortError(); check();
           } };
+          // This host has settings/context reload, not a native executable loader.
+          if(action.kind==='reload')return undefined;
           if (action.kind === 'compact') {
             await this.compact(action.instructions,{...admission,signal});
             return source.id;

@@ -661,6 +661,7 @@ async function main(): Promise<void> {
   let hostControlLifetime = new AbortController();
   let shortcutController: AbortController | undefined;
   let externalEditorOpen=false;
+  let executableReloadRunning=false;
   let activeSessionNavigation: object | undefined;
   let selectionRevision = 0;
   let selectedToolNames: Set<string> | undefined;
@@ -1479,6 +1480,7 @@ async function main(): Promise<void> {
 
   const promptBoundary = new PromptBoundaryRefresh();
   const refreshPrompt = (): void => {
+    if(executableReloadRunning)return;
     const sessionId = currentSessionId;
     void promptBoundary.refresh(sessionId, async () => {
       await refreshTerminalStatus();
@@ -1581,7 +1583,7 @@ async function main(): Promise<void> {
     terminalInteractions?.cancel();
     closeHotkeys();
     if (cancelActiveOperation()) return;
-    if(shortcut){refreshPrompt();return;}
+    if(shortcut||executableReloadRunning){refreshPrompt();return;}
     shutdown('Au revoir ! 👋', terminalMode === 'fullscreen' ? 0 : undefined);
   };
 
@@ -1744,13 +1746,19 @@ async function main(): Promise<void> {
         const canRestoreDraft=(text:string)=>draftRevision!==undefined&&!actionSignal.aborted&&driver===inputDriver&&driver.getRevision?.()===draftRevision&&!externalEditorOpen&&!hotkeyView&&!terminalInteractions?.active&&Buffer.byteLength(text)<=65536&&!/[\x00-\x08\x0b-\x1f\x7f-\x9f]/.test(text);
         const check=()=>{if(actionSignal.aborted||activeSessionNavigation!==owner||!scopeCurrent()||conversationRunning||conversationRun
           ||commandHandler.getContext()!==commandContext||destination&&(sessionManager.get(destination.id)!==destination||destination.cwd!==cwd))throw new AgentAbortError();};
+        let finishReload:(()=>void)|undefined;
         const release=()=>{if(activeSessionNavigation===owner)activeSessionNavigation=undefined;};
         activeSessionNavigation=owner;actionSignal.addEventListener('abort',release,{once:true});
-        try {const targetId=await applyCommandSessionAction(commandContext,action,{signal:actionSignal,check,canRestoreDraft:text=>{forkDraft=text;return canRestoreDraft(text);},restoreDraft:text=>{if(canRestoreDraft(text))driver.replaceValue(text,text.length);},commit:()=>{check();if((action.kind==='forkBefore'||action.kind==='fork')&&(forkDraft===undefined||!canRestoreDraft(forkDraft)))throw new AgentAbortError();accept();},target:async target=>{
+        try {const targetId=await applyCommandSessionAction(commandContext,action,{signal:actionSignal,check,canRestoreDraft:text=>{forkDraft=text;return canRestoreDraft(text);},restoreDraft:text=>{if(canRestoreDraft(text))driver.replaceValue(text,text.length);},commit:()=>{check();if((action.kind==='forkBefore'||action.kind==='fork')&&(forkDraft===undefined||!canRestoreDraft(forkDraft)))throw new AgentAbortError();accept();if(action.kind==='reload'){
+            executableReloadRunning=true;fullscreenTerminal?.setInputBusy(true);
+            actionSignal.removeEventListener('abort',release);
+            let finish!:()=>void;const done=new Promise<void>(resolve=>{finish=resolve;}),releaseWork=retainAgentWork();inputWork.add(done);
+            finishReload=()=>{executableReloadRunning=false;fullscreenTerminal?.setInputBusy(foregroundInputRunning);inputWork.delete(done);finish();releaseWork();};
+          }},target:async target=>{
           destination=target;check();if(target.cwd!==cwd||await workspaceManager.resolve(cwd,{kind:'directory'})!==cwd||!await checkProjectTrust(cwd))throw new AgentAbortError();check();
         }});if(targetId && (action.kind==='navigate'||action.kind==='forkBefore') && currentSessionId===sessionId && ctx.currentSessionId===sessionId)retireHostControls(true);return targetId;
         } catch(error) {if(error instanceof AgentAbortError)return undefined;throw error;}
-        finally {actionSignal.removeEventListener('abort',release);release();}
+        finally {actionSignal.removeEventListener('abort',release);release();if(finishReload){finishReload();refreshPrompt();}}
       },
     }) : undefined;
     return Object.freeze({scope,selection,activity,context,...(editor?{editor}:{}),...(navigation?{session:navigation}:{}),...(builtinExtensions.mcp?{refreshMcp:(options?:{signal?:AbortSignal})=>invoke(undefined,options,true)}:{}),send:(message:ExtensionHostMessage,options?:{signal?:AbortSignal})=>message===undefined
@@ -2432,7 +2440,7 @@ async function main(): Promise<void> {
       await handleLine(input, submission);
     } finally {
       foregroundInputRunning = false;
-      fullscreenTerminal?.setInputBusy(false);
+      fullscreenTerminal?.setInputBusy(executableReloadRunning);
     }
   }
 

@@ -3,7 +3,7 @@ import { awaitAgentAdmission } from '../agent/prestart-admission.js';
 import { copySessionCustomValue } from '../sessions/session-custom-data.js';
 import type { ExtensionHostScope, ExtensionHostActionOptions } from './host-control.js';
 
-export type ExtensionHostSessionAction = { kind: 'new' } | { kind: 'clone' } | { kind: 'forkBefore'; entryId: string } | { kind: 'fork'; entryId: string } | { kind: 'compact'; instructions?: string } | { kind: 'switch'; sessionId: string } | { kind: 'navigate'; entryId: string; summarize?: boolean; instructions?: string };
+export type ExtensionHostSessionAction = { kind: 'new' } | { kind: 'reload' } | { kind: 'clone' } | { kind: 'forkBefore'; entryId: string } | { kind: 'fork'; entryId: string } | { kind: 'compact'; instructions?: string } | { kind: 'switch'; sessionId: string } | { kind: 'navigate'; entryId: string; summarize?: boolean; instructions?: string };
 export type ExtensionHostSessionResult =
   | { readonly status: 'accepted'; readonly sessionId: string; readonly text?: string }
   | { readonly status: 'refused' | 'cancelled' | 'failed' };
@@ -25,7 +25,7 @@ const id = (value: unknown): value is string => typeof value === 'string' && val
 function ownAction(value: ExtensionHostSessionAction): ExtensionHostSessionAction {
   const action = copySessionCustomValue(value, 64 * 1024) as ExtensionHostSessionAction;
   if (!action || typeof action !== 'object' || Array.isArray(action)
-    || !((action.kind === 'new' || action.kind === 'clone') && Object.keys(action).length === 1
+    || !((action.kind === 'new' || action.kind === 'clone' || action.kind === 'reload') && Object.keys(action).length === 1
       || action.kind === 'compact' && (action.instructions === undefined || typeof action.instructions === 'string' && !action.instructions.includes('\0') && Buffer.byteLength(action.instructions) <= 32 * 1024)
         && Object.keys(action).every(key=>['kind','instructions'].includes(key))
       || (action.kind === 'forkBefore'||action.kind==='fork') && id(action.entryId) && Object.keys(action).every(key=>['kind','entryId'].includes(key))

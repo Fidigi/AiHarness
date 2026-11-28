@@ -63,6 +63,9 @@ if(cachedResult.status==='accepted') { const state: ExtensionHostContextState = 
 const commandSession: ExtensionHostSession = createExtensionHostSession({scope:{sessionId:'owned',cwd:'/tmp'},signal:new AbortController().signal,
   authorize:()=>true,apply:(_action,_scope,_signal,commit)=>{commit();return 'next';}});
 await commandSession.apply({kind:'new'});
+await commandSession.apply({kind:'reload'});
+// @ts-expect-error reload grants neither a target host nor a replacement controller
+await commandSession.apply({kind:'reload',controller:{},cwd:'/foreign'});
 await commandSession.apply({kind:'clone'});
 // @ts-expect-error owned clone cannot specify a foreign source or destination workspace
 await commandSession.apply({kind:'clone',sessionId:'foreign',cwd:'/foreign'});

@@ -17,7 +17,7 @@ it('captures scope and owns a command action before awaiting authorization',asyn
 });
 it('rejects executable/path/foreign actions before native work and fixes private errors',async()=>{
   const f=fixture();let accessed=false;
-  for(const action of [{kind:'clone',sessionId:'foreign'},{kind:'clone',title:'foreign'},{kind:'compact',model:'foreign'},{kind:'navigate',entryId:'native',summarize:'true'},{kind:'navigate',entryId:'../foreign'},{kind:'navigate',entryId:'native',instructions:'not authorized'},{kind:'new',cwd:'/other'},{kind:'switch',sessionId:'../foreign'},{kind:'switch',sessionId:'..'},{kind:'switch',get sessionId(){accessed=true;return 'target';}}]){
+  for(const action of [{kind:'reload',cwd:'/other'},{kind:'clone',sessionId:'foreign'},{kind:'clone',title:'foreign'},{kind:'compact',model:'foreign'},{kind:'navigate',entryId:'native',summarize:'true'},{kind:'navigate',entryId:'../foreign'},{kind:'navigate',entryId:'native',instructions:'not authorized'},{kind:'new',cwd:'/other'},{kind:'switch',sessionId:'../foreign'},{kind:'switch',sessionId:'..'},{kind:'switch',get sessionId(){accessed=true;return 'target';}}]){
     expect(await f.session.apply(action as never)).toEqual({status:'refused'});
   }
   expect(f.apply).not.toHaveBeenCalled();expect(accessed).toBe(false);
@@ -43,6 +43,11 @@ it('owns fork-before targets and detached selected text without granting paths o
  expect(await f.session.apply({kind:'forkBefore',entryId:'user-entry'})).toEqual({status:'accepted',sessionId:'source',text:'!inert\\n/selected'});
  f.apply.mockImplementationOnce(()=>({sessionId:'copy',text:'Selected'}));expect(await f.session.apply({kind:'fork',entryId:'user-entry'})).toEqual({status:'accepted',sessionId:'copy',text:'Selected'});
  for(const value of [{kind:'fork',entryId:'user',cwd:'/foreign'},{kind:'fork',entryId:'user',before:false},{kind:'forkBefore',entryId:'../foreign'},{kind:'forkBefore',entryId:'user',submit:true},{kind:'forkBefore',entryId:'user',summarize:true}])expect(await f.session.apply(value as never)).toEqual({status:'refused'});
+});
+it('does not renew a reloaded owner even when native reload was already admitted',async()=>{
+ const f=fixture();let finish!:(value:string)=>void,committed=false;
+ f.apply.mockImplementation((_action,_scope,_signal,commit)=>{commit();committed=true;return new Promise(resolve=>{finish=resolve;});});
+ const pending=f.session.apply({kind:'reload'});await vi.waitFor(()=>expect(committed).toBe(true));f.lifetime.abort();expect(await pending).toEqual({status:'cancelled'});finish('source');expect(await f.session.apply({kind:'reload'})).toEqual({status:'cancelled'});
 });
 it('retains owner cancellation after native commit without claiming rollback',async()=>{
   const f=fixture();let accepted=false,finish!:(value:string)=>void;
