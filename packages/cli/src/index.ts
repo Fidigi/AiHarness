@@ -1644,12 +1644,12 @@ async function main(): Promise<void> {
   function captureCustomDisplay(caller:AbortSignal){
     if(printMode)return undefined;
     const sessionId=currentSessionId,cwd=workspaceCwd,source=sessionManager.get(sessionId),epoch=hostControlLifetime.signal;
-    const signal=AbortSignal.any([caller,epoch]);
+    const revision=extensionRegistry.getMarkdownRevision(),signal=AbortSignal.any([caller,epoch]);
     const current=()=>!shuttingDown&&!epoch.aborted&&currentSessionId===sessionId&&workspaceCwd===cwd&&sessionManager.get(sessionId)===source&&source?.cwd===cwd;
     return async(entry:{id:string;customType:string;content:string})=>{
       if(!current())return;
       const content=terminalText(redactOutput(entry.content));
-      const ownsEntry=()=>current()&&source?.activeLeafId===entry.id;
+      const ownsEntry=()=>current()&&revision===extensionRegistry.getMarkdownRevision()&&source?.activeLeafId===entry.id;
       const result=await extensionRegistry.renderCustomMessage(entry.customType,content,{scope:{sessionId,cwd},signal,
         authorize:async()=>ownsEntry()&&await workspaceManager.resolve(cwd,{kind:'directory'})===cwd&&await checkProjectTrust(cwd)&&ownsEntry()});
       if(!current())return;
@@ -2147,6 +2147,7 @@ async function main(): Promise<void> {
         };
         let streamedAssistantContent = '';
         finalContent = await runToolLoop({
+        onContinuationDisplay:captureCustomDisplay(operationController.signal),
         ...(savedProviderName && ctx.providers.get(savedProviderName) === provider ? { provider: providerName } : {}),
         sessionManager,
         sessionId: currentSessionId,

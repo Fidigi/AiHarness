@@ -486,8 +486,9 @@ const richBlocks=[{type:'text',text:'PUBLIC_RICH'},{type:'image',mediaType:'imag
 const richEntry=await richManager.appendCustomMessage(richSession.id,'media:review','compat',{blocks:richBlocks,display:false,details:{private:'PRIVATE_RICH'}});richBlocks[0].text='mutated';assert.equal(richEntry.blocks[0].text,'PUBLIC_RICH');assert.equal(richSession.messages.length,0);
 const richCold=new SessionManager({store:new JsonlSessionStore(path.join(cwd,'rich-journal'))});await richCold.loadAllSessions();assert.deepEqual((await richCold.getRawEntries(richSession.id)).find(entry=>entry.id===richEntry.id).blocks,richEntry.blocks);
 const extensions = new ExtensionRegistry();
-const triggerKinds = [];
+const triggerKinds = [];let customRenders=0;
 await extensions.load('review', api => {
+  api.registerMessageRenderer('review:next',event=>{customRenders++;return 'VIEW_ONLY '+event.text;});
   api.before('before:agent', data => { triggerKinds.push(data.trigger.kind); });
   api.before('before:message', data => ({ content: 'owned:' + data.content }));
   api.before('before:agent:settle', data => data.round === 0
@@ -500,7 +501,8 @@ assert.equal(reviewed.messages().filter(message => message.role === 'user').leng
 assert.equal(reviewed.messages().at(-1).content, 'owned:consumer:[REDACTED]');
 assert.equal((await reviewed.history()).filter(entry => entry.type === 'custom_message').length, 2);
 assert.equal((await reviewed.history()).find(entry=>entry.type==='custom_message').blocks[0].type,'image');
-assert.equal(reviewed.snapshot().usage.totalTokens, 6);
+assert.equal(reviewed.snapshot().usage.totalTokens, 6);assert.equal(customRenders,0);
+const nextEntry=(await reviewed.history()).find(entry=>entry.customType==='review:next');const view=await extensions.renderCustomMessage(nextEntry.customType,nextEntry.content,{scope:{sessionId:reviewed.snapshot().id,cwd},signal:new AbortController().signal,authorize:()=>true});assert.equal(view.text,'VIEW_ONLY public continuation');assert.equal(customRenders,1);assert.ok(!JSON.stringify(await reviewed.history()).includes('VIEW_ONLY'));
 await reviewed.dispose();
 assert.equal(extensions.list().length, 1);
 await extensions.unloadAll();

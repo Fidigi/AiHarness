@@ -68,6 +68,8 @@ export interface ToolLoopOptions {
   /** Persist or transform queued input after tools and before the next provider turn. */
   beforeNextTurn?(response: ChatResponse, toolResults: ToolExecutionResult[], round: number): void | Promise<void>;
   onUsage?(response: ChatResponse, round: number): void | Promise<void>;
+  /** Display-only notification for a committed, visible custom continuation. No model-context transform. */
+  onContinuationDisplay?(entry:Readonly<{id:string;customType:string;content:string}>):void|Promise<void>;
   onFinalResponse?(content: string, response: ChatResponse, messageId?:string): void | Promise<void>;
   maxToolRounds?: number;
   maxToolResultLength?: number;
@@ -155,6 +157,7 @@ export async function runToolLoop(options: ToolLoopOptions): Promise<string> {
     }));
   let messages = effectiveMessages();
   let trigger = copyAgentRunTrigger(options.trigger);
+  const displayContinuation=options.onContinuationDisplay;
   const hookSignal = options.signal ?? new AbortController().signal;
   const endTurn = async (round: number, toolCount: number, settle: boolean): Promise<ExtensionCustomTrigger | null | undefined> => {
     const event = { sessionId: options.sessionId, round, toolCount, trigger,
@@ -169,9 +172,14 @@ export async function runToolLoop(options: ToolLoopOptions): Promise<string> {
   const continueWith = async (continuation: ExtensionCustomTrigger, round: number): Promise<void> => {
     throwIfAborted();
     if (round + 1 >= maxToolRounds) throw new Error(`Limite de ${maxToolRounds} tours d'outils atteinte.`);
-    await options.sessionManager.appendCustomMessage(options.sessionId, continuation.type, continuation.content,
+    const written=await options.sessionManager.appendCustomMessage(options.sessionId, continuation.type, continuation.content,
       { display: true }, { signal: options.signal });
     throwIfAborted();
+    if(written?.display && displayContinuation){
+      const {id,customType,content}=written;
+      try{await awaitAgentAdmission(()=>displayContinuation(Object.freeze({id,customType,content})),hookSignal);}catch{/* Display cannot veto an accepted continuation. */}
+      throwIfAborted();
+    }
     trigger = { kind: 'custom', type: continuation.type };
     messages = effectiveMessages();
   };
