@@ -66,6 +66,11 @@ describe('ExtensionRegistry', () => {
     const fill=registry.getCommand('fill')!;await fill.handler('',context());expect(late).toBeUndefined();
     await fill.handler('',context(),text=>writes.push(text));late?.('late');expect(writes).toEqual(['','/literal\n!literal']);await registry.unloadAll();
   });
+  it('exposes only the requested paste sink and ignores empty, invalid or late input',async()=>{
+    const registry=new ExtensionRegistry(),writes:string[]=[];let late:((text:string)=>void)|undefined;
+    await registry.load('paste',api=>api.registerCommand('put',{description:'Paste',handler:(_args,_ctx,set,view,paste)=>{expect(set).toBeUndefined();expect(view).toBeUndefined();late=paste;paste?.('');paste?.('\x1b[0m');paste?.('é'.repeat(32769));paste?.('/literal\n!literal');}}));
+    await registry.getCommand('put')!.handler('',context(),undefined,undefined,text=>writes.push(text));late?.('late');expect(writes).toEqual(['/literal\n!literal']);await registry.unloadAll();
+  });
   it('does not grant a draft or retained title writer to a title-only invocation',async()=>{
     const registry=new ExtensionRegistry(),titles:string[]=[];let late:((text:string)=>void)|undefined;
     await registry.load('title',api=>api.registerCommand('tab',{description:'Tab',handler:(_args,_ctx,draft,view)=>{

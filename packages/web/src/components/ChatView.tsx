@@ -1252,6 +1252,16 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
     }
   };
 
+  const pasteDraft=(sessionId:string,text:string,limit?:number)=>{
+    const target=textareaRef.current,store=useSessionStore.getState();
+    if(!text || !target || store.activeSessionId!==sessionId || target.value!==(getSessionRecord(store.drafts,sessionId)??''))return;
+    const start=target.selectionStart,original=target.value;
+    const next=original.slice(0,start)+text+original.slice(target.selectionEnd);
+    if(limit!==undefined && (next.length>limit || new TextEncoder().encode(next).length>limit))return;
+    setDraft(sessionId,next);
+    const drafts=useSessionStore.getState().drafts;
+    requestAnimationFrame(()=>{if(target.isConnected && textareaRef.current===target && target.value===next && interactionAddressRef.current===interactionView && useSessionStore.getState().drafts===drafts)target.setSelectionRange(start+text.length,start+text.length);});
+  };
   const latestCommand=useRef(0);
   const [tabTitle,setTabTitle]=useState<{view:string;text:string}>();
   useLayoutEffect(()=>{
@@ -1296,7 +1306,10 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
       // Draft map identity also rejects text ABA, without persisting a capability or revision.
       if (result.success && intent?.sessionId === currentSession.id && intent.cwd === workspace.cwd
         && ownsView()
-        && safeDraft(intent.text)) setDraft(currentSession.id,intent.text);
+        && safeDraft(intent.text)) {
+        if(intent.kind==='paste')pasteDraft(currentSession.id,intent.text,65_536);
+        else if(intent.kind===undefined)setDraft(currentSession.id,intent.text);
+      }
       return result;
     };
     // Resolve ownership afresh: a reload can change who owns /mcp while a run streams.
@@ -2395,15 +2408,7 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
               const markdown = clipboardTextToMarkdown(event.clipboardData.getData('text/plain'), html);
               if (!markdown) return;
               event.preventDefault();
-              const start = event.currentTarget.selectionStart;
-              const end = event.currentTarget.selectionEnd;
-              const target = event.currentTarget;
-              const nextDraft = `${input.slice(0, start)}${markdown}${input.slice(end)}`;
-              setDraft(currentSession.id, nextDraft);
-              requestAnimationFrame(() => {
-                if (target.isConnected && textareaRef.current === target && target.value === nextDraft
-                  && useSessionStore.getState().activeSessionId === currentSession.id) target.setSelectionRange(start + markdown.length, start + markdown.length);
-              });
+              pasteDraft(currentSession.id,markdown);
             }
           }}
           onCompositionStart={() => { composingRef.current = true; }}

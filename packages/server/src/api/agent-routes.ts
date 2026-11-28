@@ -281,6 +281,8 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>): Ro
         const projectTrusted = session.cwd ? await services.trustManager.isTrusted(session.cwd) : false;
         const viewEligible = !!intentCwd && !!hostControl && projectTrusted && current();
         const acceptsIntent = request.body?.acceptDraftText === true && viewEligible;
+        const acceptsPaste = request.body?.acceptEditorPaste === true && viewEligible;
+        let insert=false;
         const acceptsTitle = request.body?.acceptViewTitle === true && viewEligible;
         // A view switch is a request-local intent, never a Server-wide active session.
         let target: Session | undefined, forkText:string|undefined;
@@ -367,8 +369,15 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>): Ro
           requestInteraction,
           requestTerminalComponent,
           hostControl:sameTree?.()===false?undefined:viewSession?{...hostControl!,session:viewSession}:hostControl,
-        }, acceptsIntent ? text => { if (current()) draftText = text; } : undefined,
-        acceptsTitle ? {setTitle:text=>{if(current())title=text;}} : undefined);
+        }, acceptsIntent ? text => { if (current()) {draftText = text;insert=false;} } : undefined,
+        acceptsTitle ? {setTitle:text=>{if(current())title=text;}} : undefined,
+        acceptsPaste ? chunk=>{
+          if(!current() || !chunk)return;
+          const combined=(draftText??'')+chunk;
+          if(!safeDraft(combined))return;
+          if(draftText===undefined)insert=true;
+          draftText=combined;
+        } : undefined);
         const destination:Session|undefined=target;
         const canSwitch=destination && targetCurrent(destination) && await idle(controller.signal) && targetCurrent(destination);
         const restore=canSwitch && forkText!==undefined ? services.redactText(forkText) : undefined;
@@ -382,7 +391,7 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>): Ro
         response.json({
           ...(viewTitle && Buffer.byteLength(viewTitle)<=1024 ? {titleIntent:{sessionId:session.id,cwd:intentCwd,text:viewTitle}} : {}),
           ...(switchView ? {viewSwitch:{sessionId:session.id,cwd:intentCwd,targetId:destination.id,...(restore!==undefined?{text:restore}:{})}} : {}),
-          ...(!switchView && text !== undefined && Buffer.byteLength(text)<=65_536 ? {draftIntent:{sessionId:session.id,cwd:intentCwd,text}} : {}),
+          ...(!switchView && text !== undefined && Buffer.byteLength(text)<=65_536 ? {draftIntent:{sessionId:session.id,cwd:intentCwd,text,...(insert?{kind:'paste'}:{})}} : {}),
           output: typeof output === 'string' ? services.redactText(output.slice(0, 200_000)) : '',
         });
         };
