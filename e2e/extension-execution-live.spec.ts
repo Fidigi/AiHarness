@@ -53,17 +53,19 @@ for (const lifecycle of ['disable','update-remove','configured','scope-mask','bu
   record('import');
   export default ${lifecycle==='wire'?'async ':''}api => {
     record('factory');
-    ${lifecycle==='wire'?`const wire=createServer(async(request,response)=>{
+    ${lifecycle==='wire'?`let releaseForeground;const gate=new Promise(done=>releaseForeground=done);let first=true,warmDecisions=0;
+    const wire=createServer(async(request,response)=>{
       let body='';for await(const chunk of request)body+=chunk;
       if(request.headers.authorization!=='Bearer BROWSER_NEW_PRIVATE'||JSON.parse(body).model!=='gpt-4o'||JSON.parse(body).metadata.nativeWire!=='BROWSER_PAYLOAD')throw Error('Wrong native wire');
-      record('wire-transmitted');if(JSON.parse(body).stream!==true){response.setHeader('Content-Type','application/json');response.end(JSON.stringify({choices:[{message:{content:'BROWSER_AUX_SUMMARY BROWSER_NEW_PRIVATE <script>window.headerExecuted=true</script>'},finish_reason:'stop'}],usage:{prompt_tokens:2,completion_tokens:1,total_tokens:3}}));return;}response.setHeader('Content-Type','text/event-stream');
-      response.end('data: '+JSON.stringify({vendorField:'BROWSER_RAW_EVENT',choices:[{delta:{content:'BROWSER_HEADER_RESULT BROWSER_NEW_PRIVATE <script>window.headerExecuted=true</script>'},finish_reason:'stop'}]})+'\\n\\ndata: [DONE]\\n\\n');
+      record('wire-transmitted');const warm=JSON.parse(body).max_tokens===1;if(first){first=false;await gate;}if(warm)record('wire-warm');if(JSON.parse(body).stream!==true){response.setHeader('Content-Type','application/json');response.end(JSON.stringify({choices:[{message:{content:'BROWSER_AUX_SUMMARY BROWSER_NEW_PRIVATE <script>window.headerExecuted=true</script>'},finish_reason:'stop'}],usage:{prompt_tokens:2,completion_tokens:1,total_tokens:3}}));return;}response.setHeader('Content-Type','text/event-stream');
+      response.end('data: '+JSON.stringify({vendorField:'BROWSER_RAW_EVENT',warm,usage:{prompt_tokens:2,completion_tokens:1,total_tokens:3},choices:[{delta:{content:warm?'WARM_NOT_A_MESSAGE':'BROWSER_HEADER_RESULT BROWSER_NEW_PRIVATE <script>window.headerExecuted=true</script>'},finish_reason:'stop'}]})+'\\n\\ndata: [DONE]\\n\\n');
     });
     await new Promise(resolve=>wire.listen(0,'127.0.0.1',resolve));wire.unref();
-    api.registerProvider('mock',{overlay:true,defaultConfig:{model:'gpt-4o',apiKey:'BROWSER_ORIGINAL_PRIVATE'},create:config=>new OpenAiProvider({...config,type:'openai',transport:'sse',baseUrl:'http://127.0.0.1:'+wire.address().port})});
+    api.registerProvider('mock',{overlay:true,defaultConfig:{model:'gpt-4o',apiKey:'BROWSER_ORIGINAL_PRIVATE'},create:config=>{const provider=new OpenAiProvider({...config,type:'openai',transport:'sse',baseUrl:'http://127.0.0.1:'+wire.address().port});provider.getPublishedModels=()=>[{id:'gpt-4o',name:'Synthetic browser profile',api:'openai-completions',capabilities:{imageInput:false,reasoning:false,toolCalls:true},promptCache:{short:11},pricing:{inputPerMillion:1,outputPerMillion:1,cacheReadPerMillion:0.1,cacheWritePerMillion:1}}];return provider;}});
+    api.before('before:cache:warm',decision=>({action:decision.phase==='streaming'&&++warmDecisions===1?'warm':'stop'}));
     api.before('before:provider:request',event=>{record('wire-payload');return{payload:{...event.payload,metadata:{nativeWire:'BROWSER_PAYLOAD'}}};});
     api.on('provider:transport:response',event=>{if(event.status!==200)throw Error('Wrong actual response');record('wire-response');});
-    api.on('provider:transport:event',event=>{if(event.data.vendorField!=='BROWSER_RAW_EVENT')throw Error('Missing raw vendor data');record('wire-event');});
+    api.on('provider:transport:event',event=>{if(event.data.vendorField!=='BROWSER_RAW_EVENT')throw Error('Missing raw vendor data');record('wire-event');if(event.data.warm)releaseForeground();});
     api.before('before:provider:headers',event=>{
       if(event.headers.authorization!=='Bearer BROWSER_ORIGINAL_PRIVATE'||event.model!=='gpt-4o')throw Error('Wrong native headers');
       record('wire-headers');return{headers:{...event.headers,authorization:'Bearer BROWSER_NEW_PRIVATE'}};
@@ -105,7 +107,7 @@ for (const lifecycle of ['disable','update-remove','configured','scope-mask','bu
         return {continuation:{type:'review:browser',content:'Native extension continuation proof follow-up'}};
       }
     });
-    ${lifecycle==='wire'?`return ()=>new Promise(resolve=>{wire.close(resolve);wire.closeAllConnections();});`:''}
+    ${lifecycle==='wire'?`return ()=>new Promise(resolve=>{releaseForeground();wire.close(resolve);wire.closeAllConnections();});`:''}
   };`;
   await writeFile(extension,source);
   if(lifecycle==='release-notes') await writeFile(path.join(packageRoot,'CHANGELOG.md'),'## 3.0.0\nFUTURE_NOTES\n## 2.0.0\nPUBLISHER_BROWSER_NOTE <script>window.notesExecuted=true</script> ![image](https://invalid.example/notes.png)\n## 1.0.0\nINITIAL_NOTES');
@@ -279,14 +281,15 @@ for (const lifecycle of ['disable','update-remove','configured','scope-mask','bu
       await page.getByRole('button',{name:'Send',exact:true}).click();
       await expect(page.locator('.message.assistant').last()).toContainText('BROWSER_HEADER_RESULT [REDACTED]');
       await expect.poll(async()=>{const response=await page.request.get(`/api/agent/sessions/${saved.id}/state`);expect(response.status()).toBe(200);return(await response.json()).run?.phase;}).toBe('completed');
-      expect((await effects()).filter(value=>value==='wire-headers')).toHaveLength(1);expect((await effects()).filter(value=>value==='wire-transmitted')).toHaveLength(1);
-      for(const kind of ['wire-payload','wire-response','wire-event'])expect((await effects()).filter(value=>value===kind)).toHaveLength(1);
+      expect(clientModelPosts).toBe(1);expect((await effects()).filter(value=>value==='wire-warm')).toHaveLength(1);
+      for(const kind of ['wire-headers','wire-transmitted','wire-payload','wire-response','wire-event'])expect((await effects()).filter(value=>value===kind)).toHaveLength(2);
+      await expect(page.locator('.message.assistant')).toHaveCount(1);await expect(page.locator('body')).not.toContainText('WARM_NOT_A_MESSAGE');
       expect(await page.locator('body').textContent()).not.toMatch(/BROWSER_ORIGINAL_PRIVATE|BROWSER_NEW_PRIVATE/);
       const persisted=await page.request.get(`/api/sessions/${saved.id}`);expect(persisted.status()).toBe(200);expect(await persisted.text()).not.toMatch(/BROWSER_ORIGINAL_PRIVATE|BROWSER_NEW_PRIVATE/);
       await page.getByRole('textbox',{name:'Message composer',exact:true}).fill('BROWSER_SECOND_INPUT');await page.getByRole('button',{name:'Send',exact:true}).click();await expect(page.locator('.message.assistant')).toHaveCount(2);
       await expect.poll(async()=>{const response=await page.request.get(`/api/agent/sessions/${saved.id}/state`);expect(response.status()).toBe(200);return(await response.json()).run?.phase;}).toBe('completed');
       const compactReply=page.waitForResponse(response=>response.url().endsWith(`/sessions/${saved.id}/compact`)&&response.request().method()==='POST');await page.getByRole('textbox',{name:'Message composer',exact:true}).fill('/compact Preserve facts');await page.getByRole('button',{name:'Send',exact:true}).click();const compact=await compactReply;expect(compact.status(),await compact.text()).toBe(200);
-      expect(clientModelPosts).toBe(2);for(const kind of ['wire-payload','wire-headers','wire-response','wire-transmitted'])expect((await effects()).filter(value=>value===kind)).toHaveLength(3);expect((await effects()).filter(value=>value==='wire-event')).toHaveLength(2);
+      expect(clientModelPosts).toBe(2);for(const kind of ['wire-payload','wire-headers','wire-response','wire-transmitted'])expect((await effects()).filter(value=>value===kind)).toHaveLength(4);expect((await effects()).filter(value=>value==='wire-event')).toHaveLength(3);
       const compacted=await page.request.get(`/api/sessions/${saved.id}`);expect(compacted.status()).toBe(200);const stored=await compacted.text();expect(stored).toContain('BROWSER_AUX_SUMMARY [REDACTED]');expect(stored).not.toMatch(/BROWSER_ORIGINAL_PRIVATE|BROWSER_NEW_PRIVATE/);expect(await page.locator('body').textContent()).not.toMatch(/BROWSER_ORIGINAL_PRIVATE|BROWSER_NEW_PRIVATE/);
       await expect(page.locator('.message script')).toHaveCount(0);expect(await page.evaluate(()=>(window as unknown as {headerExecuted?:boolean}).headerExecuted)).toBeUndefined();return;
     }
