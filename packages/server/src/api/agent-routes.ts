@@ -703,26 +703,27 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>): Ro
     const aborted = Object.getOwnPropertyDescriptor(AbortSignal.prototype, 'aborted')!.get!.bind(lifetime.signal);
     let redactText = (value: string): string => value;
     let failed = (_message: string): void => undefined;
+    let release: (()=>void)|undefined;
     try {
       const services = await servicesPromise;
       const manager = services.sessionManager;
       redactText = services.redactText.bind(services);
       const redactJson = services.redactJson.bind(services), recordUsage = services.recordUsage.bind(services);
       const publish = services.agentRuntime.publishSessionEvent.bind(services.agentRuntime);
-      failed = message => { publish(sessionId, 'compaction.failed', { message }); };
       if (aborted()) throw new DOMException('Compaction cancelled', 'AbortError');
       const session = manager.get(sessionId) ?? await manager.loadFromStore(sessionId);
       if (!session) {
         response.status(404).json({ error: 'Session not found' });
         return;
       }
-      const source = manager.captureCompactionSource(sessionId);
-      if (!source) throw new Error('Compaction context or policy changed.');
-      const activeRun = services.agentRuntime.getSessionRun(sessionId);
-      if (activeRun && !['completed', 'failed', 'stopped'].includes(activeRun.phase)) {
-        response.status(409).json({ error: 'Arrêtez l’agent avant de compacter la session.' });
+      release=services.agentRuntime.reserveManualCompaction(session);
+      if (!release) {
+        response.status(409).json({ error: 'La session est occupée.', code:'SESSION_BUSY' });
         return;
       }
+      failed = message => { publish(sessionId, 'compaction.failed', { message }); };
+      const source = manager.captureCompactionSource(sessionId);
+      if (!source) throw new Error('Compaction context or policy changed.');
       if (session.messages.length < 4) {
         response.status(400).json({ error: 'Au moins quatre messages sont requis.' });
         return;
@@ -807,7 +808,7 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>): Ro
         next(error instanceof Error && ['Compaction cancelled', 'Compaction context or policy changed.'].includes(message)
           ? Object.assign(error, { status: 409 }) : error);
       }
-    } finally { lifetime.dispose(); }
+    } finally { release?.();lifetime.dispose(); }
   }));
 
   router.post('/commands', requireCapability('terminal'), operation(async (request, response, next) => {

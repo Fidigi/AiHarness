@@ -80,6 +80,22 @@ for (const exclusive of [false, true]) describe(`real HTTP compaction, exclusive
     } finally { finish.release(); await pending; }
   });
 
+  it('keeps the source busy until physical compaction settles',async()=>{
+    const f=await fixture(h), entered=latch(), finish=latch(),runtime=h.services.agentRuntime;
+    await h.services.trustManager.trust(h.cwd);
+    const chat=vi.spyOn(MockProvider.prototype,'chat').mockImplementation(async()=>{entered.release();await finish.promise;return answer();});
+    const pending=f.request();
+    try{
+      await entered.promise;
+      await expect(runtime.start({sessionId:f.id,cwd:h.cwd,provider:'mock',input:'must not overtake compaction'})).rejects.toThrow('déjà actif');
+      const duplicate=await f.request();expect(duplicate.status).toBe(409);expect(await duplicate.json()).toMatchObject({code:'SESSION_BUSY'});expect(chat).toHaveBeenCalledOnce();
+      if(!exclusive)expect(await runtime.createHostControl(f.id)?.activity?.read()).toMatchObject({status:'accepted',state:{idle:false}});
+      const settlement=runtime.capturePendingAgentWork(f.id);expect(settlement).toBeInstanceOf(Promise);
+      finish.release();expect((await pending).status).toBe(200);await settlement;
+      expect(runtime.capturePendingAgentWork(f.id)).toBeUndefined();expect(f.events.filter(type=>type.startsWith('compaction.'))).toEqual(['compaction.started','compaction.completed']);
+    }finally{finish.release();await pending;await h.services.trustManager.untrust(h.cwd);}
+  });
+
   it.each(['store-aba', 'journal', 'manager-binding'] as const)('withdraws an unpublished %s source without redirected persistence', async action => {
     const f = await fixture(h), entered = latch(), finish = latch(), replacement = new SessionManager();
     const disk = new JsonlSessionStore(path.join(h.root, `replacement-${f.id}`));
@@ -111,6 +127,7 @@ for (const exclusive of [false, true]) describe(`real HTTP compaction, exclusive
     const usage = vi.spyOn(h.services, 'recordUsage'), request = f.rawRequest();
     try {
       await entered.promise; request.client.destroy(); await aborted.promise; expect(signal?.aborted).toBe(true);
+      expect(h.services.agentRuntime.capturePendingAgentWork(f.id)).toBeInstanceOf(Promise);
       expect(f.events.filter(type => type.startsWith('compaction.'))).toEqual(['compaction.started']);
       expect(usage).not.toHaveBeenCalled();
       if (exclusive) await expect(h.services.providerAdministration.rename('unused-provider', async () => undefined))

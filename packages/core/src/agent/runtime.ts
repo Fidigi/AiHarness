@@ -860,7 +860,17 @@ export class AgentRuntime {
     } finally {if(release){this.treeEpochs.set(session,Symbol());this.starting.delete(id);release();}}
   }
 
-  /** Capture this session's current startup/run settlement only; no event replay, store read or run creation. */
+  /** Reserve the exact session against new runs and other branch mutations until physical settlement. */
+  reserveManualCompaction(session:Session):(()=>void)|undefined {
+    const id=session.id, runId=this.sessionRuns.get(id),run=runId?this.runs.get(runId):undefined;
+    if(this.hostControlsClosed || this.sessionManager.get(id)!==session || this.starting.has(id) || run && !run.settled
+      || session.commands?.some(row=>row.status==='running'||row.status==='queued') || !retireScheduledSessionWarm(this.sessionManager,id))return;
+    let settle!:()=>void;
+    const pending=new Promise<void>(resolve=>{settle=resolve;});this.starting.set(id,pending);
+    return ()=>{if(this.starting.get(id)===pending)this.starting.delete(id);settle();};
+  }
+
+  /** Capture this session's current startup/run or reserved mutation settlement only. */
   capturePendingAgentWork(sessionId:string):Promise<void>|undefined {
     const id=this.sessionRuns.get(sessionId), run=id?this.runs.get(id):undefined;
     const work=this.starting.get(sessionId) ?? (run && !run.settled ? run.completion : undefined);
