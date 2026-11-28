@@ -103,6 +103,8 @@ EXT-02 normal Server/Web Markdown (§82): explicit active Node rendering for fin
 
 EXT-02 owned generic OAuth (§83): passive owned registration, explicit scoped login/refresh/key and login-only inert UI callbacks; native generic credential refresh adapter preserves encrypted CAS/deadlines/newer writers and refuses native issuer upgrades. **Ten complete Docker files133 PASS**, types and **two genuine installed PASS** (new native Main login/refresh/mapped loopback request plus old public SDK regression). Actual authenticated Server HTTP separately proves fresh trust, mapped physical key, reflected-token redaction and passive reads. Original compile/import setup errors and initial shell SIGSEGV remain recorded; final success is not a crash diagnosis. No automatic auth chooser/account/store/default/facade/browser grant; EXT-02 stays PARTIAL,20/56 closed,36 open.
 
+EXT-02 §§84–85: request-local Web composer text with exact source/view and edit/erase guards (Core, authenticated HTTP, one real Chromium journey); generic OAuth reentry/strict data fixes and explicit physical refresh/key mapping in copied and genuinely installed public SDK. Separate receipts in the audit; no global draft or implicit facade auth. EXT-02 remains PARTIAL.
+
 ## Common Prefixes
 
 | Prefix | Surface |

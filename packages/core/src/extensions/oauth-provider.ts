@@ -14,16 +14,18 @@ const uiText=(value:unknown):value is string=>typeof value==='string'&&!!value&&
 const text=(value:unknown,max=65536):value is string=>typeof value==='string'&&!!value&&Buffer.byteLength(value)<=max&&!/[\x00-\x1f\x7f-\x9f]/.test(value);
 function ownCredential(value:ProviderOAuthCredential):ProviderOAuthCredential{
  const data=copySessionCustomValue(value,256*1024) as ProviderOAuthCredential;
- if(!data||data.version!==1||data.type!=='oauth'||!text(data.accessToken)||data.refreshToken!==undefined&&!text(data.refreshToken)||data.tokenType!==undefined&&!/^[A-Za-z][A-Za-z0-9._-]{0,31}$/.test(data.tokenType)||data.expiresAt!==undefined&&(!Number.isSafeInteger(data.expiresAt)||data.expiresAt<0)||Object.keys(data).some(key=>!['version','type','accessToken','refreshToken','expiresAt','tokenType'].includes(key)))throw Error('Invalid OAuth credential.');
+ if(!data||data.version!==1||data.type!=='oauth'||!text(data.accessToken)||data.refreshToken!==undefined&&!text(data.refreshToken)||data.tokenType!==undefined&&(typeof data.tokenType!=='string'||!/^[A-Za-z][A-Za-z0-9._-]{0,31}$/.test(data.tokenType))||data.expiresAt!==undefined&&(!Number.isSafeInteger(data.expiresAt)||data.expiresAt<0)||Object.keys(data).some(key=>!['version','type','accessToken','refreshToken','expiresAt','tokenType'].includes(key)))throw Error('Invalid OAuth credential.');
  return Object.freeze(data);
 }
 export class ExtensionOAuthProviders {
  private readonly entries=new Map<string,{name:string;owner:string;signal:AbortSignal}>();
  descriptors():Array<{id:string;name:string;extensionId:string}>{return [...this.entries].map(([id,entry])=>({id,name:entry.name,extensionId:entry.owner}));}
  register(id:string,definition:ExtensionOAuthProvider,owner:string,lifetime:AbortSignal):ExtensionOAuthProviderHandle{
-  if(!/^[a-z0-9][a-z0-9._-]{0,63}$/.test(id)||this.entries.has(id)||this.entries.size>=64||lifetime.aborted)throw Error('Invalid OAuth registration.');
+  const available=()=>!this.entries.has(id)&&this.entries.size<64&&!lifetime.aborted;
+  if(typeof id!=='string'||!/^[a-z0-9][a-z0-9._-]{0,63}$/.test(id)||!available())throw Error('Invalid OAuth registration.');
   const {name,login,refreshToken,getApiKey}=definition;
-  if(!text(name,512)||![login,refreshToken,getApiKey].every(fn=>typeof fn==='function'))throw Error('Invalid OAuth registration.');
+  // Reading an active definition can run a getter that registers a peer or unloads this owner.
+  if(!available()||!text(name,512)||![login,refreshToken,getApiKey].every(fn=>typeof fn==='function'))throw Error('Invalid OAuth registration.');
   const registration=new AbortController(),signal=AbortSignal.any([lifetime,registration.signal]),entry={name,owner,signal};this.entries.set(id,entry);
   const dispose=()=>{registration.abort();lifetime.removeEventListener('abort',dispose);if(this.entries.get(id)===entry)this.entries.delete(id);};lifetime.addEventListener('abort',dispose,{once:true});if(lifetime.aborted)dispose();
   return Object.freeze({dispose,createSession:(host:ExtensionOAuthHost):ExtensionOAuthSession=>{

@@ -3,13 +3,14 @@ import { createServer } from 'node:http';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { createAgentSession, ExtensionRegistry, OpenAiProvider, CredentialRedactor, JsonlSessionStore, createExtensionHostContext, readExtensionCatalogue, createExtensionHostEditor } from '@ai-harness/core';
+import { createAgentSession, ExtensionRegistry, OpenAiProvider, ProviderCredentialService, CredentialRedactor, JsonlSessionStore, createExtensionHostContext, readExtensionCatalogue, createExtensionHostEditor } from '@ai-harness/core';
 
 const root = await mkdtemp(path.join(os.tmpdir(), 'aih-sdk-wire-')), registry = new ExtensionRegistry(), redactor = new CredentialRedactor();
-const phases = [], events = []; let api, sdk, transmitted;
+const phases = [], events = []; let api, sdk, transmitted, oauthSessionId;
+const oauthCalls=[];
 const wire = createServer(async (request, response) => {
   let body = ''; for await (const chunk of request) body += chunk;
-  assert.equal(request.headers.authorization, 'Bearer SDK_NEW_PRIVATE');
+  assert.equal(request.headers.authorization, oauthSessionId ? 'Bearer mapped-SDK_REFRESHED_PRIVATE' : 'Bearer SDK_NEW_PRIVATE');
   transmitted = JSON.parse(body); assert.equal(transmitted.metadata.nativeWire, 'SDK_PAYLOAD');
   response.setHeader('Content-Type', 'text/event-stream'); response.setHeader('x-native-response', 'SDK_RESPONSE');
   response.end('data: ' + JSON.stringify({ vendor: 'SDK_RAW_EVENT', choices: [{ delta: { content: 'SDK_NATIVE_TRANSPORT SDK_NEW_PRIVATE' }, finish_reason: 'stop' }], usage: { prompt_tokens: 2, completion_tokens: 1, total_tokens: 3 } }) + '\n\ndata: [DONE]\n\n');
@@ -17,9 +18,18 @@ const wire = createServer(async (request, response) => {
 try {
   await new Promise(resolve => wire.listen(0, '127.0.0.1', resolve));
   await registry.load('sdk-wire', value => { api = value; });
+  const credentials = new ProviderCredentialService({redactor});
+  const oauth = api.registerOAuthProvider('sdk-explicit',{name:'Synthetic SDK account',login:async()=>{oauthCalls.push('login');return {version:1,type:'oauth',accessToken:'SDK_EXPIRED_PRIVATE',refreshToken:'SDK_REFRESH_PRIVATE',expiresAt:1};},refreshToken:async()=>{oauthCalls.push('refresh');return {version:1,type:'oauth',accessToken:'SDK_REFRESHED_PRIVATE',expiresAt:Date.now()+3600000};},getApiKey:current=>{oauthCalls.push('key');return 'mapped-'+current.accessToken;}});
   let renderCalls=0;const removeMarkdown=api.registerMarkdownRenderer(event=>{renderCalls++;assert.equal(event.cwd,root);return 'SDK_DISPLAY_ONLY';});
   api.before('before:provider:request', event => { assert.equal(event.payload.model, 'gpt-4o'); phases.push('request'); return { payload: { ...event.payload, metadata: { nativeWire: 'SDK_PAYLOAD' } } }; });
-  api.before('before:provider:headers', event => { assert.equal(event.headers.authorization, 'Bearer SDK_ORIGINAL_PRIVATE'); phases.push('headers'); return { headers: { ...event.headers, authorization: 'Bearer SDK_NEW_PRIVATE' } }; });
+  api.before('before:provider:headers', async event => {
+    assert.equal(event.headers.authorization,'Bearer SDK_ORIGINAL_PRIVATE'); phases.push('headers');
+    if (!oauthSessionId) return {headers:{...event.headers,authorization:'Bearer SDK_NEW_PRIVATE'}};
+    const host={scope:{sessionId:oauthSessionId,cwd:root},signal:event.signal,authorize:scope=>scope.sessionId===event.sessionId && scope.cwd===event.cwd,enroll:value=>redactor.add(value)};
+    const active=oauth.createSession(host);await credentials.setOAuth('sdk-explicit',await active.login(),false);
+    const current=await credentials.resolve('sdk-explicit',{env:{},signal:active.signal,oauthRefresh:(value,signal)=>oauth.createSession({...host,signal}).refreshToken(value)});
+    return {headers:{...event.headers,authorization:'Bearer '+await active.getApiKey(current.credential)}};
+  });
   api.on('provider:transport:response', event => { assert.equal(event.status, 200); assert.equal(event.headers['x-native-response'], 'SDK_RESPONSE'); phases.push('response'); });
   api.on('provider:transport:event', event => { assert.equal(event.api, 'openai-completions'); assert.equal(event.data.vendor, 'SDK_RAW_EVENT'); assert.ok(Object.isFrozen(event.data.choices[0].delta)); phases.push('event'); });
   const config = { type: 'openai', model: 'gpt-4o', apiKey: 'SDK_ORIGINAL_PRIVATE', transport: 'sse', baseUrl: 'http://127.0.0.1:' + wire.address().port };
@@ -41,8 +51,11 @@ try {
   assert.equal(renderCalls,0);const revision=registry.getMarkdownRevision();assert.equal(renderCalls,0);
   assert.deepEqual(await registry.renderMarkdown('SDK native text',{scope:{sessionId:result.sessionId,cwd:root},signal:new AbortController().signal,authorize:()=>true}),{text:'SDK_DISPLAY_ONLY',revision});assert.equal(renderCalls,1);removeMarkdown();assert.notEqual(registry.getMarkdownRevision(),revision);
   assert.equal(sdk.messages().at(-1).content,'SDK_NATIVE_TRANSPORT [REDACTED]');
+  // A borrowed registry didn't perform OAuth on construction, the first physical prompt or passive reads.
+  registry.getOAuthProviders();assert.deepEqual(oauthCalls,[]);oauthSessionId=result.sessionId;
+  const second=await sdk.promptAndWait('explicit synthetic SDK login');assert.equal(second.phase,'completed',JSON.stringify(second));assert.deepEqual(oauthCalls,['login','refresh','key']);assert.deepEqual(phases.slice(4),['request','headers','response','event']);
   const disk = await readFile(path.join(root, 'sessions', result.sessionId + '.jsonl'), 'utf8');
-  assert.ok(!disk.includes('SDK_DISPLAY_ONLY'));assert.ok(!/SDK_ORIGINAL_PRIVATE|SDK_NEW_PRIVATE/.test(disk + JSON.stringify([sdk.exportSession(), events])));
+  assert.ok(!disk.includes('SDK_DISPLAY_ONLY'));assert.ok(!/SDK_ORIGINAL_PRIVATE|SDK_NEW_PRIVATE|SDK_EXPIRED_PRIVATE|SDK_REFRESH_PRIVATE|SDK_REFRESHED_PRIVATE/.test(disk + JSON.stringify([sdk.exportSession(), events])));
   process.stdout.write('PUBLIC_SDK_NATIVE_TRANSPORT_OK\n');
 } finally {
   await sdk?.dispose(); await registry.unloadAll();
