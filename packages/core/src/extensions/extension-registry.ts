@@ -1,3 +1,4 @@
+import { ExtensionMarkdownRenderers, type ExtensionMarkdownRenderer, type ExtensionMarkdownHost, type ExtensionMarkdownDisplay } from './markdown-renderer.js';
 import { normalizeExtensionShortcut, type ExtensionShortcut } from './shortcuts.js';
 import { copyExtensionInput, type ExtensionInputEvent, type ExtensionInputPatch } from './input-hooks.js';
 import { copyShellReplacement, type ExtensionShellEvent } from './shell-hooks.js';
@@ -312,6 +313,7 @@ export interface ExtensionAPI {
   getOption(name: string): ExtensionOptionValue | undefined;
   registerCommand(name: string, command: ExtensionCommand): void;
   registerShortcut(chord:string,shortcut:ExtensionShortcut):()=>void;
+  registerMarkdownRenderer(renderer:ExtensionMarkdownRenderer):()=>void;
   registerTool(tool: ExtensionTool): void;
   registerProvider(type: string, provider: ExtensionProvider): () => void;
   registerVirtualModel(definition: VirtualModelDefinition): () => void;
@@ -487,6 +489,10 @@ export class ExtensionRegistry {
   private shuttingDown = false;
   private readonly branchManagers = new Map<SessionManager, { references: number; detach: () => void }>();
   private reloadHandler?: () => Promise<void>;
+  private readonly markdownRenderers=new ExtensionMarkdownRenderers();
+  getMarkdownRevision():number{return this.markdownRenderers.getRevision();}
+  onMarkdownChange(listener:()=>void):()=>void{return this.markdownRenderers.onChange(listener);}
+  renderMarkdown(text:string,host:ExtensionMarkdownHost):Promise<ExtensionMarkdownDisplay|undefined>{return this.markdownRenderers.render(text,host);}
   private executionHookLifetime = new AbortController();
 
   async load(id: string, factory: ExtensionFactory, source?: ExtensionMcpSource,
@@ -1325,6 +1331,7 @@ export class ExtensionRegistry {
         active();
         return this.mcpServers.unregister(extension, name);
       },
+      registerMarkdownRenderer: renderer => {active();const dispose=this.markdownRenderers.register(renderer,extension.componentLifetime.signal);extension.cleanups.push(dispose);return dispose;},
       registerUI: component => {
         active();
         const normalized = this.normalizeName(component.name);

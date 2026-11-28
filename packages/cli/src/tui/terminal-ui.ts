@@ -28,6 +28,7 @@ export interface TranscriptEntry {
   type: 'user' | 'assistant' | 'system' | 'command';
   content: string;
   timestamp: Date;
+  display?:Readonly<{text:string;revision:number}>;
 }
 
 export interface ShellCommandSummary {
@@ -91,6 +92,14 @@ export class TerminalUI {
   // Transcript for session conversations (scrollable)
   private transcript: TranscriptEntry[] = [];
   private transcriptBytes = 0;
+  private displayRevision?:()=>number;
+  setDisplayRevisionSource(read:()=>number):void{this.displayRevision=read;}
+  protected displayText(entry:Pick<TranscriptEntry,'content'|'display'>):string{return entry.display&&entry.display.revision===this.displayRevision?.()?entry.display.text:entry.content;}
+  protected entryBytes(entry:Pick<TranscriptEntry,'content'|'display'>):number{return Buffer.byteLength(entry.content)+Buffer.byteLength(entry.display?.text??'');}
+  protected ownTranscriptEntry(entry:Omit<TranscriptEntry,'timestamp'>):Omit<TranscriptEntry,'timestamp'>{
+    const display=entry.display&&Number.isSafeInteger(entry.display.revision)&&entry.display.revision>=0?Object.freeze({text:this.safeText(entry.display.text),revision:entry.display.revision}):undefined;
+    return {type:entry.type,content:this.safeText(entry.content),...(display?{display}:{})};
+  }
   private readonly maxTranscriptEntries = 500;
   private scrollPosition = 0;
   private isScrolling = false;
@@ -305,13 +314,14 @@ export class TerminalUI {
   }
 
   /** Display command output */
-  displayCommand(name: string, output: string): void {
+  displayCommand(name: string, output: string, display?:TranscriptEntry['display']): void {
+    if(display)this.addTranscriptEntry({type:'command',content:`[${name}]\n${output}`,display:{text:`[${name}]\n${display.text}`,revision:display.revision}});
     if (this.isStreaming) {
       this.clearCurrentLine();
       process.stdout.write('\n');
     }
     console.log(chalk.hex(this.theme.colors.toolTitle)(`[${this.safeText(name)}]`));
-    const lines = this.safeText(output).split('\n');
+    const lines = this.safeText(this.displayText({content:output,display})).split('\n');
     for (const line of lines) {
       console.log(line);
     }
@@ -435,13 +445,13 @@ ${chalk.bold('Main environment variables:')}
 
   /** Add an entry to the transcript buffer */
   addTranscriptEntry(entry: Omit<TranscriptEntry, 'timestamp'>): void {
-    const content = this.safeText(entry.content);
-    this.transcript.push({ ...entry, content, timestamp: new Date() });
+    const owned=this.ownTranscriptEntry(entry);
+    this.transcript.push({ ...owned, timestamp: new Date() });
     if (this.scrollPosition > 0) this.scrollPosition++;
-    this.transcriptBytes += Buffer.byteLength(content);
+    this.transcriptBytes += this.entryBytes(owned);
     while (this.transcript.length > this.maxTranscriptEntries || this.transcriptBytes > MAX_TRANSCRIPT_BYTES) {
       const removed = this.transcript.shift();
-      if (removed) this.transcriptBytes -= Buffer.byteLength(removed.content);
+      if (removed) this.transcriptBytes -= this.entryBytes(removed);
     }
     this.scrollPosition = Math.min(this.scrollPosition, Math.max(0, this.transcript.length - TRANSCRIPT_PAGE_ENTRIES));
   }
@@ -461,15 +471,16 @@ ${chalk.bold('Main environment variables:')}
     for (const entry of displayEntries) {
       const time = new Date(entry.timestamp).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
       
+      const content=this.displayText(entry);
       switch (entry.type) {
         case 'user':
-          console.log(`${chalk.green(`[${time}]`)} ${chalk.bold.green('You')}: ${entry.content.slice(0, 80)}`);
+          console.log(`${chalk.green(`[${time}]`)} ${chalk.bold.green('You')}: ${content.slice(0, 80)}`);
           break;
         case 'assistant':
-          console.log(`${chalk.blue(`[${time}]`)} ${chalk.bold.blue('AI')}: ${entry.content.slice(0, 80)}`);
+          console.log(`${chalk.blue(`[${time}]`)} ${chalk.bold.blue('AI')}: ${content.slice(0, 80)}`);
           break;
         case 'command':
-          console.log(`${chalk.yellow(`[${time}]`)} ${chalk.dim(entry.content)}`);
+          console.log(`${chalk.yellow(`[${time}]`)} ${chalk.dim(content)}`);
           break;
       }
     }
@@ -514,7 +525,7 @@ ${chalk.bold('Main environment variables:')}
     for (const entry of this.transcript.slice(start, end)) {
       // Redact complete stored text before limiting preview work, including secrets
       // learned after admission. Each entry occupies at most one bounded cell row.
-      const preview = this.safeText(entry.content).slice(0, 4096).replace(/\s+/gu, ' ');
+      const preview = this.safeText(this.displayText(entry)).slice(0, 4096).replace(/\s+/gu, ' ');
       console.log(clipTerminalText(`${labels[entry.type]}: ${preview}`, width));
     }
   }

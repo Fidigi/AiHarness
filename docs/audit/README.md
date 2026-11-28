@@ -97,6 +97,8 @@ EXT-02 entry forks (§79): independent exact-user-prefix copy **and actual selec
 
 EXT-02 owned executable Main reload (§80): fresh command-only admission reuses native reload; successful self-replacement cancels the old caller without renewing it. Accepted work retains its reservation/lease and busy UI through ignored factory work and Ctrl+C, then releases for real next-generation input; rejected import preservation and RPC refusal are separate. **Nine complete Docker files238 PASS, types and nine genuine installed PASS** (including two focused reload TTYs under the unchanged five-second deadline); failed compiler/mock/lifecycle/crash receipts remain documented. EXT-02 remains PARTIAL; totals20/56 closed,36 open, with cross-host/auth/persistent-presentation reconciliation still required.
 
+EXT-02 display-only Markdown (§81): owned ordered assistant/tool display callbacks, immutable scoped events, fresh authorization and ignored-work retirement; actual Main transcript/repaint caches preserve raw model/context/journal/export and retire by passive revision. **Eight complete Docker files140 PASS on separate unchanged-image control**, two distinct runtime/HTTP files24 PASS, types and **12 genuine installed PASS** including two focused Markdown TTYs and explicit public SDK composition. Earlier redraw/stop regression failures are retained. No backend/browser/custom-editor or family-wide closure is inferred; EXT-02 PARTIAL, totals20/56 closed,36 open.
+
 ## Common Prefixes
 
 | Prefix | Surface |

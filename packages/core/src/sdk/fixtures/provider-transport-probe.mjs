@@ -17,6 +17,7 @@ const wire = createServer(async (request, response) => {
 try {
   await new Promise(resolve => wire.listen(0, '127.0.0.1', resolve));
   await registry.load('sdk-wire', value => { api = value; });
+  let renderCalls=0;const removeMarkdown=api.registerMarkdownRenderer(event=>{renderCalls++;assert.equal(event.cwd,root);return 'SDK_DISPLAY_ONLY';});
   api.before('before:provider:request', event => { assert.equal(event.payload.model, 'gpt-4o'); phases.push('request'); return { payload: { ...event.payload, metadata: { nativeWire: 'SDK_PAYLOAD' } } }; });
   api.before('before:provider:headers', event => { assert.equal(event.headers.authorization, 'Bearer SDK_ORIGINAL_PRIVATE'); phases.push('headers'); return { headers: { ...event.headers, authorization: 'Bearer SDK_NEW_PRIVATE' } }; });
   api.on('provider:transport:response', event => { assert.equal(event.status, 200); assert.equal(event.headers['x-native-response'], 'SDK_RESPONSE'); phases.push('response'); });
@@ -37,8 +38,11 @@ try {
   assert.deepEqual(phases, ['request', 'headers', 'response', 'event']); assert.equal(transmitted.model, 'gpt-4o');
   assert.equal(sdk.messages().at(-1).content, 'SDK_NATIVE_TRANSPORT [REDACTED]'); assert.equal(sdk.messages().at(-1).usage.totalTokens, 3);
   assert.equal(config.apiKey, 'SDK_ORIGINAL_PRIVATE');
+  assert.equal(renderCalls,0);const revision=registry.getMarkdownRevision();assert.equal(renderCalls,0);
+  assert.deepEqual(await registry.renderMarkdown('SDK native text',{scope:{sessionId:result.sessionId,cwd:root},signal:new AbortController().signal,authorize:()=>true}),{text:'SDK_DISPLAY_ONLY',revision});assert.equal(renderCalls,1);removeMarkdown();assert.notEqual(registry.getMarkdownRevision(),revision);
+  assert.equal(sdk.messages().at(-1).content,'SDK_NATIVE_TRANSPORT [REDACTED]');
   const disk = await readFile(path.join(root, 'sessions', result.sessionId + '.jsonl'), 'utf8');
-  assert.ok(!/SDK_ORIGINAL_PRIVATE|SDK_NEW_PRIVATE/.test(disk + JSON.stringify([sdk.exportSession(), events])));
+  assert.ok(!disk.includes('SDK_DISPLAY_ONLY'));assert.ok(!/SDK_ORIGINAL_PRIVATE|SDK_NEW_PRIVATE/.test(disk + JSON.stringify([sdk.exportSession(), events])));
   process.stdout.write('PUBLIC_SDK_NATIVE_TRANSPORT_OK\n');
 } finally {
   await sdk?.dispose(); await registry.unloadAll();

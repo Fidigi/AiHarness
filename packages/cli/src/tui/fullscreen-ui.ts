@@ -21,10 +21,7 @@ export interface FullscreenOptions extends TerminalOptions {
   rows?: number;
 }
 
-interface ScreenEntry {
-  type: TranscriptEntry['type'];
-  content: string;
-}
+type ScreenEntry=Omit<TranscriptEntry,'timestamp'>;
 
 const MAX_SCREEN_BYTES = 16 * 1024 * 1024;
 const MAX_SCREEN_ENTRY_BYTES = 1024 * 1024;
@@ -142,7 +139,7 @@ export class FullscreenUI extends TerminalUI {
   }
 
   addTranscriptEntry(entry: Omit<TranscriptEntry, 'timestamp'>): void {
-    const safeEntry = { ...entry, content: this.safeText(entry.content) };
+    const safeEntry = this.ownTranscriptEntry(entry);
     super.addTranscriptEntry(safeEntry);
     this.addScreenEntry(safeEntry);
     this.scrollOffset = 0;
@@ -163,8 +160,9 @@ export class FullscreenUI extends TerminalUI {
     if (wasActive) this.enter();
   }
 
-  displayCommand(name: string, output: string): void {
-    this.writeOutput(`[${name}]\n${output}`);
+  displayCommand(name: string, output: string, display?:TranscriptEntry['display']): void {
+    if(display)this.addTranscriptEntry({type:'command',content:`[${name}]\n${output}`,display:{text:`[${name}]\n${display.text}`,revision:display.revision}});
+    else this.writeOutput(`[${name}]\n${output}`);
   }
 
   showError(message: string): void {
@@ -388,27 +386,28 @@ export class FullscreenUI extends TerminalUI {
   }
 
   private addScreenEntry(entry: ScreenEntry): void {
-    if (Buffer.byteLength(entry.content) > MAX_SCREEN_ENTRY_BYTES) {
-      entry.content = '[REDACTED: terminal output exceeded safe limit]';
+    if(this.entryBytes(entry)>MAX_SCREEN_ENTRY_BYTES)delete entry.display;
+    if (this.entryBytes(entry) > MAX_SCREEN_ENTRY_BYTES) {
+      entry.content = '[REDACTED: terminal output exceeded safe limit]';delete entry.display;
     }
     this.screenEntries.push(entry);
-    this.screenBytes += Buffer.byteLength(entry.content);
+    this.screenBytes += this.entryBytes(entry);
     while (this.screenEntries.length > 500 || this.screenBytes > MAX_SCREEN_BYTES) {
       const removed = this.screenEntries.shift();
-      if (removed) this.screenBytes -= Buffer.byteLength(removed.content);
+      if (removed) this.screenBytes -= this.entryBytes(removed);
     }
   }
 
   private updateScreenEntry(entry: ScreenEntry, content: string): void {
     if (!this.screenEntries.includes(entry)) return;
-    this.screenBytes -= Buffer.byteLength(entry.content);
+    this.screenBytes -= this.entryBytes(entry);delete entry.display;
     entry.content = Buffer.byteLength(content) <= MAX_SCREEN_ENTRY_BYTES
       ? content
       : '[REDACTED: terminal output exceeded safe limit]';
-    this.screenBytes += Buffer.byteLength(entry.content);
+    this.screenBytes += this.entryBytes(entry);
     while (this.screenEntries.length > 1 && this.screenBytes > MAX_SCREEN_BYTES) {
       const removed = this.screenEntries.shift();
-      if (removed) this.screenBytes -= Buffer.byteLength(removed.content);
+      if (removed) this.screenBytes -= this.entryBytes(removed);
     }
   }
 
@@ -429,7 +428,7 @@ export class FullscreenUI extends TerminalUI {
           : entry.type === 'command'
             ? this.theme.colors.toolOutput
             : this.theme.colors.muted;
-      return this.wrap(`${prefix}${this.stripAnsi(entry.content)}`, width)
+      return this.wrap(`${prefix}${this.stripAnsi(this.displayText(entry))}`, width)
         .map(line => chalk.hex(color)(line));
     });
   }

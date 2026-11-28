@@ -106,6 +106,12 @@ await draftHost.apply({kind:'replace',text:'inert',revision:0});
 // @ts-expect-error editor changes cannot submit input or supply a host controller
 await draftHost.apply({kind:'replace',text:'inert',revision:0,submit:true});
 await new ExtensionRegistry().load('shortcut-types',api=>{api.registerShortcut('ctrl+alt+k',{description:'Owned shortcut',handler:async ctx=>{await ctx.hostControl?.editor?.read();}});});
+const displayRegistry=new ExtensionRegistry();
+await displayRegistry.load('markdown-types',api=>{api.registerMarkdownRenderer(event=>event.text+' display');});
+const display=await displayRegistry.renderMarkdown('model text',{scope:{sessionId:'owned',cwd:'/tmp'},signal:new AbortController().signal,authorize:()=>true});
+if(display){const inert:string=display.text;void inert;}
+// @ts-expect-error render registration is display text, not a browser component/controller
+await displayRegistry.load('bad-markdown',api=>{api.registerMarkdownRenderer(()=>({controller:{},html:'<script>'}));});
 declare const wireEvent: ExtensionProviderHeadersEvent;
 const wirePatch: ExtensionProviderHeadersPatch = { headers: { authorization: 'Bearer synthetic', 'x-remove': null } };
 // @ts-expect-error actual assembled data is a readonly Node snapshot

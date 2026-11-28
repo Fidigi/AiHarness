@@ -4,6 +4,7 @@ import { SessionManager } from '@ai-harness/core';
 import chalk from 'chalk';
 import { createTerminalStatus } from './status.js';
 import { plainTerminalText, terminalWidth } from './terminal-text.js';
+import { TerminalUI } from './terminal-ui.js';
 import { FullscreenUI } from './fullscreen-ui';
 
 function createScreen(columns = 40, rows = 12) {
@@ -20,6 +21,18 @@ function createScreen(columns = 40, rows = 12) {
 }
 
 describe('FullscreenUI', () => {
+  it('owns display caches, redraws raw text after revision retirement and exports only original transcript',()=>{
+    const {screen,chunks}=createScreen(80,20),ui=new FullscreenUI({output:screen});let revision=7;ui.setDisplayRevisionSource(()=>revision);ui.enter();
+    const display={text:'DISPLAY_ONLY',revision};ui.addTranscriptEntry({type:'assistant',content:'ORIGINAL_MODEL_TEXT',display});display.text='MUTATED';ui.render();expect(chunks.at(-1)).toContain('DISPLAY_ONLY');expect(chunks.at(-1)).not.toContain('ORIGINAL_MODEL_TEXT');expect(ui.getTranscriptMarkdown()).toContain('ORIGINAL_MODEL_TEXT');expect(ui.getTranscriptMarkdown()).not.toContain('DISPLAY_ONLY');
+    revision++;ui.render();expect(chunks.at(-1)).toContain('ORIGINAL_MODEL_TEXT');expect(chunks.at(-1)).not.toContain('DISPLAY_ONLY');ui.leave();
+  });
+  it('falls back to raw content when a display cache cannot fit the existing entry budget',()=>{
+    const {screen,chunks}=createScreen(80,20),ui=new FullscreenUI({output:screen});ui.setDisplayRevisionSource(()=>1);ui.enter();ui.addTranscriptEntry({type:'assistant',content:'RAW_BUDGET_FALLBACK',display:{revision:1,text:'x'.repeat(1024*1024)}});expect(chunks.at(-1)).toContain('RAW_BUDGET_FALLBACK');ui.leave();
+  });
+  it('uses the inert cache for regular transcript view but never for export',()=>{
+    const ui=new TerminalUI();let revision=2;ui.setDisplayRevisionSource(()=>revision);ui.addTranscriptEntry({type:'assistant',content:'RAW_TRANSCRIPT',display:{text:'DISPLAY_TRANSCRIPT',revision}});
+    const log=vi.spyOn(console,'log').mockImplementation(()=>{});try{ui.displayTranscript();expect(log.mock.calls.flat().join(' ')).toContain('DISPLAY_TRANSCRIPT');expect(ui.getTranscriptMarkdown()).toContain('RAW_TRANSCRIPT');log.mockClear();revision++;ui.displayTranscript();expect(log.mock.calls.flat().join(' ')).toContain('RAW_TRANSCRIPT');}finally{log.mockRestore();}
+  });
   it('enters and leaves the ANSI alternate screen', () => {
     const { screen, chunks } = createScreen();
     const ui = new FullscreenUI({ output: screen });

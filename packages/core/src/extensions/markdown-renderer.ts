@@ -1,0 +1,46 @@
+import path from 'node:path';
+import { awaitAgentAdmission } from '../agent/prestart-admission.js';
+import type { ExtensionHostScope } from './host-control.js';
+export interface ExtensionMarkdownEvent extends ExtensionHostScope { readonly text:string; readonly kind:'assistant'|'tool'; readonly name?:string; readonly signal:AbortSignal }
+export type ExtensionMarkdownRenderer=(event:Readonly<ExtensionMarkdownEvent>)=>string|undefined|Promise<string|undefined>;
+export interface ExtensionMarkdownHost {scope:ExtensionHostScope;signal:AbortSignal;kind?:'assistant'|'tool';name?:string;authorize():boolean|Promise<boolean>}
+export interface ExtensionMarkdownDisplay {readonly text:string;readonly revision:number}
+const validText=(value:unknown):value is string=>typeof value==='string'&&Buffer.byteLength(value)<=1024*1024&&!/[\x00-\x08\x0b-\x1f\x7f-\x9f]/.test(value);
+/** Active display admission only. Reads of revision never run package callbacks. */
+export class ExtensionMarkdownRenderers {
+ private revision=0;
+ private epoch=new AbortController();
+ private readonly listeners=new Set<()=>void>();
+ onChange(listener:()=>void):()=>void{this.listeners.add(listener);return()=>{this.listeners.delete(listener);};}
+ private changed():void{this.revision++;this.epoch.abort();this.epoch=new AbortController();for(const listener of this.listeners){try{listener();}catch{/* Host display failure cannot retain an owner's revision. */}}}
+ private readonly entries=new Map<symbol,{handler:ExtensionMarkdownRenderer;signal:AbortSignal}>();
+ getRevision():number{return this.revision;}
+ register(handler:ExtensionMarkdownRenderer,owner:AbortSignal):()=>void{
+  if(typeof handler!=='function'||owner.aborted||this.entries.size>=64)throw Error('Invalid Markdown renderer registration.');
+  const id=Symbol(),registration=new AbortController(),signal=AbortSignal.any([owner,registration.signal]);
+  const dispose=()=>{registration.abort();owner.removeEventListener('abort',dispose);if(this.entries.delete(id))this.changed();};
+  this.entries.set(id,{handler,signal});this.changed();owner.addEventListener('abort',dispose,{once:true});if(owner.aborted)dispose();return dispose;
+ }
+ async render(text:string,host:ExtensionMarkdownHost):Promise<ExtensionMarkdownDisplay|undefined>{
+  const revision=this.revision,entries=[...this.entries.values()],scope=Object.freeze({sessionId:host.scope.sessionId,cwd:host.scope.cwd}),signal=AbortSignal.any([host.signal,this.epoch.signal]),authorize=host.authorize,kind=host.kind??'assistant',name=host.name;
+  if(!entries.length)return undefined;
+  if(!['assistant','tool'].includes(kind)||name!==undefined&&(kind!=='tool'||typeof name!=='string'||name.length>256||/[\x00-\x1f\x7f-\x9f]/.test(name)))return undefined;
+  if(signal.aborted||!validText(text)||typeof scope.sessionId!=='string'||!scope.sessionId||scope.sessionId.length>256||/[\x00-\x1f\x7f-\x9f]/.test(scope.sessionId)||typeof scope.cwd!=='string'||!path.isAbsolute(scope.cwd)||scope.cwd.length>4096||scope.cwd.includes('\0'))return undefined;
+  try{
+   const live=()=>!signal.aborted&&revision===this.revision&&entries.every(entry=>!entry.signal.aborted);
+   if(!live()||await awaitAgentAdmission(authorize,signal)!==true||!live())return undefined;
+   for(const entry of entries){
+    if(await awaitAgentAdmission(authorize,signal)!==true||!live())return undefined;
+    const lifetime=AbortSignal.any([signal,entry.signal]),operation=new AbortController(),caller=AbortSignal.any([lifetime,operation.signal]);
+    try{
+     const handler=entry.handler;
+     const replacement=await awaitAgentAdmission(()=>handler(Object.freeze({...scope,text,kind,...(name!==undefined?{name}:{}),signal:caller})),caller);
+     if(!live())return undefined;
+     if(replacement!==undefined){if(!validText(replacement))return undefined;text=replacement;}
+    }finally{operation.abort();}
+   }
+   if(await awaitAgentAdmission(authorize,signal)!==true||!live())return undefined;
+   return Object.freeze({text,revision});
+  }catch{return undefined;}
+ }
+}

@@ -1399,6 +1399,9 @@ async function main(): Promise<void> {
   });
 
   ctx.currentSessionId = currentSessionId;
+  terminal.setDisplayRevisionSource(()=>extensionRegistry.getMarkdownRevision());
+  const detachMarkdown=extensionRegistry.onMarkdownChange(()=>fullscreenTerminal?.render());
+  providerHost.signal.addEventListener('abort',detachMarkdown,{once:true});
   ctx.createHostControl = (signal,command) => createHostControl(signal,command);
   ctx.createDirectChatHost = (provider,sessionId) => {
     if(!sessionId)return undefined;
@@ -2044,6 +2047,12 @@ async function main(): Promise<void> {
       let activeToolCall: ToolCall | undefined;
       let activeToolOutput = '';
       let activeToolRedactor = outputCredentialRedactor.createStream();
+      const prepareMarkdownDisplay=async(content:string,kind:'assistant'|'tool',name?:string)=>{
+        const sessionId=currentSessionId,cwd=workspaceCwd,source=sessionManager.get(sessionId),epoch=hostControlLifetime.signal,signal=AbortSignal.any([operationController.signal,epoch]);
+        const current=()=>!signal.aborted&&!shuttingDown&&currentSessionId===sessionId&&workspaceCwd===cwd&&sessionManager.get(sessionId)===source&&source?.cwd===cwd;
+        const result=await extensionRegistry.renderMarkdown(redactOutput(content),{scope:{sessionId,cwd},signal,kind,name,authorize:async()=>current()&&await workspaceManager.resolve(cwd,{kind:'directory'})===cwd&&await checkProjectTrust(cwd)&&current()});
+        return {current,display:result?Object.freeze({text:redactOutput(result.text),revision:result.revision}):undefined};
+      };
       let finalContent = '';
       let continueConversation = true;
       while (continueConversation) {
@@ -2285,7 +2294,7 @@ async function main(): Promise<void> {
           const event = await jsonOutput?.events.toolExecutionEnd(result);
           activeToolCall = undefined;
           activeToolOutput = '';
-          if (!printMode) terminal.displayCommand(result.call.name, result.content);
+          if (!printMode){const view=await prepareMarkdownDisplay(result.content,'tool',result.call.name);terminal.displayCommand(result.call.name,result.content,view.current()?view.display:undefined);}
           return event;
         },
           onTurnEnd: () => jsonOutput?.events.endTurn(),
@@ -2293,9 +2302,13 @@ async function main(): Promise<void> {
             await flushQuietCustom();
             await persistQueuedBatch('steer', interactiveQueue.take('steer'));
           },
-          onFinalResponse: (content, response) => {
+          onFinalResponse: async (content, response) => {
             if (printMode && response.stopReason === 'length') outputLimitReached = true;
-            if (!printMode && content) terminal.addTranscriptEntry({ type: 'assistant', content });
+            if (!printMode && content){
+              const view=await prepareMarkdownDisplay(content,'assistant'),owned=view.current()?view.display:undefined;
+              terminal.addTranscriptEntry({type:'assistant',content,...(owned?{display:owned}:{})});
+              if(owned&&owned.revision===extensionRegistry.getMarkdownRevision()&&!fullscreenTerminal&&owned.text!==content)terminal.displayAssistantMessage(owned.text);
+            }
           },
           signal: operationController.signal,
           redactText: redactOutput,
