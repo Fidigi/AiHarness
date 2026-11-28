@@ -103,7 +103,8 @@ for (const lifecycle of ['disable','update-remove','configured','scope-mask','bu
       record('busy-wait-settled');return JSON.stringify(result);
     }});
     api.registerCommand('host-custom',{description:'Native host custom send',handler:async(_args,ctx)=>{return JSON.stringify(await ctx.hostControl.send({kind:'custom',type:'review:browser',content:'HOST_BROWSER_CUSTOM',triggerTurn:true,...(media?{blocks:[media]}:{})}));}});
-    api.registerMessageRenderer('review:quiet',event=>{record('custom-visible-rendered');return 'Display '+event.text;});
+    const removeQuietDisplay=api.registerMessageRenderer('review:quiet',event=>{record('custom-visible-rendered');return 'Display '+event.text;});
+    api.registerCommand('quiet-display-off',{description:'Remove exact custom presentation',handler:()=>{removeQuietDisplay();return JSON.stringify({status:'accepted'});}});
     api.registerCommand('host-quiet',{description:'Native host quiet context',handler:async(_args,ctx)=>JSON.stringify(await ctx.hostControl.send({kind:'custom',type:'review:quiet',content:'HOST_BROWSER_QUIET <b>literal</b>',triggerTurn:false}))});
     const sessions = new Set();
     api.before('before:provider', async data => {
@@ -356,6 +357,7 @@ for (const lifecycle of ['disable','update-remove','configured','scope-mask','bu
       const id=await invoke('host-quiet'),state=async()=>{const response=await page.request.get(`/api/agent/sessions/${id}/state`);expect(response.status()).toBe(200);return response.json();};
       expect((await state()).run).toBeUndefined();expect((await state()).session.messages).toEqual([]);
       const visible=page.locator('.extension-custom-message');await expect(visible).toHaveText('Display HOST_BROWSER_QUIET <b>literal</b>');await page.reload();await expect(visible).toHaveText('Display HOST_BROWSER_QUIET <b>literal</b>');expect((await effects()).filter(v=>v==='custom-visible-rendered')).toHaveLength(1);await expect(visible.locator('b')).toHaveCount(0);expect(clientModelPosts).toBe(1);
+      expect(await invoke('quiet-display-off')).toBe(id);await expect(visible).toHaveText('HOST_BROWSER_QUIET <b>literal</b>');expect((await effects()).filter(v=>v==='custom-visible-rendered')).toHaveLength(1);
       await expect(readFile(peerLog)).rejects.toMatchObject({code:'ENOENT'});expect(await invoke('host-refresh')).toBe(id);expect(await readFile(peerLog,'utf8')).toContain('tools/list');expect(clientModelPosts).toBe(1);
       await page.getByLabel('Select the model',{exact:true}).click();await expect.poll(()=>page.locator('#model-suggestions option').count()).toBeGreaterThan(0);
       expect(await invoke('host-activity')).toBe(id);expect(await effects()).toContain('idle-wait');expect(await effects()).toContain('catalogue-read');expect(await effects()).toContain('context-read');expect(clientModelPosts).toBe(1);

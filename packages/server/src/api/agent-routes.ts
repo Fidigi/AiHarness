@@ -672,6 +672,7 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>): Ro
         response.status(400).json({ error: 'includeCommands invalide.' });
         return;
       }
+      const requested=request.query.visibleCustom==='true', sameTree=requested && services.agentRuntime.captureTreeEpoch(session);
       await services.configurationStore.load();
       const snapshot = services.agentRuntime.snapshot(session.id);
       const serialized = serializeSessionPage(session, {
@@ -682,13 +683,12 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>): Ro
       let entries:ReturnType<typeof manager.getActiveBranchEntries>|undefined;
       const read=()=>entries??=manager.getActiveBranchEntries(session.id);
       const notices=await sessionCacheNotices(manager,session.id,serialized.messages.map(row=>row.id),services.configurationStore.get('global').showCacheMissNotices!==false,read);
-      const requested=request.query.visibleCustom==='true';
       let items:ReturnType<typeof visibleCustomText>=[];
-      if(requested && cwd){
+      if(sameTree && sameTree() && cwd){
         try{
           const branch=await read();
           if(branch.some(row=>row.type==='custom_message'&&row.display===true) && await services.workspaceManager.resolve(cwd,{kind:'directory'})===cwd && await services.trustManager.isTrusted(cwd)
-            && manager.get(session.id)===session && session.cwd===cwd && session.workspaceId===workspace && session.activeLeafId===leaf && branch.at(-1)?.id===leaf)items=visibleCustomText(branch,row=>services.redactText(services.agentRuntime.customDisplayText(session,row)??row.content));
+            && sameTree() && manager.get(session.id)===session && session.cwd===cwd && session.workspaceId===workspace && session.activeLeafId===leaf && branch.at(-1)?.id===leaf)items=visibleCustomText(branch,row=>services.redactText(services.agentRuntime.customDisplayText(session,row)??row.content));
         }catch{ /* A missing or untrusted ancestry has no display projection. */ }
       }
       response.json({...snapshot,session:{...serialized,...notices},...(requested?{visibleCustom:{cwd,items}}:{})});

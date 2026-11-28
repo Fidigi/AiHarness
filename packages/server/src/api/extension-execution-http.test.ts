@@ -100,6 +100,13 @@ it('restores only visible active custom text on explicit passive state reads',as
   const route=`${base}/api/agent/sessions/${id}/state`,get=async()=> (await fetch(route+'?visibleCustom=true',{headers})).json();
   expect((await fetch(route+'?visibleCustom=true')).status).toBe(401);expect((await(await fetch(route,{headers})).json()).visibleCustom).toBeUndefined();
   for(let i=0;i<2;i++){const state=await get();expect(state.visibleCustom).toEqual({cwd,items:[{id:root!.id,text:'VISIBLE <b>literal</b>'}]});expect(state.session.messages).toEqual([]);}
+  const leaf=manager.get(id)!.activeLeafId!,source=manager.get(id)!;
+  let enter!:()=>void,release!:()=>void;const ready=new Promise<void>(r=>enter=r),held=new Promise<void>(r=>release=r);
+  const trust=vi.spyOn(services.trustManager,'isTrusted').mockImplementationOnce(async()=>{enter();await held;return true;});
+  const pending=get();try{await ready;services.agentRuntime.createHostControl(id);
+    for(const target of [root!.id,leaf])expect(await services.agentRuntime.navigateHostTree(source,target,new AbortController().signal,async()=>true,()=>{})).toBe(true);
+  }finally{release();trust.mockRestore();}
+  expect((await pending).visibleCustom.items).toEqual([]);expect((await get()).visibleCustom.items).toHaveLength(1);
   await services.trustManager.untrust(cwd);expect((await get()).visibleCustom.items).toEqual([]);expect(renderer).not.toHaveBeenCalled();expect(services.agentRuntime.getSessionRun(id)).toBeUndefined();
  }finally{await services.trustManager.trust(cwd);await services.extensionRegistry.unload('cold-visible');}
 });

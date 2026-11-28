@@ -125,6 +125,8 @@ EXT-02 §§95–96: Server/Web display for exact tool results and active calls. 
 
 EXT-02 §§97–100: request-local Web tab titles, same-journal tree navigation with optional separately authorized summaries, and interactive Main OAuth choices. Regular/fullscreen PTYs exercise explicit encrypted enrollment and private input without echo. Refusing an occupied credential slot preserves prior admitted writers. See the individual sections for scope, failed runs and distinct Docker, installed and Chromium receipts; no global closure.
 
+EXT-02 §101: active Node-only custom-message display in Server/Web, cold restoration of trusted active-ancestry text, withdrawal to raw and same-leaf navigation race coverage. Separate presentation records, never synthetic model messages.
+
 ## Common Prefixes
 
 | Prefix | Surface |
