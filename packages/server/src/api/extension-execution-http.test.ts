@@ -137,6 +137,18 @@ it('creates and clones only on explicit write opt-in, with one destination per c
  }finally{await services.trustManager.trust(cwd);await services.extensionRegistry.unload('view-create');}
 });
 
+it('keeps an accepted native clone but withholds the view reply if source ancestry changes before command settlement',async()=>{
+ const {id}=await(await post('sessions',{cwd})).json();await services.sessionManager.addMessage(id,{role:'user',content:'admitted prefix'});
+ let accepted!:(id:string)=>void,release!:()=>void;const saved=new Promise<string>(r=>accepted=r),gate=new Promise<void>(r=>release=r);
+ await services.extensionRegistry.load('late-view',api=>api.registerCommand('late-clone',{description:'Stage clone',handler:async(_args,ctx,setDraft)=>{
+  setDraft?.('discard with stale view');const result=await ctx.hostControl!.session!.apply({kind:'clone'});if(result.status!=='accepted')throw Error('Clone not admitted.');accepted(result.sessionId);await gate;return 'done';
+ }}));
+ try{const pending=post(`agent/sessions/${id}/commands/late-clone`,{acceptViewCreate:true,acceptViewSwitch:true,acceptDraftText:true});const copy=await saved;
+ await services.sessionManager.addMessage(id,{role:'user',content:'new source context'});release();expect(await(await pending).json()).toEqual({output:'done'});
+ expect((await services.sessionStore.getSessionSnapshot(copy))?.session.messages.map(row=>row.content)).toEqual(['admitted prefix']);expect(services.sessionManager.get(id)?.messages.at(-1)?.content).toBe('new source context');
+ }finally{release();await services.extensionRegistry.unload('late-view');}
+});
+
 it('reads owned cached context over HTTP without model work or metadata callbacks', async () => {
   const created=await post('sessions',{cwd});expect(created.status).toBe(201);const session=await created.json();
   await services.sessionManager.update(session.id,{metadata:{systemPrompt:'HTTP_CACHED_CONTEXT'}});services.sessionManager.setCompactionContextWindow(64000,session.id);

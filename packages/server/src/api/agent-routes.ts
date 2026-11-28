@@ -278,14 +278,17 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>): Ro
         // A view switch is a request-local intent, never a Server-wide active session.
         let target: Session | undefined, forkText:string|undefined;
         const safeDraft=(text:string)=>Buffer.byteLength(text)<=65_536 && !/[\x00-\x08\x0b-\x1f\x7f-\x9f]/.test(text);
-        const targetCurrent = (candidate:Session) => current() && session.metadata?.subagent!==true && candidate.metadata?.subagent!==true
+        let creationAttempted=false;
+        const creationCurrent=()=>current() && session.metadata?.subagent!==true && session.activeLeafId===sourceLeaf
+          && services.agentRuntime.getSessionRun(session.id)?.id===sourceRun
+          && !session.commands?.some(row=>row.status==='running'||row.status==='queued');
+        const targetCurrent = (candidate:Session) => (creationAttempted ? creationCurrent() : current()) && session.metadata?.subagent!==true && candidate.metadata?.subagent!==true
           && candidate!==session && candidate.cwd===intentCwd
           && candidate.workspaceId===intentWorkspace && services.sessionManager.get(candidate.id)===candidate;
         const idle = async (signal:AbortSignal) => {
           const result=await hostControl?.activity?.read({signal});
           return result?.status==='accepted' && result.state.idle && !signal.aborted && current();
         };
-        let creationAttempted=false;
         const viewSession = request.body?.acceptViewSwitch===true && session.metadata?.subagent!==true && projectTrusted && hostControl?.activity && intentCwd && current()
           ? createExtensionHostSession({scope:hostControl.scope,signal:controller.signal,authorize:(_scope,signal)=>idle(signal),
               apply:async(action,_scope,signal,commit)=>{
@@ -297,11 +300,8 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>): Ro
                 }
                 if(!allowCreate || (action.kind!=='new' && action.kind!=='clone' && action.kind!=='fork'))return undefined;
                 creationAttempted=true;
-                const eligible=()=>current() && session.metadata?.subagent!==true && session.activeLeafId===sourceLeaf
-                  && services.agentRuntime.getSessionRun(session.id)?.id===sourceRun
-                  && !session.commands?.some(row=>row.status==='running'||row.status==='queued');
-                const guard={signal,current:eligible,authorize:async()=>eligible() && await idle(signal) && eligible()};
-                if(!eligible())return undefined;
+                const guard={signal,current:creationCurrent,authorize:async()=>creationCurrent() && await idle(signal) && creationCurrent()};
+                if(!creationCurrent())return undefined;
                 let candidate:Session|null;
                 if(action.kind==='new')candidate=await services.sessionManager.create({cwd:intentCwd,workspaceId:intentWorkspace},guard);
                 else if(action.kind==='clone')candidate=await services.sessionManager.cloneSession(session.id,undefined,undefined,{signal},guard);
