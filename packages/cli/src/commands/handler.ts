@@ -44,6 +44,7 @@ import type {
   AgentSettings,
   ExtensionRegistry,
   ExtensionRuntimeContext,
+  ExtensionDirectChatHost,
   ExtensionHostSessionAction,
   McpConfigInventory,
   PreparedMcpTools,
@@ -140,7 +141,7 @@ interface CommandEntry {
   name: string;
   description: string;
   usage?: string;
-  handler: (args: string[], ctx: CommandContext) => Promise<CommandOutput>;
+  handler: (args: string[], ctx: CommandContext, admission?: CommandSessionAdmission) => Promise<CommandOutput>;
 }
 
 export interface CommandContext {
@@ -150,6 +151,7 @@ export interface CommandContext {
   requestInteraction?: ExtensionRuntimeContext['requestInteraction'];
   requestTerminalComponent?: ExtensionRuntimeContext['requestTerminalComponent'];
   createHostControl?(signal?: AbortSignal, command?: boolean): ExtensionRuntimeContext['hostControl'];
+  createDirectChatHost?(provider: AiProvider, sessionId?: string): ExtensionDirectChatHost | undefined;
   providerLifetime?: AbortSignal;
   enrollProviderCredential?(value: string | undefined): void;
   sessionManager: SessionManager;
@@ -223,7 +225,7 @@ export interface CommandWorkspaceContext {
 
 function commandChat(ctx: CommandContext, provider: AiProvider): AiProvider['chat'] {
   return (messages, options) => ctx.extensionRegistry
-    ? ctx.extensionRegistry.chat(provider, messages, options, name => ctx.providers.get(name))
+    ? ctx.extensionRegistry.chat(provider, messages, options, name => ctx.providers.get(name),options?.signal?ctx.createDirectChatHost?.(provider,options.sessionId):undefined)
     : provider.chat(messages, options);
 }
 
@@ -366,6 +368,14 @@ async function switchCommandSession(ctx: CommandContext, target: string, admissi
 }
 /** Native Main adapter: shares the ordinary /new and /switch effects, without dispatching input. */
 export async function applyCommandSessionAction(ctx: CommandContext, action: ExtensionHostSessionAction, admission: CommandSessionAdmission): Promise<string | undefined> {
+  if (action.kind === 'compact') {
+    admission.check();
+    const source=ctx.currentSessionId?ctx.sessionManager.get(ctx.currentSessionId):undefined;
+    if(!source)return undefined;
+    const before=source.metadata?.compactionEntryId;let admitted=false;
+    await commands.find(command=>command.name==='compact')!.handler(action.instructions?[action.instructions]:[],ctx,{...admission,commit:()=>{admission.commit();admitted=true;}});
+    return admitted&&source.metadata?.compactionEntryId!==before?source.id:undefined;
+  }
   if (action.kind === 'clone') {
     admission.check();
     const source = ctx.currentSessionId ? ctx.sessionManager.get(ctx.currentSessionId) : undefined;
@@ -381,7 +391,11 @@ export async function applyCommandSessionAction(ctx: CommandContext, action: Ext
     admission.check();
     const session = ctx.currentSessionId ? ctx.sessionManager.get(ctx.currentSessionId) : undefined;
     if (!session) return undefined;
-    const result = await ctx.sessionManager.navigateTree(session.id,action.entryId,{summarize:false,signal:admission.signal},{
+    const summarize=action.summarize===true;
+    if(summarize&&!ctx.provider)return undefined;
+    const summary=summarize?createProviderBranchSummarizer(ctx.provider!,undefined,commandChat(ctx,ctx.provider!),session.id):undefined;
+    const result = await ctx.sessionManager.navigateTree(session.id,action.entryId,{summarize,...summary,signal:admission.signal,
+      ...(summarize?{reserveTokens:ctx.agentSettings?.().branchSummary?.reserveTokens}:{}),customInstructions:action.instructions},{
       authorize:async()=>{await admission.target(session);return true;},commit:admission.commit,
     });
     return result.status === 'navigated' ? session.id : undefined;
@@ -975,8 +989,8 @@ const commands: CommandEntry[] = [
     name: 'compact',
     description: 'Compact conversation context (summarize old messages)',
     usage: '/compact [instructions]',
-    handler: async (args, ctx) => {
-      const manager = ctx.sessionManager, selectedSessionId = ctx.currentSessionId, signal = ctx.signal;
+    handler: async (args, ctx, admission) => {
+      const manager = ctx.sessionManager, selectedSessionId = ctx.currentSessionId, signal = admission?.signal ?? ctx.signal;
       const sessions = manager.list();
       if (!sessions.length) return chalk.yellow('No active session to compact.');
       const session = (selectedSessionId && manager.get(selectedSessionId)) || sessions[0];
@@ -989,6 +1003,7 @@ const commands: CommandEntry[] = [
       const sessionId: string | undefined = identity && Object.hasOwn(identity, 'value') && typeof identity.value === 'string'
         ? identity.value : undefined;
       const validate = () => {
+        admission?.check();
         if (signal && compactionAbortState.call(signal)) throw new DOMException('Compaction cancelled', 'AbortError');
         const currentIdentity = Object.getOwnPropertyDescriptor(session, 'id');
         if (!sessionId || !currentIdentity || !Object.hasOwn(currentIdentity, 'value') || currentIdentity.value !== sessionId
@@ -1020,6 +1035,8 @@ const commands: CommandEntry[] = [
         ];
         assertCompactionTranscript(summaryMessages);
         validate();
+        await admission?.target(session);
+        validate();
         const result = await chat(summaryMessages, {
           systemPrompt: args.join(' ') || 'Summarize this conversation concisely, preserving key information and context.',
           sessionId,
@@ -1033,7 +1050,7 @@ const commands: CommandEntry[] = [
         const ownedResponse = copyCompactionResponse(result);
         const summary = readCompactionSummary({ content: redactText(ownedResponse.content) });
         await manager.applyCompaction(sessionId, summary, firstKeptId, { provider: ownedResponse.provider ?? summaryProvider,
-          model: ownedResponse.model ?? summaryModel, usage: normalizeProviderUsage(ownedResponse.usage) }, { signal, source });
+          model: ownedResponse.model ?? summaryModel, usage: normalizeProviderUsage(ownedResponse.usage) }, { signal, source },admission?{authorize:async()=>{await admission.target(session);return true;},commit:admission.commit}:undefined);
         const appliedSummary = typeof session.metadata?.compactionSummary === 'string' ? session.metadata.compactionSummary : summary;
         // Cancellation after final save admission must not turn durable success into failure.
         return chalk.green(`✅ Compacted ${chalk.bold(session.title || 'conversation')}\n` +
@@ -1100,7 +1117,7 @@ const commands: CommandEntry[] = [
       summarize ??= false;
       if (customInstructions !== undefined && !summarize) return chalk.red('--instructions requires --summarize.');
       if (summarize && !ctx.provider) return chalk.red('No configured provider for branch summarization.');
-      const summaryProvider = summarize ? createProviderBranchSummarizer(ctx.provider!, undefined, commandChat(ctx, ctx.provider!)) : undefined;
+      const summaryProvider = summarize ? createProviderBranchSummarizer(ctx.provider!, undefined, commandChat(ctx, ctx.provider!),session.id) : undefined;
       const result = await ctx.sessionManager.navigateTree(session.id, args[0], {
         summarize, ...summaryProvider, ...(summarize ? { reserveTokens: settings?.reserveTokens } : {}),
         customInstructions, signal: ctx.signal,

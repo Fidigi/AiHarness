@@ -1336,7 +1336,7 @@ async function main(): Promise<void> {
     assertCompactionTranscript(toCompact);
     const messages = getSummaryModelMessages(compactionMessagesFromEntries(toCompact));
     assertCompactionTranscript(messages);
-    const chat: AiProvider['chat'] = (messages, options) => extensionRegistry.chat(provider, messages, options, name => ctx.providers.get(name));
+    const chat: AiProvider['chat'] = (messages, options) => extensionRegistry.chat(provider, messages, options, name => ctx.providers.get(name),options?.signal?ctx.createDirectChatHost?.(provider,options.sessionId):undefined);
     const providerName = provider.getProviderType(), model = provider.getConfiguredModel();
     const thinking = ctx.thinkingLevel;
     const rawResponse = await chat(messages, {
@@ -1392,6 +1392,13 @@ async function main(): Promise<void> {
 
   ctx.currentSessionId = currentSessionId;
   ctx.createHostControl = (signal,command) => createHostControl(signal,command);
+  ctx.createDirectChatHost = (provider,sessionId) => {
+    if(!sessionId)return undefined;
+    const source=sessionManager.get(sessionId),cwd=source?.cwd,epoch=hostControlLifetime.signal;
+    if(!source||cwd!==workspaceCwd)return undefined;
+    const current=()=>!epoch.aborted&&!shuttingDown&&currentSessionId===sessionId&&ctx.currentSessionId===sessionId&&ctx.provider===provider&&sessionManager.get(sessionId)===source&&source.cwd===cwd;
+    return{sessionManager,authorize:async()=>current()&&await workspaceManager.resolve(cwd,{kind:'directory'})===cwd&&await checkProjectTrust(cwd)&&current(),enroll:value=>outputCredentialRedactor.add(value)};
+  };
   const activeSession = sessionManager.get(currentSessionId);
   if (!activeSession) throw new Error('Aucune session active.');
   const retireDeletedHostScope = ({sessionId}: {sessionId: string}) => { if (sessionId === currentSessionId) retireHostControls(true); };
@@ -1794,7 +1801,7 @@ async function main(): Promise<void> {
         const prompt = resourceManager.getPrompt(resourceCommand);
         if (!prompt || commandHandler.hasCommand(resourceCommand)) {
           if (trimmed === '/help') terminal.showHelp();
-          else if (resourceCommand === 'navigate' || resourceCommand === 'fork' || resourceCommand === 'clone' || resourceCommand === 'mcp'
+          else if (resourceCommand === 'compact' || resourceCommand === 'navigate' || resourceCommand === 'fork' || resourceCommand === 'clone' || resourceCommand === 'mcp'
             || resourceCommand === 'login' || resourceCommand === 'tool' || extensionRegistry.getCommand(resourceCommand)) {
             const controller = new AbortController();
             const commandContext = commandHandler.getContext();

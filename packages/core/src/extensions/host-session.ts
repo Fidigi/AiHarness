@@ -3,7 +3,7 @@ import { awaitAgentAdmission } from '../agent/prestart-admission.js';
 import { copySessionCustomValue } from '../sessions/session-custom-data.js';
 import type { ExtensionHostScope, ExtensionHostActionOptions } from './host-control.js';
 
-export type ExtensionHostSessionAction = { kind: 'new' } | { kind: 'clone' } | { kind: 'switch'; sessionId: string } | { kind: 'navigate'; entryId: string };
+export type ExtensionHostSessionAction = { kind: 'new' } | { kind: 'clone' } | { kind: 'compact'; instructions?: string } | { kind: 'switch'; sessionId: string } | { kind: 'navigate'; entryId: string; summarize?: boolean; instructions?: string };
 export type ExtensionHostSessionResult =
   | { readonly status: 'accepted'; readonly sessionId: string }
   | { readonly status: 'refused' | 'cancelled' | 'failed' };
@@ -23,11 +23,15 @@ export interface ExtensionHostSessionOptions {
 }
 const id = (value: unknown): value is string => typeof value === 'string' && value.length > 0 && value.length <= 256 && value !== '.' && value !== '..' && !/[\\/\x00-\x1f\x7f]/.test(value);
 function ownAction(value: ExtensionHostSessionAction): ExtensionHostSessionAction {
-  const action = copySessionCustomValue(value, 1024) as ExtensionHostSessionAction;
+  const action = copySessionCustomValue(value, 64 * 1024) as ExtensionHostSessionAction;
   if (!action || typeof action !== 'object' || Array.isArray(action)
     || !((action.kind === 'new' || action.kind === 'clone') && Object.keys(action).length === 1
+      || action.kind === 'compact' && (action.instructions === undefined || typeof action.instructions === 'string' && !action.instructions.includes('\0') && Buffer.byteLength(action.instructions) <= 32 * 1024)
+        && Object.keys(action).every(key=>['kind','instructions'].includes(key))
       || action.kind === 'switch' && id(action.sessionId) && Object.keys(action).every(key => ['kind','sessionId'].includes(key))
-      || action.kind === 'navigate' && id(action.entryId) && Object.keys(action).every(key => ['kind','entryId'].includes(key)))) throw Error('Invalid session action.');
+      || action.kind === 'navigate' && id(action.entryId) && (action.summarize === undefined || typeof action.summarize === 'boolean')
+        && (action.instructions === undefined || action.summarize === true && typeof action.instructions === 'string' && !action.instructions.includes('\0') && Buffer.byteLength(action.instructions) <= 32 * 1024)
+        && Object.keys(action).every(key => ['kind','entryId','summarize','instructions'].includes(key)))) throw Error('Invalid session action.');
   return Object.freeze({ ...action });
 }
 export function createExtensionHostSession(options: ExtensionHostSessionOptions): ExtensionHostSession {

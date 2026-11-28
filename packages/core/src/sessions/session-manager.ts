@@ -3,6 +3,7 @@
 // Features: Event system for lifecycle hooks and extensions
 // ============================================================
 
+import { awaitAgentAdmission } from '../agent/prestart-admission.js';
 import {
   SESSION_SCHEMA_VERSION,
   type Message,
@@ -2498,7 +2499,9 @@ export class SessionManager {
     firstKeptEntryId: string,
     details: CompactionDetails = {},
     options: SessionCompactionOptions = {},
+    hostAdmission?: { authorize(): boolean | Promise<boolean>; commit(): void },
   ): Promise<void> {
+    const host=hostAdmission?{authorize:hostAdmission.authorize,commit:hostAdmission.commit}:undefined;
     const { signal, source } = copyCompactionOptions(options);
     if (isCompactionAborted(signal)) throw new DOMException('Compaction cancelled', 'AbortError');
     const admission = source ? this.compactionSources.get(source) : this.compactionAdmission(sessionId);
@@ -2509,7 +2512,7 @@ export class SessionManager {
     };
     validate();
     const applied = await this.applyCompactionResult(sessionId, summary, firstKeptEntryId, details, validate, admission.admit,
-      1024 * 1024, false, signal);
+      1024 * 1024, false, signal, host);
     // Legacy four-slot invalid boundaries remain no-ops. A captured publication must
     // report refusal, never let a generation owner publish a false completion event.
     if (!applied && source) throw new Error('Compaction boundary is not an active model entry.');
@@ -2525,6 +2528,7 @@ export class SessionManager {
     maxSummaryBytes = 1024 * 1024,
     preparedSummary = false,
     signal?: AbortSignal,
+    host?: { authorize(): boolean | Promise<boolean>; commit(): void },
   ): Promise<boolean> {
     if (!preparedSummary) summary = this.redactText(summary);
     const originalSummaryTokens = TokenEstimator.estimateTokens(summary);
@@ -2600,6 +2604,8 @@ export class SessionManager {
         ? modelContext.slice(0, boundaryIndex).reverse().find(entry => entry.role === 'user')?.id : undefined;
       const checkpoint: SessionCompactionCheckpoint = this.redactJson({ ...(loadout ? { loadout } : {}),
         fileOperations: collectFileOperations(rawPath), ...(splitUserEntryId ? { splitUserEntryId } : {}) });
+      if(host && (signal?await awaitAgentAdmission(()=>host.authorize(),signal):await host.authorize())!==true)throw new DOMException('Compaction admission refused','AbortError');
+      checkHooks();
       const updatedAt = new Date();
       const compactionEntry: CompactionEntry = {
         id: `compaction-${crypto.randomUUID()}`,
@@ -2630,7 +2636,7 @@ export class SessionManager {
       };
       // Structural-store preparation may await after the mutation-queue check.
       // Revalidate immediately before its captured save, not after an admitted write.
-      await this.persistSession(next, [compactionEntry], {}, () => { checkHooks(); admit?.(); });
+      await this.persistSession(next, [compactionEntry], {}, () => { checkHooks(); host?.commit(); admit?.(); });
       Object.assign(session, next);
       if (!this.usesSessionStore()) this.volatileEntries.get(sessionId)?.push(compactionEntry);
       return true;

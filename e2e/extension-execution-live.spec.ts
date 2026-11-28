@@ -56,7 +56,7 @@ for (const lifecycle of ['disable','update-remove','configured','scope-mask','bu
     ${lifecycle==='wire'?`const wire=createServer(async(request,response)=>{
       let body='';for await(const chunk of request)body+=chunk;
       if(request.headers.authorization!=='Bearer BROWSER_NEW_PRIVATE'||JSON.parse(body).model!=='gpt-4o'||JSON.parse(body).metadata.nativeWire!=='BROWSER_PAYLOAD')throw Error('Wrong native wire');
-      record('wire-transmitted');response.setHeader('Content-Type','text/event-stream');
+      record('wire-transmitted');if(JSON.parse(body).stream!==true){response.setHeader('Content-Type','application/json');response.end(JSON.stringify({choices:[{message:{content:'BROWSER_AUX_SUMMARY BROWSER_NEW_PRIVATE <script>window.headerExecuted=true</script>'},finish_reason:'stop'}],usage:{prompt_tokens:2,completion_tokens:1,total_tokens:3}}));return;}response.setHeader('Content-Type','text/event-stream');
       response.end('data: '+JSON.stringify({vendorField:'BROWSER_RAW_EVENT',choices:[{delta:{content:'BROWSER_HEADER_RESULT BROWSER_NEW_PRIVATE <script>window.headerExecuted=true</script>'},finish_reason:'stop'}]})+'\\n\\ndata: [DONE]\\n\\n');
     });
     await new Promise(resolve=>wire.listen(0,'127.0.0.1',resolve));wire.unref();
@@ -259,7 +259,7 @@ for (const lifecycle of ['disable','update-remove','configured','scope-mask','bu
     await reloadFromSettings();
     if(lifecycle==='wire') {
       const created=await page.request.post('/api/sessions',{data:{cwd:workspace.cwd}});expect(created.status()).toBe(201);
-      const saved=await created.json();await page.goto(`/chat/${saved.id}?cwd=${encodeURIComponent(workspace.cwd)}`);
+      const saved=await created.json();await page.goto(`/chat/${saved.id}?cwd=${encodeURIComponent(workspace.cwd)}`);let clientModelPosts=0;page.on('request',request=>{if(request.method()==='POST'&&request.url().endsWith('/api/agent/runs'))clientModelPosts++;});
       const modelInput=page.getByLabel('Select the model',{exact:true});await modelInput.click();
       await expect(page.locator('#model-suggestions option[value="gpt-4o"]')).toHaveCount(1);await modelInput.fill('gpt-4o');
       await expect.poll(async()=>{const response=await page.request.get(`/api/agent/sessions/${saved.id}/state`);expect(response.status()).toBe(200);return(await response.json()).session.model;}).toBe('gpt-4o');
@@ -271,6 +271,11 @@ for (const lifecycle of ['disable','update-remove','configured','scope-mask','bu
       for(const kind of ['wire-payload','wire-response','wire-event'])expect((await effects()).filter(value=>value===kind)).toHaveLength(1);
       expect(await page.locator('body').textContent()).not.toMatch(/BROWSER_ORIGINAL_PRIVATE|BROWSER_NEW_PRIVATE/);
       const persisted=await page.request.get(`/api/sessions/${saved.id}`);expect(persisted.status()).toBe(200);expect(await persisted.text()).not.toMatch(/BROWSER_ORIGINAL_PRIVATE|BROWSER_NEW_PRIVATE/);
+      await page.getByRole('textbox',{name:'Message composer',exact:true}).fill('BROWSER_SECOND_INPUT');await page.getByRole('button',{name:'Send',exact:true}).click();await expect(page.locator('.message.assistant')).toHaveCount(2);
+      await expect.poll(async()=>{const response=await page.request.get(`/api/agent/sessions/${saved.id}/state`);expect(response.status()).toBe(200);return(await response.json()).run?.phase;}).toBe('completed');
+      const compactReply=page.waitForResponse(response=>response.url().endsWith(`/sessions/${saved.id}/compact`)&&response.request().method()==='POST');await page.getByRole('textbox',{name:'Message composer',exact:true}).fill('/compact Preserve facts');await page.getByRole('button',{name:'Send',exact:true}).click();const compact=await compactReply;expect(compact.status(),await compact.text()).toBe(200);
+      expect(clientModelPosts).toBe(2);for(const kind of ['wire-payload','wire-headers','wire-response','wire-transmitted'])expect((await effects()).filter(value=>value===kind)).toHaveLength(3);expect((await effects()).filter(value=>value==='wire-event')).toHaveLength(2);
+      const compacted=await page.request.get(`/api/sessions/${saved.id}`);expect(compacted.status()).toBe(200);const stored=await compacted.text();expect(stored).toContain('BROWSER_AUX_SUMMARY [REDACTED]');expect(stored).not.toMatch(/BROWSER_ORIGINAL_PRIVATE|BROWSER_NEW_PRIVATE/);expect(await page.locator('body').textContent()).not.toMatch(/BROWSER_ORIGINAL_PRIVATE|BROWSER_NEW_PRIVATE/);
       await expect(page.locator('.message script')).toHaveCount(0);expect(await page.evaluate(()=>(window as unknown as {headerExecuted?:boolean}).headerExecuted)).toBeUndefined();return;
     }
     if(lifecycle==='host-control') {

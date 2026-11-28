@@ -11,6 +11,7 @@ import {
   createExtensionHostActivity,
   createExtensionHostContext,
   createExtensionHostSession,
+  ExtensionProviderTransportError,
   agentToolExposure,
   isDeclaredToolExposure,
   retainAgentWork,
@@ -1040,7 +1041,7 @@ export class RpcController {
           this.activeNavigation = navigation;
           try {
             const summaryProvider = request.summarize === true
-              ? createProviderBranchSummarizer(this.context.provider, this.model, this.directChat(this.context.provider)) : undefined;
+              ? createProviderBranchSummarizer(this.context.provider, this.model, this.directChat(this.context.provider),this.currentSessionId) : undefined;
             const result = await this.context.sessionManager.navigateTree(this.currentSessionId, entryId, {
               summarize: request.summarize === true, ...summaryProvider,
               ...(request.summarize === true
@@ -1271,6 +1272,10 @@ export class RpcController {
           const admission = { check, commit: () => { check(); accept(); this.pendingSessionCommands.delete(controller); }, target: async (session: Session) => {
             destination = session; check(); if (session.cwd !== cwd || await resolve(cwd) !== cwd || !await trust(cwd)) throw new AgentAbortError(); check();
           } };
+          if (action.kind === 'compact') {
+            await this.compact(action.instructions,{...admission,signal});
+            return source.id;
+          }
           if (action.kind === 'clone') {
             if (!source.activeLeafId && source.messages.length === 0 && !source.commands?.length) return undefined;
             await admission.target(source);
@@ -1281,7 +1286,10 @@ export class RpcController {
             return cloned ? await this.switchSession(cloned.id,admission) : undefined;
           }
           if (action.kind === 'navigate') {
-            const result = await this.context.sessionManager.navigateTree(source.id,action.entryId,{summarize:false,signal},{
+            const summarize=action.summarize===true;
+            const summary=summarize?createProviderBranchSummarizer(this.context.provider,this.model,this.directChat(this.context.provider),source.id):undefined;
+            const result = await this.context.sessionManager.navigateTree(source.id,action.entryId,{summarize,...summary,signal,
+              ...(summarize?{reserveTokens:this.context.agentSettings?.().branchSummary?.reserveTokens}:{}),customInstructions:action.instructions},{
               authorize:async()=>{await admission.target(source);return true;},commit:admission.commit,
             });
             if (result.status !== 'navigated') return undefined;
@@ -1830,7 +1838,7 @@ export class RpcController {
           break;
         } catch (error) {
           if (summaryAborted(signal)) throw new DOMException('Compaction cancelled', 'AbortError');
-          if (attempt >= maxAttempts) throw error;
+          if (error instanceof ExtensionProviderTransportError || attempt >= maxAttempts) throw error;
           retried = true;
           this.retryActive = true;
           this.retryAbortController = retryController;
@@ -1855,14 +1863,20 @@ export class RpcController {
   }
 
   private directChat(provider: AiProvider): AiProvider['chat'] {
-    return (messages, options) => this.context.extensionRegistry.chat(provider, messages, options, name => this.context.providers?.get(name));
+    return (messages, options) => {
+      const sessionId=options?.sessionId,epoch=this.hostControlLifetime.signal,name=this.context.providerName;
+      return this.context.extensionRegistry.chat(provider,messages,options,name=>this.context.providers?.get(name),sessionId&&options?.signal?{
+        sessionManager:this.context.sessionManager,authorize:async()=>!epoch.aborted&&await this.authorizeProviderTransport(provider,name,sessionId)&&!epoch.aborted,
+        enroll:this.context.enrollProviderCredential,
+      }:undefined);
+    };
   }
 
-  private async compact(customInstructions?: string): Promise<Record<string, unknown>> {
+  private async compact(customInstructions?: string, admission?: {signal:AbortSignal;check():void;commit():void;target(session:Session):Promise<void>}): Promise<Record<string, unknown>> {
     // Admit synchronously before observers/provider callbacks can reenter the controller.
     if (this.navigationRetired) throw new DOMException('Compaction cancelled', 'AbortError');
     this.assertNoContextReload('compact');
-    if (this.activeNavigation) throw new Error('compact is not available while navigating the session tree.');
+    if (this.activeNavigation && !admission) throw new Error('compact is not available while navigating the session tree.');
     if (this.activeRun) throw new Error('compact is not available while the agent is processing.');
     if (this.activeBash || this.activeCompaction || this.compacting) throw new Error('compact is not available while a foreground operation is processing.');
     const manager = this.context.sessionManager, session = this.session(), sourceSessionId = this.currentSessionId;
@@ -1883,7 +1897,9 @@ export class RpcController {
     const compaction: ActiveRun = { controller, done: new Promise<void>(resolve => { finish = resolve; }) };
     this.activeCompaction = compaction;
     this.compacting = true;
+    const withdraw=()=>controller.abort();admission?.signal.addEventListener('abort',withdraw,{once:true});if(admission?.signal.aborted)withdraw();
     const validate = (): void => {
+      admission?.check();
       if (controller.signal.aborted) throw new DOMException('Compaction cancelled', 'AbortError');
       if (this.context.sessionManager !== manager || this.currentSessionId !== sourceSessionId
         || manager.get(sourceSessionId) !== session || session.activeLeafId !== leaf) {
@@ -1891,6 +1907,7 @@ export class RpcController {
       }
     };
     try {
+      await admission?.target(session);
       await this.events.compactionStart('manual');
       validate();
       const rawInstruction = customInstructions?.trim()
@@ -1918,7 +1935,7 @@ export class RpcController {
       await manager.applyCompaction(sourceSessionId, summaryResponse.content, firstKeptEntryId, {
         instruction, tokensBefore, tokensAfter: estimatedTokensAfter, provider: summaryResponse.provider ?? providerName,
         model: summaryResponse.model ?? model, ...(persistedUsage ? { usage: persistedUsage } : {}),
-      }, { signal: controller.signal, source });
+      }, { signal: controller.signal, source },admission?{authorize:async()=>{await admission.target(session);return true;},commit:admission.commit}:undefined);
       // A save already admitted by Core completes even if abort/close arrives during it.
       const rpcUsage = protocolUsage(providerName, summaryResponse.model ?? model, persistedUsage);
       const published = manager.get(sourceSessionId)?.metadata;
@@ -1932,6 +1949,7 @@ export class RpcController {
       await this.events.compactionEnd('manual', { error, aborted: error instanceof Error && error.name === 'AbortError' });
       throw error;
     } finally {
+      admission?.signal.removeEventListener('abort',withdraw);
       if (this.activeCompaction === compaction) this.activeCompaction = undefined;
       this.compacting = false;
       finish();

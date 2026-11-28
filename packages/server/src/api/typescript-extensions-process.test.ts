@@ -96,6 +96,7 @@ it.each(['direct', 'manifest', 'package'] as const)('emitted Server %s discovery
         const wire=createServer(async(request,response)=>{
           let body='';for await(const chunk of request)body+=chunk;
           assert.equal(request.headers.authorization,'Bearer COMPILED_WIRE_NEW');assert.equal(JSON.parse(body).metadata.nativeWire,'COMPILED_BODY');wireReceipts.push(body);
+          if(JSON.parse(body).stream!==true){response.setHeader('content-type','application/json');response.end(JSON.stringify({choices:[{message:{content:'COMPILED_AUX_SUMMARY COMPILED_WIRE_NEW'},finish_reason:'stop'}],usage:{prompt_tokens:2,completion_tokens:1,total_tokens:3}}));return;}
           response.setHeader('content-type','text/event-stream');response.end('data: '+JSON.stringify({vendor:'COMPILED_RAW',choices:[{delta:{content:'COMPILED_NATIVE_WIRE COMPILED_WIRE_NEW'},finish_reason:'stop'}]})+'\\n\\ndata: [DONE]\\n\\n');
         });await new Promise(resolve=>wire.listen(0,'127.0.0.1',resolve));
         await services.extensionRegistry.load('compiled-wire',api=>{wireApi=api;});
@@ -109,6 +110,8 @@ it.each(['direct', 'manifest', 'package'] as const)('emitted Server %s discovery
           const {run}=await response.json();const settled=await services.agentRuntime.wait(run.id);assert.equal(settled.phase,'completed',JSON.stringify(settled));
           assert.deepEqual([wireReceipts.length,wireRequest,wireHeaders,wireResponse,wireEvent],[1,1,1,1,1]);
           const text=JSON.stringify(services.sessionManager.get(run.sessionId));assert(text.includes('COMPILED_NATIVE_WIRE'));assert(!/COMPILED_WIRE_ORIGINAL|COMPILED_WIRE_NEW/.test(text));
+           const second=await post('agent/runs',{sessionId:run.sessionId,cwd,provider:'mock',model:'gpt-4o',input:'COMPILED_SECOND_INPUT',toolPreset:'chat-only',autoCompaction:false,maxRetries:0});assert.equal(second.status,202);assert.equal((await services.agentRuntime.wait((await second.json()).run.id)).phase,'completed');
+           const compact=await post('agent/sessions/'+run.sessionId+'/compact',{provider:'mock',model:'gpt-4o'});assert.equal(compact.status,200,await compact.clone().text());assert.deepEqual([wireReceipts.length,wireRequest,wireHeaders,wireResponse,wireEvent],[3,3,3,3,2]);assert.equal(services.sessionManager.get(run.sessionId).metadata.compactionSummary,'COMPILED_AUX_SUMMARY [REDACTED]');assert(!/COMPILED_WIRE_ORIGINAL|COMPILED_WIRE_NEW/.test(JSON.stringify(services.sessionManager.get(run.sessionId))));
         } finally {wireRemove();await services.extensionRegistry.unload('compiled-wire');await new Promise(resolve=>{wire.close(resolve);wire.closeAllConnections();});}
         console.log('PUBLIC_EMITTED_SERVER_WIRE_OK');
         let physicalCalls=0,initialCalls=0;

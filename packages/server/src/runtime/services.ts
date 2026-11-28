@@ -29,6 +29,7 @@ import type {
   AiProvider,
   ChatResponse,
   CredentialRedactionStream,
+  ExtensionDirectChatHost,
   ResolvedAgentSettings,
 } from '@ai-harness/core';
 import type { AiProxyServer } from '../api/proxy.js';
@@ -66,6 +67,7 @@ export interface RuntimeServiceOptions {
 }
 
 export interface RuntimeServices {
+  createDirectChatHost?(provider: AiProvider, name: string, sessionId: string): ExtensionDirectChatHost | undefined;
   sessionManager: SessionManager;
   sessionStore: JsonlSessionStore;
   workspaceManager: WorkspaceManager;
@@ -512,6 +514,13 @@ export async function createRuntimeServices(
       cancelled: event.cancelled,
     });
   });
+  const createDirectChatHost: NonNullable<RuntimeServices['createDirectChatHost']> = (provider,name,sessionId) => {
+    if(exclusiveHost)return undefined;
+    const source=sessionManager.get(sessionId),cwd=source?.cwd;
+    if(!source||!cwd)return undefined;
+    const current=()=>sessionManager.get(sessionId)===source&&source.cwd===cwd&&(proxy.getAgentProvider(name)??extensionRegistry.getVirtualProvider(name))===provider;
+    return{sessionManager,authorize:async()=>current()&&await workspaceManager.resolve(cwd,{kind:'directory'})===cwd&&await trustManager.isTrusted(cwd)&&current(),enroll:value=>proxy.getCredentialRedactor().add(value)};
+  };
   sessionManager.setAutoCompactionCallback(async (sessionId, toCompact, _keptEntries, signal) => {
     const session = sessionManager.get(sessionId);
     const effective = resolveEffectiveConfiguration({ configurationStore }, {
@@ -536,11 +545,11 @@ export async function createRuntimeServices(
     assertCompactionTranscript(messages);
     const recordUsage = proxy.recordUsage.bind(proxy);
     const rawResponse = await extensionRegistry.chat(provider, messages, {
-      model: requestedModel,
+      sessionId, model: requestedModel,
       systemPrompt: 'Summarize this conversation while preserving decisions and unresolved tasks.',
       tools: [], maxTokens: 4096,
       signal,
-    }, name => proxy.getAgentProvider(name));
+    }, name => proxy.getAgentProvider(name),signal?createDirectChatHost(provider,providerName,sessionId):undefined);
     const content = Object.getOwnPropertyDescriptor(rawResponse, 'content');
     if (content && 'value' in content && typeof content.value === 'string' && !content.value.trim()) {
       throw new Error('Automatic compaction produced an empty summary.');
@@ -618,6 +627,7 @@ export async function createRuntimeServices(
     terminalRuntime,
     reloadResources,
     resolvePackages,
+    createDirectChatHost,
     resolveProvider: provider => proxy.getAgentProvider(provider) ?? extensionRegistry.getVirtualProvider(provider),
     recordUsage: (provider, model, usage) => proxy.recordUsage(provider, model, usage),
     redactText: value => proxy.redactText(value),

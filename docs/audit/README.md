@@ -87,6 +87,8 @@ EXT-02 exact tree selection (§74): owned Main/RPC commands select actual active
 
 EXT-02 owned active clone (§75): native copy plus actual Main/RPC selection, independent remapped IDs, branch veto/withdrawal and next-prompt isolation; cold RPC copy restoration remains separate. **341 tests/15 complete Docker files**, types and **four genuine installed PASS**. Two earlier probe failures are retained: premature post-stop input, then an incorrectly required optional error message; the final probe waits for the real interruption result plus native editor-ready boundary, with unchanged deadlines/no synthetic keystrokes. Other approved session/auth/presentation/metadata work remains open. **EXT-02 PARTIAL;20/56 closed,36 open.**
 
+EXT-02 summary/compaction and auxiliary wire (§76): owned Main/RPC summary-bearing tree navigation and manual compaction, final queued authorization/commit, explicit native direct-chat scope including physical virtual routing, and Server manual/automatic composition. **501 tests/18 complete Docker files**, types, **five genuine installed** and **one real Chromium PASS**; authenticated HTTP and emitted Server independently transmit transformed auxiliary JSON/authentication, enroll/redact secrets and preserve accounting. Missing branch source ID was reproduced and fixed; initial bootstrap and browser probe failures remain retained without a speculative native-runtime diagnosis. OAuth/profile/warming, remaining session/persistent presentation/metadata and complete host reconciliation stay open. **EXT-02 PARTIAL;20/56 closed,36 open.**
+
 ## Common Prefixes
 
 | Prefix | Surface |

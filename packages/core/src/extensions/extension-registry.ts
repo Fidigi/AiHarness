@@ -8,7 +8,7 @@ import type { AiProvider, ChatOptions, ChatResponse } from '../providers/index.j
 import { streamProviderTurn } from '../agent/provider-turn.js';
 import type { BeforeSpecializedModel, SpecializedModelType, SpecializedModelRequest, SpecializedProviderSource } from '../providers/specialized-models.js';
 import { ProviderFactory } from '../providers/index.js';
-import { copyProviderHeaders, copyProviderPayload, freezeProviderJson, type ExtensionProviderRequestEvent, type ExtensionProviderRequestPatch, type ExtensionProviderHeadersEvent, type ExtensionProviderHeadersPatch } from './provider-transport-hooks.js';
+import { withExtensionProviderTransport, copyProviderHeaders, copyProviderPayload, freezeProviderJson, type ExtensionProviderRequestEvent, type ExtensionProviderRequestPatch, type ExtensionProviderHeadersEvent, type ExtensionProviderHeadersPatch } from './provider-transport-hooks.js';
 import { VirtualModelRegistry, VirtualSelectionProvider, type VirtualModelDefinition } from '../providers/virtual-models.js';
 import type { CacheWarmer, CacheWarmingDecision } from '../providers/cache-warmer.js';
 import { RegisteredMcpServers, type ExtensionMcpSource } from '../mcp/registered-servers.js';
@@ -30,6 +30,13 @@ import { EventEmitter, type EventHandler, type EventMap } from '../utils/event-e
 
 import { validateExtensionOption, type ExtensionOption, type ExtensionOptionDescriptor, type ExtensionOptionValue } from './startup-options.js';
 export type { ExtensionOption, ExtensionOptionDescriptor, ExtensionOptionValue } from './startup-options.js';
+
+/** Explicit native authority for direct/summary model calls, never inferred from ChatOptions. */
+export interface ExtensionDirectChatHost {
+  sessionManager: SessionManager;
+  authorize(): boolean | Promise<boolean>;
+  enroll?(value: string): void;
+}
 
 export type ExtensionLogLevel = 'info' | 'success' | 'warning' | 'error';
 
@@ -385,11 +392,18 @@ export class ExtensionRegistry {
 
   /** Explicit tool-free/direct calls also route, without branch-state or warming authority. */
   async chat(provider: AiProvider, messages: Message[], options: ChatOptions = {},
-    resolveProvider?: (name: string) => AiProvider | undefined | Promise<AiProvider | undefined>): Promise<ChatResponse> {
+    resolveProvider?: (name: string) => AiProvider | undefined | Promise<AiProvider | undefined>, host?: ExtensionDirectChatHost): Promise<ChatResponse> {
     const providerName = provider.getProviderType(), model = options.model ?? provider.getConfiguredModel();
-    if (!this.virtualModels.get(providerName, model)) return provider.chat(messages, options);
-    return streamProviderTurn({ ...options, provider, providerName, model, messages, tools: options.tools ?? [],
-      extensionRegistry: this, resolveProvider, routeReason: 'direct', maxRetries: 0 });
+    const manager=host?.sessionManager,authorize=host?.authorize,enroll=host?.enroll,signal=options.signal,sessionId=options.sessionId;
+    const source=sessionId?manager?.get(sessionId):undefined,cwd=source?.cwd,lease=host?this.captureProviderLease(provider):()=>{};
+    const current=()=>{lease();if(signal?.aborted||manager?.get(sessionId!)!==source||source?.cwd!==cwd)throw new AgentAbortError();};
+    if(host&&(!signal||!source||!sessionId||!cwd))throw new AgentAbortError();
+    if (this.virtualModels.get(providerName, model)) return streamProviderTurn({ ...options, provider, providerName, model, messages, tools: options.tools ?? [],
+      extensionRegistry: this, resolveProvider, routeReason: 'direct', maxRetries: 0,
+      ...(host?{sessionManager:manager,authorizeProviderTransport:async()=>{current();return authorize!();},enrollProviderCredential:enroll}:{}) });
+    if(!host)return provider.chat(messages, options);
+    current();
+    return withExtensionProviderTransport({registry:this,signal:signal!,scope:{sessionId:sessionId!,cwd:cwd!,provider:providerName,...(model?{model}:{})},current,authorize:()=>authorize!(),enroll},()=>provider.chat(messages,options));
   }
 
   /** Add selection-only providers without replacing physical provider instances/credentials. */

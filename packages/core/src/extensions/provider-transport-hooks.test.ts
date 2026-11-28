@@ -9,6 +9,7 @@ import { resolveAgentProviderNetworkSettings } from '../config/agent-settings.js
 import { CredentialRedactor } from '../providers/credentials.js';
 import { OpenAiProvider, OpenAiResponsesProvider, AnthropicProvider, GeminiProvider } from '../providers/index.js';
 import { createAgentSession } from '../sdk/agent-session.js';
+import { SessionManager } from '../sessions/session-manager.js';
 
 const registries: ExtensionRegistry[] = [], servers: Server[] = [], sockets = new Set<import('node:stream').Duplex>();
 afterEach(async () => {
@@ -78,6 +79,29 @@ it('couples the actual SDK/runtime native provider boundary and redacts newly tr
     expect(config.apiKey).toBe('original-private-token'); expect(sdk.messages().at(-1)?.content).toBe('[REDACTED]');
     expect(JSON.stringify([sdk.messages(), sdk.exportSession(), events])).not.toMatch(/original-private-token|rotated-private-token/);
   } finally { await sdk.dispose(); }
+});
+
+it('binds explicit direct native JSON chat to real payload/header/response effects without granting unbound calls',async()=>{
+  const f=await fixture(JSON.stringify({choices:[{message:{content:'DIRECT_SUMMARY'},finish_reason:'stop'}],usage:{prompt_tokens:2,completion_tokens:1,total_tokens:3}}));
+  const manager=new SessionManager(),session=await manager.create({cwd:process.cwd()}),responses:number[]=[];
+  const provider=new OpenAiProvider({type:'openai',model:'gpt-4o',apiKey:'original-private-token',baseUrl:f.url});
+  f.api.before('before:provider:request',event=>({payload:{...event.payload,temperature:0.25}}));
+  f.api.before('before:provider:headers',event=>{expect(event.sessionId).toBe(session.id);return{headers:{...event.headers,authorization:'Bearer rotated-private-token'}};});
+  f.api.on('provider:transport:response',event=>{responses.push(event.status);});
+  const options={sessionId:session.id,signal:f.owner.signal,tools:[],maxTokens:128};
+  expect((await f.registry.chat(provider,[{id:'summary',role:'user',content:'Summarize',timestamp:new Date()}],options,undefined,{sessionManager:manager,authorize:f.authorize,enroll:value=>f.redactor.add(value)})).content).toBe('DIRECT_SUMMARY');
+  expect(f.received[0].headers.authorization).toBe('Bearer rotated-private-token');expect(JSON.parse(f.received[0].body)).toMatchObject({temperature:0.25,max_tokens:128,stream:false});expect(responses).toEqual([200]);expect(f.redactor.redact('rotated-private-token')).toBe('[REDACTED]');
+  await f.registry.chat(provider,[],options);expect(f.received[1].headers.authorization).toBe('Bearer original-private-token');expect(responses).toEqual([200]);
+  await expect(f.registry.chat(provider,[],{...options,sessionId:'missing'},undefined,{sessionManager:manager,authorize:f.authorize})).rejects.toBeDefined();expect(f.received).toHaveLength(2);
+});
+
+it('keeps explicit direct virtual routing bound to the actual physical model and transport scope',async()=>{
+  const f=await fixture('data: '+JSON.stringify({choices:[{delta:{content:'ROUTED_SUMMARY'},finish_reason:'stop'}]})+'\n\ndata: [DONE]\n\n');
+  const manager=new SessionManager(),session=await manager.create({cwd:process.cwd()}),physical=new OpenAiProvider({type:'openai',model:'gpt-4o',apiKey:'original-private-token',baseUrl:f.url,transport:'sse'});
+  await f.registry.load('router',api=>{api.registerVirtualModel({provider:'router',id:'auto',route:()=>({provider:'openai',id:'gpt-4o'})});});
+  f.api.before('before:provider:headers',event=>{expect(event).toMatchObject({sessionId:session.id,provider:'openai',model:'gpt-4o'});return{headers:{...event.headers,authorization:'Bearer rotated-private-token'}};});
+  const response=await f.registry.chat(f.registry.getVirtualProvider('router')!,[],{model:'auto',sessionId:session.id,signal:f.owner.signal},name=>name==='openai'?physical:undefined,{sessionManager:manager,authorize:()=>true});
+  expect(response.content).toBe('ROUTED_SUMMARY');expect(f.received).toHaveLength(1);expect(f.received[0].headers.authorization).toBe('Bearer rotated-private-token');expect(JSON.parse(f.received[0].body).model).toBe('gpt-4o');
 });
 
 it('refuses request target/resource changes and executable patches before native physical emission', async () => {

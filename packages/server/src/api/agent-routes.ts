@@ -638,7 +638,7 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>): Ro
       const instruction = redactText(rawInstruction);
       const provider = services.resolveProvider(providerName);
       if (!provider) throw Object.assign(new Error(`Provider inconnu : ${providerName}`), { status: 400 });
-      const chat: typeof provider.chat = (messages, options) => services.extensionRegistry.chat(provider, messages, options, services.resolveProvider);
+      const chat: typeof provider.chat = (messages, options) => services.extensionRegistry.chat(provider, messages, options, services.resolveProvider,services.createDirectChatHost?.(provider,providerName,sessionId));
       const rawModel = typeof request.body?.model === 'string' ? request.body.model : effective.values.model;
       const requestedModel = rawModel ? redactText(rawModel) : undefined;
       const summaryMessages = redactJson(getSummaryModelMessages(preparation.toCompact));

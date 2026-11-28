@@ -49,7 +49,7 @@ import {
   type AgentAuthDescriptor, type AgentModel, type AgentResourceLoader,
   type AgentEvent, type AgentPromptOptions, ExtensionRegistry, type AgentRunTrigger,
   TerminalComponentSession, type TerminalComponentContext, type ExtensionRuntimeContext, createExtensionHostControl, createExtensionHostSelection,
-  type PluginService, type PluginReleaseNotes, ownMessageBlocks, type InputMessageBlock, createExtensionHostActivity, createExtensionHostContext, type ExtensionHostContextState, createExtensionHostSession, type ExtensionHostSession, bindExtensionProviderHost,
+  type PluginService, type PluginReleaseNotes, ownMessageBlocks, type InputMessageBlock, createExtensionHostActivity, createExtensionHostContext, type ExtensionHostContextState, createExtensionHostSession, type ExtensionHostSession, type ExtensionDirectChatHost, bindExtensionProviderHost,
   withExtensionProviderTransport, interceptProviderRequest, interceptProviderHeaders, observeProviderResponse, observeProviderStreamEvent,
   type ExtensionProviderRequestEvent, type ExtensionProviderResponseEvent, type ExtensionProviderStreamEvent, type ExtensionProviderHeadersEvent, type ExtensionProviderHeadersPatch,
 } from '@ai-harness/core';
@@ -67,8 +67,9 @@ await commandSession.apply({kind:'clone'});
 // @ts-expect-error owned clone cannot specify a foreign source or destination workspace
 await commandSession.apply({kind:'clone',sessionId:'foreign',cwd:'/foreign'});
 await commandSession.apply({kind:'navigate',entryId:'native-entry'});
-// @ts-expect-error tree selection does not implicitly authorize a model summary
-await commandSession.apply({kind:'navigate',entryId:'native-entry',summarize:true});
+await commandSession.apply({kind:'navigate',entryId:'native-entry',summarize:true,instructions:'Preserve decisions'});
+// @ts-expect-error tree summary cannot override admitted provider/model selection
+await commandSession.apply({kind:'navigate',entryId:'native-entry',summarize:true,model:'foreign'});
 const sessionResult = await commandSession.apply({kind:'switch',sessionId:'native-id'});
 if(sessionResult.status==='accepted') {
   const nextId: string = sessionResult.sessionId; void nextId;
@@ -79,8 +80,12 @@ if(sessionResult.status==='accepted') {
 await commandSession.apply({kind:'new',cwd:'/foreign'});
 // @ts-expect-error no raw host controller is exported
 commandSession.runtime;
-// @ts-expect-error compaction is not implemented by these two native navigation actions
-await commandSession.apply({kind:'compact'});
+await commandSession.apply({kind:'compact',instructions:'Preserve decisions'});
+// @ts-expect-error compaction cannot supply an unadmitted physical model
+await commandSession.apply({kind:'compact',model:'foreign'});
+const directHost: ExtensionDirectChatHost={sessionManager:new SessionManager(),authorize:()=>true};void directHost;
+// @ts-expect-error a direct model host cannot supply a raw runtime or implicit scope grant
+const badDirectHost: ExtensionDirectChatHost={...directHost,runtime:{}};void badDirectHost;
 declare const wireEvent: ExtensionProviderHeadersEvent;
 const wirePatch: ExtensionProviderHeadersPatch = { headers: { authorization: 'Bearer synthetic', 'x-remove': null } };
 // @ts-expect-error actual assembled data is a readonly Node snapshot

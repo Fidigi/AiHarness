@@ -3,7 +3,7 @@ export type { BuiltinExtensionName, BuiltinExtensionPolicy } from './builtin-ext
 export { TerminalTextFilter, terminalText } from './terminal-component-text.js';
 export { TerminalComponentSession } from './terminal-component.js';
 export type { TerminalComponent, TerminalComponentSize, TerminalComponentContext, TerminalComponentFactory, TerminalComponentResult, TerminalComponentFrame, TerminalComponentRequestOptions, TerminalComponentRequester } from './terminal-component.js';
-export { withExtensionProviderTransport, interceptProviderRequest, interceptProviderHeaders, observeProviderResponse, observeProviderStreamEvent } from './provider-transport-hooks.js';
+export { ExtensionProviderTransportError, withExtensionProviderTransport, interceptProviderRequest, interceptProviderHeaders, observeProviderResponse, observeProviderStreamEvent } from './provider-transport-hooks.js';
 export type { ExtensionProviderRequestEvent, ExtensionProviderRequestPatch, ExtensionProviderHeadersEvent, ExtensionProviderHeadersPatch, ExtensionProviderResponseEvent, ExtensionProviderStreamEvent } from './provider-transport-hooks.js';
 export { bindExtensionProviderHost } from './provider-host.js';
 export { processExtensionInput } from './input-hooks.js';
@@ -58,6 +58,7 @@ export type {
   ExtensionOptionValue,
   ExtensionProvider,
   ExtensionRuntimeContext,
+  ExtensionDirectChatHost,
   ExtensionRuntimeUI,
   ExtensionTool,
   ExtensionToolResult,
