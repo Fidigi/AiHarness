@@ -275,7 +275,7 @@ export class AgentRuntime {
   private hostControlLifetime = new AbortController();
   private readonly markdownInstance=crypto.randomUUID();
   private readonly markdownEnabled:boolean;
-  private readonly markdownCache=new Map<string,{session:Session;cwd:string;messageId:string;text:string;content:string;kind:'assistant'|'tool';name?:string;revision:string;bytes:number}>();
+  private readonly markdownCache=new Map<string,{session:Session;cwd:string;messageId:string;text:string;content:string;kind:'assistant'|'tool';name?:string;callId?:string;revision:string;bytes:number}>();
   private markdownBytes=0;
   private detachMarkdown?:()=>void;
   private hostControlsClosed = false;
@@ -558,7 +558,7 @@ export class AgentRuntime {
     const revision=this.markdownRevision(),session=this.sessionManager.get(sessionId),messages=new Map(session?.messages.map(message=>[message.id,message])??[]),items:Array<{messageId:string;text:string}>=[];let bytes=0;
     for(const entry of [...this.markdownCache.values()].reverse()){
       const message=messages.get(entry.messageId);
-      if(entry.session!==session||entry.cwd!==session?.cwd||entry.revision!==revision||message?.content!==entry.content||message.role!==entry.kind||message.name!==entry.name)continue;
+      if(entry.session!==session||entry.cwd!==session?.cwd||entry.revision!==revision||message?.content!==entry.content||message.role!==entry.kind||message.name!==entry.name||message.toolCallId!==entry.callId)continue;
       const text=this.redactText(entry.text),cost=Buffer.byteLength(JSON.stringify({messageId:entry.messageId,text}));if(bytes+cost>512*1024||items.length>=256)continue;bytes+=cost;items.push({messageId:entry.messageId,text});
     }
     return {cwd:session?.cwd??'',revision,items};
@@ -567,11 +567,17 @@ export class AgentRuntime {
     const resolve=this.hostControlOptions.resolveHostControlCwd;if(!this.markdownEnabled||!resolve||!messageId)return;
     const sessionId=run.snapshot.sessionId,cwd=run.snapshot.cwd,session=this.sessionManager.get(sessionId),epoch=this.hostControlLifetime.signal,signal=AbortSignal.any([run.controller.signal,epoch]);
     const message=session?.messages.find(message=>message.id===messageId);if(!message||message.content!==content||message.role!==kind||message.name!==name)return;
-    const current=()=>session?.messages.includes(message)===true&&message.content===content&&message.role===kind&&message.name===name&&!signal.aborted&&!this.hostControlsClosed&&this.runs.get(run.snapshot.id)===run&&this.sessionManager.get(sessionId)===session&&session?.cwd===cwd;
-    const display=await this.extensionRegistry.renderMarkdown(this.redactText(content),{scope:{sessionId,cwd},signal,kind,name,authorize:async()=>current()&&await resolve(cwd)===cwd&&await this.isProjectTrusted(cwd)&&current()});
-    if(!display||!current()||display.revision!==this.extensionRegistry.getMarkdownRevision())return;
-    const key=JSON.stringify([sessionId,messageId]),text=this.redactText(display.text),revision=this.markdownRevision(),bytes=Buffer.byteLength(text)+Buffer.byteLength(content)+Buffer.byteLength(key);
-    this.markdownBytes-=this.markdownCache.get(key)?.bytes??0;this.markdownCache.delete(key);this.markdownCache.set(key,{session:session!,cwd,messageId,text,content,kind,name,revision,bytes});this.markdownBytes+=bytes;
+    const callId=message.toolCallId,rendererRevision=this.extensionRegistry.getMarkdownRevision();
+    const current=()=>session?.messages.includes(message)===true&&message.toolCallId===callId&&message.content===content&&message.role===kind&&message.name===name&&!signal.aborted&&!this.hostControlsClosed&&this.runs.get(run.snapshot.id)===run&&this.sessionManager.get(sessionId)===session&&session?.cwd===cwd;
+    const host={scope:{sessionId,cwd},signal,authorize:async()=>current()&&await resolve(cwd)===cwd&&await this.isProjectTrusted(cwd)&&current()};
+    const raw=this.redactText(content);
+    let display=await this.extensionRegistry.renderMarkdown(raw,{...host,kind,name});
+    if(kind==='tool'&&name&&callId&&current()&&rendererRevision===this.extensionRegistry.getMarkdownRevision()){
+      display=await this.extensionRegistry.renderToolDisplay(this.redactText(name),'result',this.redactText(callId),this.redactText(display?.text??raw),host)??display;
+    }
+    if(!display||!current()||display.revision!==this.extensionRegistry.getMarkdownRevision()||display.revision!==rendererRevision)return;
+    const key=JSON.stringify([sessionId,messageId]),text=this.redactText(display.text),revision=this.markdownRevision(),bytes=Buffer.byteLength(text)+Buffer.byteLength(content)+Buffer.byteLength(key)+Buffer.byteLength(callId??'');
+    this.markdownBytes-=this.markdownCache.get(key)?.bytes??0;this.markdownCache.delete(key);this.markdownCache.set(key,{session:session!,cwd,messageId,text,content,kind,name,callId,revision,bytes});this.markdownBytes+=bytes;
     const evicted=new Set<string>();
     while(this.markdownBytes>16*1024*1024||this.markdownCache.size>1000){const [old,entry]=this.markdownCache.entries().next().value!;this.markdownCache.delete(old);this.markdownBytes-=entry.bytes;evicted.add(entry.session.id);}
     for(const oldSessionId of evicted)if(oldSessionId!==sessionId)this.journal.publish(oldSessionId,'extension.presentation',{revision});

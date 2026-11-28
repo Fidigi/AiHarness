@@ -64,13 +64,16 @@ beforeAll(async () => {
 afterAll(async () => { await stop(); vi.restoreAllMocks(); vi.unstubAllEnvs(); await rm(root, { recursive: true, force: true }); });
 
 it('publishes inert accepted Markdown over authenticated state, preserves raw journal/context and withdraws without executing reads',async()=>{
- const provider=services.resolveProvider('mock')!,seen:string[]=[],rendered:Array<{kind:string;text:string}>=[];let calls=0;
+ const provider=services.resolveProvider('mock')!,seen:string[]=[],rendered:Array<{kind:string;text:string}>=[],toolResults:string[]=[];let calls=0;
  const stream=vi.spyOn(provider,'streamChat').mockImplementation(async(messages,_chunk,complete)=>{seen.push(JSON.stringify(messages));calls++;complete?.(calls===1?{content:'',toolCalls:[{id:'http-markdown-tool',name:'review_probe',input:{}}]}:{content:'HTTP_RAW_MARKDOWN',usage:{promptTokens:1,completionTokens:1,totalTokens:2}});});
- await services.extensionRegistry.load('http-markdown',api=>{api.registerMarkdownRenderer(event=>{rendered.push({kind:event.kind,text:event.text});return '**HTTP_DISPLAY_ONLY** '+event.text+' <script>inert</script>';});});
+ await services.extensionRegistry.load('http-markdown',api=>{api.registerMarkdownRenderer(event=>{rendered.push({kind:event.kind,text:event.text});return '**HTTP_DISPLAY_ONLY** '+event.text+' <script>inert</script>';});api.registerToolRenderer('review_probe','result',event=>{toolResults.push(event.callId);return 'SPECIFIC_HTTP_TOOL '+event.text;});});
  try{
   const created=await post('agent/runs',{cwd,provider:'mock',input:'HTTP Markdown',toolPreset:'full',autoCompaction:false,maxRetries:0});expect(created.status).toBe(202);const {run}=await created.json();expect((await services.agentRuntime.wait(run.id))?.phase).toBe('completed');
   const read=()=>fetch(`${base}/api/agent/sessions/${run.sessionId}/state`,{headers});const first=await read();expect(first.status).toBe(200);const state=await first.json();expect(state.markdown.cwd).toBe(cwd);expect(state.markdown.items.length).toBeGreaterThanOrEqual(2);expect(rendered.some(event=>event.kind==='tool'&&event.text==='REPLACED')).toBe(true);
   const source=services.sessionManager.get(run.sessionId)!;for(const item of state.markdown.items){expect(source.messages.some(message=>message.id===item.messageId)).toBe(true);expect(item.text).toContain('HTTP_DISPLAY_ONLY');}expect(JSON.stringify(source.messages)).not.toContain('HTTP_DISPLAY_ONLY');expect(seen.every(value=>!value.includes('HTTP_DISPLAY_ONLY'))).toBe(true);
+  const tool=source.messages.find(message=>message.role==='tool')!;expect(toolResults).toEqual(['http-markdown-tool']);expect(state.markdown.items.find((item:{messageId:string})=>item.messageId===tool.id)?.text).toContain('SPECIFIC_HTTP_TOOL **HTTP_DISPLAY_ONLY** REPLACED');expect(JSON.stringify([source.messages,seen])).not.toContain('SPECIFIC_HTTP_TOOL');
+  tool.toolCallId='changed-correlation';try{const changed=await(await read()).json();expect(changed.markdown.items.some((item:{messageId:string})=>item.messageId===tool.id)).toBe(false);}finally{tool.toolCallId='http-markdown-tool';}
+  expect(toolResults).toHaveLength(1);
   const before=[calls,rendered.length];await read();await read();expect([calls,rendered.length]).toEqual(before);const revision=state.markdown.revision;await services.extensionRegistry.unload('http-markdown');const retired=await(await read()).json();expect(retired.markdown.items).toEqual([]);expect(retired.markdown.revision).not.toBe(revision);expect(calls).toBe(before[0]);
   expect((await fetch(`${base}/api/agent/sessions/${run.sessionId}/state`)).status).toBe(401);
  }finally{stream.mockRestore();await services.extensionRegistry.unload('http-markdown');}
