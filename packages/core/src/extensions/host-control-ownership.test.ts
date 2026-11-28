@@ -1,12 +1,13 @@
 import { expect, it, vi } from 'vitest';
-import { createExtensionHostActivity, createExtensionHostContext, createExtensionHostControl, ExtensionRegistry, SessionManager, type ExtensionHostControl, type ExtensionHostControlOptions, type ExtensionRuntimeContext } from '../index.js';
+import { createExtensionHostActivity, createExtensionHostContext, createExtensionHostSession, createExtensionHostControl, ExtensionRegistry, SessionManager, type ExtensionHostControl, type ExtensionHostControlOptions, type ExtensionRuntimeContext } from '../index.js';
 
 function fixture() {
   const lifetime=new AbortController(),send=vi.fn<ExtensionHostControlOptions['send']>(async()=>true),stop=vi.fn<ExtensionHostControlOptions['stop']>(async()=>true);
   const scope={sessionId:'session',cwd:'/workspace'};
   const activity=createExtensionHostActivity({scope,signal:lifetime.signal,authorize:()=>true,read:()=>({idle:true,steering:0,followUp:0,nextTurn:0})});
   const cached=createExtensionHostContext({scope,signal:lifetime.signal,authorize:()=>true,read:()=>({systemPrompt:'OWNED_CONTEXT',tokens:12,contextWindow:128000})});
-  const hostControl=Object.freeze({...createExtensionHostControl({scope,signal:lifetime.signal,authorize:()=>true,send,stop}),activity,context:cached});
+  const session=createExtensionHostSession({scope,signal:lifetime.signal,authorize:()=>true,apply:(_action,_scope,_signal,commit)=>{commit();return 'target';}});
+  const hostControl=Object.freeze({...createExtensionHostControl({scope,signal:lifetime.signal,authorize:()=>true,send,stop}),activity,context:cached,session});
   const context:ExtensionRuntimeContext={sessionManager:new SessionManager(),currentSessionId:scope.sessionId,cwd:scope.cwd,hostControl,notify(){}};
   return{context,lifetime,send,stop,hostControl};
 }
@@ -16,6 +17,7 @@ it.each(['command','tool'] as const)('retires an actual %s control on unload and
   await registry.load('owner',api=>{api.registerCommand('control',{description:'Control',handler:(_args,context)=>invoke(context)});api.registerTool({name:'control',description:'Control',execute:async(_args,context)=>({content:await invoke(context)})});});
   const command=registry.getCommand('control')!, pending=kind==='command'?command.handler('',f.context):registry.executeTool('control',{},f.context);
   await vi.waitFor(()=>expect(f.send).toHaveBeenCalledTimes(1));await registry.unload('owner');
+  if(kind==='command')expect(await retained.session!.apply({kind:'new'})).toEqual({status:'cancelled'});else expect(retained.session).toBeUndefined();
   expect(await retained.context!.read()).toEqual({status:'cancelled'});expect(await retained.activity!.read()).toEqual({status:'cancelled'});expect(await retained.stop()).toEqual({status:'cancelled'});expect(f.stop).not.toHaveBeenCalled();finish();await pending;
   await registry.load('owner',api=>api.registerCommand('replacement',{description:'Replacement',handler:()=> 'new'}));
   const stale=Promise.resolve(command.handler('',f.context));expect(await stale).toBe('cancelled');
@@ -51,6 +53,14 @@ it('refuses a borrowed context child from another scope without reading it', asy
   await registry.load('context-owner',api=>api.registerCommand('context',{description:'Context',handler:async(_args,ctx)=>JSON.stringify(await ctx.hostControl!.context!.read())}));
   expect(await registry.getCommand('context')!.handler('',{...f.context,hostControl:{...f.hostControl,context:foreign}})).toBe('{"status":"refused"}');
   expect(read).not.toHaveBeenCalled();await registry.unloadAll();
+});
+
+it('refuses a foreign session child before its native callback or authorization',async()=>{
+  const f=fixture(),registry=new ExtensionRegistry(),authorize=vi.fn(()=>true),apply=vi.fn(()=> 'target');
+  const foreign=createExtensionHostSession({scope:{sessionId:'foreign',cwd:'/foreign'},signal:f.lifetime.signal,authorize,apply});
+  await registry.load('session-owner',api=>api.registerCommand('session',{description:'Navigation',handler:async(_args,ctx)=>JSON.stringify(await ctx.hostControl!.session!.apply({kind:'new'}))}));
+  expect(await registry.getCommand('session')!.handler('',{...f.context,hostControl:{...f.hostControl,session:foreign}})).toBe('{"status":"refused"}');
+  expect(authorize).not.toHaveBeenCalled();expect(apply).not.toHaveBeenCalled();await registry.unloadAll();
 });
 
 it('binds explicit MCP refresh to command scope and retires it with the invocation',async()=>{

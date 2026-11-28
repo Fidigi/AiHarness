@@ -12,7 +12,7 @@ AiHarness is an independent product: Core API 2, extension API 1 and journal sch
 
 | Path | Responsibility |
 |---|---|
-| `packages/core/src/extensions/{host-control,host-selection,host-activity,host-context}.ts` | Explicit scoped actions, selection/activity reads, MCP refresh and capability lifetime binding |
+| `packages/core/src/extensions/{host-control,host-selection,host-activity,host-context,host-session}.ts` | Explicit scoped actions, selection/activity reads, MCP refresh and capability lifetime binding |
 | `packages/core/src/extensions/{extension-registry,execution-hooks,input-hooks,provider-host,provider-transport-hooks}.ts` | Owned registrations, native event vocabulary, scoped provider publication, bounded output/continuation admission |
 | `packages/core/src/agent/{terminal-component-host,events}.ts`, Core `extensions/terminal-component-text.ts` | Session/command-owned headless UI, bounded frame/input DTOs and shared control/SGR filtering |
 | `packages/core/src/agent/{tool-loop,runtime}.ts` | Shared output/turn/settlement boundaries and typed initial triggers |
@@ -42,6 +42,7 @@ AiHarness is an independent product: Core API 2, extension API 1 and journal sch
 | `before:shell` | Actual operator `!`/`!!` replacement operations | No dispatcher; positional prompts stay literal | Native workspace bash protocol, existing tool pipeline retained | Actual shell API/browser replacement, native inert output | Explicit ShellCommandRuntime composition, not facade auto-grant |
 | `context.hostControl.activity` | Passive owned agent/queue snapshot | Passive read from model-tool context; no slash dispatcher | Passive owned idle/busy/queue snapshot | Native command/tool snapshot; inert browser result | Explicit runtime composition only |
 | `context.hostControl.context` | Cached base prompt/native context estimate and admitted window | Model-tool read, no new slash dispatcher | Cached native context read | Scoped command/tool read; inert result only | Explicit Core/runtime composition, no facade controller auto-grant |
+| `context.hostControl.session` | Command-only owned new/switch, same workspace | Absent; no slash dispatcher | Command-only owned new/switch, same workspace | Not supplied; request scope is not selected browser view | Explicit Core command composition only; no facade grant |
 | `context.ui` | Absent | Absent | Plain-text status/widget/title/editor intents | Absent | Absent |
 | Executable reload | Explicit `/reload` | Restart | Restart; settings reload is not executable reload | Explicit resource reload, same-cwd rollback / failed-workspace retirement | Explicit owner-managed loader; facade resources are Markdown only |
 
@@ -165,6 +166,14 @@ Main reads its loaded instruction string; RPC reads its configured base prompt; 
 
 Audit §72 separates Core/actual runtime, authenticated HTTP, emitted Main/RPC/Server, copied declarations, genuine installed controls and Chromium. The installed public SDK probe exercises explicit cached Core composition; the facade still grants no controller. These reads do not implement session navigation/compaction/reload, richer command/flag/scoped-model catalogues or persistent rendering, and do not close EXT-02.
 
+### Owned command session navigation
+
+Public `createExtensionHostSession` and optional `hostControl.session.apply({kind:'new'} | {kind:'switch',sessionId},{signal?})` return accepted/sessionId or fixed refusal/cancellation/failure. Own action JSON is bounded to1 KiB; scope/callbacks are captured before authorization. Registry commands bind exact generation/invocation/caller and parent/child scope; tools and context-bearing hooks strip this command-only child. A borrowed foreign child refuses before authorization. Successful navigation does not regrant the old context: it remains a snapshot of its original session, not a controller for the destination.
+
+Main regular/fullscreen reuse ordinary `/new`/`/switch` effects; RPC reuses its normal new/switch routines, queue retirement, configured selection and protocol events. Actions require idle foreground ownership, exact source session/canonical workspace and fresh saved trust; destination IDs are exact, not command text or numeric list indices. Current adapters refuse foreign workspace metadata before provider fallback. Reservations withdraw promptly on cancellation even if late native checks ignore it; guards prevent late active-session publication. Native commit detaches only its old-navigation admission signal, not generation/caller/close cancellation. Already accepted storage and privileged Node effects are not rolled back. Print/JSON positional slash prompts stay literal; no model/tool, global Server or SDK controller is granted.
+
+Audit §73 separates actual emitted Main PTYs, RPC memory/durable/restart, copied declarations and genuine installed PATH-bin from primitive callbacks. Subsequent ordinary prompts really land in the newly selected session. Server/Web selected-view navigation, cross-workspace policy, branch/clone/compaction/reload and persistent presentation remain unfinished requirements, not waived exclusions.
+
 ### Explicit session-scoped MCP refresh
 
 Optional `hostControl.refreshMcp({signal?})` reuses the same frozen scope, fresh authorization, fixed action results and generation/invocation/caller retirement as send/stop. `createExtensionHostControl` supplies it only with an explicit host callback; construction and reads never invoke it. A command can register an owned MCP source after startup and explicitly refresh without a fabricated prompt, model run, message or usage. Registration alone still never connects.
@@ -263,6 +272,8 @@ Use `createAgentSession` with explicit cwd/provider/trust; add `JsonlSessionStor
 Unsupported facade operations are not synthesized: automatic configured/persistent startup, executable/MCP/auth discovery, provider switching, custom React/terminal components, shell/HTML export, cross-process admission and arbitrary payload-ID remapping. Public negative declaration consumers enforce native names/options rather than relying on signature similarity.
 
 ## Associated Tests
+
+- Command navigation: Core `extensions/{host-session,host-control-ownership}.test.ts`, CLI `commands/{handler,session-management}.test.ts`, `rpc/{rpc-host-control,rpc-controller}.test.ts` and native Main/RPC control fixtures reused through emitted/installed execution owners. Tests separate actual next-prompt destination, durable restart, command-only authority, foreign-child/workspace refusal and late-check withdrawal from store rollback; copied public declarations admit only implemented actions. Audit §73 records executed surfaces.
 
 - Cached context: `extensions/host-context.test.ts`, reused `host-control-ownership.test.ts`, `agent/runtime-host-control.test.ts` and public consumer; native Main/RPC control fixtures, Server `api/{extension-execution-http,typescript-extensions-process}.test.ts` and the actual host-control Chromium journey. Tests distinguish passive snapshots from model preparation, accepted context from billed usage, final authorization/foreign-child/retained-owner refusal and explicit SDK composition; audit §72 owns executed receipts.
 

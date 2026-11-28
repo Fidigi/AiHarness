@@ -1,0 +1,60 @@
+import path from 'node:path';
+import { awaitAgentAdmission } from '../agent/prestart-admission.js';
+import { copySessionCustomValue } from '../sessions/session-custom-data.js';
+import type { ExtensionHostScope, ExtensionHostActionOptions } from './host-control.js';
+
+export type ExtensionHostSessionAction = { kind: 'new' } | { kind: 'switch'; sessionId: string };
+export type ExtensionHostSessionResult =
+  | { readonly status: 'accepted'; readonly sessionId: string }
+  | { readonly status: 'refused' | 'cancelled' | 'failed' };
+/** Command-only capability. Successful navigation does not regrant the old scope. */
+export interface ExtensionHostSession {
+  readonly scope: ExtensionHostScope;
+  apply(action: ExtensionHostSessionAction, options?: ExtensionHostActionOptions): Promise<ExtensionHostSessionResult>;
+}
+export interface ExtensionHostSessionOptions {
+  scope: ExtensionHostScope;
+  signal: AbortSignal;
+  /** Retires pending admission; the native commit callback detaches it before changing session. */
+  scopeSignal?: AbortSignal;
+  authorize(scope: ExtensionHostScope, signal: AbortSignal): boolean | Promise<boolean>;
+  /** Recheck captured scope/state before commit. Accepted storage is not rolled back on withdrawal. */
+  apply(action: ExtensionHostSessionAction, scope: ExtensionHostScope, signal: AbortSignal, commit: () => void): string | undefined | Promise<string | undefined>;
+}
+const id = (value: unknown): value is string => typeof value === 'string' && value.length > 0 && value.length <= 256 && value !== '.' && value !== '..' && !/[\\/\x00-\x1f\x7f]/.test(value);
+function ownAction(value: ExtensionHostSessionAction): ExtensionHostSessionAction {
+  const action = copySessionCustomValue(value, 1024) as ExtensionHostSessionAction;
+  if (!action || typeof action !== 'object' || Array.isArray(action)
+    || !(action.kind === 'new' && Object.keys(action).length === 1
+      || action.kind === 'switch' && id(action.sessionId) && Object.keys(action).every(key => ['kind','sessionId'].includes(key)))) throw Error('Invalid session action.');
+  return Object.freeze({ ...action });
+}
+export function createExtensionHostSession(options: ExtensionHostSessionOptions): ExtensionHostSession {
+  const scope = Object.freeze({ sessionId: options.scope.sessionId, cwd: options.scope.cwd });
+  if (!id(scope.sessionId) || typeof scope.cwd !== 'string' || !path.isAbsolute(scope.cwd) || scope.cwd.length > 4096 || scope.cwd.includes('\0')) throw Error('Invalid host scope.');
+  const lifetime = options.signal, scopeSignal = options.scopeSignal, authorize = options.authorize, apply = options.apply;
+  return Object.freeze({ scope, async apply(value: ExtensionHostSessionAction, options?: ExtensionHostActionOptions): Promise<ExtensionHostSessionResult> {
+    const owner = options?.signal ? AbortSignal.any([lifetime,options.signal]) : lifetime;
+    if (owner.aborted || scopeSignal?.aborted) return { status: 'cancelled' };
+    let action: ExtensionHostSessionAction;
+    try { action = ownAction(value); } catch { return { status: 'refused' }; }
+    const admission = new AbortController(), withdraw = () => admission.abort();
+    scopeSignal?.addEventListener('abort',withdraw,{once:true});
+    if (scopeSignal?.aborted) withdraw();
+    const signal = AbortSignal.any([owner,admission.signal]);
+    const commit = () => { if (signal.aborted) throw Error('Session admission withdrawn.'); scopeSignal?.removeEventListener('abort',withdraw); };
+    try {
+      if (await awaitAgentAdmission(() => authorize(scope,signal),signal) !== true) return { status: 'refused' };
+      const target = await awaitAgentAdmission(() => apply(action,scope,signal,commit),signal);
+      return target === undefined ? { status: 'refused' } : id(target) ? { status: 'accepted', sessionId: target } : { status: 'failed' };
+    } catch { return { status: signal.aborted ? 'cancelled' : 'failed' }; }
+    finally { scopeSignal?.removeEventListener('abort',withdraw); }
+  } });
+}
+export function bindExtensionHostSession(host: ExtensionHostSession, scope: ExtensionHostScope, lifetime: AbortSignal, parent: ExtensionHostScope): ExtensionHostSession {
+  const captured = Object.freeze({ ...scope });
+  const same = host.scope.sessionId === scope.sessionId && host.scope.cwd === scope.cwd && parent.sessionId === scope.sessionId && parent.cwd === scope.cwd;
+  return Object.freeze({ scope: captured, apply: (action: ExtensionHostSessionAction, options?: ExtensionHostActionOptions) => lifetime.aborted
+    ? Promise.resolve({ status: 'cancelled' as const }) : !same ? Promise.resolve({ status: 'refused' as const })
+    : host.apply(action,{ signal: options?.signal ? AbortSignal.any([lifetime,options.signal]) : lifetime }) });
+}

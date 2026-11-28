@@ -726,8 +726,9 @@ export class ExtensionRegistry {
   }
 
   private withHostCapabilities<T>(extension: LoadedExtension, context: ExtensionRuntimeContext,
-    invoke: (context: ExtensionRuntimeContext) => T | Promise<T>, signal?: AbortSignal): T | Promise<T> {
-    const request = context.requestTerminalComponent, control = context.hostControl;
+    invoke: (context: ExtensionRuntimeContext) => T | Promise<T>, signal?: AbortSignal, command = false): T | Promise<T> {
+    const request = context.requestTerminalComponent;
+    const control = !command && context.hostControl?.session ? {...context.hostControl,session:undefined} : context.hostControl;
     if (!request && !control) return invoke(context);
     const operation = new AbortController();
     const lifetime = AbortSignal.any([extension.componentLifetime.signal, operation.signal, ...(signal ? [signal] : [])]);
@@ -1238,7 +1239,7 @@ export class ExtensionRegistry {
         active();
         const normalized = this.normalizeName(name);
         extension.cleanups.push(this.registerContribution(this.commands, normalized, { ...command,
-          handler: (args, context) => this.withHostCapabilities(extension, context, bound => command.handler(args, bound)) }, extension, 'command'));
+          handler: (args, context) => this.withHostCapabilities(extension, context, bound => command.handler(args, bound), undefined, true) }, extension, 'command'));
       },
       registerTool: tool => {
         active();

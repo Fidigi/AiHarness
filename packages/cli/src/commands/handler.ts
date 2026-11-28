@@ -44,6 +44,7 @@ import type {
   AgentSettings,
   ExtensionRegistry,
   ExtensionRuntimeContext,
+  ExtensionHostSessionAction,
   McpConfigInventory,
   PreparedMcpTools,
   ModelCatalogEntry,
@@ -148,7 +149,7 @@ export interface CommandContext {
   signal?: AbortSignal;
   requestInteraction?: ExtensionRuntimeContext['requestInteraction'];
   requestTerminalComponent?: ExtensionRuntimeContext['requestTerminalComponent'];
-  createHostControl?(signal?: AbortSignal): ExtensionRuntimeContext['hostControl'];
+  createHostControl?(signal?: AbortSignal, command?: boolean): ExtensionRuntimeContext['hostControl'];
   providerLifetime?: AbortSignal;
   enrollProviderCredential?(value: string | undefined): void;
   sessionManager: SessionManager;
@@ -322,6 +323,53 @@ async function resolveCommandPath(
   return manager.resolve(input, { base: ctx.cwd, mustExist: true, kind: options.kind });
 }
 
+interface CommandSessionAdmission {
+  signal: AbortSignal;
+  check(): void;
+  commit(): void;
+  target(session: Session): Promise<void>;
+}
+async function createCommandSession(ctx: CommandContext, title: string, admission?: CommandSessionAdmission): Promise<Session> {
+  admission?.check();
+  const session = await ctx.sessionManager.create({title,cwd:ctx.cwd,workspaceId:ctx.workspaceId});
+  await admission?.target(session);
+  admission?.commit();
+  ctx.currentSessionId = session.id;
+  return session;
+}
+async function switchCommandSession(ctx: CommandContext, target: string, admission?: CommandSessionAdmission) {
+  admission?.check();
+  let session: Session | null | undefined = ctx.sessionManager.get(target);
+  if (!session) session = await ctx.sessionManager.loadFromStore(target);
+  admission?.check();
+  // The interactive command also supports indices; owned actions accept exact IDs only.
+  const numericIndex = !admission && /^[1-9]\d*$/u.test(target) && Number.isSafeInteger(Number(target)) ? Number(target) : 0;
+  if (!session && numericIndex > 0) session = ctx.sessionManager.list()[numericIndex - 1];
+  if (!session && numericIndex > 0) {
+    const allIds = await ctx.jsonlStore.listSessionIds(), persistedId = allIds[numericIndex - 1];
+    if (persistedId) session = await ctx.sessionManager.loadFromStore(persistedId);
+  }
+  if (!session) return undefined;
+  await admission?.target(session);
+  const fallback = ctx.extensionRegistry ? await resolveVirtualModelFallback(ctx.sessionManager, session.id,
+    ctx.extensionRegistry.virtualModels, name => ctx.providers.get(name), undefined, admission?.signal ?? ctx.signal) : undefined;
+  admission?.check();
+  if (fallback) await ctx.sessionManager.update(session.id, { model: fallback.selection.id, providerConfig: { type: fallback.selection.provider } });
+  await admission?.target(session);
+  admission?.commit();
+  if (fallback) {
+    ctx.provider = fallback.provider; ctx.provider.setConfiguredModel(fallback.selection.id);
+    ctx.thinkingLevel = fallback.selection.thinkingLevel ?? 'off';
+  }
+  ctx.currentSessionId = session.id;
+  return {session,fallback};
+}
+/** Native Main adapter: shares the ordinary /new and /switch effects, without dispatching input. */
+export async function applyCommandSessionAction(ctx: CommandContext, action: ExtensionHostSessionAction, admission: CommandSessionAdmission): Promise<string | undefined> {
+  return action.kind === 'new' ? (await createCommandSession(ctx, `Conversation ${ctx.sessionManager.list().length + 1}`,admission)).id
+    : (await switchCommandSession(ctx,action.sessionId,admission))?.session.id;
+}
+
 function createExtensionContext(ctx: CommandContext): ExtensionRuntimeContext {
   const signal = ctx.signal;
   const requester = ctx.requestInteraction;
@@ -473,13 +521,7 @@ const commands: CommandEntry[] = [
     usage: '/new [title]',
     handler: async (args, ctx) => {
       const title = args.length > 0 ? args.join(' ') : `Conversation ${ctx.sessionManager.list().length + 1}`;
-      const session = await ctx.sessionManager.create({
-        title,
-        cwd: ctx.cwd,
-        workspaceId: ctx.workspaceId,
-      });
-      // Switch to the newly created session
-      ctx.currentSessionId = session.id;
+      const session = await createCommandSession(ctx, title);
       return `Created: ${chalk.cyan(session.id)} - ${chalk.dim(title)}`;
     },
   },
@@ -537,34 +579,9 @@ const commands: CommandEntry[] = [
     handler: async (args, ctx) => {
       if (!args[0]) return chalk.red('Usage: /switch <id>');
 
-      const target = args[0];
-      let session: Session | null | undefined = ctx.sessionManager.get(target);
-
-      if (!session) session = await ctx.sessionManager.loadFromStore(target);
-
-      const numericIndex = /^[1-9]\d*$/u.test(target) && Number.isSafeInteger(Number(target)) ? Number(target) : 0;
-      if (!session && numericIndex > 0) {
-        session = ctx.sessionManager.list()[numericIndex - 1];
-      }
-
-      if (!session && numericIndex > 0) {
-        const allIds = await ctx.jsonlStore.listSessionIds();
-        const persistedId = allIds[numericIndex - 1];
-        if (persistedId) session = await ctx.sessionManager.loadFromStore(persistedId);
-      }
-
-      if (!session) {
-        return chalk.red(`Session not found: ${chalk.yellow(target)}. Use /list to see available sessions.`);
-      }
-
-      const fallback = ctx.extensionRegistry ? await resolveVirtualModelFallback(ctx.sessionManager, session.id,
-        ctx.extensionRegistry.virtualModels, name => ctx.providers.get(name), undefined, ctx.signal) : undefined;
-      if (fallback) {
-        await ctx.sessionManager.update(session.id, { model: fallback.selection.id, providerConfig: { type: fallback.selection.provider } });
-        ctx.provider = fallback.provider; ctx.provider.setConfiguredModel(fallback.selection.id);
-        ctx.thinkingLevel = fallback.selection.thinkingLevel ?? 'off';
-      }
-      ctx.currentSessionId = session.id;
+      const selected = await switchCommandSession(ctx, args[0]);
+      if (!selected) return chalk.red(`Session not found: ${chalk.yellow(args[0])}. Use /list to see available sessions.`);
+      const { session, fallback } = selected;
       return `${fallback ? 'Saved virtual router unavailable; resuming its last physical model.\n' : ''}Switched to session: ${chalk.cyan(session.id)} - ${chalk.dim(session.title || 'Untitled')} (${session.messages.length} msgs)`;
     },
   },
@@ -1822,7 +1839,9 @@ export class CommandHandler {
 
     if (extensionCommand) {
       try {
-        const output = await extensionCommand.handler(safeText(this.ctx, args.join(' ')), createExtensionContext(this.ctx));
+        const output = await extensionCommand.handler(safeText(this.ctx, args.join(' ')), {
+          ...createExtensionContext(this.ctx), hostControl: this.ctx.createHostControl?.(this.ctx.signal,true),
+        });
         if (output) this.writeOutput(output);
       } catch (error) {
         this.ctx.terminal.showError(safeText(this.ctx, `Extension command failed: ${error instanceof Error ? error.message : String(error)}`));

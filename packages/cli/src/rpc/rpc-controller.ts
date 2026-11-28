@@ -10,6 +10,7 @@ import {
   createExtensionHostSelection,
   createExtensionHostActivity,
   createExtensionHostContext,
+  createExtensionHostSession,
   agentToolExposure,
   isDeclaredToolExposure,
   retainAgentWork,
@@ -408,6 +409,8 @@ export class RpcController {
   private selectionRevision = 0;
   private readonly nextTurnMessages = new AgentMessageQueue<PreparedPrompt>();
   private hostControlLifetime = new AbortController();
+  private readonly sessionCommandLifetime = new AbortController();
+  private readonly pendingSessionCommands = new Set<AbortController>();
   private nextTurnScope?: {session: Session; cwd: string};
   private detachHostControlEvents?: () => void;
   private autoRetryEnabled = true;
@@ -596,6 +599,7 @@ export class RpcController {
   /** EOF retires even requests whose awaited admission has not resumed yet. */
   abortNavigation(): void {
     this.navigationRetired = true;
+    this.sessionCommandLifetime.abort();
     this.retireHostControls();
     this.detachHostControlEvents?.(); this.detachHostControlEvents = undefined;
     this.promptAdmission?.controller.abort();
@@ -728,16 +732,7 @@ export class RpcController {
         }
         case 'new_session': {
           await this.ensureIdle(command);
-          const parentSession = typeof request.parentSession === 'string' ? request.parentSession : undefined;
-          const session = await this.context.sessionManager.create({
-            parentId: parentSession,
-            cwd: this.context.toolContext.cwd,
-            model: this.model,
-            thinking: coreThinkingLevel(this.thinking),
-          });
-          this.currentSessionId = session.id;
-          this.resetQueues();
-          await this.emit({ type: 'session_info_changed', name: session.title });
+          await this.newSession(typeof request.parentSession === 'string' ? request.parentSession : undefined);
           return success(id, command, { cancelled: false });
         }
         case 'get_state':
@@ -1016,36 +1011,7 @@ export class RpcController {
         }
         case 'switch_session': {
           await this.ensureIdle(command);
-          const requested = requiredString(request.sessionPath, 'sessionPath');
-          const sessionId = path.basename(requested).replace(/\.jsonl$/i, '');
-          const session = this.context.sessionManager.get(sessionId) ?? await this.context.sessionManager.loadFromStore(sessionId);
-          if (!session) throw new Error(`Session not found: ${requested}`);
-          const fallback = await resolveVirtualModelFallback(this.context.sessionManager, session.id,
-            this.context.extensionRegistry.virtualModels, name => this.configuredProvider(name));
-          if (fallback) await this.context.sessionManager.update(session.id, {
-            model: fallback.selection.id, providerConfig: { type: fallback.selection.provider },
-          });
-          this.currentSessionId = session.id;
-          const savedProviderName = fallback?.selection.provider ?? (typeof session.providerConfig?.type === 'string'
-            ? session.providerConfig.type
-            : this.context.providerName);
-          const savedProvider = fallback?.provider ?? this.configuredProvider(savedProviderName);
-          if (savedProvider) {
-            this.context.provider = savedProvider;
-            this.context.providerName = savedProviderName;
-            this.context.toolContext.provider = savedProvider;
-            this.context.toolContext.providerName = savedProviderName;
-          }
-          this.model = fallback?.selection.id ?? session.model ?? this.model;
-          if (this.model) this.context.provider.setConfiguredModel(this.model);
-          this.refreshCompactionSettings(true);
-          this.thinking = clampThinkingLevel(
-            rpcThinkingLevel(fallback?.selection.thinkingLevel ?? session.thinking ?? this.thinking),
-            this.availableThinkingLevels(),
-          );
-          this.resetQueues();
-          await this.emit({ type: 'session_info_changed', name: session.title });
-          await this.emit({ type: 'thinking_level_changed', level: this.thinking });
+          await this.switchSession(requiredString(request.sessionPath, 'sessionPath'));
           return success(id, command, { cancelled: false });
         }
         case 'navigate_tree': {
@@ -1233,6 +1199,7 @@ export class RpcController {
   }
 
   private retireHostControls(): void {
+    for (const controller of this.pendingSessionCommands) controller.abort();
     this.hostControlLifetime.abort(); this.hostControlLifetime = new AbortController();
     this.nextTurnMessages.clear(); this.nextTurnScope = undefined;
   }
@@ -1242,7 +1209,76 @@ export class RpcController {
     this.messageQueue.enqueue(kind, prompt);
   }
 
-  private createHostControl(caller?: AbortSignal): ExtensionHostControl | undefined {
+  private async newSession(parentSession?: string, admission?: { check(): void; commit(): void; target?(session: Session): Promise<void> }): Promise<string> {
+    admission?.check();
+    const session = await this.context.sessionManager.create({ parentId: parentSession, cwd: this.context.toolContext.cwd,
+      model: this.model, thinking: coreThinkingLevel(this.thinking) });
+    await admission?.target?.(session);
+    admission?.commit();
+    this.currentSessionId = session.id;
+    this.resetQueues();
+    await this.emit({ type: 'session_info_changed', name: session.title });
+    return session.id;
+  }
+
+  private async switchSession(requested: string, admission?: { check(): void; commit(): void; target(session: Session): Promise<void> }): Promise<string> {
+    admission?.check();
+    const sessionId = admission ? requested : path.basename(requested).replace(/\.jsonl$/i, '');
+    const session = this.context.sessionManager.get(sessionId) ?? await this.context.sessionManager.loadFromStore(sessionId);
+    admission?.check();
+    if (!session) throw new Error(`Session not found: ${requested}`);
+    await admission?.target(session);
+    const fallback = await resolveVirtualModelFallback(this.context.sessionManager, session.id,
+      this.context.extensionRegistry.virtualModels, name => this.configuredProvider(name));
+    admission?.check();
+    if (fallback) await this.context.sessionManager.update(session.id, { model: fallback.selection.id, providerConfig: { type: fallback.selection.provider } });
+    await admission?.target(session);
+    admission?.commit();
+    this.currentSessionId = session.id;
+    const savedProviderName = fallback?.selection.provider ?? (typeof session.providerConfig?.type === 'string' ? session.providerConfig.type : this.context.providerName);
+    const savedProvider = fallback?.provider ?? this.configuredProvider(savedProviderName);
+    if (savedProvider) { this.context.provider = savedProvider; this.context.providerName = savedProviderName;
+      this.context.toolContext.provider = savedProvider; this.context.toolContext.providerName = savedProviderName; }
+    this.model = fallback?.selection.id ?? session.model ?? this.model;
+    if (this.model) this.context.provider.setConfiguredModel(this.model);
+    this.refreshCompactionSettings(true);
+    this.thinking = clampThinkingLevel(rpcThinkingLevel(fallback?.selection.thinkingLevel ?? session.thinking ?? this.thinking), this.availableThinkingLevels());
+    this.resetQueues();
+    await this.emit({ type: 'session_info_changed', name: session.title });
+    await this.emit({ type: 'thinking_level_changed', level: this.thinking });
+    return session.id;
+  }
+
+  private createSessionControl(source: Session, cwd: string) {
+    const epoch = this.hostControlLifetime.signal, resolve = this.context.resolveHostControlCwd!, trust = this.context.toolContext.isProjectTrusted!;
+    const current = () => !this.navigationRetired && !epoch.aborted && this.currentSessionId === source.id
+      && this.context.sessionManager.get(source.id) === source && source.cwd === cwd;
+    const authorize = async () => current() && await resolve(cwd) === cwd && await trust(cwd) === true && current();
+    return createExtensionHostSession({ scope: {sessionId:source.id,cwd}, signal:this.sessionCommandLifetime.signal, scopeSignal:epoch, authorize,
+      apply: async (action,_scope,caller,accept) => {
+        if (!await authorize() || caller.aborted) return undefined;
+        await this.ensureIdle('extension session action');
+        if (!current() || this.activeRun || this.activeNavigation || this.activeContextReload || this.activeBash || this.compacting || this.activeCompaction || this.promptAdmission) return undefined;
+        const controller = new AbortController(), signal = AbortSignal.any([caller,controller.signal]);
+        let finish!: () => void, destination: Session | undefined;
+        const navigation = {controller,done:new Promise<void>(resolve=>{finish=resolve;})};
+        const check = () => { if (signal.aborted || !current() || this.activeNavigation !== navigation
+          || destination && (this.context.sessionManager.get(destination.id) !== destination || destination.cwd !== cwd)) throw new AgentAbortError(); };
+        const release = () => { this.pendingSessionCommands.delete(controller); if (this.activeNavigation === navigation) this.activeNavigation = undefined; finish(); };
+        this.pendingSessionCommands.add(controller); this.activeNavigation = navigation;
+        signal.addEventListener('abort',release,{once:true});
+        try {
+          const admission = { check, commit: () => { check(); accept(); this.pendingSessionCommands.delete(controller); }, target: async (session: Session) => {
+            destination = session; check(); if (session.cwd !== cwd || await resolve(cwd) !== cwd || !await trust(cwd)) throw new AgentAbortError(); check();
+          } };
+          return action.kind === 'new' ? await this.newSession(undefined,admission) : await this.switchSession(action.sessionId,admission);
+        } catch(error) { if (error instanceof AgentAbortError) return undefined; throw error; }
+        finally { signal.removeEventListener('abort',release); release(); }
+      },
+    });
+  }
+
+  private createHostControl(caller?: AbortSignal, command = false): ExtensionHostControl | undefined {
     const session = this.context.sessionManager.get(this.currentSessionId), cwd = session?.cwd;
     const resolveCwd = this.context.resolveHostControlCwd, trust = this.context.toolContext.isProjectTrusted;
     if (!session || !cwd || !path.isAbsolute(cwd) || !resolveCwd || !trust || this.navigationRetired) return undefined;
@@ -1323,7 +1359,7 @@ export class RpcController {
       read:()=>{if(!current())return undefined;const prompt=Object.getOwnPropertyDescriptor(this.context,'systemPrompt')?.value;
         return{...(typeof prompt==='string'?{systemPrompt:prompt}:{}),tokens:this.context.sessionManager.estimateContextTokens(sessionId),contextWindow:this.context.sessionManager.getCompactionContextWindow(sessionId)??null};},
     });
-    return Object.freeze({scope,selection,activity,context,...(this.context.refreshMcp?{refreshMcp:(options?:{signal?:AbortSignal})=>invoke(undefined,options,true)}:{}),send:(message:ExtensionHostMessage,options?:{signal?:AbortSignal}) => message === undefined
+    return Object.freeze({scope,selection,activity,context,...(command?{session:this.createSessionControl(session,cwd)}:{}),...(this.context.refreshMcp?{refreshMcp:(options?:{signal?:AbortSignal})=>invoke(undefined,options,true)}:{}),send:(message:ExtensionHostMessage,options?:{signal?:AbortSignal}) => message === undefined
       ? Promise.resolve({status:'refused' as const}) : invoke(message,options),stop:(options?:{signal?:AbortSignal}) => invoke(undefined,options)});
   }
 
@@ -1373,7 +1409,7 @@ export class RpcController {
         currentSessionId: this.currentSessionId,
         provider: this.context.provider,
         providerName: this.context.providerName,
-        hostControl: this.createHostControl(),
+        hostControl: this.createHostControl(undefined,true),
       });
       if (typeof result === 'string' && result) this.context.toolContext.notify(result, 'info');
       return true;

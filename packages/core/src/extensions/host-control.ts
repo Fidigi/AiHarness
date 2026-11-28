@@ -2,6 +2,7 @@ import path from 'node:path';
 import { bindExtensionHostSelection, type ExtensionHostSelection } from './host-selection.js';
 import { bindExtensionHostActivity, type ExtensionHostActivity } from './host-activity.js';
 import { bindExtensionHostContext, type ExtensionHostContext } from './host-context.js';
+import { bindExtensionHostSession, type ExtensionHostSession } from './host-session.js';
 import { awaitAgentAdmission } from '../agent/prestart-admission.js';
 import { copySessionCustomValue } from '../sessions/session-custom-data.js';
 import { ownMessageBlocks, type InputMessageBlock } from '../sessions/message-blocks.js';
@@ -18,6 +19,8 @@ export interface ExtensionHostControl {
   readonly selection?: ExtensionHostSelection;
   readonly activity?: ExtensionHostActivity;
   readonly context?: ExtensionHostContext;
+  /** Host supplies this only for user-initiated extension commands, never model/tool contexts. */
+  readonly session?: ExtensionHostSession;
   /** Explicit normal MCP admission/refresh, never a model turn or a connection-success promise. */
   refreshMcp?(options?: ExtensionHostActionOptions): Promise<ExtensionHostActionResult>;
   send(message: ExtensionHostMessage, options?: ExtensionHostActionOptions): Promise<ExtensionHostActionResult>;
@@ -92,6 +95,7 @@ export function bindExtensionHostControl(host: ExtensionHostControl, scope: Exte
     ...(host.selection ? {selection:bindExtensionHostSelection(host.selection,captured,lifetime,host.scope)} : {}),
     ...(host.activity ? {activity:bindExtensionHostActivity(host.activity,captured,lifetime,host.scope)} : {}),
     ...(host.context ? {context:bindExtensionHostContext(host.context,captured,lifetime,host.scope)} : {}),
+    ...(host.session ? {session:bindExtensionHostSession(host.session,captured,lifetime,host.scope)} : {}),
     send: (message: ExtensionHostMessage, options?: ExtensionHostActionOptions) => lifetime.aborted ? Promise.resolve<ExtensionHostActionResult>({ status: 'cancelled' })
       : same ? host.send(message, { signal: signal(options) }) : Promise.resolve<ExtensionHostActionResult>({ status: 'refused' }),
     stop: (options?: ExtensionHostActionOptions) => lifetime.aborted ? Promise.resolve<ExtensionHostActionResult>({ status: 'cancelled' })

@@ -15,7 +15,7 @@ const trust=new ProjectTrustManager(path.join(agent,'trust.json'));await trust.l
 await writeFile(entry,`import assert from 'node:assert/strict';
 import {appendFile} from 'node:fs/promises';
 import {MockProvider,executeShellCommand} from '@ai-harness/core';
-const trace=value=>appendFile(${JSON.stringify(trace)},JSON.stringify(value)+'\\n');let retained,requests=0,selected,retainedSelection;
+const trace=value=>appendFile(${JSON.stringify(trace)},JSON.stringify(value)+'\\n');let retained,requests=0,selected,retainedSelection,originalSession,navigatedSession,retainedSession;
 const media={type:'image',mediaType:'image/png',url:'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAECAYAAACzzX7wAAAAEklEQVR4nGN4JqLRgA8z0F4BAIunNEEAnTvfAAAAAElFTkSuQmCC'};
 class Provider extends MockProvider {
  getPublishedModels(){return ['fixture','selected'].map(id=>({id,name:id,capabilities:{imageInput:true,toolCalls:true,reasoning:true}}));}
@@ -57,14 +57,14 @@ export default api=>{
   const result=await executeShellCommand({command:JSON.stringify(process.execPath)+' -e '+JSON.stringify("process.stdout.write('MAIN_NATIVE_SHELL')"),cwd:event.cwd,signal:event.signal,timeoutMs:event.timeoutMs,onOutput:(chunk,stream)=>event.write(chunk,stream)});
   await trace({event:'shell',exitCode:result.exitCode});return{result:{exitCode:result.exitCode}};
  });
- api.on('agent:end',()=>{const count=requests;setImmediate(()=>{void trace({event:'settled',count});});});
+ api.on('agent:end',event=>{if(event.sessionId===navigatedSession)setImmediate(()=>{void trace({event:'navigation-settled',sessionId:event.sessionId});});const count=requests;setImmediate(()=>{void trace({event:'settled',count});});});
  api.on('agent:error',()=>{const count=requests;setImmediate(()=>{void trace({event:'stopped',count});});});
  api.registerProvider('hostmain',{defaultConfig:{model:'fixture'},create:config=>new Provider(config)});
  api.registerProvider('hostmain-selected',{defaultConfig:{model:'selected'},create:config=>new Provider(config)});
  api.before('before:agent',async data=>{if(data.input!=='HELD_ADMISSION')return;const signal=data.signal;if(signal.aborted)throw Error('withdrawn');let finish;const pending=new Promise(resolve=>{finish=resolve;});signal.addEventListener('abort',finish,{once:true});try{await trace({event:'held'});await pending;}finally{signal.removeEventListener('abort',finish);}throw Error('withdrawn');});
  api.registerMcpServer('refresh-fixture',${JSON.stringify({command:process.execPath,args:[peer],env:{MCP_RESOURCE_LOG:peerLog,MCP_RICH_TOOL:'yes'}})});
  api.registerTool({name:'host_tool',description:'Use actual session controls',execute:async(_args,ctx)=>{
-  assert.equal((await ctx.hostControl.refreshMcp()).status,'accepted');
+  assert.equal(ctx.hostControl.session,undefined);assert.equal((await ctx.hostControl.refreshMcp()).status,'accepted');
   for(const message of [{kind:'custom',type:'proof:quiettool',content:'QUIET_TOOL',triggerTurn:false},{kind:'user',content:'STEER',delivery:'steer'},{kind:'custom',type:'proof:follow',content:'FOLLOW',delivery:'followUp'},{kind:'custom',type:'proof:nexttool',content:'NEXT_TOOL',delivery:'nextTurn'}])assert.equal((await ctx.hostControl.send({...message,blocks:[media]})).status,'accepted');
   assert.deepEqual((await ctx.hostControl.activity.read()).state,{idle:false,steering:1,followUp:2,nextTurn:1});await checkContext(ctx);
   retainedSelection=ctx.hostControl.selection;assert.ok(retainedSelection);assert.equal((await retainedSelection.apply({kind:'model',provider:'hostmain-selected',model:'selected'})).status,'accepted');assert.equal((await retainedSelection.apply({kind:'thinking',level:'max'})).status,'accepted');assert.equal((await retainedSelection.apply({kind:'tools',names:['deferred_stop','unknown']})).status,'accepted');const state=await retainedSelection.read();assert.equal(state.status,'accepted');selected=state.state;assert.deepEqual(selected.activeTools,['deferred_stop']);
@@ -76,7 +76,11 @@ export default api=>{
  api.registerCommand('host',{description:'Owned session effects',handler:async(operation,ctx)=>{
   const control=ctx.hostControl;assert.ok(control);assert.equal(control.scope.cwd,ctx.cwd);assert.equal(control.scope.sessionId,ctx.currentSessionId);
   let status='accepted';
-  if(operation==='activity'){await checkContext(ctx);const result=await control.activity.read();assert.equal(result.status,'accepted');assert.deepEqual(result.state,{idle:true,steering:0,followUp:0,nextTurn:1});}
+  if(operation==='nav-new'){originalSession=ctx.currentSessionId;retainedSession=control.session;assert.ok(retainedSession);const result=await retainedSession.apply({kind:'new'});assert.equal(result.status,'accepted');navigatedSession=result.sessionId;assert.notEqual(originalSession,navigatedSession);assert.equal(ctx.currentSessionId,originalSession);assert.notEqual((await retainedSession.apply({kind:'new'})).status,'accepted');await trace({event:'navigation-created',sessionId:navigatedSession});}
+  else if(operation==='nav-context'){assert.equal(ctx.currentSessionId,navigatedSession);assert.equal((await retainedSession.apply({kind:'new'})).status,'cancelled');}
+  else if(operation==='nav-return'){assert.equal(ctx.currentSessionId,navigatedSession);assert.equal((await control.session.apply({kind:'switch',sessionId:originalSession})).status,'accepted');}
+  else if(operation==='nav-verify'){assert.equal(ctx.currentSessionId,originalSession);assert.ok(JSON.stringify(ctx.sessionManager.get(navigatedSession).messages).includes('NATIVE_NAV_NEW_PROMPT'));assert.ok(!JSON.stringify(ctx.sessionManager.get(originalSession).messages).includes('NATIVE_NAV_NEW_PROMPT'));}
+  else if(operation==='activity'){await checkContext(ctx);const result=await control.activity.read();assert.equal(result.status,'accepted');assert.deepEqual(result.state,{idle:true,steering:0,followUp:0,nextTurn:1});}
   else if(operation==='selection-retained')status=(await retainedSelection.apply({kind:'tools',names:[]})).status;
   else if(operation==='retained'){assert.equal((await retained.refreshMcp()).status,'cancelled');status=(await retained.send({kind:'user',content:'STALE'})).status;}
   else if(operation==='refresh')status=(await control.refreshMcp()).status;
@@ -113,6 +117,7 @@ try{
   const allowedAt=output.length;terminal.write('/trust allow\r');await waitFor(()=>{const text=stripVTControlCharacters(output.slice(allowedAt)),marker=text.lastIndexOf('Projet approuvé');return marker>=0&&text.indexOf('editor ready',marker)>=0;});
   terminal.write('STOP\r');await waitFor(async()=>(await traces()).some(row=>row.event==='stopped'&&row.count===7));terminal.write('AFTER_STOP\r');await settledModels(8);
   const providerAt=output.length;terminal.write('PROVIDER_PROBE\r');await waitFor(()=>{const text=stripVTControlCharacters(output.slice(providerAt)),marker=text.lastIndexOf('MAIN_NATIVE_OVERLAY');return marker>=0&&text.indexOf('editor ready',marker)>=0;});await waitFor(async()=>(await traces()).some(row=>row.event==='provider-restored'));
+  await host('nav-new');await host('nav-context');const navigationAt=output.length;terminal.write('NATIVE_NAV_NEW_PROMPT\r');await waitFor(async()=>(await traces()).some(row=>row.event==='navigation-settled')&&stripVTControlCharacters(output.slice(navigationAt)).includes('editor ready'));await host('nav-return');await host('nav-verify');
   terminal.write('\x04');await waitFor(()=>Boolean(exit));assert.equal(exit.exitCode,0,output);
  }else{
   assert.deepEqual(await headless(['MAIN_INPUT_HANDLE','INPUT_INITIAL','SECOND']),{code:0,signal:null},stderr);assert.equal(stderr,'');

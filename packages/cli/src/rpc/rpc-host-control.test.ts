@@ -20,6 +20,43 @@ async function setup() {
   const command=async(message:ExtensionHostMessage|'stop')=>{const response=await controller.handle({type:'prompt',message:'/host '+(message==='stop'?message:JSON.stringify(message))});expect(response?.success).toBe(true);return results.at(-1);};
   return{manager,session,registry,provider,calls,records,stream,trust,context,controller,command,retained:()=>retained!,setTrusted:(value:boolean)=>{trusted=value;}};
 }
+it('couples owned command new/switch actions to the actual RPC current session and next prompt', async () => {
+  const f=await setup(),results:Array<{status:string;sessionId?:string}>=[];let retained!:ExtensionHostControl;
+  await f.registry.load('navigation',api=>api.registerCommand('navigate',{description:'Owned native navigation',handler:async(args,ctx)=>{retained=ctx.hostControl!;const result=await retained.session!.apply(JSON.parse(args));results.push(result);return result.status;}}));
+  expect((await f.controller.handle({type:'prompt',message:'/navigate {"kind":"new"}'}))?.success).toBe(true);
+  const created=results.at(-1)!;expect(created.status).toBe('accepted');expect(created.sessionId).not.toBe(f.session.id);
+  expect(await f.controller.handle({type:'get_state'})).toMatchObject({success:true,data:{sessionId:created.sessionId}});
+  expect(await retained.session!.apply({kind:'new'})).toEqual({status:'cancelled'});expect(f.calls).toEqual([]);
+  await f.controller.handle({type:'prompt',message:'/navigate '+JSON.stringify({kind:'switch',sessionId:f.session.id})});
+  expect(results.at(-1)).toEqual({status:'accepted',sessionId:f.session.id});
+  await f.controller.handle({type:'prompt',message:'AFTER_NAVIGATION'});await f.controller.drain();
+  expect(f.session.messages.some(message=>message.role==='user'&&message.content==='AFTER_NAVIGATION')).toBe(true);
+  expect(f.manager.get(created.sessionId!)!.messages).toEqual([]);expect(f.records.some(record=>record.type==='session_info_changed')).toBe(true);
+});
+it('refuses foreign-workspace command navigation and withdraws pending scope authority on operator abort', async () => {
+  const f=await setup(),results:string[]=[],foreign=await f.manager.create({cwd:'/foreign'});
+  await f.registry.load('navigation',api=>api.registerCommand('navigate',{description:'Navigation guard',handler:async(args,ctx)=>{const result=await ctx.hostControl!.session!.apply(JSON.parse(args));results.push(result.status);return result.status;}}));
+  await f.controller.handle({type:'prompt',message:'/navigate '+JSON.stringify({kind:'switch',sessionId:foreign.id})});
+  expect(results.at(-1)).toBe('refused');expect(await f.controller.handle({type:'get_state'})).toMatchObject({data:{sessionId:f.session.id}});
+  f.setTrusted(false);await f.controller.handle({type:'prompt',message:'/navigate {"kind":"new"}'});expect(results.at(-1)).toBe('refused');
+  f.setTrusted(true);const held=gate(),entered=gate();f.trust.mockImplementationOnce(async()=>{entered.release();await held.promise;return true;});
+  const pending=f.controller.handle({type:'prompt',message:'/navigate {"kind":"new"}'});await entered.promise;await f.controller.handle({type:'abort'});
+  await pending;expect(results.at(-1)).toBe('cancelled');held.release();expect(f.calls).toEqual([]);
+  expect(await f.controller.handle({type:'get_state'})).toMatchObject({data:{sessionId:f.session.id}});
+});
+
+it('releases withdrawn command navigation while ignored target trust and accepted storage finish late',async()=>{
+  const f=await setup(),held=gate(),entered=gate(),results:string[]=[];
+  f.trust.mockResolvedValueOnce(true).mockResolvedValueOnce(true).mockImplementationOnce(async()=>{entered.release();await held.promise;return true;});
+  await f.registry.load('navigation',api=>api.registerCommand('navigate',{description:'Withdraw navigation',handler:async(_args,ctx)=>{const result=await ctx.hostControl!.session!.apply({kind:'new'});results.push(result.status);}}));
+  const pending=f.controller.handle({type:'prompt',message:'/navigate'});await entered.promise;
+  expect(f.manager.list()).toHaveLength(2);await f.registry.unload('navigation');await pending;expect(results).toEqual(['cancelled']);
+  expect(await f.controller.handle({type:'get_state'})).toMatchObject({data:{sessionId:f.session.id}});
+  expect(await f.controller.handle({type:'new_session'})).toMatchObject({success:true});
+  const current=await f.controller.handle({type:'get_state'});held.release();await new Promise(resolve=>setImmediate(resolve));
+  expect(await f.controller.handle({type:'get_state'})).toEqual(current);expect(f.manager.list()).toHaveLength(3);expect(f.calls).toEqual([]);
+});
+
 it('handles native RPC input before model validation, journal append or agent lifecycle',async()=>{
   const f=await setup(),validate=vi.spyOn(f.provider,'validateConfig'),normalized=vi.fn();
   await f.registry.load('input',api=>{

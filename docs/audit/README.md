@@ -81,6 +81,8 @@ EXT-02 foreground wire stages (§71): native pre-serialization/signing payload r
 
 EXT-02 cached context (§72): optional scoped base-prompt/native active-history estimate/last-admitted budget reads without provider callbacks, graph resolution, MCP preparation or fake model work. **141 tests/11 complete Docker files**, types, **five genuine installed** consumers and **one Chromium PASS**; independent explicit Core/SDK composition is not a facade controller grant. Broader metadata/catalogues and the approved session/OAuth/persistent-presentation combinations remain required. **EXT-02 PARTIAL;20/56 closed,36 open.**
 
+EXT-02 active session navigation (§73): command-only owned new/switch changes the actual Main/RPC current session and next ordinary prompt destination; emitted PTYs, memory/durable RPC and cold restart are distinct from journal CRUD. **237 tests/11 complete Docker files**, types and **four genuine installed PASS** (JSON remains a no-dispatch regression). Old scope/generation withdrawal, late target checks and same-workspace trust are fenced without rolling back accepted storage. Other session hosts/actions, OAuth/auxiliary combinations, persistent presentation and metadata still require closure. **EXT-02 PARTIAL;20/56 closed,36 open.**
+
 ## Common Prefixes
 
 | Prefix | Surface |

@@ -12,7 +12,7 @@ await writeFile(path.join(agent,'settings.json'),JSON.stringify({quietStartup:tr
 await writeFile(entry,`import assert from 'node:assert/strict';
 import {appendFile} from 'node:fs/promises';
 import {MockProvider,AgentAbortError,executeShellCommand} from '@ai-harness/core';
-let release,retained,entered=0,selection,shellWrite,shellContextWrite,unsubscribeShell;
+let release,retained,entered=0,selection,shellWrite,shellContextWrite,unsubscribeShell,originalSession,navigatedSession,retainedSession;
 const media={type:'image',name:'owned-input.png',mediaType:'image/png',url:'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAECAYAAACzzX7wAAAAEklEQVR4nGN4JqLRgA8z0F4BAIunNEEAnTvfAAAAAElFTkSuQmCC'};
 const trace=value=>appendFile(${JSON.stringify(trace)},JSON.stringify(value)+'\\n');
 class OwnedProvider extends MockProvider {
@@ -59,6 +59,10 @@ export default api=>{
  api.registerTool({name:'selected_deferred',description:'Explicitly selected codemode declaration',exposure:'codemode',execute:async()=>({content:'DEFERRED_RPC'})});
  api.registerProvider('selection-proof',{defaultConfig:{model:'second'},create:()=>new OwnedProvider({type:'mock',model:'second'})});
  api.registerCommand('owned',{description:'Owned session effects',handler:async(operation,ctx)=>{
+  if(operation==='session-new'){originalSession=ctx.currentSessionId;retainedSession=ctx.hostControl.session;assert.ok(retainedSession);const result=await retainedSession.apply({kind:'new'});assert.equal(result.status,'accepted');navigatedSession=result.sessionId;assert.notEqual(navigatedSession,originalSession);assert.equal(ctx.currentSessionId,originalSession);assert.equal((await retainedSession.apply({kind:'new'})).status,'cancelled');await trace({event:'session-created',sessionId:navigatedSession});return;}
+  if(operation==='session-return'){assert.equal(ctx.currentSessionId,navigatedSession);assert.equal((await ctx.hostControl.session.apply({kind:'switch',sessionId:originalSession})).status,'accepted');return;}
+  if(operation==='session-stale'){assert.equal((await retainedSession.apply({kind:'new'})).status,'cancelled');return;}
+  if(operation==='session-verify'){assert.equal(ctx.currentSessionId,originalSession);const original=JSON.stringify(ctx.sessionManager.get(originalSession).messages),created=JSON.stringify(ctx.sessionManager.get(navigatedSession).messages);assert.ok(original.includes('NATIVE_NAV_OLD_PROMPT'));assert.ok(!original.includes('NATIVE_NAV_NEW_PROMPT'));assert.ok(created.includes('NATIVE_NAV_NEW_PROMPT'));assert.ok(!created.includes('NATIVE_NAV_OLD_PROMPT'));await trace({event:'session-navigation-verified'});return;}
   if(operation==='cancel-shell'){unsubscribeShell();return;}
   if(operation==='shell-retained'){await assert.rejects(()=>shellWrite('late'));await assert.rejects(()=>shellContextWrite('late'));return;}
   if(operation==='setup'){assert.ok(ctx.provider instanceof MockProvider);const mock=new OwnedProvider({type:'mock',model:'mock-model'});ctx.provider.streamChat=mock.streamChat.bind(mock);ctx.provider.getPublishedModels=mock.getPublishedModels.bind(mock);return;}
@@ -106,6 +110,9 @@ try{
  const provider=open('owned-rpc-provider');await provider.request('prompt',{message:'RPC_PROVIDER_PROBE'});await provider.waitSettled(1);assert.ok(provider.records.some(row=>row.type==='message_end'&&row.message.role==='assistant'&&row.message.content.some(block=>block.type==='text'&&block.text==='RPC_NATIVE_OVERLAY')));
  await provider.request('prompt',{message:'BASE_AFTER_PROVIDER'});await provider.waitSettled(2);assert.notEqual(provider.records.filter(row=>row.type==='message_end'&&row.message.role==='assistant').at(-1).message.content.filter(block=>block.type==='text').map(block=>block.text).join(''),'RPC_NATIVE_OVERLAY');await provider.close();
  const providerRows=await traces();assert.ok(providerRows.some(row=>row.event==='provider-admitted'&&row.source==='rpc'&&row.sessionId==='owned-rpc-provider'));assert.ok(providerRows.some(row=>row.event==='provider-physical'&&row.sessionId==='owned-rpc-provider'));assert.ok(providerRows.some(row=>row.event==='provider-restored'&&row.sessionId==='owned-rpc-provider'));
+ const navigation=open('owned-rpc-navigation');await navigation.command('session-new');const createdId=(await traces()).find(row=>row.event==='session-created').sessionId;assert.equal((await navigation.request('get_state')).data.sessionId,createdId);await navigation.command('session-stale');await navigation.request('prompt',{message:'NATIVE_NAV_NEW_PROMPT'});await navigation.waitSettled(1);await navigation.command('session-return');assert.equal((await navigation.request('get_state')).data.sessionId,'owned-rpc-navigation');await navigation.request('prompt',{message:'NATIVE_NAV_OLD_PROMPT'});await navigation.waitSettled(2);await navigation.command('session-verify');await navigation.close();
+ if(mode==='durable'){const restoredNavigation=open(createdId);const restored=JSON.stringify((await restoredNavigation.request('get_messages')).data);assert.ok(restored.includes('NATIVE_NAV_NEW_PROMPT'));assert.ok(!restored.includes('NATIVE_NAV_OLD_PROMPT'));await restoredNavigation.close();}
+ assert.ok((await traces()).some(row=>row.event==='session-navigation-verified'));
  assert.deepEqual(JSON.parse(await readFile(path.join(agent,'settings.json'),'utf8')),{quietStartup:true});
- await rm(root,{recursive:true,force:true});console.log(JSON.stringify({result:'EXTENSION_HOST_RPC_OK',mode,idle:true,queued:true,quiet:true,stop:true,restart:true}));
+ await rm(root,{recursive:true,force:true});console.log(JSON.stringify({result:'EXTENSION_HOST_RPC_OK',mode,idle:true,queued:true,quiet:true,stop:true,restart:true,sessionNavigation:true}));
 }finally{active?.kill('SIGKILL');}

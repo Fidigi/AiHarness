@@ -49,7 +49,7 @@ import {
   type AgentAuthDescriptor, type AgentModel, type AgentResourceLoader,
   type AgentEvent, type AgentPromptOptions, ExtensionRegistry, type AgentRunTrigger,
   TerminalComponentSession, type TerminalComponentContext, type ExtensionRuntimeContext, createExtensionHostControl, createExtensionHostSelection,
-  type PluginService, type PluginReleaseNotes, ownMessageBlocks, type InputMessageBlock, createExtensionHostActivity, createExtensionHostContext, type ExtensionHostContextState, bindExtensionProviderHost,
+  type PluginService, type PluginReleaseNotes, ownMessageBlocks, type InputMessageBlock, createExtensionHostActivity, createExtensionHostContext, type ExtensionHostContextState, createExtensionHostSession, type ExtensionHostSession, bindExtensionProviderHost,
   withExtensionProviderTransport, interceptProviderRequest, interceptProviderHeaders, observeProviderResponse, observeProviderStreamEvent,
   type ExtensionProviderRequestEvent, type ExtensionProviderResponseEvent, type ExtensionProviderStreamEvent, type ExtensionProviderHeadersEvent, type ExtensionProviderHeadersPatch,
 } from '@ai-harness/core';
@@ -60,6 +60,21 @@ if(cachedResult.status==='accepted') { const state: ExtensionHostContextState = 
   // @ts-expect-error cached context values cannot be mutated
   state.tokens = 42;
 }
+const commandSession: ExtensionHostSession = createExtensionHostSession({scope:{sessionId:'owned',cwd:'/tmp'},signal:new AbortController().signal,
+  authorize:()=>true,apply:(_action,_scope,_signal,commit)=>{commit();return 'next';}});
+await commandSession.apply({kind:'new'});
+const sessionResult = await commandSession.apply({kind:'switch',sessionId:'native-id'});
+if(sessionResult.status==='accepted') {
+  const nextId: string = sessionResult.sessionId; void nextId;
+  // @ts-expect-error accepted navigation result is readonly, not a new controller
+  sessionResult.sessionId = 'foreign';
+}
+// @ts-expect-error session actions cannot supply workspace authority
+await commandSession.apply({kind:'new',cwd:'/foreign'});
+// @ts-expect-error no raw host controller is exported
+commandSession.runtime;
+// @ts-expect-error compaction is not implemented by these two native navigation actions
+await commandSession.apply({kind:'compact'});
 declare const wireEvent: ExtensionProviderHeadersEvent;
 const wirePatch: ExtensionProviderHeadersPatch = { headers: { authorization: 'Bearer synthetic', 'x-remove': null } };
 // @ts-expect-error actual assembled data is a readonly Node snapshot

@@ -13,6 +13,8 @@ import {
   createExtensionHostSelection,
   createExtensionHostActivity,
   createExtensionHostContext,
+  createExtensionHostSession,
+  AgentAbortError,
   agentToolExposure,
   isDeclaredToolExposure,
   retainAgentWork,
@@ -74,7 +76,7 @@ import { lstat } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import readline from 'readline';
 import chalk from 'chalk';
-import { CommandHandler, availableCommandModels, selectCommandModel } from './commands/handler.js';
+import { CommandHandler, applyCommandSessionAction, availableCommandModels, selectCommandModel } from './commands/handler.js';
 import { TerminalUI } from './tui/terminal-ui.js';
 import { FullscreenUI } from './tui/fullscreen-ui.js';
 import { FullscreenInput } from './tui/fullscreen-input.js';
@@ -652,6 +654,7 @@ async function main(): Promise<void> {
   let activeAbortController: AbortController | null = null;
   let conversationRun: {controller: AbortController; accepting: boolean} | undefined;
   let hostControlLifetime = new AbortController();
+  let activeSessionNavigation: object | undefined;
   let selectionRevision = 0;
   let selectedToolNames: Set<string> | undefined;
   let selectionAvailableTools: string[] | undefined;
@@ -1388,7 +1391,7 @@ async function main(): Promise<void> {
   });
 
   ctx.currentSessionId = currentSessionId;
-  ctx.createHostControl = signal => createHostControl(signal);
+  ctx.createHostControl = (signal,command) => createHostControl(signal,command);
   const activeSession = sessionManager.get(currentSessionId);
   if (!activeSession) throw new Error('Aucune session active.');
   const retireDeletedHostScope = ({sessionId}: {sessionId: string}) => { if (sessionId === currentSessionId) retireHostControls(true); };
@@ -1615,13 +1618,14 @@ async function main(): Promise<void> {
     }
   }
 
-  function createHostControl(caller?: AbortSignal): ExtensionHostControl | undefined {
+  function createHostControl(caller?: AbortSignal, command = false): ExtensionHostControl | undefined {
     const sessionId = ctx.currentSessionId ?? currentSessionId, session = sessionManager.get(sessionId), cwd = workspaceCwd;
     if (!session || session.cwd !== cwd || shuttingDown || providerHost.signal.aborted) return undefined;
     const scope = Object.freeze({sessionId,cwd});
     const signal = AbortSignal.any([hostControlLifetime.signal,providerHost.signal,...(caller?[caller]:[])]);
-    const current = () => !signal.aborted && !shuttingDown && currentSessionId === sessionId && ctx.currentSessionId === sessionId
+    const scopeCurrent = () => !signal.aborted && !shuttingDown && currentSessionId === sessionId && ctx.currentSessionId === sessionId
       && sessionManager.get(sessionId) === session && session.cwd === cwd && ctx.cwd === cwd;
+    const current = () => !activeSessionNavigation && scopeCurrent();
     const invoke = (message: ExtensionHostMessage | undefined, options?: {signal?:AbortSignal}, refresh = false) => {
       const captured = conversationRun;
       const control = createExtensionHostControl({scope,signal,
@@ -1695,7 +1699,23 @@ async function main(): Promise<void> {
       authorize:async(_scope,readSignal)=>current()&&!readSignal.aborted&&await workspaceManager.resolve(cwd,{kind:'directory'})===cwd&&await checkProjectTrust(cwd)&&current()&&!readSignal.aborted,
       read:()=>current()?{...(instructionSystemPrompt!==undefined?{systemPrompt:instructionSystemPrompt}:{}),tokens:sessionManager.estimateContextTokens(sessionId),contextWindow:sessionManager.getCompactionContextWindow(sessionId)??null}:undefined,
     });
-    return Object.freeze({scope,selection,activity,context,...(builtinExtensions.mcp?{refreshMcp:(options?:{signal?:AbortSignal})=>invoke(undefined,options,true)}:{}),send:(message:ExtensionHostMessage,options?:{signal?:AbortSignal})=>message===undefined
+    const navigation = command ? createExtensionHostSession({scope,
+      signal:AbortSignal.any([providerHost.signal,...(caller?[caller]:[])]),scopeSignal:hostControlLifetime.signal,
+      authorize:async(_scope,actionSignal)=>current()&&!actionSignal.aborted&&await workspaceManager.resolve(cwd,{kind:'directory'})===cwd&&await checkProjectTrust(cwd)&&current()&&!actionSignal.aborted,
+      apply:async(action,_scope,actionSignal,accept)=>{
+        if (!current() || actionSignal.aborted || conversationRunning || conversationRun) return undefined;
+        const owner = {}, commandContext = commandHandler.getContext();let destination: typeof session;
+        const check=()=>{if(actionSignal.aborted||activeSessionNavigation!==owner||!scopeCurrent()||conversationRunning||conversationRun
+          ||commandHandler.getContext()!==commandContext||destination&&(sessionManager.get(destination.id)!==destination||destination.cwd!==cwd))throw new AgentAbortError();};
+        const release=()=>{if(activeSessionNavigation===owner)activeSessionNavigation=undefined;};
+        activeSessionNavigation=owner;actionSignal.addEventListener('abort',release,{once:true});
+        try {return await applyCommandSessionAction(commandContext,action,{signal:actionSignal,check,commit:()=>{check();accept();},target:async target=>{
+          destination=target;check();if(target.cwd!==cwd||await workspaceManager.resolve(cwd,{kind:'directory'})!==cwd||!await checkProjectTrust(cwd))throw new AgentAbortError();check();
+        }});} catch(error) {if(error instanceof AgentAbortError)return undefined;throw error;}
+        finally {actionSignal.removeEventListener('abort',release);release();}
+      },
+    }) : undefined;
+    return Object.freeze({scope,selection,activity,context,...(navigation?{session:navigation}:{}),...(builtinExtensions.mcp?{refreshMcp:(options?:{signal?:AbortSignal})=>invoke(undefined,options,true)}:{}),send:(message:ExtensionHostMessage,options?:{signal?:AbortSignal})=>message===undefined
       ?Promise.resolve({status:'refused' as const}):invoke(message,options),stop:(options?:{signal?:AbortSignal})=>invoke(undefined,options)});
   }
 
@@ -1718,6 +1738,7 @@ async function main(): Promise<void> {
     input: string,
     options: CliInputOptions,
   ): Promise<string | undefined> {
+    if (activeSessionNavigation) {reportError('Session navigation is processing.');refreshPrompt();return undefined;}
     // Invalidate before EVERY branch/await: empty input, commands, shell and provider.
     promptBoundary.invalidate();
     statusRevision++;
