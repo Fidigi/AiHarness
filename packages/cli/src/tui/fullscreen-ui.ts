@@ -47,7 +47,7 @@ export class FullscreenUI extends TerminalUI {
   private status = 'Prêt';
   private streamingContent = '';
   private scrollOffset = 0;
-  private panelProvider?: () => string[];
+  private panelProvider?: () => {lines:string[];header?:string;footer?:string} | undefined;
   private viewProvider?: () => string[] | undefined;
 
   constructor(options: FullscreenOptions = {}) {
@@ -106,7 +106,7 @@ export class FullscreenUI extends TerminalUI {
     return this.inputBusy && !this.isStreaming ? 'busy' : super.editorStatus();
   }
 
-  setPanelProvider(provider: () => string[]): void {
+  setPanelProvider(provider: NonNullable<FullscreenUI['panelProvider']>): void {
     this.panelProvider = provider;
     this.render();
   }
@@ -329,12 +329,15 @@ export class FullscreenUI extends TerminalUI {
     const height = Math.max(2, this.configuredRows ?? this.output.rows ?? 24);
     const innerWidth = Math.max(1, width - 2);
     const view = this.viewProvider?.();
-    const panels = (view ? [] : this.panelProvider?.() ?? [])
+    const chrome=view?undefined:this.panelProvider?.();
+    const panels = (chrome?.lines ?? [])
       .slice(0, 32)
       .flatMap(panel => this.wrap(this.stripAnsi(this.safeText(panel)), width))
       .slice(0, Math.max(0, height - 7));
     const footerBudget = Math.max(0, height - 6 - panels.length);
-    const footer = this.statusVisible && this.terminalStatus
+    const footer = chrome?.footer
+      ? this.wrap(this.stripAnsi(this.safeText(chrome.footer)),width).slice(0,footerBudget)
+      : this.statusVisible && this.terminalStatus
       ? statusLines(this.terminalStatus, this.editorStatus(), width, footerBudget)
         .map(line => chalk.hex(this.theme.colors.muted)(this.safeText(line))) : [];
     const logicalLines = this.inputValue.split('\n');
@@ -344,7 +347,7 @@ export class FullscreenUI extends TerminalUI {
     const editorLines = logicalLines.slice(editorStart, editorStart + editorHeight);
     const viewportHeight = Math.max(0, height - 3 - editorHeight - panels.length - footer.length);
     const separator = chalk.hex(this.theme.colors.borderMuted)('─'.repeat(width));
-    const title = this.fit(` ${this.safeText(this.title).replace(/\s+/g, ' ')} · ${this.safeText(this.status).replace(/\s+/g, ' ')} `, width);
+    const title = this.fit(` ${this.safeText(chrome?.header || `${this.title} · ${this.status}`).replace(/\s+/g, ' ')} `, width);
     const transcript = view
       ? view.map(line => this.safeText(line)) : this.getRenderedTranscriptLines();
     const streaming = !view && this.streamingContent

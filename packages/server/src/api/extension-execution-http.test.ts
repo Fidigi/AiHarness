@@ -95,12 +95,13 @@ it('returns a redacted draft only to the opting-in command request, not state or
 it('never executes registered panels on passive HTTP reads, including before first admission and after withdrawal',async()=>{
  const {id}=await(await post('sessions',{cwd})).json(),route=`${base}/api/agent/sessions/${id}/extensions`,read=async()=>(await fetch(route,{headers})).json();
  const render=vi.fn(({currentSessionId,provider})=>`<b>${currentSessionId}:${provider}</b>`);
- await services.extensionRegistry.load('widget',api=>{api.registerUI({name:'test-panel',render});});
+ const footer=vi.fn(()=> 'TERMINAL_ONLY_FOOTER');
+ await services.extensionRegistry.load('widget',api=>{api.registerUI({name:'test-panel',render});api.registerUI({name:'footer-only',placement:'footer',render:footer});});
  try{expect(await read()).toEqual([]);expect(render).not.toHaveBeenCalled();
   const response=await post('agent/runs',{sessionId:id,cwd,provider:'mock',input:'native widget frame',toolPreset:'chat-only',autoCompaction:false,maxRetries:0});expect(response.status).toBe(202);await services.agentRuntime.wait((await response.json()).run.id);
   for(let i=0;i<2;i++)expect(await read()).toEqual([{name:'test-panel',extensionId:'widget',placement:'status',content:`<b>${id}:mock</b>`}]);
   expect(render).toHaveBeenCalledOnce();await services.trustManager.untrust(cwd);expect(await read()).toEqual([]);await services.trustManager.trust(cwd);
-  await services.extensionRegistry.unload('widget');expect(await read()).toEqual([]);expect(render).toHaveBeenCalledOnce();
+  await services.extensionRegistry.unload('widget');expect(await read()).toEqual([]);expect(render).toHaveBeenCalledOnce();expect(footer).not.toHaveBeenCalled();
  }finally{await services.trustManager.trust(cwd);await services.extensionRegistry.unload('widget');}
 });
 it('restores only visible active custom text on explicit passive state reads',async()=>{

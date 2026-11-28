@@ -65,6 +65,12 @@ export default async api=>{
  if(${JSON.stringify(markdownScenario)}){
   api.before('before:agent:settle',event=>event.round===0&&treeInput==='NATIVE_DISPLAY_NEXT'?{continuation:{type:'fixture:view',content:'NATIVE_CONTINUATION_SOURCE'}}:undefined);
   let panelCalls=0;api.registerUI({name:'fixture-panel',render:ctx=>'PANEL_FRAME_'+(++panelCalls)+' '+ctx.currentSessionId});
+  let removeChrome=[];
+  api.registerCommand('chrome-on',{description:'Set owned terminal chrome',handler:()=>{
+    let header=0,footer=0;
+    removeChrome=[api.registerUI({name:'head',placement:'header',render:()=> 'NATIVE_HEAD_'+(++header)}),api.registerUI({name:'foot',placement:'footer',render:()=> 'NATIVE_FOOT_'+(++footer)})];
+  }});
+  api.registerCommand('chrome-off',{description:'Withdraw owned terminal chrome',handler:()=>{for(const remove of removeChrome)remove();}});
   for(const stage of ['call','progress','result'])removeStages.push(api.registerToolRenderer('markdown_tool',stage,event=>{assert.equal(event.name,'markdown_tool');assert.equal(event.stage,stage);assert.equal(event.callId,'markdown-call');toolStages.push(stage);return 'STAGE_VIEW_'+stage+' '+event.text;}));
   api.registerTool({name:'markdown_tool',description:'Display-only tool fixture',execute:async(input,ctx)=>{assert.deepEqual(input,{native:'args'});await ctx.onProgress({version:1,content:'ORIGINAL_PROGRESS'});return {content:'TOOL_RAW_MARKDOWN'};}});
   api.registerProvider('markdown-host',{defaultConfig:{model:'mock-model-v1'},create:config=>{const provider=new MockProvider(config);provider.streamChat=async(messages,chunk,complete)=>{const last=messages.filter(message=>message.role==='user').at(-1)?.content,tool=messages.some(message=>message.role==='tool'&&String(message.content).includes('TOOL_RAW_MARKDOWN'));if(last==='NATIVE_DISPLAY_FIRST'&&!tool)complete({content:'',toolCalls:[{id:'markdown-call',name:'markdown_tool',input:{native:'args'}}],usage:{promptTokens:1,completionTokens:1,totalTokens:2}});else{await chunk('[Mock AI Response]');complete({content:'[Mock AI Response]',usage:{promptTokens:1,completionTokens:1,totalTokens:2}});}};return provider;}});
@@ -185,6 +191,13 @@ try{
    for(const stage of ['call','progress','result'])assert.ok(stripVTControlCharacters(output).includes('STAGE_VIEW_'+stage));
    const at=output.length;terminal.write(mode==='fullscreen'?'\x0c':'\x1b[5~');await waitFor(()=>stripVTControlCharacters(output.slice(at)).includes('DISPLAY_MARKDOWN'));if(mode!=='fullscreen')terminal.write('\x1b[6~');await host('display-passive');
    terminal.write('NATIVE_DISPLAY_NEXT\r');await waitFor(async()=>(await traces()).some(row=>row.event==='navigation-settled'&&row.phase==='NATIVE_DISPLAY_NEXT'));assert.ok(stripVTControlCharacters(output).includes('CUSTOM_DISPLAY_ONLY NATIVE_CONTINUATION_SOURCE'));await host('display-remove');const removedAt=output.length;terminal.write(mode==='fullscreen'?'\x0c':'\x1b[5~');await waitFor(()=>{const offset=mode==='fullscreen'?output.lastIndexOf('\x1b[2J\x1b[H'):removedAt;if(offset<removedAt)return false;const text=stripVTControlCharacters(output.slice(offset));return text.includes('Mock AI Response')&&!text.includes('DISPLAY_MARKDOWN')&&!text.includes('DISPLAY_TOOL_MARKDOWN');});if(mode!=='fullscreen')terminal.write('\x1b[6~');await host('display-final');
+   if(mode==='fullscreen'){
+    const frame=()=>stripVTControlCharacters(output.slice(output.lastIndexOf('\x1b[2J\x1b[H')));
+    terminal.write('/chrome-on\r');await waitFor(()=>frame().startsWith(' NATIVE_HEAD_1') && frame().includes('NATIVE_FOOT_1'));
+    assert.ok(!frame().includes('editor ready'));
+    terminal.write('without submit');await waitFor(()=>frame().includes('without submit'));assert.ok(frame().startsWith(' NATIVE_HEAD_1'));assert.ok(frame().includes('NATIVE_FOOT_1'));
+    terminal.write('\x15/chrome-off\r');await waitFor(()=>frame().includes('editor ready') && !frame().includes('NATIVE_HEAD_') && !frame().includes('NATIVE_FOOT_'));
+   }
   }else if(reloadScenario){
    await host('reload-before');const before=(await traces()).find(row=>row.event==='reload-before').factory;
    for(const [choice,label] of [['refuse','Refus enregistré'],['allow','Projet approuvé']]){const at=output.length;terminal.write('/trust '+choice+'\r');await waitFor(()=>{const text=stripVTControlCharacters(output.slice(at)),marker=text.lastIndexOf(label);return marker>=0&&text.indexOf('editor ready',marker)>=0;});if(choice==='refuse')await host('reload-now','refused');}

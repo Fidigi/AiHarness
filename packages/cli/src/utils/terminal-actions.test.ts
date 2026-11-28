@@ -71,7 +71,7 @@ describe('real fullscreen named action bridge and passive view', () => {
     expect(source.listenerCount('keypress')).toBe(0);
   });
   it('keeps a live view visible over streaming without rendering extension panels or losing input/history', () => {
-    const { ui, frames } = fixture(); let open = true; const panel = vi.fn(() => ['extension panel']);
+    const { ui, frames } = fixture(); let open = true; const panel = vi.fn(() => ({lines:['extension panel']}));
     ui.setViewProvider(() => open ? ['HOTKEY VIEW', 'app.help · Alt+H'] : undefined); ui.setPanelProvider(panel);
     ui.setInput('preserved draft', 4); ui.writeOutput('underlying transcript'); ui.enter();
     const streaming = ui.startStreaming(); streaming.write('underlying live output');

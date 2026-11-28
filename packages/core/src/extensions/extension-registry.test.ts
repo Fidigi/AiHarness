@@ -236,6 +236,12 @@ describe('ExtensionRegistry', () => {
     expect(()=>api.registerUI({name:'late',get render(){closed=registry.unload('panel');return render;}})).toThrow();await closed;
     await registry.load('panel',value=>value.registerUI({name:'first',render}));expect(()=>captured.render({})).toThrow();expect(render).not.toHaveBeenCalled();expect(registry.getUIComponents().map(row=>row.name)).toEqual(['first']);await registry.unloadAll();
   });
+  it('retires the exact panel contribution even if its owner registers the name again',async()=>{
+    const registry=new ExtensionRegistry(),render=vi.fn(()=> 'footer');let dispose!:()=>void, api!:ExtensionAPI;
+    await registry.load('panel',value=>{api=value;dispose=api.registerUI({name:'slot',placement:'footer',render});});
+    const old=registry.getUIComponents()[0];dispose();api.registerUI({name:'slot',placement:'footer',render});dispose();
+    expect(()=>old.render({})).toThrow('UI component retired.');expect(render).not.toHaveBeenCalled();expect(registry.getUIComponents()[0].render({})).toBe('footer');await registry.unloadAll();
+  });
   it('bridges SessionManager lifecycle events', async () => {
     const registry = new ExtensionRegistry();
     const manager = new SessionManager();

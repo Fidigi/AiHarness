@@ -1422,8 +1422,12 @@ async function main(): Promise<void> {
   const retireDeletedHostScope = ({sessionId}: {sessionId: string}) => { if (sessionId === currentSessionId) retireHostControls(true); };
   sessionManager.on('session:delete',retireDeletedHostScope);
   providerHost.signal.addEventListener('abort',()=>sessionManager.off('session:delete',retireDeletedHostScope),{once:true});
-  let panelCache:{current:()=>boolean;lines:string[]}|undefined;
-  fullscreenTerminal?.setPanelProvider(()=>panelCache?.current()?panelCache.lines:[]);
+  let panelCache:{current:()=>boolean;lines:string[];header?:string;footer?:string}|undefined;
+  fullscreenTerminal?.setPanelProvider(()=>panelCache?.current()?panelCache:undefined);
+  if(fullscreenTerminal){
+    const detachPanels=extensionRegistry.onUIChange(()=>fullscreenTerminal.render());
+    providerHost.signal.addEventListener('abort',detachPanels,{once:true});
+  }
   async function refreshPanels(){
     if(!fullscreenTerminal)return;
     panelCache=undefined;
@@ -1431,15 +1435,21 @@ async function main(): Promise<void> {
     const revision=extensionRegistry.getUIRevision(),epoch=hostControlLifetime.signal,id=currentSessionId,cwd=workspaceCwd,session=sessionManager.get(id),provider=ctx.provider,providerKey=ctx.providerKey;
     const current=()=>!shuttingDown&&!epoch.aborted&&revision===extensionRegistry.getUIRevision()&&workspaceCwd===cwd&&currentSessionId===id&&ctx.currentSessionId===id&&sessionManager.get(id)===session&&session?.cwd===cwd&&ctx.provider===provider&&ctx.providerKey===providerKey;
     const authorized=async()=>current()&&await workspaceManager.resolve(cwd,{kind:'directory'}).catch(()=>undefined)===cwd&&await checkProjectTrust(cwd).catch(()=>false)&&current();
-    const lines:string[]=[];let bytes=0;
+    const lines:string[]=[];let bytes=0,header:string|undefined,footer:string|undefined;
     for(const panel of panels){
+      if(panel.placement==='header' && header || panel.placement==='footer' && footer)continue;
       if(!await authorized()||!current())return;
       try{
         const line=terminalText(redactOutput(panel.render({currentSessionId:id,provider:providerKey}))),size=Buffer.byteLength(line);
-        if(bytes+size<=65536){lines.push(line);bytes+=size;}
+        if(line.trim() && bytes+size<=65536){
+          if(panel.placement==='header')header=line;
+          else if(panel.placement==='footer')footer=line;
+          else lines.push(line);
+          bytes+=size;
+        }
       }catch{/* Omit a failed frame; guest errors are not terminal content. */}
     }
-    if(await authorized()&&current())panelCache={current,lines};
+    if(await authorized()&&current())panelCache={current,lines,header,footer};
   }
   await extensionRegistry.emit('system:ready');
   await refreshPanels();

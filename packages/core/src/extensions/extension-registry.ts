@@ -206,7 +206,7 @@ export interface ExtensionUIContext {
 
 export interface ExtensionUIComponent {
   name: string;
-  placement?: 'header' | 'status';
+  placement?: 'header' | 'status' | 'footer';
   /** Plain text only. Browser clients must never interpret this value as markup. */
   render(context: ExtensionUIContext): string;
 }
@@ -330,7 +330,7 @@ export interface ExtensionAPI {
   registerMcpServer(name: string, config: McpServerRuntimeConfig): () => void;
   /** Remove only this factory generation's registration. */
   unregisterMcpServer(name: string): boolean;
-  registerUI(component: ExtensionUIComponent): void;
+  registerUI(component: ExtensionUIComponent): () => void;
   on<K extends keyof EventMap>(event: K, handler: EventHandler<EventMap[K]>): () => void;
   before<K extends keyof BeforeHookMap>(event: K, handler: BeforeHookHandler<BeforeHookMap[K]>): () => void;
   events: EventEmitter<Record<string, unknown>>;
@@ -1379,14 +1379,16 @@ export class ExtensionRegistry {
         active();
         const {name,placement,render}=component, normalized=this.normalizeName(name);
         active();this.assertAvailable(this.uiComponents, normalized, 'UI component');
-        if(this.uiComponents.size>=64 || typeof render!=='function' || placement!==undefined && placement!=='header' && placement!=='status')throw Error('Invalid UI component.');
+        if(this.uiComponents.size>=64 || typeof render!=='function' || placement!==undefined && placement!=='header' && placement!=='status' && placement!=='footer')throw Error('Invalid UI component.');
         const entry={owner:extension.id,value:{name:normalized,placement,render:(context:ExtensionUIContext)=>{
-          active();const text=render(context);active();
+          const current=()=>{active();if(this.uiComponents.get(normalized)!==entry)throw Error('UI component retired.');};
+          current();const text=render(context);current();
           if(typeof text!=='string'||Buffer.byteLength(text)>65536)throw Error('Invalid UI frame.');return text;
         }}};
-        const retire=()=>{if(this.uiComponents.get(normalized)===entry){this.uiComponents.delete(normalized);this.panelsChanged();}};
-        extension.componentLifetime.signal.addEventListener('abort',retire,{once:true});
-        this.uiComponents.set(normalized,entry);this.panelsChanged();
+        const signal=extension.componentLifetime.signal;
+        const retire=()=>{signal.removeEventListener('abort',retire);if(this.uiComponents.get(normalized)===entry){this.uiComponents.delete(normalized);this.panelsChanged();}};
+        signal.addEventListener('abort',retire,{once:true});
+        this.uiComponents.set(normalized,entry);this.panelsChanged();return retire;
       },
       on: (event, handler) => {
         active();

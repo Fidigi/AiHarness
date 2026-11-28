@@ -145,7 +145,14 @@ describe('FullscreenUI', () => {
     expect(chunks.at(-1)).toContain('editor ready · Enter send');
     screen.columns = 180;
     screen.rows = 30;
-    ui.setPanelProvider(() => ['extension panel']);
+    let chrome=true;
+    ui.setPanelProvider(() => ({lines:['extension panel'],...(chrome?{header:'Owned header',footer:'Owned footer\n'.repeat(100)}:{})}));
+    const replaced=plainTerminalText(chunks.at(-1)!);
+    expect(replaced.split('\n')[0]).toContain('Owned header');
+    expect(replaced).toContain('Owned footer');expect(replaced).not.toContain('cwd /actual');
+    screen.rows=6;ui.render();expect(plainTerminalText(chunks.at(-1)!).split('\n').length).toBeLessThanOrEqual(6);
+    chrome=false;screen.rows=30;ui.render();expect(chunks.at(-1)).not.toContain('Owned header');
+    expect(chunks.at(-1)).toContain('cwd /actual');
     for (let i = 0; i < 20; i++) ui.addTranscriptEntry({ type: 'user', content: `line ${i}` });
     ui.setInput('界🙂 editor text', 4);
     let frame = chunks.at(-1)!;
@@ -182,7 +189,7 @@ describe('FullscreenUI', () => {
     try {
       const ui = new FullscreenUI({ output: screen });
       ui.enter();
-      ui.setPanelProvider(() => ['panel\x1b]52;c;FORGED\x07']);
+      ui.setPanelProvider(() => ({lines:['panel\x1b]52;c;FORGED\x07']}));
       ui.setPrompt('prompt\x1b[2J: ');
       ui.setInput('editor\u009d0;FORGED\u009c');
       ui.addTranscriptEntry({ type: 'user', content: 'user\x1b[?1049l\x1b]0;FORGED\x1b\\' });

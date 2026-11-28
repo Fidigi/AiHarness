@@ -574,9 +574,9 @@ export class AgentRuntime {
     const allowed=async()=>!run.controller.signal.aborted && current() && await resolve(cwd)===cwd && await this.isProjectTrusted(cwd) && current();
     const rows:WidgetFrame[]=[];let bytes=0;
     try{
-      for(const panel of this.extensionRegistry.getUIComponents().slice(0,32)){
+      for(const panel of this.extensionRegistry.getUIComponents().filter(panel=>panel.placement!=='footer').slice(0,32)){
         if(!await allowed() || !current() || run.controller.signal.aborted)return;
-        try{const row={name:this.redactText(panel.name),extensionId:this.redactText(panel.extensionId),placement:panel.placement??'status' as const,content:this.redactText(panel.render({currentSessionId:id,provider}))};
+        try{const row:WidgetFrame={name:this.redactText(panel.name),extensionId:this.redactText(panel.extensionId),placement:panel.placement==='header'?'header':'status',content:this.redactText(panel.render({currentSessionId:id,provider}))};
           const size=Buffer.byteLength(JSON.stringify(row));if(bytes+size<=65536){bytes+=size;rows.push(row);}
         }catch{/* A failed presenter does not veto model work. */}
       }
