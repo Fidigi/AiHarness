@@ -33,10 +33,15 @@ try {
   api.on('provider:transport:response', event => { assert.equal(event.status, 200); assert.equal(event.headers['x-native-response'], 'SDK_RESPONSE'); phases.push('response'); });
   api.on('provider:transport:event', event => { assert.equal(event.api, 'openai-completions'); assert.equal(event.data.vendor, 'SDK_RAW_EVENT'); assert.ok(Object.isFrozen(event.data.choices[0].delta)); phases.push('event'); });
   const config = { type: 'openai', model: 'gpt-4o', apiKey: 'SDK_ORIGINAL_PRIVATE', transport: 'sse', baseUrl: 'http://127.0.0.1:' + wire.address().port };
-  sdk = await createAgentSession({ cwd: root, provider: { kind: 'instance', name: 'openai', provider: new OpenAiProvider(config) }, extensionRegistry: registry,
+  // Synthetic declared chat cache profile on the real completions adapter, not a vendor TTL claim.
+  const provider=new OpenAiProvider(config);
+  provider.getPublishedModels=()=>[{id:'gpt-4o',name:'Synthetic cache profile',api:'openai-completions',capabilities:{imageInput:false,reasoning:false,toolCalls:true},pricing:{inputPerMillion:1,outputPerMillion:1,cacheReadPerMillion:0.1,cacheWritePerMillion:1},promptCache:{short:11}}];
+  let warmDecisions=0;api.before('before:cache:warm',decision=>{assert.equal(decision.phase,'idle');return {action:++warmDecisions===1?'warm':'stop'};});
+  sdk = await createAgentSession({ cwd: root, provider: { kind: 'instance', name: 'openai', provider }, extensionRegistry: registry,
     store: new JsonlSessionStore(path.join(root, 'sessions')), auth: { redactor }, isProjectTrusted: () => true, runDefaults: { systemPrompt: 'SDK_CACHED_PROMPT', allowedTools: [], maxRetries: 0 } });
   sdk.subscribe(event => { events.push(event); });
-  const result = await sdk.promptAndWait('native SDK input'); assert.equal(result.phase, 'completed', JSON.stringify(result));
+  await sdk.setModel('gpt-4o');
+  const result = await sdk.promptAndWait('native SDK input',{cacheWarming:'off'}); assert.equal(result.phase, 'completed', JSON.stringify(result));
   const catalogue=readExtensionCatalogue(registry,[{provider:'openai',id:'gpt-4o',name:'Native cached model'}],['openai/gpt-4o']);
   const context = createExtensionHostContext({ scope: {sessionId:result.sessionId,cwd:root}, signal:new AbortController().signal,
     authorize:()=>true, read:()=>({catalogue,systemPrompt:'SDK_CACHED_PROMPT',tokens:null,contextWindow:null}) });
@@ -53,7 +58,12 @@ try {
   assert.equal(sdk.messages().at(-1).content,'SDK_NATIVE_TRANSPORT [REDACTED]');
   // A borrowed registry didn't perform OAuth on construction, the first physical prompt or passive reads.
   registry.getOAuthProviders();assert.deepEqual(oauthCalls,[]);oauthSessionId=result.sessionId;
-  const second=await sdk.promptAndWait('explicit synthetic SDK login');assert.equal(second.phase,'completed',JSON.stringify(second));assert.deepEqual(oauthCalls,['login','refresh','key']);assert.deepEqual(phases.slice(4),['request','headers','response','event']);
+  const second=await sdk.promptAndWait('explicit synthetic SDK login',{cacheWarming:'idle'});assert.equal(second.phase,'completed',JSON.stringify(second));assert.deepEqual(oauthCalls,['login','refresh','key']);assert.deepEqual(phases.slice(4),['request','headers','response','event']);
+  const beforeWarm=JSON.stringify(sdk.messages());
+  const deadline=Date.now()+4000;let receipt;
+  while(!receipt && Date.now()<deadline){receipt=(await sdk.history()).find(row=>row.customType==='provider.cache_warm');if(!receipt)await new Promise(done=>setTimeout(done,20));}
+  assert.ok(receipt,'Missing native idle warm receipt');assert.equal(receipt.data.usage.outputTokens,1);assert.equal(receipt.data.extensionOverride,true);assert.equal(transmitted.max_tokens,1);assert.equal(JSON.stringify(sdk.messages()),beforeWarm);
+  assert.deepEqual(oauthCalls,['login','refresh','key','login','refresh','key']);assert.deepEqual(phases.slice(8),['request','headers','response','event']);
   const disk = await readFile(path.join(root, 'sessions', result.sessionId + '.jsonl'), 'utf8');
   assert.ok(!disk.includes('SDK_DISPLAY_ONLY'));assert.ok(!/SDK_ORIGINAL_PRIVATE|SDK_NEW_PRIVATE|SDK_EXPIRED_PRIVATE|SDK_REFRESH_PRIVATE|SDK_REFRESHED_PRIVATE/.test(disk + JSON.stringify([sdk.exportSession(), events])));
   process.stdout.write('PUBLIC_SDK_NATIVE_TRANSPORT_OK\n');
