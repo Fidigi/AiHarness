@@ -289,10 +289,13 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>): Ro
           const result=await hostControl?.activity?.read({signal});
           return result?.status==='accepted' && result.state.idle && !signal.aborted && current();
         };
-        const viewSession = request.body?.acceptViewSwitch===true && session.metadata?.subagent!==true && projectTrusted && hostControl?.activity && intentCwd && current()
-          ? createExtensionHostSession({scope:hostControl.scope,signal:controller.signal,authorize:(_scope,signal)=>idle(signal),
+        const acceptsView=request.body?.acceptViewSwitch===true, acceptsWait=request.body?.acceptIdleWait===true;
+        const viewSession = (acceptsView||acceptsWait) && session.metadata?.subagent!==true && projectTrusted && hostControl?.activity && intentCwd && current()
+          ? createExtensionHostSession({scope:hostControl.scope,signal:controller.signal,
+              authorize:async(_scope,signal)=>current() && (await hostControl.activity!.read({signal})).status==='accepted' && current(),
+              ...(acceptsWait?{capturePending:()=>services.agentRuntime.capturePendingAgentWork(session.id)}:{}),
               apply:async(action,_scope,signal,commit)=>{
-                if(target||creationAttempted||signal.aborted||!current())return undefined;
+                if(!acceptsView||!await idle(signal)||target||creationAttempted||signal.aborted||!current())return undefined;
                 if(action.kind==='switch'){
                   const candidate=services.sessionManager.get(action.sessionId);
                   if(!candidate||!targetCurrent(candidate))return undefined;

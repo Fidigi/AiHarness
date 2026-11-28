@@ -657,7 +657,7 @@ async function main(): Promise<void> {
   let foregroundInputRunning = false;
   const inputWork = new Set<Promise<void>>();
   let activeAbortController: AbortController | null = null;
-  let conversationRun: {controller: AbortController; accepting: boolean} | undefined;
+  let conversationRun: {controller: AbortController; accepting: boolean; done:Promise<void>;settle():void} | undefined;
   let hostControlLifetime = new AbortController();
   let shortcutController: AbortController | undefined;
   let externalEditorOpen=false;
@@ -1747,7 +1747,7 @@ async function main(): Promise<void> {
         driver.replaceValue(next,action.kind==='replace'?next.length:cursor+action.text.length);return true;
       },
     }):undefined;
-    const navigation = command ? createExtensionHostSession({scope,
+    const navigation = command ? createExtensionHostSession({scope,capturePending:()=>conversationRun?.done,
       signal:AbortSignal.any([providerHost.signal,...(caller?[caller]:[])]),scopeSignal:hostControlLifetime.signal,
       authorize:async(_scope,actionSignal)=>current()&&!actionSignal.aborted&&await workspaceManager.resolve(cwd,{kind:'directory'})===cwd&&await checkProjectTrust(cwd)&&current()&&!actionSignal.aborted,
       apply:async(action,_scope,actionSignal,accept)=>{
@@ -1942,7 +1942,8 @@ async function main(): Promise<void> {
       conversationRunning = true;
       const operationController = new AbortController();
       activeAbortController = operationController;
-      const ownedRun = {controller: operationController, accepting: true}; conversationRun = ownedRun;
+      let settle!:()=>void;const done=new Promise<void>(resolve=>{settle=resolve;});
+      const ownedRun = {controller: operationController, accepting: true,done,settle}; conversationRun = ownedRun;
       const abortAdmission = () => operationController.abort();
       options.admissionSignal?.addEventListener('abort', abortAdmission, {once:true});
       if (options.admissionSignal?.aborted) abortAdmission();
@@ -2365,7 +2366,7 @@ async function main(): Promise<void> {
       terminalInteractions?.cancel();
       activeAbortController = null;
       conversationRunning = false;
-      conversationRun = undefined;
+      conversationRun?.settle();conversationRun = undefined;
       keyBindings.setStreaming(false);
       effectiveStatusModel = undefined;
       if (!printMode && !shuttingDown) refreshPrompt();

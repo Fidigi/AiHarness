@@ -149,6 +149,18 @@ it('keeps an accepted native clone but withholds the view reply if source ancest
  }finally{release();await services.extensionRegistry.unload('late-view');}
 });
 
+it('lets a command wait across pending admission and physical completion without starting or stopping work',async()=>{
+ const {id}=await(await post('sessions',{cwd})).json();let entered!:()=>void,release!:()=>void,waiting!:()=>void,physical!:()=>void,finish!:()=>void;
+ const admission=new Promise<void>(r=>entered=r),gate=new Promise<void>(r=>release=r),ready=new Promise<void>(r=>waiting=r),sent=new Promise<void>(r=>physical=r),wire=new Promise<void>(r=>finish=r);
+ const provider=services.resolveProvider('mock')!,stream=vi.spyOn(provider,'streamChat').mockImplementation(async(_messages,_chunk,complete)=>{physical();await wire;complete?.({content:'idle completion'});});
+ await services.extensionRegistry.load('idle-wait',api=>{
+  api.before('before:agent',async()=>{entered();await gate;});api.registerCommand('idle-wait',{description:'Await current agent work',handler:async(_args,ctx)=>{const child=ctx.hostControl?.session;if(!child?.waitForIdle)return 'absent';expect((await child.apply({kind:'new'})).status).toBe('refused');const result=child.waitForIdle();waiting();return (await result).status;}});
+ });
+ try{expect(await(await post(`agent/sessions/${id}/commands/idle-wait`,{acceptViewSwitch:true})).json()).toEqual({output:'absent'});const running=post('agent/runs',{sessionId:id,cwd,provider:'mock',input:'one operator input',autoCompaction:false,maxRetries:0});await admission;
+ let returned=false;const command=post(`agent/sessions/${id}/commands/idle-wait`,{acceptIdleWait:true}).then(async response=>{returned=true;return response.json();});await ready;expect(returned).toBe(false);release();await sent;expect(returned).toBe(false);finish();const {run}=await(await running).json();expect(await command).toEqual({output:'accepted'});expect((await services.agentRuntime.wait(run.id)).phase).toBe('completed');expect(services.sessionManager.get(id)?.messages.filter(m=>m.role==='user')).toHaveLength(1);
+ }finally{release();finish();stream.mockRestore();await services.extensionRegistry.unload('idle-wait');}
+});
+
 it('reads owned cached context over HTTP without model work or metadata callbacks', async () => {
   const created=await post('sessions',{cwd});expect(created.status).toBe(201);const session=await created.json();
   await services.sessionManager.update(session.id,{metadata:{systemPrompt:'HTTP_CACHED_CONTEXT'}});services.sessionManager.setCompactionContextWindow(64000,session.id);

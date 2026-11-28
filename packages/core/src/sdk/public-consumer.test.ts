@@ -62,6 +62,9 @@ if(cachedResult.status==='accepted') { const state: ExtensionHostContextState = 
 }
 const commandSession: ExtensionHostSession = createExtensionHostSession({scope:{sessionId:'owned',cwd:'/tmp'},signal:new AbortController().signal,
   authorize:()=>true,apply:(_action,_scope,_signal,commit)=>{commit();return 'next';}});
+await commandSession.waitForIdle?.({signal:new AbortController().signal});
+// @ts-expect-error a command cannot select another session/run to wait on
+await commandSession.waitForIdle?.({sessionId:'foreign'});
 await commandSession.apply({kind:'new'});
 await commandSession.apply({kind:'reload'});
 // @ts-expect-error reload grants neither a target host nor a replacement controller

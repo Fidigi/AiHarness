@@ -115,6 +115,8 @@ EXT-02 §89: Server/Web exact loaded same-workspace command view switch. Authent
 
 EXT-02 §90: additional explicit command opt-in for native new/clone followed by request-local view selection. Fresh pre-storage checks and cancellation, HTTP trust/race/remapped-copy controls and real Chromium next-prompt isolation; other lifecycle/auth/rendering work stays open.
 
+EXT-02 §92: command-owned idle waiting observes real startup/agent settlement without stopping a run or following a busy replacement. Separate HTTP, emitted and installed Main/RPC, public SDK and Chromium receipts. EXT-02 remains PARTIAL.
+
 ## Common Prefixes
 
 | Prefix | Surface |

@@ -7,6 +7,14 @@ function fixture() {
   const options:ExtensionHostSessionOptions={scope,signal:lifetime.signal,scopeSignal:epoch.signal,authorize,apply};
   return{lifetime,epoch,scope,authorize,apply,options,session:createExtensionHostSession(options)};
 }
+it.each(['settled','replacement','withdrawn','denied'] as const)('observes only captured agent settlement: %s',async outcome=>{
+ const f=fixture();expect(f.session.waitForIdle).toBeUndefined();let finish!:()=>void;const work=new Promise<void>(r=>finish=r);let current:Promise<void>|undefined=work;
+ const host=createExtensionHostSession({...f.options,capturePending:()=>current});const waiting=host.waitForIdle!();
+ if(outcome==='withdrawn'){f.epoch.abort();expect(await waiting).toEqual({status:'cancelled'});finish();return;}
+ if(outcome==='denied')f.authorize.mockReturnValue(false);
+ current=outcome==='replacement'?new Promise(()=>{}):undefined;finish();
+ expect(await waiting).toEqual(outcome==='settled'?{status:'accepted',sessionId:'source'}:{status:'refused'});expect(f.apply).not.toHaveBeenCalled();
+});
 it('captures scope and owns a command action before awaiting authorization',async()=>{
   const f=fixture();f.scope.cwd='/foreign';let release!:(value:boolean)=>void;
   f.authorize.mockImplementation(()=>new Promise(resolve=>{release=resolve;}));const action={kind:'switch' as const,sessionId:'original'};

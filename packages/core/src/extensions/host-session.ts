@@ -10,11 +10,14 @@ export type ExtensionHostSessionResult =
 /** Command-only capability. Successful navigation does not regrant the old scope. */
 export interface ExtensionHostSession {
   readonly scope: ExtensionHostScope;
+  waitForIdle?(options?:ExtensionHostActionOptions):Promise<ExtensionHostSessionResult>;
   apply(action: ExtensionHostSessionAction, options?: ExtensionHostActionOptions): Promise<ExtensionHostSessionResult>;
 }
 export interface ExtensionHostSessionOptions {
   scope: ExtensionHostScope;
   signal: AbortSignal;
+  /** Passive settlement notification (not a run result); undefined if physically idle. */
+  capturePending?():Promise<void>|undefined;
   /** Retires pending admission; the native commit callback detaches it before changing session. */
   scopeSignal?: AbortSignal;
   authorize(scope: ExtensionHostScope, signal: AbortSignal): boolean | Promise<boolean>;
@@ -39,7 +42,23 @@ export function createExtensionHostSession(options: ExtensionHostSessionOptions)
   const scope = Object.freeze({ sessionId: options.scope.sessionId, cwd: options.scope.cwd });
   if (!id(scope.sessionId) || typeof scope.cwd !== 'string' || !path.isAbsolute(scope.cwd) || scope.cwd.length > 4096 || scope.cwd.includes('\0')) throw Error('Invalid host scope.');
   const lifetime = options.signal, scopeSignal = options.scopeSignal, authorize = options.authorize, apply = options.apply;
-  return Object.freeze({ scope, async apply(value: ExtensionHostSessionAction, options?: ExtensionHostActionOptions): Promise<ExtensionHostSessionResult> {
+  const capture = options.capturePending;
+  return Object.freeze({ scope, ...(capture ? {waitForIdle:async(actionOptions?:ExtensionHostActionOptions):Promise<ExtensionHostSessionResult>=>{
+    const signal=AbortSignal.any([lifetime,...(scopeSignal?[scopeSignal]:[]),...(actionOptions?.signal?[actionOptions.signal]:[])]);
+    try {
+      signal.throwIfAborted();
+      const pending=capture()?.then(()=>true,()=>false); // Never adopt a later run while checking trust.
+      if(await awaitAgentAdmission(()=>authorize(scope,signal),signal)!==true)return {status:'refused'};
+      if(pending){
+        if(!await awaitAgentAdmission(()=>pending,signal))return {status:'failed'};
+        if(await awaitAgentAdmission(()=>authorize(scope,signal),signal)!==true)return {status:'refused'};
+      }
+      signal.throwIfAborted();
+      const next=capture();
+      if(next){void next.catch(()=>{});return {status:'refused'};}
+      return {status:'accepted',sessionId:scope.sessionId};
+    }catch{return {status:signal.aborted?'cancelled':'failed'};}
+  }}:{}), async apply(value: ExtensionHostSessionAction, options?: ExtensionHostActionOptions): Promise<ExtensionHostSessionResult> {
     const owner = options?.signal ? AbortSignal.any([lifetime,options.signal]) : lifetime;
     if (owner.aborted || scopeSignal?.aborted) return { status: 'cancelled' };
     let action: ExtensionHostSessionAction;
@@ -64,7 +83,10 @@ export function createExtensionHostSession(options: ExtensionHostSessionOptions)
 export function bindExtensionHostSession(host: ExtensionHostSession, scope: ExtensionHostScope, lifetime: AbortSignal, parent: ExtensionHostScope): ExtensionHostSession {
   const captured = Object.freeze({ ...scope });
   const same = host.scope.sessionId === scope.sessionId && host.scope.cwd === scope.cwd && parent.sessionId === scope.sessionId && parent.cwd === scope.cwd;
-  return Object.freeze({ scope: captured, apply: (action: ExtensionHostSessionAction, options?: ExtensionHostActionOptions) => lifetime.aborted
+  const wait=host.waitForIdle;
+  return Object.freeze({ scope: captured, ...(wait?{waitForIdle:(options?:ExtensionHostActionOptions):Promise<ExtensionHostSessionResult>=>lifetime.aborted
+    ? Promise.resolve({status:'cancelled'}) : !same ? Promise.resolve({status:'refused'})
+    : wait({signal:options?.signal?AbortSignal.any([lifetime,options.signal]):lifetime})}:{}), apply: (action: ExtensionHostSessionAction, options?: ExtensionHostActionOptions) => lifetime.aborted
     ? Promise.resolve({ status: 'cancelled' as const }) : !same ? Promise.resolve({ status: 'refused' as const })
     : host.apply(action,{ signal: options?.signal ? AbortSignal.any([lifetime,options.signal]) : lifetime }) });
 }

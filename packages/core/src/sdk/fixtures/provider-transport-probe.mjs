@@ -3,7 +3,7 @@ import { createServer } from 'node:http';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { createAgentSession, ExtensionRegistry, OpenAiProvider, ProviderCredentialService, CredentialRedactor, JsonlSessionStore, createExtensionHostContext, readExtensionCatalogue, createExtensionHostEditor } from '@ai-harness/core';
+import { createAgentSession, ExtensionRegistry, OpenAiProvider, ProviderCredentialService, CredentialRedactor, JsonlSessionStore, createExtensionHostContext, readExtensionCatalogue, createExtensionHostEditor, createExtensionHostSession } from '@ai-harness/core';
 
 const root = await mkdtemp(path.join(os.tmpdir(), 'aih-sdk-wire-')), registry = new ExtensionRegistry(), redactor = new CredentialRedactor();
 const phases = [], events = []; let api, sdk, transmitted, oauthSessionId;
@@ -60,7 +60,9 @@ try {
   registry.getOAuthProviders();assert.deepEqual(oauthCalls,[]);oauthSessionId=result.sessionId;
   const projection=oauth.createSession({scope:{sessionId:oauthSessionId,cwd:root},signal:new AbortController().signal,authorize:scope=>scope.sessionId===sdk.snapshot().id&&scope.cwd===root,enroll:value=>redactor.add(value)});
   declarations=await projection.projectModels(declarations,{version:1,type:'oauth',accessToken:'SDK_PROJECTION_PRIVATE'});assert.deepEqual(oauthCalls,['project']);assert.equal(declarations.length,1);await sdk.setModel(declarations[0].id);
-  const second=await sdk.promptAndWait('explicit synthetic SDK login',{cacheWarming:'idle'});assert.equal(second.phase,'completed',JSON.stringify(second));assert.deepEqual(oauthCalls,['project','login','refresh','key']);assert.deepEqual(phases.slice(4),['request','headers','response','event']);
+  let work;const commandSession=createExtensionHostSession({scope:{sessionId:result.sessionId,cwd:root},signal:new AbortController().signal,authorize:()=>sdk.snapshot().id===result.sessionId,capturePending:()=>work,apply:()=>{throw Error('Wait invoked a mutation');}});
+  const secondPrompt=sdk.promptAndWait('explicit synthetic SDK login',{cacheWarming:'idle'});work=secondPrompt.then(()=>{work=undefined;});assert.deepEqual(await commandSession.waitForIdle(),{status:'accepted',sessionId:result.sessionId});
+  const second=await secondPrompt;assert.equal(second.phase,'completed',JSON.stringify(second));assert.deepEqual(oauthCalls,['project','login','refresh','key']);assert.deepEqual(phases.slice(4),['request','headers','response','event']);
   const beforeWarm=JSON.stringify(sdk.messages());
   const deadline=Date.now()+4000;let receipt;
   while(!receipt && Date.now()<deadline){receipt=(await sdk.history()).find(row=>row.customType==='provider.cache_warm');if(!receipt)await new Promise(done=>setTimeout(done,20));}

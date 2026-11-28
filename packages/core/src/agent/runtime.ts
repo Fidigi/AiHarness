@@ -266,7 +266,7 @@ export class AgentRuntime {
   readonly journal: AgentEventJournal;
   private readonly runs = new Map<string, ActiveRun>();
   private readonly sessionRuns = new Map<string, string>();
-  private readonly starting = new Set<string>();
+  private readonly starting = new Map<string,Promise<void>>();
   private readonly interactions = new Map<string, PendingInteraction>();
   private interactionEpoch = 0;
   private readonly componentHost?: TerminalComponentHost;
@@ -379,7 +379,8 @@ export class AgentRuntime {
       if (controller.signal.aborted) throw new AgentAbortError();
       if (this.sessionManager.get(session.id) !== session) throw new Error('Session introuvable.');
     };
-    this.starting.add(session.id);
+    let settleAdmission!:(completion?:Promise<void>)=>void;
+    this.starting.set(session.id,new Promise<void>(resolve=>{settleAdmission=resolve;}));
     const releaseAdmission = retainAgentWork();
     let admitted = false;
     try {
@@ -463,6 +464,7 @@ export class AgentRuntime {
       this.sessionRuns.set(session.id, runId);
       const hostState=this.hostControlSessions.get(session.id);if(hostState){hostState.model=undefined;hostState.availableTools=undefined;}
       admitted = true;
+      settleAdmission(completion);
       if (request.admissionOnly) detach();
       this.publish(active, 'run.queued', { input: hook.data.input });
       const releaseWork = retainAgentWork();
@@ -481,7 +483,7 @@ export class AgentRuntime {
     } finally {
       releaseAdmission();
       this.starting.delete(session.id);
-      if (!admitted) detach();
+      if (!admitted) { settleAdmission();detach(); }
     }
   }
 
@@ -746,6 +748,15 @@ export class AgentRuntime {
       ...(this.componentHost ? { components: this.componentHost.snapshots(sessionId) } : {}),
       run: this.getSessionRun(sessionId),
     };
+  }
+
+  /** Capture this session's current startup/run settlement only; no event replay, store read or run creation. */
+  capturePendingAgentWork(sessionId:string):Promise<void>|undefined {
+    const id=this.sessionRuns.get(sessionId), run=id?this.runs.get(id):undefined;
+    const work=this.starting.get(sessionId) ?? (run && !run.settled ? run.completion : undefined);
+    const lifetime=this.hostControlSessions.get(sessionId)?.lifetime.signal;
+    // Wake the command for its final ownership check if the session/host retires mid-wait.
+    return work && lifetime ? awaitAgentAdmission(()=>work,lifetime).catch(()=>{}) : work;
   }
 
   async wait(runId: string): Promise<AgentRunSnapshot | undefined> {

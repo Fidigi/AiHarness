@@ -386,7 +386,7 @@ export async function runExtensionCommand(
 ): Promise<ApiResponse<CommandReply>> {
   try {
     const response = await apiFetch(`${API_BASE}/agent/sessions/${encodeURIComponent(sessionId)}/commands/${encodeURIComponent(name)}`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ args, ...(acceptViewIntents ? {acceptDraftText:true,acceptViewSwitch:true,acceptViewCreate:true} : {}) }),
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ args, ...(acceptViewIntents ? {acceptDraftText:true,acceptViewSwitch:true,acceptViewCreate:true,acceptIdleWait:true} : {}) }),
     });
     const data = await response.json().catch(() => ({})) as CommandReply & {error?:string};
     if (!response.ok) throw new Error(data.error || `HTTP ${response.status}`);

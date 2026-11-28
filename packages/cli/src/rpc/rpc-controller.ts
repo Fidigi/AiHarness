@@ -1257,6 +1257,11 @@ export class RpcController {
       && this.context.sessionManager.get(source.id) === source && source.cwd === cwd;
     const authorize = async () => current() && await resolve(cwd) === cwd && await trust(cwd) === true && current();
     return createExtensionHostSession({ scope: {sessionId:source.id,cwd}, signal:this.sessionCommandLifetime.signal, scopeSignal:epoch, authorize,
+      capturePending:()=>{
+        if (this.activeRun) return this.activeRun.done;
+        const pending=this.promptAdmission;
+        return pending?.done.then(()=>this.activeRun?.controller===pending.controller?this.activeRun.done:undefined);
+      },
       apply: async (action,_scope,caller,accept) => {
         if (!await authorize() || caller.aborted) return undefined;
         await this.ensureIdle('extension session action');
