@@ -107,6 +107,8 @@ EXT-02 §§84–85: request-local Web composer text with exact source/view and e
 
 EXT-02 §86: native scheduled warm transport now carries scoped payload/header/response/event hooks, retaining one-token/no-retry limits, authorization and durable accounting. Actual loopback, authenticated HTTP, Chromium and copied/installed SDK plus emitted/installed Main/RPC evidence are separate. Main's alias-only warm failures are retained, not waived. EXT-02 remains PARTIAL.
 
+EXT-02 §87: explicit generic OAuth chat-model projection. Copied/installed SDK, command-scoped Server/Web and Main/RPC selection probes separate active account-dependent choices from passive catalogue reads. No account-store access or chooser auto-grant. EXT-02 remains PARTIAL.
+
 ## Common Prefixes
 
 | Prefix | Surface |

@@ -15,7 +15,7 @@ const trust=new ProjectTrustManager(path.join(agent,'trust.json'));await trust.l
 await writeFile(entry,`import assert from 'node:assert/strict';
 import {appendFile,readFile} from 'node:fs/promises';
  import {randomUUID} from 'node:crypto';
-import {MockProvider,executeShellCommand} from '@ai-harness/core';
+import {MockProvider,executeShellCommand,CredentialRedactor} from '@ai-harness/core';
 const trace=value=>appendFile(${JSON.stringify(trace)},JSON.stringify(value)+'\\n');let editorPhase=0,oldEditor,heldEditor,removeKey,removeHold,removeModal;let metadataReads=0;let retained,requests=0,selected,retainedSelection,originalSession,navigatedSession,retainedSession,treeInput,clonedSession,forkSourceSession;
 const media={type:'image',mediaType:'image/png',url:'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAECAYAAACzzX7wAAAAEklEQVR4nGN4JqLRgA8z0F4BAIunNEEAnTvfAAAAAElFTkSuQmCC'};
 class Provider extends MockProvider {
@@ -86,11 +86,14 @@ export default async api=>{
  api.registerProvider('hostmain-selected',{defaultConfig:{model:'selected'},create:config=>new Provider(config)});
  api.before('before:agent',async data=>{if(data.input!=='HELD_ADMISSION')return;const signal=data.signal;if(signal.aborted)throw Error('withdrawn');let finish;const pending=new Promise(resolve=>{finish=resolve;});signal.addEventListener('abort',finish,{once:true});try{await trace({event:'held'});await pending;}finally{signal.removeEventListener('abort',finish);}throw Error('withdrawn');});
  api.registerMcpServer('refresh-fixture',${JSON.stringify({command:process.execPath,args:[peer],env:{MCP_RESOURCE_LOG:peerLog,MCP_RICH_TOOL:'yes'}})});
- api.registerTool({name:'host_tool',description:'Use actual session controls',execute:async(_args,ctx)=>{
+ const projectionSecrets=new CredentialRedactor();const accountProjection=api.registerOAuthProvider('tool-selection',{name:'Synthetic tool profile',login:()=>{throw Error('Unexpected login');},refreshToken:()=>{throw Error('Unexpected refresh');},getApiKey:()=>{throw Error('Unexpected key');},modifyModels:(rows,credential)=>{assert.equal(credential.accessToken,'SYNTHETIC_TOOL_ACCOUNT');return rows.filter(row=>row.id==='selected');}});
+ api.registerTool({name:'host_tool',description:'Use actual session controls',execute:async(_args,ctx,signal)=>{
   assert.equal(ctx.hostControl.session,undefined);if(!${JSON.stringify(['regular','fullscreen'].includes(mode))})assert.equal(ctx.hostControl.editor,undefined);assert.equal((await ctx.hostControl.refreshMcp()).status,'accepted');
   for(const message of [{kind:'custom',type:'proof:quiettool',content:'QUIET_TOOL',triggerTurn:false},{kind:'user',content:'STEER',delivery:'steer'},{kind:'custom',type:'proof:follow',content:'FOLLOW',delivery:'followUp'},{kind:'custom',type:'proof:nexttool',content:'NEXT_TOOL',delivery:'nextTurn'}])assert.equal((await ctx.hostControl.send({...message,blocks:[media]})).status,'accepted');
   assert.deepEqual((await ctx.hostControl.activity.read()).state,{idle:false,steering:1,followUp:2,nextTurn:1});await checkContext(ctx);
-  retainedSelection=ctx.hostControl.selection;assert.ok(retainedSelection);assert.equal((await retainedSelection.apply({kind:'model',provider:'hostmain-selected',model:'selected'})).status,'accepted');assert.equal((await retainedSelection.apply({kind:'thinking',level:'max'})).status,'accepted');assert.equal((await retainedSelection.apply({kind:'tools',names:['deferred_stop','unknown']})).status,'accepted');const state=await retainedSelection.read();assert.equal(state.status,'accepted');selected=state.state;assert.deepEqual(selected.activeTools,['deferred_stop']);
+  const oauth=accountProjection.createSession({scope:ctx.hostControl.scope,signal,authorize:async()=>(await ctx.hostControl.activity.read()).status==='accepted',enroll:value=>projectionSecrets.add(value)});
+  const rows=await oauth.projectModels(['fixture','selected'].map(id=>({id,name:id,capabilities:{imageInput:true,toolCalls:true,reasoning:true}})),{version:1,type:'oauth',accessToken:'SYNTHETIC_TOOL_ACCOUNT'});assert.equal(rows.length,1);
+  retainedSelection=ctx.hostControl.selection;assert.ok(retainedSelection);assert.equal((await retainedSelection.apply({kind:'model',provider:'hostmain-selected',model:rows[0].id})).status,'accepted');assert.equal((await retainedSelection.apply({kind:'thinking',level:'max'})).status,'accepted');assert.equal((await retainedSelection.apply({kind:'tools',names:['deferred_stop','unknown']})).status,'accepted');const state=await retainedSelection.read();assert.equal(state.status,'accepted');selected=state.state;assert.deepEqual(selected.activeTools,['deferred_stop']);
   return{content:'HOST_TOOL_RESULT'};
  }});
  const stop=async(_args,ctx)=>{assert.equal((await ctx.hostControl.send({kind:'custom',type:'proof:discard',content:'NEVER_RESTORE',triggerTurn:false})).status,'accepted');const result=await ctx.hostControl.stop();await trace({event:'stop',status:result.status});return{content:result.status};};
