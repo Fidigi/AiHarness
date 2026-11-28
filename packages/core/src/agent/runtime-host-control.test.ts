@@ -86,6 +86,12 @@ it('reads actual idle/busy/parked queue activity without preparing tools or bill
   expect(await activity.read()).toEqual({status:'accepted',state:{idle:true,steering:0,followUp:0,nextTurn:1}});f.setTrusted(false);expect(await activity.read()).toEqual({status:'refused'});
 });
 
+it('refuses a custom-trigger start if another run completed during policy resolution',async()=>{
+  const f=await setup(),entered=gate(),held=gate();f.policy.mockImplementationOnce(async()=>{entered.release();await held.promise;return {provider:'mock',maxRetries:0};});
+  const pending=f.control.send({kind:'custom',type:'review:idle',content:'STALE_CUSTOM',triggerTurn:true});await entered.promise;
+  const peer=await f.runtime.start({sessionId:f.session.id,cwd:'/workspace',provider:'mock',input:'accepted peer'});await f.runtime.wait(peer.id);held.release();
+  expect(await pending).toEqual({status:'refused'});expect(f.runtime.getSessionRun(f.session.id)?.id).toBe(peer.id);expect(f.calls).toHaveLength(1);
+});
 it('starts a real custom-trigger run without a user entry',async()=>{
   const f=await setup();expect(await f.control.send({kind:'custom',type:'review:idle',content:'CUSTOM',triggerTurn:true})).toEqual({status:'accepted'});
   await f.runtime.wait(f.runtime.getSessionRun(f.session.id)!.id);expect(f.calls).toHaveLength(1);expect(f.calls[0]).toContain('CUSTOM');expect(f.session.messages.some(message=>message.role==='user')).toBe(false);

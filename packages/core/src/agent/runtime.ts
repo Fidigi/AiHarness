@@ -647,7 +647,7 @@ export class AgentRuntime {
           owned.next.clear(); this.stop(captured.snapshot.id); return true;
         },
         send: async (value, _scope, actionSignal) => {
-          if (!current() || actionSignal.aborted || active() !== captured || this.starting.has(sessionId) || captured?.controller.signal.aborted
+          if (!current() || actionSignal.aborted || active() !== captured || this.sessionRuns.get(sessionId)!==capturedId || this.starting.has(sessionId) || captured?.controller.signal.aborted
             || captured && (captured.snapshot.cwd !== cwd || ['completed','failed','stopped'].includes(captured.snapshot.phase))) return false;
           let content=value.content,blocks=value.blocks;
           if(value.kind==='user'){
@@ -688,7 +688,7 @@ export class AgentRuntime {
           const policy = await resolveRequest(session, actionSignal);
           if (!current() || actionSignal.aborted || active() !== captured || this.starting.has(sessionId)
             || await resolveCwd(cwd) !== cwd || !await this.isProjectTrusted(cwd)) return false;
-          if (!current() || actionSignal.aborted || active() !== captured) return false;
+          if (!current() || actionSignal.aborted || active() !== captured || this.sessionRuns.get(sessionId)!==capturedId || this.starting.has(sessionId)) return false;
           await this.start({ ...policy, sessionId, cwd, input: queued.content, blocks:queued.blocks,
             trigger: value.kind === 'custom' ? { kind: 'custom', type: value.type } : { kind: 'user' }, signal: actionSignal, admissionOnly: true });
           return true;
