@@ -253,14 +253,13 @@ for (const lifecycle of ['disable','update-remove','configured','scope-mask','bu
       if(lifecycle==='markdown'){
         try{await expect(page.locator('.tool-call-display')).toContainText('BROWSER_LIVE_CALL markdown_browser_tool(');await expect(page.locator('.tool-call-display script')).toHaveCount(0);await page.reload();await expect(page.locator('.tool-call-display')).toContainText('BROWSER_LIVE_CALL');expect((await effects()).filter(row=>row==='call-stage')).toHaveLength(1);await writeFile(marker+'.release-progress','release');await expect(page.locator('.tool-progress-display')).toHaveText('LIVE_PROGRESS BROWSER_ORIGINAL_PROGRESS');await page.reload();await expect(page.locator('.tool-progress-display')).toHaveText('LIVE_PROGRESS BROWSER_ORIGINAL_PROGRESS');expect((await effects()).filter(row=>row==='progress-stage')).toHaveLength(1);}finally{await writeFile(marker+'.release-progress','release');await writeFile(marker+'.release-tool','release');}
       }
+      let state!: {run?:{phase:string};session:{messages:Array<{role:string}>}};
       await expect.poll(async () => {
         const response = await page.request.get(`/api/agent/sessions/${session.id}/state`);
         expect(response.status()).toBe(200);
-        return (await response.json()).run?.phase;
+        state = await response.json();
+        return state.run?.phase;
       }).toBe('completed');
-      const response = await page.request.get(`/api/agent/sessions/${session.id}/state`);
-      expect(response.status()).toBe(200);
-      const state = await response.json();
       userCount++; assistantCount += active?2:1;
       expect(state.session.messages.filter((message:{role:string})=>message.role==='user')).toHaveLength(userCount);
       expect(state.session.messages.filter((message:{role:string})=>message.role==='assistant')).toHaveLength(assistantCount);
