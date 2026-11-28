@@ -13,6 +13,16 @@ it.each(['refused','stale','cancelled'] as const)('checks native host admission 
   expect((await pending).status).toBe(mode==='stale'?'stale':'cancelled');expect(commit).not.toHaveBeenCalled();expect(session.activeLeafId).toBe(before);
 });
 
+it.each(['refused','stale','cancelled','accepted'] as const)('fences native fork-before host publication (%s) and drains ignored admission',async mode=>{
+ const manager=new SessionManager(),session=await manager.create({cwd:'/workspace',messages:[{id:'fork-root',role:'user',content:'Root',timestamp:new Date()},{id:'fork-selected',role:'user',content:'Selected',timestamp:new Date()}]}),controller=new AbortController(),commit=vi.fn();
+ const before=session.activeLeafId;let entered!:()=>void,release!:(value:boolean)=>void;const ready=new Promise<void>(resolve=>{entered=resolve;}),authorization=new Promise<boolean>(resolve=>{release=resolve;});
+ const pending=manager.branchBeforeEntry(session.id,'fork-selected',{signal:controller.signal},{authorize:selected=>{expect(selected.content).toBe('Selected');entered();return authorization;},commit});const outcome=pending.catch(()=>null);
+ await ready;if(mode==='stale')session.cwd='/foreign';if(mode==='cancelled')controller.abort();else release(mode!=='refused');
+ const result=await outcome;if(mode==='accepted'){expect(result?.content).toBe('Selected');expect(commit).toHaveBeenCalledOnce();expect(session.messages.map(message=>message.content)).toEqual(['Root']);expect(JSON.stringify(await manager.getRawEntries(session.id))).toContain('Selected');}
+ else{expect(result).toBeNull();expect(commit).not.toHaveBeenCalled();expect(session.activeLeafId).toBe(before);}
+ if(mode==='cancelled'){await manager.addMessage(session.id,{role:'user',content:'Queue released'});release(true);}
+});
+
 for (const kind of ['custom_message', 'branch_summary'] as const) {
   it(`orders a ${kind} after its known root parent despite clock regression`, async () => {
     const manager = new SessionManager();

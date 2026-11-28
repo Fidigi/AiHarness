@@ -3,9 +3,9 @@ import { awaitAgentAdmission } from '../agent/prestart-admission.js';
 import { copySessionCustomValue } from '../sessions/session-custom-data.js';
 import type { ExtensionHostScope, ExtensionHostActionOptions } from './host-control.js';
 
-export type ExtensionHostSessionAction = { kind: 'new' } | { kind: 'clone' } | { kind: 'compact'; instructions?: string } | { kind: 'switch'; sessionId: string } | { kind: 'navigate'; entryId: string; summarize?: boolean; instructions?: string };
+export type ExtensionHostSessionAction = { kind: 'new' } | { kind: 'clone' } | { kind: 'forkBefore'; entryId: string } | { kind: 'fork'; entryId: string } | { kind: 'compact'; instructions?: string } | { kind: 'switch'; sessionId: string } | { kind: 'navigate'; entryId: string; summarize?: boolean; instructions?: string };
 export type ExtensionHostSessionResult =
-  | { readonly status: 'accepted'; readonly sessionId: string }
+  | { readonly status: 'accepted'; readonly sessionId: string; readonly text?: string }
   | { readonly status: 'refused' | 'cancelled' | 'failed' };
 /** Command-only capability. Successful navigation does not regrant the old scope. */
 export interface ExtensionHostSession {
@@ -19,7 +19,7 @@ export interface ExtensionHostSessionOptions {
   scopeSignal?: AbortSignal;
   authorize(scope: ExtensionHostScope, signal: AbortSignal): boolean | Promise<boolean>;
   /** Recheck captured scope/state before commit. Accepted storage is not rolled back on withdrawal. */
-  apply(action: ExtensionHostSessionAction, scope: ExtensionHostScope, signal: AbortSignal, commit: () => void): string | undefined | Promise<string | undefined>;
+  apply(action: ExtensionHostSessionAction, scope: ExtensionHostScope, signal: AbortSignal, commit: () => void): string | { sessionId: string; text: string } | undefined | Promise<string | { sessionId: string; text: string } | undefined>;
 }
 const id = (value: unknown): value is string => typeof value === 'string' && value.length > 0 && value.length <= 256 && value !== '.' && value !== '..' && !/[\\/\x00-\x1f\x7f]/.test(value);
 function ownAction(value: ExtensionHostSessionAction): ExtensionHostSessionAction {
@@ -28,6 +28,7 @@ function ownAction(value: ExtensionHostSessionAction): ExtensionHostSessionActio
     || !((action.kind === 'new' || action.kind === 'clone') && Object.keys(action).length === 1
       || action.kind === 'compact' && (action.instructions === undefined || typeof action.instructions === 'string' && !action.instructions.includes('\0') && Buffer.byteLength(action.instructions) <= 32 * 1024)
         && Object.keys(action).every(key=>['kind','instructions'].includes(key))
+      || (action.kind === 'forkBefore'||action.kind==='fork') && id(action.entryId) && Object.keys(action).every(key=>['kind','entryId'].includes(key))
       || action.kind === 'switch' && id(action.sessionId) && Object.keys(action).every(key => ['kind','sessionId'].includes(key))
       || action.kind === 'navigate' && id(action.entryId) && (action.summarize === undefined || typeof action.summarize === 'boolean')
         && (action.instructions === undefined || action.summarize === true && typeof action.instructions === 'string' && !action.instructions.includes('\0') && Buffer.byteLength(action.instructions) <= 32 * 1024)
@@ -51,7 +52,11 @@ export function createExtensionHostSession(options: ExtensionHostSessionOptions)
     try {
       if (await awaitAgentAdmission(() => authorize(scope,signal),signal) !== true) return { status: 'refused' };
       const target = await awaitAgentAdmission(() => apply(action,scope,signal,commit),signal);
-      return target === undefined ? { status: 'refused' } : id(target) ? { status: 'accepted', sessionId: target } : { status: 'failed' };
+      if(target===undefined)return {status:'refused'};
+      if(typeof target==='string')return id(target)?{status:'accepted',sessionId:target}:{status:'failed'};
+      const owned=copySessionCustomValue(target,8*1024*1024) as {sessionId:string;text:string};
+      return (action.kind==='forkBefore'||action.kind==='fork')&&id(owned.sessionId)&&typeof owned.text==='string'&&Buffer.byteLength(owned.text)<=4*1024*1024&&Object.keys(owned).every(key=>['sessionId','text'].includes(key))
+        ? Object.freeze({status:'accepted',sessionId:owned.sessionId,text:owned.text}):{status:'failed'};
     } catch { return { status: signal.aborted ? 'cancelled' : 'failed' }; }
     finally { scopeSignal?.removeEventListener('abort',withdraw); }
   } });

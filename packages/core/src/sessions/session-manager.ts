@@ -3220,7 +3220,9 @@ export class SessionManager {
    * Move the active leaf to immediately before a durable user entry.
    * Descendants remain in the journal so a later prompt creates a sibling branch.
    */
-  async branchBeforeEntry(sessionId: string, entryId: string, options: SessionBranchOptions = {}): Promise<Message | null> {
+  async branchBeforeEntry(sessionId: string, entryId: string, options: SessionBranchOptions = {},
+    hostAdmission?: { authorize(selected: Readonly<Message>): boolean | Promise<boolean>; commit(): void }): Promise<Message | null> {
+    const host=hostAdmission?{authorize:hostAdmission.authorize,commit:hostAdmission.commit}:undefined;
     const { signal } = copySessionBranchOptions(options);
     if (!isValidSessionId(sessionId) || !isValidEntryId(entryId)) return null;
     return this.withBranchTicket(sessionId, signal, async ticket => {
@@ -3236,12 +3238,12 @@ export class SessionManager {
       };
       await this.branchAdmissions.run(ticket, { operation: 'branch-before', entryId, position: 'before', externalSource: false });
       return ticket.waitFor(this.withSessionMutation(sessionId, () => this.branchBeforeEntryUnlocked(sessionId, entryId,
-        snapshot, { check, admit: () => { check(); ticket.admit(); } })));
+        snapshot, { check, admit: () => { check(); host?.commit(); ticket.admit(); } },host?async selected=>ticket.waitFor(Promise.resolve().then(()=>host.authorize(structuredClone(selected)))):undefined)));
     });
   }
 
   private async branchBeforeEntryUnlocked(sessionId: string, entryId: string,
-    snapshot: SessionCopySource, admission: SessionPublicationAdmission): Promise<Message | null> {
+    snapshot: SessionCopySource, admission: SessionPublicationAdmission, authorize?: (selected: Message) => Promise<boolean>): Promise<Message | null> {
     const current = this.sessions.get(sessionId);
     if (!current) return null;
     const session: Session = {
@@ -3264,6 +3266,8 @@ export class SessionManager {
 
     const selected = target ? messageFromEntry(target) : structuredClone(fallbackTarget!);
     if (!selected) return null;
+    if(authorize&&await authorize(selected)!==true)return null;
+    admission.check();
 
     session.activeLeafId = target?.parentMessageId ?? fallbackTarget?.parentMessageId;
     session.metadata = {

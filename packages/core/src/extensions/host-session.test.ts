@@ -38,6 +38,12 @@ it('owns an exact entry target without admitting summary or session retargeting 
   expect((await f.session.apply({kind:'compact',instructions:'Keep decisions'})).status).toBe('accepted');
   expect((await f.session.apply({kind:'navigate',entryId:'entry-id',summarize:true,instructions:'Keep decisions'})).status).toBe('accepted');
 });
+it('owns fork-before targets and detached selected text without granting paths or submission',async()=>{
+ const f=fixture();f.apply.mockImplementationOnce(()=>({sessionId:'source',text:'!inert\\n/selected'}));
+ expect(await f.session.apply({kind:'forkBefore',entryId:'user-entry'})).toEqual({status:'accepted',sessionId:'source',text:'!inert\\n/selected'});
+ f.apply.mockImplementationOnce(()=>({sessionId:'copy',text:'Selected'}));expect(await f.session.apply({kind:'fork',entryId:'user-entry'})).toEqual({status:'accepted',sessionId:'copy',text:'Selected'});
+ for(const value of [{kind:'fork',entryId:'user',cwd:'/foreign'},{kind:'fork',entryId:'user',before:false},{kind:'forkBefore',entryId:'../foreign'},{kind:'forkBefore',entryId:'user',submit:true},{kind:'forkBefore',entryId:'user',summarize:true}])expect(await f.session.apply(value as never)).toEqual({status:'refused'});
+});
 it('retains owner cancellation after native commit without claiming rollback',async()=>{
   const f=fixture();let accepted=false,finish!:(value:string)=>void;
   f.apply.mockImplementation((_action,_scope,_signal,commit)=>{commit();accepted=true;return new Promise(resolve=>{finish=resolve;});});

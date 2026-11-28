@@ -1740,14 +1740,15 @@ async function main(): Promise<void> {
       authorize:async(_scope,actionSignal)=>current()&&!actionSignal.aborted&&await workspaceManager.resolve(cwd,{kind:'directory'})===cwd&&await checkProjectTrust(cwd)&&current()&&!actionSignal.aborted,
       apply:async(action,_scope,actionSignal,accept)=>{
         if (!current() || actionSignal.aborted || conversationRunning || conversationRun) return undefined;
-        const owner = {}, commandContext = commandHandler.getContext();let destination: typeof session;
+        const owner = {}, commandContext = commandHandler.getContext(), draftRevision=driver.getRevision?.();let destination: typeof session;let forkDraft:string|undefined;
+        const canRestoreDraft=(text:string)=>draftRevision!==undefined&&!actionSignal.aborted&&driver===inputDriver&&driver.getRevision?.()===draftRevision&&!externalEditorOpen&&!hotkeyView&&!terminalInteractions?.active&&Buffer.byteLength(text)<=65536&&!/[\x00-\x08\x0b-\x1f\x7f-\x9f]/.test(text);
         const check=()=>{if(actionSignal.aborted||activeSessionNavigation!==owner||!scopeCurrent()||conversationRunning||conversationRun
           ||commandHandler.getContext()!==commandContext||destination&&(sessionManager.get(destination.id)!==destination||destination.cwd!==cwd))throw new AgentAbortError();};
         const release=()=>{if(activeSessionNavigation===owner)activeSessionNavigation=undefined;};
         activeSessionNavigation=owner;actionSignal.addEventListener('abort',release,{once:true});
-        try {const targetId=await applyCommandSessionAction(commandContext,action,{signal:actionSignal,check,commit:()=>{check();accept();},target:async target=>{
+        try {const targetId=await applyCommandSessionAction(commandContext,action,{signal:actionSignal,check,canRestoreDraft:text=>{forkDraft=text;return canRestoreDraft(text);},restoreDraft:text=>{if(canRestoreDraft(text))driver.replaceValue(text,text.length);},commit:()=>{check();if((action.kind==='forkBefore'||action.kind==='fork')&&(forkDraft===undefined||!canRestoreDraft(forkDraft)))throw new AgentAbortError();accept();},target:async target=>{
           destination=target;check();if(target.cwd!==cwd||await workspaceManager.resolve(cwd,{kind:'directory'})!==cwd||!await checkProjectTrust(cwd))throw new AgentAbortError();check();
-        }});if(targetId && action.kind==='navigate' && currentSessionId===sessionId && ctx.currentSessionId===sessionId)retireHostControls(true);return targetId;
+        }});if(targetId && (action.kind==='navigate'||action.kind==='forkBefore') && currentSessionId===sessionId && ctx.currentSessionId===sessionId)retireHostControls(true);return targetId;
         } catch(error) {if(error instanceof AgentAbortError)return undefined;throw error;}
         finally {actionSignal.removeEventListener('abort',release);release();}
       },

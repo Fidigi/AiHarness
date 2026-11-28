@@ -66,6 +66,13 @@ await commandSession.apply({kind:'new'});
 await commandSession.apply({kind:'clone'});
 // @ts-expect-error owned clone cannot specify a foreign source or destination workspace
 await commandSession.apply({kind:'clone',sessionId:'foreign',cwd:'/foreign'});
+await commandSession.apply({kind:'fork',entryId:'native-user-entry'});
+// @ts-expect-error independent entry fork cannot override destination or prefix semantics
+await commandSession.apply({kind:'fork',entryId:'native-user-entry',before:false,cwd:'/foreign'});
+const forked=await commandSession.apply({kind:'forkBefore',entryId:'native-user-entry'});
+if(forked.status==='accepted'){const selectedText:string|undefined=forked.text;void selectedText;}
+// @ts-expect-error fork-before cannot submit or select a foreign session
+await commandSession.apply({kind:'forkBefore',entryId:'native-user-entry',submit:true,sessionId:'foreign'});
 await commandSession.apply({kind:'navigate',entryId:'native-entry'});
 await commandSession.apply({kind:'navigate',entryId:'native-entry',summarize:true,instructions:'Preserve decisions'});
 // @ts-expect-error tree summary cannot override admitted provider/model selection

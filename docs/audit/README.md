@@ -93,6 +93,8 @@ EXT-02 passive catalogues (§77): immutable actual command names/aliases, regist
 
 EXT-02 owned native draft editing/shortcuts (§78): persistent inert read/replace/insert with revision/CAS and native undo, owner-scoped key dispatch/disposal, native/user-key priority, modal/external-editor isolation and F1 metadata. **226 tests/15 complete Docker files**, types and **five genuine installed PASS**, including two actual PTYs and explicit Core/SDK composition. No browser/RPC draft or custom editor/renderer grant is inferred; pinned Pi Web's inert set-text intent and the other approved presentation/auth/session requirements remain open. **EXT-02 PARTIAL;20/56 closed,36 open.**
 
+EXT-02 entry forks (§79): independent exact-user-prefix copy **and actual selection**, plus distinct same-journal before-user branching; real Main draft restoration without submit, final mutation admission, branch veto/unload and cold RPC source/copy preservation. **Nine complete Docker files243 PASS on a separate unchanged-image control**, five additional complete files114 regression PASS, workspace/parity types and **seven genuine installed PASS**, including three focused fork cases under the unchanged five-second limit. Earlier assertion/setup/startup/deadline failures remain separate, not erased. EXT-02 remains PARTIAL; cross-host lifecycle/auth/presentation reconciliation is still required; totals stay20/56 closed,36 open.
+
 ## Common Prefixes
 
 | Prefix | Surface |

@@ -1061,6 +1061,14 @@ describe('CLI-RUN-01 genuine locally packed installed executable', () => {
     expect(result.stdout).toContain('EXTENSION_HOST_RPC_OK');
   });
 
+  it.each(['regular','fullscreen','rpc'])('executes native session forks through the actual installed PATH-bin (%s)',async mode=>{
+    const peer=path.join(consumer,`fork-peer-${mode}.mjs`),worker=path.join(consumer,`fork-host-${mode}.mjs`);
+    await cp(path.join(checkout,'packages','core','src','mcp','fixtures','resource-server.mjs'),peer);
+    await cp(path.join(checkout,'packages','cli','src','cli','fixtures',mode==='rpc'?'extension-host-control-rpc.mjs':'extension-host-control-main.mjs'),worker);
+    const result=await run(process.execPath,[worker,mode==='rpc'?'durable':mode,'fork'],consumer,{...environment,AIH_EXT_COMMAND:'ai-harness',AIH_STATE_COMMAND:'ai-harness',AIH_TEST_MODULES_ROOT:path.join(checkout,'node_modules'),AIH_TEST_MCP_PEER:peer});
+    expect(result.code,result.stderr).toBe(0);expect(result.stderr).toBe('');expect(result.stdout).toContain(mode==='rpc'?'EXTENSION_HOST_FORK_RPC_OK':'EXTENSION_HOST_FORK_MAIN_OK');
+  });
+
   it.each([
     { fixture: 'rpc', scenario: 'durable', marker: 'EXTENSION_SESSION_CLI_OK' },
     { fixture: 'headless', scenario: 'print-memory', marker: 'EXTENSION_SESSION_HEADLESS_OK' },

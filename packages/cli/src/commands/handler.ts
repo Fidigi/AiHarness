@@ -333,6 +333,8 @@ interface CommandSessionAdmission {
   check(): void;
   commit(): void;
   target(session: Session): Promise<void>;
+  canRestoreDraft?(text:string):boolean;
+  restoreDraft?(text:string):void;
 }
 async function createCommandSession(ctx: CommandContext, title: string, admission?: CommandSessionAdmission): Promise<Session> {
   admission?.check();
@@ -370,7 +372,24 @@ async function switchCommandSession(ctx: CommandContext, target: string, admissi
   return {session,fallback};
 }
 /** Native Main adapter: shares the ordinary /new and /switch effects, without dispatching input. */
-export async function applyCommandSessionAction(ctx: CommandContext, action: ExtensionHostSessionAction, admission: CommandSessionAdmission): Promise<string | undefined> {
+export async function applyCommandSessionAction(ctx: CommandContext, action: ExtensionHostSessionAction, admission: CommandSessionAdmission): Promise<string | {sessionId:string;text:string} | undefined> {
+  if(action.kind==='fork'){
+    admission.check();const source=ctx.currentSessionId?ctx.sessionManager.get(ctx.currentSessionId):undefined;if(!source)return undefined;
+    await admission.target(source);
+    const selected=(await ctx.sessionManager.getRawEntries(source.id)).find(entry=>entry.type==='message'&&entry.role==='user'&&entry.id===action.entryId);
+    admission.check();if(!selected||selected.type!=='message'||Buffer.byteLength(selected.content)>4*1024*1024||admission.canRestoreDraft?.(selected.content)===false)return undefined;
+    let copy:Session|null;try{copy=await ctx.sessionManager.forkSessionAtEntry(source.id,action.entryId,undefined,{before:true,signal:admission.signal});}catch(error){if(error instanceof SessionBranchCancelledError)return undefined;throw error;}
+    admission.check();if(!copy||!await switchCommandSession(ctx,copy.id,admission))return undefined;
+    admission.restoreDraft?.(selected.content);return {sessionId:copy.id,text:selected.content};
+  }
+  if(action.kind==='forkBefore'){
+    admission.check();const source=ctx.currentSessionId?ctx.sessionManager.get(ctx.currentSessionId):undefined;if(!source)return undefined;
+    let selected:Message|null;
+    try{selected=await ctx.sessionManager.branchBeforeEntry(source.id,action.entryId,{signal:admission.signal},{
+      authorize:async message=>{await admission.target(source);return typeof message.content==='string'&&Buffer.byteLength(message.content)<=4*1024*1024&&(admission.canRestoreDraft?.(message.content)??true);},commit:admission.commit,
+    });}catch(error){if(error instanceof SessionBranchCancelledError)return undefined;throw error;}
+    if(!selected)return undefined;admission.restoreDraft?.(selected.content);return {sessionId:source.id,text:selected.content};
+  }
   if (action.kind === 'compact') {
     admission.check();
     const source=ctx.currentSessionId?ctx.sessionManager.get(ctx.currentSessionId):undefined;

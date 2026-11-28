@@ -58,6 +58,36 @@ it('navigates the actual RPC active ancestry, retires parked context and exclude
   expect(JSON.stringify(await f.manager.getRawEntries(f.session.id))).toContain('TREE_ABANDONED');
 });
 
+it('forks before an exact RPC user entry, returns inert text and keeps abandoned durable history',async()=>{
+ const f=await setup(),results:Array<any>=[];let old!:ExtensionHostControl;
+ for(const message of ['FORK_ROOT','FORK_SELECTED','FORK_ABANDONED']){await f.controller.handle({type:'prompt',message});await f.controller.drain();}
+ const selected=f.session.messages.find(message=>message.content==='FORK_SELECTED')!,before=f.session.activeLeafId;
+ await f.command({kind:'custom',type:'fork:discard',content:'FORK_PARKED',delivery:'nextTurn'});
+ await f.registry.load('fork',api=>api.registerCommand('owned-fork',{description:'Fork before',handler:async(_args,ctx)=>{old=ctx.hostControl!;results.push(await old.session!.apply({kind:'forkBefore',entryId:selected.id}));}}));
+ f.trust.mockResolvedValueOnce(true).mockResolvedValueOnce(true).mockResolvedValueOnce(false);
+ await f.controller.handle({type:'prompt',message:'/owned-fork'});expect(results.at(-1).status).toBe('refused');expect(f.session.activeLeafId).toBe(before);
+ await f.controller.handle({type:'prompt',message:'/owned-fork'});expect(results.at(-1)).toEqual({status:'accepted',sessionId:f.session.id,text:'FORK_SELECTED'});expect((await old.session!.apply({kind:'new'})).status).toBe('cancelled');
+ expect(f.calls).toHaveLength(3);await f.controller.handle({type:'prompt',message:'FORK_AFTER'});await f.controller.drain();
+ expect(f.calls.at(-1)).toContain('FORK_ROOT');for(const text of ['FORK_SELECTED','FORK_ABANDONED','FORK_PARKED'])expect(f.calls.at(-1)).not.toContain(text);
+ expect(JSON.stringify(await f.manager.getRawEntries(f.session.id))).toContain('FORK_ABANDONED');
+});
+
+it.each([{kind:'forkBefore',mode:'veto'},{kind:'forkBefore',mode:'withdraw'},{kind:'fork',mode:'veto'},{kind:'fork',mode:'withdraw'}] as const)('retires $kind $mode without late storage or source selection',async({kind,mode})=>{
+ const f=await setup(),entered=gate(),held=gate(),results:string[]=[];await f.controller.handle({type:'prompt',message:'FORK_PENDING'});await f.controller.drain();const target=f.session.messages.find(message=>message.role==='user')!.id,before=f.session.activeLeafId;
+ await f.registry.load('fork-pending',api=>api.registerCommand('fork-pending',{description:'Pending fork',handler:async(_args,ctx)=>{results.push((await ctx.hostControl!.session!.apply({kind,entryId:target})).status);}}));
+ await f.registry.load('fork-hook',api=>{api.before('before:session:branch',async event=>{if(event.operation!==(kind==='fork'?'fork':'branch-before'))return;if(mode==='veto')return false;entered.release();await held.promise;});});
+ const pending=f.controller.handle({type:'prompt',message:'/fork-pending'});if(mode==='withdraw'){await entered.promise;await f.registry.unload('fork-pending');}await pending;expect(results).toEqual([mode==='veto'?'refused':'cancelled']);held.release();await f.controller.handle({type:'get_state'});expect(f.session.activeLeafId).toBe(before);expect(f.calls).toHaveLength(1);
+});
+
+it('selects an independent user-entry prefix fork, preserves its source and sends the next RPC prompt only to the copy',async()=>{
+ const f=await setup(),results:Array<any>=[];for(const message of ['COPY_ROOT','COPY_SELECTED','COPY_ABANDONED']){await f.controller.handle({type:'prompt',message});await f.controller.drain();}
+ const selected=f.session.messages.find(message=>message.content==='COPY_SELECTED')!,before=JSON.stringify(f.session.messages),sourceIds=f.session.messages.map(message=>message.id);
+ await f.registry.load('copy-fork',api=>api.registerCommand('copy-fork',{description:'Independent entry fork',handler:async(_args,ctx)=>{const control=ctx.hostControl!.session!,result=await control.apply({kind:'fork',entryId:selected.id});results.push(result);expect((await control.apply({kind:'new'})).status).toBe('cancelled');}}));
+ await f.controller.handle({type:'prompt',message:'/copy-fork'});const result=results.at(-1);expect(result).toMatchObject({status:'accepted',text:'COPY_SELECTED'});expect(result.sessionId).not.toBe(f.session.id);expect(await f.controller.handle({type:'get_state'})).toMatchObject({data:{sessionId:result.sessionId}});
+ const copy=f.manager.get(result.sessionId)!;expect(copy.messages.map(message=>message.content)).toContain('COPY_ROOT');expect(copy.messages.every(message=>sourceIds.includes(message.id))).toBe(true);expect(JSON.stringify(copy.messages)).not.toContain('COPY_SELECTED');expect(f.calls).toHaveLength(3);
+ await f.controller.handle({type:'prompt',message:'COPY_AFTER'});await f.controller.drain();expect(f.calls.at(-1)).toContain('COPY_ROOT');expect(f.calls.at(-1)).toContain('COPY_AFTER');expect(f.calls.at(-1)).not.toContain('COPY_SELECTED');expect(f.calls.at(-1)).not.toContain('COPY_ABANDONED');expect(JSON.stringify(f.session.messages)).toBe(before);
+});
+
 it('vetoes owned clone before storage, then activates an independent native copy for the next RPC prompt',async()=>{
   const f=await setup(),results:Array<{status:string;sessionId?:string}>=[];
   await f.controller.handle({type:'prompt',message:'CLONE_SOURCE'});await f.controller.drain();

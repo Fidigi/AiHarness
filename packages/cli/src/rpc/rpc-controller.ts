@@ -1286,6 +1286,23 @@ export class RpcController {
             admission.check();
             return cloned ? await this.switchSession(cloned.id,admission) : undefined;
           }
+          if(action.kind==='fork'){
+            await admission.target(source);
+            const selected=(await this.context.sessionManager.getRawEntries(source.id)).find(entry=>entry.type==='message'&&entry.role==='user'&&entry.id===action.entryId);
+            admission.check();if(!selected||selected.type!=='message'||Buffer.byteLength(selected.content)>4*1024*1024)return undefined;
+            let copy:Session|null;try{copy=await this.context.sessionManager.forkSessionAtEntry(source.id,action.entryId,undefined,{before:true,signal});}catch(error){if(error instanceof SessionBranchCancelledError)return undefined;throw error;}
+            admission.check();if(!copy)return undefined;
+            const target=await this.switchSession(copy.id,admission);return target?{sessionId:target,text:selected.content}:undefined;
+          }
+          if(action.kind==='forkBefore'){
+            let selected:Message|null;
+            try{selected=await this.context.sessionManager.branchBeforeEntry(source.id,action.entryId,{signal},{
+              authorize:async message=>{await admission.target(source);return typeof message.content==='string'&&Buffer.byteLength(message.content)<=4*1024*1024;},commit:admission.commit,
+            });}catch(error){if(error instanceof SessionBranchCancelledError)return undefined;throw error;}
+            if(!selected)return undefined;
+            if(this.currentSessionId===source.id&&this.context.sessionManager.get(source.id)===source)this.resetQueues();
+            return {sessionId:source.id,text:selected.content};
+          }
           if (action.kind === 'navigate') {
             const summarize=action.summarize===true;
             const summary=summarize?createProviderBranchSummarizer(this.context.provider,this.model,this.directChat(this.context.provider),source.id):undefined;
