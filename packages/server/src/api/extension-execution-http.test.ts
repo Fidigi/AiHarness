@@ -89,6 +89,21 @@ it('returns a redacted draft only to the opting-in command request, not state or
  }finally{release();await services.extensionRegistry.unload('draft-owner');}
 });
 
+it('decorates the exact committed tool and assistant rows even when message listeners append indistinguishable peers',async()=>{
+ const session=await services.sessionManager.create({cwd}),provider=services.resolveProvider('mock')!;let turns=0,peer=false;
+ const stream=vi.spyOn(provider,'streamChat').mockImplementation(async(_messages,_chunk,complete)=>{turns++;complete?.(turns===1?{content:'',toolCalls:[{id:'same-call',name:'review_probe',input:{}}]}:{content:'final'});});
+ const manager=services.sessionManager;
+ const duplicate=async(event:{sessionId:string;role:string})=>{
+   if(peer||event.sessionId!==session.id||!['assistant','tool'].includes(event.role))return;
+   const original=session.messages.at(-1)!;if(original.toolCalls?.length)return;peer=true;
+   try{await manager.addMessage(session.id,{role:original.role,name:original.name,toolCallId:original.toolCallId,content:original.content,metadata:{peer:true}});}finally{peer=false;}
+ };
+ manager.on('message:add',duplicate);await services.extensionRegistry.load('identity-view',api=>{api.registerMarkdownRenderer(event=>'display '+event.text);});
+ try{const reply=await post('agent/runs',{sessionId:session.id,cwd,provider:'mock',input:'identity check',toolPreset:'full',autoCompaction:false,maxRetries:0});const {run}=await reply.json();expect((await services.agentRuntime.wait(run.id)).phase).toBe('completed');
+ const items=services.agentRuntime.snapshot(session.id).markdown!.items;for(const role of ['assistant','tool']){const matches=session.messages.filter(row=>row.role===role&&!row.toolCalls?.length&&row.content);expect(matches.some(row=>row.metadata?.peer)).toBe(true);expect(items.filter(item=>matches.some(row=>row.id===item.messageId)).map(item=>item.messageId).sort()).toEqual(matches.filter(row=>!row.metadata?.peer).map(row=>row.id).sort());}
+ }finally{manager.off('message:add',duplicate);await services.extensionRegistry.unload('identity-view');stream.mockRestore();}
+});
+
 it('offers a same-workspace view switch only to the opting-in command, and rechecks its destination before reply',async()=>{
  const create=async()=>(await(await post('sessions',{cwd})).json()).id as string;
  const source=await create(),target=await create(),foreign=await services.sessionManager.create({cwd:root}),child=await create();await services.sessionManager.update(child,{metadata:{subagent:true}});

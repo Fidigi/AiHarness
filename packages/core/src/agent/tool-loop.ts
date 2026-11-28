@@ -60,7 +60,7 @@ export interface ToolLoopOptions {
   onTurnStart?(round: number): void | Promise<void>;
   onAssistantResponse?(response: ChatResponse, round: number, durationMs: number): void | Promise<void>;
   onToolCall?(call: ToolCall): void | Promise<void>;
-  onToolResult?(result: ToolExecutionResult): void | Promise<void>;
+  onToolResult?(result: ToolExecutionResult, messageId?: string): void | Promise<void>;
   onCodemodeProgress?(progress: CodemodeProgress): void;
   onToolProgress?(progress: ToolProgressSnapshot): void | Promise<void>;
   onToolUsage?(usage: TokenUsage): void | Promise<void>;
@@ -260,8 +260,9 @@ export async function runToolLoop(options: ToolLoopOptions): Promise<string> {
     const toolCalls = response.toolCalls ?? [];
 
     if (toolCalls.length === 0) {
+      let partialId:string|undefined;
       if (response.content || originalContent || response.reasoning || response.blocks?.length || response.stopReason === 'length') {
-        await options.sessionManager.addMessage(options.sessionId, {
+        partialId=await options.sessionManager.addMessageWithId(options.sessionId, {
           role: 'assistant',
           content: response.content,
           blocks: assistantBlocks(response),
@@ -277,7 +278,6 @@ export async function runToolLoop(options: ToolLoopOptions): Promise<string> {
           durationMs,
         }, { signal: options.signal, ...(response.stopReason === 'length' ? { skipAutoCompaction: true } : {}) });
       }
-      const partialId = options.sessionManager.get(options.sessionId)?.messages.at(-1)?.id;
       await options.onTurnEnd?.(response, [], round);
       if (response.stopReason === 'length' && partialId && await recover('length')) {
         if (effectiveMessages().some(message => message.id === partialId)) {
@@ -289,7 +289,7 @@ export async function runToolLoop(options: ToolLoopOptions): Promise<string> {
         round--;
         continue;
       }
-      await options.onFinalResponse?.(response.content, response,(response.content||originalContent||response.reasoning||response.blocks?.length||response.stopReason==='length')?partialId:undefined);
+      await options.onFinalResponse?.(response.content,response,partialId);
       const continuation = await endTurn(round, 0, true);
       throwIfAborted();
       if (continuation) {
@@ -444,7 +444,7 @@ export async function runToolLoop(options: ToolLoopOptions): Promise<string> {
       };
     };
     const save = async (result: ToolExecutionResult): Promise<void> => {
-      await options.sessionManager.addMessage(options.sessionId, {
+      const messageId=await options.sessionManager.addMessageWithId(options.sessionId, {
         role: 'tool', content: result.content, toolCallId: result.call.id, name: result.call.name,
         isError: result.isError, durationMs: result.durationMs,
         blocks: [{ type: 'tool_result', toolCallId: result.call.id, name: result.call.name,
@@ -459,7 +459,7 @@ export async function runToolLoop(options: ToolLoopOptions): Promise<string> {
       }, { skipAutoCompaction: true });
       if (result.usage) await options.onToolUsage?.(result.usage);
       toolResults.push(result);
-      await options.onToolResult?.(result);
+      await options.onToolResult?.(result,messageId);
     };
     const readOnly = (call: ToolCall): boolean => !['codemode', 'tool_search', 'spawn_subagent'].includes(call.name.toLowerCase())
       && (options.canExecuteInParallel?.(call.name) ?? (!options.executeTool && options.extensionRegistry.getTools()

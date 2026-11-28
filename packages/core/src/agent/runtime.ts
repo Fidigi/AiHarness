@@ -563,10 +563,10 @@ export class AgentRuntime {
     }
     return {cwd:session?.cwd??'',revision,items};
   }
-  private async admitMarkdown(run:ActiveRun,messageId:string|undefined,content:string,kind:'assistant'|'tool',name?:string):Promise<void>{
+  private async admitMarkdown(run:ActiveRun,messageId:string|undefined,content:string,kind:'assistant'|'tool',name?:string,expectedCallId?:string):Promise<void>{
     const resolve=this.hostControlOptions.resolveHostControlCwd;if(!this.markdownEnabled||!resolve||!messageId)return;
     const sessionId=run.snapshot.sessionId,cwd=run.snapshot.cwd,session=this.sessionManager.get(sessionId),epoch=this.hostControlLifetime.signal,signal=AbortSignal.any([run.controller.signal,epoch]);
-    const message=session?.messages.find(message=>message.id===messageId);if(!message||message.content!==content||message.role!==kind||message.name!==name)return;
+    const message=session?.messages.find(message=>message.id===messageId);if(!message||message.content!==content||message.role!==kind||message.name!==name||message.toolCallId!==expectedCallId)return;
     const callId=message.toolCallId,rendererRevision=this.extensionRegistry.getMarkdownRevision();
     const current=()=>session?.messages.includes(message)===true&&message.toolCallId===callId&&message.content===content&&message.role===kind&&message.name===name&&!signal.aborted&&!this.hostControlsClosed&&this.runs.get(run.snapshot.id)===run&&this.sessionManager.get(sessionId)===session&&session?.cwd===cwd;
     const host={scope:{sessionId,cwd},signal,authorize:async()=>current()&&await resolve(cwd)===cwd&&await this.isProjectTrusted(cwd)&&current()};
@@ -999,9 +999,8 @@ export class AgentRuntime {
           completionTokens: usage.outputTokens ?? 0, totalTokens: usage.totalTokens ?? 0,
           cacheReadTokens: usage.cacheReadTokens, cacheWriteTokens: usage.cacheWriteTokens, costUsd: usage.costUsd });
       },
-      onToolResult: async result => {
-        const message=this.sessionManager.get(run.snapshot.sessionId)?.messages.filter(message=>message.role==='tool'&&message.toolCallId===result.call.id).at(-1);
-        await this.admitMarkdown(run,message?.id,result.content,'tool',result.call.name);
+      onToolResult: async (result,messageId) => {
+        await this.admitMarkdown(run,messageId,result.content,'tool',result.call.name,result.call.id);
         if (run.snapshot.activeTools) {
           run.snapshot.activeTools = run.snapshot.activeTools.filter(tool => tool.id !== result.call.id);
           run.snapshot.activeTool = run.snapshot.activeTools[0];

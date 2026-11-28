@@ -92,7 +92,9 @@ describe('runToolLoop', () => {
     expect(onAssistantResponse).toHaveBeenNthCalledWith(1, expect.objectContaining({
       toolCalls: [expect.objectContaining({ id: 'call-1' })],
     }), 0, expect.any(Number));
-    expect(onToolResult).toHaveBeenCalledWith(expect.objectContaining({ content: '5', isError: false }));
+    const toolMessage=sessionManager.get(session.id)?.messages.find(message=>message.role==='tool'&&message.toolCallId==='call-1');
+    expect(toolMessage).toBeDefined();
+    expect(onToolResult).toHaveBeenCalledWith(expect.objectContaining({ content: '5', isError: false }),toolMessage!.id);
     expect(onTurnEnd).toHaveBeenCalledTimes(2);
     expect(onTurnEnd).toHaveBeenNthCalledWith(1, expect.any(Object), [
       expect.objectContaining({ content: '5', isError: false }),

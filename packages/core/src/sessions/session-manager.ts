@@ -2095,6 +2095,17 @@ export class SessionManager {
     message: Omit<Message, 'id' | 'timestamp'>,
     options: { signal?: AbortSignal; skipAutoCompaction?: boolean } = {},
   ): Promise<Session | null> {
+    return (await this.appendMessage(sessionId,message,options))?.session ?? null;
+  }
+
+  /** Returns the durable row identity from this write, not the leaf after lifecycle listeners. */
+  async addMessageWithId(sessionId:string, message:Omit<Message,'id'|'timestamp'>,
+    options:{signal?:AbortSignal;skipAutoCompaction?:boolean}={}):Promise<string|undefined> {
+    return (await this.appendMessage(sessionId,message,options))?.id;
+  }
+
+  private async appendMessage(sessionId:string,message:Omit<Message,'id'|'timestamp'>,
+    options:{signal?:AbortSignal;skipAutoCompaction?:boolean}):Promise<{session:Session;id:string}|null> {
     message = this.redactJson(message);
     if (!message || typeof message !== 'object'
       || !['user', 'assistant', 'system', 'tool'].includes(message.role)
@@ -2117,7 +2128,7 @@ export class SessionManager {
     const normalizedUsage = normalizedSessionUsage(message.usage);
     message = { ...message, ...(normalizedUsage ? { usage: normalizedUsage } : { usage: undefined }) };
     boundedSessionJson(message, MAX_SESSION_MESSAGE_BYTES, 'Session message exceeds its size limit.');
-    const session = await this.withSessionMutation(sessionId, async () => {
+    const receipt = await this.withSessionMutation(sessionId, async () => {
       const current = this.sessions.get(sessionId);
       if (!current) return null;
       if (current.messages.length >= MAX_SESSION_MESSAGES) throw new Error('Session message limit reached.');
@@ -2150,9 +2161,10 @@ export class SessionManager {
       await this.persistSession(next);
       Object.assign(current, next);
       if (!this.usesSessionStore()) this.volatileEntries.get(sessionId)?.push(messageToEntry(fullMessage));
-      return current;
+      return {session:current,id:fullMessage.id};
     });
-    if (!session) return null;
+    if (!receipt) return null;
+    const {session}=receipt;
     this.onSessionUpdate?.(sessionId);
 
     // Emit message:add event
@@ -2171,7 +2183,7 @@ export class SessionManager {
       await this.checkAndTriggerCompaction(session.id, options.signal);
     }
 
-    return session;
+    return receipt;
   }
 
   /** Persist a shell command and keep its context policy explicit. */
