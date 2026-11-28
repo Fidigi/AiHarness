@@ -37,6 +37,8 @@ export interface CacheWarmRequest {
   pricing: ModelPricing;
   isCurrent(): boolean;
   isAuthorized?(): boolean | Promise<boolean>;
+  /** Bind this physical replay to the originating host, not the foreground request lifetime. */
+  withTransport?(signal:AbortSignal, check:()=>void, dispatch:()=>Promise<void>):Promise<void>;
 }
 interface ActiveWarm {
   request: CacheWarmRequest;
@@ -181,9 +183,16 @@ export class CacheWarmer {
     try {
       const request = run.request;
       disableProviderNetworkRetries(run.controller.signal);
-      await request.provider.streamChat(captureProviderMessages(request.messages), () => undefined,
+      const dispatch = () => request.provider.streamChat(captureProviderMessages(request.messages), () => undefined,
         result => { if (accepting) response = result; }, error => { if (accepting) failure = error; },
         { ...request.options, maxTokens: 1, maxRetries: 0, signal: run.controller.signal });
+      if (request.withTransport) {
+        // Limit pending hook authority, not settlement/accounting for an accepted network request.
+        const admission = AbortSignal.any([run.controller.signal, AbortSignal.timeout(Math.max(1,run.deadline-Date.now()))]);
+        await request.withTransport(admission, () => {
+          if (!this.current(run) || Date.now()>run.deadline || admission.aborted) throw new Error('Cache refresh admission expired.');
+        }, dispatch);
+      } else await dispatch();
     } catch { failure = true; }
     finally { accepting = false; }
     // A successful completed request is durable billing, even if its owner was cancelled meanwhile.

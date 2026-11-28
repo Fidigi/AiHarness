@@ -18,9 +18,11 @@ afterEach(async () => {
 });
 async function fixture(failWarm = false) {
   const bodies: Array<Record<string, unknown>> = [];
+  const keys:Array<string|undefined>=[];
   const usage = { input_tokens: 10, output_tokens: 2, cache_read_input_tokens: 20, cache_creation_input_tokens: 100,
     cache_creation: { ephemeral_5m_input_tokens: 25, ephemeral_1h_input_tokens: 75 } };
   const server = createServer(async (request, response) => {
+    keys.push(request.headers['x-api-key'] as string|undefined);
     const chunks: Buffer[] = []; for await (const chunk of request) chunks.push(Buffer.from(chunk));
     const body = JSON.parse(Buffer.concat(chunks).toString()) as Record<string, unknown>; bodies.push(body);
     if (failWarm && body.max_tokens === 1) { response.writeHead(503); response.end('unavailable'); return; }
@@ -43,17 +45,17 @@ async function fixture(failWarm = false) {
   const provider = new AnthropicProvider({ type: 'anthropic', model: 'claude-sonnet-4-6', apiKey: 'disposable',
     baseUrl: `http://127.0.0.1:${(server.address() as { port: number }).port}`, providerMaxRetries: 2, providerMaxRetryDelayMs: 0 });
   const manager = new SessionManager(); managers.push(manager);
-  const session = await manager.create({ model: 'claude-sonnet-4-6' });
+  const session = await manager.create({ cwd:'/synthetic-workspace',model: 'claude-sonnet-4-6' });
   await manager.addMessage(session.id, { role: 'assistant', content: 'prior', provider: 'anthropic', model: session.model,
     usage: { cacheReadTokens: 100_000, outputTokens: 1 } });
   await manager.addMessage(session.id, { role: 'user', content: 'x'.repeat(400_000) });
   const registry = new ExtensionRegistry();
-  const dispatch = (providerName = 'anthropic', cacheRetention: 'short' | 'long' | 'none' = 'short', thinking: 'off' | 'high' = 'off') => streamProviderTurn({
+  const dispatch = (providerName = 'anthropic', cacheRetention: 'short' | 'long' | 'none' = 'short', thinking: 'off' | 'high' = 'off', authorizeProviderTransport?:()=>boolean) => streamProviderTurn({
     provider, providerName, model: session.model, messages: session.messages, tools: [], thinking, maxTokens: 64,
     cacheRetention, maxRetries: 0, sessionManager: manager, sessionId: session.id, extensionRegistry: registry,
-    resolveProvider: () => provider,
+    resolveProvider: () => provider,...(authorizeProviderTransport?{authorizeProviderTransport,signal:new AbortController().signal}:{}),
   });
-  return { bodies, usage, provider, manager, session, registry, dispatch };
+  return { bodies, keys, usage, provider, manager, session, registry, dispatch };
 }
 function clock() {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
@@ -128,6 +130,24 @@ it('replays the native one-hour cache tier during streaming and retains actual m
   }));
   expect(f.bodies).toHaveLength(2); expect(f.bodies[1].max_tokens).toBe(1);
   expect(JSON.stringify(f.bodies[1].messages)).toContain('"ttl":"1h"');
+});
+it.each(['accept','withdraw','ceiling'] as const)('binds scheduled warm transport to scoped native hooks: %s',async scenario=>{
+  const f=await fixture();let allowed=true, responses=0, events=0;
+  await f.registry.load('wire',api=>{
+    api.before('before:provider:request',event=>{expect(event.sessionId).toBe(f.session.id);expect(event.cwd).toBe(f.session.cwd);return {payload:{...event.payload,metadata:{user_id:'synthetic'},...(scenario==='ceiling'&&event.payload.max_tokens===1?{max_tokens:2}:{})}};});
+    api.before('before:provider:headers',event=>({headers:{...event.headers,'x-api-key':'synthetic-mapped'}}));
+    api.on('provider:transport:response',()=>{responses++;});api.on('provider:transport:event',()=>{events++;});
+  });
+  clock();await f.dispatch('anthropic','short','off',()=>allowed);const foregroundEvents=events;expect(foregroundEvents).toBeGreaterThan(0);expect(responses).toBe(1);
+  if(scenario==='withdraw')allowed=false;
+  await vi.advanceTimersByTimeAsync(270_000);
+  if(scenario==='accept'){
+    await vi.waitFor(async()=>expect((await f.manager.getRawEntries(f.session.id)).at(-1)).toMatchObject({customType:'provider.cache_warm',data:{usage:{outputTokens:1}}}));
+    expect(f.keys).toEqual(['synthetic-mapped','synthetic-mapped']);expect(f.bodies[1]).toMatchObject({max_tokens:1,metadata:{user_id:'synthetic'}});expect(responses).toBe(2);expect(events).toBe(2*foregroundEvents);
+  }else{
+    await vi.waitFor(()=>expect(getSessionCacheWarmer(f.manager,f.session.id).status.state).toBe('inactive'));expect(f.keys).toEqual(['synthetic-mapped']);expect(responses).toBe(1);expect(events).toBe(foregroundEvents);
+    expect((await f.manager.getRawEntries(f.session.id)).some(entry=>entry.type==='custom'&&entry.customType==='provider.cache_warm')).toBe(false);
+  }
 });
 it('never retries a paid warm transport even when the physical provider config allows retries', async () => {
   const f = await fixture(true); clock(); await f.dispatch();

@@ -488,12 +488,22 @@ async function streamPhysicalProviderTurn(options: StreamProviderTurnOptions & {
           if (ttl && pricing && knownPrices && replayable) {
             const ids = sourceSession.messages.map(message => message.id);
             const selectedModel = sourceSession.model;
+            const registry = options.extensionRegistry, wire = registry.captureProviderHeadersAdmission();
+            const validate = options.validateDispatch, model = requestOptions.model!, name = prepared.data.provider;
             warmer.start({ provider, providerName: prepared.data.provider, model: requestOptions.model!,
               messages: requestMessages, options: requestOptions, ttlSeconds: ttl,
               pricing: retention === 'long' && api === 'anthropic-messages'
                 ? { ...pricing, cacheWritePerMillion: pricing.inputPerMillion! * 2 } : pricing,
               isAuthorized: async () => (!options.resolveProvider || await options.resolveProvider(prepared.data.provider) === provider) && provider.validateConfig(),
-              isCurrent: () => sessionManager.get(sessionId) === sourceSession && sourceSession.model === selectedModel
+              ...(authorizeTransport && sourceCwd && wire.hasHandlers ? {
+                withTransport: (warmSignal:AbortSignal, check:()=>void, dispatch:()=>Promise<void>) => {
+                  const currentWarm = () => { check(); providerLease(); if (wire.signal.aborted || sourceSession.cwd!==sourceCwd) throw new AgentAbortError(); };
+                  currentWarm();
+                  return withExtensionProviderTransport({registry,signal:warmSignal,scope:{sessionId,cwd:sourceCwd,provider:name,model},
+                    current:currentWarm,authorize:async()=>{await validate?.(model);return authorizeTransport();},enroll},dispatch);
+                },
+              } : {}),
+              isCurrent: () => (!authorizeTransport || !wire.signal.aborted) && sessionManager.get(sessionId) === sourceSession && sourceSession.cwd===sourceCwd && sourceSession.model === selectedModel
                 && ids.every((id, index) => sourceSession.messages[index]?.id === id),
             });
           } else warmer.cancel('cache lifetime unavailable or unsafe replay');
