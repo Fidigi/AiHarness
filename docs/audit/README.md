@@ -105,6 +105,8 @@ EXT-02 owned generic OAuth (§83): passive owned registration, explicit scoped l
 
 EXT-02 §§84–85: request-local Web composer text with exact source/view and edit/erase guards (Core, authenticated HTTP, one real Chromium journey); generic OAuth reentry/strict data fixes and explicit physical refresh/key mapping in copied and genuinely installed public SDK. Separate receipts in the audit; no global draft or implicit facade auth. EXT-02 remains PARTIAL.
 
+EXT-02 §86: native scheduled warm transport now carries scoped payload/header/response/event hooks, retaining one-token/no-retry limits, authorization and durable accounting. Actual loopback, authenticated HTTP, Chromium and copied/installed SDK plus emitted/installed Main/RPC evidence are separate. Main's alias-only warm failures are retained, not waived. EXT-02 remains PARTIAL.
+
 ## Common Prefixes
 
 | Prefix | Surface |
