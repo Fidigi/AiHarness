@@ -404,6 +404,7 @@ export type {
   TerminalComponentSnapshot,
   TerminalComponentInput,
   AgentStateSnapshot,
+  AgentMarkdownSnapshot,
   AgentEventReplay,
   QueuedAgentMessage,
 } from './agent/events.js';

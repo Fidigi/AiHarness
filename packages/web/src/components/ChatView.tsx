@@ -1,4 +1,5 @@
 import { Fragment, lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { readMarkdownSnapshot } from './markdown-snapshot';
 import { useEscapeLayer } from '../hooks/useEscapeLayer';
 import type { CSSProperties, FormEvent, KeyboardEvent, ReactNode } from 'react';
 import { parseShellCommandInput } from '@ai-harness/core/shell-input';
@@ -355,6 +356,14 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
     componentAuthority.current = { view: interactionView, sequence: snapshot.lastSequence, requests };
     setComponentFrames({ view: interactionView, requests });
   };
+  const [markdownFrames,setMarkdownFrames]=useState<{view:string;items:ReadonlyMap<string,string>}>({view:interactionView,items:new Map()});
+  const markdownAuthority=useRef({view:interactionView,sequence:-1});
+  if(markdownAuthority.current.view!==interactionView)markdownAuthority.current={view:interactionView,sequence:-1};
+  const acceptMarkdown=(snapshot:AgentStateSnapshot)=>{
+    if(!interactionMount.current||interactionAddressRef.current!==interactionView||snapshot.sessionId!==id||!Number.isSafeInteger(snapshot.lastSequence)||snapshot.lastSequence<Math.max(markdownAuthority.current.sequence,interactionWatermark.current.sequence)||getRunAuthority(useSessionStore.getState().runAuthorities,snapshot.sessionId)?.deleted)return;
+    const value=snapshot.markdown===undefined?{items:new Map<string,string>()}:readMarkdownSnapshot(snapshot.markdown,workspace?.cwd);if(!value)return;
+    markdownAuthority.current={view:interactionView,sequence:snapshot.lastSequence};setMarkdownFrames({view:interactionView,items:value.items});
+  };
   const componentAction = async (componentId: string, input: { keys?: string[]; cancelled?: boolean }, signal?: AbortSignal) => {
     const authority = componentAuthority.current;
     const frame = authority.requests.find(item => item.id === componentId);
@@ -385,7 +394,7 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
     return useSessionStore.subscribe(observe);
   }, [interactionView]);
   const acceptInteractionSnapshot = (snapshot: AgentStateSnapshot, captured?: RunRequestGuard): boolean => {
-    acceptComponents(snapshot);
+    acceptComponents(snapshot);acceptMarkdown(snapshot);
     if (!interactionMount.current || !id || interactionWatermark.current.view !== interactionView || snapshot.sessionId !== id
       || (snapshot.run && workspace && snapshot.run.cwd !== workspace.cwd)) return false;
     const current = useSessionStore.getState();
@@ -842,7 +851,7 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
       const authority = getRunAuthority(state.runAuthorities, id);
       // Event correlation must be admitted before consuming sequence/presentation state.
       // Discovery/connection.ready, not an arbitrary foreign event, admits a new run.
-      const sessionEvent = event.type === 'notice' || event.type === 'extension.selection' || event.type === 'extension.component' || event.type.startsWith('compaction.') || event.type.startsWith('subagent.');
+      const sessionEvent = event.type === 'notice' || event.type === 'extension.selection' || event.type === 'extension.presentation' || event.type === 'extension.component' || event.type.startsWith('compaction.') || event.type.startsWith('subagent.');
       // Core publishes terminal run.phase before its corresponding settlement
       // event. Admit that exact final event, not late tool/UI/notice callbacks.
       if (authority?.deleted) return;
@@ -869,6 +878,7 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
         || authority?.retired.includes(event.runId)))) return;
       if (lateTerminal) { terminalSequence = event.sequence; syncCanonical(); return; }
       sequence = event.sequence;
+      if(event.type==='extension.presentation'){syncCanonical();return;}
       if (event.type === 'extension.selection') {
         const revision=++effectiveRefreshVersion.current;
         const intent=()=>['model','thinking','toolPreset','autoCompaction'].map(key=>settingMutationVersions.current.get(`${id}:${key}`)??0).join(',');
@@ -1917,7 +1927,8 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
             : <><Icon name="bot" /> {t('chat.role.assistant')}</>}
     </div>
     <div className="message-content">{renderMessage(message, preferences.reasoningOpen, t,
-      message.toolCallId ? toolInputs.get(message.toolCallId) : undefined, process, currentSession?.id)}</div>
+      message.toolCallId ? toolInputs.get(message.toolCallId) : undefined, process, currentSession?.id,
+       markdownFrames.view===interactionView&&(message.role==='assistant'||message.role==='tool')?markdownFrames.items.get(message.id):undefined)}</div>
     {message.role === 'assistant' && message.metadata?.stopReason === 'length' && <aside className="notice warning reply-evidence" role="note">
       <span>{replyMessages(locale).truncated}</span>
       {message.id === lastMessageId && <button type="button" disabled={active || busyCompacting || !workspaceOperationTrusted}
@@ -2451,7 +2462,7 @@ function toolPatch(tools: NonNullable<AgentRunSnapshot['activeTool']>[]) {
   return { activeTool: tools[0], activeTools: tools };
 }
 
-function renderMessage(message: Message, reasoningOpen: boolean, t: TranslationFunction, callInput?: unknown, process?: ProcessTurn, sessionId?: string): ReactNode {
+function renderMessage(message: Message, reasoningOpen: boolean, t: TranslationFunction, callInput?: unknown, process?: ProcessTurn, sessionId?: string, displayContent?:string): ReactNode {
   const codeDetails = message.name === 'codemode' && message.toolCallId
     ? codemodeDetails(message.metadata?.codemode, message.toolCallId) : undefined;
   const reasoning = message.blocks?.filter(block => block.type === 'reasoning') ?? [];
@@ -2499,8 +2510,8 @@ function renderMessage(message: Message, reasoningOpen: boolean, t: TranslationF
       {message.role === 'tool' && message.name && message.name !== 'codemode' && message.toolCallId && <ToolProgressBoundary
         key={`${message.id}:${message.toolCallId}`} terminal value={message.metadata?.toolProgress}
         toolCallId={message.toolCallId} toolName={message.name} />}
-      {((!codeDetails && message.content) || images.length > 0) && <section className="message-output" aria-label={message.role === 'assistant' ? t('chat.response') : undefined}>
-        {message.content && renderMessageContent(message.content, message.role === 'user')}
+      {(((!codeDetails||displayContent!==undefined) && (displayContent??message.content)) || images.length > 0) && <section className="message-output" aria-label={message.role === 'assistant' ? t('chat.response') : undefined}>
+        {(displayContent??message.content) && renderMessageContent(displayContent??message.content, message.role === 'user')}
         {images.map((block, index) => block.type === 'image' && (
           <a className="message-image" href={block.url} target="_blank" rel="noopener noreferrer" key={`image-${index}`}>
             <img src={block.url} alt={block.name || 'Attachment'} loading="lazy" />

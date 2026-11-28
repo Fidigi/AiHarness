@@ -48,6 +48,7 @@ export type AgentEventType =
   | 'extension.ui'
   | 'extension.component'
   | 'extension.selection'
+  | 'extension.presentation'
   | 'notice';
 
 export interface AgentEvent<T = unknown> {
@@ -142,7 +143,11 @@ export interface TerminalComponentSnapshot {
   createdAt: string;
 }
 
+export interface AgentMarkdownSnapshot { cwd:string;revision:string; items:Array<{messageId:string;text:string}> }
+
 export interface AgentStateSnapshot {
+  /** Inert accepted display cache. Never model/journal content or executable renderer source. */
+  markdown?:AgentMarkdownSnapshot;
   /** Session/command-owned UI, independent of model run state. Factories/results never cross this boundary. */
   components?: TerminalComponentSnapshot[];
   sessionId: string;

@@ -99,6 +99,8 @@ EXT-02 owned executable Main reload (§80): fresh command-only admission reuses 
 
 EXT-02 display-only Markdown (§81): owned ordered assistant/tool display callbacks, immutable scoped events, fresh authorization and ignored-work retirement; actual Main transcript/repaint caches preserve raw model/context/journal/export and retire by passive revision. **Eight complete Docker files140 PASS on separate unchanged-image control**, two distinct runtime/HTTP files24 PASS, types and **12 genuine installed PASS** including two focused Markdown TTYs and explicit public SDK composition. Earlier redraw/stop regression failures are retained. No backend/browser/custom-editor or family-wide closure is inferred; EXT-02 PARTIAL, totals20/56 closed,36 open.
 
+EXT-02 normal Server/Web Markdown (§82): explicit active Node rendering for final assistant/tool results, durable-ID/source-fenced bounded process cache, passive canonical state and scoped invalidation; native Web Markdown receives only inert per-view text, with original messages/context/copy/export unchanged. **Eleven complete Docker files111 PASS**, types, **three Chromium PASS/zero retries** (new tool/assistant/cold/removal plus existing control/wire) and **three genuine installed boundary regressions PASS** on separate unchanged-image control. Wrong streaming-ID, preexisting details assertions and compiler/worker failures are retained distinctly. EXT-02 remains PARTIAL; totals20/56 closed,36 open; other rendering/editor, auth and host lifecycle combinations remain required.
+
 ## Common Prefixes
 
 | Prefix | Surface |

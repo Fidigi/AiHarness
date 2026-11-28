@@ -1,18 +1,43 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { AgentRuntime, ExtensionRegistry, MockProvider, SessionManager, McpSessionHost } from '../index.js';
+import { AgentRuntime, ExtensionRegistry, MockProvider, SessionManager, McpSessionHost,type ExtensionMarkdownEvent } from '../index.js';
 
 const runtimes:AgentRuntime[]=[], releases:Array<()=>void>=[];
 function gate(){let release!:()=>void;const promise=new Promise<void>(resolve=>{release=resolve;});releases.push(release);return{promise,release};}
 afterEach(async()=>{releases.splice(0).forEach(release=>release());for(const runtime of runtimes.splice(0)){for(const run of runtime.listRunning()){try{runtime.stop(run.id);}catch{}await runtime.wait(run.id);}runtime.closeTerminalComponentHost();}});
-async function setup(){
+async function setup(enableMarkdownDisplay=false){
   const sessionManager=new SessionManager(),session=await sessionManager.create({cwd:'/workspace'}),extensionRegistry=new ExtensionRegistry();
   const provider=new MockProvider({type:'mock'}),calls:string[]=[];let trusted=true;
   const stream=vi.spyOn(provider,'streamChat').mockImplementation(async(messages,_chunk,complete)=>{calls.push(JSON.stringify(messages));complete?.({content:'answer',usage:{promptTokens:1,completionTokens:1,totalTokens:2}});});
   const trust=vi.fn(async()=>trusted),policy=vi.fn(async()=>({provider:'mock',maxRetries:0}));
-  const runtime=new AgentRuntime({sessionManager,extensionRegistry,resolveProvider:()=>provider,isProjectTrusted:trust,
+  const runtime=new AgentRuntime({sessionManager,extensionRegistry,enableMarkdownDisplay,resolveProvider:()=>provider,isProjectTrusted:trust,
     resolveHostControlCwd:async cwd=>cwd,resolveHostControlRequest:policy});runtimes.push(runtime);
   return{runtime,sessionManager,session,extensionRegistry,provider,calls,stream,trust,policy,setTrusted:(value:boolean)=>{trusted=value;},control:runtime.createHostControl(session.id)!};
 }
+it.each([false,true])('composes accepted Markdown caches only when explicitly enabled (%s), without rewriting model history',async enabled=>{
+ const f=await setup(enabled),renderer=vi.fn((event:ExtensionMarkdownEvent)=>'DISPLAY_ONLY '+event.text);await f.extensionRegistry.load('markdown',api=>{api.registerMarkdownRenderer(renderer);});
+ const run=await f.runtime.start({sessionId:f.session.id,cwd:'/workspace',provider:'mock',input:'original'});expect((await f.runtime.wait(run.id))?.phase).toBe('completed');expect(renderer).toHaveBeenCalledTimes(enabled?1:0);const before=[renderer.mock.calls.length,f.trust.mock.calls.length,f.policy.mock.calls.length,f.calls.length],snapshot=f.runtime.snapshot(f.session.id);f.runtime.snapshot(f.session.id);expect([renderer.mock.calls.length,f.trust.mock.calls.length,f.policy.mock.calls.length,f.calls.length]).toEqual(before);
+ if(enabled)expect(snapshot.markdown).toMatchObject({cwd:'/workspace',revision:expect.any(String),items:[{messageId:f.session.messages.at(-1)!.id,text:'DISPLAY_ONLY answer'}]});else expect(snapshot.markdown).toBeUndefined();
+ expect(JSON.stringify(await f.sessionManager.getRawEntries(f.session.id))).not.toContain('DISPLAY_ONLY');const next=await f.runtime.start({sessionId:f.session.id,cwd:'/workspace',provider:'mock',input:'next'});await f.runtime.wait(next.id);expect(f.calls.at(-1)).not.toContain('DISPLAY_ONLY');
+ const revision=f.runtime.snapshot(f.session.id).markdown?.revision;await f.extensionRegistry.unload('markdown');if(enabled){expect(f.runtime.snapshot(f.session.id).markdown?.items).toEqual([]);expect(f.runtime.snapshot(f.session.id).markdown?.revision).not.toBe(revision);expect(f.runtime.journal.replay(f.session.id).events.some(event=>event.type==='extension.presentation')).toBe(true);}
+});
+it('rejects stale message contents and bounds passive presentation snapshots independently of model history',async()=>{
+ const f=await setup(true);let oversized=false;await f.extensionRegistry.load('bounded-markdown',api=>{api.registerMarkdownRenderer(()=>oversized?'x'.repeat(600000):'DISPLAY');});
+ const run=await f.runtime.start({sessionId:f.session.id,cwd:'/workspace',provider:'mock',input:'first'});await f.runtime.wait(run.id);expect(f.runtime.snapshot(f.session.id).markdown?.items).toHaveLength(1);f.session.messages.at(-1)!.content='Changed after admission';expect(f.runtime.snapshot(f.session.id).markdown?.items).toEqual([]);
+ oversized=true;const next=await f.runtime.start({sessionId:f.session.id,cwd:'/workspace',provider:'mock',input:'second'});await f.runtime.wait(next.id);expect(f.runtime.snapshot(f.session.id).markdown?.items).toEqual([]);expect(f.session.messages.at(-1)?.content).toBe('answer');
+ const other=await setup(true);expect(other.runtime.snapshot(other.session.id).markdown?.revision).not.toBe(f.runtime.snapshot(f.session.id).markdown?.revision);
+});
+it('retires evicted accepted caches with a session-scoped hint rather than keeping a stale client display',async()=>{
+ const f=await setup(true);let large=false;const text='x'.repeat(1024*1024);await f.extensionRegistry.load('eviction-markdown',api=>{api.registerMarkdownRenderer(()=>large?text:'VISIBLE');});
+ const run=await f.runtime.start({sessionId:f.session.id,cwd:'/workspace',provider:'mock',input:'visible'});await f.runtime.wait(run.id);expect(f.runtime.snapshot(f.session.id).markdown?.items).toHaveLength(1);const before=f.runtime.journal.lastSequence(f.session.id),other=await f.sessionManager.create({cwd:'/workspace'});large=true;
+ for(let i=0;i<17;i++){const next=await f.runtime.start({sessionId:other.id,cwd:'/workspace',provider:'mock',input:'other '+i});await f.runtime.wait(next.id);}
+ expect(f.runtime.snapshot(f.session.id).markdown?.items).toEqual([]);expect(f.runtime.journal.lastSequence(f.session.id)).toBeGreaterThan(before);expect(f.runtime.journal.replay(f.session.id).events.at(-1)?.type).toBe('extension.presentation');
+});
+it('refuses late display after the exact source message changes during an ignored callback',async()=>{
+ const f=await setup(true),entered=gate(),held=gate();await f.extensionRegistry.load('source-markdown',api=>{api.registerMarkdownRenderer(async()=>{entered.release();await held.promise;return 'STALE_DISPLAY';});});const run=await f.runtime.start({sessionId:f.session.id,cwd:'/workspace',provider:'mock',input:'original'});await entered.promise;f.session.messages.at(-1)!.content='Changed while awaiting';held.release();await f.runtime.wait(run.id);expect(f.runtime.snapshot(f.session.id).markdown?.items).toEqual([]);
+});
+it('withdraws ignored Markdown on unload while preserving native accepted response and settlement',async()=>{
+ const f=await setup(true),entered=gate(),held=gate();await f.extensionRegistry.load('held-markdown',api=>{api.registerMarkdownRenderer(async()=>{entered.release();await held.promise;return 'LATE_DISPLAY';});});const run=await f.runtime.start({sessionId:f.session.id,cwd:'/workspace',provider:'mock',input:'original'});await entered.promise;await f.extensionRegistry.unload('held-markdown');expect((await f.runtime.wait(run.id))?.phase).toBe('completed');expect(f.runtime.snapshot(f.session.id).markdown?.items).toEqual([]);expect(f.session.messages.at(-1)?.content).toBe('answer');held.release();
+});
 it('preflights owned user sends before resolving model policy and preserves custom bypass',async()=>{
   const f=await setup();let calls=0;
   await f.extensionRegistry.load('input',api=>{api.before('before:input',event=>{calls++;expect(event.source).toBe('extension');return event.input.content==='HANDLE'?{handled:true}:{input:{content:'HOST_INPUT_REPLACED'}};});});

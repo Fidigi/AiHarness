@@ -68,7 +68,7 @@ export interface ToolLoopOptions {
   /** Persist or transform queued input after tools and before the next provider turn. */
   beforeNextTurn?(response: ChatResponse, toolResults: ToolExecutionResult[], round: number): void | Promise<void>;
   onUsage?(response: ChatResponse, round: number): void | Promise<void>;
-  onFinalResponse?(content: string, response: ChatResponse): void | Promise<void>;
+  onFinalResponse?(content: string, response: ChatResponse, messageId?:string): void | Promise<void>;
   maxToolRounds?: number;
   maxToolResultLength?: number;
   signal?: AbortSignal;
@@ -281,7 +281,7 @@ export async function runToolLoop(options: ToolLoopOptions): Promise<string> {
         round--;
         continue;
       }
-      await options.onFinalResponse?.(response.content, response);
+      await options.onFinalResponse?.(response.content, response,(response.content||originalContent||response.reasoning||response.blocks?.length||response.stopReason==='length')?partialId:undefined);
       const continuation = await endTurn(round, 0, true);
       throwIfAborted();
       if (continuation) {

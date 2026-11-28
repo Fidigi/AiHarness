@@ -282,6 +282,7 @@ export async function createRuntimeServices(
     resolveProvider:(name:string)=>proxy.getAgentProvider(name)??extensionRegistry.getVirtualProvider(name)};
   const agentRuntime = new AgentRuntime({
     ...(exclusiveHost ? {} : {
+      enableMarkdownDisplay:true,
       resolveHostControlCwd: (cwd: string) => workspaceManager.resolve(cwd, { kind: 'directory' }),
       readHostCatalogue:()=>readExtensionCatalogue(extensionRegistry,modelCatalog.readCached()?.flatMap(group=>group.models.map(model=>({provider:model.provider,id:model.id,name:model.name})))??null),
       resolveHostSelection: async (session,_signal,current) => readAgentSelection(selectionServices,session,current),

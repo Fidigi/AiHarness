@@ -49,7 +49,9 @@ describe('arbitrary registered/hosted progress in the shared loop', () => {
       content: '[redacted]:second', details: hostile } });
     expect(usage).not.toHaveBeenCalled();
     const tool = session.messages.find(message => message.role === 'tool')!;
-    expect(tool.metadata).toEqual({ toolProgress: results[0]!.progress });
+    // Result details remain inert durable data, not usage/activation/store authority.
+    expect(tool.metadata).toEqual({ details: hostile, toolProgress: results[0]!.progress });
+    expect(results[0]!.metadata?.details).toEqual(hostile);
     expect(tool.usage).toBeUndefined(); expect(results[0]!.activatedTools).toBeUndefined();
     expect(tool.metadata!.codemode).toBeUndefined();
     await late({ version: 1, content: 'late' });

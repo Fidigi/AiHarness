@@ -56,6 +56,9 @@ it.each(['direct', 'manifest', 'package'] as const)('emitted Server %s discovery
       assert.equal((await (await componentReply).json()).output,JSON.stringify({status:'completed',value:'compiled'}));
       assert.deepEqual(services.agentRuntime.snapshot(idle.id).components,[]);assert.equal(services.sessionManager.get(idle.id).messages.length,0);
       if(${JSON.stringify(discovery === 'direct')}) {
+        let displayCalls=0;await services.extensionRegistry.load('compiled-markdown',api=>{api.registerMarkdownRenderer(event=>{displayCalls++;return '**COMPILED_DISPLAY_ONLY** '+event.text;});});
+        const displayed=await post('agent/runs',{cwd,provider:'mock',input:'COMPILED_MARKDOWN',toolPreset:'chat-only',autoCompaction:false,maxRetries:0});assert.equal(displayed.status,202);const displayedRun=(await displayed.json()).run;assert.equal((await services.agentRuntime.wait(displayedRun.id)).phase,'completed');
+        const displayState=async()=>{const reply=await fetch(base+'/api/agent/sessions/'+displayedRun.sessionId+'/state',{headers});assert.equal(reply.status,200);return reply.json();};const cached=await displayState();assert.equal(cached.markdown.cwd,cwd);assert.equal(cached.markdown.items.length,1);assert(cached.markdown.items[0].text.includes('COMPILED_DISPLAY_ONLY'));assert(!JSON.stringify(cached.session.messages).includes('COMPILED_DISPLAY_ONLY'));await displayState();assert.equal(displayCalls,1);await services.extensionRegistry.unload('compiled-markdown');assert.deepEqual((await displayState()).markdown.items,[]);assert.equal(displayCalls,1);console.log('PUBLIC_EMITTED_SERVER_MARKDOWN_OK');
         const physical=[];let hold,entered,stopEntered,selected=false;
         services.resolveProvider('mock').getPublishedModels=()=>[{id:'mock-model',name:'Synthetic compiled vision',capabilities:{imageInput:true,reasoning:false,toolCalls:true}}];
         services.resolveProvider('mock').streamChat=async(messages,_chunk,complete,_error,options)=>{
@@ -148,5 +151,5 @@ it.each(['direct', 'manifest', 'package'] as const)('emitted Server %s discovery
     } finally {await stop();await rm(root,{recursive:true,force:true});}
   `], { timeout: 30_000, maxBuffer: 256_000 });
   expect(stderr).toBe(''); expect(stdout).toContain('PUBLIC_TYPESCRIPT_SERVER_OK');
-  if (discovery === 'direct') { expect(stdout).toContain('PUBLIC_EMITTED_SERVER_HOST_CONTROL_OK'); expect(stdout).toContain('PUBLIC_EMITTED_SERVER_WIRE_OK'); }
+  if (discovery === 'direct') { expect(stdout).toContain('PUBLIC_EMITTED_SERVER_MARKDOWN_OK');expect(stdout).toContain('PUBLIC_EMITTED_SERVER_HOST_CONTROL_OK'); expect(stdout).toContain('PUBLIC_EMITTED_SERVER_WIRE_OK'); }
 }, 35_000);

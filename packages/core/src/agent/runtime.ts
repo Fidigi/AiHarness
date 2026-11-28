@@ -94,6 +94,8 @@ export interface AgentRuntimeOptions {
   resolveHostControlRequest?(session: Session, signal: AbortSignal): Promise<Omit<StartAgentRunRequest, 'sessionId' | 'cwd' | 'input' | 'trigger' | 'signal' | 'admissionOnly'>>;
   resolveHostControlCwd?(cwd: string): Promise<string>;
   readHostCatalogue?(session: Session): ExtensionHostCatalogueState;
+  /** Explicit native display composition; facade/default runtimes never invoke renderers. */
+  enableMarkdownDisplay?:boolean;
   resolveHostSelection?(session: Session, signal: AbortSignal, current?: Pick<ExtensionHostSelectionState,'provider'|'model'>): Promise<ExtensionHostSelectionState & {supportsTools?:boolean}>;
   /** Recheck signal/isCurrent immediately before native publication after asynchronous lookup. */
   applyHostSelection?(session: Session, change: ExtensionHostSelectionChange, signal: AbortSignal, current?: Pick<ExtensionHostSelectionState,'provider'|'model'>, isCurrent?: () => boolean): Promise<boolean>;
@@ -271,6 +273,11 @@ export class AgentRuntime {
   private readonly hostControlOptions: Pick<AgentRuntimeOptions, 'resolveHostControlRequest' | 'resolveHostControlCwd' | 'resolveHostSelection' | 'applyHostSelection' | 'readHostCatalogue'>;
   private readonly hostControlSessions = new Map<string, { session: Session; cwd: string; lifetime: AbortController; next: AgentMessageQueue<QueuedAgentMessage>; tools?: Set<string>; availableTools?: string[]; model?: {provider:string;model:string} }>();
   private hostControlLifetime = new AbortController();
+  private readonly markdownInstance=crypto.randomUUID();
+  private readonly markdownEnabled:boolean;
+  private readonly markdownCache=new Map<string,{session:Session;cwd:string;messageId:string;text:string;content:string;kind:'assistant'|'tool';name?:string;revision:string;bytes:number}>();
+  private markdownBytes=0;
+  private detachMarkdown?:()=>void;
   private hostControlsClosed = false;
   private detachComponentEvents?: () => void;
   private readonly sessionManager: SessionManager;
@@ -292,6 +299,8 @@ export class AgentRuntime {
     this.sessionManager = options.sessionManager;
     this.hostControlOptions = {readHostCatalogue:options.readHostCatalogue, resolveHostControlRequest: options.resolveHostControlRequest, resolveHostControlCwd: options.resolveHostControlCwd, resolveHostSelection: options.resolveHostSelection, applyHostSelection: options.applyHostSelection };
     this.extensionRegistry = options.extensionRegistry;
+    this.markdownEnabled=options.enableMarkdownDisplay===true;
+    if(this.markdownEnabled)this.detachMarkdown=this.extensionRegistry.onMarkdownChange(()=>this.clearMarkdown());
     this.resolveProvider = options.resolveProvider;
     this.specializedProviders = options.specializedProviders;
     this.resolveImageOptions = options.resolveImageOptions;
@@ -538,8 +547,37 @@ export class AgentRuntime {
       : interactionHandle(crypto.randomUUID(), Promise.resolve({ cancelled: true }), () => false, () => false);
   }
 
+  private clearMarkdown():void{
+    const sessions=new Set([...this.markdownCache.values()].map(entry=>entry.session.id));this.markdownCache.clear();this.markdownBytes=0;
+    for(const sessionId of sessions)this.journal.publish(sessionId,'extension.presentation',{revision:this.markdownRevision()});
+  }
+  private markdownRevision():string{return `${this.markdownInstance}:${this.extensionRegistry.getMarkdownRevision()}`;}
+  private markdownSnapshot(sessionId:string):NonNullable<AgentStateSnapshot['markdown']>{
+    const revision=this.markdownRevision(),session=this.sessionManager.get(sessionId),messages=new Map(session?.messages.map(message=>[message.id,message])??[]),items:Array<{messageId:string;text:string}>=[];let bytes=0;
+    for(const entry of [...this.markdownCache.values()].reverse()){
+      const message=messages.get(entry.messageId);
+      if(entry.session!==session||entry.cwd!==session?.cwd||entry.revision!==revision||message?.content!==entry.content||message.role!==entry.kind||message.name!==entry.name)continue;
+      const text=this.redactText(entry.text),cost=Buffer.byteLength(JSON.stringify({messageId:entry.messageId,text}));if(bytes+cost>512*1024||items.length>=256)continue;bytes+=cost;items.push({messageId:entry.messageId,text});
+    }
+    return {cwd:session?.cwd??'',revision,items};
+  }
+  private async admitMarkdown(run:ActiveRun,messageId:string|undefined,content:string,kind:'assistant'|'tool',name?:string):Promise<void>{
+    const resolve=this.hostControlOptions.resolveHostControlCwd;if(!this.markdownEnabled||!resolve||!messageId)return;
+    const sessionId=run.snapshot.sessionId,cwd=run.snapshot.cwd,session=this.sessionManager.get(sessionId),epoch=this.hostControlLifetime.signal,signal=AbortSignal.any([run.controller.signal,epoch]);
+    const message=session?.messages.find(message=>message.id===messageId);if(!message||message.content!==content||message.role!==kind||message.name!==name)return;
+    const current=()=>session?.messages.includes(message)===true&&message.content===content&&message.role===kind&&message.name===name&&!signal.aborted&&!this.hostControlsClosed&&this.runs.get(run.snapshot.id)===run&&this.sessionManager.get(sessionId)===session&&session?.cwd===cwd;
+    const display=await this.extensionRegistry.renderMarkdown(this.redactText(content),{scope:{sessionId,cwd},signal,kind,name,authorize:async()=>current()&&await resolve(cwd)===cwd&&await this.isProjectTrusted(cwd)&&current()});
+    if(!display||!current()||display.revision!==this.extensionRegistry.getMarkdownRevision())return;
+    const key=JSON.stringify([sessionId,messageId]),text=this.redactText(display.text),revision=this.markdownRevision(),bytes=Buffer.byteLength(text)+Buffer.byteLength(content)+Buffer.byteLength(key);
+    this.markdownBytes-=this.markdownCache.get(key)?.bytes??0;this.markdownCache.delete(key);this.markdownCache.set(key,{session:session!,cwd,messageId,text,content,kind,name,revision,bytes});this.markdownBytes+=bytes;
+    const evicted=new Set<string>();
+    while(this.markdownBytes>16*1024*1024||this.markdownCache.size>1000){const [old,entry]=this.markdownCache.entries().next().value!;this.markdownCache.delete(old);this.markdownBytes-=entry.bytes;evicted.add(entry.session.id);}
+    for(const oldSessionId of evicted)if(oldSessionId!==sessionId)this.journal.publish(oldSessionId,'extension.presentation',{revision});
+    this.journal.publish(sessionId,'extension.presentation',{revision});
+  }
+
   private retireHostControls(): void {
-    this.hostControlLifetime.abort(); this.hostControlLifetime = new AbortController();
+    this.clearMarkdown();    this.hostControlLifetime.abort(); this.hostControlLifetime = new AbortController();
     for (const state of this.hostControlSessions.values()) state.lifetime.abort();
     this.hostControlSessions.clear();
   }
@@ -689,7 +727,7 @@ export class AgentRuntime {
   cancelTerminalComponents(sessionId?: string): void { this.componentHost?.cancel(sessionId); }
   closeTerminalComponentHost(): void {
     this.componentHost?.shutdown(); this.detachComponentEvents?.(); this.detachComponentEvents = undefined;
-    this.hostControlsClosed = true; this.retireHostControls();
+    this.hostControlsClosed = true;this.detachMarkdown?.();this.detachMarkdown=undefined; this.retireHostControls();
   }
 
   /** Call only after a successful executable/tool generation commit, never on failed rebuilds. */
@@ -704,6 +742,7 @@ export class AgentRuntime {
     return {
       sessionId,
       lastSequence: this.journal.lastSequence(sessionId),
+      ...(this.markdownEnabled?{markdown:this.markdownSnapshot(sessionId)}:{}),
       ...(this.componentHost ? { components: this.componentHost.snapshots(sessionId) } : {}),
       run: this.getSessionRun(sessionId),
     };
@@ -943,7 +982,9 @@ export class AgentRuntime {
           completionTokens: usage.outputTokens ?? 0, totalTokens: usage.totalTokens ?? 0,
           cacheReadTokens: usage.cacheReadTokens, cacheWriteTokens: usage.cacheWriteTokens, costUsd: usage.costUsd });
       },
-      onToolResult: result => {
+      onToolResult: async result => {
+        const message=this.sessionManager.get(run.snapshot.sessionId)?.messages.filter(message=>message.role==='tool'&&message.toolCallId===result.call.id).at(-1);
+        await this.admitMarkdown(run,message?.id,result.content,'tool',result.call.name);
         if (run.snapshot.activeTools) {
           run.snapshot.activeTools = run.snapshot.activeTools.filter(tool => tool.id !== result.call.id);
           run.snapshot.activeTool = run.snapshot.activeTools[0];
@@ -956,8 +997,9 @@ export class AgentRuntime {
         const costUsd = this.onUsage?.(response.provider ?? run.snapshot.provider, response.model ?? request.model, response.usage);
         if (costUsd !== undefined) response.usage.costUsd = costUsd;
       },
-      onFinalResponse: (content, response) => {
+      onFinalResponse: async (content, response, messageId) => {
         if (response.stopReason === 'length') return; // Already checkpointed before possible recovery.
+        await this.admitMarkdown(run,messageId,content,'assistant');
         this.publish(run, 'message.completed', {
           messageId: latestMessageId,
           content,

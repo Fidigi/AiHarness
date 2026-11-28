@@ -9,7 +9,7 @@ test.describe.configure({mode:'serial'}); // These cases replace the same host-o
 // The scoped filter/toggle chain needs nearly a fresh protected-read window.
 // Reserve it before the case; do not retry a request or relax the server limiter.
 test.use({protectedReadReserve:290});
-for (const lifecycle of ['disable','update-remove','configured','scope-mask','bulk-global','release-notes','host-control','wire'] as const) test(`native package Settings ${lifecycle} actions reach real output hooks and withdraw only after reload`, async ({ page }, testInfo) => {
+for (const lifecycle of ['disable','update-remove','configured','scope-mask','bulk-global','release-notes','host-control','wire','markdown'] as const) test(`native package Settings ${lifecycle} actions reach real output hooks and withdraw only after reload`, async ({ page }, testInfo) => {
   await page.goto('/');
   const workspace = await page.request.get('/api/workspaces/default').then(response => response.json()) as { cwd: string; id: string };
   const packageRoot = path.join(workspace.cwd, '.ai-harness/packages/execution-live');
@@ -68,6 +68,7 @@ for (const lifecycle of ['disable','update-remove','configured','scope-mask','bu
       if(event.headers.authorization!=='Bearer BROWSER_ORIGINAL_PRIVATE'||event.model!=='gpt-4o')throw Error('Wrong native headers');
       record('wire-headers');return{headers:{...event.headers,authorization:'Bearer BROWSER_NEW_PRIVATE'}};
     });`:''}
+    ${lifecycle==='markdown'?`api.registerTool({name:'markdown_browser_tool',description:'Native browser display tool',execute:async()=>({content:'BROWSER_RAW_TOOL'})});api.registerProvider('mock',{overlay:true,defaultConfig:{model:'mock-model'},create:config=>{const provider=new MockProvider(config);provider.streamChat=async(messages,chunk,complete)=>{if(JSON.stringify(messages).includes('BROWSER_DISPLAY_ONLY'))throw Error('Display leaked to model context');const tool=messages.some(message=>message.role==='tool'&&String(message.content).includes('BROWSER_RAW_TOOL'));if(!tool)complete({content:'',toolCalls:[{id:'browser-markdown-call',name:'markdown_browser_tool',input:{}}],usage:{promptTokens:1,completionTokens:1,totalTokens:2}});else{await chunk('BROWSER_RAW_ASSISTANT');complete({content:'BROWSER_RAW_ASSISTANT',usage:{promptTokens:1,completionTokens:1,totalTokens:2}});}};return provider;}});let removeMarkdown=api.registerMarkdownRenderer(event=>{record('display-call');return '**BROWSER_DISPLAY_ONLY** '+event.text+' <script>window.markdownExecuted=true</script><img src="https://invalid.example/display.png">';});api.registerCommand('markdown-off',{description:'Withdraw native presentation',handler:()=>{removeMarkdown();record('display-removed');return 'DISPLAY_REMOVED';}});`:''}
     let removeProvider;
     api.registerCommand('provider-on',{description:'Publish native provider overlay',handler:()=>{
       removeProvider=api.registerProvider('mock',{overlay:true,defaultConfig:{model:'mock-model'},create:(config,original)=>{
@@ -257,6 +258,12 @@ for (const lifecycle of ['disable','update-remove','configured','scope-mask','bu
       expect(await page.evaluate(() => (window as unknown as {packageWidgetExecuted?:boolean}).packageWidgetExecuted)).toBeUndefined();
     };
     await reloadFromSettings();
+    if(lifecycle==='markdown'){
+      let posts=0;page.on('request',request=>{if(request.method()==='POST'&&request.url().endsWith('/api/agent/runs'))posts++;});await runProof(true);await expect(page.locator('.message.assistant').last()).toContainText('BROWSER_DISPLAY_ONLY');const count=(await effects()).filter(value=>value==='display-call').length;expect(count).toBe(2);
+      const read=()=>page.request.get(`/api/agent/sessions/${sessionId}/state`);const snapshot=await(await read()).json();expect(snapshot.markdown.items).toHaveLength(2);expect(snapshot.session.messages.some((message:{role:string;content:string})=>message.role==='tool'&&message.content==='BROWSER_RAW_TOOL')).toBe(true);await expect(page.locator('.message.tool')).toContainText('BROWSER_DISPLAY_ONLY');expect(JSON.stringify(snapshot.session.messages)).not.toContain('BROWSER_DISPLAY_ONLY');await read();await read();expect((await effects()).filter(value=>value==='display-call')).toHaveLength(count);
+      await page.reload();await expect(page.locator('.workspace-button small')).not.toBeEmpty();await expect(page.locator('.message.assistant').last()).toContainText('BROWSER_DISPLAY_ONLY');expect((await effects()).filter(value=>value==='display-call')).toHaveLength(count);await expect(page.locator('.message.assistant script,.message.assistant img')).toHaveCount(0);expect(await page.evaluate(()=>(window as unknown as {markdownExecuted?:boolean}).markdownExecuted)).toBeUndefined();
+      await page.getByRole('textbox',{name:'Message composer',exact:true}).fill('/markdown-off');await page.getByRole('button',{name:'Send',exact:true}).click();await expect(page.locator('.message.assistant').last()).not.toContainText('BROWSER_DISPLAY_ONLY');await expect(page.locator('.message.assistant').last()).toContainText('NATIVE-EXTENSION-ANSWER');expect((await(await read()).json()).markdown.items).toEqual([]);expect((await effects()).filter(value=>value==='display-call')).toHaveLength(count);expect(posts).toBe(1);return;
+    }
     if(lifecycle==='wire') {
       const created=await page.request.post('/api/sessions',{data:{cwd:workspace.cwd}});expect(created.status()).toBe(201);
       const saved=await created.json();await page.goto(`/chat/${saved.id}?cwd=${encodeURIComponent(workspace.cwd)}`);let clientModelPosts=0;page.on('request',request=>{if(request.method()==='POST'&&request.url().endsWith('/api/agent/runs'))clientModelPosts++;});
