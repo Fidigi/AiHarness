@@ -75,6 +75,7 @@ import { loginMeta } from '../security/meta-login.js';
 import { loginXai } from '../security/xai-login.js';
 import { loginAnthropic } from '../security/anthropic-login.js';
 import { loginOpenRouter } from '../security/openrouter-login.js';
+import { chooseExtensionLogin } from './extension-login.js';
 import { terminalText } from '../tui/terminal-text.js';
 import * as path from 'path';
 
@@ -829,6 +830,10 @@ const commands: CommandEntry[] = [
     usage: '/login <provider> [--issuer github-copilot|openai-codex|kimi-coding|openrouter|anthropic|meta|xai] [--method device|browser]',
     handler: async (args, ctx) => {
       const providerName = args[0]?.trim().toLowerCase();
+      if (!args.length) {
+        const result=await chooseExtensionLogin(ctx);
+        if(result!==undefined)return result;
+      }
       let issuer: string | undefined, method: string | undefined, valid = true;
       for (let i = 1; i < args.length; i++) {
         const raw = args[i]!, equal = raw.indexOf('='), key = equal < 0 ? raw : raw.slice(0, equal);

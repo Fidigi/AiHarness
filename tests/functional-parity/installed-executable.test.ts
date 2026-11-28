@@ -1061,10 +1061,10 @@ describe('CLI-RUN-01 genuine locally packed installed executable', () => {
     expect(result.stdout).toContain('EXTENSION_HOST_RPC_OK');
   });
 
-  it('executes owned OAuth login refresh and mapped key through the genuinely installed Main',async()=>{
+  it.each(['print','regular','fullscreen'])('executes owned OAuth through the genuinely installed Main (%s)',async mode=>{
     const worker=path.join(consumer,'extension-oauth-native.mjs');
     await cp(path.join(checkout,'packages/cli/src/cli/fixtures/extension-oauth-native.mjs'),worker);
-    const result=await run(process.execPath,[worker],consumer,{...environment,AIH_EXT_COMMAND:'ai-harness'});
+    const result=await run(process.execPath,[worker,mode],consumer,{...environment,AIH_EXT_COMMAND:'ai-harness',AIH_TEST_MODULES_ROOT:path.join(checkout,'node_modules')});
     expect(result.code,result.stderr).toBe(0);expect(result.stderr).toBe('');expect(result.stdout).toBe('EXTENSION_OAUTH_NATIVE_MAIN_OK\n');
   });
 

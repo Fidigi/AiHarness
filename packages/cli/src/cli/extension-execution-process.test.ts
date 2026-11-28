@@ -4,6 +4,7 @@ import { expect, it } from 'vitest';
 
 const fixture = fileURLToPath(new URL('./fixtures/extension-execution-probe.mjs', import.meta.url));
 const cases:Array<{mode:string;host:boolean;wire:boolean;fork?:boolean;reload?:boolean;markdown?:boolean;oauth?:boolean;name:string}> = [
+  ...['regular','fullscreen'].map(mode=>({mode,host:false,wire:false,oauth:true,name:`selects and confirms extension OAuth in emitted Main (${mode})`})),
   {mode:'print',host:false,wire:false,oauth:true,name:'owned OAuth login refresh and key through emitted Main native loopback transport'},
   ...['regular','fullscreen'].map(mode=>({mode,host:true,wire:false,markdown:true,name:`persistent display-only Markdown in emitted ${mode}`})),
   ...['regular','fullscreen'].map(mode=>({mode,host:true,wire:false,fork:false,reload:true,name:`owned executable reload in emitted ${mode}`})),

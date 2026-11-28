@@ -844,10 +844,10 @@ export class ProviderCredentialService {
    * Any intervening store write fails closed, including logout of an absent key.
    * This deliberately prefers restarting login over overwriting another frontend.
    */
-  async prepareOAuthLogin(provider: string, signal?: AbortSignal): Promise<
+  async prepareOAuthLogin(provider: string, signal?: AbortSignal, options?: {requireAbsent: boolean}): Promise<
     (value: Omit<ProviderOAuthCredential, 'version' | 'type'>) => Promise<ProviderCredentialDescriptor>
   > {
-    const publish = await this.prepareLogin(provider, signal);
+    const publish = await this.prepareLogin(provider, signal, options?.requireAbsent === true);
     return async value => publish({ ...value, version: 1, type: 'oauth' });
   }
 
@@ -857,7 +857,7 @@ export class ProviderCredentialService {
     return apiKey => publish({ version: 1, type: 'api-key', apiKey });
   }
 
-  private async prepareLogin(provider: string, signal?: AbortSignal): Promise<(value: ProviderCredential) => Promise<ProviderCredentialDescriptor>> {
+  private async prepareLogin(provider: string, signal?: AbortSignal, requireAbsent = false): Promise<(value: ProviderCredential) => Promise<ProviderCredentialDescriptor>> {
     const id = providerId(provider), store = this.options.store;
     if (!store) throw new ProviderCredentialError('storage-unavailable', 'Credential storage is unavailable.');
     const generation = (this.generations.get(id) ?? 0) + 1;
@@ -865,6 +865,7 @@ export class ProviderCredentialService {
     await store.load();
     this.assertCurrent(id, generation, signal);
     const name = this.storageName(id), expected = store.get(name), revision = store.getRevision();
+    if(requireAbsent && (expected !== undefined || this.volatile.has(id)))throw new ProviderCredentialError('credential-changed', 'A credential already exists for this provider.');
     let consumed = false;
     return async value => {
       const credential = validateCredential(value);

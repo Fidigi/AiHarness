@@ -197,6 +197,10 @@ Audit §72 separates Core/actual runtime, authenticated HTTP, emitted Main/RPC/S
 
 Optional `hostControl.session.waitForIdle({signal?})` waits for an exact command-scope agent admission/run (not its shell, dialogs or idle cache timer). An explicit native `capturePending()` returns a settlement promise or undefined; capture is passive and precedes trust awaits. Recheck authorization and idle before returning accepted/sessionId; a busy replacement refuses, and cancellation withdraws the waiter without stopping a run. Main/RPC use native completion; Runtime includes pending startup. Normal Web commands opt in with `acceptIdleWait:true` independently of view-mutation options. No polling, action replay, facade auto-grant or idle reservation. Audit §92 records separate physical HTTP, Main/RPC, explicit SDK and browser evidence.
 
+### Main OAuth chooser
+
+`getOAuthProviders()` is passive descriptor data. To prepare a trusted interactive chooser, Core `captureOAuthLogins(host)` captures login-only registrations before the user selects; a replaced ID cannot inherit the selection. Main `/login` requires an explicit selection and encrypted-store confirmation for an eligible same-owner generic provider. It never replaces an existing credential, selects the model or grants an extension a native issuer profile (§100).
+
 ### Request-local Web command title
 
 With `acceptViewTitle:true`, the normal Server can supply a fourth command argument `view.setTitle(text)` without granting draft access. This stages bounded, redacted inert tab text in the response. It is not a session title change, widget, extension DOM or global browser event. The initiating view checks freshness and restores its previous title on leaving (§97).
