@@ -32,6 +32,7 @@ class Provider extends MockProvider {
   else {await chunk('MAIN_HOST_ANSWER');complete({content:'MAIN_HOST_ANSWER',usage:{promptTokens:1,completionTokens:1,totalTokens:2}});}
  }
 }
+async function checkContext(ctx){const result=await ctx.hostControl.context.read();assert.equal(result.status,'accepted');assert.equal(result.state.tokens,ctx.sessionManager.estimateContextTokens(ctx.currentSessionId));assert.equal(result.state.contextWindow,ctx.sessionManager.getCompactionContextWindow(ctx.currentSessionId)??null);assert.ok(Object.isFrozen(result.state));if(result.state.systemPrompt!==undefined)assert.equal(typeof result.state.systemPrompt,'string');await trace({event:'context',tokens:result.state.tokens,window:result.state.contextWindow});}
 export default api=>{
  let providerProbe,providerSession;
  api.on('agent:end',async()=>{if(providerProbe){const remove=providerProbe;providerProbe=undefined;remove();await trace({event:'provider-restored',sessionId:providerSession});}});
@@ -65,7 +66,7 @@ export default api=>{
  api.registerTool({name:'host_tool',description:'Use actual session controls',execute:async(_args,ctx)=>{
   assert.equal((await ctx.hostControl.refreshMcp()).status,'accepted');
   for(const message of [{kind:'custom',type:'proof:quiettool',content:'QUIET_TOOL',triggerTurn:false},{kind:'user',content:'STEER',delivery:'steer'},{kind:'custom',type:'proof:follow',content:'FOLLOW',delivery:'followUp'},{kind:'custom',type:'proof:nexttool',content:'NEXT_TOOL',delivery:'nextTurn'}])assert.equal((await ctx.hostControl.send({...message,blocks:[media]})).status,'accepted');
-  assert.deepEqual((await ctx.hostControl.activity.read()).state,{idle:false,steering:1,followUp:2,nextTurn:1});
+  assert.deepEqual((await ctx.hostControl.activity.read()).state,{idle:false,steering:1,followUp:2,nextTurn:1});await checkContext(ctx);
   retainedSelection=ctx.hostControl.selection;assert.ok(retainedSelection);assert.equal((await retainedSelection.apply({kind:'model',provider:'hostmain-selected',model:'selected'})).status,'accepted');assert.equal((await retainedSelection.apply({kind:'thinking',level:'max'})).status,'accepted');assert.equal((await retainedSelection.apply({kind:'tools',names:['deferred_stop','unknown']})).status,'accepted');const state=await retainedSelection.read();assert.equal(state.status,'accepted');selected=state.state;assert.deepEqual(selected.activeTools,['deferred_stop']);
   return{content:'HOST_TOOL_RESULT'};
  }});
@@ -75,7 +76,7 @@ export default api=>{
  api.registerCommand('host',{description:'Owned session effects',handler:async(operation,ctx)=>{
   const control=ctx.hostControl;assert.ok(control);assert.equal(control.scope.cwd,ctx.cwd);assert.equal(control.scope.sessionId,ctx.currentSessionId);
   let status='accepted';
-  if(operation==='activity'){const result=await control.activity.read();assert.equal(result.status,'accepted');assert.deepEqual(result.state,{idle:true,steering:0,followUp:0,nextTurn:1});}
+  if(operation==='activity'){await checkContext(ctx);const result=await control.activity.read();assert.equal(result.status,'accepted');assert.deepEqual(result.state,{idle:true,steering:0,followUp:0,nextTurn:1});}
   else if(operation==='selection-retained')status=(await retainedSelection.apply({kind:'tools',names:[]})).status;
   else if(operation==='retained'){assert.equal((await retained.refreshMcp()).status,'cancelled');status=(await retained.send({kind:'user',content:'STALE'})).status;}
   else if(operation==='refresh')status=(await control.refreshMcp()).status;

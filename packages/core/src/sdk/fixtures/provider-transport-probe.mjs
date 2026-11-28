@@ -3,7 +3,7 @@ import { createServer } from 'node:http';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { createAgentSession, ExtensionRegistry, OpenAiProvider, CredentialRedactor, JsonlSessionStore } from '@ai-harness/core';
+import { createAgentSession, ExtensionRegistry, OpenAiProvider, CredentialRedactor, JsonlSessionStore, createExtensionHostContext } from '@ai-harness/core';
 
 const root = await mkdtemp(path.join(os.tmpdir(), 'aih-sdk-wire-')), registry = new ExtensionRegistry(), redactor = new CredentialRedactor();
 const phases = [], events = []; let api, sdk, transmitted;
@@ -23,9 +23,13 @@ try {
   api.on('provider:transport:event', event => { assert.equal(event.api, 'openai-completions'); assert.equal(event.data.vendor, 'SDK_RAW_EVENT'); assert.ok(Object.isFrozen(event.data.choices[0].delta)); phases.push('event'); });
   const config = { type: 'openai', model: 'gpt-4o', apiKey: 'SDK_ORIGINAL_PRIVATE', transport: 'sse', baseUrl: 'http://127.0.0.1:' + wire.address().port };
   sdk = await createAgentSession({ cwd: root, provider: { kind: 'instance', name: 'openai', provider: new OpenAiProvider(config) }, extensionRegistry: registry,
-    store: new JsonlSessionStore(path.join(root, 'sessions')), auth: { redactor }, isProjectTrusted: () => true, runDefaults: { allowedTools: [], maxRetries: 0 } });
+    store: new JsonlSessionStore(path.join(root, 'sessions')), auth: { redactor }, isProjectTrusted: () => true, runDefaults: { systemPrompt: 'SDK_CACHED_PROMPT', allowedTools: [], maxRetries: 0 } });
   sdk.subscribe(event => { events.push(event); });
   const result = await sdk.promptAndWait('native SDK input'); assert.equal(result.phase, 'completed', JSON.stringify(result));
+  const context = createExtensionHostContext({ scope: {sessionId:result.sessionId,cwd:root}, signal:new AbortController().signal,
+    authorize:()=>true, read:()=>({systemPrompt:'SDK_CACHED_PROMPT',tokens:null,contextWindow:null}) });
+  assert.deepEqual(await context.read(),{status:'accepted',state:{systemPrompt:'SDK_CACHED_PROMPT',tokens:null,contextWindow:null}});
+  assert.ok(transmitted.messages.some(message=>message.role==='system'&&message.content==='SDK_CACHED_PROMPT'));
   assert.deepEqual(phases, ['request', 'headers', 'response', 'event']); assert.equal(transmitted.model, 'gpt-4o');
   assert.equal(sdk.messages().at(-1).content, 'SDK_NATIVE_TRANSPORT [REDACTED]'); assert.equal(sdk.messages().at(-1).usage.totalTokens, 3);
   assert.equal(config.apiKey, 'SDK_ORIGINAL_PRIVATE');

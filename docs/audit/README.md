@@ -79,6 +79,8 @@ EXT-02 actual-header delivery (§70): privileged scoped Node read/full replaceme
 
 EXT-02 foreground wire stages (§71): native pre-serialization/signing payload replacement plus actual HTTP response and pre-normalization C/A/G/R/WebSocket/CRC-Bedrock observations, retaining native selectors/budgets/accounting and observer withdrawal versus accepted I/O. **1,781 tests/20 complete Docker files**, types, **six genuine installed** CLI/SDK probes and **one Chromium PASS**. Original wrong-boundary A/G probes and build-only typing failure remain recorded. Live-auth/auxiliary combinations, native OAuth registration, sessions, persistent presentation and richer metadata still require closure. **EXT-02 PARTIAL;20/56 closed,36 open; no completion claimed.**
 
+EXT-02 cached context (§72): optional scoped base-prompt/native active-history estimate/last-admitted budget reads without provider callbacks, graph resolution, MCP preparation or fake model work. **141 tests/11 complete Docker files**, types, **five genuine installed** consumers and **one Chromium PASS**; independent explicit Core/SDK composition is not a facade controller grant. Broader metadata/catalogues and the approved session/OAuth/persistent-presentation combinations remain required. **EXT-02 PARTIAL;20/56 closed,36 open.**
+
 ## Common Prefixes
 
 | Prefix | Surface |

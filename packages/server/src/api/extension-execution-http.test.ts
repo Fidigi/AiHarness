@@ -62,6 +62,20 @@ beforeAll(async () => {
 });
 afterAll(async () => { await stop(); vi.restoreAllMocks(); vi.unstubAllEnvs(); await rm(root, { recursive: true, force: true }); });
 
+it('reads owned cached context over HTTP without model work or metadata callbacks', async () => {
+  const created=await post('sessions',{cwd});expect(created.status).toBe(201);const session=await created.json();
+  await services.sessionManager.update(session.id,{metadata:{systemPrompt:'HTTP_CACHED_CONTEXT'}});services.sessionManager.setCompactionContextWindow(64000,session.id);
+  const provider=services.resolveProvider('mock')!, models=vi.spyOn(provider,'getPublishedModels'), stream=vi.spyOn(provider,'streamChat');
+  await services.extensionRegistry.load('http-context',api=>api.registerCommand('context-reader',{description:'Cached context',handler:async(_args,ctx)=>{
+    const before=models.mock.calls.length,result=await ctx.hostControl!.context!.read();expect(models.mock.calls.length).toBe(before);return JSON.stringify(result);
+  }}));
+  try {
+    const response=await post(`agent/sessions/${session.id}/commands/context-reader`,{args:''});expect(response.status).toBe(200);
+    expect(JSON.parse((await response.json()).output)).toEqual({status:'accepted',state:{systemPrompt:'HTTP_CACHED_CONTEXT',tokens:services.sessionManager.estimateContextTokens(session.id),contextWindow:64000}});
+    expect(stream).not.toHaveBeenCalled();expect(services.agentRuntime.getSessionRun(session.id)).toBeUndefined();
+  } finally {await services.extensionRegistry.unload('http-context');models.mockRestore();stream.mockRestore();}
+});
+
 it('binds authenticated HTTP runs to actual assembled native headers and masks newly supplied authentication', async () => {
   const received: Array<{ authorization?: string; body: string }> = [];
   const wire = createServer(async (request, response) => {

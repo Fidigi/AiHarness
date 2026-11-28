@@ -12,7 +12,7 @@ AiHarness is an independent product: Core API 2, extension API 1 and journal sch
 
 | Path | Responsibility |
 |---|---|
-| `packages/core/src/extensions/{host-control,host-selection,host-activity}.ts` | Explicit scoped actions, selection/activity reads, MCP refresh and capability lifetime binding |
+| `packages/core/src/extensions/{host-control,host-selection,host-activity,host-context}.ts` | Explicit scoped actions, selection/activity reads, MCP refresh and capability lifetime binding |
 | `packages/core/src/extensions/{extension-registry,execution-hooks,input-hooks,provider-host,provider-transport-hooks}.ts` | Owned registrations, native event vocabulary, scoped provider publication, bounded output/continuation admission |
 | `packages/core/src/agent/{terminal-component-host,events}.ts`, Core `extensions/terminal-component-text.ts` | Session/command-owned headless UI, bounded frame/input DTOs and shared control/SGR filtering |
 | `packages/core/src/agent/{tool-loop,runtime}.ts` | Shared output/turn/settlement boundaries and typed initial triggers |
@@ -41,6 +41,7 @@ AiHarness is an independent product: Core API 2, extension API 1 and journal sch
 | `before:provider:headers` | Privileged Node HTTP/WebSocket model-header fold | Same native model boundary | Same | Node only; browser never receives raw headers | Explicit model-operation composition; normal facade runtime supplies it |
 | `before:shell` | Actual operator `!`/`!!` replacement operations | No dispatcher; positional prompts stay literal | Native workspace bash protocol, existing tool pipeline retained | Actual shell API/browser replacement, native inert output | Explicit ShellCommandRuntime composition, not facade auto-grant |
 | `context.hostControl.activity` | Passive owned agent/queue snapshot | Passive read from model-tool context; no slash dispatcher | Passive owned idle/busy/queue snapshot | Native command/tool snapshot; inert browser result | Explicit runtime composition only |
+| `context.hostControl.context` | Cached base prompt/native context estimate and admitted window | Model-tool read, no new slash dispatcher | Cached native context read | Scoped command/tool read; inert result only | Explicit Core/runtime composition, no facade controller auto-grant |
 | `context.ui` | Absent | Absent | Plain-text status/widget/title/editor intents | Absent | Absent |
 | Executable reload | Explicit `/reload` | Restart | Restart; settings reload is not executable reload | Explicit resource reload, same-cwd rollback / failed-workspace retirement | Explicit owner-managed loader; facade resources are Markdown only |
 
@@ -156,6 +157,14 @@ Audit §71 distinguishes native C/A/G/R SSE, real WebSocket and SigV4 binary eff
 
 `idle` means no active/pending **agent** work, not that shell/UI/manual compaction is absent or that navigation/mutation is authorized. Parked nextTurn count may be nonzero while idle and remains ephemeral, not a delivery/durability promise. Captured handles cannot migrate to another session/cwd or survive retirement. SDK facade construction still grants no controller. Audit §65 separates primitive/source, no-MCP HTTP, emitted Main/RPC/Server, installed and real browser evidence; richer catalogue/command/flag metadata remains separate work.
 
+### Passive cached prompt and context budget
+
+`createExtensionHostContext` and optional `hostControl.context.read({signal?})` return accepted frozen `{systemPrompt?,tokens,contextWindow}` or fixed refusal/cancellation/failure. The prompt is the configured/last resolved **base** prompt, not a rerun of per-request transforms; absent means unresolved, never an invented empty prompt. `tokens` is the native active-history estimate, not billed usage, and may remain null. `contextWindow` is the cached last-admitted native compaction/request budget (possibly a host limit), not fresh model-catalogue resolution, current account permission or a promise to follow an idle model change before preflight. Null stays unknown.
+
+Main reads its loaded instruction string; RPC reads its configured base prompt; runtime/Server reads the last ordinarily persisted prompt. All reuse `SessionManager.estimateContextTokens`/`getCompactionContextWindow`, without provider methods/maps, package callbacks, policy preparation, discovery, MCP, journal mutation or a fake run. Explicit primitive composition trusts only supplied cached callbacks. Scope/lifetime are captured before awaits; own JSON <=4 MiB rejects executable/accessor/foreign fields and invalid counts. Snapshot ownership precedes a second fresh authorization check, so pending reads cannot publish after scope/trust withdrawal. Registry binding refuses foreign child/parent scopes and retires with invocation/owner/caller.
+
+Audit §72 separates Core/actual runtime, authenticated HTTP, emitted Main/RPC/Server, copied declarations, genuine installed controls and Chromium. The installed public SDK probe exercises explicit cached Core composition; the facade still grants no controller. These reads do not implement session navigation/compaction/reload, richer command/flag/scoped-model catalogues or persistent rendering, and do not close EXT-02.
+
 ### Explicit session-scoped MCP refresh
 
 Optional `hostControl.refreshMcp({signal?})` reuses the same frozen scope, fresh authorization, fixed action results and generation/invocation/caller retirement as send/stop. `createExtensionHostControl` supplies it only with an explicit host callback; construction and reads never invoke it. A command can register an owned MCP source after startup and explicitly refresh without a fabricated prompt, model run, message or usage. Registration alone still never connects.
@@ -254,6 +263,8 @@ Use `createAgentSession` with explicit cwd/provider/trust; add `JsonlSessionStor
 Unsupported facade operations are not synthesized: automatic configured/persistent startup, executable/MCP/auth discovery, provider switching, custom React/terminal components, shell/HTML export, cross-process admission and arbitrary payload-ID remapping. Public negative declaration consumers enforce native names/options rather than relying on signature similarity.
 
 ## Associated Tests
+
+- Cached context: `extensions/host-context.test.ts`, reused `host-control-ownership.test.ts`, `agent/runtime-host-control.test.ts` and public consumer; native Main/RPC control fixtures, Server `api/{extension-execution-http,typescript-extensions-process}.test.ts` and the actual host-control Chromium journey. Tests distinguish passive snapshots from model preparation, accepted context from billed usage, final authorization/foreign-child/retained-owner refusal and explicit SDK composition; audit §72 owns executed receipts.
 
 - Native wire stages: Core `extensions/provider-transport-hooks.test.ts`, `providers/{provider-websocket.integration,bedrock-converse-stream}.test.ts`, original profile owners and copied `sdk/public-consumer.test.ts`; shared SDK `sdk/fixtures/provider-transport-probe.mjs` additionally runs through genuine installation. Reused actual CLI/RPC/HTTP/emitted Server/Chromium probes now assert transmitted payload plus response/raw-event receipts; §71 records independent images and failures.
 

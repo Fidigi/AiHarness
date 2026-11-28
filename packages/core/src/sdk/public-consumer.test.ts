@@ -49,10 +49,17 @@ import {
   type AgentAuthDescriptor, type AgentModel, type AgentResourceLoader,
   type AgentEvent, type AgentPromptOptions, ExtensionRegistry, type AgentRunTrigger,
   TerminalComponentSession, type TerminalComponentContext, type ExtensionRuntimeContext, createExtensionHostControl, createExtensionHostSelection,
-  type PluginService, type PluginReleaseNotes, ownMessageBlocks, type InputMessageBlock, createExtensionHostActivity, bindExtensionProviderHost,
+  type PluginService, type PluginReleaseNotes, ownMessageBlocks, type InputMessageBlock, createExtensionHostActivity, createExtensionHostContext, type ExtensionHostContextState, bindExtensionProviderHost,
   withExtensionProviderTransport, interceptProviderRequest, interceptProviderHeaders, observeProviderResponse, observeProviderStreamEvent,
   type ExtensionProviderRequestEvent, type ExtensionProviderResponseEvent, type ExtensionProviderStreamEvent, type ExtensionProviderHeadersEvent, type ExtensionProviderHeadersPatch,
 } from '@ai-harness/core';
+const cachedContext = createExtensionHostContext({ scope: {sessionId:'owned',cwd:'/tmp'}, signal: new AbortController().signal,
+  authorize: () => true, read: () => ({systemPrompt:'native',tokens:0,contextWindow:null}) });
+const cachedResult = await cachedContext.read();
+if(cachedResult.status==='accepted') { const state: ExtensionHostContextState = cachedResult.state;
+  // @ts-expect-error cached context values cannot be mutated
+  state.tokens = 42;
+}
 declare const wireEvent: ExtensionProviderHeadersEvent;
 const wirePatch: ExtensionProviderHeadersPatch = { headers: { authorization: 'Bearer synthetic', 'x-remove': null } };
 // @ts-expect-error actual assembled data is a readonly Node snapshot

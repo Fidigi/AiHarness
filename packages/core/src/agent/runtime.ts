@@ -47,6 +47,7 @@ import {
 } from './events.js';
 
 import { createExtensionHostActivity } from '../extensions/host-activity.js';
+import { createExtensionHostContext } from '../extensions/host-context.js';
 import { createExtensionHostSelection, type ExtensionHostSelectionState, type ExtensionHostSelectionChange } from '../extensions/host-selection.js';
 import { createExtensionHostControl, type ExtensionHostControl, type ExtensionHostMessage, type ExtensionHostScope } from '../extensions/host-control.js';
 import { copyAgentRunTrigger, type AgentRunTrigger } from '../extensions/execution-hooks.js';
@@ -662,7 +663,12 @@ export class AgentRuntime {
       authorize:async(_scope,readSignal)=>current()&&!readSignal.aborted&&await resolveCwd(cwd)===cwd&&await this.isProjectTrusted(cwd)&&current()&&!readSignal.aborted,
       read:()=>{if(!current())return undefined;const run=active();return{idle:!run&&!this.starting.has(sessionId),steering:run?.queue.size('steer')??0,followUp:run?.queue.size('follow-up')??0,nextTurn:owned.next.size()};},
     });
-    return Object.freeze({ scope, activity, ...(this.mcpHost?{refreshMcp:(options?:{signal?:AbortSignal})=>invoke(undefined,options,true)}:{}), ...(selection?{selection}:{}), send: (message: ExtensionHostMessage, options?: {signal?: AbortSignal}) => {
+    const context=createExtensionHostContext({scope,signal,
+      authorize:async(_scope,readSignal)=>current()&&!readSignal.aborted&&await resolveCwd(cwd)===cwd&&await this.isProjectTrusted(cwd)&&current()&&!readSignal.aborted,
+      read:()=>{if(!current())return undefined;const prompt=session.metadata&&Object.getOwnPropertyDescriptor(session.metadata,'systemPrompt')?.value;
+        return{...(typeof prompt==='string'?{systemPrompt:prompt}:{}),tokens:this.sessionManager.estimateContextTokens(sessionId),contextWindow:this.sessionManager.getCompactionContextWindow(sessionId)??null};},
+    });
+    return Object.freeze({ scope, activity, context, ...(this.mcpHost?{refreshMcp:(options?:{signal?:AbortSignal})=>invoke(undefined,options,true)}:{}), ...(selection?{selection}:{}), send: (message: ExtensionHostMessage, options?: {signal?: AbortSignal}) => {
       if (message === undefined) return Promise.resolve({ status: 'refused' as const });
       return invoke(message, options);
     }, stop: (options?: {signal?: AbortSignal}) => invoke(undefined, options) });

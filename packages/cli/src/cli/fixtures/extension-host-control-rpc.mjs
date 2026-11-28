@@ -30,6 +30,7 @@ class OwnedProvider extends MockProvider {
   complete?.({content:'RPC_OWNED_ANSWER',usage:{promptTokens:1,completionTokens:1,totalTokens:2}});
  }
 }
+async function checkContext(ctx){const result=await ctx.hostControl.context.read();assert.equal(result.status,'accepted');assert.equal(result.state.tokens,ctx.sessionManager.estimateContextTokens(ctx.currentSessionId));assert.equal(result.state.contextWindow,ctx.sessionManager.getCompactionContextWindow(ctx.currentSessionId)??null);assert.ok(Object.isFrozen(result.state));if(result.state.systemPrompt!==undefined)assert.equal(typeof result.state.systemPrompt,'string');await trace({event:'context',tokens:result.state.tokens,window:result.state.contextWindow});}
 export default api=>{
  let providerProbe,providerSession;
  api.on('agent:end',async()=>{if(providerProbe){const remove=providerProbe;providerProbe=undefined;remove();await trace({event:'provider-restored',sessionId:providerSession});}});
@@ -61,7 +62,7 @@ export default api=>{
   if(operation==='cancel-shell'){unsubscribeShell();return;}
   if(operation==='shell-retained'){await assert.rejects(()=>shellWrite('late'));await assert.rejects(()=>shellContextWrite('late'));return;}
   if(operation==='setup'){assert.ok(ctx.provider instanceof MockProvider);const mock=new OwnedProvider({type:'mock',model:'mock-model'});ctx.provider.streamChat=mock.streamChat.bind(mock);ctx.provider.getPublishedModels=mock.getPublishedModels.bind(mock);return;}
-  if(operation==='activity'||operation==='activity-busy'){const result=await ctx.hostControl.activity.read();assert.equal(result.status,'accepted');assert.deepEqual(result.state,operation==='activity'?{idle:true,steering:0,followUp:0,nextTurn:1}:{idle:false,steering:1,followUp:2,nextTurn:0});return;}
+  if(operation==='activity'||operation==='activity-busy'){await checkContext(ctx);const result=await ctx.hostControl.activity.read();assert.equal(result.status,'accepted');assert.deepEqual(result.state,operation==='activity'?{idle:true,steering:0,followUp:0,nextTurn:1}:{idle:false,steering:1,followUp:2,nextTurn:0});return;}
   if(operation==='select'){const control=ctx.hostControl.selection;assert.ok(control);assert.equal((await control.apply({kind:'model',provider:'selection-proof',model:'second'})).status,'accepted');assert.equal((await control.apply({kind:'thinking',level:'max'})).status,'accepted');assert.equal((await control.apply({kind:'tools',names:['selected_deferred','unknown']})).status,'accepted');const result=await control.read();assert.equal(result.status,'accepted');assert.equal(result.state.model,'second');assert.deepEqual(result.state.activeTools,['selected_deferred']);selection=result.state;return;}
   if(operation==='refresh'){api.registerMcpServer('refresh-late',${JSON.stringify({command:process.execPath,args:[peer],env:{MCP_RICH_TOOL:'yes',MCP_RESOURCE_LOG:peerLog}})});assert.equal((await ctx.hostControl.refreshMcp()).status,'accepted');return;}
   if(operation==='release'){release();return;}

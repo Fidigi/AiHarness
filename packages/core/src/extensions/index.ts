@@ -10,6 +10,8 @@ export { processExtensionInput } from './input-hooks.js';
 export type { ExtensionInputEvent, ExtensionInputValue, ExtensionInputSource, ExtensionInputPatch, ExtensionInputResult } from './input-hooks.js';
 export { interceptExtensionShell } from './shell-hooks.js';
 export type { ExtensionShellEvent } from './shell-hooks.js';
+export { createExtensionHostContext } from './host-context.js';
+export type { ExtensionHostContext, ExtensionHostContextOptions, ExtensionHostContextState, ExtensionHostContextResult } from './host-context.js';
 export { createExtensionHostActivity } from './host-activity.js';
 export type { ExtensionHostActivity, ExtensionHostActivityOptions, ExtensionHostActivityState, ExtensionHostActivityResult } from './host-activity.js';
 export { createExtensionHostSelection } from './host-selection.js';

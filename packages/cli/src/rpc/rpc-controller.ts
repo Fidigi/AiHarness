@@ -9,6 +9,7 @@ import {
   createExtensionHostControl,
   createExtensionHostSelection,
   createExtensionHostActivity,
+  createExtensionHostContext,
   agentToolExposure,
   isDeclaredToolExposure,
   retainAgentWork,
@@ -1317,7 +1318,12 @@ export class RpcController {
       authorize:async(_scope,readSignal)=>current()&&!readSignal.aborted&&await resolveCwd(cwd)===cwd&&await trust(cwd)&&current()&&!readSignal.aborted,
       read:()=>current()?{idle:!this.activeRun&&!this.promptAdmission,steering:this.messageQueue.size('steer'),followUp:this.messageQueue.size('follow-up'),nextTurn:this.nextTurnMessages.size()}:undefined,
     });
-    return Object.freeze({scope,selection,activity,...(this.context.refreshMcp?{refreshMcp:(options?:{signal?:AbortSignal})=>invoke(undefined,options,true)}:{}),send:(message:ExtensionHostMessage,options?:{signal?:AbortSignal}) => message === undefined
+    const context=createExtensionHostContext({scope,signal,
+      authorize:async(_scope,readSignal)=>current()&&!readSignal.aborted&&await resolveCwd(cwd)===cwd&&await trust(cwd)&&current()&&!readSignal.aborted,
+      read:()=>{if(!current())return undefined;const prompt=Object.getOwnPropertyDescriptor(this.context,'systemPrompt')?.value;
+        return{...(typeof prompt==='string'?{systemPrompt:prompt}:{}),tokens:this.context.sessionManager.estimateContextTokens(sessionId),contextWindow:this.context.sessionManager.getCompactionContextWindow(sessionId)??null};},
+    });
+    return Object.freeze({scope,selection,activity,context,...(this.context.refreshMcp?{refreshMcp:(options?:{signal?:AbortSignal})=>invoke(undefined,options,true)}:{}),send:(message:ExtensionHostMessage,options?:{signal?:AbortSignal}) => message === undefined
       ? Promise.resolve({status:'refused' as const}) : invoke(message,options),stop:(options?:{signal?:AbortSignal}) => invoke(undefined,options)});
   }
 

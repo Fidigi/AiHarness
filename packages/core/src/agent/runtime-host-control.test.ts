@@ -33,6 +33,19 @@ it('admits quiet/custom next-turn/user idle messages without synthetic users or 
   expect((await f.sessionManager.getRawEntries(f.session.id)).filter(entry=>entry.type==='custom_message')).toHaveLength(2);
   expect(await control.send({kind:'user',content:'LATE'})).toEqual({status:'cancelled'});
 });
+it('reads cached native context without provider callbacks, policy preparation or model work', async () => {
+  const f = await setup(), context = f.control.context!, metadata = vi.spyOn(f.provider,'getPublishedModels'), api = vi.spyOn(f.provider,'getModelApi');
+  f.sessionManager.setCompactionContextWindow(64000,f.session.id);
+  await f.sessionManager.update(f.session.id,{metadata:{systemPrompt:'CACHED_NATIVE_PROMPT'}});
+  expect(await context.read()).toEqual({status:'accepted',state:{systemPrompt:'CACHED_NATIVE_PROMPT',tokens:f.sessionManager.estimateContextTokens(f.session.id),contextWindow:64000}});
+  expect(f.policy).not.toHaveBeenCalled(); expect(f.calls).toEqual([]); expect(metadata).not.toHaveBeenCalled(); expect(api).not.toHaveBeenCalled();
+  const run=await f.runtime.start({sessionId:f.session.id,cwd:'/workspace',provider:'mock',input:'context input',systemPrompt:'NEXT_NATIVE_PROMPT'});await f.runtime.wait(run.id);
+  const before=[metadata.mock.calls.length,api.mock.calls.length,f.calls.length];
+  const result=await context.read();expect(result.status==='accepted'&&result.state.systemPrompt).toBe('NEXT_NATIVE_PROMPT');
+  expect([metadata.mock.calls.length,api.mock.calls.length,f.calls.length]).toEqual(before);
+  f.setTrusted(false);expect(await context.read()).toEqual({status:'refused'});
+});
+
 it('reads actual idle/busy/parked queue activity without preparing tools or billing a read',async()=>{
   const f=await setup(),activity=f.control.activity!;expect(await activity.read()).toEqual({status:'accepted',state:{idle:true,steering:0,followUp:0,nextTurn:0}});expect(f.policy).not.toHaveBeenCalled();expect(f.calls).toEqual([]);
   const entered=gate(),held=gate();f.stream.mockImplementationOnce(async(messages,_chunk,complete)=>{f.calls.push(JSON.stringify(messages));entered.release();await held.promise;complete?.({content:'answer',usage:{promptTokens:1,completionTokens:1,totalTokens:2}});});

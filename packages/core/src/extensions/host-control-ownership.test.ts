@@ -1,21 +1,22 @@
 import { expect, it, vi } from 'vitest';
-import { createExtensionHostActivity, createExtensionHostControl, ExtensionRegistry, SessionManager, type ExtensionHostControl, type ExtensionHostControlOptions, type ExtensionRuntimeContext } from '../index.js';
+import { createExtensionHostActivity, createExtensionHostContext, createExtensionHostControl, ExtensionRegistry, SessionManager, type ExtensionHostControl, type ExtensionHostControlOptions, type ExtensionRuntimeContext } from '../index.js';
 
 function fixture() {
   const lifetime=new AbortController(),send=vi.fn<ExtensionHostControlOptions['send']>(async()=>true),stop=vi.fn<ExtensionHostControlOptions['stop']>(async()=>true);
   const scope={sessionId:'session',cwd:'/workspace'};
   const activity=createExtensionHostActivity({scope,signal:lifetime.signal,authorize:()=>true,read:()=>({idle:true,steering:0,followUp:0,nextTurn:0})});
-  const hostControl=Object.freeze({...createExtensionHostControl({scope,signal:lifetime.signal,authorize:()=>true,send,stop}),activity});
+  const cached=createExtensionHostContext({scope,signal:lifetime.signal,authorize:()=>true,read:()=>({systemPrompt:'OWNED_CONTEXT',tokens:12,contextWindow:128000})});
+  const hostControl=Object.freeze({...createExtensionHostControl({scope,signal:lifetime.signal,authorize:()=>true,send,stop}),activity,context:cached});
   const context:ExtensionRuntimeContext={sessionManager:new SessionManager(),currentSessionId:scope.sessionId,cwd:scope.cwd,hostControl,notify(){}};
   return{context,lifetime,send,stop,hostControl};
 }
 it.each(['command','tool'] as const)('retires an actual %s control on unload and refuses retained same-ID generations',async kind=>{
   const registry=new ExtensionRegistry(),f=fixture();let retained!:ExtensionHostControl,finish!:()=>void;
-  const invoke=async(context:ExtensionRuntimeContext)=>{retained=context.hostControl!;const result=await retained.send({kind:'user',content:'owned'});if(result.status!=='accepted')return result.status;expect((await retained.activity!.read()).status).toBe('accepted');await new Promise<void>(resolve=>{finish=resolve;});return 'done';};
+  const invoke=async(context:ExtensionRuntimeContext)=>{retained=context.hostControl!;const result=await retained.send({kind:'user',content:'owned'});if(result.status!=='accepted')return result.status;expect((await retained.activity!.read()).status).toBe('accepted');expect((await retained.context!.read()).status).toBe('accepted');await new Promise<void>(resolve=>{finish=resolve;});return 'done';};
   await registry.load('owner',api=>{api.registerCommand('control',{description:'Control',handler:(_args,context)=>invoke(context)});api.registerTool({name:'control',description:'Control',execute:async(_args,context)=>({content:await invoke(context)})});});
   const command=registry.getCommand('control')!, pending=kind==='command'?command.handler('',f.context):registry.executeTool('control',{},f.context);
   await vi.waitFor(()=>expect(f.send).toHaveBeenCalledTimes(1));await registry.unload('owner');
-  expect(await retained.activity!.read()).toEqual({status:'cancelled'});expect(await retained.stop()).toEqual({status:'cancelled'});expect(f.stop).not.toHaveBeenCalled();finish();await pending;
+  expect(await retained.context!.read()).toEqual({status:'cancelled'});expect(await retained.activity!.read()).toEqual({status:'cancelled'});expect(await retained.stop()).toEqual({status:'cancelled'});expect(f.stop).not.toHaveBeenCalled();finish();await pending;
   await registry.load('owner',api=>api.registerCommand('replacement',{description:'Replacement',handler:()=> 'new'}));
   const stale=Promise.resolve(command.handler('',f.context));expect(await stale).toBe('cancelled');
   expect(f.send).toHaveBeenCalledTimes(1);await registry.unloadAll();
@@ -44,6 +45,14 @@ it('refuses mismatched host session/workspace and preserves absent hosts and syn
   await registry.load('plain',api=>api.registerCommand('plain',{description:'Plain',handler:(_args,context)=>{expect(context.hostControl).toBeUndefined();return 'sync';}}));
   expect(registry.getCommand('plain')!.handler('',{sessionManager:f.context.sessionManager,notify(){}})).toBe('sync');await registry.unloadAll();
 });
+it('refuses a borrowed context child from another scope without reading it', async () => {
+  const f=fixture(),registry=new ExtensionRegistry(),read=vi.fn(()=>({tokens:0,contextWindow:null}));
+  const foreign=createExtensionHostContext({scope:{sessionId:'foreign',cwd:'/foreign'},signal:f.lifetime.signal,authorize:()=>true,read});
+  await registry.load('context-owner',api=>api.registerCommand('context',{description:'Context',handler:async(_args,ctx)=>JSON.stringify(await ctx.hostControl!.context!.read())}));
+  expect(await registry.getCommand('context')!.handler('',{...f.context,hostControl:{...f.hostControl,context:foreign}})).toBe('{"status":"refused"}');
+  expect(read).not.toHaveBeenCalled();await registry.unloadAll();
+});
+
 it('binds explicit MCP refresh to command scope and retires it with the invocation',async()=>{
   const f=fixture(),registry=new ExtensionRegistry(),refreshMcp=vi.fn(async()=>true);let retained!:ExtensionHostControl;
   const control=createExtensionHostControl({scope:f.hostControl.scope,signal:f.lifetime.signal,authorize:()=>true,send:f.send,stop:f.stop,refreshMcp});
