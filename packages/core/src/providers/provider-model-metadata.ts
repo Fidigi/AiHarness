@@ -107,6 +107,11 @@ function readPublishedModels(
   let raw: unknown;
   try { raw = (model === undefined ? undefined : readOwnedPublishedModel(provider, model)) ?? provider.getPublishedModels?.(); } catch { return []; }
   if (raw === undefined) return undefined;
+  return normalizePublishedModels(raw, model, provider);
+}
+
+/** Data projection shared with active generic OAuth sessions; no provider lookup on the data-only path. */
+export function normalizePublishedModels(raw: unknown, model?: string, provider?: Source): PublishedModelMetadata[] {
   try { if (!Array.isArray(raw)) return []; } catch { return []; }
   const models: PublishedModelMetadata[] = [], seen = new Set<string>();
   const count = data(raw, 'length');
@@ -118,7 +123,7 @@ function readPublishedModels(
     const reasoning = data(capabilities, 'reasoning'), imageInput = data(capabilities, 'imageInput'), toolCalls = data(capabilities, 'toolCalls');
     if (!text(id) || !text(name) || seen.has(id.trim()) || typeof reasoning !== 'boolean' || typeof imageInput !== 'boolean' || typeof toolCalls !== 'boolean') continue;
     const rawApi = data(row, 'api'), api = typeof rawApi === 'string' && /^[a-z][a-z0-9-]{0,63}$/.test(rawApi) ? rawApi : undefined;
-    try { const bound = provider.getModelApi?.(id.trim()); if (api && typeof bound === 'string' && api !== bound) continue; } catch { continue; }
+    try { const bound = provider?.getModelApi?.(id.trim()); if (api && typeof bound === 'string' && api !== bound) continue; } catch { continue; }
     const contextWindow = data(row, 'contextWindow'), maxOutputTokens = data(row, 'maxOutputTokens'), rawPricing = data(row, 'pricing');
     const pricing: ModelPricing = {};
     for (const key of ['inputPerMillion', 'outputPerMillion', 'cacheReadPerMillion', 'cacheWritePerMillion'] as const) {
