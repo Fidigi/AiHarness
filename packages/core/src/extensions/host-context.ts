@@ -1,4 +1,5 @@
 import path from 'node:path';
+import { ownExtensionCatalogue, type ExtensionHostCatalogueState } from './extension-catalogue.js';
 import { awaitAgentAdmission } from '../agent/prestart-admission.js';
 import { copySessionCustomValue } from '../sessions/session-custom-data.js';
 import type { ExtensionHostScope, ExtensionHostActionOptions } from './host-control.js';
@@ -7,6 +8,7 @@ import type { ExtensionHostScope, ExtensionHostActionOptions } from './host-cont
 export interface ExtensionHostContextState {
   /** Configured/last resolved base prompt, not an execution of per-request transforms. */
   readonly systemPrompt?: string;
+  readonly catalogue?: ExtensionHostCatalogueState;
   /** Native active-history estimate, not billable usage; null remains unknown. */
   readonly tokens: number | null;
   /** Last admitted native context budget, not a fresh catalogue lookup or model grant. */
@@ -30,10 +32,10 @@ function ownState(value: ExtensionHostContextState): ExtensionHostContextState {
   const state = copySessionCustomValue(value, 4 * 1024 * 1024) as ExtensionHostContextState;
   const count = (value: unknown) => value === null || typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
   if (!state || typeof state !== 'object' || Array.isArray(state)
-    || Object.keys(state).some(key => !['systemPrompt','tokens','contextWindow'].includes(key))
+    || Object.keys(state).some(key => !['systemPrompt','tokens','contextWindow','catalogue'].includes(key))
     || state.systemPrompt !== undefined && typeof state.systemPrompt !== 'string'
     || !count(state.tokens) || !count(state.contextWindow) || state.contextWindow === 0) throw Error('Invalid host context.');
-  return Object.freeze({ ...state });
+  return Object.freeze({ ...state,...(state.catalogue===undefined?{}:{catalogue:ownExtensionCatalogue(state.catalogue)}) });
 }
 export function createExtensionHostContext(options: ExtensionHostContextOptions): ExtensionHostContext {
   const scope = Object.freeze({ sessionId: options.scope.sessionId, cwd: options.scope.cwd });

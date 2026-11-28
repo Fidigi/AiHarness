@@ -9,6 +9,7 @@ import {
   copyCompactionResponse,
   ExtensionModuleLoader,
   ExtensionRegistry,
+  readExtensionCatalogue,
   interceptExtensionShell,
   JsonlSessionStore,
   loadAgentSettings,
@@ -282,6 +283,7 @@ export async function createRuntimeServices(
   const agentRuntime = new AgentRuntime({
     ...(exclusiveHost ? {} : {
       resolveHostControlCwd: (cwd: string) => workspaceManager.resolve(cwd, { kind: 'directory' }),
+      readHostCatalogue:()=>readExtensionCatalogue(extensionRegistry,modelCatalog.readCached()?.flatMap(group=>group.models.map(model=>({provider:model.provider,id:model.id,name:model.name})))??null),
       resolveHostSelection: async (session,_signal,current) => readAgentSelection(selectionServices,session,current),
       applyHostSelection: (session,change,signal,current,isCurrent) => applyAgentSelection(selectionServices,session,change,signal,current,isCurrent),
       resolveHostControlRequest: async (session: Session) => resolveAgentRunPolicy(

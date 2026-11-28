@@ -46,6 +46,7 @@ import type {
   ExtensionRuntimeContext,
   ExtensionDirectChatHost,
   ExtensionHostSessionAction,
+  ExtensionCatalogueCommand,
   McpConfigInventory,
   PreparedMcpTools,
   ModelCatalogEntry,
@@ -152,6 +153,7 @@ export interface CommandContext {
   requestTerminalComponent?: ExtensionRuntimeContext['requestTerminalComponent'];
   createHostControl?(signal?: AbortSignal, command?: boolean): ExtensionRuntimeContext['hostControl'];
   createDirectChatHost?(provider: AiProvider, sessionId?: string): ExtensionDirectChatHost | undefined;
+  cachedModels?: {sources:ReadonlyMap<string,AiProvider>;models:ModelCatalogEntry[]};
   providerLifetime?: AbortSignal;
   enrollProviderCredential?(value: string | undefined): void;
   sessionManager: SessionManager;
@@ -471,12 +473,15 @@ function syncExtensionProviders(ctx: CommandContext): void {
 }
 
 export async function availableCommandModels(ctx: CommandContext): Promise<ModelCatalogEntry[]> {
-  return flattenModelCatalog(await collectProviderModelCatalog(ctx.providers, {
+  const sources=new Map(ctx.providers);
+  const models=flattenModelCatalog(await collectProviderModelCatalog(ctx.providers, {
     virtualModels: ctx.extensionRegistry?.virtualModels,
     discover: ctx.offline !== true,
     timeoutMs: 2_000,
     retries: 0,
   })).filter(model => model.available);
+  ctx.cachedModels={sources,models:structuredClone(models)};
+  return models;
 }
 
 function modelLabel(model: ModelCatalogEntry): string {
@@ -1843,6 +1848,12 @@ export class CommandHandler {
     const normalized = name.trim().toLowerCase().replace(/^\//, '');
     return commands.some(command => command.name === normalized)
       || Boolean(this.ctx.extensionRegistry?.getCommand(normalized));
+  }
+
+  getCommandCatalogue(): ExtensionCatalogueCommand[] {
+    const registered=this.ctx.extensionRegistry?.getCommands()??[];
+    return [...commands.filter(command=>command.name!=='mcp'||!registered.some(row=>row.name==='mcp')).map(command=>({name:command.name,description:command.description,...(command.usage?{usage:command.usage}:{}),source:'builtin' as const})),
+      ...registered.filter(row=>row.name==='mcp'||!commands.some(command=>command.name===row.name)).map(row=>({...row,source:'extension' as const}))];
   }
 
   getCommandNames(): string[] {

@@ -10,6 +10,7 @@ import {
   createExtensionHostSelection,
   createExtensionHostActivity,
   createExtensionHostContext,
+  readExtensionCatalogue,
   createExtensionHostSession,
   ExtensionProviderTransportError,
   agentToolExposure,
@@ -1382,7 +1383,9 @@ export class RpcController {
     const context=createExtensionHostContext({scope,signal,
       authorize:async(_scope,readSignal)=>current()&&!readSignal.aborted&&await resolveCwd(cwd)===cwd&&await trust(cwd)&&current()&&!readSignal.aborted,
       read:()=>{if(!current())return undefined;const prompt=Object.getOwnPropertyDescriptor(this.context,'systemPrompt')?.value;
-        return{...(typeof prompt==='string'?{systemPrompt:prompt}:{}),tokens:this.context.sessionManager.estimateContextTokens(sessionId),contextWindow:this.context.sessionManager.getCompactionContextWindow(sessionId)??null};},
+        const cached=this.modelCache&&this.modelSources&&this.hasModelSources(this.modelSources)?this.modelCache.models.map(model=>({provider:model.provider,id:model.id,name:typeof model.name==='string'?model.name:model.id})):null;
+        const commands=[...this.context.extensionRegistry.getCommands().map(row=>({...row,source:'extension' as const})),...(this.context.resourceManager?.listPrompts().map(row=>({name:row.name,description:row.description??'',source:'prompt' as const}))??[]),...(this.context.enableSkillCommands===false?[]:this.context.resourceManager?.listSkills().map(row=>({name:'skill:'+row.name,description:row.description??'',source:'skill' as const}))??[])];
+        return{catalogue:readExtensionCatalogue(this.context.extensionRegistry,cached,[],commands),...(typeof prompt==='string'?{systemPrompt:prompt}:{}),tokens:this.context.sessionManager.estimateContextTokens(sessionId),contextWindow:this.context.sessionManager.getCompactionContextWindow(sessionId)??null};},
     });
     return Object.freeze({scope,selection,activity,context,...(command?{session:this.createSessionControl(session,cwd)}:{}),...(this.context.refreshMcp?{refreshMcp:(options?:{signal?:AbortSignal})=>invoke(undefined,options,true)}:{}),send:(message:ExtensionHostMessage,options?:{signal?:AbortSignal}) => message === undefined
       ? Promise.resolve({status:'refused' as const}) : invoke(message,options),stop:(options?:{signal?:AbortSignal}) => invoke(undefined,options)});

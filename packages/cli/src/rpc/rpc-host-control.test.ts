@@ -20,6 +20,16 @@ async function setup() {
   const command=async(message:ExtensionHostMessage|'stop')=>{const response=await controller.handle({type:'prompt',message:'/host '+(message==='stop'?message:JSON.stringify(message))});expect(response?.success).toBe(true);return results.at(-1);};
   return{manager,session,registry,provider,calls,records,stream,trust,context,controller,command,retained:()=>retained!,setTrusted:(value:boolean)=>{trusted=value;}};
 }
+it('reads native registered command/option and cached model metadata without provider work',async()=>{
+  const f=await setup(),states:Array<any>=[];
+  await f.registry.load('catalogue',api=>{api.registerOption('catalogue-value',{type:'string',description:'Option',default:'declared'});api.registerCommand('catalogue-reader',{description:'Reader',handler:async(_args,ctx)=>{const result=await ctx.hostControl!.context!.read();expect(result.status).toBe('accepted');if(result.status==='accepted')states.push(result.state.catalogue);}});});
+  f.registry.setOptionValues({'catalogue-value':'PRIVATE_ARGV_VALUE'});
+  const metadata=vi.spyOn(f.provider,'getPublishedModels'),read=()=>f.controller.handle({type:'prompt',message:'/catalogue-reader'});
+  await read();expect(states.at(-1).models).toBeNull();expect(metadata).not.toHaveBeenCalled();
+  await f.controller.handle({type:'get_available_models'});const before=metadata.mock.calls.length;await read();expect(metadata.mock.calls.length).toBe(before);expect(states.at(-1).models).toContainEqual({provider:'mock',id:'mock-model',name:expect.any(String)});expect(JSON.stringify(states)).not.toContain('PRIVATE_ARGV_VALUE');
+  expect(states.at(-1).commands).toContainEqual({name:'catalogue-reader',description:'Reader',extensionId:'catalogue',source:'extension'});expect(f.calls).toEqual([]);
+});
+
 it('couples owned command new/switch actions to the actual RPC current session and next prompt', async () => {
   const f=await setup(),results:Array<{status:string;sessionId?:string}>=[];let retained!:ExtensionHostControl;
   await f.registry.load('navigation',api=>api.registerCommand('navigate',{description:'Owned native navigation',handler:async(args,ctx)=>{retained=ctx.hostControl!;const result=await retained.session!.apply(JSON.parse(args));results.push(result);return result.status;}}));

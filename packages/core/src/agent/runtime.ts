@@ -47,6 +47,7 @@ import {
 } from './events.js';
 
 import { createExtensionHostActivity } from '../extensions/host-activity.js';
+import { readExtensionCatalogue, type ExtensionHostCatalogueState } from '../extensions/extension-catalogue.js';
 import { createExtensionHostContext } from '../extensions/host-context.js';
 import { createExtensionHostSelection, type ExtensionHostSelectionState, type ExtensionHostSelectionChange } from '../extensions/host-selection.js';
 import { createExtensionHostControl, type ExtensionHostControl, type ExtensionHostMessage, type ExtensionHostScope } from '../extensions/host-control.js';
@@ -92,6 +93,7 @@ export interface AgentRuntimeOptions {
   /** Explicit host composition; no automatic SDK/provider/default discovery. */
   resolveHostControlRequest?(session: Session, signal: AbortSignal): Promise<Omit<StartAgentRunRequest, 'sessionId' | 'cwd' | 'input' | 'trigger' | 'signal' | 'admissionOnly'>>;
   resolveHostControlCwd?(cwd: string): Promise<string>;
+  readHostCatalogue?(session: Session): ExtensionHostCatalogueState;
   resolveHostSelection?(session: Session, signal: AbortSignal, current?: Pick<ExtensionHostSelectionState,'provider'|'model'>): Promise<ExtensionHostSelectionState & {supportsTools?:boolean}>;
   /** Recheck signal/isCurrent immediately before native publication after asynchronous lookup. */
   applyHostSelection?(session: Session, change: ExtensionHostSelectionChange, signal: AbortSignal, current?: Pick<ExtensionHostSelectionState,'provider'|'model'>, isCurrent?: () => boolean): Promise<boolean>;
@@ -266,7 +268,7 @@ export class AgentRuntime {
   private readonly interactions = new Map<string, PendingInteraction>();
   private interactionEpoch = 0;
   private readonly componentHost?: TerminalComponentHost;
-  private readonly hostControlOptions: Pick<AgentRuntimeOptions, 'resolveHostControlRequest' | 'resolveHostControlCwd' | 'resolveHostSelection' | 'applyHostSelection'>;
+  private readonly hostControlOptions: Pick<AgentRuntimeOptions, 'resolveHostControlRequest' | 'resolveHostControlCwd' | 'resolveHostSelection' | 'applyHostSelection' | 'readHostCatalogue'>;
   private readonly hostControlSessions = new Map<string, { session: Session; cwd: string; lifetime: AbortController; next: AgentMessageQueue<QueuedAgentMessage>; tools?: Set<string>; availableTools?: string[]; model?: {provider:string;model:string} }>();
   private hostControlLifetime = new AbortController();
   private hostControlsClosed = false;
@@ -288,7 +290,7 @@ export class AgentRuntime {
 
   constructor(options: AgentRuntimeOptions) {
     this.sessionManager = options.sessionManager;
-    this.hostControlOptions = { resolveHostControlRequest: options.resolveHostControlRequest, resolveHostControlCwd: options.resolveHostControlCwd, resolveHostSelection: options.resolveHostSelection, applyHostSelection: options.applyHostSelection };
+    this.hostControlOptions = {readHostCatalogue:options.readHostCatalogue, resolveHostControlRequest: options.resolveHostControlRequest, resolveHostControlCwd: options.resolveHostControlCwd, resolveHostSelection: options.resolveHostSelection, applyHostSelection: options.applyHostSelection };
     this.extensionRegistry = options.extensionRegistry;
     this.resolveProvider = options.resolveProvider;
     this.specializedProviders = options.specializedProviders;
@@ -666,7 +668,7 @@ export class AgentRuntime {
     const context=createExtensionHostContext({scope,signal,
       authorize:async(_scope,readSignal)=>current()&&!readSignal.aborted&&await resolveCwd(cwd)===cwd&&await this.isProjectTrusted(cwd)&&current()&&!readSignal.aborted,
       read:()=>{if(!current())return undefined;const prompt=session.metadata&&Object.getOwnPropertyDescriptor(session.metadata,'systemPrompt')?.value;
-        return{...(typeof prompt==='string'?{systemPrompt:prompt}:{}),tokens:this.sessionManager.estimateContextTokens(sessionId),contextWindow:this.sessionManager.getCompactionContextWindow(sessionId)??null};},
+        return{catalogue:this.hostControlOptions.readHostCatalogue?.(session)??readExtensionCatalogue(this.extensionRegistry),...(typeof prompt==='string'?{systemPrompt:prompt}:{}),tokens:this.sessionManager.estimateContextTokens(sessionId),contextWindow:this.sessionManager.getCompactionContextWindow(sessionId)??null};},
     });
     return Object.freeze({ scope, activity, context, ...(this.mcpHost?{refreshMcp:(options?:{signal?:AbortSignal})=>invoke(undefined,options,true)}:{}), ...(selection?{selection}:{}), send: (message: ExtensionHostMessage, options?: {signal?: AbortSignal}) => {
       if (message === undefined) return Promise.resolve({ status: 'refused' as const });

@@ -13,6 +13,8 @@ import {
   createExtensionHostSelection,
   createExtensionHostActivity,
   createExtensionHostContext,
+  readExtensionCatalogue,
+  resolveModelScope,
   createExtensionHostSession,
   AgentAbortError,
   agentToolExposure,
@@ -1702,9 +1704,15 @@ async function main(): Promise<void> {
       authorize:async(_scope,readSignal)=>current()&&!readSignal.aborted&&await workspaceManager.resolve(cwd,{kind:'directory'})===cwd&&await checkProjectTrust(cwd)&&current()&&!readSignal.aborted,
       read:()=>current()?{idle:!conversationRunning,steering:interactiveQueue.size('steer'),followUp:interactiveQueue.size('follow-up'),nextTurn:nextTurnMessages.size()}:undefined,
     });
+    const catalogue=()=>{
+      const cached=ctx.cachedModels,valid=cached&&cached.sources.size===ctx.providers.size&&[...cached.sources].every(([name,provider])=>ctx.providers.get(name)===provider);
+      const models=valid?(ctx.modelPatterns?.length?resolveModelScope(ctx.modelPatterns,cached.models).models:cached.models.map(model=>({model,thinkingLevel:undefined}))).map(({model,thinkingLevel})=>({provider:model.provider,id:model.id,name:model.name,...(thinkingLevel?{thinkingLevel}:{})})):null;
+      const commands=commandHandler.getCommandCatalogue(),names=new Set(commands.map(row=>row.name));
+      return readExtensionCatalogue(extensionRegistry,models,ctx.modelPatterns??[],[...commands,...resourceManager.listPrompts().filter(row=>!names.has(row.name)).map(row=>({name:row.name,description:row.description??'',source:'prompt' as const})),...(settingsResolution.settings.enableSkillCommands===false?[]:resourceManager.listSkills().map(row=>({name:'skill:'+row.name,description:row.description??'',source:'skill' as const})))]);
+    };
     const context=createExtensionHostContext({scope,signal,
       authorize:async(_scope,readSignal)=>current()&&!readSignal.aborted&&await workspaceManager.resolve(cwd,{kind:'directory'})===cwd&&await checkProjectTrust(cwd)&&current()&&!readSignal.aborted,
-      read:()=>current()?{...(instructionSystemPrompt!==undefined?{systemPrompt:instructionSystemPrompt}:{}),tokens:sessionManager.estimateContextTokens(sessionId),contextWindow:sessionManager.getCompactionContextWindow(sessionId)??null}:undefined,
+      read:()=>current()?{catalogue:catalogue(),...(instructionSystemPrompt!==undefined?{systemPrompt:instructionSystemPrompt}:{}),tokens:sessionManager.estimateContextTokens(sessionId),contextWindow:sessionManager.getCompactionContextWindow(sessionId)??null}:undefined,
     });
     const navigation = command ? createExtensionHostSession({scope,
       signal:AbortSignal.any([providerHost.signal,...(caller?[caller]:[])]),scopeSignal:hostControlLifetime.signal,

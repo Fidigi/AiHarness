@@ -417,6 +417,7 @@ export class ExtensionRegistry {
   }
   private readonly startupOptions = new Map<string, Owned<ExtensionOption>>();
   private startupOptionValues: Readonly<Record<string, ExtensionOptionValue>> = Object.freeze({});
+  private readonly commandMetadata = new WeakMap<ExtensionCommand, {description:string;usage?:string}>();
   private readonly contributionLayers = new WeakMap<object, Map<string, Array<Owned<unknown>>>>();
   private contributionOrder = 0;
   private readonly providerRouters = new Map<string, () => void>();
@@ -603,8 +604,7 @@ export class ExtensionRegistry {
   }
 
   getCommands(): Array<{ name: string; description: string; usage?: string; extensionId: string }> {
-    return this.resolvedCommands().map(({name, entry}) => ({ name, description: entry.value.description,
-      usage: entry.value.usage, extensionId: entry.owner }));
+    return this.resolvedCommands().map(({name, entry}) => ({ name, ...this.commandMetadata.get(entry.value)!, extensionId: entry.owner }));
   }
 
   private resolvedCommands(): Array<{name: string; entry: Owned<ExtensionCommand>}> {
@@ -1252,8 +1252,11 @@ export class ExtensionRegistry {
       registerCommand: (name, command) => {
         active();
         const normalized = this.normalizeName(name);
-        extension.cleanups.push(this.registerContribution(this.commands, normalized, { ...command,
-          handler: (args, context) => this.withHostCapabilities(extension, context, bound => command.handler(args, bound), undefined, true) }, extension, 'command'));
+        const registered:ExtensionCommand={...command,handler:(args,context)=>this.withHostCapabilities(extension,context,bound=>command.handler(args,bound),undefined,true)};
+        const metadata=copySessionCustomValue({description:registered.description,...(registered.usage===undefined?{}:{usage:registered.usage})},64*1024) as {description:string;usage?:string};
+        if(typeof metadata.description!=='string'||metadata.description.length>16384||metadata.usage!==undefined&&(typeof metadata.usage!=='string'||metadata.usage.length>16384))throw new Error('Invalid command metadata.');
+        this.commandMetadata.set(registered,Object.freeze(metadata));
+        extension.cleanups.push(this.registerContribution(this.commands,normalized,registered,extension,'command'));
       },
       registerTool: tool => {
         active();

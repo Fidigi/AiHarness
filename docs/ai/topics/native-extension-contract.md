@@ -13,7 +13,7 @@ AiHarness is an independent product: Core API 2, extension API 1 and journal sch
 | Path | Responsibility |
 |---|---|
 | `packages/core/src/extensions/{host-control,host-selection,host-activity,host-context,host-session}.ts` | Explicit scoped actions, selection/activity reads, MCP refresh and capability lifetime binding |
-| `packages/core/src/extensions/{extension-registry,execution-hooks,input-hooks,provider-host,provider-transport-hooks}.ts` | Owned registrations, native event vocabulary, scoped provider publication, bounded output/continuation admission |
+| `packages/core/src/extensions/{extension-registry,extension-catalogue,execution-hooks,input-hooks,provider-host,provider-transport-hooks}.ts` | Owned registrations, native event vocabulary, scoped provider publication, bounded output/continuation admission |
 | `packages/core/src/agent/{terminal-component-host,events}.ts`, Core `extensions/terminal-component-text.ts` | Session/command-owned headless UI, bounded frame/input DTOs and shared control/SGR filtering |
 | `packages/core/src/agent/{tool-loop,runtime}.ts` | Shared output/turn/settlement boundaries and typed initial triggers |
 | `packages/core/src/{extensions/module-loader,plugins/plugin-service}.ts` | Trusted executable generations and explicit package administration |
@@ -184,6 +184,14 @@ Tree selection defaults to native `SessionManager.navigateTree` without a model 
 
 Audit §73 separates actual emitted Main PTYs, RPC memory/durable/restart, copied declarations and genuine installed PATH-bin from primitive callbacks. Subsequent ordinary prompts really land in the newly selected session. Server/Web selected-view navigation, cross-workspace policy and remaining branch/reload and persistent presentation remain unfinished requirements, not waived exclusions.
 
+### Passive command/option and cached model catalogues
+
+Optional `hostControl.context.read().state.catalogue` supplies deeply owned/frozen `commands`, registered option **definitions**, nullable cached `models` and native `modelPatterns`. Public `readExtensionCatalogue` explicitly composes those data snapshots; it does not acquire a controller. Descriptors contain names/descriptions/usage/source/owner, option defaults/completions and model provider/ID/name/optional scoped thinking. Actual argv values stay behind the existing owner-bound `api.getOption`; neither another package's values nor credentials are copied. Command descriptions/usage are captured at registration, so mutating a retained command into a getter cannot execute package code on reads. Actual collision aliases and surviving option ownership follow contribution unload.
+
+Main includes its native builtins and cached prompt/skill names; ordinarily collected model rows are copied, tied to their exact provider map, and filtered by the existing `--models` cycling scope without discovery. RPC includes native registered/prompt/skill commands and its last normal model-list cache. Normal Server reads the last ordinarily assembled `ModelCatalogService` snapshot; provider invalidation drops it, and a publication revision prevents an invalidated in-progress build from republishing it. Null means unresolved/invalidated, not an invented empty set or permission to prepare models. These are cached declarations, not account access/current availability or new model-selection permission. Main's cycling patterns are not invented as Server/RPC policies.
+
+Context scope/generation/caller and final authorization still gate the owned snapshot before publication. Reads call no provider method/factory, option-value getter, remote discovery, MCP/model preparation or mutation. Explicit host callbacks must supply cached native data. The existing4-MiB context budget remains; catalogue bounds are2,000 commands/256 options/10,000 models/256 patterns, with bounded inert text. Audit §77 separates Core callbacks/collisions, actual emitted Main/RPC/Server, HTTP invalidation, copied declarations, genuinely installed CLI/SDK and real browser command reads; failures/replays remain distinct. SDK composition is explicit, not a facade auto-grant.
+
 ### Explicit session-scoped MCP refresh
 
 Optional `hostControl.refreshMcp({signal?})` reuses the same frozen scope, fresh authorization, fixed action results and generation/invocation/caller retirement as send/stop. `createExtensionHostControl` supplies it only with an explicit host callback; construction and reads never invoke it. A command can register an owned MCP source after startup and explicitly refresh without a fabricated prompt, model run, message or usage. Registration alone still never connects.
@@ -282,6 +290,8 @@ Use `createAgentSession` with explicit cwd/provider/trust; add `JsonlSessionStor
 Unsupported facade operations are not synthesized: automatic configured/persistent startup, executable/MCP/auth discovery, provider switching, custom React/terminal components, shell/HTML export, cross-process admission and arbitrary payload-ID remapping. Public negative declaration consumers enforce native names/options rather than relying on signature similarity.
 
 ## Associated Tests
+
+- Passive catalogues: `extensions/extension-catalogue.test.ts` and existing context/ownership/runtime owners; actual Main/RPC context fixtures, Server `api/{extension-execution-http,typescript-extensions-process}.test.ts`, model catalogue owner, copied public declarations/SDK probe and host-control Chromium journey. Tests distinguish source-map/Server invalidation and cached unknowns from discovery, exact aliases/default descriptors from private argv values, and getter-free immutable reads from execution; audit §77 records receipts.
 
 - Command navigation: Core `extensions/{host-session,host-control-ownership}.test.ts` and `sessions/session-navigation-ordering.test.ts` (final queued authorization/stamp/cancellation), CLI `commands/{handler,session-management}.test.ts`, `rpc/{rpc-host-control,rpc-controller}.test.ts` and native Main/RPC control fixtures reused through emitted/installed execution owners. Tests separate actual next-prompt destination, durable restart, command-only authority, foreign-child/workspace refusal and late-check withdrawal from store rollback; copied public declarations admit only implemented actions. Audit §73 records executed surfaces.
 

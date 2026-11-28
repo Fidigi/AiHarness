@@ -89,6 +89,8 @@ EXT-02 owned active clone (§75): native copy plus actual Main/RPC selection, in
 
 EXT-02 summary/compaction and auxiliary wire (§76): owned Main/RPC summary-bearing tree navigation and manual compaction, final queued authorization/commit, explicit native direct-chat scope including physical virtual routing, and Server manual/automatic composition. **501 tests/18 complete Docker files**, types, **five genuine installed** and **one real Chromium PASS**; authenticated HTTP and emitted Server independently transmit transformed auxiliary JSON/authentication, enroll/redact secrets and preserve accounting. Missing branch source ID was reproduced and fixed; initial bootstrap and browser probe failures remain retained without a speculative native-runtime diagnosis. OAuth/profile/warming, remaining session/persistent presentation/metadata and complete host reconciliation stay open. **EXT-02 PARTIAL;20/56 closed,36 open.**
 
+EXT-02 passive catalogues (§77): immutable actual command names/aliases, registered option defaults/completions without private argv values, and last-normal model snapshots with native Main cycling scope and exact-source/Server invalidation. **246 tests/13 complete files PASS on separate unchanged-image control**, types and **five genuine installed PASS**; **one Chromium control PASS**. Original JSON wire refusal, worker SIGSEGV and separate reload500 remain failed/undetermined; a diagnostic-only logging run is not normal-image evidence. OAuth/session lifecycle/persistent presentation and final whole-host reconciliation remain open. **EXT-02 PARTIAL;20/56 closed,36 open.**
+
 ## Common Prefixes
 
 | Prefix | Surface |

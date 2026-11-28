@@ -29,6 +29,8 @@ export class ModelCatalogService {
   private readonly discovered = new Map<string, string[]>();
   private readonly discoverySources = new Map<string, AiProvider>();
   private updatedAt?: string;
+  private lastCatalog?: ProviderModelCatalog[];
+  private publicationRevision=0;
   private refreshedAt = 0;
   private refreshPromise?: Promise<void>;
 
@@ -46,8 +48,11 @@ export class ModelCatalogService {
       return provider?.isModelDiscoveryAuthoritative?.() || provider?.canDiscoverModels() && this.discoverySources.get(type) !== provider;
     });
     if (refresh || changedSource || !this.updatedAt || Date.now() - this.refreshedAt >= this.cacheTtlMs) await this.refresh(refresh);
-    return this.buildCatalog();
+    const revision=this.publicationRevision,catalog=this.buildCatalog();if(revision===this.publicationRevision)this.lastCatalog=structuredClone(catalog);return catalog;
   }
+
+  /** Last ordinarily assembled catalogue only: no provider methods, credentials, discovery or callbacks. */
+  readCached(): ProviderModelCatalog[] | undefined { return this.lastCatalog?structuredClone(this.lastCatalog):undefined; }
 
   getUpdatedAt(): string {
     return this.updatedAt ?? new Date(0).toISOString();
@@ -77,6 +82,7 @@ export class ModelCatalogService {
 
   /** Drop source-bound discovery after provider replacement/removal/rename. */
   invalidateProvider(provider: string): void {
+    this.publicationRevision++;this.lastCatalog=undefined;
     this.discovered.delete(provider);
     this.discoverySources.delete(provider);
     this.refreshedAt = 0;

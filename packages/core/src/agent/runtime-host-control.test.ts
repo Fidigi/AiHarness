@@ -37,7 +37,7 @@ it('reads cached native context without provider callbacks, policy preparation o
   const f = await setup(), context = f.control.context!, metadata = vi.spyOn(f.provider,'getPublishedModels'), api = vi.spyOn(f.provider,'getModelApi');
   f.sessionManager.setCompactionContextWindow(64000,f.session.id);
   await f.sessionManager.update(f.session.id,{metadata:{systemPrompt:'CACHED_NATIVE_PROMPT'}});
-  expect(await context.read()).toEqual({status:'accepted',state:{systemPrompt:'CACHED_NATIVE_PROMPT',tokens:f.sessionManager.estimateContextTokens(f.session.id),contextWindow:64000}});
+  expect(await context.read()).toEqual({status:'accepted',state:{catalogue:{commands:[],options:[],models:null,modelPatterns:[]},systemPrompt:'CACHED_NATIVE_PROMPT',tokens:f.sessionManager.estimateContextTokens(f.session.id),contextWindow:64000}});
   expect(f.policy).not.toHaveBeenCalled(); expect(f.calls).toEqual([]); expect(metadata).not.toHaveBeenCalled(); expect(api).not.toHaveBeenCalled();
   const run=await f.runtime.start({sessionId:f.session.id,cwd:'/workspace',provider:'mock',input:'context input',systemPrompt:'NEXT_NATIVE_PROMPT'});await f.runtime.wait(run.id);
   const before=[metadata.mock.calls.length,api.mock.calls.length,f.calls.length];

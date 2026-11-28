@@ -12,6 +12,8 @@ export { interceptExtensionShell } from './shell-hooks.js';
 export type { ExtensionShellEvent } from './shell-hooks.js';
 export { createExtensionHostSession } from './host-session.js';
 export type { ExtensionHostSession, ExtensionHostSessionAction, ExtensionHostSessionOptions, ExtensionHostSessionResult } from './host-session.js';
+export { readExtensionCatalogue } from './extension-catalogue.js';
+export type { ExtensionHostCatalogueState, ExtensionCatalogueCommand, ExtensionCatalogueModel } from './extension-catalogue.js';
 export { createExtensionHostContext } from './host-context.js';
 export type { ExtensionHostContext, ExtensionHostContextOptions, ExtensionHostContextState, ExtensionHostContextResult } from './host-context.js';
 export { createExtensionHostActivity } from './host-activity.js';

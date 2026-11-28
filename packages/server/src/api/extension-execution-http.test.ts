@@ -71,8 +71,12 @@ it('reads owned cached context over HTTP without model work or metadata callback
   }}));
   try {
     const response=await post(`agent/sessions/${session.id}/commands/context-reader`,{args:''});expect(response.status).toBe(200);
-    expect(JSON.parse((await response.json()).output)).toEqual({status:'accepted',state:{systemPrompt:'HTTP_CACHED_CONTEXT',tokens:services.sessionManager.estimateContextTokens(session.id),contextWindow:64000}});
+    expect(JSON.parse((await response.json()).output)).toEqual({status:'accepted',state:{catalogue:expect.objectContaining({commands:expect.arrayContaining([{name:'context-reader',description:'Cached context',extensionId:'http-context',source:'extension'}]),options:[],modelPatterns:[]}),systemPrompt:'HTTP_CACHED_CONTEXT',tokens:services.sessionManager.estimateContextTokens(session.id),contextWindow:64000}});
     expect(stream).not.toHaveBeenCalled();expect(services.agentRuntime.getSessionRun(session.id)).toBeUndefined();
+    const active=await fetch(`${base}/api/models`,{headers});expect(active.status).toBe(200);const before=models.mock.calls.length;
+    const cached=await post(`agent/sessions/${session.id}/commands/context-reader`,{args:''});expect(cached.status).toBe(200);const state=JSON.parse((await cached.json()).output).state;
+    expect(state.catalogue.models.length).toBeGreaterThan(0);expect(models.mock.calls.length).toBe(before);expect(stream).not.toHaveBeenCalled();
+    services.modelCatalog.invalidateProvider('mock');const invalidated=await post(`agent/sessions/${session.id}/commands/context-reader`,{args:''});expect(invalidated.status).toBe(200);expect(JSON.parse((await invalidated.json()).output).state.catalogue.models).toBeNull();expect(models.mock.calls.length).toBe(before);
   } finally {await services.extensionRegistry.unload('http-context');models.mockRestore();stream.mockRestore();}
 });
 
