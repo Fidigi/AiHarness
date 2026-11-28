@@ -18,7 +18,7 @@ import type { RuntimeServices } from '../runtime/services.js';
 import type { CommandEvent } from '../runtime/command-runtime.js';
 import { resolveAgentRunPolicy } from '../runtime/agent-run-policy.js';
 import { resolveEffectiveConfiguration } from '../config/effective-configuration.js';
-import { serializeSessionPage, sessionCacheNotices } from './session-pagination.js';
+import { serializeSessionPage, sessionCacheNotices, visibleCustomText } from './session-pagination.js';
 import { requireCapability } from '../security/request-security.js';
 import { SseChannel } from './sse-channel.js';
 import { agentEventPolicy } from './agent-event-policy.js';
@@ -678,13 +678,20 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>): Ro
         limit: integerValue(request.query.messageLimit, 80, 0, 250),
         includeCommands: includeCommands !== 'false',
       });
-      response.json({
-        ...snapshot,
-        session: { ...serialized,
-          ...await sessionCacheNotices(services.sessionManager, session.id, serialized.messages.map(message => message.id),
-            services.configurationStore.get('global').showCacheMissNotices !== false),
-        },
-      });
+      const manager=services.sessionManager,cwd=session.cwd,leaf=session.activeLeafId,workspace=session.workspaceId;
+      let entries:ReturnType<typeof manager.getActiveBranchEntries>|undefined;
+      const read=()=>entries??=manager.getActiveBranchEntries(session.id);
+      const notices=await sessionCacheNotices(manager,session.id,serialized.messages.map(row=>row.id),services.configurationStore.get('global').showCacheMissNotices!==false,read);
+      const requested=request.query.visibleCustom==='true';
+      let items:ReturnType<typeof visibleCustomText>=[];
+      if(requested && cwd){
+        try{
+          const branch=await read();
+          if(branch.some(row=>row.type==='custom_message'&&row.display===true) && await services.workspaceManager.resolve(cwd,{kind:'directory'})===cwd && await services.trustManager.isTrusted(cwd)
+            && manager.get(session.id)===session && session.cwd===cwd && session.workspaceId===workspace && session.activeLeafId===leaf && branch.at(-1)?.id===leaf)items=visibleCustomText(branch,services.redactText);
+        }catch{ /* A missing or untrusted ancestry has no display projection. */ }
+      }
+      response.json({...snapshot,session:{...serialized,...notices},...(requested?{visibleCustom:{cwd,items}}:{})});
     } catch (error) {
       next(error);
     }

@@ -90,6 +90,20 @@ it('returns a redacted draft only to the opting-in command request, not state or
  }finally{release();await services.extensionRegistry.unload('draft-owner');}
 });
 
+it('restores only visible active custom text on explicit passive state reads',async()=>{
+ const {id}=await(await post('sessions',{cwd})).json(),manager=services.sessionManager;
+ const renderer=vi.fn(()=> 'NEVER_RENDER_ON_GET');await services.extensionRegistry.load('cold-visible',api=>{api.registerMessageRenderer('cold:visible',renderer);});
+ try{
+  const root=await manager.appendCustomMessage(id,'cold:visible','VISIBLE <b>literal</b>',{display:true,details:{value:'PRIVATE_DETAIL'}});
+  await manager.appendCustomMessage(id,'cold:visible','ABANDONED_VISIBLE');await manager.navigateTree(id,root!.id);
+  await manager.appendCustomMessage(id,'cold:hidden','HIDDEN_TEXT',{display:false});await manager.appendCustomMessage(id,'cold:large','é'.repeat(280000));
+  const route=`${base}/api/agent/sessions/${id}/state`,get=async()=> (await fetch(route+'?visibleCustom=true',{headers})).json();
+  expect((await fetch(route+'?visibleCustom=true')).status).toBe(401);expect((await(await fetch(route,{headers})).json()).visibleCustom).toBeUndefined();
+  for(let i=0;i<2;i++){const state=await get();expect(state.visibleCustom).toEqual({cwd,items:[{id:root!.id,text:'VISIBLE <b>literal</b>'}]});expect(state.session.messages).toEqual([]);}
+  await services.trustManager.untrust(cwd);expect((await get()).visibleCustom.items).toEqual([]);expect(renderer).not.toHaveBeenCalled();expect(services.agentRuntime.getSessionRun(id)).toBeUndefined();
+ }finally{await services.trustManager.trust(cwd);await services.extensionRegistry.unload('cold-visible');}
+});
+
 it('publishes passive call and progress frames only while their exact invocation and renderer survive',async()=>{
  const provider=services.resolveProvider('mock')!;let first=true,unregister!:()=>void,entered!:()=>void,release!:()=>void;
  const ready=new Promise<void>(done=>entered=done),gate=new Promise<void>(done=>release=done),renderer=vi.fn(()=> 'LIVE_CALL_ONLY');

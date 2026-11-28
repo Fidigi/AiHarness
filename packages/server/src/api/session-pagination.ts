@@ -89,14 +89,26 @@ export function getSessionMessagePage(
   return { messages: session.messages.slice(start, end), page };
 }
 
+/** A cold transcript projection, never an extension callback or a model message. */
+export function visibleCustomText(entries:Awaited<ReturnType<SessionManager['getActiveBranchEntries']>>,redact:(text:string)=>string){
+  const items:Array<{id:string;text:string}>=[];let bytes=0;
+  for(let i=entries.length-1;i>=0 && items.length<256;i--){
+    const entry=entries[i];if(entry.type!=='custom_message'||entry.display!==true)continue;
+    const row={id:entry.id,text:redact(entry.content)},size=Buffer.byteLength(JSON.stringify(row));
+    if(bytes+size>512*1024)continue;
+    bytes+=size;items.push(row);
+  }
+  return items.reverse();
+}
+
 /** Presentation projection only: private router state and usage receipts never cross HTTP. */
 export async function sessionCacheNotices(manager: SessionManager, sessionId: string,
-  messageIds: readonly string[], enabled: boolean): Promise<{ cacheNotices: CacheTranscriptNotice[]; showCacheMissNotices: boolean }> {
+  messageIds: readonly string[], enabled: boolean, readEntries=()=>manager.getActiveBranchEntries(sessionId)): Promise<{ cacheNotices: CacheTranscriptNotice[]; showCacheMissNotices: boolean }> {
   const visible = new Set(messageIds);
   let cacheNotices: CacheTranscriptNotice[] = [];
   if (enabled && visible.size) {
     try {
-      cacheNotices = getCacheTranscriptNotices(await manager.getActiveBranchEntries(sessionId))
+      cacheNotices = getCacheTranscriptNotices(await readEntries())
         .filter(notice => visible.has(notice.afterEntryId));
     } catch {
       // Auxiliary presentation requires complete owned ancestry; never guess from a raw journal.
