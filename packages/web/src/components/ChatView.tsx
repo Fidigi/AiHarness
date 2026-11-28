@@ -356,12 +356,12 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
     componentAuthority.current = { view: interactionView, sequence: snapshot.lastSequence, requests };
     setComponentFrames({ view: interactionView, requests });
   };
-  const [markdownFrames,setMarkdownFrames]=useState<{view:string;items:ReadonlyMap<string,string>;calls:ReadonlyMap<string,string>}>({view:interactionView,items:new Map(),calls:new Map()});
+  const [markdownFrames,setMarkdownFrames]=useState<{view:string;items:ReadonlyMap<string,string>;calls:ReadonlyMap<string,{text:string;sequence?:number}>}>({view:interactionView,items:new Map(),calls:new Map()});
   const markdownAuthority=useRef({view:interactionView,sequence:-1});
   if(markdownAuthority.current.view!==interactionView)markdownAuthority.current={view:interactionView,sequence:-1};
   const acceptMarkdown=(snapshot:AgentStateSnapshot)=>{
     if(!interactionMount.current||interactionAddressRef.current!==interactionView||snapshot.sessionId!==id||!Number.isSafeInteger(snapshot.lastSequence)||snapshot.lastSequence<Math.max(markdownAuthority.current.sequence,interactionWatermark.current.sequence)||getRunAuthority(useSessionStore.getState().runAuthorities,snapshot.sessionId)?.deleted)return;
-    const value=snapshot.markdown===undefined?{items:new Map<string,string>(),calls:new Map<string,string>()}:readMarkdownSnapshot(snapshot.markdown,workspace?.cwd);if(!value)return;
+    const value=snapshot.markdown===undefined?{items:new Map<string,string>(),calls:new Map<string,{text:string;sequence?:number}>()}:readMarkdownSnapshot(snapshot.markdown,workspace?.cwd);if(!value)return;
     markdownAuthority.current={view:interactionView,sequence:snapshot.lastSequence};setMarkdownFrames({view:interactionView,items:value.items,calls:value.calls});
   };
   const componentAction = async (componentId: string, input: { keys?: string[]; cancelled?: boolean }, signal?: AbortSignal) => {
@@ -824,6 +824,7 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
       });
     };
 
+    let progressRefresh:number|undefined;
     const syncCanonical = () => {
       const guard = captureCanonicalRunGuard(useSessionStore.getState(), id);
       void getAgentState(id).then(state => {
@@ -878,7 +879,11 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
         || authority?.retired.includes(event.runId)))) return;
       if (lateTerminal) { terminalSequence = event.sequence; syncCanonical(); return; }
       sequence = event.sequence;
-      if(event.type==='extension.presentation'){syncCanonical();return;}
+      if(event.type==='extension.presentation'){
+        // Many coalesced native text updates can land in a burst. Read latest state, never poll.
+        if(event.data && typeof event.data==='object' && 'progress' in event.data && event.data.progress===true){progressRefresh??=window.setTimeout(()=>{progressRefresh=undefined;if(ownsView())syncCanonical();},1000);}
+        else syncCanonical();return;
+      }
       if (event.type === 'extension.selection') {
         const revision=++effectiveRefreshVersion.current;
         const intent=()=>['model','thinking','toolPreset','autoCompaction'].map(key=>settingMutationVersions.current.get(`${id}:${key}`)??0).join(',');
@@ -1131,7 +1136,7 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
     })();
 
     return () => {
-      controller.abort();
+      controller.abort();window.clearTimeout(progressRefresh);
       window.cancelAnimationFrame(frame);
     };
   }, [connectionEpoch, id, interactionView, navigate, onStreamingUpdate, preferences.notificationEvents, preferences.notifications, preferences.sound, preferences.soundEvents, preferences.soundVolume, removeSession, setRun, syncSession, t, upsertAssistantMessage, workspace?.cwd]);
@@ -2291,8 +2296,11 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
         </div>
       )}
 
-      {currentRun?.phase==='tool' && markdownFrames.view===interactionView && runTools(currentRun).map(tool=>tool.presentationId && markdownFrames.calls.has(tool.presentationId)
-        ? <pre className="tool-call-display" key={tool.presentationId}>{markdownFrames.calls.get(tool.presentationId)}</pre> : null)}
+      {currentRun?.phase==='tool' && markdownFrames.view===interactionView && runTools(currentRun).map(tool=>{
+        const row=tool.presentationId?markdownFrames.calls.get(tool.presentationId):undefined;
+        return row && (row.sequence===undefined||row.sequence===tool.progress?.sequence)
+          ? <pre className={row.sequence===undefined?'tool-call-display':'tool-progress-display'} key={tool.presentationId}>{row.text}</pre> : null;
+      })}
       {runTools(currentRun).map(tool => tool.name !== 'codemode'
         ? <ToolProgressBoundary key={`${currentRun!.id}:${tool.id}`} value={tool.progress} toolCallId={tool.id} toolName={tool.name} />
         : <Suspense key={`${currentRun!.id}:${tool.id}`} fallback={null}><CodemodeCard running input={tool.input} calls={tool.nestedCalls} /></Suspense>)}

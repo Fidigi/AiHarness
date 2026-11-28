@@ -145,7 +145,7 @@ export interface TerminalComponentSnapshot {
   createdAt: string;
 }
 
-export interface AgentMarkdownSnapshot { cwd:string;revision:string; items:Array<{messageId:string;text:string}>; calls?:Array<{presentationId:string;text:string}> }
+export interface AgentMarkdownSnapshot { cwd:string;revision:string; items:Array<{messageId:string;text:string}>; calls?:Array<{presentationId:string;text:string;sequence?:number}> }
 
 export interface AgentStateSnapshot {
   /** Inert accepted display cache. Never model/journal content or executable renderer source. */

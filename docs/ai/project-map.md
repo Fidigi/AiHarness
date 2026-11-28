@@ -567,7 +567,7 @@ Owned generic OAuth now lives in Core `extensions/oauth-provider.ts`: `api.regis
 
 Core `extensions/oauth-provider.ts` also supports explicit active chat-declaration projection (`modifyModels`/`projectModels`, §87). It reuses the bounded published-model normalizer; changing the selected model still requires native host selection. Do not run credential callbacks from passive catalogue routes.
 
-Exact tool call/progress/result display uses the same bounded owner store but a distinct name/stage namespace (§94, [tool presentation](./topics/native-extension-contract.md#correlated-tool-presentation)). Main composes all three stages and the tool loop rechecks cancellation before execution. Normal Server additionally composes exact result (§95) and active call (§96) stages into the passive Web cache; active call IDs are per-invocation and distinct from durable message IDs.
+Exact tool call/progress/result display uses the same bounded owner store but a distinct name/stage namespace (§94, [tool presentation](./topics/native-extension-contract.md#correlated-tool-presentation)). Main composes all three stages and the tool loop rechecks cancellation before execution. Normal Server additionally composes exact result (§95) and active call/progress (§96) stages into the passive Web cache; active call IDs are per-invocation and distinct from durable message IDs.
 
 Main custom-message display now composes Core `extensions/markdown-renderer.ts` for exact visible message types on native sends; see [custom-message renderers](./topics/native-extension-contract.md#exact-custom-message-renderers) and §93. This does not project private entries into a model message or browser row.
 
