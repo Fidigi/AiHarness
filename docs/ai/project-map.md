@@ -567,9 +567,11 @@ Owned generic OAuth now lives in Core `extensions/oauth-provider.ts`: `api.regis
 
 Core `extensions/oauth-provider.ts` also supports explicit active chat-declaration projection (`modifyModels`/`projectModels`, §87). It reuses the bounded published-model normalizer; changing the selected model still requires native host selection. Do not run credential callbacks from passive catalogue routes.
 
+Persistent `registerUI` display uses scoped cached text frames: Main fullscreen supports distinct header/footer replacement and status panels; Server exposes only inert header/status widgets and never executes a renderer on GET (§§103–104).
+
 Exact tool call/progress/result display uses the same bounded owner store but a distinct name/stage namespace (§94, [tool presentation](./topics/native-extension-contract.md#correlated-tool-presentation)). Main composes all three stages and the tool loop rechecks cancellation before execution. Normal Server additionally composes exact result (§95) and active call/progress (§96) stages into the passive Web cache; active call IDs are per-invocation and distinct from durable message IDs.
 
-Main custom-message display now composes Core `extensions/markdown-renderer.ts` for exact visible message types on native sends; see [custom-message renderers](./topics/native-extension-contract.md#exact-custom-message-renderers) and §93. Normal Server/Web can restore separate inert raw text for explicitly visible active custom messages on canonical transcript reads (§101). Hidden/private entries are neither model messages nor browser rows; no renderer runs on reads.
+Main custom-message display now composes Core `extensions/markdown-renderer.ts` for exact visible message types on native sends; see [custom-message renderers](./topics/native-extension-contract.md#exact-custom-message-renderers) and §93. Normal Server/Web restores a separate inert projection of explicitly visible active custom messages on canonical transcript reads (§101). Hidden or abandoned custom rows do not appear in this projection; the model context is unchanged by display. No renderer runs on reads.
 
 Command-only physical idle waiting lives in `extensions/host-session.ts`; Main/RPC and normal Server compose it with the captured native work, including Runtime startup admission. `acceptIdleWait:true` is distinct from view creation/switch opt-in. See §92 and the [settlement contract](./topics/native-extension-contract.md#waiting-for-physical-agent-settlement).
 
