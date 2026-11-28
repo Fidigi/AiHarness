@@ -2072,10 +2072,16 @@ async function main(): Promise<void> {
       let activeToolCall: ToolCall | undefined;
       let activeToolOutput = '';
       let activeToolRedactor = outputCredentialRedactor.createStream();
-      const prepareMarkdownDisplay=async(content:string,kind:'assistant'|'tool',name?:string)=>{
+      const prepareMarkdownDisplay=async(content:string,kind:'assistant'|'tool',name?:string,tool?:{stage:'call'|'progress'|'result';id:string})=>{
         const sessionId=currentSessionId,cwd=workspaceCwd,source=sessionManager.get(sessionId),epoch=hostControlLifetime.signal,signal=AbortSignal.any([operationController.signal,epoch]);
-        const current=()=>!signal.aborted&&!shuttingDown&&currentSessionId===sessionId&&workspaceCwd===cwd&&sessionManager.get(sessionId)===source&&source?.cwd===cwd;
-        const result=await extensionRegistry.renderMarkdown(redactOutput(content),{scope:{sessionId,cwd},signal,kind,name,authorize:async()=>current()&&await workspaceManager.resolve(cwd,{kind:'directory'})===cwd&&await checkProjectTrust(cwd)&&current()});
+        const current=()=>!signal.aborted&&!shuttingDown&&conversationRun===ownedRun&&currentSessionId===sessionId&&workspaceCwd===cwd&&sessionManager.get(sessionId)===source&&source?.cwd===cwd;
+        const revision=extensionRegistry.getMarkdownRevision(),raw=redactOutput(content);
+        const host={scope:{sessionId,cwd},signal,authorize:async()=>current()&&await workspaceManager.resolve(cwd,{kind:'directory'})===cwd&&await checkProjectTrust(cwd)&&current()};
+        let result=!tool||tool.stage==='result'?await extensionRegistry.renderMarkdown(raw,{...host,kind,name}):undefined;
+        if(tool&&name&&current()&&extensionRegistry.getMarkdownRevision()===revision){
+          result=await extensionRegistry.renderToolDisplay(redactOutput(name),tool.stage,redactOutput(tool.id),redactOutput(result?.text??raw),host)??result;
+        }
+        if(extensionRegistry.getMarkdownRevision()!==revision)result=undefined;
         return {current,display:result?Object.freeze({text:redactOutput(result.text),revision:result.revision}):undefined};
       };
       let finalContent = '';
@@ -2289,7 +2295,13 @@ async function main(): Promise<void> {
         },
         onToolProgress: async progress => {
           if (jsonOutput) await jsonOutput.events.toolProgress(progress);
-          else if (!printMode && progress.content) reportOutput(`[${progress.toolName}] ${progress.content}`);
+          else if (!printMode && progress.content) {
+            const raw=`[${progress.toolName}] ${progress.content}`,view=await prepareMarkdownDisplay(progress.content,'tool',progress.toolName,{stage:'progress',id:progress.toolCallId});
+            if(view.current()&&view.display){
+              const display={text:`[${progress.toolName}] ${view.display.text}`,revision:view.display.revision};
+              terminal.addTranscriptEntry({type:'command',content:raw,display});if(!fullscreenTerminal)reportOutput(display.text);
+            }else reportOutput(raw);
+          }
         },
         onCodemodeProgress: progress => {
           if (jsonOutput) void jsonOutput.events.codemodeProgress(progress).catch(error => reportError(String(error)));
@@ -2303,14 +2315,15 @@ async function main(): Promise<void> {
           }
           return jsonOutput?.events.finishAssistant(response);
         },
-        onToolCall: call => {
+        onToolCall: async call => {
           activeToolCall = call;
           activeToolOutput = '';
           activeToolRedactor = outputCredentialRedactor.createStream();
           const event = jsonOutput?.events.toolExecutionStart(call);
           if (!printMode) {
             terminal.addTranscriptEntry({ type: 'command', content: `[Tool] ${call.name}` });
-            terminal.displayCommand('tool', `${call.name}(${JSON.stringify(call.input)})`);
+            const raw=`${call.name}(${JSON.stringify(call.input)})`,view=await prepareMarkdownDisplay(raw,'tool',call.name,{stage:'call',id:call.id});
+            terminal.displayCommand('tool',raw,view.current()?view.display:undefined);
           }
           return event;
         },
@@ -2323,7 +2336,7 @@ async function main(): Promise<void> {
           const event = await jsonOutput?.events.toolExecutionEnd(result);
           activeToolCall = undefined;
           activeToolOutput = '';
-          if (!printMode){const view=await prepareMarkdownDisplay(result.content,'tool',result.call.name);terminal.displayCommand(result.call.name,result.content,view.current()?view.display:undefined);}
+          if (!printMode){const view=await prepareMarkdownDisplay(result.content,'tool',result.call.name,{stage:'result',id:result.call.id});terminal.displayCommand(result.call.name,result.content,view.current()?view.display:undefined);}
           return event;
         },
           onTurnEnd: () => jsonOutput?.events.endTurn(),

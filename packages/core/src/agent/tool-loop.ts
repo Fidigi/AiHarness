@@ -335,6 +335,7 @@ export async function runToolLoop(options: ToolLoopOptions): Promise<string> {
       let nested: ReturnType<typeof nestedToolScope> | undefined;
       const progressChannel = new ToolProgressChannel(call, options.onToolProgress, options.signal, options.redactText);
       try {
+        throwIfAborted(); // Presentation can await; never start the executor after caller withdrawal.
         const context: ExtensionRuntimeContext = { ...options.toolContext, toolCallId: call.id,
           // The legacy raw sink/path is single-owner. Opted-in parallel tools use onProgress.
           ...(parallel ? { onProcessOutput: undefined, processOutputPath: undefined } : {}),

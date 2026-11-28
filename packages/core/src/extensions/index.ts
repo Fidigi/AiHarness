@@ -17,7 +17,7 @@ export type { ExtensionHostCatalogueState, ExtensionCatalogueCommand, ExtensionC
 export { createExtensionHostEditor } from './host-editor.js';
 export type { ExtensionHostEditor, ExtensionHostEditorOptions, ExtensionEditorState, ExtensionEditorAction, ExtensionEditorRead } from './host-editor.js';
 export type { ExtensionOAuthProvider, ExtensionOAuthProviderHandle, ExtensionOAuthSession, ExtensionOAuthHost, ExtensionOAuthLoginContext } from './oauth-provider.js';
-export type { ExtensionCustomMessageRenderer, ExtensionCustomMessageEvent, ExtensionMarkdownRenderer, ExtensionMarkdownEvent, ExtensionMarkdownHost, ExtensionMarkdownDisplay } from './markdown-renderer.js';
+export type { ExtensionToolRenderer, ExtensionToolDisplayEvent, ExtensionToolDisplayStage, ExtensionCustomMessageRenderer, ExtensionCustomMessageEvent, ExtensionMarkdownRenderer, ExtensionMarkdownEvent, ExtensionMarkdownHost, ExtensionMarkdownDisplay } from './markdown-renderer.js';
 export { normalizeExtensionShortcut } from './shortcuts.js';
 export type { ExtensionShortcut } from './shortcuts.js';
 export { createExtensionHostContext } from './host-context.js';

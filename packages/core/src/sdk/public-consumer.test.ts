@@ -114,6 +114,9 @@ await displayRegistry.load('markdown-types',api=>{api.registerMarkdownRenderer(e
 await displayRegistry.load('custom-render-types',api=>{api.registerMessageRenderer('review:state',event=>event.type+': '+event.text);});
 // @ts-expect-error message renderer results cannot replace durable details or usage
 await displayRegistry.load('bad-custom-render',api=>{api.registerMessageRenderer('review:state',()=>({content:'new',usage:{}}));});
+await displayRegistry.load('tool-view-types',api=>{api.registerToolRenderer('work','progress',event=>event.callId+': '+event.text);});
+// @ts-expect-error display renderers cannot return a replacement ToolCall
+await displayRegistry.load('bad-tool-render',api=>{api.registerToolRenderer('work','call',()=>({id:'fake',name:'work',input:{}}));});
 const display=await displayRegistry.renderMarkdown('model text',{scope:{sessionId:'owned',cwd:'/tmp'},signal:new AbortController().signal,authorize:()=>true});
 if(display){const inert:string=display.text;void inert;}
 // @ts-expect-error render registration is display text, not a browser component/controller

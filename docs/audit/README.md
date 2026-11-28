@@ -119,6 +119,8 @@ EXT-02 §92: command-owned idle waiting observes real startup/agent settlement w
 
 EXT-02 §93: exact custom-message display for accepted Main sends and hook continuations. Actual regular/fullscreen rendering, revision-aware passive replay, raw next-provider context and trusted cold restoration of only visible active-branch rows, with no cold callback. Separate emitted, copied SDK and genuinely installed evidence; Web custom-message display remains open.
 
+EXT-02 §94: exact tool name/stage display-only rendering on real Main call/progress/result paths, plus cancellation before executor admission. Two actual installed PTYs distinguish display from original tool work/journal/model context. Other persistent presentation and cross-host combinations remain open.
+
 ## Common Prefixes
 
 | Prefix | Surface |

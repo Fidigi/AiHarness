@@ -12,6 +12,12 @@ it('renders only matching custom message types; Markdown hooks never consume cus
  const undo=f.api.registerMessageRenderer('fixture:custom',event=>{expect(Object.isFrozen(event)).toBe(true);expect(event.type).toBe('fixture:custom');return event.text+' first';});const last=f.api.registerMessageRenderer('fixture:custom',event=>event.text+' second');
  expect((await f.registry.renderCustomMessage('fixture:custom','raw',f.host))?.text).toBe('raw first second');expect(markdown).not.toHaveBeenCalled();expect(wrong).not.toHaveBeenCalled();undo();last();expect(await f.registry.renderCustomMessage('fixture:custom','raw',f.host)).toBeUndefined();expect((await f.registry.renderMarkdown('raw',f.host))?.text).toBe('assistant');await f.registry.unloadAll();
 });
+it('isolates tool renderers by exact name and stage and exposes only inert correlated text',async()=>{
+ const f=await fixture(),call=vi.fn(event=>{expect(Object.keys(event).sort()).toEqual(['callId','cwd','name','sessionId','signal','stage','text']);expect(event.callId).toBe('id');expect(Object.isFrozen(event)).toBe(true);return 'call view';});
+ const dispose=f.api.registerToolRenderer('work','call',call);f.api.registerMessageRenderer('work',()=> 'not a tool');f.api.registerMarkdownRenderer(()=> 'not a call');
+ for(const stage of ['progress','result'] as const)expect(await f.registry.renderToolDisplay('work',stage,'id','raw',f.host)).toBeUndefined();expect(await f.registry.renderToolDisplay('peer','call','id','raw',f.host)).toBeUndefined();expect(await f.registry.renderToolDisplay('work','call','bad\n','raw',f.host)).toBeUndefined();
+ expect((await f.registry.renderToolDisplay('work','call','id','raw',f.host))?.text).toBe('call view');expect(call).toHaveBeenCalledOnce();dispose();expect(await f.registry.renderToolDisplay('work','call','id','raw',f.host)).toBeUndefined();await f.registry.unloadAll();
+});
 it('retires a registration when native invalidation synchronously unloads its owner',async()=>{
  const f=await fixture();let closing=false,retiring:Promise<boolean>|undefined;const detach=f.registry.onMarkdownChange(()=>{if(!closing){closing=true;retiring=f.registry.unload('display');}});f.api.registerMarkdownRenderer(()=> 'Old');await retiring;detach();await f.registry.load('replacement',api=>{api.registerMarkdownRenderer(()=> 'Fresh');});expect((await f.registry.renderMarkdown('Original',f.host))?.text).toBe('Fresh');await f.registry.unloadAll();
 });

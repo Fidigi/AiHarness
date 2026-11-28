@@ -1,5 +1,5 @@
 import { ExtensionOAuthProviders, type ExtensionOAuthProvider, type ExtensionOAuthProviderHandle } from './oauth-provider.js';
-import { ExtensionMarkdownRenderers, type ExtensionCustomMessageRenderer, type ExtensionMarkdownRenderer, type ExtensionMarkdownHost, type ExtensionMarkdownDisplay } from './markdown-renderer.js';
+import { ExtensionMarkdownRenderers, type ExtensionToolDisplayStage, type ExtensionToolRenderer, type ExtensionCustomMessageRenderer, type ExtensionMarkdownRenderer, type ExtensionMarkdownHost, type ExtensionMarkdownDisplay } from './markdown-renderer.js';
 import { normalizeExtensionShortcut, type ExtensionShortcut } from './shortcuts.js';
 import { copyExtensionInput, type ExtensionInputEvent, type ExtensionInputPatch } from './input-hooks.js';
 import { copyShellReplacement, type ExtensionShellEvent } from './shell-hooks.js';
@@ -316,6 +316,7 @@ export interface ExtensionAPI {
   registerCommand(name: string, command: ExtensionCommand): void;
   registerShortcut(chord:string,shortcut:ExtensionShortcut):()=>void;
   registerMarkdownRenderer(renderer:ExtensionMarkdownRenderer):()=>void;
+  registerToolRenderer(name:string,stage:ExtensionToolDisplayStage,renderer:ExtensionToolRenderer):()=>void;
   registerMessageRenderer(type:string,renderer:ExtensionCustomMessageRenderer):()=>void;
   registerTool(tool: ExtensionTool): void;
   registerProvider(type: string, provider: ExtensionProvider): () => void;
@@ -498,6 +499,7 @@ export class ExtensionRegistry {
   private readonly markdownRenderers=new ExtensionMarkdownRenderers();
   getMarkdownRevision():number{return this.markdownRenderers.getRevision();}
   onMarkdownChange(listener:()=>void):()=>void{return this.markdownRenderers.onChange(listener);}
+  renderToolDisplay(name:string,stage:ExtensionToolDisplayStage,callId:string,text:string,host:Omit<ExtensionMarkdownHost,'kind'|'name'>):Promise<ExtensionMarkdownDisplay|undefined>{return this.markdownRenderers.renderTool(name,stage,callId,text,host);}
   renderCustomMessage(type:string,text:string,host:Omit<ExtensionMarkdownHost,'kind'|'name'>):Promise<ExtensionMarkdownDisplay|undefined>{return this.markdownRenderers.renderMessage(type,text,host);}
   renderMarkdown(text:string,host:ExtensionMarkdownHost):Promise<ExtensionMarkdownDisplay|undefined>{return this.markdownRenderers.render(text,host);}
   private executionHookLifetime = new AbortController();
@@ -1353,6 +1355,7 @@ export class ExtensionRegistry {
         return this.mcpServers.unregister(extension, name);
       },
       registerOAuthProvider:(id,provider)=>{active();const handle=this.oauthProviders.register(id,provider,extension.id,extension.componentLifetime.signal);extension.cleanups.push(handle.dispose);return handle;},
+      registerToolRenderer:(name,stage,renderer)=>{active();const dispose=this.markdownRenderers.registerTool(name,stage,renderer,extension.componentLifetime.signal);extension.cleanups.push(dispose);return dispose;},
       registerMessageRenderer:(type,renderer)=>{active();const dispose=this.markdownRenderers.registerMessage(type,renderer,extension.componentLifetime.signal);extension.cleanups.push(dispose);return dispose;},
       registerMarkdownRenderer: renderer => {active();const dispose=this.markdownRenderers.register(renderer,extension.componentLifetime.signal);extension.cleanups.push(dispose);return dispose;},
       registerUI: component => {
