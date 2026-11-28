@@ -571,10 +571,9 @@ export class AgentRuntime {
     const current=()=>session?.messages.includes(message)===true&&message.toolCallId===callId&&message.content===content&&message.role===kind&&message.name===name&&!signal.aborted&&!this.hostControlsClosed&&this.runs.get(run.snapshot.id)===run&&this.sessionManager.get(sessionId)===session&&session?.cwd===cwd;
     const host={scope:{sessionId,cwd},signal,authorize:async()=>current()&&await resolve(cwd)===cwd&&await this.isProjectTrusted(cwd)&&current()};
     const raw=this.redactText(content);
-    let display=await this.extensionRegistry.renderMarkdown(raw,{...host,kind,name});
-    if(kind==='tool'&&name&&callId&&current()&&rendererRevision===this.extensionRegistry.getMarkdownRevision()){
-      display=await this.extensionRegistry.renderToolDisplay(this.redactText(name),'result',this.redactText(callId),this.redactText(display?.text??raw),host)??display;
-    }
+    const display=kind==='tool'&&name&&callId
+      ? await this.extensionRegistry.renderToolResult(this.redactText(name),this.redactText(callId),raw,host,this.redactText)
+      : await this.extensionRegistry.renderMarkdown(raw,{...host,kind,name});
     if(!display||!current()||display.revision!==this.extensionRegistry.getMarkdownRevision()||display.revision!==rendererRevision)return;
     const key=JSON.stringify([sessionId,messageId]),text=this.redactText(display.text),revision=this.markdownRevision(),bytes=Buffer.byteLength(text)+Buffer.byteLength(content)+Buffer.byteLength(key)+Buffer.byteLength(callId??'');
     this.markdownBytes-=this.markdownCache.get(key)?.bytes??0;this.markdownCache.delete(key);this.markdownCache.set(key,{session:session!,cwd,messageId,text,content,kind,name,callId,revision,bytes});this.markdownBytes+=bytes;

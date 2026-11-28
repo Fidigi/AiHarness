@@ -2077,10 +2077,11 @@ async function main(): Promise<void> {
         const current=()=>!signal.aborted&&!shuttingDown&&conversationRun===ownedRun&&currentSessionId===sessionId&&workspaceCwd===cwd&&sessionManager.get(sessionId)===source&&source?.cwd===cwd;
         const revision=extensionRegistry.getMarkdownRevision(),raw=redactOutput(content);
         const host={scope:{sessionId,cwd},signal,authorize:async()=>current()&&await workspaceManager.resolve(cwd,{kind:'directory'})===cwd&&await checkProjectTrust(cwd)&&current()};
-        let result=!tool||tool.stage==='result'?await extensionRegistry.renderMarkdown(raw,{...host,kind,name}):undefined;
-        if(tool&&name&&current()&&extensionRegistry.getMarkdownRevision()===revision){
-          result=await extensionRegistry.renderToolDisplay(redactOutput(name),tool.stage,redactOutput(tool.id),redactOutput(result?.text??raw),host)??result;
-        }
+        let result=tool&&name
+          ? tool.stage==='result'
+            ? await extensionRegistry.renderToolResult(redactOutput(name),redactOutput(tool.id),raw,host,redactOutput)
+            : await extensionRegistry.renderToolDisplay(redactOutput(name),tool.stage,redactOutput(tool.id),raw,host)
+          : await extensionRegistry.renderMarkdown(raw,{...host,kind,name});
         if(extensionRegistry.getMarkdownRevision()!==revision)result=undefined;
         return {current,display:result?Object.freeze({text:redactOutput(result.text),revision:result.revision}):undefined};
       };

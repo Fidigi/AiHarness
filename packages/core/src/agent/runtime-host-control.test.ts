@@ -20,6 +20,12 @@ it.each([false,true])('composes accepted Markdown caches only when explicitly en
  expect(JSON.stringify(await f.sessionManager.getRawEntries(f.session.id))).not.toContain('DISPLAY_ONLY');const next=await f.runtime.start({sessionId:f.session.id,cwd:'/workspace',provider:'mock',input:'next'});await f.runtime.wait(next.id);expect(f.calls.at(-1)).not.toContain('DISPLAY_ONLY');
  const revision=f.runtime.snapshot(f.session.id).markdown?.revision;await f.extensionRegistry.unload('markdown');if(enabled){expect(f.runtime.snapshot(f.session.id).markdown?.items).toEqual([]);expect(f.runtime.snapshot(f.session.id).markdown?.revision).not.toBe(revision);expect(f.runtime.journal.replay(f.session.id).events.some(event=>event.type==='extension.presentation')).toBe(true);}
 });
+it('withdraws the entire result decoration if fresh trust is lost inside the exact renderer',async()=>{
+ const f=await setup(true),exact=vi.fn(()=>{f.setTrusted(false);return 'WITHDRAWN';});let first=true;
+ f.stream.mockImplementation(async(_messages,_chunk,complete)=>{complete?.(first?{content:'',toolCalls:[{name:'work',id:'tool-call',input:{}}]}:{content:'end'});first=false;});
+ await f.extensionRegistry.load('fold-trust',api=>{api.registerTool({name:'work',description:'Work',execute:()=>({content:'raw result'})});api.registerMarkdownRenderer(()=> 'GENERIC_STAGE');api.registerToolRenderer('work','result',exact);});
+ const run=await f.runtime.start({sessionId:f.session.id,cwd:'/workspace',provider:'mock',input:'work'});await f.runtime.wait(run.id);expect(exact).toHaveBeenCalledOnce();expect(f.session.messages.find(row=>row.role==='tool')?.content).toBe('raw result');expect(f.runtime.snapshot(f.session.id).markdown?.items).toEqual([]);
+});
 it('rejects stale message contents and bounds passive presentation snapshots independently of model history',async()=>{
  const f=await setup(true);let oversized=false;await f.extensionRegistry.load('bounded-markdown',api=>{api.registerMarkdownRenderer(()=>oversized?'x'.repeat(600000):'DISPLAY');});
  const run=await f.runtime.start({sessionId:f.session.id,cwd:'/workspace',provider:'mock',input:'first'});await f.runtime.wait(run.id);expect(f.runtime.snapshot(f.session.id).markdown?.items).toHaveLength(1);f.session.messages.at(-1)!.content='Changed after admission';expect(f.runtime.snapshot(f.session.id).markdown?.items).toEqual([]);

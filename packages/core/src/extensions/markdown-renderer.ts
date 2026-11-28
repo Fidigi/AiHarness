@@ -9,6 +9,7 @@ export type ExtensionCustomMessageRenderer=(event:Readonly<ExtensionCustomMessag
 export type ExtensionToolDisplayStage='call'|'progress'|'result';
 export interface ExtensionToolDisplayEvent extends ExtensionHostScope {readonly name:string;readonly stage:ExtensionToolDisplayStage;readonly callId:string;readonly text:string;readonly signal:AbortSignal}
 export type ExtensionToolRenderer=(event:Readonly<ExtensionToolDisplayEvent>)=>ReturnType<ExtensionMarkdownRenderer>;
+const validCallId=(id:unknown):id is string=>typeof id==='string'&&!!id&&id.length<=256&&!/[\x00-\x1f\x7f-\x9f]/.test(id);
 const validStage=(stage:unknown)=>stage==='call'||stage==='progress'||stage==='result';
 type DisplayHandler=(event:Readonly<ExtensionMarkdownEvent>,callId?:string)=>ReturnType<ExtensionMarkdownRenderer>;
 const validType=(value:unknown):value is string=>typeof value==='string'&&/^[a-zA-Z][a-zA-Z0-9:_.-]{0,127}$/.test(value);
@@ -39,15 +40,22 @@ export class ExtensionMarkdownRenderers {
   this.entries.set(id,{handler,signal,type});this.changed();owner.addEventListener('abort',dispose,{once:true});if(owner.aborted)dispose();return dispose;
  }
  async renderTool(name:string,stage:ExtensionToolDisplayStage,callId:string,text:string,host:Omit<ExtensionMarkdownHost,'kind'|'name'>):Promise<ExtensionMarkdownDisplay|undefined>{
-  if(!validType(name)||!validStage(stage)||typeof callId!=='string'||!callId||callId.length>256||/[\x00-\x1f\x7f-\x9f]/.test(callId))return undefined;
+  if(!validType(name)||!validStage(stage)||!validCallId(callId))return undefined;
   return this.fold(text,host,`tool/${stage}/${name}`,callId);
+ }
+ renderResult(name:string,callId:string,text:string,host:Omit<ExtensionMarkdownHost,'kind'|'name'>,redact:(text:string)=>string):Promise<ExtensionMarkdownDisplay|undefined>{
+  const exact=validType(name)&&validCallId(callId)?`tool/result/${name}`:undefined;
+  return this.fold(text,{...host,kind:'tool',name},exact,callId,redact);
  }
  async renderMessage(type:string,text:string,host:Omit<ExtensionMarkdownHost,'kind'|'name'>):Promise<ExtensionMarkdownDisplay|undefined>{
   return validType(type)?this.fold(text,host,type):undefined;
  }
  render(text:string,host:ExtensionMarkdownHost):Promise<ExtensionMarkdownDisplay|undefined>{return this.fold(text,host);}
- private async fold(text:string,host:ExtensionMarkdownHost,type?:string,callId?:string):Promise<ExtensionMarkdownDisplay|undefined>{
-  const revision=this.revision,entries=[...this.entries.values()].filter(entry=>entry.type===type),scope=Object.freeze({sessionId:host.scope.sessionId,cwd:host.scope.cwd}),signal=AbortSignal.any([host.signal,this.epoch.signal]),authorize=host.authorize,kind=host.kind??'assistant',name=host.name;
+ private async fold(text:string,host:ExtensionMarkdownHost,type?:string,callId?:string,resultRedactor?:(text:string)=>string):Promise<ExtensionMarkdownDisplay|undefined>{
+  const all=[...this.entries.values()],entries=all.filter(entry=>entry.type===type);
+  // Capture both groups at once. An exact-stage failure withdraws the *whole* pending result.
+  if(resultRedactor && type!==undefined)entries.unshift(...all.filter(entry=>entry.type===undefined));
+  const revision=this.revision,scope=Object.freeze({sessionId:host.scope.sessionId,cwd:host.scope.cwd}),signal=AbortSignal.any([host.signal,this.epoch.signal]),authorize=host.authorize,kind=host.kind??'assistant',name=host.name;
   if(!entries.length)return undefined;
   if(!['assistant','tool'].includes(kind)||name!==undefined&&(kind!=='tool'||typeof name!=='string'||name.length>256||/[\x00-\x1f\x7f-\x9f]/.test(name)))return undefined;
   if(signal.aborted||!validText(text)||typeof scope.sessionId!=='string'||!scope.sessionId||scope.sessionId.length>256||/[\x00-\x1f\x7f-\x9f]/.test(scope.sessionId)||typeof scope.cwd!=='string'||!path.isAbsolute(scope.cwd)||scope.cwd.length>4096||scope.cwd.includes('\0'))return undefined;
@@ -59,6 +67,7 @@ export class ExtensionMarkdownRenderers {
     const lifetime=AbortSignal.any([signal,entry.signal]),operation=new AbortController(),caller=AbortSignal.any([lifetime,operation.signal]);
     try{
      const handler=entry.handler;
+     if(resultRedactor && entry.type!==undefined){text=resultRedactor(text);if(!validText(text))return undefined;}
      const replacement=await awaitAgentAdmission(()=>handler(Object.freeze({...scope,text,kind,...(name!==undefined?{name}:{}),signal:caller}),callId),caller);
      if(!live())return undefined;
      if(replacement!==undefined){if(!validText(replacement))return undefined;text=replacement;}

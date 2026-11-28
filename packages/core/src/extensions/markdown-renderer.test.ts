@@ -18,6 +18,13 @@ it('isolates tool renderers by exact name and stage and exposes only inert corre
  for(const stage of ['progress','result'] as const)expect(await f.registry.renderToolDisplay('work',stage,'id','raw',f.host)).toBeUndefined();expect(await f.registry.renderToolDisplay('peer','call','id','raw',f.host)).toBeUndefined();expect(await f.registry.renderToolDisplay('work','call','bad\n','raw',f.host)).toBeUndefined();
  expect((await f.registry.renderToolDisplay('work','call','id','raw',f.host))?.text).toBe('call view');expect(call).toHaveBeenCalledOnce();dispose();expect(await f.registry.renderToolDisplay('work','call','id','raw',f.host)).toBeUndefined();await f.registry.unloadAll();
 });
+it('orders generic then exact result rendering under one admission and redacts before exact callbacks',async()=>{
+ const f=await fixture(),seen:string[]=[];
+ f.api.registerToolRenderer('work','result',event=>{seen.push(event.text);return event.text+' exact';});
+ f.api.registerMarkdownRenderer(event=>event.text+' sensitive');
+ const result=await f.registry.renderToolResult('work','id','raw',f.host,text=>text.replaceAll('sensitive','[REDACTED]'));
+ expect(result?.text).toBe('raw [REDACTED] exact');expect(seen).toEqual(['raw [REDACTED]']);await f.registry.unloadAll();
+});
 it('retires a registration when native invalidation synchronously unloads its owner',async()=>{
  const f=await fixture();let closing=false,retiring:Promise<boolean>|undefined;const detach=f.registry.onMarkdownChange(()=>{if(!closing){closing=true;retiring=f.registry.unload('display');}});f.api.registerMarkdownRenderer(()=> 'Old');await retiring;detach();await f.registry.load('replacement',api=>{api.registerMarkdownRenderer(()=> 'Fresh');});expect((await f.registry.renderMarkdown('Original',f.host))?.text).toBe('Fresh');await f.registry.unloadAll();
 });
