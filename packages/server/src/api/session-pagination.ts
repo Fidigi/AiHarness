@@ -13,6 +13,7 @@ export interface SessionMessagePageInfo {
   nextBefore?: string;
   nextAfter?: string;
   revision: number;
+  tailMessageId?: string;
   targetIndex?: number;
 }
 
@@ -82,6 +83,7 @@ export function getSessionMessagePage(
     ...(start > 0 && session.messages[start] ? { nextBefore: session.messages[start].id } : {}),
     ...(end < total && end > 0 && session.messages[end - 1] ? { nextAfter: session.messages[end - 1].id } : {}),
     revision: session.updatedAt.getTime(),
+    ...(total ? { tailMessageId: session.messages[total - 1]!.id } : {}),
     ...(targetIndex === undefined ? {} : { targetIndex }),
   };
   return { messages: session.messages.slice(start, end), page };

@@ -359,11 +359,13 @@ function indexedMessages(session: StoredSession): Map<number, Message> {
     }
   }
   // Streaming can temporarily append a message before the next canonical snapshot.
-  while (messageOffset < session.messages.length) {
-    const index = Math.max((session.messagePage?.total ?? 0) - 1, ...indexed.keys(), -1) + 1;
-    indexed.set(index, session.messages[messageOffset++]!);
-  }
+  let next = Math.max(session.messagePage?.total ?? 0, ranges[ranges.length - 1]!.end);
+  while (messageOffset < session.messages.length) indexed.set(next++, session.messages[messageOffset++]!);
   return indexed;
+}
+
+function sameMessageWindow(previous: SessionMessagePageInfo | undefined, next: SessionMessagePageInfo): boolean {
+  return !!previous && previous.revision === next.revision && previous.total === next.total && previous.tailMessageId === next.tailMessageId;
 }
 
 function mergeMessageWindow(
@@ -372,7 +374,10 @@ function mergeMessageWindow(
   page: SessionMessagePageInfo & CacheNoticeProjection,
 ): StoredSession {
   const hydrated = cloneDto(rawMessages).map(message => ({ ...message, timestamp: asDate(message.timestamp) }));
-  const reset = !session.messagePage || page.total < session.messagePage.total;
+  const previous = session.messagePage;
+  const extendsTail = previous?.tailMessageId !== undefined && page.total > previous.total
+    && hydrated[previous.total - 1 - page.start]?.id === previous.tailMessageId;
+  const reset = !sameMessageWindow(previous, page) && !extendsTail;
   const indexed = reset ? new Map<number, Message>() : indexedMessages(session);
   const indexById = new Map([...indexed].map(([index, message]) => [message.id, index]));
   hydrated.forEach((message, offset) => {
@@ -426,27 +431,11 @@ function mergeStoredSession(previous: StoredSession | undefined, remote: ApiSess
   };
   if (!incoming.messagePage) return base;
   if (incoming.messages.length === 0) {
-    if (previous.messagePage && incoming.messagePage.revision !== previous.messagePage.revision) {
+    if (!sameMessageWindow(previous.messagePage, incoming.messagePage)) {
       return { ...base, messages: [], messagePage: storedPage(incoming.messagePage) };
     }
-    const ranges = previous.messagePage?.loadedRanges ?? [];
-    const first = ranges[0];
-    const last = ranges.at(-1);
-    return {
-      ...base,
-      messages: previous.messages,
-      messagePage: storedPage({
-        ...incoming.messagePage,
-        start: first?.start ?? incoming.messagePage.total,
-        end: last?.end ?? incoming.messagePage.total,
-        hasMoreBefore: (first?.start ?? incoming.messagePage.total) > 0,
-        hasMoreAfter: (last?.end ?? incoming.messagePage.total) < incoming.messagePage.total,
-        nextBefore: (first?.start ?? 0) > 0 ? previous.messages[0]?.id : undefined,
-        nextAfter: (last?.end ?? incoming.messagePage.total) < incoming.messagePage.total
-          ? previous.messages.at(-1)?.id
-          : undefined,
-      }, ranges),
-    };
+    // A metadata-only refresh of the same transcript does not change loaded cursors.
+    return { ...base, messages: previous.messages, messagePage: previous.messagePage };
   }
   return mergeMessageWindow({
     ...base,
@@ -912,7 +901,7 @@ export const useSessionStore = create<AppState>((set, get) => ({
   }),
 
   mergeMessagePage: (sessionId, page) => set(state => ({
-    sessions: state.sessions.map(session => session.id === sessionId
+    sessions: state.sessions.map(session => session.id === sessionId && sameMessageWindow(session.messagePage, page)
       ? mergeMessageWindow(session, page.messages, page)
       : session),
   })),

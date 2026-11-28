@@ -33,7 +33,8 @@ describe('session pagination', () => {
     expect(previous.messages.map(message => message.id)).toEqual([
       'message-2', 'message-3', 'message-4', 'message-5', 'message-6',
     ]);
-    expect(previous.page).toMatchObject({ start: 2, end: 7, hasMoreBefore: true, hasMoreAfter: true });
+    expect(tail.page.tailMessageId).toBe('message-11');
+    expect(previous.page).toMatchObject({ tailMessageId: 'message-11', start: 2, end: 7, hasMoreBefore: true, hasMoreAfter: true });
   });
 
   it('loads an exact target window and rejects invalid cursors', () => {

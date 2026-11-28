@@ -127,6 +127,7 @@ export interface SessionMessagePageInfo {
   nextBefore?: string;
   nextAfter?: string;
   revision: number;
+  tailMessageId?: string;
   targetIndex?: number;
 }
 
