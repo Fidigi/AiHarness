@@ -245,6 +245,7 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>): Ro
       const bindHostControl = services.agentRuntime.captureHostControl(controller.signal);
       const intentOwner = services.extensionRegistry.getCommand(request.params.name);
       const intentSource = services.sessionManager.get(request.params.sessionId);
+      const sameTree=intentSource && services.agentRuntime.captureTreeEpoch(intentSource);
       const intentCwd = intentSource?.cwd, intentWorkspace = intentSource?.workspaceId;
       const allowCreate=request.body?.acceptViewCreate===true && request.body?.acceptViewSwitch===true;
       const allowTree=request.body?.acceptTreeNavigation===true;
@@ -269,7 +270,7 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>): Ro
         const providerName = services.redactText(
           effective.values.provider ?? String(session.providerConfig?.type ?? 'mock'),
         );
-        const current = () => !controller.signal.aborted && command === intentOwner && session === intentSource
+        const current = () => sameTree?.()===true && !controller.signal.aborted && command === intentOwner && session === intentSource
           && services.sessionManager.get(session.id) === session && session.cwd === intentCwd && session.workspaceId === intentWorkspace
           && services.extensionRegistry.getCommand(request.params.name) === command;
         let draftText: string | undefined, title: string | undefined;

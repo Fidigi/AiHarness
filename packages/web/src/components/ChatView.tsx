@@ -879,7 +879,7 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
         || authority?.retired.includes(event.runId)))) return;
       if (lateTerminal) { terminalSequence = event.sequence; syncCanonical(); return; }
       sequence = event.sequence;
-      if(event.type==='session.tree'){syncCanonical();return;}
+      if(event.type==='session.tree'){latestCommand.current++;syncCanonical();return;}
       if(event.type==='extension.presentation'){
         // Many coalesced native text updates can land in a burst. Read latest state, never poll.
         if(event.data && typeof event.data==='object' && 'progress' in event.data && event.data.progress===true){progressRefresh??=window.setTimeout(()=>{progressRefresh=undefined;if(ownsView())syncCanonical();},1000);}
@@ -1273,7 +1273,7 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
       const intent = result.data?.draftIntent, viewSwitch=result.data?.viewSwitch;
       const ownsView=()=>{
         const state=useSessionStore.getState();
-        return mount && mount===interactionMount.current && interactionEpochRef.current===interactionEpoch
+        return ticket===latestCommand.current && mount && mount===interactionMount.current && interactionEpochRef.current===interactionEpoch
           && drafts===state.drafts && !getRunAuthority(state.runAuthorities,currentSession.id)?.deleted;
       };
       const safeDraft=(text:unknown):text is string=>typeof text==='string' && text.length<=65_536
@@ -1292,7 +1292,7 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
         return;
       }
       const title=result.data?.titleIntent;
-      if(result.success && title?.sessionId===currentSession.id && title.cwd===workspace.cwd && ownsView() && ticket===latestCommand.current
+      if(result.success && title?.sessionId===currentSession.id && title.cwd===workspace.cwd && ownsView()
         && typeof title.text==='string' && title.text.trim() && title.text.length<=1024 && new TextEncoder().encode(title.text).length<=1024
         && !/[\x00-\x1f\x7f-\x9f\u2028-\u202e\u2066-\u2069]/.test(title.text))setTabTitle({view:interactionView,text:title.text});
       // Draft map identity also rejects text ABA, without persisting a capability or revision.
