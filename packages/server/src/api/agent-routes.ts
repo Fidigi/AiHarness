@@ -1,6 +1,7 @@
 import { Router, type Request, type Response } from 'express';
 import {
   prepareCompactionContext,
+  createExtensionHostSession,
   processExtensionInput,
   type InputMessageBlock,
   assertCompactionTranscript,
@@ -244,7 +245,7 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>): Ro
       const bindHostControl = services.agentRuntime.captureHostControl(controller.signal);
       const intentOwner = services.extensionRegistry.getCommand(request.params.name);
       const intentSource = services.sessionManager.get(request.params.sessionId);
-      const intentCwd = intentSource?.cwd;
+      const intentCwd = intentSource?.cwd, intentWorkspace = intentSource?.workspaceId;
       const execute = async (): Promise<void> => {
         const session = services.sessionManager.get(request.params.sessionId)
           ?? await services.sessionManager.loadFromStore(request.params.sessionId);
@@ -266,12 +267,29 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>): Ro
           effective.values.provider ?? String(session.providerConfig?.type ?? 'mock'),
         );
         const current = () => !controller.signal.aborted && command === intentOwner && session === intentSource
-          && services.sessionManager.get(session.id) === session && session.cwd === intentCwd
+          && services.sessionManager.get(session.id) === session && session.cwd === intentCwd && session.workspaceId === intentWorkspace
           && services.extensionRegistry.getCommand(request.params.name) === command;
         let draftText: string | undefined;
         const hostControl = bindHostControl(session.id);
         const projectTrusted = session.cwd ? await services.trustManager.isTrusted(session.cwd) : false;
         const acceptsIntent = request.body?.acceptDraftText === true && !!intentCwd && !!hostControl && projectTrusted && current();
+        // A view switch is a request-local intent, never a Server-wide active session.
+        let target: Session | undefined;
+        const targetCurrent = (candidate:Session) => current() && session.metadata?.subagent!==true && candidate.metadata?.subagent!==true
+          && candidate!==session && candidate.cwd===intentCwd
+          && candidate.workspaceId===intentWorkspace && services.sessionManager.get(candidate.id)===candidate;
+        const idle = async (signal:AbortSignal) => {
+          const result=await hostControl?.activity?.read({signal});
+          return result?.status==='accepted' && result.state.idle && !signal.aborted && current();
+        };
+        const viewSession = request.body?.acceptViewSwitch===true && session.metadata?.subagent!==true && projectTrusted && hostControl?.activity && intentCwd && current()
+          ? createExtensionHostSession({scope:hostControl.scope,signal:controller.signal,authorize:(_scope,signal)=>idle(signal),
+              apply:(action,_scope,signal,commit)=>{
+                if(action.kind!=='switch'||target||signal.aborted)return undefined;
+                const candidate=services.sessionManager.get(action.sessionId);
+                if(!candidate||!targetCurrent(candidate))return undefined;
+                commit();target=candidate;return candidate.id;
+              }}) : undefined;
         const output = await command.handler(args, {
           sessionManager: services.sessionManager,
           currentSessionId: session.id,
@@ -286,14 +304,18 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>): Ro
           ),
           requestInteraction,
           requestTerminalComponent,
-          hostControl,
+          hostControl:viewSession?{...hostControl!,session:viewSession}:hostControl,
         }, acceptsIntent ? text => { if (current()) draftText = text; } : undefined);
-        const publish = draftText !== undefined && intentCwd && current()
+        const destination:Session|undefined=target;
+        const switchView=destination && targetCurrent(destination) && await idle(controller.signal) && targetCurrent(destination);
+        // Never fall back to an earlier draft if a staged switch loses its owner/target.
+        const publish = !destination && draftText !== undefined && intentCwd && current()
           && await services.workspaceManager.resolve(intentCwd,{kind:'directory'}) === intentCwd
           && await services.trustManager.isTrusted(intentCwd) && current();
         const text = publish ? services.redactText(draftText!) : undefined;
         response.json({
-          ...(text !== undefined && Buffer.byteLength(text)<=65_536 ? {draftIntent:{sessionId:session.id,cwd:intentCwd,text}} : {}),
+          ...(switchView ? {viewSwitch:{sessionId:session.id,cwd:intentCwd,targetId:destination.id}} : {}),
+          ...(!switchView && text !== undefined && Buffer.byteLength(text)<=65_536 ? {draftIntent:{sessionId:session.id,cwd:intentCwd,text}} : {}),
           output: typeof output === 'string' ? services.redactText(output.slice(0, 200_000)) : '',
         });
         };

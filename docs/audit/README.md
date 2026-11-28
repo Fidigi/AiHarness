@@ -111,6 +111,8 @@ EXT-02 §87: explicit generic OAuth chat-model projection. Copied/installed SDK,
 
 EXT-02 §88 resolves the §86 Main alias case for the four tested modes by retaining and checking the exact selected registration. Seven complete files/185 tests, types and 16 genuine installed cases pass. Older failures and the recovered physical tool-context regression remain documented. No change to the overall PARTIAL status.
 
+EXT-02 §89: Server/Web exact loaded same-workspace command view switch. Authenticated HTTP and real Chromium verify stale-target/edit refusal and next-prompt destination. No global selected session or background navigation; other lifecycle actions remain open.
+
 ## Common Prefixes
 
 | Prefix | Surface |

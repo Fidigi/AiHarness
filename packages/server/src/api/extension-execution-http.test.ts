@@ -86,6 +86,25 @@ it('returns a redacted draft only to the opting-in command request, not state or
  }finally{release();await services.extensionRegistry.unload('draft-owner');}
 });
 
+it('offers a same-workspace view switch only to the opting-in command, and rechecks its destination before reply',async()=>{
+ const create=async()=>(await(await post('sessions',{cwd})).json()).id as string;
+ const source=await create(),target=await create(),foreign=await services.sessionManager.create({cwd:root}),child=await create();await services.sessionManager.update(child,{metadata:{subagent:true}});
+ const route=`agent/sessions/${source}/commands/view-switch`;
+ let entered!:()=>void,release!:()=>void;const ready=new Promise<void>(r=>entered=r),gate=new Promise<void>(r=>release=r);
+ await services.extensionRegistry.load('view-owner',api=>api.registerCommand('view-switch',{description:'Switch just this view',handler:async(args,ctx,setDraft)=>{
+  setDraft?.('not for another view');
+  const child=ctx.hostControl?.session;if(!child)return 'absent';const result=await child.apply({kind:'switch',sessionId:args==='hold'?target:args});
+  if(args==='hold'){entered();await gate;}return result.status;
+ }}));
+ try{expect(await(await post(route,{args:target})).json()).toEqual({output:'absent'});
+ for(const id of [source,foreign.id,child,'missing'])expect(await(await post(route,{args:id,acceptViewSwitch:true})).json()).toEqual({output:'refused'});
+ expect(await(await post(route,{args:target,acceptViewSwitch:true})).json()).toEqual({output:'accepted',viewSwitch:{sessionId:source,cwd,targetId:target}});
+ await services.trustManager.untrust(cwd);try{expect(await(await post(route,{args:target,acceptViewSwitch:true})).json()).toEqual({output:'absent'});}finally{await services.trustManager.trust(cwd);}
+ const pending=post(route,{args:'hold',acceptViewSwitch:true,acceptDraftText:true});await ready;await services.sessionManager.delete(target);release();expect(await(await pending).json()).toEqual({output:'accepted'});
+ expect(services.agentRuntime.getSessionRun(source)).toBeUndefined();expect(services.sessionManager.get(source)?.messages).toEqual([]);
+ }finally{release();await services.extensionRegistry.unload('view-owner');}
+});
+
 it('reads owned cached context over HTTP without model work or metadata callbacks', async () => {
   const created=await post('sessions',{cwd});expect(created.status).toBe(201);const session=await created.json();
   await services.sessionManager.update(session.id,{metadata:{systemPrompt:'HTTP_CACHED_CONTEXT'}});services.sessionManager.setCompactionContextWindow(64000,session.id);

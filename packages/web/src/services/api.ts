@@ -376,17 +376,17 @@ export async function getExtensionWidgets(sessionId: string): Promise<ApiRespons
   }
 }
 
-interface CommandReply { output:string; draftIntent?: {sessionId:string; cwd:string; text:string} }
+interface CommandReply { output:string; draftIntent?: {sessionId:string; cwd:string; text:string}; viewSwitch?: {sessionId:string; cwd:string; targetId:string} }
 
 export async function runExtensionCommand(
   sessionId: string,
   name: string,
   args: string,
-  acceptDraftText = false,
+  acceptViewIntents = false,
 ): Promise<ApiResponse<CommandReply>> {
   try {
     const response = await apiFetch(`${API_BASE}/agent/sessions/${encodeURIComponent(sessionId)}/commands/${encodeURIComponent(name)}`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ args, ...(acceptDraftText ? {acceptDraftText:true} : {}) }),
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ args, ...(acceptViewIntents ? {acceptDraftText:true,acceptViewSwitch:true} : {}) }),
     });
     const data = await response.json().catch(() => ({})) as CommandReply & {error?:string};
     if (!response.ok) throw new Error(data.error || `HTTP ${response.status}`);

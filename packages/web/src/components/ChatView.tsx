@@ -1255,11 +1255,26 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
     const mount = interactionMount.current, drafts = useSessionStore.getState().drafts;
     const runOwnedCommand = async (command:string) => {
       const result = await runExtensionCommand(currentSession.id, command, argument, true);
-      const intent = result.data?.draftIntent, state = useSessionStore.getState();
+      const intent = result.data?.draftIntent, viewSwitch=result.data?.viewSwitch;
+      const ownsView=()=>{
+        const state=useSessionStore.getState();
+        return mount && mount===interactionMount.current && interactionEpochRef.current===interactionEpoch
+          && drafts===state.drafts && !getRunAuthority(state.runAuthorities,currentSession.id)?.deleted;
+      };
+      if(result.success && viewSwitch){
+        if(viewSwitch.sessionId!==currentSession.id || viewSwitch.cwd!==workspace.cwd || !ownsView())return;
+        const target=viewSwitch.targetId;
+        if(typeof target==='string' && target.length>0 && target.length<=256 && target!=='.' && target!=='..' && target!==currentSession.id && !/[\\/\x00-\x1f\x7f]/.test(target)){
+          const loaded=await getSession(target);
+          if(loaded.success && loaded.data?.id===target && loaded.data.cwd===workspace.cwd && (!loaded.data.workspaceId||loaded.data.workspaceId===workspace.id) && ownsView() && !getRunAuthority(useSessionStore.getState().runAuthorities,target)?.deleted){
+            syncSession(loaded.data);navigate(`/chat/${encodeURIComponent(target)}?cwd=${encodeURIComponent(workspace.cwd)}`);
+          }
+        }
+        return;
+      }
       // Draft map identity also rejects text ABA, without persisting a capability or revision.
       if (result.success && intent?.sessionId === currentSession.id && intent.cwd === workspace.cwd
-        && mount && mount === interactionMount.current && interactionEpochRef.current === interactionEpoch
-        && drafts === state.drafts && !getRunAuthority(state.runAuthorities,currentSession.id)?.deleted
+        && ownsView()
         && typeof intent.text === 'string' && intent.text.length <= 65_536 && new TextEncoder().encode(intent.text).length <= 65_536
         && !/[\x00-\x08\x0b-\x1f\x7f-\x9f]/.test(intent.text)) setDraft(currentSession.id,intent.text);
       return result;
@@ -1277,6 +1292,7 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
         if (currentSession.draft) setNotice(t('chat.extensionCommandFailed'), 'warning');
         else {
           const result = await runOwnedCommand('mcp');
+          if (!result) return true;
           if (!result.success) setNotice(result.error || t('chat.extensionCommandFailed'));
           else if (result.data?.output) setNotice(result.data.output, 'info');
         }
@@ -1416,6 +1432,7 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
         const extension = palette.find(item => item.name === name && item.source === 'extension');
         if (extension && !currentSession.draft) {
           const result = await runOwnedCommand(name);
+          if (!result) return true;
           if (!result.success) setNotice(result.error || t('chat.extensionCommandFailed'));
           else if (result.data?.output) setNotice(result.data.output, 'info', { timeoutMs: 10_000 });
           return true;
