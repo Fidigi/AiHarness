@@ -7,7 +7,7 @@ import { EditorState } from './editor-state.js';
 import type { TerminalActionId } from '../utils/terminal-actions.js';
 
 type Dialog = { kind: 'confirm' | 'select' | 'input' | 'editor'; title: string; message?: string; output?: string; placeholder?: string; options?: { label: string; value: string }[] };
-type Pending = { dialog: Dialog; selected: number; editor?: EditorState; error?: string;
+type Pending = { dialog: Dialog; selected: number; editor?: EditorState; privateInput?: boolean; error?: string;
   component?: TerminalComponentSession<unknown>; componentSize?: TerminalComponentSize; componentFailed?: boolean;
   lines?: string[]; scheduled?: NodeJS.Immediate; finish(response: ExtensionInteractionResponse): void };
 const MAX_TEXT_BYTES = 16_384;
@@ -25,6 +25,16 @@ export class TerminalInteractions {
     const epoch = this.epoch;
     return request => this.request({ ...request, signal: epoch !== this.epoch ? AbortSignal.abort()
       : signal && request.signal ? AbortSignal.any([signal, request.signal]) : signal ?? request.signal });
+  }
+
+  /** Host-only credential input. No public update handle or frame contains the entered text. */
+  bindPrivateInput(owner:AbortSignal) {
+    const epoch=this.epoch;
+    return async(title:string,caller:AbortSignal):Promise<string|undefined>=>{
+      if(epoch!==this.epoch)return undefined;
+      const reply=await this.open({kind:'input',title,signal:AbortSignal.any([owner,caller])},true,true);
+      return !reply.cancelled && typeof reply.value==='string'?reply.value:undefined;
+    };
   }
 
   bindComponents(signal?: AbortSignal): TerminalComponentRequester {
@@ -60,7 +70,7 @@ export class TerminalInteractions {
 
   request(request: ExtensionInteractionRequest): ExtensionInteractionHandle { return this.open(request); }
 
-  private open(request: ExtensionInteractionRequest, notify = true): ExtensionInteractionHandle {
+  private open(request: ExtensionInteractionRequest, notify = true, privateInput = false): ExtensionInteractionHandle {
     const id = randomUUID();
     const signal = request.signal;
     if (this.closed || signal?.aborted || !['confirm', 'select', 'input', 'editor'].includes(request.kind)) {
@@ -92,9 +102,10 @@ export class TerminalInteractions {
       if (Buffer.byteLength(initial) > MAX_TEXT_BYTES) throw new Error('Invalid terminal dialog text.');
       result.replace(initial); return result;
     };
-    const item: Pending = { dialog, selected: 0, editor: editor(dialog), finish: response => {
+    const item: Pending = { dialog, privateInput, selected: 0, editor: editor(dialog), finish: response => {
       if (!this.pending.delete(id)) return;
       if (item.scheduled) clearImmediate(item.scheduled);
+      item.editor=undefined;
       item.component?.close();
       if (timer) clearTimeout(timer);
       signal?.removeEventListener('abort', abort);
@@ -143,7 +154,8 @@ export class TerminalInteractions {
     if (item.editor) {
       if ((item.dialog.kind === 'input' && !key.ctrl && !key.meta && (key.name === 'return' || key.name === 'enter'))
         || (item.dialog.kind === 'editor' && key.ctrl && !key.meta && key.name === 's')) {
-        const value = this.redact(item.editor.snapshot().value);
+        const raw=item.editor.snapshot().value;
+        const value = item.privateInput ? raw : this.redact(raw);
         if (Buffer.byteLength(value) <= MAX_TEXT_BYTES) item.finish({ cancelled: false, value });
         else { item.error = 'Input exceeds 16384 UTF-8 bytes; edit discarded.'; this.changed(); }
         return true;
@@ -206,6 +218,7 @@ export class TerminalInteractions {
         item.componentFailed = true; item.finish({ cancelled: true }); return undefined;
       }
     }
+    if (item.privateInput) return [`Extension: ${safe(item.dialog.title)}`, 'Private input (hidden)', ...(item.error?[item.error]:[]), 'Enter accept · Escape cancel · Ctrl+C stop'];
     if (item.editor) {
       const draft = item.editor.snapshot(), value = terminalText(this.redact(draft.value)), cursor = Math.min(draft.cursor, value.length);
       const line = value.slice(0, cursor).split('\n').length - 1;

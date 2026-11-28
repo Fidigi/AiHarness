@@ -199,7 +199,7 @@ Optional `hostControl.session.waitForIdle({signal?})` waits for an exact command
 
 ### Main OAuth chooser
 
-`getOAuthProviders()` is passive descriptor data. To prepare a trusted interactive chooser, Core `captureOAuthLogins(host)` captures login-only registrations before the user selects; a replaced ID cannot inherit the selection. Main `/login` requires an explicit selection and encrypted-store confirmation for an eligible same-owner generic provider. It never replaces an existing credential, selects the model or grants an extension a native issuer profile (§100).
+`getOAuthProviders()` is passive descriptor data. To prepare a trusted interactive chooser, Core `captureOAuthLogins(host)` captures login-only registrations before the user selects; a replaced ID cannot inherit the selection. Main `/login` requires an explicit selection and encrypted-store confirmation for an eligible same-owner generic provider. A login-only Main private input requester never renders the answer; the OAuth operation enrolls it before the guest can reflect it. The chooser never replaces an existing credential, selects the model or grants an extension a native issuer profile (§100).
 
 ### Request-local Web command title
 

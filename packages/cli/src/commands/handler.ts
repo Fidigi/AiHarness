@@ -152,6 +152,7 @@ export interface CommandContext {
   /** Foreground command lifetime supplied by the interactive input owner. */
   signal?: AbortSignal;
   requestInteraction?: ExtensionRuntimeContext['requestInteraction'];
+  requestPrivateInput?(title:string,signal:AbortSignal):Promise<string|undefined>;
   requestTerminalComponent?: ExtensionRuntimeContext['requestTerminalComponent'];
   createHostControl?(signal?: AbortSignal, command?: boolean): ExtensionRuntimeContext['hostControl'];
   createDirectChatHost?(provider: AiProvider, sessionId?: string): ExtensionDirectChatHost | undefined;

@@ -13,6 +13,12 @@ it('keeps exact values with duplicate labels, defaults confirm to No and renders
   expect(await confirmed).toEqual({ cancelled: false, value: false });
 });
 
+it('never renders private input, including paste/edits, and cancels a stale credential requester',async()=>{
+  const ui=new TerminalInteractions(()=>{},value=>value.replaceAll('CODE','[REDACTED]')),owner=new AbortController(),caller=new AbortController(),prompt=ui.bindPrivateInput(owner.signal);
+  const response=prompt('Code',caller.signal),frame=ui.render();ui.insert('CODE');expect(ui.render()).toEqual(frame);ui.key({name:'backspace'});expect(ui.render()).toEqual(frame);ui.key({name:'e'},'E');ui.key({name:'enter'});expect(await response).toBe('CODE');
+  const cancelled=prompt('Again',caller.signal);ui.insert('PRIVATE');caller.abort();expect(await cancelled).toBeUndefined();expect(ui.active).toBe(false);ui.cancel();expect(await prompt('Retired',new AbortController().signal)).toBeUndefined();expect(ui.active).toBe(false);
+});
+
 it('updates the head without reordering, cancels individually and retires old requester generations', async () => {
   const ui = new TerminalInteractions(() => {}, value => value), request = ui.bind();
   const first = request({ kind: 'confirm', title: 'First' }), second = request({ kind: 'confirm', title: 'Second' });

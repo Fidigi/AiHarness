@@ -1887,11 +1887,13 @@ async function main(): Promise<void> {
             activeAbortController = controller;
             commandContext.signal = controller.signal;
             commandContext.requestInteraction = terminalInteractions?.bind(controller.signal);
+            if(resourceCommand==='login')commandContext.requestPrivateInput=terminalInteractions?.bindPrivateInput(controller.signal);
             commandContext.requestTerminalComponent = terminalInteractions?.bindComponents(controller.signal);
             try { await commandHandler.execute(trimmed); }
             finally {
               controller.abort();
               delete commandContext.requestInteraction;
+              delete commandContext.requestPrivateInput;
               delete commandContext.requestTerminalComponent;
               if (commandContext.signal === controller.signal) delete commandContext.signal;
               if (activeAbortController === controller) activeAbortController = null;

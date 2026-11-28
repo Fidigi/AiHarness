@@ -4,7 +4,7 @@ import { terminalText } from '../tui/terminal-text.js';
 
 /** Interactive extension login only. Never bind a native issuer or replace a stored account. */
 export async function chooseExtensionLogin(ctx: CommandContext): Promise<string | undefined> {
-  const registry=ctx.extensionRegistry, request=ctx.requestInteraction, credentials=ctx.credentialService;
+  const registry=ctx.extensionRegistry, request=ctx.requestInteraction, privateInput=ctx.requestPrivateInput, credentials=ctx.credentialService;
   const id=ctx.currentSessionId, cwd=ctx.cwd, source=id && ctx.sessionManager.get(id);
   if(!id || !source || source.cwd!==cwd || !registry || !request || !ctx.signal || !ctx.providerLifetime || !credentials?.hasPersistentStore())return;
   const signal=AbortSignal.any([ctx.signal,ctx.providerLifetime,AbortSignal.timeout(300_000)]);
@@ -18,7 +18,9 @@ export async function chooseExtensionLogin(ctx: CommandContext): Promise<string 
   const choices=registry.captureOAuthLogins({scope:{sessionId:id,cwd},signal,authorize,
     enroll:text=>{credentials.redactor.add(text);ctx.enrollProviderCredential?.(text);},
     notify:text=>{ctx.terminal.writeOutput(safe(text));},
-    // Ordinary terminal dialogs echo input. Do not collect credentials through that surface.
+    ...(privateInput?{prompt:async(text:string,signal:AbortSignal)=>{
+      const answer=await privateInput(safe(text),signal);if(answer===undefined)throw Error('Login cancelled.');return answer;
+    }}:{}),
   }).flatMap(choice=>{
     const provider=ctx.providers.get(choice.id);
     if(!provider || registry.isProviderBase(provider) || ProviderFactory.isBuiltin(choice.id) || getPublishedProviders().includes(choice.id)
