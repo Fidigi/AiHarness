@@ -271,10 +271,12 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>): Ro
         const current = () => !controller.signal.aborted && command === intentOwner && session === intentSource
           && services.sessionManager.get(session.id) === session && session.cwd === intentCwd && session.workspaceId === intentWorkspace
           && services.extensionRegistry.getCommand(request.params.name) === command;
-        let draftText: string | undefined;
+        let draftText: string | undefined, title: string | undefined;
         const hostControl = bindHostControl(session.id);
         const projectTrusted = session.cwd ? await services.trustManager.isTrusted(session.cwd) : false;
-        const acceptsIntent = request.body?.acceptDraftText === true && !!intentCwd && !!hostControl && projectTrusted && current();
+        const viewEligible = !!intentCwd && !!hostControl && projectTrusted && current();
+        const acceptsIntent = request.body?.acceptDraftText === true && viewEligible;
+        const acceptsTitle = request.body?.acceptViewTitle === true && viewEligible;
         // A view switch is a request-local intent, never a Server-wide active session.
         let target: Session | undefined, forkText:string|undefined;
         const safeDraft=(text:string)=>Buffer.byteLength(text)<=65_536 && !/[\x00-\x08\x0b-\x1f\x7f-\x9f]/.test(text);
@@ -331,17 +333,20 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>): Ro
           requestInteraction,
           requestTerminalComponent,
           hostControl:viewSession?{...hostControl!,session:viewSession}:hostControl,
-        }, acceptsIntent ? text => { if (current()) draftText = text; } : undefined);
+        }, acceptsIntent ? text => { if (current()) draftText = text; } : undefined,
+        acceptsTitle ? {setTitle:text=>{if(current())title=text;}} : undefined);
         const destination:Session|undefined=target;
         const canSwitch=destination && targetCurrent(destination) && await idle(controller.signal) && targetCurrent(destination);
         const restore=canSwitch && forkText!==undefined ? services.redactText(forkText) : undefined;
         const switchView=canSwitch && (restore===undefined || safeDraft(restore));
         // Never fall back to an earlier draft if a staged switch loses its owner/target.
-        const publish = !destination && !creationAttempted && draftText !== undefined && intentCwd && current()
+        const publish = !destination && !creationAttempted && (draftText !== undefined || title !== undefined) && intentCwd && current()
           && await services.workspaceManager.resolve(intentCwd,{kind:'directory'}) === intentCwd
           && await services.trustManager.isTrusted(intentCwd) && current();
-        const text = publish ? services.redactText(draftText!) : undefined;
+        const text = publish && draftText!==undefined ? services.redactText(draftText) : undefined;
+        const viewTitle = publish && title!==undefined ? services.redactText(title) : undefined;
         response.json({
+          ...(viewTitle && Buffer.byteLength(viewTitle)<=1024 ? {titleIntent:{sessionId:session.id,cwd:intentCwd,text:viewTitle}} : {}),
           ...(switchView ? {viewSwitch:{sessionId:session.id,cwd:intentCwd,targetId:destination.id,...(restore!==undefined?{text:restore}:{})}} : {}),
           ...(!switchView && text !== undefined && Buffer.byteLength(text)<=65_536 ? {draftIntent:{sessionId:session.id,cwd:intentCwd,text}} : {}),
           output: typeof output === 'string' ? services.redactText(output.slice(0, 200_000)) : '',

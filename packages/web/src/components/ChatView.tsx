@@ -1253,11 +1253,20 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
     }
   };
 
+  const latestCommand=useRef(0);
+  const [tabTitle,setTabTitle]=useState<{view:string;text:string}>();
+  useLayoutEffect(()=>{
+    if(tabTitle?.view!==interactionView)return;
+    const previous=document.title;
+    document.title=tabTitle.text;
+    return ()=>{if(document.title===tabTitle.text)document.title=previous;};
+  },[tabTitle,interactionView]);
+
   const executeSlashCommand = async (raw: string): Promise<boolean> => {
     if (!currentSession || !workspace || !raw.startsWith('/')) return false;
     const [name, ...parts] = raw.slice(1).trim().split(/\s+/);
     const argument = parts.join(' ');
-    const mount = interactionMount.current, drafts = useSessionStore.getState().drafts;
+    const mount = interactionMount.current, drafts = useSessionStore.getState().drafts, ticket=++latestCommand.current;
     const runOwnedCommand = async (command:string) => {
       const result = await runExtensionCommand(currentSession.id, command, argument, true);
       const intent = result.data?.draftIntent, viewSwitch=result.data?.viewSwitch;
@@ -1281,6 +1290,10 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
         }
         return;
       }
+      const title=result.data?.titleIntent;
+      if(result.success && title?.sessionId===currentSession.id && title.cwd===workspace.cwd && ownsView() && ticket===latestCommand.current
+        && typeof title.text==='string' && title.text.trim() && title.text.length<=1024 && new TextEncoder().encode(title.text).length<=1024
+        && !/[\x00-\x1f\x7f-\x9f\u2028-\u202e\u2066-\u2069]/.test(title.text))setTabTitle({view:interactionView,text:title.text});
       // Draft map identity also rejects text ABA, without persisting a capability or revision.
       if (result.success && intent?.sessionId === currentSession.id && intent.cwd === workspace.cwd
         && ownsView()

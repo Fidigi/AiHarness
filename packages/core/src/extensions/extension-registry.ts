@@ -147,11 +147,15 @@ export interface ExtensionRuntimeContext {
   ui?: ExtensionRuntimeUI;
 }
 
+export interface ExtensionCommandView {
+  /** Set the initiating view's transient title, not the durable session name. */
+  setTitle(text:string):void;
+}
 export interface ExtensionCommand {
   description: string;
   usage?: string;
   /** Optional request-local draft intent sink. No readback, dispatch or submission. */
-  handler(args: string, context: ExtensionRuntimeContext, setDraftText?: (text: string) => void): void | string | Promise<void | string>;
+  handler(args: string, context: ExtensionRuntimeContext, setDraftText?: (text: string) => void, view?:Readonly<ExtensionCommandView>): void | string | Promise<void | string>;
 }
 
 const toolAdmissions = new WeakMap<ExtensionRuntimeContext, () => void>();
@@ -1275,16 +1279,21 @@ export class ExtensionRegistry {
       registerCommand: (name, command) => {
         active();
         const normalized = this.normalizeName(name);
-        const registered:ExtensionCommand={...command,handler:(args,context,sink)=>this.withHostCapabilities(extension,context,bound=>{
-          if (!sink) return command.handler(args,bound);
+        const registered:ExtensionCommand={...command,handler:(args,context,sink,view)=>this.withHostCapabilities(extension,context,bound=>{
+          if (!sink && !view) return command.handler(args,bound);
           let open = true;
           const lifetime = extension.componentLifetime.signal;
           const setText = (text:string) => {
             if (!open || lifetime.aborted || typeof text !== 'string' || Buffer.byteLength(text)>65_536 || /[\x00-\x08\x0b-\x1f\x7f-\x9f]/.test(text)) return;
-            sink(text);
+            sink?.(text);
           };
           try {
-            const result = command.handler(args,bound,setText);
+            const titleSink=view?.setTitle;
+            const ownedView=titleSink?Object.freeze({setTitle:(text:string)=>{
+              if(open && !lifetime.aborted && typeof text==='string' && text.trim() && Buffer.byteLength(text)<=1024
+                && !/[\x00-\x1f\x7f-\x9f\u2028-\u202e\u2066-\u2069]/.test(text))titleSink(text);
+            }}):undefined;
+            const result = command.handler(args,bound,sink?setText:undefined,ownedView);
             if (result && typeof result === 'object') return Promise.resolve(result).finally(()=>{open=false;});
             open=false;
             return result;

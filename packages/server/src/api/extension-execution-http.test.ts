@@ -83,9 +83,10 @@ it('returns a redacted draft only to the opting-in command request, not state or
  const session=await(await post('sessions',{cwd})).json();const route=`agent/sessions/${session.id}/commands/draft-intent`;
  let started!:()=>void,release!:()=>void;const ready=new Promise<void>(r=>started=r),gate=new Promise<void>(r=>release=r);
  enrollOAuthSecret('PRIVATE_DRAFT_TOKEN');
- await services.extensionRegistry.load('draft-owner',api=>api.registerCommand('draft-intent',{description:'Edit caller draft',handler:async(args,_ctx,set)=>{set?.('/inert PRIVATE_DRAFT_TOKEN');if(args==='hold'){started();await gate;}return 'ok';}}));
+ await services.extensionRegistry.load('draft-owner',api=>api.registerCommand('draft-intent',{description:'Edit caller draft',handler:async(args,_ctx,set,view)=>{set?.('/inert PRIVATE_DRAFT_TOKEN');view?.setTitle('Tab PRIVATE_DRAFT_TOKEN');view?.setTitle('bad\nline');view?.setTitle('é'.repeat(513));if(args==='hold'){started();await gate;}return 'ok';}}));
  try{expect(await(await post(route,{})).json()).toEqual({output:'ok'});expect(await(await post(route,{acceptDraftText:true})).json()).toEqual({output:'ok',draftIntent:{cwd,sessionId:session.id,text:'/inert [REDACTED]'}});
- const pending=post(route,{acceptDraftText:true,args:'hold'});await ready;await services.extensionRegistry.unload('draft-owner');release();expect(await(await pending).json()).toEqual({output:'ok'});expect(services.agentRuntime.getSessionRun(session.id)).toBeUndefined();expect(JSON.stringify(services.sessionManager.get(session.id))).not.toContain('/inert');
+ expect(await(await post(route,{acceptViewTitle:true})).json()).toEqual({output:'ok',titleIntent:{sessionId:session.id,cwd,text:'Tab [REDACTED]'}});expect(services.sessionManager.get(session.id)?.title).not.toBe('Tab [REDACTED]');
+ const pending=post(route,{acceptDraftText:true,acceptViewTitle:true,args:'hold'});await ready;await services.extensionRegistry.unload('draft-owner');release();expect(await(await pending).json()).toEqual({output:'ok'});expect(services.agentRuntime.getSessionRun(session.id)).toBeUndefined();expect(JSON.stringify(services.sessionManager.get(session.id))).not.toContain('/inert');
  }finally{release();await services.extensionRegistry.unload('draft-owner');}
 });
 

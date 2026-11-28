@@ -66,6 +66,15 @@ describe('ExtensionRegistry', () => {
     const fill=registry.getCommand('fill')!;await fill.handler('',context());expect(late).toBeUndefined();
     await fill.handler('',context(),text=>writes.push(text));late?.('late');expect(writes).toEqual(['','/literal\n!literal']);await registry.unloadAll();
   });
+  it('does not grant a draft or retained title writer to a title-only invocation',async()=>{
+    const registry=new ExtensionRegistry(),titles:string[]=[];let late:((text:string)=>void)|undefined;
+    await registry.load('title',api=>api.registerCommand('tab',{description:'Tab',handler:(_args,_ctx,draft,view)=>{
+      expect(draft).toBeUndefined();expect(Object.isFrozen(view)).toBe(true);late=view?.setTitle;
+      for(const value of ['','   ','x\u202ey','x\n','界'.repeat(342),'literal <b>tab</b>'])late?.(value);
+      queueMicrotask(()=>late?.('too late'));
+    }}));
+    await registry.getCommand('tab')!.handler('',context(),undefined,{setTitle:text=>titles.push(text)});late?.('retained');expect(titles).toEqual(['literal <b>tab</b>']);await registry.unloadAll();
+  });
   it('loads, invokes and unloads extension commands', async () => {
     const registry = new ExtensionRegistry();
     await registry.load('hello', api => {

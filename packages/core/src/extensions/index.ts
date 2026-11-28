@@ -48,7 +48,7 @@ export type {
   BeforeProviderData,
   BeforeToolData,
   ExtensionAPI,
-  ExtensionCommand,
+  ExtensionCommand, ExtensionCommandView,
   ExtensionFactory,
   ExtensionInfo,
   ExtensionInteractionField,
