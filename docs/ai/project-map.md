@@ -569,7 +569,7 @@ Core `extensions/oauth-provider.ts` also supports explicit active chat-declarati
 
 Exact tool call/progress/result display uses the same bounded owner store but a distinct name/stage namespace (§94, [tool presentation](./topics/native-extension-contract.md#correlated-tool-presentation)). Main composes all three stages and the tool loop rechecks cancellation before execution. Normal Server additionally composes exact result (§95) and active call/progress (§96) stages into the passive Web cache; active call IDs are per-invocation and distinct from durable message IDs.
 
-Main custom-message display now composes Core `extensions/markdown-renderer.ts` for exact visible message types on native sends; see [custom-message renderers](./topics/native-extension-contract.md#exact-custom-message-renderers) and §93. This does not project private entries into a model message or browser row.
+Main custom-message display now composes Core `extensions/markdown-renderer.ts` for exact visible message types on native sends; see [custom-message renderers](./topics/native-extension-contract.md#exact-custom-message-renderers) and §93. Normal Server/Web can restore separate inert raw text for explicitly visible active custom messages on canonical transcript reads (§101). Hidden/private entries are neither model messages nor browser rows; no renderer runs on reads.
 
 Command-only physical idle waiting lives in `extensions/host-session.ts`; Main/RPC and normal Server compose it with the captured native work, including Runtime startup admission. `acceptIdleWait:true` is distinct from view creation/switch opt-in. See §92 and the [settlement contract](./topics/native-extension-contract.md#waiting-for-physical-agent-settlement).
 

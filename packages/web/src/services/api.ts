@@ -153,6 +153,7 @@ export type AgentStartResponse = {
 
 export interface AgentStateResponse extends AgentStateSnapshot {
   session: ApiSession;
+  visibleCustom?:{cwd:string;items:Array<{id:string;text:string}>};
 }
 
 export interface WorkspaceBrowseResponse {
@@ -221,9 +222,9 @@ export async function startAgentRun(input: {
   }
 }
 
-export async function getAgentState(sessionId: string, messageLimit = 80): Promise<ApiResponse<AgentStateResponse>> {
+export async function getAgentState(sessionId: string, messageLimit = 80, visibleCustom = false): Promise<ApiResponse<AgentStateResponse>> {
   try {
-    const params = new URLSearchParams({ messageLimit: String(messageLimit) });
+    const params = new URLSearchParams({ messageLimit: String(messageLimit), ...(visibleCustom?{visibleCustom:'true'}:{}) });
     const response = await apiFetch(`${API_BASE}/agent/sessions/${encodeURIComponent(sessionId)}/state?${params}`);
     const data = await response.json().catch(() => ({})) as AgentStateResponse & { error?: string };
     if (!response.ok) throw new Error(data.error || `HTTP ${response.status}`);

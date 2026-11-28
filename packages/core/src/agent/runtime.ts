@@ -684,7 +684,8 @@ export class AgentRuntime {
               prepared=await this.prepareSessionImages(sessionId,cwd,policy.provider,policy.model,queued.content,queued.blocks,actionSignal);
             }
             if(await resolveCwd(cwd)!==cwd||!await this.isProjectTrusted(cwd)||!current()||actionSignal.aborted||active()!==captured||this.sessionRuns.get(sessionId)!==capturedId||this.starting.has(sessionId))return false;
-            await this.sessionManager.appendCustomMessage(sessionId, value.type, prepared.content, { display: true,...(prepared.blocks?{blocks:ownMessageBlocks(prepared.blocks)}:{}) }, { signal: actionSignal });
+            const entry=await this.sessionManager.appendCustomMessage(sessionId, value.type, prepared.content, { display: true,...(prepared.blocks?{blocks:ownMessageBlocks(prepared.blocks)}:{}) }, { signal: actionSignal });
+            if(this.markdownEnabled && entry?.display && this.sessionManager.get(sessionId)===session)this.publishSessionEvent(sessionId,'extension.presentation',{});
             return true;
           }
           const policy = await resolveRequest(session, actionSignal);

@@ -1,5 +1,4 @@
 import { Fragment, lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { readMarkdownSnapshot } from './markdown-snapshot';
 import { useEscapeLayer } from '../hooks/useEscapeLayer';
 import type { CSSProperties, FormEvent, KeyboardEvent, ReactNode } from 'react';
 import { parseShellCommandInput } from '@ai-harness/core/shell-input';
@@ -49,6 +48,7 @@ import {
   getPaletteResource,
   getSession,
   getSessionInfo,
+  type AgentStateResponse,
   getSessionMessages,
   getSessionTree,
   reloadAgentResources,
@@ -346,23 +346,36 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
   const [componentFrames, setComponentFrames] = useState<{ view: string; requests: TerminalComponentSnapshot[] }>({ view: interactionView, requests: [] });
   const componentAuthority = useRef({ view: interactionView, sequence: -1, requests: [] as TerminalComponentSnapshot[] });
   if (componentAuthority.current.view !== interactionView) componentAuthority.current = { view: interactionView, sequence: -1, requests: [] };
+  const ownsPresentation=(snapshot:AgentStateSnapshot,sequence:number)=>interactionMount.current && interactionAddressRef.current===interactionView && snapshot.sessionId===id
+    && Number.isSafeInteger(snapshot.lastSequence) && snapshot.lastSequence>=Math.max(sequence,interactionWatermark.current.sequence)
+    && !getRunAuthority(useSessionStore.getState().runAuthorities,snapshot.sessionId)?.deleted;
   const acceptComponents = (snapshot: AgentStateSnapshot) => {
-    if (!Array.isArray(snapshot.components)) return;
-    if (!interactionMount.current || interactionAddressRef.current !== interactionView || snapshot.sessionId !== id
-      || !Number.isSafeInteger(snapshot.lastSequence) || snapshot.lastSequence < Math.max(componentAuthority.current.sequence, interactionWatermark.current.sequence)
-      || getRunAuthority(useSessionStore.getState().runAuthorities, snapshot.sessionId)?.deleted) return;
+    if (!Array.isArray(snapshot.components) || !ownsPresentation(snapshot,componentAuthority.current.sequence)) return;
     const requests = (snapshot.components ?? []).filter(frame => typeof frame.id === 'string' && typeof frame.output === 'string'
       && Number.isSafeInteger(frame.revision) && frame.revision >= 0 && frame.cwd === workspace?.cwd).slice(0, 16);
     componentAuthority.current = { view: interactionView, sequence: snapshot.lastSequence, requests };
     setComponentFrames({ view: interactionView, requests });
   };
   const [markdownFrames,setMarkdownFrames]=useState<{view:string;items:ReadonlyMap<string,string>;calls:ReadonlyMap<string,{text:string;sequence?:number}>}>({view:interactionView,items:new Map(),calls:new Map()});
+  const [customRows,setCustomRows]=useState<{view:string;items:Array<{id:string;text:string}>}>();
+  const syncTranscript=(state:AgentStateResponse)=>{
+    syncSession(state.session);
+    const rows=state.visibleCustom;
+    if(!ownsPresentation(state,-1))return;
+    setCustomRows({view:interactionView,items:rows?.cwd===workspace?.cwd && Array.isArray(rows?.items) && rows.items.length<=256
+      ?rows.items.filter(row=>row && typeof row.id==='string' && typeof row.text==='string'):[]});
+  };
   const markdownAuthority=useRef({view:interactionView,sequence:-1});
   if(markdownAuthority.current.view!==interactionView)markdownAuthority.current={view:interactionView,sequence:-1};
   const acceptMarkdown=(snapshot:AgentStateSnapshot)=>{
-    if(!interactionMount.current||interactionAddressRef.current!==interactionView||snapshot.sessionId!==id||!Number.isSafeInteger(snapshot.lastSequence)||snapshot.lastSequence<Math.max(markdownAuthority.current.sequence,interactionWatermark.current.sequence)||getRunAuthority(useSessionStore.getState().runAuthorities,snapshot.sessionId)?.deleted)return;
-    const value=snapshot.markdown===undefined?{items:new Map<string,string>(),calls:new Map<string,{text:string;sequence?:number}>()}:readMarkdownSnapshot(snapshot.markdown,workspace?.cwd);if(!value)return;
-    markdownAuthority.current={view:interactionView,sequence:snapshot.lastSequence};setMarkdownFrames({view:interactionView,items:value.items,calls:value.calls});
+    if(!ownsPresentation(snapshot,markdownAuthority.current.sequence))return;
+    const owner=markdownAuthority.current={view:interactionView,sequence:snapshot.lastSequence};
+    if(!snapshot.markdown){setMarkdownFrames({view:interactionView,items:new Map(),calls:new Map()});return;}
+    void import('./markdown-snapshot').then(({readMarkdownSnapshot})=>{
+      if(markdownAuthority.current!==owner || !ownsPresentation(snapshot,owner.sequence))return;
+      const value=readMarkdownSnapshot(snapshot.markdown,workspace?.cwd);
+      if(value)setMarkdownFrames({view:interactionView,items:value.items,calls:value.calls});
+    }).catch(()=>{});
   };
   const componentAction = async (componentId: string, input: { keys?: string[]; cancelled?: boolean }, signal?: AbortSignal) => {
     const authority = componentAuthority.current;
@@ -825,17 +838,17 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
     };
 
     let progressRefresh:number|undefined;
+    const readTranscript=()=>getAgentState(id,80,true);
+    const applyTranscript=(data:AgentStateResponse,guard:RunRequestGuard)=>{
+      const accepted=acceptInteractionSnapshot(data,guard);
+      const synced=accepted||canSyncCanonicalSession(useSessionStore.getState(),id,data,guard,interactionWatermark.current.sequence);
+      if(synced)syncTranscript(data);
+      if(accepted)sequence=Math.max(sequence,data.lastSequence);
+      return {accepted,synced};
+    };
     const syncCanonical = () => {
       const guard = captureCanonicalRunGuard(useSessionStore.getState(), id);
-      void getAgentState(id).then(state => {
-        if (state.success && state.data && ownsView()) {
-          const accepted = acceptInteractionSnapshot(state.data, guard);
-          if (accepted) sequence = Math.max(sequence, state.data.lastSequence);
-          if (accepted || canSyncCanonicalSession(useSessionStore.getState(), id, state.data, guard, interactionWatermark.current.sequence)) {
-            syncSession(state.data.session);
-          }
-        }
-      });
+      void readTranscript().then(state=>{if(state.success && state.data && ownsView())applyTranscript(state.data,guard);});
     };
     const applyEvent = async (event: AgentEvent): Promise<void> => {
       const state = useSessionStore.getState();
@@ -863,14 +876,10 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
         // to independently name that exact run before admitting anything.
         if (event.type === 'run.started' && !authority?.retired.includes(event.runId)) {
           const discoveryGuard = captureCanonicalRunGuard(state, id);
-          const discovered = await getAgentState(id);
+          const discovered = await readTranscript();
           if (!ownsView()) return;
           if (discovered.success && discovered.data?.run?.id === event.runId) {
-            const accepted = acceptInteractionSnapshot(discovered.data, discoveryGuard);
-            if (accepted) sequence = Math.max(sequence, discovered.data.lastSequence);
-            if (accepted || canSyncCanonicalSession(useSessionStore.getState(), id, discovered.data, discoveryGuard, interactionWatermark.current.sequence)) {
-              syncSession(discovered.data.session);
-            }
+            applyTranscript(discovered.data,discoveryGuard);
           }
         }
         return;
@@ -890,12 +899,10 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
         const intent=()=>['model','thinking','toolPreset','autoCompaction'].map(key=>settingMutationVersions.current.get(`${id}:${key}`)??0).join(',');
         const mutation=intent();
         const guard=captureCanonicalRunGuard(useSessionStore.getState(),id);
-        const [canonical,configuration]=await Promise.all([getAgentState(id),getEffectiveConfiguration(workspace.id,id)]);
+        const [canonical,configuration]=await Promise.all([readTranscript(),getEffectiveConfiguration(workspace.id,id)]);
         if(!ownsView()||revision!==effectiveRefreshVersion.current||mutation!==intent())return;
         if(canonical.success&&canonical.data&&canonical.data.lastSequence>=event.sequence){
-          const accepted=acceptInteractionSnapshot(canonical.data,guard);
-          if(accepted||canSyncCanonicalSession(useSessionStore.getState(),id,canonical.data,guard,interactionWatermark.current.sequence)){
-            syncSession(canonical.data.session);
+          if(applyTranscript(canonical.data,guard).synced){
             const provider=canonical.data.session?.providerConfig?.type;
             setHostProvider(provider?{sessionId:id,provider}:undefined);
             if(configuration.success&&configuration.data)setEffectiveConfiguration(configuration.data);
@@ -1076,7 +1083,7 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
         try {
           const before = useSessionStore.getState();
           const guard = captureCanonicalRunGuard(before, id);
-          const state = await getAgentState(id);
+          const state = await readTranscript();
           if (!ownsView()) break;
           if (!state.success || !state.data) {
             if (/\b404\b|not found|introuvable/i.test(state.error ?? '')) {
@@ -1087,11 +1094,9 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
             throw new Error(state.error || t('chat.unexpectedError'));
           }
           setSessionUnavailable(undefined);
-          const accepted = acceptInteractionSnapshot(state.data, guard);
+          const {accepted,synced}=applyTranscript(state.data,guard);
           sequence = Math.max(sequence, interactionWatermark.current.sequence, getStoredRun(useSessionStore.getState().runs, id)?.lastSequence ?? 0);
-          const transcriptAccepted = accepted || canSyncCanonicalSession(useSessionStore.getState(), id, state.data, guard, interactionWatermark.current.sequence);
-          if (transcriptAccepted) syncSession(state.data.session);
-          const canonicalSequence = transcriptAccepted ? state.data.lastSequence : -1;
+          const canonicalSequence = synced ? state.data.lastSequence : -1;
           if (accepted) restorePartial(state.data.run);
           const beforeStream = useSessionStore.getState();
           const streamGuard = captureCanonicalRunGuard(beforeStream, id);
@@ -1105,17 +1110,10 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
               // is skipped, so catch up durable messages with a fresh owned GET.
               if (record.reset || record.snapshot.lastSequence > canonicalSequence) {
                 const resumedGuard = captureCanonicalRunGuard(useSessionStore.getState(), id);
-                const resumed = await getAgentState(id);
+                const resumed = await readTranscript();
                 if (!ownsView()) break;
                 if (!resumed.success || !resumed.data) throw new Error(resumed.error || t('chat.unexpectedError'));
-                const resumedAccepted = acceptInteractionSnapshot(resumed.data, resumedGuard);
-                if (resumedAccepted) {
-                  sequence = Math.max(sequence, resumed.data.lastSequence);
-                  snapshot = resumed.data;
-                }
-                if (resumedAccepted || canSyncCanonicalSession(useSessionStore.getState(), id, resumed.data, resumedGuard, interactionWatermark.current.sequence)) {
-                  syncSession(resumed.data.session);
-                }
+                if(applyTranscript(resumed.data,resumedGuard).accepted)snapshot=resumed.data;
               }
               restorePartial(snapshot?.run);
             } else await applyEvent(record.event);
@@ -2231,6 +2229,7 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
         setSelection({ text: text.slice(0, 10_000), range: selected.getRangeAt(0).cloneRange(),
           view: interactionView, scope: interactionScopeRef.current });
       }}>
+        {customRows?.view===interactionView && customRows.items.map(row=><div key={row.id} className="extension-custom-message">{row.text}</div>)}
         {historyPage?.hasMoreBefore && currentSession.messages[0] && (
           <div className="history-page-control">
             <button disabled={loadingHistory}
