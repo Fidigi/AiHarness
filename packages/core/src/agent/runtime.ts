@@ -781,7 +781,7 @@ export class AgentRuntime {
   }
 
   /** Native same-journal navigation. Keep the exact tool selection, not the old branch's queue/authority. */
-  async navigateHostTree(session:Session,entryId:string,caller:AbortSignal,authorize:()=>Promise<boolean>,commit:()=>void):Promise<boolean> {
+  async navigateHostTree(session:Session,entryId:string,caller:AbortSignal,authorize:()=>Promise<boolean>,commit:()=>void,summary?:Pick<import('../sessions/branch-summarization.js').BranchNavigationOptions,'summarizer'|'contextWindow'|'reserveTokens'|'customInstructions'>):Promise<boolean> {
     const id=session.id, owned=this.hostControlSessions.get(id), runId=this.sessionRuns.get(id), leaf=session.activeLeafId;
     if(!owned || owned.session!==session)return false;
     const signal=AbortSignal.any([owned.lifetime.signal,caller]);
@@ -791,7 +791,7 @@ export class AgentRuntime {
     let release:(()=>void)|undefined;
     try {
       if(!current())return false;
-      const result=await this.sessionManager.navigateTree(id,entryId,{signal},{authorize:async()=>current() && await authorize() && current(),commit:()=>{
+      const result=await this.sessionManager.navigateTree(id,entryId,{...summary,summarize:!!summary,signal},{authorize:async()=>current() && await authorize() && current(),commit:()=>{
         if(!current() || !retireScheduledSessionWarm(this.sessionManager,id))throw Error('Tree navigation unavailable.');
         commit();this.treeEpochs.set(session,null);this.starting.set(id,new Promise<void>(resolve=>{release=resolve;}));
       }});

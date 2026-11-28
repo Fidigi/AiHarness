@@ -2,6 +2,7 @@ import { Router, type Request, type Response } from 'express';
 import {
   prepareCompactionContext,
   createExtensionHostSession,
+  createProviderBranchSummarizer,
   processExtensionInput,
   type InputMessageBlock,
   assertCompactionTranscript,
@@ -270,6 +271,8 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>): Ro
         const providerName = services.redactText(
           effective.values.provider ?? String(session.providerConfig?.type ?? 'mock'),
         );
+        const provider=services.resolveProvider(providerName), summaryEnabled=allowTree && request.body?.acceptTreeSummary===true;
+        const lease=summaryEnabled && provider ? services.extensionRegistry.captureProviderLease(provider) : undefined;
         const current = () => sameTree?.()===true && !controller.signal.aborted && command === intentOwner && session === intentSource
           && services.sessionManager.get(session.id) === session && session.cwd === intentCwd && session.workspaceId === intentWorkspace
           && services.extensionRegistry.getCommand(request.params.name) === command;
@@ -301,9 +304,32 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>): Ro
               apply:async(action,_scope,signal,commit)=>{
                 if(!await idle(signal)||target||creationAttempted||signal.aborted||!current())return undefined;
                 if(action.kind==='navigate'){
-                  if(!allowTree || action.summarize || action.instructions!==undefined || !creationCurrent())return undefined;
+                  if(!allowTree || !creationCurrent())return undefined;
                   creationAttempted=true;
-                  return await services.agentRuntime.navigateHostTree(session,action.entryId,signal,async()=>creationCurrent() && await idle(signal) && creationCurrent(),commit)?session.id:undefined;
+                  const authorized=async()=>creationCurrent() && await idle(signal) && creationCurrent();
+                  if(!action.summarize)return await services.agentRuntime.navigateHostTree(session,action.entryId,signal,authorized,commit)?session.id:undefined;
+                  if(!summaryEnabled || !provider || !lease)return undefined;
+                  const host=services.createDirectChatHost?.(provider,providerName,session.id);
+                  if(!host)return undefined;
+                  const selected=()=>{
+                    lease();const config=resolveEffectiveConfiguration(services,{projectId:session.workspaceId,sessionId:session.id,session});
+                    return creationCurrent() && services.resolveProvider(providerName)===provider && config.values.model===effective.values.model
+                      && (config.values.provider??session.providerConfig?.type??'mock')===providerName;
+                  };
+                  const authorize=async()=>selected() && await authorized() && await host.authorize() && selected();
+                  const summaryModel=effective.values.model??provider.getConfiguredModel();
+                  const summary=createProviderBranchSummarizer(provider,summaryModel,async(messages,options)=>{
+                    if(!await authorize() || options?.signal?.aborted)throw Error('Branch summary unavailable.');
+                    const raw=await services.extensionRegistry.chat(provider,services.redactJson(messages),{...options,maxRetries:0},services.resolveProvider,{...host,authorize});
+                    const response=services.redactJson(copyCompactionResponse(raw));
+                    if(response.usage)services.recordUsage(response.provider??providerName,response.model??summaryModel,response.usage);
+                    return response;
+                  },session.id);
+                  if(!await authorize())return undefined;
+                  return await services.agentRuntime.navigateHostTree(session,action.entryId,signal,authorize,()=>{
+                    if(!selected())throw Error('Branch summary unavailable.');commit();
+                  },{...summary,
+                    customInstructions:action.instructions && services.redactText(action.instructions),reserveTokens:(services.agentSettings.cwd===intentCwd?services.agentSettings.settings:services.agentSettings.globalSettings).branchSummary?.reserveTokens})?session.id:undefined;
                 }
                 if(!acceptsView)return undefined;
                 if(action.kind==='switch'){
@@ -330,7 +356,7 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>): Ro
           sessionManager: services.sessionManager,
           currentSessionId: session.id,
           providerName,
-          provider: services.resolveProvider(providerName),
+          provider,
           toolPreset: effective.values.toolPreset,
           cwd: session.cwd,
           workspaceId: session.workspaceId,

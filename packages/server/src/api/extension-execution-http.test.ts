@@ -170,6 +170,23 @@ it('navigates the same journal only on tree opt-in, keeping tool selection but r
  }finally{deliver();stream.mockRestore();await services.extensionRegistry.unload('tree');}
 });
 
+it('requires separate consent for tool-free branch summary work and rechecks trust after the paid call',async()=>{
+ const {id}=await(await post('sessions',{cwd})).json(),manager=services.sessionManager,session=manager.get(id)!;
+ await manager.addMessage(id,{role:'user',content:'RETAIN_ROOT'});const target=session.activeLeafId!;
+ await manager.addMessage(id,{role:'assistant',content:'SUMMARIZE_ABANDONED'});const from=session.activeLeafId!;
+ const command=`agent/sessions/${id}/commands/summary-tree`,run=(enabled:boolean)=>post(command,{acceptTreeNavigation:true,acceptTreeSummary:enabled});
+ const billed=vi.spyOn(services,'recordUsage');let revoke=true;const chat=vi.spyOn(services.resolveProvider('mock')!,'chat').mockImplementation(async()=>{
+   if(revoke)await services.trustManager.untrust(cwd);return {content:'BOUNDED_BRANCH_SUMMARY',model:'mock-model',usage:{promptTokens:11,completionTokens:3,totalTokens:14}};
+ });
+ await services.extensionRegistry.load('summary-tree',api=>api.registerCommand('summary-tree',{description:'Navigate with summary',handler:async(_args,ctx)=>(await ctx.hostControl!.session!.apply({kind:'navigate',entryId:target,summarize:true,instructions:'Focus on the decision'})).status}));
+ try{expect(await(await run(false)).json()).toEqual({output:'refused'});expect(chat).not.toHaveBeenCalled();
+   expect((await(await run(true)).json()).output).not.toBe('accepted');expect(chat).toHaveBeenCalledTimes(1);expect(billed).toHaveBeenCalledExactlyOnceWith('mock','mock-model',expect.objectContaining({totalTokens:14}));expect(session.activeLeafId).toBe(from);
+   await services.trustManager.trust(cwd);revoke=false;expect(await(await run(true)).json()).toEqual({output:'accepted'});expect(chat).toHaveBeenCalledTimes(2);expect(billed).toHaveBeenCalledTimes(2);
+   const [messages,opts]=chat.mock.calls[1];expect(opts).toMatchObject({sessionId:id,tools:[],maxRetries:0});expect(JSON.stringify(messages)).toContain('Focus on the decision');expect(JSON.stringify(messages)).toContain('SUMMARIZE_ABANDONED');expect(JSON.stringify(messages)).not.toContain('RETAIN_ROOT');
+   expect((await manager.getRawEntries(id)).filter(row=>row.type==='branch_summary')).toEqual([expect.objectContaining({id:session.activeLeafId,parentEntryId:target,fromEntryId:from,summary:'BOUNDED_BRANCH_SUMMARY',usage:expect.objectContaining({totalTokens:14})})]);expect(session.messages.map(m=>m.content)).toEqual(['RETAIN_ROOT']);
+ }finally{billed.mockRestore();chat.mockRestore();await services.trustManager.trust(cwd);await services.extensionRegistry.unload('summary-tree');}
+});
+
 it('creates and clones only on explicit write opt-in, with one destination per command and fresh trust after branch hooks',async()=>{
  const {id}=await(await post('sessions',{cwd})).json();await services.sessionManager.addMessage(id,{role:'user',content:'original prefix'});
  const source=services.sessionManager.get(id)!, originalId=source.messages[0].id;
