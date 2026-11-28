@@ -99,6 +99,12 @@ describe('ProviderCredentialService', () => {
     })).rejects.toMatchObject({ code: 'command-failed', message: 'The provider credential command failed.' });
   });
 
+  it('does not revoke a prepared credential writer when a new-slot chooser is refused',async()=>{
+    const {service:credentials}=await service();await credentials.setApiKey('extension-flow','synthetic-existing');
+    const publish=await credentials.prepareOAuthLogin('extension-flow');
+    await expect(credentials.prepareOAuthLogin('extension-flow',undefined,{requireAbsent:true})).rejects.toMatchObject({code:'credential-changed'});
+    await publish({accessToken:'synthetic-authorized'});expect(credentials.readStoredCredential('extension-flow')).toMatchObject({accessToken:'synthetic-authorized'});
+  });
   it('explicitly refreshes generic OAuth through a callback under native encrypted CAS and redaction', async () => {
     const {service:credentials,filePath}=await service();await credentials.setOAuth('extension-flow',{accessToken:'synthetic-old',refreshToken:'synthetic-refresh',expiresAt:1});
     const callback=vi.fn(async current=>{expect(Object.isFrozen(current)).toBe(true);expect(current.accessToken).toBe('synthetic-old');return {version:1 as const,type:'oauth' as const,accessToken:'synthetic-fresh',refreshToken:'synthetic-next',expiresAt:Date.now()+3600000};});

@@ -860,12 +860,15 @@ export class ProviderCredentialService {
   private async prepareLogin(provider: string, signal?: AbortSignal, requireAbsent = false): Promise<(value: ProviderCredential) => Promise<ProviderCredentialDescriptor>> {
     const id = providerId(provider), store = this.options.store;
     if (!store) throw new ProviderCredentialError('storage-unavailable', 'Credential storage is unavailable.');
-    const generation = (this.generations.get(id) ?? 0) + 1;
-    this.generations.set(id, generation);
+    let generation = this.generations.get(id) ?? 0;
+    if(!requireAbsent)this.generations.set(id, ++generation);
     await store.load();
     this.assertCurrent(id, generation, signal);
     const name = this.storageName(id), expected = store.get(name), revision = store.getRevision();
-    if(requireAbsent && (expected !== undefined || this.volatile.has(id)))throw new ProviderCredentialError('credential-changed', 'A credential already exists for this provider.');
+    if(requireAbsent){
+      if(expected !== undefined || this.volatile.has(id))throw new ProviderCredentialError('credential-changed', 'A credential already exists for this provider.');
+      this.generations.set(id, ++generation);
+    }
     let consumed = false;
     return async value => {
       const credential = validateCredential(value);
