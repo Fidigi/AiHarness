@@ -33,6 +33,16 @@ it.each(['create','clone'] as const)('withdraws ignored final %s authorization w
  expect(manager.list().length).toBe(kind==='create'?2:1);
 });
 
+it.each(['clone','fork'] as const)('binds separate host withdrawal before the %s branch hook, not just before persistence',async kind=>{
+ const manager=new SessionManager(),source=await manager.create({messages:[{id:'chosen',role:'user',content:'Selected',timestamp:new Date()}]});
+ const hostController=new AbortController(),caller=new AbortController(),host={signal:hostController.signal,current:()=>true,authorize:vi.fn(async()=>true),acceptText:()=>true};
+ let entered!:(signal:AbortSignal)=>void,release!:()=>void;const ready=new Promise<AbortSignal>(r=>entered=r),gate=new Promise<void>(r=>release=r);
+ manager.onBeforeBranch(async event=>{entered(event.signal!);await gate;});
+ const pending=kind==='clone'?manager.cloneSession(source.id,undefined,undefined,{signal:caller.signal},host):manager.forkSessionAtEntry(source.id,'chosen',undefined,{before:true,signal:caller.signal},host);
+ const outcome=pending.catch(()=>null);const hook=await ready;hostController.abort();
+ try{expect(hook.aborted).toBe(true);expect(await outcome).toBeNull();expect(caller.signal.aborted).toBe(false);expect(host.authorize).not.toHaveBeenCalled();expect(manager.list()).toHaveLength(1);}finally{release();await outcome;}
+});
+
 for (const kind of ['custom_message', 'branch_summary'] as const) {
   it(`orders a ${kind} after its known root parent despite clock regression`, async () => {
     const manager = new SessionManager();

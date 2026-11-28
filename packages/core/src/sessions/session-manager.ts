@@ -1419,6 +1419,10 @@ interface SessionCreationHost {
   current(): boolean;
 }
 
+function creationBranchSignal(caller:AbortSignal|undefined,host?:SessionCreationHost):AbortSignal|undefined {
+  return caller && host ? AbortSignal.any([caller,host.signal]) : caller ?? host?.signal;
+}
+
 function captureCreationHost(host?: SessionCreationHost): SessionCreationHost | undefined {
   if (!host) return undefined;
   const {signal, authorize, current}=host;
@@ -3112,11 +3116,11 @@ export class SessionManager {
     newTitle = newTitle === undefined ? undefined : this.redactText(newTitle);
     const store = this.store;
     const captured=captureCreationHost(host), acceptText=host?.acceptText;
-    return this.withBranchTicket(sessionId, signal, async ticket => {
+    return this.withBranchTicket(sessionId, creationBranchSignal(signal,captured), async ticket => {
       const snapshot = await ticket.waitFor(this.captureSessionCopySource(sessionId));
       if (!snapshot) return null;
       return this.copySessionAtLeaf(snapshot, entryId, before, newTitle, store, ticket,'fork',false,
-        captured && {...captured,signal:AbortSignal.any([captured.signal,ticket.signal])},acceptText);
+        captured && {...captured,signal:ticket.signal},acceptText);
     });
   }
 
@@ -3427,10 +3431,10 @@ export class SessionManager {
     options: SessionBranchOptions = {}, host?: SessionCreationHost): Promise<Session | null> {
     const { signal } = copySessionBranchOptions(options), store = this.store, captured = captureCreationHost(host);
     newTitle = newTitle === undefined ? undefined : this.redactText(newTitle);
-    return this.withBranchTicket(sessionId, signal, async ticket => {
+    return this.withBranchTicket(sessionId, creationBranchSignal(signal,captured), async ticket => {
       const snapshot = await ticket.waitFor(this.captureSessionCopySource(sessionId));
       return snapshot ? this.copySessionSnapshot(snapshot, newTitle, throughMessageIndex, 'clone',
-        { options: {}, store }, { ticket, host:captured && {...captured,signal:AbortSignal.any([ticket.signal,captured.signal])} }) : null;
+        { options: {}, store }, { ticket, host:captured && {...captured,signal:ticket.signal} }) : null;
     });
   }
 
