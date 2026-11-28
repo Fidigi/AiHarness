@@ -109,6 +109,8 @@ EXT-02 §86: native scheduled warm transport now carries scoped payload/header/r
 
 EXT-02 §87: explicit generic OAuth chat-model projection. Copied/installed SDK, command-scoped Server/Web and Main/RPC selection probes separate active account-dependent choices from passive catalogue reads. No account-store access or chooser auto-grant. EXT-02 remains PARTIAL.
 
+EXT-02 §88 resolves the §86 Main alias case for the four tested modes by retaining and checking the exact selected registration. Seven complete files/185 tests, types and 16 genuine installed cases pass. Older failures and the recovered physical tool-context regression remain documented. No change to the overall PARTIAL status.
+
 ## Common Prefixes
 
 | Prefix | Surface |

@@ -567,7 +567,7 @@ Owned generic OAuth now lives in Core `extensions/oauth-provider.ts`: `api.regis
 
 Core `extensions/oauth-provider.ts` also supports explicit active chat-declaration projection (`modifyModels`/`projectModels`, §87). It reuses the bounded published-model normalizer; changing the selected model still requires native host selection. Do not run credential callbacks from passive catalogue routes.
 
-Eligible native cache replays (`agent/provider-turn.ts`, `providers/cache-warmer.ts`) now bind the captured wire epoch, provider lease, session/cwd and fresh host checks to the actual scheduled request. §86 separates physical Anthropic controls, explicit SDK idle OAuth, authenticated HTTP/Chromium streaming and emitted/installed Main/RPC. Main's canonical name fixture does not confer alias/account authority or new warming eligibility.
+Eligible native cache replays (`agent/provider-turn.ts`, `providers/cache-warmer.ts`) now bind the captured wire epoch, provider lease, session/cwd and fresh host checks to the actual scheduled request. §86 separates physical Anthropic controls, explicit SDK idle OAuth, authenticated HTTP/Chromium streaming and emitted/installed Main/RPC. §88 additionally qualifies exact Main alias dispatch/readback/warming without substituting an arbitrary peer or changing native tool-context labels; no account authority or new warming eligibility.
 
 ### Owned provider publication
 

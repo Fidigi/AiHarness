@@ -164,6 +164,8 @@ export interface CommandContext {
   writeWarning?: (message: string) => void;
   currentSessionId?: string;
   provider?: AiProvider;
+  /** Selected map key, never inferred from instance identity when multiple aliases share it. */
+  providerKey?: string;
   providers: Map<string, AiProvider>;
   extensionRegistry?: ExtensionRegistry;
   extensionProviderNames: Set<string>;
@@ -365,8 +367,10 @@ async function switchCommandSession(ctx: CommandContext, target: string, admissi
   await admission?.target(session);
   admission?.commit();
   if (fallback) {
-    ctx.provider = fallback.provider; ctx.provider.setConfiguredModel(fallback.selection.id);
+    ctx.providerKey = fallback.selection.provider; ctx.provider = fallback.provider; ctx.provider.setConfiguredModel(fallback.selection.id);
     ctx.thinkingLevel = fallback.selection.thinkingLevel ?? 'off';
+  } else if (ctx.provider && session.providerConfig?.type && ctx.providers.get(session.providerConfig.type)===ctx.provider) {
+    ctx.providerKey=session.providerConfig.type;
   }
   ctx.currentSessionId = session.id;
   return {session,fallback};
@@ -478,14 +482,14 @@ function syncExtensionProviders(ctx: CommandContext): void {
           providerMaxRetryDelayMs: network.maxRetryDelayMs,
         } : {}), type };
       },
-      changed: (_type, previous, current) => {
-        if (ctx.provider === previous) {
+      changed: (type, previous, current) => {
+        if (ctx.provider === previous && (!ctx.providerKey || ctx.providerKey === type)) {
           const lifetime = ctx.providerLifetime;
-          if (lifetime?.aborted) ctx.provider = current ?? ctx.providers.get('mock');
+          if (lifetime?.aborted) { ctx.provider = current ?? ctx.providers.get('mock');ctx.providerKey=current?type:'mock'; }
           else {
             const model = previous ? getProviderPublication(previous)?.configuredModel ?? previous.getConfiguredModel() : undefined;
             if (lifetime?.aborted || ctx.provider !== previous) return;
-            ctx.provider = current ?? ctx.providers.get('mock');
+            ctx.provider = current ?? ctx.providers.get('mock');ctx.providerKey=current?type:'mock';
             const published = current ? getProviderPublishedModels(current) : undefined;
             if (model && (published === undefined || published.some(row => row.id === model))) current?.setConfiguredModel(model);
           }
@@ -555,7 +559,7 @@ export async function selectCommandModel(
   const provider = ctx.providers.get(model.provider);
   if (!provider) throw new Error(`Provider unavailable: ${model.provider}`);
   provider.setConfiguredModel(model.id);
-  ctx.provider = provider;
+  ctx.provider = provider;ctx.providerKey=model.provider;
   if (thinkingLevel) {
     ctx.thinkingLevel = clampPublishedThinkingLevel(
       thinkingLevel,
@@ -692,26 +696,26 @@ const commands: CommandEntry[] = [
       if (args[0]) {
         // Try to set the provider
         const providerName = args[0].toLowerCase();
-        let newProvider: AiProvider | undefined;
+        let newProvider: AiProvider | undefined, key: string | undefined;
 
-        for (const [, p] of ctx.providers) {
+        for (const [name, p] of ctx.providers) {
           const configType = p.constructor.name.toLowerCase().replace('provider', '');
           if (configType.includes(providerName)) {
-            newProvider = p;
+            newProvider = p;key=name;
             break;
           }
         }
 
         // Also check by type string in config
-        for (const [, p] of ctx.providers) {
+        for (const [name, p] of ctx.providers) {
           if (p.getProviderType() === providerName) {
-            newProvider = p;
+            newProvider = p;key=name;
             break;
           }
         }
 
         if (newProvider) {
-          ctx.provider = newProvider;
+          ctx.provider = newProvider;ctx.providerKey=key;
           return `Switched to provider: ${chalk.cyan(providerName)}`;
         }
 
@@ -719,7 +723,7 @@ const commands: CommandEntry[] = [
         if (providerName === 'mock' && !ctx.providers.has('mock')) {
           const mockProvider = ProviderFactory.create({ type: 'mock', apiKey: '' });
           ctx.providers.set('mock', mockProvider);
-          ctx.provider = mockProvider;
+          ctx.provider = mockProvider;ctx.providerKey='mock';
           return `Switched to provider: ${chalk.cyan('mock')} (for testing)`;
         }
 
@@ -947,7 +951,7 @@ const commands: CommandEntry[] = [
         apiKey: credential.accessToken,
       });
       ctx.providers.set(providerName, provider);
-      ctx.provider = provider;
+      ctx.provider = provider;ctx.providerKey=providerName;
       return chalk.green(`Authentification OAuth réussie pour ${providerName}.`);
     },
   },
@@ -963,7 +967,7 @@ const commands: CommandEntry[] = [
       await closeProviderNetworkDispatchers();
       ctx.providers.delete(providerName);
       if ((ctx.provider as unknown as { config?: { type?: string } } | undefined)?.config?.type === providerName) {
-        ctx.provider = ctx.providers.get('mock');
+        ctx.provider = ctx.providers.get('mock');ctx.providerKey='mock';
       }
       return chalk.green(`Identifiants supprimés pour ${providerName}.`);
     },
@@ -1800,13 +1804,15 @@ const commands: CommandEntry[] = [
     description: 'Reload extension modules',
     handler: async (_args, ctx) => {
       if (!ctx.extensionRegistry) return chalk.yellow('Extension loading is not configured.');
-      const selected = [...ctx.providers].find(([, provider]) => provider === ctx.provider)?.[0];
+      const matches = [...ctx.providers].filter(([,provider]) => provider === ctx.provider);
+      const selected = ctx.providerKey ? (ctx.providers.get(ctx.providerKey) === ctx.provider ? ctx.providerKey : undefined)
+        : matches.length === 1 ? matches[0][0] : undefined;
       const model = ctx.provider?.getConfiguredModel(), sessionId = ctx.currentSessionId;
       await ctx.extensionRegistry.reload();
       syncExtensionProviders(ctx);
       const replacement = selected ? ctx.providers.get(selected) : undefined;
       if (replacement && ctx.currentSessionId === sessionId && !ctx.signal?.aborted) {
-        ctx.provider = replacement;
+        ctx.provider = replacement;ctx.providerKey=selected;
         const published = getProviderPublishedModels(replacement);
         if (model && (published === undefined || published.some(row => row.id === model))) replacement.setConfiguredModel(model);
       }

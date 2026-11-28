@@ -320,7 +320,7 @@ describe('CLI-RUN-01 genuine locally packed installed executable', () => {
       .toEqual({ code: 0, stdout: 'PUBLIC_SDK_NATIVE_TRANSPORT_OK\n', stderr: '' });
   });
 
-  it.each(['print', 'json', 'rpc', 'regular', 'fullscreen','warm-print','warm-json','warm-rpc','warm-regular','warm-fullscreen'])('intercepts actual native provider authentication through the installed PATH-bin (%s)', async mode => {
+  it.each(['print', 'json', 'rpc', 'regular', 'fullscreen','warm-print','warm-json','warm-rpc','warm-regular','warm-fullscreen','alias-warm-print','alias-warm-json','alias-warm-regular','alias-warm-fullscreen'])('intercepts actual native provider authentication through the installed PATH-bin (%s)', async mode => {
     const probe = `extension-provider-headers-${mode}.mjs`;
     await cp(path.join(checkout, 'packages/cli/src/cli/fixtures/extension-provider-headers.mjs'), path.join(consumer, probe));
     expect(await run(process.execPath, [probe, mode], consumer, { ...environment, AIH_EXT_COMMAND: 'ai-harness', AIH_TEST_MODULES_ROOT: installedModules }, '', 20_000))

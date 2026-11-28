@@ -10,7 +10,7 @@ const cases:Array<{mode:string;host:boolean;wire:boolean;fork?:boolean;reload?:b
   ...['regular','fullscreen'].map(mode=>({mode,host:true,wire:false,fork:true,reload:false,name:`owned native session forks in emitted ${mode}`})),
   ...['print', 'json', 'rpc', 'regular', 'fullscreen'].map(mode => ({mode,host:false,wire:false,fork:false,reload:false,name:`native extension transformations and continuations in emitted ${mode}`})),
   ...['print', 'json', 'regular', 'fullscreen'].map(mode => ({mode,host:true,wire:false,fork:false,reload:false,name:`owned session host control in emitted ${mode}`})),
-  ...['print', 'json', 'rpc', 'regular', 'fullscreen','warm-print','warm-json','warm-rpc','warm-regular','warm-fullscreen'].map(mode => ({mode,host:false,wire:true,fork:false,reload:false,name:`actual native provider headers in emitted ${mode}`})),
+  ...['print', 'json', 'rpc', 'regular', 'fullscreen','warm-print','warm-json','warm-rpc','warm-regular','warm-fullscreen','alias-warm-print','alias-warm-json','alias-warm-regular','alias-warm-fullscreen'].map(mode => ({mode,host:false,wire:true,fork:false,reload:false,name:`actual native provider headers in emitted ${mode}`})),
 ];
 it.each(cases)('$name', async ({mode,host,wire,fork,reload,markdown,oauth}) => {
   const result = await new Promise<{ code: number | null; signal: NodeJS.Signals | null; stdout: string; stderr: string }>((resolve, reject) => {

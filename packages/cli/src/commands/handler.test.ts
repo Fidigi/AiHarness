@@ -108,6 +108,14 @@ describe('CommandHandler', () => {
     } catch { /* Ignore cleanup errors */ }
   });
 
+  it('does not transfer the selected registration when a peer publishes over the same singleton',async()=>{
+    const registry=new ExtensionRegistry(),ctx=handler.getContext(),shared=new MockProvider({type:'mock',model:'shared'});
+    ctx.providers.set('one',shared);ctx.providers.set('two',shared);ctx.provider=shared;ctx.providerKey='two';
+    ctx.extensionRegistry=registry;handler.refreshExtensionProviders();
+    await registry.load('peer',api=>{api.registerProvider('one',{overlay:true,create:()=>new MockProvider({type:'mock',model:'other'})});});
+    expect(ctx.providers.get('one')).not.toBe(shared);expect(ctx.provider).toBe(shared);expect(ctx.providerKey).toBe('two');
+    registry.setReloadHandler(async()=>{});await captureOutput(()=>handler.execute('/reload'));expect(ctx.provider).toBe(shared);expect(ctx.providerKey).toBe('two');await registry.unloadAll();
+  });
   it.each([false,true])('owned reload admits ordinary native reload only after fresh target admission (%s)',async allow=>{
     const source=manager.list()[0],ctx=handler.getContext(),registry=new ExtensionRegistry(),reload=vi.fn(async()=>{}),commit=vi.fn();ctx.currentSessionId=source.id;ctx.extensionRegistry=registry;ctx.terminal.writeOutput=vi.fn();registry.setReloadHandler(reload);
     const pending=applyCommandSessionAction(ctx,{kind:'reload'},{signal:new AbortController().signal,check(){},commit,target:async()=>{if(!allow)throw Error('Refused');}});

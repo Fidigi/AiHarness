@@ -953,6 +953,7 @@ async function main(): Promise<void> {
     const refreshedStartup = await resolveStartupProvider(configuredProviders, { ...refreshedModelSettings.selection, offline }, process.env, extensionRegistry.virtualModels, refreshedRuntime);
     refreshedStartup.scopeDiagnostics?.forEach(() => process.stderr.write('Warning: A model scope entry could not be resolved.\n'));
     commandContext.provider = refreshedStartup.provider;
+    commandContext.providerKey = refreshedStartup.providerName;
     commandContext.modelPatterns = refreshedModelSettings.modelPatterns;
     const refreshedModel = refreshedStartup.model ?? refreshedStartup.provider.getConfiguredModel();
     commandContext.thinkingLevel = clampPublishedThinkingLevel(
@@ -1211,6 +1212,7 @@ async function main(): Promise<void> {
     const startup = await resolveStartupProvider(ctx.providers, { ...effectiveModelSettings.selection, offline }, process.env, extensionRegistry.virtualModels, providerRuntime);
     startup.scopeDiagnostics?.forEach(() => process.stderr.write('Warning: A model scope entry could not be resolved.\n'));
     ctx.provider = startup.provider;
+    ctx.providerKey = startup.providerName;
     const startupModel = startup.model ?? startup.provider.getConfiguredModel();
     const requestedThinking = coreThinkingLevel(cliArguments.thinking)
       ?? startup.thinkingLevel
@@ -1305,6 +1307,11 @@ async function main(): Promise<void> {
     return;
   }
   let currentSessionId = startupSession.id;
+  const selectedName = (provider:AiProvider,saved?:string):string => {
+    const key=ctx.providerKey;
+    if (key && ctx.providers.get(key)===provider) return key;
+    return saved && ctx.providers.get(saved)===provider ? saved : provider.getProviderType();
+  };
   let statusRevision = 0;
   let effectiveStatusModel: { provider: string; model?: string } | undefined;
   const refreshTerminalStatus = async (): Promise<void> => {
@@ -1695,7 +1702,7 @@ async function main(): Promise<void> {
     const toolNames=()=>selectionToolLoadout?.getAvailableTools().map(tool=>tool.name)??selectionAvailableTools??selectedTools().filter(tool=>agentToolExposure(tool)!=='hidden').map(tool=>tool.name);
     const selection=createExtensionHostSelection({scope,signal,
       authorize:async(_scope,actionSignal)=>current()&&!actionSignal.aborted&&await workspaceManager.resolve(cwd,{kind:'directory'})===cwd&&await checkProjectTrust(cwd)&&current()&&!actionSignal.aborted,
-      read:()=>current()&&ctx.provider?{provider:session.providerConfig?.type&&ctx.providers.get(session.providerConfig.type)===ctx.provider?session.providerConfig.type:ctx.provider.getProviderType(),model:ctx.provider.getConfiguredModel(),thinking:ctx.thinkingLevel,
+      read:()=>current()&&ctx.provider?{provider:selectedName(ctx.provider,session.providerConfig?.type),model:ctx.provider.getConfiguredModel(),thinking:ctx.thinkingLevel,
         availableTools:toolNames(),activeTools:(selectionToolLoadout?.getTools().map(tool=>tool.name)??selectedTools().filter(tool=>isDeclaredToolExposure(agentToolExposure(tool))||selectedToolNames?.has(tool.name)).map(tool=>tool.name)).filter(name=>!selectedToolNames||selectedToolNames.has(name))}:undefined,
       apply:async(change,_scope,actionSignal)=>{
         const run=conversationRun,revision=selectionRevision;
@@ -1708,7 +1715,7 @@ async function main(): Promise<void> {
           selectionRevision++;await selectCommandModel(ctx,model);
           await sessionManager.update(sessionId,{model:change.model,providerConfig:{type:change.provider,model:change.model},thinking:ctx.thinkingLevel});
         }else if(change.kind==='thinking'){
-          selectionRevision++;ctx.thinkingLevel=clampPublishedThinkingLevel(change.level,getSupportedThinkingLevels(session.providerConfig?.type&&ctx.providers.get(session.providerConfig.type)===ctx.provider?session.providerConfig.type:ctx.provider.getProviderType(),ctx.provider.getConfiguredModel(),extensionRegistry.virtualModels,ctx.provider));
+          selectionRevision++;ctx.thinkingLevel=clampPublishedThinkingLevel(change.level,getSupportedThinkingLevels(selectedName(ctx.provider,session.providerConfig?.type),ctx.provider.getConfiguredModel(),extensionRegistry.virtualModels,ctx.provider));
           await sessionManager.update(sessionId,{thinking:ctx.thinkingLevel});
         }else{selectionRevision++;const allowed=new Set(toolNames());selectedToolNames=new Set(change.names.filter(name=>allowed.has(name)));selectionToolLoadout?.activateTools(selectedToolNames);}
         return true;
@@ -1941,13 +1948,12 @@ async function main(): Promise<void> {
       if (options.admissionSignal?.aborted) abortAdmission();
       detachAdmission = () => options.admissionSignal?.removeEventListener('abort',abortAdmission);
       const savedProviderName = sessionManager.get(currentSessionId)?.providerConfig?.type;
-      let providerName = savedProviderName && ctx.providers.get(savedProviderName) === provider
-        ? savedProviderName : provider.getProviderType();
+      let providerName = selectedName(provider,savedProviderName);
       let providerModel = (provider as unknown as { config?: { model?: string } }).config?.model;
       const refreshSelection = (): void => {
         if (!ctx.provider) throw new Error('Selected provider unavailable.');
         provider=ctx.provider;const saved=sessionManager.get(currentSessionId)?.providerConfig?.type;
-        providerName=saved&&ctx.providers.get(saved)===provider?saved:provider.getProviderType();providerModel=provider.getConfiguredModel();
+        providerName=selectedName(provider,saved);providerModel=provider.getConfiguredModel();
       };
 
       const persistUserInput = async (
@@ -2146,7 +2152,9 @@ async function main(): Promise<void> {
           currentSessionId,
           provider,
           specializedProviders: () => getConfiguredSpecializedProviders(ctx.providers),
-          providerName,
+          // Legacy tool context reports the transport type without an explicit saved selection.
+          // A registration key routes model requests; it does not rename a borrowed tool provider.
+          providerName: savedProviderName && ctx.providers.get(savedProviderName)===provider ? savedProviderName : provider.getProviderType(),
           toolPreset: currentSession?.toolPreset,
           cwd: workspaceCwd,
           workspaceId: workspaceDescriptor.id,
@@ -2174,7 +2182,7 @@ async function main(): Promise<void> {
           let partialContent = '', partialReasoning = '';
           streamedAssistantContent = '';
           let turnProvider = providerName, turnModel = providerModel;
-          const transportProvider = provider, transportSession = currentSessionId, transportCwd = workspaceCwd;
+          const transportProvider = provider, transportSession = currentSessionId, transportCwd = workspaceCwd, transportName = providerName;
           return streamProviderTurn({
           provider,
           providerName,
@@ -2200,7 +2208,8 @@ async function main(): Promise<void> {
           createTextRedactor: () => outputCredentialRedactor.createStream(),
           enrollProviderCredential: value => outputCredentialRedactor.add(value),
           authorizeProviderTransport: async () => {
-            const current = () => !shuttingDown && currentSessionId === transportSession && workspaceCwd === transportCwd && ctx.provider === transportProvider;
+            const current = () => !shuttingDown && currentSessionId === transportSession && workspaceCwd === transportCwd && ctx.provider === transportProvider
+              && selectedName(transportProvider,sessionManager.get(transportSession)?.providerConfig?.type)===transportName;
             return current() && await checkProjectTrust(transportCwd) && current();
           },
           onStart: async (effectiveProvider, effectiveModel) => {

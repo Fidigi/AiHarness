@@ -7,8 +7,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { JsonlSessionStore, SessionManager } from '@ai-harness/core';
 
-const scenario=process.argv[2], warming=scenario.startsWith('warm-'), mode=warming?scenario.slice(5):scenario;
-const binding=warming && mode!=='rpc'?'openai':'mock'; assert.ok(['print', 'json', 'rpc', 'regular', 'fullscreen'].includes(mode));
+const scenario=process.argv[2], alias=scenario.startsWith('alias-warm-'), warming=alias||scenario.startsWith('warm-'), mode=scenario.replace(/^(?:alias-)?warm-/,'');
+const binding=warming && mode!=='rpc' && !alias?'openai':'mock'; assert.ok(['print', 'json', 'rpc', 'regular', 'fullscreen'].includes(mode));
 const terminalMode = ['regular', 'fullscreen'].includes(mode);
 const root = await mkdtemp(path.join(os.tmpdir(), 'aih-wire-headers-'));
 const cwd = path.join(root, 'work'), agent = path.join(root, 'agent'), sessions = path.join(root, 'sessions');
@@ -35,7 +35,7 @@ export default async api => {
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));server.unref();
   api.registerProvider(${JSON.stringify(binding)},{overlay:true,defaultConfig:{model:'gpt-4o',apiKey:'WIRE_ORIGINAL_PRIVATE'},create:config=>{const provider=new OpenAiProvider({...config,type:'openai',transport:'sse',baseUrl:'http://127.0.0.1:'+server.address().port,headers:{'x-remove':'remove'}});if(${warming})provider.getPublishedModels=()=>[{id:'gpt-4o',name:'Synthetic CLI cache profile',api:'openai-completions',capabilities:{reasoning:false,imageInput:false,toolCalls:true},pricing:{inputPerMillion:1,outputPerMillion:1,cacheReadPerMillion:0.1,cacheWritePerMillion:1},promptCache:{short:11}}];return provider;}});
   if(${warming})api.before('before:cache:warm',decision=>({action:decision.phase==='streaming'&&++warmDecisions===1?'warm':'stop'}));
-  api.before('before:provider',event=>{expectedProvider=event.provider;});
+  api.before('before:provider',event=>{expectedProvider=event.provider;if(${alias})assert.equal(expectedProvider,'mock');});
   api.before('before:provider:request',event=>{requestSeen=true;requests++;return{payload:{...event.payload,metadata:{nativeWire:'WIRE_NATIVE_PAYLOAD'}}};});
   api.on('provider:transport:response',event=>{assert.equal(event.status,200);assert.equal(event.headers['x-native-response'],'OBSERVABLE');responseSeen=true;responses++;});
   api.on('provider:transport:event',event=>{assert.equal(event.api,'openai-completions');assert.equal(event.data.vendorField,'WIRE_RAW_EVENT');assert.ok(Object.isFrozen(event.data.choices[0].delta));eventSeen=true;if(event.data.warm){warmEvents++;releaseForeground();}});
@@ -107,7 +107,7 @@ try {
   assert.ok(!/WIRE_ORIGINAL_PRIVATE|WIRE_NEW_PRIVATE/.test(disk));
   const manager = new SessionManager({ store: new JsonlSessionStore(sessions) }); await manager.loadAllSessions();
   const entries = await manager.getRawEntries('wire-headers');
-  const warms=entries.filter(entry=>entry.type==='custom'&&entry.customType==='provider.cache_warm');assert.equal(warms.length,Number(warming));if(warming){assert.equal(warms[0].data.usage.outputTokens,1);assert.equal(warms[0].data.extensionOverride,true);}assert.ok(!disk.includes('WARM_ONLY_NOT_IN_HISTORY'));assert.ok(!output.includes('WARM_ONLY_NOT_IN_HISTORY'));
+  const warms=entries.filter(entry=>entry.type==='custom'&&entry.customType==='provider.cache_warm');assert.equal(warms.length,Number(warming));if(warming){assert.equal(warms[0].data.provider,binding);assert.equal(warms[0].data.usage.outputTokens,1);assert.equal(warms[0].data.extensionOverride,true);}assert.ok(!disk.includes('WARM_ONLY_NOT_IN_HISTORY'));assert.ok(!output.includes('WARM_ONLY_NOT_IN_HISTORY'));
   assert.ok(entries.some(entry => entry.type === 'custom' && entry.customType === 'wire:receipt' && entry.data.read && entry.data.received && entry.data.requestSeen && entry.data.responseSeen && entry.data.eventSeen && entry.data.calls === 1));
   if(terminalMode||mode==='rpc'){const auxiliary=entries.filter(entry=>entry.type==='custom'&&entry.customType==='wire:aux');assert.equal(auxiliary.length,2);assert.deepEqual(auxiliary.map(entry=>entry.data.calls),[3,4]);assert.ok(entries.some(entry=>entry.type==='compaction'&&entry.summary.includes('AUXILIARY_SUMMARY [REDACTED]')));assert.ok(entries.some(entry=>entry.type==='branch_summary'&&entry.summary.includes('AUXILIARY_SUMMARY [REDACTED]')));}
   process.stdout.write('NATIVE_HEADERS_' + scenario.toUpperCase() + '_OK\n');
