@@ -116,18 +116,26 @@ it('consumes explicitly owned OAuth login refresh and key through authenticated 
 
 it('binds authenticated HTTP runs to actual assembled native headers and masks newly supplied authentication', async () => {
   const received: Array<{ authorization?: string; body: string }> = [];
+  let finishForeground!:()=>void;
+  const foregroundGate=new Promise<void>(done=>finishForeground=done);
   const wire = createServer(async (request, response) => {
     let body = ''; for await (const chunk of request) body += chunk;
     received.push({ authorization: request.headers.authorization, body });
+    if(received.length===1) await foregroundGate;
     if(JSON.parse(body).stream!==true){response.setHeader('Content-Type','application/json');response.end(JSON.stringify({choices:[{message:{content:'HTTP_AUX_SUMMARY HTTP_NEW_PRIVATE'},finish_reason:'stop'}],usage:{prompt_tokens:2,completion_tokens:1,total_tokens:3}}));return;}
     response.setHeader('Content-Type', 'text/event-stream');
-    response.end('data: ' + JSON.stringify({ vendorField: 'HTTP_RAW_EVENT', choices: [{ delta: { content: 'HTTP_NATIVE_WIRE HTTP_NEW_PRIVATE' }, finish_reason: 'stop' }] }) + '\n\ndata: [DONE]\n\n');
+    response.end('data: ' + JSON.stringify({ ...(JSON.parse(body).max_tokens===1?{usage:{prompt_tokens:2,completion_tokens:1,total_tokens:3}}:{}), vendorField: 'HTTP_RAW_EVENT', choices: [{ delta: { content: 'HTTP_NATIVE_WIRE HTTP_NEW_PRIVATE' }, finish_reason: 'stop' }] }) + '\n\ndata: [DONE]\n\n');
   });
   await new Promise<void>(resolve => wire.listen(0, '127.0.0.1', resolve));
   let api!: ExtensionAPI; await services.extensionRegistry.load('http-native-headers', value => { api = value; });
   const original = services.resolveProvider('mock');
   const remove = api.registerProvider('mock', { overlay: true, defaultConfig: { model: 'gpt-4o', apiKey: 'HTTP_ORIGINAL_PRIVATE' },
-    create: config => new OpenAiProvider({ ...config, type: 'openai', transport: 'sse', baseUrl: `http://127.0.0.1:${(wire.address() as import('node:net').AddressInfo).port}` }) });
+    create: config => {
+      const provider=new OpenAiProvider({ ...config, type:'openai',transport:'sse',baseUrl:`http://127.0.0.1:${(wire.address() as import('node:net').AddressInfo).port}` });
+      provider.getPublishedModels=()=>[{id:'gpt-4o',name:'Synthetic streaming cache',api:'openai-completions',capabilities:{reasoning:false,imageInput:false,toolCalls:true},promptCache:{short:11},pricing:{inputPerMillion:1,outputPerMillion:1,cacheReadPerMillion:0.1,cacheWritePerMillion:1}}];
+      return provider;
+    } });
+  let warmDecisions=0;api.before('before:cache:warm',decision=>{expect(decision.phase).toBe('streaming');return {action:++warmDecisions===1?'warm':'stop'};});
   let direct=false;
   const hook = vi.fn((event: import('@ai-harness/core').ExtensionProviderHeadersEvent) => {
     expect(event.provider).toBe(direct?'openai':'mock'); expect(event.cwd).toBe(cwd); expect(event.model).toBe('gpt-4o');
@@ -142,6 +150,8 @@ it('binds authenticated HTTP runs to actual assembled native headers and masks n
   try {
     const response = await post('agent/runs', { cwd, provider: 'mock', model: 'gpt-4o', input: 'HTTP_NATIVE_HEADER_INPUT', toolPreset: 'chat-only', autoCompaction: false, maxRetries: 0 });
     expect(response.status).toBe(202); const { run } = await response.json();
+    await vi.waitFor(async()=>expect((await services.sessionManager.getRawEntries(run.sessionId)).filter(row=>row.type==='custom'&&row.customType==='provider.cache_warm')).toMatchObject([{data:{usage:{outputTokens:1},extensionOverride:true}}]),{timeout:3000});
+    expect(received.map(row=>JSON.parse(row.body).max_tokens===1)).toEqual([false,true]);finishForeground();
     const settled = await services.agentRuntime.wait(run.id); expect(settled.phase, JSON.stringify(settled)).toBe('completed');
     expect(received.length).toBeGreaterThan(0); expect(hook).toHaveBeenCalledTimes(received.length);
     expect([requests,responses,events]).toEqual([received.length,received.length,received.length]);
@@ -155,7 +165,7 @@ it('binds authenticated HTTP runs to actual assembled native headers and masks n
     expect(received).toHaveLength(before+1);expect(hook).toHaveBeenCalledTimes(received.length);expect(requests).toBe(received.length);expect(responses).toBe(received.length);expect(events).toBe(before);
     expect(services.sessionManager.get(run.sessionId)?.metadata?.compactionSummary).toBe('HTTP_AUX_SUMMARY [REDACTED]');expect(JSON.stringify(services.sessionManager.get(run.sessionId))).not.toMatch(/HTTP_ORIGINAL_PRIVATE|HTTP_NEW_PRIVATE/);
   } finally {
-    remove(); await services.extensionRegistry.unload('http-native-headers'); expect(services.resolveProvider('mock')).toBe(original);
+    finishForeground();remove(); await services.extensionRegistry.unload('http-native-headers'); expect(services.resolveProvider('mock')).toBe(original);
     await new Promise<void>(resolve => { wire.close(() => resolve()); wire.closeAllConnections(); });
   }
 });
