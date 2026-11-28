@@ -97,6 +97,7 @@ export class FullscreenInput {
   }
 
   getCursor(): number { return this.cursor; }
+  getRevision(): number { return this.editor.revision; }
 
   replaceValue(value: string, cursor = value.length): void {
     if (this.retired) return;

@@ -49,7 +49,7 @@ import {
   type AgentAuthDescriptor, type AgentModel, type AgentResourceLoader,
   type AgentEvent, type AgentPromptOptions, ExtensionRegistry, type AgentRunTrigger,
   TerminalComponentSession, type TerminalComponentContext, type ExtensionRuntimeContext, createExtensionHostControl, createExtensionHostSelection,
-  type PluginService, type PluginReleaseNotes, ownMessageBlocks, type InputMessageBlock, createExtensionHostActivity, createExtensionHostContext, type ExtensionHostContextState, readExtensionCatalogue, type ExtensionHostCatalogueState, createExtensionHostSession, type ExtensionHostSession, type ExtensionDirectChatHost, bindExtensionProviderHost,
+  type PluginService, type PluginReleaseNotes, ownMessageBlocks, type InputMessageBlock, createExtensionHostActivity, createExtensionHostContext, type ExtensionHostContextState, readExtensionCatalogue, type ExtensionHostCatalogueState, createExtensionHostEditor, type ExtensionHostEditor, createExtensionHostSession, type ExtensionHostSession, type ExtensionDirectChatHost, bindExtensionProviderHost,
   withExtensionProviderTransport, interceptProviderRequest, interceptProviderHeaders, observeProviderResponse, observeProviderStreamEvent,
   type ExtensionProviderRequestEvent, type ExtensionProviderResponseEvent, type ExtensionProviderStreamEvent, type ExtensionProviderHeadersEvent, type ExtensionProviderHeadersPatch,
 } from '@ai-harness/core';
@@ -91,6 +91,11 @@ const catalogue:ExtensionHostCatalogueState=readExtensionCatalogue(new Extension
 catalogue.models![0].id='foreign';
 // @ts-expect-error catalogue declarations cannot supply a native controller
 readExtensionCatalogue(new ExtensionRegistry(),[{provider:'native',id:'scoped',name:'Scoped model',runtime:{}}]);
+const draftHost:ExtensionHostEditor=createExtensionHostEditor({scope:{sessionId:'owned',cwd:'/tmp'},signal:new AbortController().signal,authorize:()=>true,read:()=>({text:'draft',cursor:5,revision:0}),apply:()=>true});
+await draftHost.apply({kind:'replace',text:'inert',revision:0});
+// @ts-expect-error editor changes cannot submit input or supply a host controller
+await draftHost.apply({kind:'replace',text:'inert',revision:0,submit:true});
+await new ExtensionRegistry().load('shortcut-types',api=>{api.registerShortcut('ctrl+alt+k',{description:'Owned shortcut',handler:async ctx=>{await ctx.hostControl?.editor?.read();}});});
 declare const wireEvent: ExtensionProviderHeadersEvent;
 const wirePatch: ExtensionProviderHeadersPatch = { headers: { authorization: 'Bearer synthetic', 'x-remove': null } };
 // @ts-expect-error actual assembled data is a readonly Node snapshot

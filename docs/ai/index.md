@@ -19,7 +19,7 @@ Line counts are approximate context estimates, not completion or test-coverage c
 | Run admission, queues, cancellation and settlement | [`topics/run-lifecycle.md`](./topics/run-lifecycle.md) | ~130 lines |
 | Extensions, packages, loading and interactions | [`topics/extensions.md`](./topics/extensions.md) | ~260 lines |
 | Owned extension model/thinking/tool selection | [`topics/extension-host-selection.md`](./topics/extension-host-selection.md) | ~95 lines |
-| Native extension/embedding contract | [`topics/native-extension-contract.md`](./topics/native-extension-contract.md) | ~340 lines |
+| Native extension/embedding contract | [`topics/native-extension-contract.md`](./topics/native-extension-contract.md) | ~350 lines |
 | CLI, standalone commands, JSON and RPC | [`topics/cli-reference.md`](./topics/cli-reference.md) | ~465 lines |
 | CLI invocation, channels and exit policy | [`topics/cli-invocation-contract.md`](./topics/cli-invocation-contract.md) | ~130 lines |
 | Terminal actions, editing and active/stored settings | [`topics/terminal-contract.md`](./topics/terminal-contract.md) | ~125 lines |

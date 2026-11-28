@@ -91,6 +91,8 @@ EXT-02 summary/compaction and auxiliary wire (§76): owned Main/RPC summary-bear
 
 EXT-02 passive catalogues (§77): immutable actual command names/aliases, registered option defaults/completions without private argv values, and last-normal model snapshots with native Main cycling scope and exact-source/Server invalidation. **246 tests/13 complete files PASS on separate unchanged-image control**, types and **five genuine installed PASS**; **one Chromium control PASS**. Original JSON wire refusal, worker SIGSEGV and separate reload500 remain failed/undetermined; a diagnostic-only logging run is not normal-image evidence. OAuth/session lifecycle/persistent presentation and final whole-host reconciliation remain open. **EXT-02 PARTIAL;20/56 closed,36 open.**
 
+EXT-02 owned native draft editing/shortcuts (§78): persistent inert read/replace/insert with revision/CAS and native undo, owner-scoped key dispatch/disposal, native/user-key priority, modal/external-editor isolation and F1 metadata. **226 tests/15 complete Docker files**, types and **five genuine installed PASS**, including two actual PTYs and explicit Core/SDK composition. No browser/RPC draft or custom editor/renderer grant is inferred; pinned Pi Web's inert set-text intent and the other approved presentation/auth/session requirements remain open. **EXT-02 PARTIAL;20/56 closed,36 open.**
+
 ## Common Prefixes
 
 | Prefix | Surface |

@@ -1,4 +1,5 @@
 import path from 'node:path';
+import { bindExtensionHostEditor, type ExtensionHostEditor } from './host-editor.js';
 import { bindExtensionHostSelection, type ExtensionHostSelection } from './host-selection.js';
 import { bindExtensionHostActivity, type ExtensionHostActivity } from './host-activity.js';
 import { bindExtensionHostContext, type ExtensionHostContext } from './host-context.js';
@@ -19,6 +20,7 @@ export interface ExtensionHostControl {
   readonly selection?: ExtensionHostSelection;
   readonly activity?: ExtensionHostActivity;
   readonly context?: ExtensionHostContext;
+  readonly editor?: ExtensionHostEditor;
   /** Host supplies this only for user-initiated extension commands, never model/tool contexts. */
   readonly session?: ExtensionHostSession;
   /** Explicit normal MCP admission/refresh, never a model turn or a connection-success promise. */
@@ -95,6 +97,7 @@ export function bindExtensionHostControl(host: ExtensionHostControl, scope: Exte
     ...(host.selection ? {selection:bindExtensionHostSelection(host.selection,captured,lifetime,host.scope)} : {}),
     ...(host.activity ? {activity:bindExtensionHostActivity(host.activity,captured,lifetime,host.scope)} : {}),
     ...(host.context ? {context:bindExtensionHostContext(host.context,captured,lifetime,host.scope)} : {}),
+    ...(host.editor ? {editor:bindExtensionHostEditor(host.editor,captured,lifetime,host.scope)} : {}),
     ...(host.session ? {session:bindExtensionHostSession(host.session,captured,lifetime,host.scope)} : {}),
     send: (message: ExtensionHostMessage, options?: ExtensionHostActionOptions) => lifetime.aborted ? Promise.resolve<ExtensionHostActionResult>({ status: 'cancelled' })
       : same ? host.send(message, { signal: signal(options) }) : Promise.resolve<ExtensionHostActionResult>({ status: 'refused' }),

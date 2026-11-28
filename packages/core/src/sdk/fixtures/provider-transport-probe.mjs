@@ -3,7 +3,7 @@ import { createServer } from 'node:http';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { createAgentSession, ExtensionRegistry, OpenAiProvider, CredentialRedactor, JsonlSessionStore, createExtensionHostContext, readExtensionCatalogue } from '@ai-harness/core';
+import { createAgentSession, ExtensionRegistry, OpenAiProvider, CredentialRedactor, JsonlSessionStore, createExtensionHostContext, readExtensionCatalogue, createExtensionHostEditor } from '@ai-harness/core';
 
 const root = await mkdtemp(path.join(os.tmpdir(), 'aih-sdk-wire-')), registry = new ExtensionRegistry(), redactor = new CredentialRedactor();
 const phases = [], events = []; let api, sdk, transmitted;
@@ -29,6 +29,9 @@ try {
   const catalogue=readExtensionCatalogue(registry,[{provider:'openai',id:'gpt-4o',name:'Native cached model'}],['openai/gpt-4o']);
   const context = createExtensionHostContext({ scope: {sessionId:result.sessionId,cwd:root}, signal:new AbortController().signal,
     authorize:()=>true, read:()=>({catalogue,systemPrompt:'SDK_CACHED_PROMPT',tokens:null,contextWindow:null}) });
+  let draft={text:'Native caller draft',cursor:'Native caller draft'.length,revision:0};
+  const editor=createExtensionHostEditor({scope:{sessionId:result.sessionId,cwd:root},signal:new AbortController().signal,authorize:()=>true,read:()=>draft,apply:action=>{if(action.revision!==draft.revision)return false;draft={text:action.text,cursor:action.text.length,revision:draft.revision+1};return true;}});
+  assert.equal((await editor.read()).status,'accepted');assert.equal((await editor.apply({kind:'replace',text:'Explicit caller edit',revision:0})).status,'accepted');assert.equal(draft.text,'Explicit caller edit');assert.equal((await editor.apply({kind:'replace',text:'Stale',revision:0})).status,'refused');
   assert.deepEqual(await context.read(),{status:'accepted',state:{catalogue,systemPrompt:'SDK_CACHED_PROMPT',tokens:null,contextWindow:null}});
   assert.ok(transmitted.messages.some(message=>message.role==='system'&&message.content==='SDK_CACHED_PROMPT'));
   assert.deepEqual(phases, ['request', 'headers', 'response', 'event']); assert.equal(transmitted.model, 'gpt-4o');

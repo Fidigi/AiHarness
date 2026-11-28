@@ -2,6 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { EditorState } from './editor-state.js';
 
 describe('shared native terminal draft', () => {
+  it('fences text/caret ABA, undo and modal restoration without changing revision on reads',()=>{
+    const editor=new EditorState();editor.replace('draft');const original=editor.revision;
+    editor.perform('editor.left');editor.perform('editor.right');expect(editor.snapshot()).toEqual({value:'draft',cursor:5});expect(editor.revision).toBeGreaterThan(original);
+    const before=editor.revision;editor.insert('!');editor.perform('editor.undo');expect(editor.snapshot().value).toBe('draft');expect(editor.revision).toBeGreaterThan(before);
+    const captured=editor.revision;editor.snapshot();expect(editor.revision).toBe(captured);const restore=editor.suspend();restore();expect(editor.revision).toBeGreaterThan(captured);
+  });
   it('moves/deletes whole combining, astral, flag and ZWJ graphemes', () => {
     for (const cluster of ['e\u0301', '🙂', '🇫🇷', '👩🏽‍💻', '界']) {
       const editor = new EditorState(); editor.replace('a' + cluster + 'b', 1 + cluster.length);

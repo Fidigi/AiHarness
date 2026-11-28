@@ -1,3 +1,4 @@
+import { normalizeExtensionShortcut, type ExtensionShortcut } from './shortcuts.js';
 import { copyExtensionInput, type ExtensionInputEvent, type ExtensionInputPatch } from './input-hooks.js';
 import { copyShellReplacement, type ExtensionShellEvent } from './shell-hooks.js';
 import type { ShellCommandReplacement } from '../tools/shell-command-runtime.js';
@@ -310,6 +311,7 @@ export interface ExtensionAPI {
   /** Reads only this extension's options. Explicit values are ready after startup parsing. */
   getOption(name: string): ExtensionOptionValue | undefined;
   registerCommand(name: string, command: ExtensionCommand): void;
+  registerShortcut(chord:string,shortcut:ExtensionShortcut):()=>void;
   registerTool(tool: ExtensionTool): void;
   registerProvider(type: string, provider: ExtensionProvider): () => void;
   registerVirtualModel(definition: VirtualModelDefinition): () => void;
@@ -417,6 +419,7 @@ export class ExtensionRegistry {
   }
   private readonly startupOptions = new Map<string, Owned<ExtensionOption>>();
   private startupOptionValues: Readonly<Record<string, ExtensionOptionValue>> = Object.freeze({});
+  private readonly shortcuts = new Map<string,Owned<ExtensionShortcut>>();
   private readonly commandMetadata = new WeakMap<ExtensionCommand, {description:string;usage?:string}>();
   private readonly contributionLayers = new WeakMap<object, Map<string, Array<Owned<unknown>>>>();
   private contributionOrder = 0;
@@ -602,6 +605,9 @@ export class ExtensionRegistry {
     const normalized = this.normalizeName(name);
     return this.resolvedCommands().find(item => item.name === normalized)?.entry.value;
   }
+
+  getShortcut(chord:string):ExtensionShortcut|undefined {return this.shortcuts.get(normalizeExtensionShortcut(chord))?.value;}
+  getShortcuts():Array<{chord:string;description:string;extensionId:string}>{return [...this.shortcuts].map(([chord,entry])=>({chord,description:entry.value.description,extensionId:entry.owner}));}
 
   getCommands(): Array<{ name: string; description: string; usage?: string; extensionId: string }> {
     return this.resolvedCommands().map(({name, entry}) => ({ name, ...this.commandMetadata.get(entry.value)!, extensionId: entry.owner }));
@@ -1257,6 +1263,17 @@ export class ExtensionRegistry {
         if(typeof metadata.description!=='string'||metadata.description.length>16384||metadata.usage!==undefined&&(typeof metadata.usage!=='string'||metadata.usage.length>16384))throw new Error('Invalid command metadata.');
         this.commandMetadata.set(registered,Object.freeze(metadata));
         extension.cleanups.push(this.registerContribution(this.commands,normalized,registered,extension,'command'));
+      },
+      registerShortcut:(chord,shortcut)=>{
+        active();const key=normalizeExtensionShortcut(chord),description=shortcut.description,handler=shortcut.handler;
+        if(typeof description!=='string'||!description.trim()||description.length>512||typeof handler!=='function')throw Error('Invalid extension shortcut.');
+        const registration=new AbortController();
+        const remove=this.registerContribution(this.shortcuts,key,Object.freeze({description,handler:(context:ExtensionRuntimeContext,caller?:AbortSignal)=>{
+          const lifetime=AbortSignal.any([extension.componentLifetime.signal,registration.signal,...(caller?[caller]:[])]);
+          return awaitAgentAdmission(()=>this.withHostCapabilities(extension,context,bound=>handler(bound,lifetime),lifetime),lifetime);
+        }}),extension,'shortcut');
+        const dispose=()=>{registration.abort();remove();};
+        extension.cleanups.push(dispose);return dispose;
       },
       registerTool: tool => {
         active();

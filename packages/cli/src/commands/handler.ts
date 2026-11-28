@@ -47,6 +47,7 @@ import type {
   ExtensionDirectChatHost,
   ExtensionHostSessionAction,
   ExtensionCatalogueCommand,
+  ExtensionShortcut,
   McpConfigInventory,
   PreparedMcpTools,
   ModelCatalogEntry,
@@ -1848,6 +1849,10 @@ export class CommandHandler {
     const normalized = name.trim().toLowerCase().replace(/^\//, '');
     return commands.some(command => command.name === normalized)
       || Boolean(this.ctx.extensionRegistry?.getCommand(normalized));
+  }
+
+  async executeShortcut(shortcut:ExtensionShortcut,signal:AbortSignal,ui:Pick<CommandContext,'requestInteraction'|'requestTerminalComponent'>):Promise<void>{
+    await shortcut.handler(createExtensionContext({...this.ctx,...ui,signal}),signal);
   }
 
   getCommandCatalogue(): ExtensionCatalogueCommand[] {

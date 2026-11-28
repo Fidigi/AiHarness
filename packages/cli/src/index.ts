@@ -13,6 +13,8 @@ import {
   createExtensionHostSelection,
   createExtensionHostActivity,
   createExtensionHostContext,
+  createExtensionHostEditor,
+  normalizeExtensionShortcut,
   readExtensionCatalogue,
   resolveModelScope,
   createExtensionHostSession,
@@ -160,6 +162,7 @@ interface InputDriver {
   getValue(): string;
   replaceValue(value: string, cursor?: number): void;
   getCursor?(): number;
+  getRevision?(): number;
   suspendDraft?(): () => void;
   performAction?(action: TerminalActionId, event?: readline.Key): boolean | Promise<boolean>;
 }
@@ -656,6 +659,8 @@ async function main(): Promise<void> {
   let activeAbortController: AbortController | null = null;
   let conversationRun: {controller: AbortController; accepting: boolean} | undefined;
   let hostControlLifetime = new AbortController();
+  let shortcutController: AbortController | undefined;
+  let externalEditorOpen=false;
   let activeSessionNavigation: object | undefined;
   let selectionRevision = 0;
   let selectedToolNames: Set<string> | undefined;
@@ -1517,6 +1522,7 @@ async function main(): Promise<void> {
     shuttingDown = true;
     if (componentResizeListener) process.stdout.off('resize', componentResizeListener);
     terminalInteractions?.close();
+    shortcutController?.abort();
     providerHost.abort();
     providerRuntime.close();
     keybindingGeneration++;
@@ -1571,9 +1577,11 @@ async function main(): Promise<void> {
   };
 
   const interrupt = (): void => {
+    const shortcut=shortcutController;shortcut?.abort();
     terminalInteractions?.cancel();
     closeHotkeys();
     if (cancelActiveOperation()) return;
+    if(shortcut){refreshPrompt();return;}
     shutdown('Au revoir ! 👋', terminalMode === 'fullscreen' ? 0 : undefined);
   };
 
@@ -1584,6 +1592,7 @@ async function main(): Promise<void> {
   };
 
   function retireHostControls(resetSelection = false): void {
+    shortcutController?.abort();
     if (resetSelection) {selectionRevision++;selectedToolNames=undefined;selectionAvailableTools=undefined;selectionToolLoadout=undefined;}
     hostControlLifetime.abort(); hostControlLifetime = new AbortController();
     nextTurnMessages.clear(); nextTurnScope = undefined;
@@ -1714,6 +1723,18 @@ async function main(): Promise<void> {
       authorize:async(_scope,readSignal)=>current()&&!readSignal.aborted&&await workspaceManager.resolve(cwd,{kind:'directory'})===cwd&&await checkProjectTrust(cwd)&&current()&&!readSignal.aborted,
       read:()=>current()?{catalogue:catalogue(),...(instructionSystemPrompt!==undefined?{systemPrompt:instructionSystemPrompt}:{}),tokens:sessionManager.estimateContextTokens(sessionId),contextWindow:sessionManager.getCompactionContextWindow(sessionId)??null}:undefined,
     });
+    const driver=inputDriver;
+    const editor=driver.getRevision?createExtensionHostEditor({scope,signal,
+      authorize:async(_scope,caller)=>current()&&!caller.aborted&&driver===inputDriver&&!externalEditorOpen&&!hotkeyView&&!terminalInteractions?.active&&await workspaceManager.resolve(cwd,{kind:'directory'})===cwd&&await checkProjectTrust(cwd)&&current()&&!caller.aborted&&driver===inputDriver&&!externalEditorOpen&&!hotkeyView&&!terminalInteractions?.active,
+      read:()=>current()?{text:driver.getValue(),cursor:driver.getCursor?.()??driver.getValue().length,revision:driver.getRevision!()}:undefined,
+      apply:(action,caller)=>{
+        if(!current()||caller.aborted||driver!==inputDriver||externalEditorOpen||hotkeyView||terminalInteractions?.active||driver.getRevision!()!==action.revision)return false;
+        const value=driver.getValue(),cursor=driver.getCursor?.()??value.length;
+        const next=action.kind==='replace'?action.text:value.slice(0,cursor)+action.text+value.slice(cursor);
+        if(Buffer.byteLength(next)>65536)return false;
+        driver.replaceValue(next,action.kind==='replace'?next.length:cursor+action.text.length);return true;
+      },
+    }):undefined;
     const navigation = command ? createExtensionHostSession({scope,
       signal:AbortSignal.any([providerHost.signal,...(caller?[caller]:[])]),scopeSignal:hostControlLifetime.signal,
       authorize:async(_scope,actionSignal)=>current()&&!actionSignal.aborted&&await workspaceManager.resolve(cwd,{kind:'directory'})===cwd&&await checkProjectTrust(cwd)&&current()&&!actionSignal.aborted,
@@ -1731,8 +1752,22 @@ async function main(): Promise<void> {
         finally {actionSignal.removeEventListener('abort',release);release();}
       },
     }) : undefined;
-    return Object.freeze({scope,selection,activity,context,...(navigation?{session:navigation}:{}),...(builtinExtensions.mcp?{refreshMcp:(options?:{signal?:AbortSignal})=>invoke(undefined,options,true)}:{}),send:(message:ExtensionHostMessage,options?:{signal?:AbortSignal})=>message===undefined
+    return Object.freeze({scope,selection,activity,context,...(editor?{editor}:{}),...(navigation?{session:navigation}:{}),...(builtinExtensions.mcp?{refreshMcp:(options?:{signal?:AbortSignal})=>invoke(undefined,options,true)}:{}),send:(message:ExtensionHostMessage,options?:{signal?:AbortSignal})=>message===undefined
       ?Promise.resolve({status:'refused' as const}):invoke(message,options),stop:(options?:{signal?:AbortSignal})=>invoke(undefined,options)});
+  }
+
+  function extensionShortcut(key:readline.Key):boolean {
+    if(shuttingDown||externalEditorOpen)return false;
+    let chord:string;try{chord=normalizeExtensionShortcut([...(key.ctrl?['ctrl']:[]),...(key.meta?['alt']:[]),...(key.shift?['shift']:[]),key.name??''].join('+'));}catch{return false;}
+    const shortcut=extensionRegistry.getShortcut(chord);if(!shortcut)return false;
+    if(shortcutController)return true;
+    const controller=new AbortController();shortcutController=controller;
+    let finish!:()=>void;const done=new Promise<void>(resolve=>{finish=resolve;}),releaseWork=retainAgentWork();inputWork.add(done);
+    let released=false;const release=()=>{if(released)return;released=true;if(shortcutController===controller)shortcutController=undefined;inputWork.delete(done);finish();releaseWork();};
+    controller.signal.addEventListener('abort',release,{once:true});
+    void commandHandler.executeShortcut(shortcut,controller.signal,{requestInteraction:terminalInteractions?.bind(controller.signal),requestTerminalComponent:terminalInteractions?.bindComponents(controller.signal)})
+      .catch(error=>{if(!controller.signal.aborted&&!(error instanceof AgentAbortError))reportError(error instanceof Error?error.message:String(error));}).finally(()=>{controller.abort();release();});
+    return true;
   }
 
   /** Reserve physical input ownership before callbacks can initiate shutdown. */
@@ -2489,7 +2524,9 @@ async function main(): Promise<void> {
     const value = inputDriver.getValue();
     hotkeyDraft = { value, cursor: inputDriver.getCursor?.() ?? value.length };
     restoreHotkeyDraft = inputDriver.suspendDraft?.();
-    hotkeyView = new HotkeyView(() => keyBindings.getActionViews(), redactOutput);
+    hotkeyView = new HotkeyView(() => {
+      const native=keyBindings.getActionViews();return [...native,...extensionRegistry.getShortcuts().map(row=>({id:`extension:${row.extensionId}:${row.chord}`,description:row.description,keys:[row.chord],registered:true,conditional:native.some(action=>action.registered&&action.keys.some(key=>key.split('+').sort().join('+')===row.chord.split('+').sort().join('+'))),reserved:false}))];
+    }, redactOutput);
     inputDriver.replaceValue('');
     renderHotkeys();
   }
@@ -2554,10 +2591,11 @@ async function main(): Promise<void> {
       recordHistory: () => !hotkeyView && !terminalInteractions?.active,
       onExternalEditor: async currentInput => {
         process.stdout.write('\x1b[?2004l');
-        fullscreenTerminal.leave();
+        fullscreenTerminal.leave();externalEditorOpen=true;
         try {
           return await editInExternalEditor(currentInput, settingsResolution.settings.externalEditor);
         } finally {
+          externalEditorOpen=false;
           if (!shuttingDown) { fullscreenTerminal.enter(); process.stdout.write('\x1b[?2004h'); }
         }
       },
@@ -2576,6 +2614,7 @@ async function main(): Promise<void> {
         || (key.ctrl && !key.meta && !key.shift && (key.name === 'c' || key.name === 'd'))) return false;
       const handled = keyBindings.handleKeypress(effective, { currentInput: fullscreenInput.getValue() });
       if (handled) fullscreenInput.cancelPendingEscape();
+      if(!handled&&extensionShortcut(effective)){fullscreenInput.cancelPendingEscape();return true;}
       return handled;
     });
     const resize = (): void => fullscreenTerminal.render();
@@ -2586,6 +2625,7 @@ async function main(): Promise<void> {
       setPrompt: prompt => fullscreenInput.setPrompt(prompt),
       getValue: () => fullscreenInput.getValue(),
       getCursor: () => fullscreenInput.getCursor(),
+      getRevision: () => fullscreenInput.getRevision(),
       suspendDraft: () => fullscreenInput.suspendDraft(),
       replaceValue: (value, cursor) => fullscreenInput.replaceValue(value, cursor),
       performAction: action => fullscreenInput.performAction(action),
@@ -2621,6 +2661,7 @@ async function main(): Promise<void> {
       const index = Number.isFinite(cursor) ? Math.max(0, Math.min(value.length, cursor)) : value.length;
       // Node 24 exposes writable line/cursor state (typed readonly by @types/node).
       // write(value) would submit embedded LF; publish the owned draft before the public redraw.
+      editor.replace(value,index);
       Object.assign(rl, { line: value, cursor: index });
       rl.prompt(true);
     };
@@ -2644,6 +2685,7 @@ async function main(): Promise<void> {
     };
     const releaseGate = keyInput.setKeypressGate((text, key) => {
       if (regularClosed || shuttingDown) return true;
+      editor.replace(rl.line,rl.cursor);
       if (terminalInteractions?.key(key, text)) { escapeSequence.cancel(); return true; }
       if (key.name === 'escape' && !key.ctrl && !key.shift) {
         escapeSequence.deferEscape(); return true;
@@ -2658,6 +2700,7 @@ async function main(): Promise<void> {
         return false;
       }
       if (keyBindings.handleKeypress(effective, { currentInput: rl.line })) return true;
+      if(extensionShortcut(effective)){escapeSequence.cancel();return true;}
       if (text && !key.ctrl && !key.meta && [...text].every(character => character >= ' ' && character !== '\x7f')) {
         insertRegularText(text); return true;
       }
@@ -2669,12 +2712,13 @@ async function main(): Promise<void> {
       setPrompt: prompt => rl.setPrompt(prompt),
       getValue: () => rl.line,
       getCursor: () => rl.cursor,
+      getRevision: () => editor.revision,
       suspendDraft: () => {
         editor.replace(rl.line, rl.cursor);
         const restore = editor.suspend();
         return () => { restore(); const draft = editor.snapshot(); replaceReadlineValue(draft.value, draft.cursor); };
       },
-      replaceValue: replaceReadlineValue,
+      replaceValue: (value,cursor)=>{editor.replace(value,cursor);const draft=editor.snapshot();replaceReadlineValue(draft.value,draft.cursor);},
       performAction: async (action, event) => {
         if (regularClosed || shuttingDown) return false;
         escapeSequence.cancel();
@@ -2702,7 +2746,7 @@ async function main(): Promise<void> {
         }
         if (action === 'input.externalEditor') {
           if (regularEditing) return false;
-          regularEditing = true;
+          regularEditing = true;externalEditorOpen=true;
           const draft = rl.line, cursor = rl.cursor;
           replaceReadlineValue('');
           process.stdout.write('\x1b[?2004l');
@@ -2712,7 +2756,7 @@ async function main(): Promise<void> {
           } catch (error) {
             if (!regularClosed && !shuttingDown) { replaceReadlineValue(draft, cursor); reportError(error instanceof Error ? error.message : String(error)); }
           } finally {
-            regularEditing = false;
+            regularEditing = false;externalEditorOpen=false;
             if (!regularClosed && !shuttingDown) { process.stdout.write('\x1b[?2004h'); rl.prompt(true); }
           }
           return true;
