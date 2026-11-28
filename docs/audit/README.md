@@ -123,6 +123,8 @@ EXT-02 §94: exact tool name/stage display-only rendering on real Main call/prog
 
 EXT-02 §§95–96: Server/Web display for exact tool results and active calls. Committed row receipts prevent reentrant misattribution; revocation drops the full pending result decoration. Live call and progress frames use invocation identities, native progress sequences and the original bounded canonical cache. HTTP, emitted controls, actual Chromium and installed regressions remain distinct. EXT-02 stays PARTIAL.
 
+EXT-02 §§97–100: request-local Web tab titles, same-journal tree navigation with optional separately authorized summaries, and interactive Main OAuth choices. Regular/fullscreen PTYs exercise explicit encrypted enrollment and private input without echo. Refusing an occupied credential slot preserves prior admitted writers. See the individual sections for scope, failed runs and distinct Docker, installed and Chromium receipts; no global closure.
+
 ## Common Prefixes
 
 | Prefix | Surface |
