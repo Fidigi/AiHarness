@@ -269,7 +269,7 @@ export class AgentRuntime {
   private readonly runs = new Map<string, ActiveRun>();
   private readonly sessionRuns = new Map<string, string>();
   private readonly starting = new Map<string,Promise<void>>();
-  private readonly treeEpochs = new WeakMap<Session,symbol>();
+  private readonly treeEpochs = new WeakMap<Session,symbol|null>();
   private readonly interactions = new Map<string, PendingInteraction>();
   private interactionEpoch = 0;
   private readonly componentHost?: TerminalComponentHost;
@@ -777,7 +777,7 @@ export class AgentRuntime {
   /** Request-local view effects may not publish across an admitted same-object branch change. */
   captureTreeEpoch(session:Session):()=>boolean {
     const epoch=this.treeEpochs.get(session);
-    return ()=>this.treeEpochs.get(session)===epoch;
+    return ()=>epoch!==null && this.treeEpochs.get(session)===epoch;
   }
 
   /** Native same-journal navigation. Keep the exact tool selection, not the old branch's queue/authority. */
@@ -793,7 +793,7 @@ export class AgentRuntime {
       if(!current())return false;
       const result=await this.sessionManager.navigateTree(id,entryId,{signal},{authorize:async()=>current() && await authorize() && current(),commit:()=>{
         if(!current() || !retireScheduledSessionWarm(this.sessionManager,id))throw Error('Tree navigation unavailable.');
-        commit();this.treeEpochs.set(session,Symbol());this.starting.set(id,new Promise<void>(resolve=>{release=resolve;}));
+        commit();this.treeEpochs.set(session,null);this.starting.set(id,new Promise<void>(resolve=>{release=resolve;}));
       }});
       if(result.status!=='navigated')return false;
       if(this.hostControlSessions.get(id)===owned){
@@ -801,7 +801,7 @@ export class AgentRuntime {
         owned.lifetime.abort();this.componentHost?.cancel(id);
       }
       this.publishSessionEvent(id,'session.tree',{});return true;
-    } finally {if(release){this.starting.delete(id);release();}}
+    } finally {if(release){this.treeEpochs.set(session,Symbol());this.starting.delete(id);release();}}
   }
 
   /** Capture this session's current startup/run settlement only; no event replay, store read or run creation. */

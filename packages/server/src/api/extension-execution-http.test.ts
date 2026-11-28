@@ -146,7 +146,7 @@ it('navigates the same journal only on tree opt-in, keeping tool selection but r
  expect((await old.selection!.apply({kind:'tools',names:['review_probe']})).status).toBe('accepted');
  expect((await old.send({kind:'custom',type:'tree:parked',content:'TREE_PARKED',delivery:'nextTurn'})).status).toBe('accepted');
  let staged!:()=>void,deliver!:()=>void;const stagedReady=new Promise<void>(r=>staged=r),delivery=new Promise<void>(r=>deliver=r);
- await services.extensionRegistry.load('tree',api=>{api.registerCommand('old-draft',{description:'Held reply',handler:async(_args,_ctx,set,view)=>{set?.('OLD_DRAFT');view?.setTitle('OLD_TITLE');staged();await delivery;return 'done';}});api.registerCommand('tree',{description:'Tree',handler:async(args,ctx)=>{
+ await services.extensionRegistry.load('tree',api=>{api.registerCommand('old-draft',{description:'Held reply',handler:async(args,ctx,set,view)=>{set?.('OLD_DRAFT');view?.setTitle('OLD_TITLE');if(args==='now')return ctx.hostControl?'unexpected control':'done';staged();await delivery;return 'done';}});api.registerCommand('tree',{description:'Tree',handler:async(args,ctx)=>{
    const result=await ctx.hostControl!.session!.apply({kind:'navigate',entryId:target,summarize:args==='summary'});return result.status;
  }});});
  const route=`agent/sessions/${id}/commands/tree`, stream=vi.spyOn(services.resolveProvider('mock')!,'streamChat').mockImplementation(async(_messages,_chunk,complete)=>{complete?.({content:'answer'});});
@@ -159,6 +159,7 @@ it('navigates the same journal only on tree opt-in, keeping tool selection but r
   const pending=post(route,{acceptTreeNavigation:true});try{await admitted;
     await expect(services.agentRuntime.start({sessionId:id,cwd,provider:'mock',input:'must not race navigation'})).rejects.toThrow('déjà actif');
     expect((await old.send({kind:'custom',type:'late',content:'wrong branch'})).status).toBe('refused');
+    expect(await(await post(`agent/sessions/${id}/commands/old-draft`,{args:'now',acceptDraftText:true,acceptViewTitle:true})).json()).toEqual({output:'done'});
   }finally{release();held.mockRestore();}
   expect(await(await pending).json()).toEqual({output:'accepted'});
   deliver();expect(await(await late).json()).toEqual({output:'done'});

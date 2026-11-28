@@ -340,7 +340,7 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>): Ro
           ),
           requestInteraction,
           requestTerminalComponent,
-          hostControl:viewSession?{...hostControl!,session:viewSession}:hostControl,
+          hostControl:sameTree?.()===false?undefined:viewSession?{...hostControl!,session:viewSession}:hostControl,
         }, acceptsIntent ? text => { if (current()) draftText = text; } : undefined,
         acceptsTitle ? {setTitle:text=>{if(current())title=text;}} : undefined);
         const destination:Session|undefined=target;
