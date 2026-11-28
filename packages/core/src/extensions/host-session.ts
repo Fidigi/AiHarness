@@ -3,7 +3,7 @@ import { awaitAgentAdmission } from '../agent/prestart-admission.js';
 import { copySessionCustomValue } from '../sessions/session-custom-data.js';
 import type { ExtensionHostScope, ExtensionHostActionOptions } from './host-control.js';
 
-export type ExtensionHostSessionAction = { kind: 'new' } | { kind: 'switch'; sessionId: string } | { kind: 'navigate'; entryId: string };
+export type ExtensionHostSessionAction = { kind: 'new' } | { kind: 'clone' } | { kind: 'switch'; sessionId: string } | { kind: 'navigate'; entryId: string };
 export type ExtensionHostSessionResult =
   | { readonly status: 'accepted'; readonly sessionId: string }
   | { readonly status: 'refused' | 'cancelled' | 'failed' };
@@ -25,7 +25,7 @@ const id = (value: unknown): value is string => typeof value === 'string' && val
 function ownAction(value: ExtensionHostSessionAction): ExtensionHostSessionAction {
   const action = copySessionCustomValue(value, 1024) as ExtensionHostSessionAction;
   if (!action || typeof action !== 'object' || Array.isArray(action)
-    || !(action.kind === 'new' && Object.keys(action).length === 1
+    || !((action.kind === 'new' || action.kind === 'clone') && Object.keys(action).length === 1
       || action.kind === 'switch' && id(action.sessionId) && Object.keys(action).every(key => ['kind','sessionId'].includes(key))
       || action.kind === 'navigate' && id(action.entryId) && Object.keys(action).every(key => ['kind','entryId'].includes(key)))) throw Error('Invalid session action.');
   return Object.freeze({ ...action });

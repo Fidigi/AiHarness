@@ -1271,6 +1271,15 @@ export class RpcController {
           const admission = { check, commit: () => { check(); accept(); this.pendingSessionCommands.delete(controller); }, target: async (session: Session) => {
             destination = session; check(); if (session.cwd !== cwd || await resolve(cwd) !== cwd || !await trust(cwd)) throw new AgentAbortError(); check();
           } };
+          if (action.kind === 'clone') {
+            if (!source.activeLeafId && source.messages.length === 0 && !source.commands?.length) return undefined;
+            await admission.target(source);
+            let cloned: Session | null;
+            try { cloned = await this.context.sessionManager.cloneSession(source.id,source.title,undefined,{signal}); }
+            catch(error) { if(error instanceof SessionBranchCancelledError)return undefined;throw error; }
+            admission.check();
+            return cloned ? await this.switchSession(cloned.id,admission) : undefined;
+          }
           if (action.kind === 'navigate') {
             const result = await this.context.sessionManager.navigateTree(source.id,action.entryId,{summarize:false,signal},{
               authorize:async()=>{await admission.target(source);return true;},commit:admission.commit,

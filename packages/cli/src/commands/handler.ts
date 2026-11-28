@@ -366,6 +366,17 @@ async function switchCommandSession(ctx: CommandContext, target: string, admissi
 }
 /** Native Main adapter: shares the ordinary /new and /switch effects, without dispatching input. */
 export async function applyCommandSessionAction(ctx: CommandContext, action: ExtensionHostSessionAction, admission: CommandSessionAdmission): Promise<string | undefined> {
+  if (action.kind === 'clone') {
+    admission.check();
+    const source = ctx.currentSessionId ? ctx.sessionManager.get(ctx.currentSessionId) : undefined;
+    if (!source) return undefined;
+    await admission.target(source);
+    let cloned: Session | null;
+    try { cloned = await ctx.sessionManager.cloneSession(source.id,undefined,undefined,{signal:admission.signal}); }
+    catch(error) { if(error instanceof SessionBranchCancelledError)return undefined;throw error; }
+    admission.check();
+    return cloned ? (await switchCommandSession(ctx,cloned.id,admission))?.session.id : undefined;
+  }
   if (action.kind === 'navigate') {
     admission.check();
     const session = ctx.currentSessionId ? ctx.sessionManager.get(ctx.currentSessionId) : undefined;

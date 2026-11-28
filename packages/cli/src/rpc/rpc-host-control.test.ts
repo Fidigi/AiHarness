@@ -48,6 +48,30 @@ it('navigates the actual RPC active ancestry, retires parked context and exclude
   expect(JSON.stringify(await f.manager.getRawEntries(f.session.id))).toContain('TREE_ABANDONED');
 });
 
+it('vetoes owned clone before storage, then activates an independent native copy for the next RPC prompt',async()=>{
+  const f=await setup(),results:Array<{status:string;sessionId?:string}>=[];
+  await f.controller.handle({type:'prompt',message:'CLONE_SOURCE'});await f.controller.drain();
+  const ids=f.session.messages.map(message=>message.id);
+  await f.command({kind:'custom',type:'clone:discard',content:'CLONE_PARKED',delivery:'nextTurn'});
+  await f.registry.load('cloning',api=>{api.registerCommand('cloning',{description:'Clone active session',handler:async(_args,ctx)=>{const control=ctx.hostControl!.session!;const result=await control.apply({kind:'clone'});results.push(result);if(result.status==='accepted')expect((await control.apply({kind:'new'})).status).toBe('cancelled');}});});
+  await f.registry.load('veto',api=>{api.before('before:session:branch',event=>event.operation==='clone'?false:undefined);});
+  await f.controller.handle({type:'prompt',message:'/cloning'});expect(results.at(-1)?.status).toBe('refused');expect(f.manager.list()).toHaveLength(1);
+  expect(await f.controller.handle({type:'get_state'})).toMatchObject({data:{sessionId:f.session.id}});await f.registry.unload('veto');
+  await f.controller.handle({type:'prompt',message:'/cloning'});const result=results.at(-1)!;expect(result.status).toBe('accepted');expect(result.sessionId).not.toBe(f.session.id);
+  const child=f.manager.get(result.sessionId!)!;expect(child.messages.map(message=>message.content)).toEqual(f.session.messages.map(message=>message.content));expect(child.messages.every(message=>!ids.includes(message.id))).toBe(true);
+  expect(await f.controller.handle({type:'get_state'})).toMatchObject({data:{sessionId:child.id}});
+  await f.controller.handle({type:'prompt',message:'CLONE_CHILD_ONLY'});await f.controller.drain();expect(f.calls.at(-1)).toContain('CLONE_SOURCE');expect(f.calls.at(-1)).not.toContain('CLONE_PARKED');expect(child.messages.some(message=>message.content==='CLONE_CHILD_ONLY')).toBe(true);expect(f.session.messages.some(message=>message.content==='CLONE_CHILD_ONLY')).toBe(false);
+});
+it('withdraws an owned clone during an ignored branch hook without late storage or current-session publication',async()=>{
+  const f=await setup(),held=gate(),entered=gate(),results:string[]=[];
+  await f.controller.handle({type:'prompt',message:'CLONE_SOURCE'});await f.controller.drain();
+  await f.registry.load('cloning',api=>{api.registerCommand('cloning',{description:'Pending clone',handler:async(_args,ctx)=>{results.push((await ctx.hostControl!.session!.apply({kind:'clone'})).status);}});});
+  await f.registry.load('delay',api=>{api.before('before:session:branch',async()=>{entered.release();await held.promise;});});
+  const pending=f.controller.handle({type:'prompt',message:'/cloning'});await entered.promise;await f.registry.unload('cloning');await pending;
+  expect(results).toEqual(['cancelled']);expect(f.manager.list()).toHaveLength(1);expect(await f.controller.handle({type:'get_state'})).toMatchObject({data:{sessionId:f.session.id}});
+  held.release();await new Promise(resolve=>setImmediate(resolve));expect(f.manager.list()).toHaveLength(1);expect(await f.controller.handle({type:'new_session'})).toMatchObject({success:true});
+});
+
 it('refuses foreign-workspace command navigation and withdraws pending scope authority on operator abort', async () => {
   const f=await setup(),results:string[]=[],foreign=await f.manager.create({cwd:'/foreign'});
   await f.registry.load('navigation',api=>api.registerCommand('navigate',{description:'Navigation guard',handler:async(args,ctx)=>{const result=await ctx.hostControl!.session!.apply(JSON.parse(args));results.push(result.status);return result.status;}}));
