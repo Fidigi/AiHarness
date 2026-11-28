@@ -7,11 +7,11 @@ test('real extension runtime validates declarative responses and resumes or canc
   const workspace = await page.request.get('/api/workspaces/default').then(response => response.json()) as { cwd: string; id: string };
   const extension = path.join(workspace.cwd, '.ai-harness/extensions/dialog-clean-final.mjs');
   await mkdir(path.dirname(extension), { recursive: true });
-  await writeFile(extension, `export default api => {
+  const readyFile=extension+'.ready';
+  await writeFile(extension, `import {writeFileSync} from 'node:fs';export default api => {
   let release;
-  api.registerUI({ name: 'dialog-proof-ready', render: () => release ? 'LIVE_HOOK_READY' : '' });
   api.before('before:provider', data => data.messages.some(message => message.role === 'user' && JSON.stringify(message.content).includes('Local offline interaction proof'))
-    ? new Promise(resolve => { release = resolve; }) : undefined);
+    ? new Promise(resolve => { release = resolve;writeFileSync(${JSON.stringify(readyFile)},data.options.sessionId); }) : undefined);
   api.registerCommand('dialog-proof', { description: 'Local declarative proof', handler: async (_input, context) => {
     const answer = await context.requestInteraction({kind:'custom',title:'Live declarative approval',message:'<script>unsafe()</script>', fields:[
       {name:'mode',label:'Mode',type:'select',required:true,options:[{value:'safe',label:'Safe'}]},
@@ -41,7 +41,7 @@ test('real extension runtime validates declarative responses and resumes or canc
       expect(start.ok()).toBe(true);
       const started = await start.json() as { session: { id: string }; run: { id: string } };
       await page.goto(`/chat/${started.session.id}?cwd=${encodeURIComponent(workspace.cwd)}`);
-      await expect.poll(async () => page.request.get(`/api/agent/sessions/${started.session.id}/extensions`).then(response => response.json()).then(widgets => widgets.some((widget: { content: string }) => widget.content === 'LIVE_HOOK_READY'))).toBe(true);
+      await expect.poll(()=>readFile(readyFile,'utf8').catch(()=>undefined)).toBe(started.session.id);
       const commandReply = page.request.post(`/api/agent/sessions/${started.session.id}/commands/dialog-proof`, { data: { args: '' } });
       const dialog = page.getByRole('dialog', { name: 'Live declarative approval' });
       await expect(dialog).toBeVisible();
@@ -89,7 +89,7 @@ test('real extension runtime validates declarative responses and resumes or canc
       else await expect(page.locator('.message.assistant')).toHaveCount(0);
     }
   } finally {
-    await rm(extension, { force: true });
+    await rm(readyFile,{force:true});await rm(extension, { force: true });
   }
 });
 

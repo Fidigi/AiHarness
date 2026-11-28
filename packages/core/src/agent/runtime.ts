@@ -130,6 +130,7 @@ export interface AgentRuntimeOptions {
 type AgentDelegationPolicy = Pick<StartAgentRunRequest,
   'model' | 'thinking' | 'thinkingBudgets' | 'toolPreset' | 'allowedTools' | 'excludedTools' | 'allowedSkills' | 'allowedExtensions' | 'codemode'>;
 
+type WidgetFrame={name:string;placement:'header'|'status';content:string;extensionId:string};
 interface ActiveRun {
   componentLifetime?: AbortController;
   snapshot: AgentRunSnapshot;
@@ -278,6 +279,8 @@ export class AgentRuntime {
   private hostControlLifetime = new AbortController();
   private readonly markdownInstance=crypto.randomUUID();
   private readonly markdownEnabled:boolean;
+  private readonly widgetFrames=new Map<string,{current:()=>boolean;rows:WidgetFrame[]}>();
+  private detachWidgets?:()=>void;
   private readonly markdownCache=new Map<string,{session:Session;cwd:string;messageId:string;text:string;content:string;kind:'assistant'|'tool'|'call'|'custom';name?:string;callId?:string;sequence?:number;revision:string;bytes:number}>();
   private markdownBytes=0;
   private detachMarkdown?:()=>void;
@@ -303,6 +306,7 @@ export class AgentRuntime {
     this.hostControlOptions = {readHostCatalogue:options.readHostCatalogue, resolveHostControlRequest: options.resolveHostControlRequest, resolveHostControlCwd: options.resolveHostControlCwd, resolveHostSelection: options.resolveHostSelection, applyHostSelection: options.applyHostSelection };
     this.extensionRegistry = options.extensionRegistry;
     this.markdownEnabled=options.enableMarkdownDisplay===true;
+    if(this.markdownEnabled)this.detachWidgets=this.extensionRegistry.onUIChange(()=>this.clearWidgets());
     if(this.markdownEnabled)this.detachMarkdown=this.extensionRegistry.onMarkdownChange(()=>this.clearMarkdown());
     this.resolveProvider = options.resolveProvider;
     this.specializedProviders = options.specializedProviders;
@@ -384,6 +388,7 @@ export class AgentRuntime {
     };
     let settleAdmission!:(completion?:Promise<void>)=>void;
     this.starting.set(session.id,new Promise<void>(resolve=>{settleAdmission=resolve;}));
+    const widgetRevision=this.extensionRegistry.getUIRevision(),widgetEpoch=this.hostControlLifetime.signal;
     const releaseAdmission = retainAgentWork();
     let admitted = false;
     try {
@@ -471,7 +476,7 @@ export class AgentRuntime {
       if (request.admissionOnly) detach();
       this.publish(active, 'run.queued', { input: hook.data.input });
       const releaseWork = retainAgentWork();
-      void this.execute(active, effectiveRequest, provider).catch(error => {
+      void this.execute(active, effectiveRequest, provider,widgetRevision,widgetEpoch).catch(error => {
         // Even cleanup failures belong to this run, never to an unobserved task.
         active.snapshot.error = this.redactText(error instanceof Error ? error.message : String(error));
         this.setPhase(active, 'failed');
@@ -552,6 +557,35 @@ export class AgentRuntime {
       : interactionHandle(crypto.randomUUID(), Promise.resolve({ cancelled: true }), () => false, () => false);
   }
 
+  private clearWidgets(){
+    const sessions=[...this.widgetFrames.keys()];this.widgetFrames.clear();for(const id of sessions)this.journal.publish(id,'extension.widgets',{});
+  }
+  /** Capture inert rows; HTTP must admit canonical cwd and fresh trust before publishing them. */
+  captureWidgetRead(id:string):(()=>WidgetFrame[])|undefined{
+    const frames=this.widgetFrames.get(id);if(!frames || !frames.current())return;
+    return ()=> this.widgetFrames.get(id)===frames && frames.current()?this.redactJson(structuredClone(frames.rows)):[];
+  }
+  private async renderRunWidgets(run:ActiveRun,revision:number,epoch:AbortSignal){
+    if(!this.markdownEnabled || epoch.aborted || revision!==this.extensionRegistry.getUIRevision())return;
+    const {sessionId:id,cwd,provider,id:runId}=run.snapshot,session=this.sessionManager.get(id),resolve=this.hostControlOptions.resolveHostControlCwd;
+    if(!session || !resolve)return;
+    const tree=this.captureTreeEpoch(session),workspace=session.workspaceId,selection=session.providerConfig?.type;
+    const current=()=>!epoch.aborted && tree() && this.sessionManager.get(id)===session && session.cwd===cwd && session.workspaceId===workspace && session.providerConfig?.type===selection && this.sessionRuns.get(id)===runId && this.extensionRegistry.getUIRevision()===revision;
+    const allowed=async()=>!run.controller.signal.aborted && current() && await resolve(cwd)===cwd && await this.isProjectTrusted(cwd) && current();
+    const rows:WidgetFrame[]=[];let bytes=0;
+    try{
+      for(const panel of this.extensionRegistry.getUIComponents().slice(0,32)){
+        if(!await allowed() || !current() || run.controller.signal.aborted)return;
+        try{const row={name:this.redactText(panel.name),extensionId:this.redactText(panel.extensionId),placement:panel.placement??'status' as const,content:this.redactText(panel.render({currentSessionId:id,provider}))};
+          const size=Buffer.byteLength(JSON.stringify(row));if(bytes+size<=65536){bytes+=size;rows.push(row);}
+        }catch{/* A failed presenter does not veto model work. */}
+      }
+      if(!rows.length || !await allowed() || !current() || run.controller.signal.aborted)return;
+      this.widgetFrames.delete(id);this.widgetFrames.set(id,{current,rows});
+      if(this.widgetFrames.size>64){const oldest=this.widgetFrames.keys().next().value!;this.widgetFrames.delete(oldest);this.journal.publish(oldest,'extension.widgets',{});}
+      // The owning run's normal canonical resync carries the new frame; no extra GET.
+    }catch{/* Unavailable presentation is not an agent failure. */}
+  }
   private clearMarkdown():void{
     const sessions=new Set([...this.markdownCache.values()].map(entry=>entry.session.id));this.markdownCache.clear();this.markdownBytes=0;
     for(const sessionId of sessions)this.journal.publish(sessionId,'extension.presentation',{revision:this.markdownRevision()});
@@ -623,7 +657,7 @@ export class AgentRuntime {
   }
 
   private retireHostControls(): void {
-    this.clearMarkdown();    this.hostControlLifetime.abort(); this.hostControlLifetime = new AbortController();
+    this.clearWidgets();this.clearMarkdown();    this.hostControlLifetime.abort(); this.hostControlLifetime = new AbortController();
     for (const state of this.hostControlSessions.values()) state.lifetime.abort();
     this.hostControlSessions.clear();
   }
@@ -775,7 +809,7 @@ export class AgentRuntime {
   cancelTerminalComponents(sessionId?: string): void { this.componentHost?.cancel(sessionId); }
   closeTerminalComponentHost(): void {
     this.componentHost?.shutdown(); this.detachComponentEvents?.(); this.detachComponentEvents = undefined;
-    this.hostControlsClosed = true;this.detachMarkdown?.();this.detachMarkdown=undefined; this.retireHostControls();
+    this.hostControlsClosed = true;this.detachWidgets?.();this.detachWidgets=undefined;this.detachMarkdown?.();this.detachMarkdown=undefined; this.retireHostControls();
   }
 
   /** Call only after a successful executable/tool generation commit, never on failed rebuilds. */
@@ -922,6 +956,8 @@ export class AgentRuntime {
     run: ActiveRun,
     request: StartAgentRunRequest,
     provider: AiProvider,
+    widgetRevision:number,
+    widgetEpoch:AbortSignal,
   ): Promise<void> {
     let failure: unknown;
     let failed = false;
@@ -930,6 +966,7 @@ export class AgentRuntime {
     this.publish(run, 'run.started', { cwd: run.snapshot.cwd, provider: run.snapshot.provider });
 
     try {
+      await this.renderRunWidgets(run,widgetRevision,widgetEpoch);
       let hasPrompt = true;
       let initial = true;
       let queued: QueuedAgentMessage[] = [];

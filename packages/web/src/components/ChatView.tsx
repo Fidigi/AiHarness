@@ -44,7 +44,6 @@ import {
   getAgentPalette,
   getAgentState,
   getEffectiveConfiguration,
-  getExtensionWidgets,
   getPaletteResource,
   getSession,
   getSessionInfo,
@@ -302,7 +301,7 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
   const [nearBottom, setNearBottom] = useState(true);
   const [unseenMessages, setUnseenMessages] = useState(0);
   const [capabilities, setCapabilities] = useState<AgentCapabilities>();
-  const [extensionWidgets, setExtensionWidgets] = useState<ExtensionWidget[]>([]);
+  const [widgetFrame,setWidgetFrame]=useState<{view:string;rows:ExtensionWidget[]}>();
   const [capabilitiesOpen, setCapabilitiesOpen] = useState(false);
   const [compacting, setCompacting] = useState(false);
   const [automaticCompacting, setAutomaticCompacting] = useState(false);
@@ -358,10 +357,11 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
   };
   const [markdownFrames,setMarkdownFrames]=useState<{view:string;items:ReadonlyMap<string,string>;calls:ReadonlyMap<string,{text:string;sequence?:number}>}>({view:interactionView,items:new Map(),calls:new Map()});
   const [customRows,setCustomRows]=useState<{view:string;items:Array<{id:string;text:string}>}>();
-  const syncTranscript=(state:AgentStateResponse)=>{
+  const syncTranscript=(state:AgentStateResponse,sequence:number)=>{
     syncSession(state.session);
     const rows=state.visibleCustom;
     if(!ownsPresentation(state,-1))return;
+    if(state.lastSequence>=sequence)setWidgetFrame({view:interactionView,rows:state.session.cwd===workspace?.cwd && Array.isArray(state.widgets)?state.widgets:[]});
     setCustomRows({view:interactionView,items:rows?.cwd===workspace?.cwd && Array.isArray(rows?.items) && rows.items.length<=256
       ?rows.items.filter(row=>row && typeof row.id==='string' && typeof row.text==='string'):[]});
   };
@@ -525,18 +525,6 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
       if (result.success && result.data) setPalette(result.data);
     });
   }, [workspace?.cwd, workspace?.id]);
-
-  useEffect(() => {
-    if (!currentSession || currentSession.draft) {
-      setExtensionWidgets([]);
-      return;
-    }
-    let current = true;
-    void getExtensionWidgets(currentSession.id).then(result => {
-      if (current && result.success && result.data) setExtensionWidgets(result.data);
-    });
-    return () => { current = false; };
-  }, [currentSession?.draft, currentSession?.id]);
 
   useEffect(() => {
     let current = true;
@@ -842,7 +830,7 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
     const applyTranscript=(data:AgentStateResponse,guard:RunRequestGuard)=>{
       const accepted=acceptInteractionSnapshot(data,guard);
       const synced=accepted||canSyncCanonicalSession(useSessionStore.getState(),id,data,guard,interactionWatermark.current.sequence);
-      if(synced)syncTranscript(data);
+      if(synced)syncTranscript(data,sequence);
       if(accepted)sequence=Math.max(sequence,data.lastSequence);
       return {accepted,synced};
     };
@@ -865,7 +853,7 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
       const authority = getRunAuthority(state.runAuthorities, id);
       // Event correlation must be admitted before consuming sequence/presentation state.
       // Discovery/connection.ready, not an arbitrary foreign event, admits a new run.
-      const sessionEvent = event.type === 'session.tree' || event.type === 'notice' || event.type === 'extension.selection' || event.type === 'extension.presentation' || event.type === 'extension.component' || event.type.startsWith('compaction.') || event.type.startsWith('subagent.');
+      const sessionEvent = event.type === 'extension.widgets' || event.type === 'session.tree' || event.type === 'notice' || event.type === 'extension.selection' || event.type === 'extension.presentation' || event.type === 'extension.component' || event.type.startsWith('compaction.') || event.type.startsWith('subagent.');
       // Core publishes terminal run.phase before its corresponding settlement
       // event. Admit that exact final event, not late tool/UI/notice callbacks.
       if (authority?.deleted) return;
@@ -888,7 +876,8 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
         || authority?.retired.includes(event.runId)))) return;
       if (lateTerminal) { terminalSequence = event.sequence; syncCanonical(); return; }
       sequence = event.sequence;
-      if(event.type==='session.tree'){latestCommand.current++;syncCanonical();return;}
+      if(event.type==='extension.widgets'){setWidgetFrame(undefined);return;}
+      if(event.type==='session.tree'){latestCommand.current++;setWidgetFrame(undefined);syncCanonical();return;}
       if(event.type==='extension.presentation'){
         // Many coalesced native text updates can land in a burst. Read latest state, never poll.
         if(event.data && typeof event.data==='object' && 'progress' in event.data && event.data.progress===true){progressRefresh??=window.setTimeout(()=>{progressRefresh=undefined;if(ownsView())syncCanonical();},1000);}
@@ -1434,14 +1423,13 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
           setNotice(reload.error || t('chat.resourceReloadFailed'));
           return true;
         }
-        const [nextPalette, nextCapabilities, nextWidgets] = await Promise.all([
+        const [nextPalette, nextCapabilities] = await Promise.all([
           getAgentPalette(workspace.cwd, workspace.id),
           currentSession.draft ? Promise.resolve(undefined) : getAgentCapabilities(currentSession.id),
-          currentSession.draft ? Promise.resolve(undefined) : getExtensionWidgets(currentSession.id),
         ]);
         if (nextPalette.success && nextPalette.data) setPalette(nextPalette.data);
         if (nextCapabilities?.success && nextCapabilities.data) setCapabilities(nextCapabilities.data);
-        if (nextWidgets?.success && nextWidgets.data) setExtensionWidgets(nextWidgets.data);
+        if(interactionAddressRef.current===interactionView)setWidgetFrame(undefined);
         const reloadProblems=[...reload.data.errors.map(error=>`${error.path}: ${error.message}`),
           ...(reload.data.packageWarnings??[]).map(warning=>`${warning.source}: ${warning.reason}`)];
         setNotice(reloadProblems.length?reloadProblems.join('\n'):t('chat.resourcesReloaded'),reloadProblems.length?'warning':'success');
@@ -2066,8 +2054,8 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
         </section>
       )}
 
-      {extensionWidgets.length > 0 && <aside className="extension-widgets" aria-label={t('chat.extensionWidgets')}>
-        {extensionWidgets.map(widget => <details key={`${widget.extensionId}:${widget.name}`}>
+      {widgetFrame?.view===interactionView && widgetFrame.rows.length > 0 && <aside className="extension-widgets" aria-label={t('chat.extensionWidgets')}>
+        {widgetFrame.rows.map(widget => <details key={`${widget.extensionId}:${widget.name}`}>
           <summary>{widget.name}</summary><pre>{widget.content}</pre>
         </details>)}
       </aside>}

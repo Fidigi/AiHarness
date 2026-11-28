@@ -49,6 +49,7 @@ export type AgentEventType =
   | 'extension.component'
   | 'extension.selection'
   | 'session.tree'
+  | 'extension.widgets'
   | 'extension.presentation'
   | 'notice';
 

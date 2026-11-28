@@ -1975,7 +1975,7 @@ export async function installMockApi(page: Page, options: MockApiOptions = {}): 
       const run = runs.get(sessionId);
       const rawLimit = url.searchParams.get('messageLimit');
       const responseSession = rawLimit === null ? session : paginatedSession(session, { limit: Number(rawLimit) || 0 });
-      await fulfillJson(route, { sessionId, lastSequence: run?.lastSequence ?? 0, run, session: responseSession }); return;
+      await fulfillJson(route, { sessionId, lastSequence: run?.lastSequence ?? 0, run, session: responseSession, ...(url.searchParams.get('widgets')==='true'?{widgets:options.extensionWidgets??[]}:{}) }); return;
     }
 
     const eventsMatch = url.pathname.match(/^\/api\/agent\/sessions\/([^/]+)\/events$/);

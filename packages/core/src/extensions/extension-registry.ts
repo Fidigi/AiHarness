@@ -490,6 +490,9 @@ export class ExtensionRegistry {
   private readonly providers = new Map<string, Owned<ExtensionProvider>>();
   private panelRevision=0;
   getUIRevision():number{return this.panelRevision;}
+  private readonly panelListeners=new Set<()=>void>();
+  onUIChange(handler:()=>void):()=>void{this.panelListeners.add(handler);return ()=>this.panelListeners.delete(handler);}
+  private panelsChanged(){this.panelRevision++;for(const notify of this.panelListeners){try{notify();}catch{/* Withdrawal is unconditional. */}}}
   private readonly uiComponents = new Map<string, Owned<ExtensionUIComponent>>();
   private readonly beforeHooks = new Map<keyof BeforeHookMap, Array<Owned<StoredBeforeHook>>>();
   private readonly loaded = new Map<string, LoadedExtension>();
@@ -1381,9 +1384,9 @@ export class ExtensionRegistry {
           active();const text=render(context);active();
           if(typeof text!=='string'||Buffer.byteLength(text)>65536)throw Error('Invalid UI frame.');return text;
         }}};
-        this.uiComponents.set(normalized,entry);this.panelRevision++;
-        const retire=()=>{if(this.uiComponents.get(normalized)===entry){this.uiComponents.delete(normalized);this.panelRevision++;}};
+        const retire=()=>{if(this.uiComponents.get(normalized)===entry){this.uiComponents.delete(normalized);this.panelsChanged();}};
         extension.componentLifetime.signal.addEventListener('abort',retire,{once:true});
+        this.uiComponents.set(normalized,entry);this.panelsChanged();
       },
       on: (event, handler) => {
         active();
