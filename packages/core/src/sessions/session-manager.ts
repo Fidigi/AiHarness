@@ -3097,6 +3097,7 @@ export class SessionManager {
     entryId: string,
     newTitle?: string,
     options: SessionBranchOptions & { before?: boolean } = {},
+    host?: SessionCreationHost & { acceptText(text:string):boolean },
   ): Promise<Session | null> {
     if (!isValidSessionId(sessionId) || !isValidEntryId(entryId)) return null;
     if (!options || typeof options !== 'object' || Array.isArray(options)) throw new Error('Session fork options are invalid.');
@@ -3110,16 +3111,19 @@ export class SessionManager {
     }
     newTitle = newTitle === undefined ? undefined : this.redactText(newTitle);
     const store = this.store;
+    const captured=captureCreationHost(host), acceptText=host?.acceptText;
     return this.withBranchTicket(sessionId, signal, async ticket => {
       const snapshot = await ticket.waitFor(this.captureSessionCopySource(sessionId));
       if (!snapshot) return null;
-      return this.copySessionAtLeaf(snapshot, entryId, before, newTitle, store, ticket);
+      return this.copySessionAtLeaf(snapshot, entryId, before, newTitle, store, ticket,'fork',false,
+        captured && {...captured,signal:AbortSignal.any([captured.signal,ticket.signal])},acceptText);
     });
   }
 
   private async copySessionAtLeaf(snapshot: SessionCopySource, entryId: string, before: boolean,
     newTitle: string | undefined, store: JsonlSessionStore | null, ticket: SessionBranchTicket,
-    kind: 'fork' | 'clone' = 'fork', externalSource = false): Promise<Session | null> {
+    kind: 'fork' | 'clone' = 'fork', externalSource = false, host?:SessionCreationHost,
+    acceptText?:(text:string)=>boolean): Promise<Session | null> {
     const { original, rawEntries } = snapshot;
     const graph = legacyContextEntries(rawEntries, typeof original.metadata?.legacyRootBoundaryId === 'string'
       ? original.metadata.legacyRootBoundaryId : original.metadata?.hasBranchedHistory !== true ? legacyRootBoundary(rawEntries) : undefined);
@@ -3127,7 +3131,7 @@ export class SessionManager {
     if (!selected || selected.type === 'metadata'
       || kind === 'fork' && (selected.type !== 'message' || selected.role !== 'user')) return null;
     const path = sessionEntryPath(graph, entryId);
-    if (!path.complete) return null;
+    if (!path.complete || host && (host.signal.aborted || !host.current() || selected.type!=='message' || !acceptText?.(selected.content))) return null;
     const prefix = before ? path.entries.slice(0, -1) : path.entries;
     if (prefix.some(entry => entry.type === 'command' && (entry.status === 'running'
       || kind === 'clone' && entry.status === 'queued'))) return null;
@@ -3176,7 +3180,7 @@ export class SessionManager {
     }), {} as NonNullable<Session['usage']>) : undefined;
     return this.copySessionSnapshot({ ...snapshot, original: { ...original, messages, commands,
       activeLeafId: prefix.at(-1)?.id, metadata, usage } }, newTitle, undefined, kind,
-    { options: {}, store }, { ticket, entryId, before, externalSource });
+    { options: {}, store }, { ticket, entryId, before, externalSource, host });
   }
 
   /** Fork a session from the current model projection or one of its stable message IDs. */

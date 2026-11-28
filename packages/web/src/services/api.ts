@@ -376,7 +376,7 @@ export async function getExtensionWidgets(sessionId: string): Promise<ApiRespons
   }
 }
 
-interface CommandReply { output:string; draftIntent?: {sessionId:string; cwd:string; text:string}; viewSwitch?: {sessionId:string; cwd:string; targetId:string} }
+interface CommandReply { output:string; draftIntent?: {sessionId:string; cwd:string; text:string}; viewSwitch?: {sessionId:string; cwd:string; targetId:string; text?:string} }
 
 export async function runExtensionCommand(
   sessionId: string,

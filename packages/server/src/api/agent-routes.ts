@@ -276,7 +276,8 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>): Ro
         const projectTrusted = session.cwd ? await services.trustManager.isTrusted(session.cwd) : false;
         const acceptsIntent = request.body?.acceptDraftText === true && !!intentCwd && !!hostControl && projectTrusted && current();
         // A view switch is a request-local intent, never a Server-wide active session.
-        let target: Session | undefined;
+        let target: Session | undefined, forkText:string|undefined;
+        const safeDraft=(text:string)=>Buffer.byteLength(text)<=65_536 && !/[\x00-\x08\x0b-\x1f\x7f-\x9f]/.test(text);
         const targetCurrent = (candidate:Session) => current() && session.metadata?.subagent!==true && candidate.metadata?.subagent!==true
           && candidate!==session && candidate.cwd===intentCwd
           && candidate.workspaceId===intentWorkspace && services.sessionManager.get(candidate.id)===candidate;
@@ -294,18 +295,23 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>): Ro
                   if(!candidate||!targetCurrent(candidate))return undefined;
                   commit();target=candidate;return candidate.id;
                 }
-                if(!allowCreate || (action.kind!=='new' && action.kind!=='clone'))return undefined;
+                if(!allowCreate || (action.kind!=='new' && action.kind!=='clone' && action.kind!=='fork'))return undefined;
                 creationAttempted=true;
                 const eligible=()=>current() && session.metadata?.subagent!==true && session.activeLeafId===sourceLeaf
                   && services.agentRuntime.getSessionRun(session.id)?.id===sourceRun
                   && !session.commands?.some(row=>row.status==='running'||row.status==='queued');
                 const guard={signal,current:eligible,authorize:async()=>eligible() && await idle(signal) && eligible()};
                 if(!eligible())return undefined;
-                const candidate=action.kind==='new'
-                  ? await services.sessionManager.create({cwd:intentCwd,workspaceId:intentWorkspace},guard)
-                  : await services.sessionManager.cloneSession(session.id,undefined,undefined,{signal},guard);
+                let candidate:Session|null;
+                if(action.kind==='new')candidate=await services.sessionManager.create({cwd:intentCwd,workspaceId:intentWorkspace},guard);
+                else if(action.kind==='clone')candidate=await services.sessionManager.cloneSession(session.id,undefined,undefined,{signal},guard);
+                else if(!acceptsIntent)return undefined;
+                else candidate=await services.sessionManager.forkSessionAtEntry(session.id,action.entryId,undefined,{before:true,signal},{...guard,acceptText:text=>{
+                  if(!safeDraft(text))return false;
+                  forkText=services.redactText(text);return safeDraft(forkText);
+                }});
                 if(!candidate || signal.aborted || !targetCurrent(candidate) || !await idle(signal) || !targetCurrent(candidate))return undefined;
-                commit();target=candidate;return candidate.id;
+                commit();target=candidate;return forkText===undefined?candidate.id:{sessionId:candidate.id,text:forkText};
               }}) : undefined;
         const output = await command.handler(args, {
           sessionManager: services.sessionManager,
@@ -324,14 +330,16 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>): Ro
           hostControl:viewSession?{...hostControl!,session:viewSession}:hostControl,
         }, acceptsIntent ? text => { if (current()) draftText = text; } : undefined);
         const destination:Session|undefined=target;
-        const switchView=destination && targetCurrent(destination) && await idle(controller.signal) && targetCurrent(destination);
+        const canSwitch=destination && targetCurrent(destination) && await idle(controller.signal) && targetCurrent(destination);
+        const restore=canSwitch && forkText!==undefined ? services.redactText(forkText) : undefined;
+        const switchView=canSwitch && (restore===undefined || safeDraft(restore));
         // Never fall back to an earlier draft if a staged switch loses its owner/target.
         const publish = !destination && !creationAttempted && draftText !== undefined && intentCwd && current()
           && await services.workspaceManager.resolve(intentCwd,{kind:'directory'}) === intentCwd
           && await services.trustManager.isTrusted(intentCwd) && current();
         const text = publish ? services.redactText(draftText!) : undefined;
         response.json({
-          ...(switchView ? {viewSwitch:{sessionId:session.id,cwd:intentCwd,targetId:destination.id}} : {}),
+          ...(switchView ? {viewSwitch:{sessionId:session.id,cwd:intentCwd,targetId:destination.id,...(restore!==undefined?{text:restore}:{})}} : {}),
           ...(!switchView && text !== undefined && Buffer.byteLength(text)<=65_536 ? {draftIntent:{sessionId:session.id,cwd:intentCwd,text}} : {}),
           output: typeof output === 'string' ? services.redactText(output.slice(0, 200_000)) : '',
         });

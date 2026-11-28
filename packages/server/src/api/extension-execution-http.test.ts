@@ -115,6 +115,7 @@ it('creates and clones only on explicit write opt-in, with one destination per c
   api.before('before:session:branch',async event=>{if(revoke&&event.operation==='clone')await services.trustManager.untrust(cwd);});
   api.registerCommand('create-view',{description:'Create an independent command view',handler:async(args,ctx)=>{
    const child=ctx.hostControl!.session!;if(args==='race')return JSON.stringify((await Promise.all([child.apply({kind:'new'}),child.apply({kind:'new'})])).map(r=>r.status).sort());
+   if(args.startsWith('fork:'))return JSON.stringify(await child.apply({kind:'fork',entryId:args.slice(5)}));
    return (await child.apply({kind:args==='new'?'new':'clone'})).status;
   }});
  });
@@ -122,7 +123,16 @@ it('creates and clones only on explicit write opt-in, with one destination per c
   expect(await invoke('clone',false)).toEqual({output:'refused'});expect(services.sessionManager.list()).toHaveLength(before);
   const empty=await invoke('race');expect(JSON.parse(empty.output)).toEqual(['accepted','refused']);expect(services.sessionManager.list()).toHaveLength(before+1);expect(services.sessionManager.get(empty.viewSwitch.targetId)).toMatchObject({cwd,messages:[]});
   const clone=await invoke('clone');expect(clone.output).toBe('accepted');const snapshot=await services.sessionStore.getSessionSnapshot(clone.viewSwitch.targetId);expect(snapshot?.session.messages[0].content).toBe('original prefix');expect(snapshot?.session.messages[0].id).not.toBe(originalId);
-  const stored=(await services.sessionStore.listSessionIds()).sort();revoke=true;const denied=await invoke('clone');expect(denied.viewSwitch).toBeUndefined();expect(denied.output).not.toBe('accepted');expect(services.sessionManager.list()).toHaveLength(before+2);expect((await services.sessionStore.listSessionIds()).sort()).toEqual(stored);
+  // The exact selected text must be safe for an inert Web draft before any copy is written.
+  const forkRequest=(entry:string)=>post(route,{args:'fork:'+entry,acceptViewCreate:true,acceptViewSwitch:true,acceptDraftText:true});
+  await services.sessionManager.addMessage(id,{role:'user',content:'oversize '+ 'é'.repeat(32768)});
+  const beforeForkIds=(await services.sessionStore.listSessionIds()).sort();
+  const oversized=await(await forkRequest(source.messages.at(-1)!.id)).json();expect(oversized.viewSwitch).toBeUndefined();expect(JSON.parse(oversized.output).status).toBe('refused');expect((await services.sessionStore.listSessionIds()).sort()).toEqual(beforeForkIds);
+  const forkArgs='fork:'+originalId;
+  expect(JSON.parse((await invoke(forkArgs)).output).status).toBe('refused');
+  const fork=await(await post(route,{args:forkArgs,acceptViewCreate:true,acceptViewSwitch:true,acceptDraftText:true})).json();
+  expect(JSON.parse(fork.output)).toMatchObject({status:'accepted',text:'original prefix',sessionId:fork.viewSwitch.targetId});expect(fork.viewSwitch.text).toBe('original prefix');expect(services.sessionManager.get(fork.viewSwitch.targetId)).toMatchObject({parentId:id,messages:[]});
+  const stored=(await services.sessionStore.listSessionIds()).sort();revoke=true;const denied=await invoke('clone');expect(denied.viewSwitch).toBeUndefined();expect(denied.output).not.toBe('accepted');expect(services.sessionManager.list()).toHaveLength(before+3);expect((await services.sessionStore.listSessionIds()).sort()).toEqual(stored);
   expect(source.messages[0].id).toBe(originalId);expect(services.agentRuntime.getSessionRun(id)).toBeUndefined();
  }finally{await services.trustManager.trust(cwd);await services.extensionRegistry.unload('view-create');}
 });

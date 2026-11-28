@@ -1261,13 +1261,17 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
         return mount && mount===interactionMount.current && interactionEpochRef.current===interactionEpoch
           && drafts===state.drafts && !getRunAuthority(state.runAuthorities,currentSession.id)?.deleted;
       };
+      const safeDraft=(text:unknown):text is string=>typeof text==='string' && text.length<=65_536
+        && new TextEncoder().encode(text).length<=65_536 && !/[\x00-\x08\x0b-\x1f\x7f-\x9f]/.test(text);
       if(result.success && viewSwitch){
         if(viewSwitch.sessionId!==currentSession.id || viewSwitch.cwd!==workspace.cwd || !ownsView())return;
         const target=viewSwitch.targetId;
         if(typeof target==='string' && target.length>0 && target.length<=256 && target!=='.' && target!=='..' && target!==currentSession.id && !/[\\/\x00-\x1f\x7f]/.test(target)){
           const loaded=await getSession(target);
           if(loaded.success && loaded.data?.id===target && loaded.data.cwd===workspace.cwd && (!loaded.data.workspaceId||loaded.data.workspaceId===workspace.id) && ownsView() && !getRunAuthority(useSessionStore.getState().runAuthorities,target)?.deleted){
-            syncSession(loaded.data);navigate(`/chat/${encodeURIComponent(target)}?cwd=${encodeURIComponent(workspace.cwd)}`);
+            syncSession(loaded.data);
+            if(safeDraft(viewSwitch.text) && getSessionRecord(useSessionStore.getState().drafts,target)===undefined)setDraft(target,viewSwitch.text);
+            navigate(`/chat/${encodeURIComponent(target)}?cwd=${encodeURIComponent(workspace.cwd)}`);
           }
         }
         return;
@@ -1275,8 +1279,7 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
       // Draft map identity also rejects text ABA, without persisting a capability or revision.
       if (result.success && intent?.sessionId === currentSession.id && intent.cwd === workspace.cwd
         && ownsView()
-        && typeof intent.text === 'string' && intent.text.length <= 65_536 && new TextEncoder().encode(intent.text).length <= 65_536
-        && !/[\x00-\x08\x0b-\x1f\x7f-\x9f]/.test(intent.text)) setDraft(currentSession.id,intent.text);
+        && safeDraft(intent.text)) setDraft(currentSession.id,intent.text);
       return result;
     };
     // Resolve ownership afresh: a reload can change who owns /mcp while a run streams.
