@@ -4,6 +4,9 @@ import type { ExtensionHostScope } from './host-control.js';
 export interface ExtensionMarkdownEvent extends ExtensionHostScope { readonly text:string; readonly kind:'assistant'|'tool'; readonly name?:string; readonly signal:AbortSignal }
 export type ExtensionMarkdownRenderer=(event:Readonly<ExtensionMarkdownEvent>)=>string|undefined|Promise<string|undefined>;
 export interface ExtensionMarkdownHost {scope:ExtensionHostScope;signal:AbortSignal;kind?:'assistant'|'tool';name?:string;authorize():boolean|Promise<boolean>}
+export interface ExtensionCustomMessageEvent extends ExtensionHostScope { readonly text:string; readonly type:string; readonly signal:AbortSignal }
+export type ExtensionCustomMessageRenderer=(event:Readonly<ExtensionCustomMessageEvent>)=>ReturnType<ExtensionMarkdownRenderer>;
+const validType=(value:unknown):value is string=>typeof value==='string'&&/^[a-zA-Z][a-zA-Z0-9:_.-]{0,127}$/.test(value);
 export interface ExtensionMarkdownDisplay {readonly text:string;readonly revision:number}
 const validText=(value:unknown):value is string=>typeof value==='string'&&Buffer.byteLength(value)<=1024*1024&&!/[\x00-\x08\x0b-\x1f\x7f-\x9f]/.test(value);
 /** Active display admission only. Reads of revision never run package callbacks. */
@@ -13,16 +16,25 @@ export class ExtensionMarkdownRenderers {
  private readonly listeners=new Set<()=>void>();
  onChange(listener:()=>void):()=>void{this.listeners.add(listener);return()=>{this.listeners.delete(listener);};}
  private changed():void{this.revision++;this.epoch.abort();this.epoch=new AbortController();for(const listener of this.listeners){try{listener();}catch{/* Host display failure cannot retain an owner's revision. */}}}
- private readonly entries=new Map<symbol,{handler:ExtensionMarkdownRenderer;signal:AbortSignal}>();
+ private readonly entries=new Map<symbol,{handler:ExtensionMarkdownRenderer;signal:AbortSignal;type?:string}>();
  getRevision():number{return this.revision;}
- register(handler:ExtensionMarkdownRenderer,owner:AbortSignal):()=>void{
+ registerMessage(type:string,handler:ExtensionCustomMessageRenderer,owner:AbortSignal):()=>void{
+  if(!validType(type)||typeof handler!=='function')throw Error('Invalid custom message renderer registration.');
+  return this.add(({sessionId,cwd,text,signal})=>handler(Object.freeze({sessionId,cwd,text,signal,type})),owner,type);
+ }
+ register(handler:ExtensionMarkdownRenderer,owner:AbortSignal):()=>void{return this.add(handler,owner);}
+ private add(handler:ExtensionMarkdownRenderer,owner:AbortSignal,type?:string):()=>void{
   if(typeof handler!=='function'||owner.aborted||this.entries.size>=64)throw Error('Invalid Markdown renderer registration.');
   const id=Symbol(),registration=new AbortController(),signal=AbortSignal.any([owner,registration.signal]);
   const dispose=()=>{registration.abort();owner.removeEventListener('abort',dispose);if(this.entries.delete(id))this.changed();};
-  this.entries.set(id,{handler,signal});this.changed();owner.addEventListener('abort',dispose,{once:true});if(owner.aborted)dispose();return dispose;
+  this.entries.set(id,{handler,signal,type});this.changed();owner.addEventListener('abort',dispose,{once:true});if(owner.aborted)dispose();return dispose;
  }
- async render(text:string,host:ExtensionMarkdownHost):Promise<ExtensionMarkdownDisplay|undefined>{
-  const revision=this.revision,entries=[...this.entries.values()],scope=Object.freeze({sessionId:host.scope.sessionId,cwd:host.scope.cwd}),signal=AbortSignal.any([host.signal,this.epoch.signal]),authorize=host.authorize,kind=host.kind??'assistant',name=host.name;
+ async renderMessage(type:string,text:string,host:Omit<ExtensionMarkdownHost,'kind'|'name'>):Promise<ExtensionMarkdownDisplay|undefined>{
+  return validType(type)?this.fold(text,host,type):undefined;
+ }
+ render(text:string,host:ExtensionMarkdownHost):Promise<ExtensionMarkdownDisplay|undefined>{return this.fold(text,host);}
+ private async fold(text:string,host:ExtensionMarkdownHost,type?:string):Promise<ExtensionMarkdownDisplay|undefined>{
+  const revision=this.revision,entries=[...this.entries.values()].filter(entry=>entry.type===type),scope=Object.freeze({sessionId:host.scope.sessionId,cwd:host.scope.cwd}),signal=AbortSignal.any([host.signal,this.epoch.signal]),authorize=host.authorize,kind=host.kind??'assistant',name=host.name;
   if(!entries.length)return undefined;
   if(!['assistant','tool'].includes(kind)||name!==undefined&&(kind!=='tool'||typeof name!=='string'||name.length>256||/[\x00-\x1f\x7f-\x9f]/.test(name)))return undefined;
   if(signal.aborted||!validText(text)||typeof scope.sessionId!=='string'||!scope.sessionId||scope.sessionId.length>256||/[\x00-\x1f\x7f-\x9f]/.test(scope.sessionId)||typeof scope.cwd!=='string'||!path.isAbsolute(scope.cwd)||scope.cwd.length>4096||scope.cwd.includes('\0'))return undefined;

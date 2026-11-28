@@ -6,6 +6,12 @@ it('renders only on explicit active admission, with immutable scoped events and 
  const revision=f.registry.getMarkdownRevision();expect(seen).toEqual([]);expect(f.registry.getMarkdownRevision()).toBe(revision);
  expect(await f.registry.renderMarkdown('Original',f.host)).toEqual({text:'Original display second',revision});expect(seen).toEqual(['Original']);await f.registry.unloadAll();
 });
+it('renders only matching custom message types; Markdown hooks never consume custom messages',async()=>{
+ const f=await fixture(),markdown=vi.fn(()=> 'assistant'),wrong=vi.fn(()=> 'wrong');f.api.registerMarkdownRenderer(markdown);
+ expect(()=>f.api.registerMessageRenderer('bad type',wrong)).toThrow();f.api.registerMessageRenderer('other',wrong);
+ const undo=f.api.registerMessageRenderer('fixture:custom',event=>{expect(Object.isFrozen(event)).toBe(true);expect(event.type).toBe('fixture:custom');return event.text+' first';});const last=f.api.registerMessageRenderer('fixture:custom',event=>event.text+' second');
+ expect((await f.registry.renderCustomMessage('fixture:custom','raw',f.host))?.text).toBe('raw first second');expect(markdown).not.toHaveBeenCalled();expect(wrong).not.toHaveBeenCalled();undo();last();expect(await f.registry.renderCustomMessage('fixture:custom','raw',f.host)).toBeUndefined();expect((await f.registry.renderMarkdown('raw',f.host))?.text).toBe('assistant');await f.registry.unloadAll();
+});
 it('retires a registration when native invalidation synchronously unloads its owner',async()=>{
  const f=await fixture();let closing=false,retiring:Promise<boolean>|undefined;const detach=f.registry.onMarkdownChange(()=>{if(!closing){closing=true;retiring=f.registry.unload('display');}});f.api.registerMarkdownRenderer(()=> 'Old');await retiring;detach();await f.registry.load('replacement',api=>{api.registerMarkdownRenderer(()=> 'Fresh');});expect((await f.registry.renderMarkdown('Original',f.host))?.text).toBe('Fresh');await f.registry.unloadAll();
 });

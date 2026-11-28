@@ -567,6 +567,8 @@ Owned generic OAuth now lives in Core `extensions/oauth-provider.ts`: `api.regis
 
 Core `extensions/oauth-provider.ts` also supports explicit active chat-declaration projection (`modifyModels`/`projectModels`, §87). It reuses the bounded published-model normalizer; changing the selected model still requires native host selection. Do not run credential callbacks from passive catalogue routes.
 
+Main custom-message display now composes Core `extensions/markdown-renderer.ts` for exact visible message types on native sends; see [custom-message renderers](./topics/native-extension-contract.md#exact-custom-message-renderers) and §93. This does not project private entries into a model message or browser row.
+
 Command-only physical idle waiting lives in `extensions/host-session.ts`; Main/RPC and normal Server compose it with the captured native work, including Runtime startup admission. `acceptIdleWait:true` is distinct from view creation/switch opt-in. See §92 and the [settlement contract](./topics/native-extension-contract.md#waiting-for-physical-agent-settlement).
 
 Eligible native cache replays (`agent/provider-turn.ts`, `providers/cache-warmer.ts`) now bind the captured wire epoch, provider lease, session/cwd and fresh host checks to the actual scheduled request. §86 separates physical Anthropic controls, explicit SDK idle OAuth, authenticated HTTP/Chromium streaming and emitted/installed Main/RPC. §88 additionally qualifies exact Main alias dispatch/readback/warming without substituting an arbitrary peer or changing native tool-context labels; no account authority or new warming eligibility.

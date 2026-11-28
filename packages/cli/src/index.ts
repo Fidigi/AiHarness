@@ -1627,6 +1627,7 @@ async function main(): Promise<void> {
   }
 
   async function publishCustomInput(input: InteractiveQueuedInput, signal: AbortSignal): Promise<void> {
+    const display=captureCustomDisplay(signal);
     const sessionId=currentSessionId,cwd=ctx.cwd,session=sessionManager.get(sessionId);let prepared={content:input.content,blocks:input.imageBlocks};
     if(input.imageBlocks?.some(block=>block.type==='image')){
       const provider=ctx.provider;if(!provider)throw new Error('Selected provider unavailable.');
@@ -1635,17 +1636,27 @@ async function main(): Promise<void> {
       prepared=await prepareMessageImages(routed?.provider??provider,routed?.model??model,input.content,input.imageBlocks,'prompt',settingsResolution.settings.images,signal);
     }
     if(await workspaceManager.resolve(cwd,{kind:'directory'})!==cwd||!await checkProjectTrust(cwd)||currentSessionId!==sessionId||ctx.currentSessionId!==sessionId||ctx.cwd!==cwd||sessionManager.get(sessionId)!==session||session?.cwd!==cwd)throw new Error('Extension admission withdrawn.');signal.throwIfAborted();
-    await sessionManager.appendCustomMessage(sessionId,input.customType!,prepared.content,{display:true,...(prepared.blocks?{blocks:ownMessageBlocks(prepared.blocks)}:{})},{signal});
+    const written=await sessionManager.appendCustomMessage(sessionId,input.customType!,prepared.content,{display:true,...(prepared.blocks?{blocks:ownMessageBlocks(prepared.blocks)}:{})},{signal});
     await jsonOutput?.events.customMessage(prepared.content,input.customType!,prepared.blocks);
-    displayCustomInput(prepared.content);
+    if(written?.display)await display?.(written);
   }
 
-  function displayCustomInput(input: string): void {
-    if (!printMode) {
-      const content = terminalText(input);
-      terminal.addTranscriptEntry({type:'system',content});
-      if (!fullscreenTerminal) terminal.writeOutput(content);
-    }
+  function captureCustomDisplay(caller:AbortSignal){
+    if(printMode)return undefined;
+    const sessionId=currentSessionId,cwd=workspaceCwd,source=sessionManager.get(sessionId),epoch=hostControlLifetime.signal;
+    const signal=AbortSignal.any([caller,epoch]);
+    const current=()=>!shuttingDown&&!epoch.aborted&&currentSessionId===sessionId&&workspaceCwd===cwd&&sessionManager.get(sessionId)===source&&source?.cwd===cwd;
+    return async(entry:{id:string;customType:string;content:string})=>{
+      if(!current())return;
+      const content=terminalText(redactOutput(entry.content));
+      const ownsEntry=()=>current()&&source?.activeLeafId===entry.id;
+      const result=await extensionRegistry.renderCustomMessage(entry.customType,content,{scope:{sessionId,cwd},signal,
+        authorize:async()=>ownsEntry()&&await workspaceManager.resolve(cwd,{kind:'directory'})===cwd&&await checkProjectTrust(cwd)&&ownsEntry()});
+      if(!current())return;
+      const display=result&&ownsEntry()&&!signal.aborted&&result.revision===extensionRegistry.getMarkdownRevision()?{text:terminalText(redactOutput(result.text)),revision:result.revision}:undefined;
+      terminal.addTranscriptEntry({type:'system',content,...(display?{display}:{})});
+      if(!fullscreenTerminal)terminal.writeOutput(display?.text??content);
+    };
   }
 
   function createHostControl(caller?: AbortSignal, command = false): ExtensionHostControl | undefined {
@@ -1964,6 +1975,7 @@ async function main(): Promise<void> {
         inputs?: Array<{content: string; blocks?: MessageContentBlock[]; customType?: string}>,
       ): Promise<boolean> => {
         try {
+          const display=queued.customType?captureCustomDisplay(operationController.signal):undefined;
           refreshSelection();
           const agentHook = await extensionRegistry.runBefore('before:agent', {
             sessionId: currentSessionId,
@@ -1995,8 +2007,8 @@ async function main(): Promise<void> {
           if (queued.customType) {
             const descriptor = {content:prepared.content,blocks:prepared.blocks,customType:queued.customType};
             if (announceJson) await jsonOutput?.events.startAgent(prepared.content,prepared.blocks,[descriptor]);
-            await sessionManager.appendCustomMessage(currentSessionId,queued.customType,prepared.content,{display:true,...(prepared.blocks?{blocks:ownMessageBlocks(prepared.blocks)}:{})},{signal:operationController.signal});
-            inputs?.push(descriptor);displayCustomInput(prepared.content);return true;
+            const written=await sessionManager.appendCustomMessage(currentSessionId,queued.customType,prepared.content,{display:true,...(prepared.blocks?{blocks:ownMessageBlocks(prepared.blocks)}:{})},{signal:operationController.signal});
+            inputs?.push(descriptor);if(written?.display)await display?.(written);return true;
           }
           if (announceJson) await jsonOutput?.events.startAgent(prepared.content, prepared.blocks);
           await sessionManager.addMessage(currentSessionId, {
