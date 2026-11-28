@@ -246,6 +246,8 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>): Ro
       const intentOwner = services.extensionRegistry.getCommand(request.params.name);
       const intentSource = services.sessionManager.get(request.params.sessionId);
       const intentCwd = intentSource?.cwd, intentWorkspace = intentSource?.workspaceId;
+      const allowCreate=request.body?.acceptViewCreate===true && request.body?.acceptViewSwitch===true;
+      const sourceLeaf=intentSource?.activeLeafId, sourceRun=allowCreate?services.agentRuntime.getSessionRun(request.params.sessionId)?.id:undefined;
       const execute = async (): Promise<void> => {
         const session = services.sessionManager.get(request.params.sessionId)
           ?? await services.sessionManager.loadFromStore(request.params.sessionId);
@@ -282,12 +284,27 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>): Ro
           const result=await hostControl?.activity?.read({signal});
           return result?.status==='accepted' && result.state.idle && !signal.aborted && current();
         };
+        let creationAttempted=false;
         const viewSession = request.body?.acceptViewSwitch===true && session.metadata?.subagent!==true && projectTrusted && hostControl?.activity && intentCwd && current()
           ? createExtensionHostSession({scope:hostControl.scope,signal:controller.signal,authorize:(_scope,signal)=>idle(signal),
-              apply:(action,_scope,signal,commit)=>{
-                if(action.kind!=='switch'||target||signal.aborted)return undefined;
-                const candidate=services.sessionManager.get(action.sessionId);
-                if(!candidate||!targetCurrent(candidate))return undefined;
+              apply:async(action,_scope,signal,commit)=>{
+                if(target||creationAttempted||signal.aborted||!current())return undefined;
+                if(action.kind==='switch'){
+                  const candidate=services.sessionManager.get(action.sessionId);
+                  if(!candidate||!targetCurrent(candidate))return undefined;
+                  commit();target=candidate;return candidate.id;
+                }
+                if(!allowCreate || (action.kind!=='new' && action.kind!=='clone'))return undefined;
+                creationAttempted=true;
+                const eligible=()=>current() && session.metadata?.subagent!==true && session.activeLeafId===sourceLeaf
+                  && services.agentRuntime.getSessionRun(session.id)?.id===sourceRun
+                  && !session.commands?.some(row=>row.status==='running'||row.status==='queued');
+                const guard={signal,current:eligible,authorize:async()=>eligible() && await idle(signal) && eligible()};
+                if(!eligible())return undefined;
+                const candidate=action.kind==='new'
+                  ? await services.sessionManager.create({cwd:intentCwd,workspaceId:intentWorkspace},guard)
+                  : await services.sessionManager.cloneSession(session.id,undefined,undefined,{signal},guard);
+                if(!candidate || signal.aborted || !targetCurrent(candidate) || !await idle(signal) || !targetCurrent(candidate))return undefined;
                 commit();target=candidate;return candidate.id;
               }}) : undefined;
         const output = await command.handler(args, {
@@ -309,7 +326,7 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>): Ro
         const destination:Session|undefined=target;
         const switchView=destination && targetCurrent(destination) && await idle(controller.signal) && targetCurrent(destination);
         // Never fall back to an earlier draft if a staged switch loses its owner/target.
-        const publish = !destination && draftText !== undefined && intentCwd && current()
+        const publish = !destination && !creationAttempted && draftText !== undefined && intentCwd && current()
           && await services.workspaceManager.resolve(intentCwd,{kind:'directory'}) === intentCwd
           && await services.trustManager.isTrusted(intentCwd) && current();
         const text = publish ? services.redactText(draftText!) : undefined;

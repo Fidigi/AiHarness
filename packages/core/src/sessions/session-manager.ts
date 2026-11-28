@@ -1413,6 +1413,18 @@ interface SessionCopySource {
   validateSource?: () => void;
 }
 
+interface SessionCreationHost {
+  signal: AbortSignal;
+  authorize(): Promise<boolean>;
+  current(): boolean;
+}
+
+function captureCreationHost(host?: SessionCreationHost): SessionCreationHost | undefined {
+  if (!host) return undefined;
+  const {signal, authorize, current}=host;
+  return {signal, authorize, current};
+}
+
 interface SessionPublicationAdmission {
   check(): void;
   admit(): void;
@@ -1862,8 +1874,8 @@ export class SessionManager {
   }
 
   /** Create a new session and optionally persist imported rich data. */
-  async create(options: CreateSessionOptions = {}): Promise<Session> {
-    return this.createWithEntries(options);
+  async create(options: CreateSessionOptions = {}, host?: SessionCreationHost): Promise<Session> {
+    return this.createWithEntries(options, [], undefined, undefined, captureCreationHost(host));
   }
 
   /** Internal clone entries join the create-only write, never a later append. */
@@ -1872,6 +1884,7 @@ export class SessionManager {
     entries: RestorableSessionEntry[] = [],
     expectedStore?: { store: JsonlSessionStore | null },
     admission?: SessionPublicationAdmission,
+    host?: SessionCreationHost,
   ): Promise<Session> {
     options = this.redactJson(options);
     entries = this.redactJson(structuredClone(entries));
@@ -1887,7 +1900,7 @@ export class SessionManager {
     return this.withSessionMutation(sessionId, () => {
       admission?.check();
       if (expectedStore && this.store !== expectedStore.store) throw new Error('Session changed while copying its branch.');
-      return this.createUnlocked(options, sessionId, entries, admission);
+      return this.createUnlocked(options, sessionId, entries, admission, host);
     });
   }
 
@@ -1896,6 +1909,7 @@ export class SessionManager {
     sessionId: string,
     entries: RestorableSessionEntry[],
     admission?: SessionPublicationAdmission,
+    host?: SessionCreationHost,
   ): Promise<Session> {
     if (this.sessions.has(sessionId)) throw new Error('Session already exists.');
     if (this.sessions.size >= MAX_SESSION_FILES) throw new Error('Session inventory limit reached.');
@@ -2043,7 +2057,9 @@ export class SessionManager {
       ...entries,
     ].sort((left, right) => left.timestamp - right.timestamp);
     if (!session.activeLeafId) session.activeLeafId = initialEntries.at(-1)?.id;
+    if(host && await awaitAgentAdmission(host.authorize,host.signal)!==true)throw new DOMException('Session creation refused','AbortError');
     await this.persistSession(session, entries, { requireAbsent: true }, () => {
+      if(host && (host.signal.aborted || !host.current()))throw new DOMException('Session creation withdrawn','AbortError');
       admission?.check();
       admission?.admit();
     });
@@ -3404,20 +3420,20 @@ export class SessionManager {
 
   /** Clone a session as an independent root, optionally through one message. */
   async cloneSession(sessionId: string, newTitle?: string, throughMessageIndex?: number | string,
-    options: SessionBranchOptions = {}): Promise<Session | null> {
-    const { signal } = copySessionBranchOptions(options), store = this.store;
+    options: SessionBranchOptions = {}, host?: SessionCreationHost): Promise<Session | null> {
+    const { signal } = copySessionBranchOptions(options), store = this.store, captured = captureCreationHost(host);
     newTitle = newTitle === undefined ? undefined : this.redactText(newTitle);
     return this.withBranchTicket(sessionId, signal, async ticket => {
       const snapshot = await ticket.waitFor(this.captureSessionCopySource(sessionId));
       return snapshot ? this.copySessionSnapshot(snapshot, newTitle, throughMessageIndex, 'clone',
-        { options: {}, store }, { ticket }) : null;
+        { options: {}, store }, { ticket, host:captured && {...captured,signal:AbortSignal.any([ticket.signal,captured.signal])} }) : null;
     });
   }
 
   private async copySessionSnapshot(snapshot: SessionCopySource,
     newTitle: string | undefined, throughMessageIndex: number | string | undefined, kind: 'clone' | 'fork',
     destination: { options: Pick<CreateSessionOptions, 'id' | 'cwd' | 'workspaceId'>; store: JsonlSessionStore | null },
-    admission: { ticket: SessionBranchTicket; externalSource?: boolean; entryId?: string; before?: boolean },
+    admission: { ticket: SessionBranchTicket; externalSource?: boolean; entryId?: string; before?: boolean; host?:SessionCreationHost },
   ): Promise<Session | null> {
     const { original, rawEntries } = snapshot;
     const sessionId = original.id;
@@ -3560,7 +3576,7 @@ export class SessionManager {
       position: admission.before ? 'before' : 'at', externalSource: admission.externalSource === true });
     check();
     return ticket.waitFor(this.createWithEntries(options, clonedEntries, destination,
-      { check, admit: () => { check(); ticket.admit(); } }));
+      { check, admit: () => { check(); ticket.admit(); } },admission.host));
   }
 
   /** Get the session tree structure for a given branch */

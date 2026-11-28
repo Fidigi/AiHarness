@@ -105,6 +105,28 @@ it('offers a same-workspace view switch only to the opting-in command, and reche
  }finally{release();await services.extensionRegistry.unload('view-owner');}
 });
 
+it('creates and clones only on explicit write opt-in, with one destination per command and fresh trust after branch hooks',async()=>{
+ const {id}=await(await post('sessions',{cwd})).json();await services.sessionManager.addMessage(id,{role:'user',content:'original prefix'});
+ const source=services.sessionManager.get(id)!, originalId=source.messages[0].id;
+ const route=`agent/sessions/${id}/commands/create-view`;
+ const invoke=async(args:string,allow=true)=>(await post(route,{args,acceptViewSwitch:true,acceptViewCreate:allow})).json();
+ let revoke=false;
+ await services.extensionRegistry.load('view-create',api=>{
+  api.before('before:session:branch',async event=>{if(revoke&&event.operation==='clone')await services.trustManager.untrust(cwd);});
+  api.registerCommand('create-view',{description:'Create an independent command view',handler:async(args,ctx)=>{
+   const child=ctx.hostControl!.session!;if(args==='race')return JSON.stringify((await Promise.all([child.apply({kind:'new'}),child.apply({kind:'new'})])).map(r=>r.status).sort());
+   return (await child.apply({kind:args==='new'?'new':'clone'})).status;
+  }});
+ });
+ try{const before=services.sessionManager.list().length;
+  expect(await invoke('clone',false)).toEqual({output:'refused'});expect(services.sessionManager.list()).toHaveLength(before);
+  const empty=await invoke('race');expect(JSON.parse(empty.output)).toEqual(['accepted','refused']);expect(services.sessionManager.list()).toHaveLength(before+1);expect(services.sessionManager.get(empty.viewSwitch.targetId)).toMatchObject({cwd,messages:[]});
+  const clone=await invoke('clone');expect(clone.output).toBe('accepted');const snapshot=await services.sessionStore.getSessionSnapshot(clone.viewSwitch.targetId);expect(snapshot?.session.messages[0].content).toBe('original prefix');expect(snapshot?.session.messages[0].id).not.toBe(originalId);
+  const stored=(await services.sessionStore.listSessionIds()).sort();revoke=true;const denied=await invoke('clone');expect(denied.viewSwitch).toBeUndefined();expect(denied.output).not.toBe('accepted');expect(services.sessionManager.list()).toHaveLength(before+2);expect((await services.sessionStore.listSessionIds()).sort()).toEqual(stored);
+  expect(source.messages[0].id).toBe(originalId);expect(services.agentRuntime.getSessionRun(id)).toBeUndefined();
+ }finally{await services.trustManager.trust(cwd);await services.extensionRegistry.unload('view-create');}
+});
+
 it('reads owned cached context over HTTP without model work or metadata callbacks', async () => {
   const created=await post('sessions',{cwd});expect(created.status).toBe(201);const session=await created.json();
   await services.sessionManager.update(session.id,{metadata:{systemPrompt:'HTTP_CACHED_CONTEXT'}});services.sessionManager.setCompactionContextWindow(64000,session.id);

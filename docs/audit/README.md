@@ -113,6 +113,8 @@ EXT-02 §88 resolves the §86 Main alias case for the four tested modes by retai
 
 EXT-02 §89: Server/Web exact loaded same-workspace command view switch. Authenticated HTTP and real Chromium verify stale-target/edit refusal and next-prompt destination. No global selected session or background navigation; other lifecycle actions remain open.
 
+EXT-02 §90: additional explicit command opt-in for native new/clone followed by request-local view selection. Fresh pre-storage checks and cancellation, HTTP trust/race/remapped-copy controls and real Chromium next-prompt isolation; other lifecycle/auth/rendering work stays open.
+
 ## Common Prefixes
 
 | Prefix | Surface |

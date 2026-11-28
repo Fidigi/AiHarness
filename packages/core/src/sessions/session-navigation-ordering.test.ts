@@ -23,6 +23,16 @@ it.each(['refused','stale','cancelled','accepted'] as const)('fences native fork
  if(mode==='cancelled'){await manager.addMessage(session.id,{role:'user',content:'Queue released'});release(true);}
 });
 
+it.each(['create','clone'] as const)('withdraws ignored final %s authorization without publishing a late session',async kind=>{
+ const manager=new SessionManager(),source=await manager.create({cwd:'/workspace'}),controller=new AbortController();
+ let entered!:()=>void,release!:(value:boolean)=>void;const ready=new Promise<void>(r=>entered=r),authorization=new Promise<boolean>(r=>release=r);
+ const host={signal:controller.signal,current:()=>true,authorize:()=>{entered();return authorization;}};
+ const pending=kind==='create'?manager.create({id:'guarded-create',cwd:source.cwd},host):manager.cloneSession(source.id,undefined,undefined,{signal:controller.signal},host);
+ const rejected=expect(pending).rejects.toThrow();await ready;controller.abort();await rejected;release(true);
+ if(kind==='create')expect((await manager.create({id:'guarded-create'})).id).toBe('guarded-create');
+ expect(manager.list().length).toBe(kind==='create'?2:1);
+});
+
 for (const kind of ['custom_message', 'branch_summary'] as const) {
   it(`orders a ${kind} after its known root parent despite clock regression`, async () => {
     const manager = new SessionManager();
