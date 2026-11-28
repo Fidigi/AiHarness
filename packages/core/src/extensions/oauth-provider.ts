@@ -31,7 +31,14 @@ function ownModels(value:readonly PublishedModelMetadata[]):PublishedModelMetada
  return normalized;
 }
 export class ExtensionOAuthProviders {
- private readonly entries=new Map<string,{name:string;owner:string;signal:AbortSignal}>();
+ private readonly entries=new Map<string,{name:string;owner:string;createSession:ExtensionOAuthProviderHandle['createSession']}>();
+ /** Explicit host composition before showing a chooser. Selection never resolves a name again. */
+ captureLogins(host:ExtensionOAuthHost){
+  return Object.freeze(Array.from([...this.entries],([id,entry])=>{
+   const {login,signal}=entry.createSession(host);
+   return Object.freeze({id,name:entry.name,extensionId:entry.owner,signal,login});
+  }));
+ }
  descriptors():Array<{id:string;name:string;extensionId:string}>{return [...this.entries].map(([id,entry])=>({id,name:entry.name,extensionId:entry.owner}));}
  register(id:string,definition:ExtensionOAuthProvider,owner:string,lifetime:AbortSignal):ExtensionOAuthProviderHandle{
   const available=()=>!this.entries.has(id)&&this.entries.size<64&&!lifetime.aborted;
@@ -39,9 +46,8 @@ export class ExtensionOAuthProviders {
   const {name,login,refreshToken,getApiKey,modifyModels}=definition;
   // Reading an active definition can run a getter that registers a peer or unloads this owner.
   if(!available()||!text(name,512)||modifyModels!==undefined&&typeof modifyModels!=='function'||![login,refreshToken,getApiKey].every(fn=>typeof fn==='function'))throw Error('Invalid OAuth registration.');
-  const registration=new AbortController(),signal=AbortSignal.any([lifetime,registration.signal]),entry={name,owner,signal};this.entries.set(id,entry);
-  const dispose=()=>{registration.abort();lifetime.removeEventListener('abort',dispose);if(this.entries.get(id)===entry)this.entries.delete(id);};lifetime.addEventListener('abort',dispose,{once:true});if(lifetime.aborted)dispose();
-  return Object.freeze({dispose,createSession:(host:ExtensionOAuthHost):ExtensionOAuthSession=>{
+  const registration=new AbortController(),signal=AbortSignal.any([lifetime,registration.signal]);
+  const createSession=(host:ExtensionOAuthHost):ExtensionOAuthSession=>{
    const scope=Object.freeze({sessionId:host.scope.sessionId,cwd:host.scope.cwd}),caller=AbortSignal.any([signal,host.signal]),authorize=host.authorize,enroll=host.enroll,prompt=host.prompt,notify=host.notify;
    if(!text(scope.sessionId,256)||['.','..'].includes(scope.sessionId)||scope.sessionId.includes('/')||scope.sessionId.includes('\\')||typeof scope.cwd!=='string'||scope.cwd.length>4096||!path.isAbsolute(scope.cwd)||scope.cwd.includes('\0')||path.resolve(scope.cwd)!==scope.cwd||typeof authorize!=='function'||typeof enroll!=='function')throw Error('Invalid OAuth host.');
    const live=()=>!caller.aborted&&this.entries.get(id)===entry;
@@ -61,6 +67,9 @@ export class ExtensionOAuthProviders {
     refreshToken:(value:ProviderOAuthCredential)=>{let owned:ProviderOAuthCredential;try{owned=ownCredential(value);}catch{return Promise.reject(Error('Extension OAuth operation failed.'));}return invoke(async operation=>{credential(owned);operation.throwIfAborted();return credential(await refreshToken(owned,operation));});},
     getApiKey:(value:ProviderOAuthCredential)=>{let owned:ProviderOAuthCredential;try{owned=ownCredential(value);}catch{return Promise.reject(Error('Extension OAuth operation failed.'));}return invoke(async operation=>{credential(owned);operation.throwIfAborted();const key=await getApiKey(owned);if(!text(key))throw Error('Invalid OAuth key.');enroll(key);return key;});},
    });
-  }});
+  };
+  const entry={name,owner,createSession};this.entries.set(id,entry);
+  const dispose=()=>{registration.abort();lifetime.removeEventListener('abort',dispose);if(this.entries.get(id)===entry)this.entries.delete(id);};lifetime.addEventListener('abort',dispose,{once:true});if(lifetime.aborted)dispose();
+  return Object.freeze({dispose,createSession});
  }
 }

@@ -1,4 +1,4 @@
-import { ExtensionOAuthProviders, type ExtensionOAuthProvider, type ExtensionOAuthProviderHandle } from './oauth-provider.js';
+import { ExtensionOAuthProviders, type ExtensionOAuthHost, type ExtensionOAuthProvider, type ExtensionOAuthProviderHandle } from './oauth-provider.js';
 import { ExtensionMarkdownRenderers, type ExtensionToolDisplayStage, type ExtensionToolRenderer, type ExtensionCustomMessageRenderer, type ExtensionMarkdownRenderer, type ExtensionMarkdownHost, type ExtensionMarkdownDisplay } from './markdown-renderer.js';
 import { normalizeExtensionShortcut, type ExtensionShortcut } from './shortcuts.js';
 import { copyExtensionInput, type ExtensionInputEvent, type ExtensionInputPatch } from './input-hooks.js';
@@ -499,6 +499,7 @@ export class ExtensionRegistry {
   private readonly branchManagers = new Map<SessionManager, { references: number; detach: () => void }>();
   private reloadHandler?: () => Promise<void>;
   private readonly oauthProviders=new ExtensionOAuthProviders();
+  captureOAuthLogins(host:ExtensionOAuthHost){return this.oauthProviders.captureLogins(host);}
   getOAuthProviders():Array<{id:string;name:string;extensionId:string}>{return this.oauthProviders.descriptors();}
   private readonly markdownRenderers=new ExtensionMarkdownRenderers();
   getMarkdownRevision():number{return this.markdownRenderers.getRevision();}

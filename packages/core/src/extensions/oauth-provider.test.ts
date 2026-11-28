@@ -2,6 +2,14 @@ import {expect,it,vi} from 'vitest';
 import {ExtensionRegistry,type ExtensionAPI,type ExtensionOAuthHost,type ExtensionOAuthProvider,ProviderCredentialService,OpenAiProvider} from '../index.js';
 const token=(accessToken='SYNTHETIC_OLD',expiresAt=1)=>({version:1 as const,type:'oauth' as const,accessToken,refreshToken:'SYNTHETIC_REFRESH',expiresAt,tokenType:'Bearer'});
 async function fixture(){const registry=new ExtensionRegistry();let api!:ExtensionAPI;await registry.load('oauth-owner',value=>{api=value;});const controller=new AbortController(),enroll=vi.fn(),authorize=vi.fn(()=>true),host:ExtensionOAuthHost={scope:{sessionId:'oauth-session',cwd:'/workspace'},signal:controller.signal,authorize,enroll,prompt:vi.fn(async()=> 'SYNTHETIC_CODE'),notify:vi.fn()};const definition:ExtensionOAuthProvider={name:'Synthetic authorization',login:vi.fn(async context=>{await context.notify('Open https://example.invalid/authorize');expect(await context.prompt('Enter synthetic code')).toBe('SYNTHETIC_CODE');return token();}),refreshToken:vi.fn(async current=>{expect(Object.isFrozen(current)).toBe(true);return token('SYNTHETIC_FRESH',Date.now()+3600000);}),getApiKey:vi.fn(current=>current.accessToken)};const handle=api.registerOAuthProvider('synthetic',definition);return{registry,api,host,handle,definition,controller,authorize,enroll};}
+it('pins login-only chooser entries before selection without reading an account or invoking callbacks',async()=>{
+ const f=await fixture(),choices=f.registry.captureOAuthLogins(f.host),[choice]=choices;
+ expect(Object.isFrozen(choices)&&Object.isFrozen(choice)).toBe(true);expect(Object.keys(choice).sort()).toEqual(['extensionId','id','login','name','signal']);
+ expect(f.authorize).not.toHaveBeenCalled();expect(f.definition.login).not.toHaveBeenCalled();expect(f.enroll).not.toHaveBeenCalled();
+ f.handle.dispose();f.api.registerOAuthProvider('synthetic',f.definition);expect(choice.signal.aborted).toBe(true);
+ await expect(choice.login()).rejects.toThrow('Extension OAuth operation failed.');expect(f.definition.login).not.toHaveBeenCalled();
+ const [next]=f.registry.captureOAuthLogins(f.host);expect((await next.login()).accessToken).toBe('SYNTHETIC_OLD');f.controller.abort();await expect(next.login()).rejects.toThrow('Extension OAuth operation failed.');expect(f.definition.login).toHaveBeenCalledOnce();await f.registry.unloadAll();
+});
 const chat=()=>({id:'first',name:'First',capabilities:{reasoning:false,toolCalls:true,imageInput:false}});
 it('projects detached account-specific chat metadata only on explicit active admission',async()=>{
  const f=await fixture();expect(f.handle.createSession(f.host).projectModels).toBeUndefined();f.handle.dispose();const source=[chat()],account=token();
