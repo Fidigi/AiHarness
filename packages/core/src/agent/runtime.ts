@@ -1,3 +1,4 @@
+import { retireScheduledSessionWarm } from '../providers/cache-warmer.js';
 import { TerminalComponentHost } from './terminal-component-host.js';
 import type { TerminalComponentRequester } from '../extensions/terminal-component.js';
 import type { AiProvider, ChatResponse, ChatToolDefinition, ThinkingBudgets } from '../providers/index.js';
@@ -770,6 +771,30 @@ export class AgentRuntime {
       ...(this.componentHost ? { components: this.componentHost.snapshots(sessionId) } : {}),
       run: this.getSessionRun(sessionId),
     };
+  }
+
+  /** Native same-journal navigation. Keep the exact tool selection, not the old branch's queue/authority. */
+  async navigateHostTree(session:Session,entryId:string,caller:AbortSignal,authorize:()=>Promise<boolean>,commit:()=>void):Promise<boolean> {
+    const id=session.id, owned=this.hostControlSessions.get(id), runId=this.sessionRuns.get(id), leaf=session.activeLeafId;
+    if(!owned || owned.session!==session)return false;
+    const signal=AbortSignal.any([owned.lifetime.signal,caller]);
+    const current=()=>!signal.aborted && this.hostControlSessions.get(id)===owned && this.sessionManager.get(id)===session
+      && session.cwd===owned.cwd && session.activeLeafId===leaf && this.sessionRuns.get(id)===runId && !this.starting.has(id)
+      && (!runId || this.runs.get(runId)?.settled===true) && !session.commands?.some(row=>row.status==='running'||row.status==='queued');
+    let release:(()=>void)|undefined;
+    try {
+      if(!current())return false;
+      const result=await this.sessionManager.navigateTree(id,entryId,{signal},{authorize:async()=>current() && await authorize() && current(),commit:()=>{
+        if(!current() || !retireScheduledSessionWarm(this.sessionManager,id))throw Error('Tree navigation unavailable.');
+        commit();this.starting.set(id,new Promise<void>(resolve=>{release=resolve;}));
+      }});
+      if(result.status!=='navigated')return false;
+      if(this.hostControlSessions.get(id)===owned){
+        this.hostControlSessions.set(id,{session,cwd:owned.cwd,tools:owned.tools,lifetime:new AbortController(),next:new AgentMessageQueue()});
+        owned.lifetime.abort();this.componentHost?.cancel(id);
+      }
+      this.publishSessionEvent(id,'session.tree',{});return true;
+    } finally {if(release){this.starting.delete(id);release();}}
   }
 
   /** Capture this session's current startup/run settlement only; no event replay, store read or run creation. */

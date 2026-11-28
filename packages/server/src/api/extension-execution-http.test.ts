@@ -138,6 +138,34 @@ it('offers a same-workspace view switch only to the opting-in command, and reche
  }finally{release();await services.extensionRegistry.unload('view-owner');}
 });
 
+it('navigates the same journal only on tree opt-in, keeping tool selection but retiring queued work',async()=>{
+ const {id}=await(await post('sessions',{cwd})).json(),manager=services.sessionManager,session=manager.get(id)!;
+ await manager.addMessage(id,{role:'user',content:'TREE_RETAINED'});const target=session.messages[0].id;
+ await manager.addMessage(id,{role:'assistant',content:'TREE_ABANDONED'});
+ const old=services.agentRuntime.createHostControl(id)!;
+ expect((await old.selection!.apply({kind:'tools',names:['review_probe']})).status).toBe('accepted');
+ expect((await old.send({kind:'custom',type:'tree:parked',content:'TREE_PARKED',delivery:'nextTurn'})).status).toBe('accepted');
+ await services.extensionRegistry.load('tree',api=>api.registerCommand('tree',{description:'Tree',handler:async(args,ctx)=>{
+   const result=await ctx.hostControl!.session!.apply({kind:'navigate',entryId:target,summarize:args==='summary'});return result.status;
+ }}));
+ const route=`agent/sessions/${id}/commands/tree`, stream=vi.spyOn(services.resolveProvider('mock')!,'streamChat').mockImplementation(async(_messages,_chunk,complete)=>{complete?.({content:'answer'});});
+ try{
+  expect(await(await post(route,{acceptViewSwitch:true})).json()).toEqual({output:'refused'});
+  expect(await(await post(route,{acceptTreeNavigation:true,args:'summary'})).json()).toEqual({output:'refused'});
+  let entered!:()=>void,release!:()=>void;const admitted=new Promise<void>(r=>entered=r),gate=new Promise<void>(r=>release=r);
+  const save=services.sessionStore.saveSession.bind(services.sessionStore), held=vi.spyOn(services.sessionStore,'saveSession').mockImplementationOnce(async(...args)=>{entered();await gate;return save(...args);});
+  const pending=post(route,{acceptTreeNavigation:true});try{await admitted;
+    await expect(services.agentRuntime.start({sessionId:id,cwd,provider:'mock',input:'must not race navigation'})).rejects.toThrow('déjà actif');
+    expect((await old.send({kind:'custom',type:'late',content:'wrong branch'})).status).toBe('refused');
+  }finally{release();held.mockRestore();}
+  expect(await(await pending).json()).toEqual({output:'accepted'});
+  expect(session.activeLeafId).toBe(target);expect(session.messages.map(m=>m.content)).toEqual(['TREE_RETAINED']);expect(stream).not.toHaveBeenCalled();
+  expect((await old.activity!.read()).status).toBe('cancelled');expect(JSON.stringify(await manager.getRawEntries(id))).toContain('TREE_ABANDONED');
+  const next=await post('agent/runs',{sessionId:id,cwd,provider:'mock',input:'TREE_NEXT',autoCompaction:false,maxRetries:0});expect(next.status).toBe(202);await services.agentRuntime.wait((await next.json()).run.id);
+  const [messages,,,,options]=stream.mock.calls[0]!;expect(JSON.stringify(messages)).toContain('TREE_RETAINED');expect(JSON.stringify(messages)).not.toMatch(/TREE_ABANDONED|TREE_PARKED/);expect(options?.tools?.map(tool=>tool.name)).toEqual(['review_probe']);
+ }finally{stream.mockRestore();await services.extensionRegistry.unload('tree');}
+});
+
 it('creates and clones only on explicit write opt-in, with one destination per command and fresh trust after branch hooks',async()=>{
  const {id}=await(await post('sessions',{cwd})).json();await services.sessionManager.addMessage(id,{role:'user',content:'original prefix'});
  const source=services.sessionManager.get(id)!, originalId=source.messages[0].id;

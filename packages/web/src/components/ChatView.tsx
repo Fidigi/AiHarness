@@ -852,7 +852,7 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
       const authority = getRunAuthority(state.runAuthorities, id);
       // Event correlation must be admitted before consuming sequence/presentation state.
       // Discovery/connection.ready, not an arbitrary foreign event, admits a new run.
-      const sessionEvent = event.type === 'notice' || event.type === 'extension.selection' || event.type === 'extension.presentation' || event.type === 'extension.component' || event.type.startsWith('compaction.') || event.type.startsWith('subagent.');
+      const sessionEvent = event.type === 'session.tree' || event.type === 'notice' || event.type === 'extension.selection' || event.type === 'extension.presentation' || event.type === 'extension.component' || event.type.startsWith('compaction.') || event.type.startsWith('subagent.');
       // Core publishes terminal run.phase before its corresponding settlement
       // event. Admit that exact final event, not late tool/UI/notice callbacks.
       if (authority?.deleted) return;
@@ -879,6 +879,7 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
         || authority?.retired.includes(event.runId)))) return;
       if (lateTerminal) { terminalSequence = event.sequence; syncCanonical(); return; }
       sequence = event.sequence;
+      if(event.type==='session.tree'){syncCanonical();return;}
       if(event.type==='extension.presentation'){
         // Many coalesced native text updates can land in a burst. Read latest state, never poll.
         if(event.data && typeof event.data==='object' && 'progress' in event.data && event.data.progress===true){progressRefresh??=window.setTimeout(()=>{progressRefresh=undefined;if(ownsView())syncCanonical();},1000);}

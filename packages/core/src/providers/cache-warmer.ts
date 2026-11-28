@@ -127,6 +127,10 @@ export class CacheWarmer {
     if (run) { if (run.timer) clearTimeout(run.timer); run.detach(); run.controller.abort(); }
     this.inactive = { state: 'inactive', reason };
   }
+  retireForNavigation():boolean {
+    if(this.pending.size || this.active && !this.active.timer)return false;
+    this.cancel('conversation context changed');return true;
+  }
   async dispose(): Promise<void> { this.cancel(); await Promise.all([...this.pending]); }
   private staleReason(run: ActiveWarm): string | undefined {
     if (this.mode === 'off' || !run.request.isCurrent()) return 'conversation context changed';
@@ -234,6 +238,10 @@ export function getSessionCacheWarmer(manager: SessionManager, sessionId: string
 }
 export function getSessionCacheWarmingStatus(manager: SessionManager, sessionId: string): CacheWarmingStatus {
   return warmers.get(manager)?.get(sessionId)?.status ?? { state: 'inactive', reason: 'waiting for first request' };
+}
+/** Never interrupt an in-flight receipt to change branch, or create a warmer as a side effect. */
+export function retireScheduledSessionWarm(manager:SessionManager, sessionId:string):boolean {
+  return warmers.get(manager)?.get(sessionId)?.retireForNavigation() ?? true;
 }
 export async function settleSessionCacheWarmer(manager: SessionManager, sessionId: string, success: boolean): Promise<void> {
   await warmers.get(manager)?.get(sessionId)?.settle(success);

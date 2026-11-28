@@ -247,7 +247,8 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>): Ro
       const intentSource = services.sessionManager.get(request.params.sessionId);
       const intentCwd = intentSource?.cwd, intentWorkspace = intentSource?.workspaceId;
       const allowCreate=request.body?.acceptViewCreate===true && request.body?.acceptViewSwitch===true;
-      const sourceLeaf=intentSource?.activeLeafId, sourceRun=allowCreate?services.agentRuntime.getSessionRun(request.params.sessionId)?.id:undefined;
+      const allowTree=request.body?.acceptTreeNavigation===true;
+      const sourceLeaf=intentSource?.activeLeafId, sourceRun=allowCreate||allowTree?services.agentRuntime.getSessionRun(request.params.sessionId)?.id:undefined;
       const execute = async (): Promise<void> => {
         const session = services.sessionManager.get(request.params.sessionId)
           ?? await services.sessionManager.loadFromStore(request.params.sessionId);
@@ -292,12 +293,18 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>): Ro
           return result?.status==='accepted' && result.state.idle && !signal.aborted && current();
         };
         const acceptsView=request.body?.acceptViewSwitch===true, acceptsWait=request.body?.acceptIdleWait===true;
-        const viewSession = (acceptsView||acceptsWait) && session.metadata?.subagent!==true && projectTrusted && hostControl?.activity && intentCwd && current()
+        const viewSession = (acceptsView||acceptsWait||allowTree) && session.metadata?.subagent!==true && projectTrusted && hostControl?.activity && intentCwd && current()
           ? createExtensionHostSession({scope:hostControl.scope,signal:controller.signal,
               authorize:async(_scope,signal)=>current() && (await hostControl.activity!.read({signal})).status==='accepted' && current(),
               ...(acceptsWait?{capturePending:()=>services.agentRuntime.capturePendingAgentWork(session.id)}:{}),
               apply:async(action,_scope,signal,commit)=>{
-                if(!acceptsView||!await idle(signal)||target||creationAttempted||signal.aborted||!current())return undefined;
+                if(!await idle(signal)||target||creationAttempted||signal.aborted||!current())return undefined;
+                if(action.kind==='navigate'){
+                  if(!allowTree || action.summarize || action.instructions!==undefined || !creationCurrent())return undefined;
+                  creationAttempted=true;
+                  return await services.agentRuntime.navigateHostTree(session,action.entryId,signal,async()=>creationCurrent() && await idle(signal) && creationCurrent(),commit)?session.id:undefined;
+                }
+                if(!acceptsView)return undefined;
                 if(action.kind==='switch'){
                   const candidate=services.sessionManager.get(action.sessionId);
                   if(!candidate||!targetCurrent(candidate))return undefined;
