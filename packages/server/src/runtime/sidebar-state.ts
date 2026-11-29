@@ -1,9 +1,8 @@
 import { randomUUID } from 'node:crypto';
-import { constants } from 'node:fs';
-import { mkdir, open, unlink } from 'node:fs/promises';
 import path from 'node:path';
 import { atomicWriteStableFile, readBoundedResourceText } from '@ai-harness/core';
 import type { SidebarChange, SidebarMutationResult, SidebarReadReceipt, SidebarState } from '@ai-harness/core';
+import { withSidebarLock } from './sidebar-lock.js';
 
 const MAX_BYTES = 4 * 1024 * 1024;
 const MAX_READS = 4_000;
@@ -76,33 +75,32 @@ export class SidebarStateStore {
     try { return validateState(JSON.parse(source)); }
     catch { throw sidebarError(503, 'invalid-sidebar-state'); }
   }
-  private async withLock<T>(operation: (before: SidebarState) => Promise<T>): Promise<T> {
-    await mkdir(path.dirname(this.file), { recursive: true, mode: 0o700 });
-    // A crash leaves a fail-closed lock for offline operator removal, never unsafe takeover.
-    const lock = await open(`${this.file}.lock`, constants.O_CREAT | constants.O_EXCL | constants.O_WRONLY | constants.O_NOFOLLOW, 0o600)
-      .catch(() => { throw sidebarError(409, 'sidebar-state-busy'); });
-    try { return await operation(await this.read()); }
-    finally { await lock.close(); await unlink(`${this.file}.lock`); }
+  private async withLock<T>(operation: (before: SidebarState, verify: () => Promise<void>) => Promise<T>): Promise<T> {
+    return withSidebarLock(this.file, async verify => {
+      const before = await this.read();
+      await verify();
+      return operation(before, verify);
+    });
   }
-  private async write(state: SidebarState): Promise<void> {
+  private async write(state: SidebarState, verify: () => Promise<void>): Promise<void> {
     try { validateState(state); }
     catch { throw sidebarError(400, 'sidebar-state-limit'); }
-    await atomicWriteStableFile(this.file, JSON.stringify(state) + '\n', { overwrite: true, mode: 0o600, maxBytes: MAX_BYTES });
+    await atomicWriteStableFile(this.file, JSON.stringify(state) + '\n', { overwrite: true, mode: 0o600, maxBytes: MAX_BYTES, beforeCommit: verify });
   }
   async acknowledgeRead(capture: () => SidebarReadReceipt): Promise<SidebarReadReceipt> {
-    return this.withLock(async before => {
+    return this.withLock(async (before, verify) => {
       const receipt = capture();
       const reads = before.reads ?? [];
       const previous = reads.find(row => row.sessionId === receipt.sessionId);
       if (previous?.epoch === receipt.epoch && previous.sequence >= receipt.sequence && previous.messageId === receipt.messageId) return previous;
       const next = [...reads.filter(row => row.sessionId !== receipt.sessionId), receipt].slice(-MAX_READS);
-      await this.write({ ...before, reads: next });
+      await this.write({ ...before, reads: next }, verify);
       return receipt;
     });
   }
   async mutate(revision: unknown, change?: SidebarChange, undoToken?: string): Promise<SidebarMutationResult> {
     if (!text(revision, 64)) throw sidebarError(400, 'invalid-sidebar-revision');
-    return this.withLock(async before => {
+    return this.withLock(async (before, verify) => {
       if (before.revision !== revision) throw sidebarError(409, 'sidebar-state-conflict');
       for (const [token, entry] of this.undo) if (entry.expires <= Date.now()) this.undo.delete(token);
       let state = structuredClone(before);
@@ -132,7 +130,7 @@ export class SidebarStateStore {
         }
       } else throw sidebarError(400, 'invalid-sidebar-change');
       state.revision = randomUUID();
-      await this.write(state);
+      await this.write(state, verify);
       if (undoToken) { this.undo.delete(undoToken); return { state }; }
       while (this.undo.size >= 100) this.undo.delete(this.undo.keys().next().value!);
       const token = randomUUID();

@@ -1,4 +1,7 @@
-import { mkdtemp, mkdir, readFile, readdir, rm } from 'node:fs/promises';
+import { execFile, spawn } from 'node:child_process';
+import { existsSync } from 'node:fs';
+import { lstat, mkdtemp, mkdir, readFile, readdir, rm, utimes } from 'node:fs/promises';
+import { promisify } from 'node:util';
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -104,5 +107,76 @@ describe('real HTTP sidebar state, distinct from session journals', () => {
     expect((await (await get()).json()).reads).toEqual([receipt]);
     expect((await read({ ...original, messageId: current })).status).toBe(409);
     expect(await readFile(journalPath)).toEqual(journal);
+  });
+
+  it.runIf(process.platform === 'linux' && existsSync('/usr/bin/flock'))('recovers only after a separate kernel lock owner exits and serializes competing writers', async () => {
+    const file = path.join(dataDir, 'sidebar-state.json');
+    const initial = await (await get()).json();
+    const seeded = await post({ revision: initial.revision, change: { kind: 'project', cwd, name: 'Before crash' } });
+    expect(seeded.status).toBe(200);
+    const before = (await seeded.json()).state;
+    const bytes = await readFile(file);
+    const storeUrl = new URL('../../dist/runtime/sidebar-state.js', import.meta.url).href;
+    const environment = { LC_ALL: 'C' };
+    const holder = spawn(process.execPath, ['--input-type=module', '-e', `
+      import { writeSync } from 'node:fs';
+      const { SidebarStateStore } = await import(process.argv[1]);
+      await new SidebarStateStore(process.argv[2]).acknowledgeRead(() => {
+        writeSync(1, 'locked\\n');
+        Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0);
+        throw new Error('Unexpected wakeup');
+      });`, storeUrl, file], { env: environment, stdio: ['ignore', 'pipe', 'pipe'] });
+    const exited = new Promise<NodeJS.Signals | null>(resolve => holder.once('close', (_code, signal) => resolve(signal)));
+    const ready = new Promise<void>((resolve, reject) => {
+      let text = '', stderr = '';
+      holder.stdout.on('data', part => { text += String(part); if (text.includes('locked\n')) resolve(); });
+      holder.stderr.on('data', part => { stderr += String(part); });
+      holder.once('error', reject);
+      holder.once('close', (code, signal) => reject(new Error(`Lock fixture exited before admission: ${code ?? signal}; ${stderr}`)));
+    });
+    try {
+      await ready;
+      const marker = file + '.lock', identity = await lstat(marker);
+      const originalMarker = await readFile(marker);
+      expect(holder.kill('SIGSTOP')).toBe(true);
+      await utimes(marker, 1, 1); // An old marker is not evidence of owner death.
+      const change = { kind: 'project', cwd, name: 'Recovered via HTTP' };
+      const refused = await post({ revision: before.revision, change });
+      expect(refused.status).toBe(409);
+      expect(await refused.json()).toMatchObject({ code: 'sidebar-state-busy' });
+      expect(await readFile(file)).toEqual(bytes);
+      expect(await (await get()).json()).toEqual(before);
+
+      expect(holder.kill('SIGKILL')).toBe(true);
+      expect(await exited).toBe('SIGKILL');
+      const other = { ...change, name: 'Recovered via peer' };
+      const [http, peer] = await Promise.all([
+        post({ revision: before.revision, change }),
+        promisify(execFile)(process.execPath, ['--input-type=module', '-e', `
+          const { SidebarStateStore } = await import(process.argv[1]);
+          try {
+            const result = await new SidebarStateStore(process.argv[2]).mutate(process.argv[3], JSON.parse(process.argv[4]));
+            console.log(JSON.stringify({ status: 200, state: result.state }));
+          } catch (error) {
+            if (error.status !== 409) throw error;
+            console.log(JSON.stringify({ status: error.status, code: error.code }));
+          }`, storeUrl, file, before.revision, JSON.stringify(other)], { env: environment }),
+      ]);
+      const peerResult = JSON.parse(peer.stdout);
+      expect([http.status, peerResult.status].sort()).toEqual([200, 409]);
+      const httpResult = await http.json();
+      const winning = http.ok ? httpResult.state : peerResult.state;
+      const rejected = http.ok ? peerResult : httpResult;
+      expect(['sidebar-state-busy', 'sidebar-state-conflict']).toContain(rejected.code);
+      expect(await (await get()).json()).toEqual(winning);
+      expect(winning.families).toEqual(before.families);
+      expect(winning.reads).toEqual(before.reads);
+      expect(winning.projects).toContainEqual({ cwd, name: http.ok ? change.name : other.name });
+      expect((await lstat(marker)).ino).toBe(identity.ino);
+      expect(await readFile(marker)).toEqual(originalMarker);
+    } finally {
+      holder.kill('SIGKILL');
+      await exited;
+    }
   });
 });

@@ -1,3 +1,4 @@
+import { renameSync, writeFileSync } from 'node:fs';
 import { link, lstat, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -56,18 +57,48 @@ describe('independent private sidebar state', () => {
     if (kind === 'hardlink') await link(target, file);
     if (kind === 'json') await writeFile(file, '{malformed');
     if (kind === 'size') await writeFile(file, 'x'.repeat(4 * 1024 * 1024 + 1));
+    const before = await readFile(file);
     await expect(store.read()).rejects.toMatchObject({ status: 503 });
     await expect(store.mutate('initial', pin())).rejects.toMatchObject({ status: 503 });
+    expect((await readFile(file)).equals(before)).toBe(true);
     expect(await readFile(target, 'utf8')).toContain('initial');
   });
-  it('bounds stored records before publishing and preserves a crash lock', async () => {
+  it('bounds stored records before publishing', async () => {
     await writeFile(file, JSON.stringify({ version: 1, revision: 'full', families: [], projects: Array.from({ length: 256 }, (_, i) => ({ cwd: `/p${i}` })) }));
     const bytes = await readFile(file);
     await expect(store.mutate('full', { kind: 'project', cwd: root, name: 'Overflow' })).rejects.toMatchObject({ status: 400, code: 'sidebar-state-limit' });
     expect(await readFile(file)).toEqual(bytes);
-    await writeFile(file + '.lock', 'operator recovery required');
-    await expect(store.mutate('full', pin())).rejects.toMatchObject({ code: 'sidebar-state-busy' });
-    expect(await readFile(file + '.lock', 'utf8')).toBe('operator recovery required');
+  });
+  it.each(['', 'operator recovery required'])('never removes an unrecognized lock %#', async marker => {
+    await writeFile(file + '.lock', marker, { mode: 0o600 });
+    const identity = await lstat(file + '.lock');
+    await expect(store.mutate('initial', pin())).rejects.toMatchObject({ code: 'sidebar-state-busy' });
+    expect(await readFile(file + '.lock', 'utf8')).toBe(marker);
+    expect((await lstat(file + '.lock')).ino).toBe(identity.ino);
+    expect(await store.read()).toMatchObject({ revision: 'initial' });
+  });
+  it.runIf(process.platform !== 'win32')('does not follow or remove a linked lock', async () => {
+    const target = path.join(root, 'target-lock');
+    await writeFile(target, 'aiharness-sidebar-kernel-lock-v1\n', { mode: 0o600 });
+    await symlink(target, file + '.lock');
+    await expect(store.mutate('initial', pin())).rejects.toMatchObject({ code: 'sidebar-state-busy' });
+    expect((await lstat(file + '.lock')).isSymbolicLink()).toBe(true);
+    expect(await readFile(target, 'utf8')).toBe('aiharness-sidebar-kernel-lock-v1\n');
+    await rm(file + '.lock');
+    await link(target, file + '.lock');
+    await expect(store.mutate('initial', pin())).rejects.toMatchObject({ code: 'sidebar-state-busy' });
+    expect((await lstat(file + '.lock')).nlink).toBe(2);
+  });
+  it.runIf(process.platform === 'linux')('refuses publication after its lock pathname is replaced without removing the replacement', async () => {
+    await store.mutate('initial', pin());
+    const before = await readFile(file);
+    await expect(store.acknowledgeRead(() => {
+      renameSync(file + '.lock', file + '.held');
+      writeFileSync(file + '.lock', 'replacement', { mode: 0o600 });
+      return { sessionId: 's', messageId: 'm', epoch: 'e', sequence: 1 };
+    })).rejects.toMatchObject({ code: 'sidebar-state-busy' });
+    expect(await readFile(file)).toEqual(before);
+    expect(await readFile(file + '.lock', 'utf8')).toBe('replacement');
   });
   it.each([
     { kind: 'families', ids: ['x', 'x'], pinned: true }, { kind: 'families', ids: [], pinned: true },
