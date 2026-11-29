@@ -15,12 +15,16 @@ export async function resolveAgentRunPolicy(
   const instructions = await resolveInstructionPrompt({ cwd: input.cwd, agentDir: services.agentSettings.agentDir,
     agentDirTrusted: true, projectTrusted: input.projectTrusted, systemPromptText: input.systemPrompt ?? effective.values.systemPrompt });
   const supportsTools = services.modelCatalog.getCapabilities(provider, model,input.registry)?.toolCalls !== false;
-  const { settings } = await loadAgentSettings({ cwd: input.cwd, agentDir: services.agentSettings.agentDir,
-    agentDirTrusted: services.agentSettings.agentDirTrusted, projectTrusted: input.projectTrusted });
+  const scope = { cwd: input.cwd, projectTrusted: input.projectTrusted };
+  const { settings, agentDir, agentDirTrusted } = await loadAgentSettings(scope);
+  const owner = services.agentSettings;
+  // Retry uses the Server-owned settings file; unrelated run settings keep their existing source.
+  const retry = agentDir === owner.agentDir && agentDirTrusted === owner.agentDirTrusted ? settings.retry
+    : (await loadAgentSettings({ ...scope, agentDir: owner.agentDir, agentDirTrusted: owner.agentDirTrusted })).settings.retry;
   return { workspaceId: input.workspaceId, provider, model, thinking: effective.values.thinking,
     thinkingBudgets: effective.values.thinkingBudgets ?? settings.thinkingBudgets, cacheWarming: settings.cacheWarming,
     toolPreset: effective.values.toolPreset, persistSettings: false, systemPrompt: instructions.systemPrompt,
-    maxRetries: settings.retry?.enabled === false ? 0 : input.maxRetries ?? settings.retry?.maxRetries ?? 3,
+    maxRetries: retry?.enabled === false ? 0 : input.maxRetries ?? retry?.maxRetries ?? 3,
     maxToolRounds: input.maxToolRounds ?? 8,
     allowedTools: supportsTools ? effective.values.enabledTools : [],
     codemode: { enabled: services.codemodeSelfTest?.state === 'passed' ? undefined : false,
