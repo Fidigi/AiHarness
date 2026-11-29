@@ -2022,7 +2022,7 @@ export class RpcController {
     try {
       await admission?.target(session);
       validate();
-      await manager.checkManualCompaction(source,firstKeptEntryId,controller.signal);
+      const supplied=await manager.checkManualCompaction(source,firstKeptEntryId,controller.signal);
       validate();
       observeFailure=manager.captureManualCompactionFailure(session,controller.signal,()=>this.context.sessionManager===manager
         &&this.context.extensionRegistry===registry&&this.currentSessionId===sourceSessionId);
@@ -2034,14 +2034,14 @@ export class RpcController {
       const summaryInput = getSummaryModelMessages(messages);
       const safeMessages = redactJson?.(summaryInput) ?? summaryInput;
       assertCompactionTranscript(safeMessages);
-      const rawSummaryResponse = await this.summarizeWithRetry('manual', signal => {
+      const rawSummaryResponse = supplied===undefined ? await this.summarizeWithRetry('manual', signal => {
         const summaryMessages: Message[] = [
           ...safeMessages,
           { id: '__compact__', role: 'user', content: 'Summarize the conversation for future turns. Preserve unresolved work and concrete results.', timestamp: new Date() },
         ];
         assertCompactionTranscript(summaryMessages);
         return chat(summaryMessages, { model, sessionId: sourceSessionId, thinking: coreThinkingLevel(thinking), systemPrompt: instruction, signal, tools: [], maxTokens: 4096 });
-      }, controller.signal);
+      }, controller.signal) : {content:supplied};
       validate();
       const content = rawSummaryResponse && typeof rawSummaryResponse === 'object' ? Object.getOwnPropertyDescriptor(rawSummaryResponse, 'content') : undefined;
       if (content && 'value' in content && typeof content.value === 'string' && !content.value.trim()) throw new Error('Compaction failed: no summary generated.');
@@ -2051,8 +2051,9 @@ export class RpcController {
       const persistedUsage = normalizeProviderUsage(summaryResponse.usage);
       validate();
       await manager.applyCompaction(sourceSessionId, summaryResponse.content, firstKeptEntryId, {
-        instruction, tokensBefore, tokensAfter: estimatedTokensAfter, provider: summaryResponse.provider ?? providerName,
-        model: summaryResponse.model ?? model, ...(persistedUsage ? { usage: persistedUsage } : {}),
+        instruction, tokensBefore, tokensAfter: estimatedTokensAfter,
+        ...(supplied===undefined?{provider:summaryResponse.provider??providerName,model:summaryResponse.model??model}:{}),
+        ...(persistedUsage ? { usage: persistedUsage } : {}),
       }, { signal: controller.signal, source },admission?{authorize:async()=>{await admission.target(session);return true;},commit:admission.commit}:undefined);
       // A save already admitted by Core completes even if abort/close arrives during it.
       const rpcUsage = protocolUsage(providerName, summaryResponse.model ?? model, persistedUsage);

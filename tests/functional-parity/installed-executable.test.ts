@@ -861,7 +861,7 @@ describe('CLI-RUN-01 genuine locally packed installed executable', () => {
     expect(await run(process.execPath, ['codemode-public.js'], consumer, environment)).toEqual({ code: 0, stdout: 'native CODE public API OK\n', stderr: '' });
   });
 
-  for (const mode of ['core-branch', 'sdk-auto', 'print-auto', 'json-auto', 'rpc-manual', 'rpc-auto', 'rpc-branch', 'regular', 'fullscreen']) for (const kind of ['private', 'ordinary', ...(mode.endsWith('-auto') ? ['veto'] : [])]) {
+  for (const mode of ['core-branch', 'sdk-auto', 'print-auto', 'json-auto', 'rpc-manual', 'rpc-auto', 'rpc-branch', 'regular', 'fullscreen']) for (const kind of ['private', 'ordinary', ...(mode.endsWith('-auto') ? ['veto','supplied'] : ['regular','fullscreen','rpc-manual'].includes(mode) ? ['supplied'] : [])]) {
     it(`preserves public summary transcripts through installed packages (${mode}/${kind})`, async () => {
       const probe = path.join(consumer, `summary-transcript-${mode}-${kind}.mjs`);
       await cp(path.join(checkout, 'packages/cli/src/cli/fixtures/summary-transcript-probe.mjs'), probe);

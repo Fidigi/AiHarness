@@ -29,6 +29,28 @@ describe('extension branch cancellation bridge', () => {
     } finally {await registry.shutdown();}
   });
 
+  it('persists a supplied automatic summary without model attribution and rejects accessor results',async()=>{
+    const {manager,registry,source}=await fixture(), summarize=vi.fn(async()=> 'unused'), getter=vi.fn(()=> 'unsafe');
+    for(const role of ['assistant','user','assistant'] as const)await manager.addMessage(source.id,{role,content:'Context '.repeat(100)});
+    manager.setCompactionSettings({enabled:true,keepRecentTokens:1,reserveTokens:100});
+    manager.setCompactionContextWindow(128,source.id);
+    manager.setAutoCompactionCallback(summarize);
+    await registry.load('prepared',api=>{api.before('before:session:compaction:prepare',()=>({summary:'Local summary'}));});
+    let unsubscribe!:()=>void;
+    await registry.load('invalid',api=>{unsubscribe=api.before('before:session:compaction:prepare',()=>Object.defineProperty({},'summary',{get:getter}) as {summary:string});});
+    try {
+      const before=await manager.getRawEntries(source.id);
+      expect(await manager.checkAndTriggerCompaction(source.id)).toBe(false);
+      expect(getter).not.toHaveBeenCalled();expect(await manager.getRawEntries(source.id)).toEqual(before);
+      unsubscribe();
+      expect(await manager.checkAndTriggerCompaction(source.id)).toBe(true);
+      const entry=(await manager.getRawEntries(source.id)).at(-1);
+      expect(entry).toMatchObject({type:'compaction',summary:'Local summary'});
+      expect(entry).toMatchObject({provider:undefined,model:undefined,usage:undefined});
+      expect(summarize).not.toHaveBeenCalled();
+    } finally {await registry.shutdown();}
+  });
+
   it('withdraws a held manual compaction preparation hook before any summary is generated',async()=>{
     const {manager,registry,source}=await fixture(),entered=latch(),held=latch();
     const owner=vi.fn(async ()=>{entered.release();await held.promise;}),later=vi.fn();

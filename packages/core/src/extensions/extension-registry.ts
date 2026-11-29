@@ -18,7 +18,7 @@ import { RegisteredMcpServers, type ExtensionMcpSource } from '../mcp/registered
 import type { McpServerRuntimeConfig } from '../mcp/config-inventory.js';
 import { AI_HARNESS_EXTENSION_API_VERSION } from '../public-api-version.js';
 import type { CodemodeProgress, Message, MessageContentBlock, ProviderConfig, Session, TokenUsage } from '../types/index.js';
-import { SessionManager, type SessionCompactionEvent, type SessionCompactionPreparation } from '../sessions/session-manager.js';
+import { SessionManager, readPreparedCompactionSummary, type SessionCompactionEvent, type SessionCompactionPreparation } from '../sessions/session-manager.js';
 import { copySessionCustomValue } from '../sessions/session-custom-data.js';
 import { copySessionBranchEvent } from '../sessions/session-branch-admission.js';
 import type { SessionBranchEvent } from '../sessions/session-branch-admission.js';
@@ -311,7 +311,8 @@ export type BeforeHookResult<T> = void | false | HookCancellation
     : T extends ExtensionTurnEvent ? { continuation: ExtensionCustomTrigger | null }
     : T extends BeforeHookMap['before:message'] ? { content: string }
     : T extends BeforeHookMap['before:tool:result'] ? { result: Partial<ExtensionToolResult> }
-    : T extends SessionBranchEvent | SessionSelectionEvent | SessionCompactionPreparation ? never : T extends BranchSummaryEvent ? BranchSummaryOutput
+    : T extends SessionCompactionPreparation ? {summary:string}
+    : T extends SessionBranchEvent | SessionSelectionEvent ? never : T extends BranchSummaryEvent ? BranchSummaryOutput
     : T extends SessionCompactionEvent ? { summary: string } : Partial<T>);
 export type BeforeHookHandler<T> = (data: Readonly<T>) => BeforeHookResult<T> | Promise<BeforeHookResult<T>>;
 
@@ -1450,16 +1451,20 @@ export class ExtensionRegistry {
           const detachPreparation=manager.onBeforeCompactionPreparation(async event=>{
             if(!owns(event.sessionId))return;
             const {entries,withdrawn,run}=this.captureJournalHooks('before:session:compaction:prepare',workspace(event.sessionId));
+            let summary:string|undefined;
             for(const entry of entries){
               if(withdrawn()||event.signal.aborted)return false;
               if(entry.ownerSignal.aborted)continue;
               const handler=entry.value as unknown as BeforeHookHandler<SessionCompactionPreparation>;
               try {
                 const result=run?await run(entry,event.signal,()=>handler(event)):await handler(event);
-                if(result!==undefined||withdrawn()||entry.ownerSignal.aborted||event.signal.aborted)return false;
+                if(result===false||withdrawn()||entry.ownerSignal.aborted||event.signal.aborted)return false;
+                if(result===undefined)continue;
+                if(Object.hasOwn(result,'cancel')){this.copyBranchCancellation(result);return false;}
+                summary=readPreparedCompactionSummary(result);
               } catch { throw new Error('Compaction preparation hook failed.'); }
             }
-            return undefined;
+            return summary===undefined?undefined:{summary};
           },source);
           return () => { detachBranch(); detachSummary(); detachCompaction(); detachPreparation(); };
         } catch (error) { detachCompaction(); throw error; }

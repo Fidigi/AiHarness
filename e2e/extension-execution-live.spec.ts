@@ -73,14 +73,17 @@ for (const lifecycle of ['disable','update-remove','configured','scope-mask','bu
       record('wire-headers');return{headers:{...event.headers,authorization:'Bearer BROWSER_NEW_PRIVATE'}};
     });`:''}
     ${lifecycle==='wire-compact'?`
-    let rejectCompaction=false,vetoPreparation=false;
-    api.before('before:session:compaction:prepare',event=>{if(vetoPreparation){record('manual-veto:'+event.sessionId);return false;}});
+    let rejectCompaction=false,vetoPreparation=false,supplySummary=false;
+    api.before('before:session:compaction:prepare',event=>{
+      if(vetoPreparation){record('manual-veto:'+event.sessionId);return false;}
+      if(supplySummary)return {summary:'BROWSER_PREPARED_SUMMARY'};
+    });
     api.before('before:session:compaction',()=>{if(rejectCompaction)return false;});
     api.on('compaction:error',event=>{if(!event.automatic)record('manual-failure:'+event.sessionId+':'+event.cancelled+':'+event.error);});
     api.registerCommand('owned-compact',{description:'Compact the addressed conversation',handler:async(instructions,ctx)=>{
-      rejectCompaction=instructions==='Reject this summary';vetoPreparation=instructions==='Do not generate';
+      rejectCompaction=instructions==='Reject this summary';vetoPreparation=instructions==='Do not generate';supplySummary=instructions==='Preserve facts';
       try{const result=await ctx.hostControl.session.apply({kind:'compact',instructions});return vetoPreparation?'preparation-'+result.status:result.status;}
-      finally{rejectCompaction=false;vetoPreparation=false;}
+      finally{rejectCompaction=false;vetoPreparation=false;supplySummary=false;}
     }});`:''}
     ${lifecycle==='markdown'?`
     let vetoTree=false;
@@ -382,8 +385,8 @@ for (const lifecycle of ['disable','update-remove','configured','scope-mask','bu
       expect(compact.status()).toBe(200);
       expect((await effects()).filter(value=>value.startsWith('manual-compaction:'))).toEqual([`manual-compaction:${saved.id}`]);
       if(owned){expect(compact.request().postDataJSON()).toMatchObject({acceptCommandCompaction:true});await expect(page.getByText('accepted',{exact:true})).toBeVisible();}
-      expect(clientModelPosts).toBe(2);for(const kind of ['wire-payload','wire-headers','wire-response','wire-transmitted'])expect((await effects()).filter(value=>value===kind)).toHaveLength(owned?5:4);expect((await effects()).filter(value=>value==='wire-event')).toHaveLength(3);
-      const compacted=await page.request.get(`/api/sessions/${saved.id}`);expect(compacted.status()).toBe(200);const stored=await compacted.text();expect(stored).toContain('BROWSER_AUX_SUMMARY [REDACTED]');expect(stored).not.toMatch(/BROWSER_ORIGINAL_PRIVATE|BROWSER_NEW_PRIVATE/);expect(await page.locator('body').textContent()).not.toMatch(/BROWSER_ORIGINAL_PRIVATE|BROWSER_NEW_PRIVATE/);
+      expect(clientModelPosts).toBe(2);for(const kind of ['wire-payload','wire-headers','wire-response','wire-transmitted'])expect((await effects()).filter(value=>value===kind)).toHaveLength(4);expect((await effects()).filter(value=>value==='wire-event')).toHaveLength(3);
+      const compacted=await page.request.get(`/api/sessions/${saved.id}`);expect(compacted.status()).toBe(200);const stored=await compacted.text();expect(stored).toContain(owned?'BROWSER_PREPARED_SUMMARY':'BROWSER_AUX_SUMMARY [REDACTED]');expect(stored).not.toMatch(/BROWSER_ORIGINAL_PRIVATE|BROWSER_NEW_PRIVATE/);expect(await page.locator('body').textContent()).not.toMatch(/BROWSER_ORIGINAL_PRIVATE|BROWSER_NEW_PRIVATE/);
       await expect(page.locator('.message script')).toHaveCount(0);expect(await page.evaluate(()=>(window as unknown as {headerExecuted?:boolean}).headerExecuted)).toBeUndefined();return;
     }
     if(lifecycle==='host-control') {

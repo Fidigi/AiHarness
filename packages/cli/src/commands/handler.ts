@@ -1109,24 +1109,24 @@ const commands: CommandEntry[] = [
         validate();
         await admission?.target(session);
         validate();
-        await manager.checkManualCompaction(source,firstKeptId,signal);
+        const supplied=await manager.checkManualCompaction(source,firstKeptId,signal);
         validate();
         observeFailure=manager.captureManualCompactionFailure(session,signal,()=>ctx.sessionManager===manager
           &&ctx.extensionRegistry===registry&&ctx.currentSessionId===selectedSessionId);
-        const result = await chat(summaryMessages, {
+        const result = supplied===undefined ? await chat(summaryMessages, {
           systemPrompt: args.join(' ') || 'Summarize this conversation concisely, preserving key information and context.',
           sessionId,
           signal,
           tools: [],
           maxTokens: 4096,
-        });
+        }) : {content:supplied};
         validate();
         const content = result && typeof result === 'object' ? Object.getOwnPropertyDescriptor(result, 'content') : undefined;
         if (content && 'value' in content && content.value === '') throw new Error('no summary generated.');
         const ownedResponse = copyCompactionResponse(result);
         const summary = readCompactionSummary({ content: redactText(ownedResponse.content) });
-        await manager.applyCompaction(sessionId, summary, firstKeptId, { provider: ownedResponse.provider ?? summaryProvider,
-          model: ownedResponse.model ?? summaryModel, usage: normalizeProviderUsage(ownedResponse.usage) }, { signal, source },admission?{authorize:async()=>{await admission.target(session);return true;},commit:admission.commit}:undefined);
+        await manager.applyCompaction(sessionId, summary, firstKeptId, supplied===undefined ? { provider: ownedResponse.provider ?? summaryProvider,
+          model: ownedResponse.model ?? summaryModel, usage: normalizeProviderUsage(ownedResponse.usage) } : {}, { signal, source },admission?{authorize:async()=>{await admission.target(session);return true;},commit:admission.commit}:undefined);
         const appliedSummary = typeof session.metadata?.compactionSummary === 'string' ? session.metadata.compactionSummary : summary;
         // Cancellation after final save admission must not turn durable success into failure.
         return chalk.green(`✅ Compacted ${chalk.bold(session.title || 'conversation')}\n` +

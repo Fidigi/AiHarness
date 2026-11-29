@@ -120,6 +120,30 @@ for (const exclusive of [false, true]) describe(`real HTTP compaction, exclusive
     }finally{await registry.unload('compaction-project');await h.services.trustManager.untrust(peer);await h.services.trustManager.untrust(h.cwd);}
   });
 
+  if(!exclusive)it('commits a prepared extension summary without a provider call or billed usage',async()=>{
+    const f=await fixture(h),registry=h.services.extensionRegistry;
+    const chat=vi.spyOn(MockProvider.prototype,'chat'),billed=vi.spyOn(h.services,'recordUsage');
+    let veto=true;
+    await registry.load('supply-summary',api=>{
+      api.before('before:session:compaction:prepare',()=>({summary:'Earlier summary'}));
+      api.before('before:session:compaction:prepare',()=>({summary:'Final supplied summary'}));
+      api.before('before:session:compaction:prepare',()=>{if(veto)return {cancel:true};});
+    });
+    try {
+      const before=await f.bytes();
+      expect((await f.request()).status).toBe(409);expect(await f.bytes()).toEqual(before);
+      veto=false;
+      const reply=await f.request();expect(reply.status).toBe(200);
+      expect(await reply.json()).toMatchObject({summary:'Final supplied summary'});
+      const entries=await f.store.getRawEntries(f.id);
+      const entry=entries.find(row=>row.type==='compaction');
+      expect(entry).toMatchObject({summary:'Final supplied summary'});
+      expect(entry?.provider).toBeUndefined();expect(entry?.model).toBeUndefined();expect(entry?.usage).toBeUndefined();
+      expect(chat).not.toHaveBeenCalled();expect(billed).not.toHaveBeenCalled();
+      expect(f.events).toEqual(['compaction.started','compaction.completed']);
+    } finally {await registry.unload('supply-summary');}
+  });
+
   if(!exclusive)it('admits only opted-in command compaction and retains busy/accounting after command withdrawal',async()=>{
     const f=await fixture(h), runtime=h.services.agentRuntime, registry=h.services.extensionRegistry;
     await h.services.trustManager.trust(h.cwd);

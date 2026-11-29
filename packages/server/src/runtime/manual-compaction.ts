@@ -57,7 +57,7 @@ export async function compactSession(
     validateBinding();checkCancellation();
     reportFailure=false;
     if(admission && !await admission.authorize())throw new Error('Compaction context or policy changed.');
-    await manager.checkManualCompaction(source,firstKeptEntryId,signal);
+    const supplied=await manager.checkManualCompaction(source,firstKeptEntryId,signal);
     validateBinding();checkCancellation();
     reportFailure=true;
     observeFailure=manager.captureManualCompactionFailure(session,signal,()=>services.sessionManager===manager
@@ -65,10 +65,10 @@ export async function compactSession(
     publish(sessionId,'compaction.started',{tokensBefore:before});
     if(admission && !await admission.authorize())throw new Error('Compaction context or policy changed.');
     validateBinding();checkCancellation();
-    const rawSummaryResponse=await registry.chat(provider,summaryMessages,{
+    const rawSummaryResponse=supplied===undefined?await registry.chat(provider,summaryMessages,{
       model:requestedModel,sessionId,systemPrompt:`You summarize an agent conversation. ${instruction}`,
       tools:[],maxTokens:4096,signal,...(admission?{maxRetries:0}:{}),
-    },name=>services.resolveProvider(name,registry),admission?.transport??services.createDirectChatHost?.(provider,providerName,sessionId));
+    },name=>services.resolveProvider(name,registry),admission?.transport??services.createDirectChatHost?.(provider,providerName,sessionId)):{content:supplied};
     const content=Object.getOwnPropertyDescriptor(rawSummaryResponse,'content');
     if(content && 'value' in content && typeof content.value==='string' && !content.value.trim())throw new Error('Le provider a renvoyé un résumé vide.');
     const summaryResponse=redactJson(copyCompactionResponse(rawSummaryResponse));
@@ -78,8 +78,9 @@ export async function compactSession(
     let afterEstimate=Math.ceil(summary.length/4)+retainedEstimate;
     validateBinding();
     await manager.applyCompaction(sessionId,summary,firstKeptEntryId,{
-      instruction,tokensBefore:before,tokensAfter:afterEstimate,provider:summaryResponse.provider??providerName,
-      model:summaryResponse.model??requestedModel,usage:normalizeProviderUsage(summaryResponse.usage),
+      instruction,tokensBefore:before,tokensAfter:afterEstimate,
+      ...(supplied===undefined?{provider:summaryResponse.provider??providerName,model:summaryResponse.model??requestedModel,
+        usage:normalizeProviderUsage(summaryResponse.usage)}:{}),
     },{signal,source},admission && {authorize:admission.authorize,commit:()=>{validateBinding();admission.commit();}});
     summary=typeof session.metadata?.compactionSummary==='string'?session.metadata.compactionSummary:summary;
     afterEstimate=(session.metadata?.compactionStats as {tokensAfter?:number}|undefined)?.tokensAfter??afterEstimate;

@@ -9,8 +9,9 @@ import { stripVTControlCharacters } from 'node:util';
 import * as Core from '@ai-harness/core';
 const [mode,kind]=process.argv.slice(2);
 const modes=['core-branch','sdk-auto','print-auto','json-auto','rpc-manual','rpc-auto','rpc-branch','regular','fullscreen','server-agent','server-auto'];
-assert.ok(modes.includes(mode));assert.ok(['private','ordinary'].includes(kind)||kind==='veto'&&mode.endsWith('-auto'));
-const veto=kind==='veto';
+assert.ok(modes.includes(mode));assert.ok(['private','ordinary','supplied'].includes(kind)||kind==='veto'&&mode.endsWith('-auto'));
+const veto=kind==='veto', supplied=kind==='supplied', local=veto||supplied;
+const suppliedSummary='Prepared extension summary';
 const root=await mkdtemp(path.join(os.tmpdir(),'aih-summary-wire-')),cwd=path.join(root,'work'),agent=path.join(root,'agent'),sessions=path.join(agent,'sessions');
 await mkdir(cwd);await mkdir(agent);
 const requests=[],sockets=new Set();let child,terminal,terminalExit,serverApi,fixtureError,rejectManual=false;
@@ -46,9 +47,9 @@ try{
   const before=await manager.getRawEntries(session.id),first=manager.get(session.id).messages[0].id;
   const provider=new Core.LocalProvider({type:'local',baseUrl,model:'fixture-model'});
   const vetoTrace=path.join(root,'veto.jsonl');
-  const vetoModule=`import {appendFile} from 'node:fs/promises';export default api=>{
+  const localModule=`import {appendFile} from 'node:fs/promises';export default api=>{
     api.before('before:session:compaction:prepare',async event=>{
-      await appendFile(${JSON.stringify(vetoTrace)},JSON.stringify({sessionId:event.sessionId,reason:event.reason})+'\\n');return false;
+      await appendFile(${JSON.stringify(vetoTrace)},JSON.stringify({sessionId:event.sessionId,reason:event.reason})+'\\n');return ${supplied?JSON.stringify({summary:suppliedSummary}):'false'};
     });
   };`;
   if(!branch){const expected=Core.prepareCompactionContext(manager,session.id,'manual');assert.ok(expected);const kept=JSON.stringify(expected.keptMessages);assert.ok(kept.includes('RETAINED_USER'));assert.ok(kept.includes('RETAINED_ANSWER'));}
@@ -57,11 +58,11 @@ try{
     await manager.navigateTree(session.id,first,{summarize:true,...adapter});
   }else if(mode==='sdk-auto'){
     const {createAgentSession}=Core;let callbacks=0;
-    const extensionRegistry=veto?new Core.ExtensionRegistry():undefined;
+    const extensionRegistry=local?new Core.ExtensionRegistry():undefined;
     if(extensionRegistry){
       await extensionRegistry.load('veto',api=>{api.before('before:session:compaction:prepare',async event=>{
         const {appendFile}=await import('node:fs/promises');
-        await appendFile(vetoTrace,JSON.stringify({sessionId:event.sessionId,reason:event.reason})+'\n');return false;
+        await appendFile(vetoTrace,JSON.stringify({sessionId:event.sessionId,reason:event.reason})+'\n');return supplied?{summary:suppliedSummary}:false;
       });});
     }
     const handle=await createAgentSession({cwd,allowedRoots:[cwd],extensionRegistry,provider:{kind:'instance',name:'local',provider},store,session:{kind:'resume',id:session.id},isProjectTrusted:async()=>true,
@@ -70,10 +71,10 @@ try{
         const messages=Core.getSummaryModelMessages(Core.compactionMessagesFromEntries(entries));
         const response=await provider.chat(messages,{tools:[],maxTokens:4096,signal});return response.content;
       }}});
-    try{assert.equal(handle.capabilities.mcpHosting,false);assert.equal((await handle.promptAndWait('Next')).phase,'completed');assert.equal(callbacks,veto?0:1);}finally{await handle.dispose();await extensionRegistry?.shutdown();}
+    try{assert.equal(handle.capabilities.mcpHosting,false);assert.equal((await handle.promptAndWait('Next')).phase,'completed');assert.equal(callbacks,local?0:1);}finally{await handle.dispose();await extensionRegistry?.shutdown();}
   }else if(mode.startsWith('server-')){
     process.env.AI_HARNESS_AGENT_DIR=agent;process.env.LOCAL_BASE_URL=baseUrl;process.env.LOCAL_MODEL='fixture-model';
-    if(veto){await mkdir(path.join(agent,'extensions'));await writeFile(path.join(agent,'extensions','veto.mjs'),vetoModule);}
+    if(local){await mkdir(path.join(agent,'extensions'));await writeFile(path.join(agent,'extensions','prepare.mjs'),localModule);}
     serverApi=await import(process.env.AIH_SUMMARY_SERVER_ENTRY??new URL('../../../../server/dist/index.js',import.meta.url).href);
     const server=await serverApi.start({port:0,host:'127.0.0.1',dataDir:agent,allowedRoots:[cwd],defaultCwd:cwd});
     const request=async(route,body)=>{const response=await fetch(`http://127.0.0.1:${server.port}${route}`,{...(body?{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)}:{})});const text=await response.text();assert.ok(response.ok,JSON.stringify({route,status:response.status,text}));return JSON.parse(text);};
@@ -91,7 +92,7 @@ try{
     const executable=process.env.AIH_SUMMARY_COMMAND??process.execPath;
     const args=['--offline','--no-approve','--no-extensions','--no-context-files','--no-tools','--model','local/fixture-model','--session-id',session.id];
     const observation=path.join(root,'compaction-receipt.jsonl');
-    if(observe){
+    if(observe&&!local){
       const fixture=path.join(agent,'observe-compaction.mjs');
       await writeFile(fixture,`import {appendFile} from 'node:fs/promises';export default api=>{
         let veto=true;
@@ -100,7 +101,7 @@ try{
       };`);
       args.push('-e',fixture);rejectManual=true;
     }
-    if(veto){const fixture=path.join(agent,'veto.mjs');await writeFile(fixture,vetoModule);args.push('-e',fixture);}
+    if(local){const fixture=path.join(agent,'prepare.mjs');await writeFile(fixture,localModule);args.push('-e',fixture);}
     const cli=process.env.AIH_SUMMARY_COMMAND?[]:[fileURLToPath(new URL('../../../dist/index.js',import.meta.url))];
     if(['regular','fullscreen'].includes(mode)){
       const {spawn:spawnPty}=await import(process.env.AIH_TEST_PTY_MODULE??'node-pty');let output='';
@@ -108,9 +109,11 @@ try{
       const visible=()=>stripVTControlCharacters(output);
       await wait(()=>visible().includes(mode==='regular'?'summary-source: ':'editor ready · Enter send'));
       const failedWith=label=>wait(()=>{const rendered=visible(),failed=rendered.lastIndexOf(label);return failed>=0&&rendered.indexOf('editor ready',failed)>=0;});
-      output='';terminal.write('/compact\r');await failedWith('Compaction failed: Compaction cancelled');
-      assert.equal(requests.length,0);
-      output='';terminal.write('/compact\r');await failedWith('Compaction failed: no summary generated.');
+      if(!local){
+        output='';terminal.write('/compact\r');await failedWith('Compaction failed: Compaction cancelled');
+        assert.equal(requests.length,0);
+        output='';terminal.write('/compact\r');await failedWith('Compaction failed: no summary generated.');
+      }
       rejectManual=false;output='';terminal.write('/compact\r');await wait(()=>visible().includes('Compacted'));
       terminal.write('/quit\r');await wait(()=>terminalExit);assert.equal(terminalExit.exitCode,0,JSON.stringify({terminalExit,output}));assert.equal(terminalExit.signal??0,0);
     }else{
@@ -127,13 +130,13 @@ try{
         }catch(error){problem=error;child.stdin.end();}}
       });
       child.stderr.setEncoding('utf8').on('data',text=>{stderr+=text;});child.stdin.on('error',error=>{if(error.code!=='EPIPE')problem=error;});
-      if(rpc)child.stdin.write(JSON.stringify(mode==='rpc-manual'?{type:'compact',id:'veto'}:branch?{type:'navigate_tree',id:'work',entryId:first,summarize:true}:{type:'prompt',id:'work',message:'Next'})+'\n');else child.stdin.end();
+      if(rpc)child.stdin.write(JSON.stringify(mode==='rpc-manual'?{type:'compact',id:local?'work':'veto'}:branch?{type:'navigate_tree',id:'work',entryId:first,summarize:true}:{type:'prompt',id:'work',message:'Next'})+'\n');else child.stdin.end();
       const timer=setTimeout(()=>child.kill('SIGKILL'),18_000);
       const exit=await new Promise((resolve,reject)=>{child.once('error',reject);child.once('close',(code,signal)=>resolve({code,signal}));}).finally(()=>clearTimeout(timer));
       assert.deepEqual(exit,{code:0,signal:null},JSON.stringify({exit,stdout,stderr}));assert.equal(problem,undefined);assert.equal(stderr,'');
       if(mode==='print-auto')assert.equal(stdout,'Done\n');else{const lines=stdout.trim().split('\n').map(line=>JSON.parse(line));assert.ok(lines.every(record=>typeof record.type==='string'));if(mode==='json-auto')assert.equal(lines[0].version,3);}
     }
-    if(observe){
+    if(observe&&!local){
       const receipts=(await readFile(observation,'utf8')).trim().split('\n').map(line=>JSON.parse(line));
       assert.equal(receipts.length,2);
       assert.deepEqual(receipts[0],{sessionId:session.id,automatic:false,cancelled:false,error:'Compaction failed'});
@@ -142,10 +145,10 @@ try{
     }
   }
   assert.equal(fixtureError,undefined);const summaries=requests.filter(request=>!request.stream);
-  assert.equal(summaries.length,veto?0:observe?2:1,JSON.stringify({mode,count:summaries.length}));assert.equal(requests.filter(request=>request.stream).length,automatic?1:0);
-  if(veto){
+  assert.equal(summaries.length,local?0:observe?2:1,JSON.stringify({mode,count:summaries.length}));assert.equal(requests.filter(request=>request.stream).length,automatic?1:0);
+  if(local){
     const rows=(await readFile(vetoTrace,'utf8')).trim().split('\n').map(line=>JSON.parse(line));
-    assert.ok(rows.length>0);assert.ok(rows.every(row=>row.sessionId===session.id&&row.reason==='threshold'));
+    assert.ok(rows.length>0);assert.ok(rows.every(row=>row.sessionId===session.id&&row.reason===(automatic?'threshold':'manual')));
   } else {
   const transcript=JSON.stringify(summaries.at(-1));
   for(const marker of ['PUBLIC_ANSWER','PUBLIC_PATH','PUBLIC_TOOL_REASONING','PUBLIC_TOOL_SIGNATURE','PUBLIC_RESULT',...(!branch?['PUBLIC_USER']:[]),...(kind==='private'?['PUBLIC_RICH_BLOCK']:[])])assert.ok(transcript.includes(marker),marker);
@@ -159,7 +162,10 @@ try{
   const restored=new Core.SessionManager({store:new Core.JsonlSessionStore(sessions)});await restored.loadFromStore(session.id);const after=await restored.getRawEntries(session.id);
   assert.ok(before.every(entry=>after.some(value=>value.id===entry.id&&JSON.stringify(value)===JSON.stringify(entry))));
   if(branch)assert.ok(after.some(entry=>entry.type==='branch_summary'&&entry.summary==='PUBLIC_SUMMARY'));
-  else assert.equal(after.filter(entry=>entry.type==='compaction').length,veto?0:1);
+  else {
+    const entries=after.filter(entry=>entry.type==='compaction');assert.equal(entries.length,veto?0:1);
+    if(supplied){const [entry]=entries;assert.equal(entry.summary,suppliedSummary);assert.equal(entry.provider,undefined);assert.equal(entry.model,undefined);assert.equal(entry.usage,undefined);}
+  }
   console.log('summary transcript OK');
 }finally{
   if(child&&child.exitCode===null&&child.signalCode===null){const closed=new Promise(resolve=>child.once('close',resolve));child.kill('SIGKILL');await closed;}
