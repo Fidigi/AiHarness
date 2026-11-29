@@ -23,6 +23,7 @@ export interface FullscreenOptions extends TerminalOptions {
   rows?: number;
   mouse?: boolean;
   viewportSettings?: ConstructorParameters<typeof FullscreenViewport>[0];
+  copySelection?: (text: string, current: () => boolean) => void | Promise<unknown>;
 }
 
 type ScreenEntry=Omit<TranscriptEntry,'timestamp'>;
@@ -44,6 +45,7 @@ export class FullscreenUI extends TerminalUI {
   private readonly screenEntries: ScreenEntry[] = [];
   private screenBytes = 0;
   private active = false;
+  private screenEpoch = 0;
   private promptLabel = '> ';
   private inputValue = '';
   private inputCursor = 0;
@@ -72,7 +74,12 @@ export class FullscreenUI extends TerminalUI {
     this.output = options.output ?? process.stdout;
     this.configuredColumns = options.columns;
     this.configuredRows = options.rows;
-    this.viewport = new FullscreenViewport(options.viewportSettings ?? (() => ({})), () => this.render());
+    this.viewport = new FullscreenViewport(options.viewportSettings ?? (() => ({})), () => this.render(), text => {
+      const safe = this.safeText(text), epoch = this.screenEpoch;
+      if (safe && Buffer.byteLength(safe) <= 65_536) {
+        void Promise.resolve(options.copySelection?.(safe, () => this.active && epoch === this.screenEpoch)).catch(() => undefined);
+      }
+    });
     if (options.mouse) {
       const term = process.env.TERM ?? '';
       if (term && term !== 'dumb') this.mouseMode = /^(?:screen|tmux)/u.test(term) || ['TMUX', 'STY', 'ZELLIJ'].some(key => process.env[key] !== undefined) ? 1002 : 1003;
@@ -80,6 +87,7 @@ export class FullscreenUI extends TerminalUI {
   }
 
   mouse(event: TerminalMouseEvent): void { if (this.active && this.mouseMode) this.viewport.mouse(event); }
+  copyManualSelection(): boolean { return this.active && this.viewport.copyManualSelection(); }
 
   static isSupported(
     input: Pick<NodeJS.ReadStream, 'isTTY' | 'setRawMode'> = process.stdin,
@@ -102,6 +110,7 @@ export class FullscreenUI extends TerminalUI {
   leave(): void {
     if (!this.active) return;
     this.active = false;
+    this.screenEpoch++;
     this.stopWorkingAnimation();
     this.viewport.stop();
     this.output.write(`${this.mouseMode ? `\x1b[?${this.mouseMode}l\x1b[?1006l` : ''}\x1b[?25h\x1b[?1049l`);
@@ -218,7 +227,8 @@ export class FullscreenUI extends TerminalUI {
       'Alt+J : nouvelle ligne · Ctrl+←/→ ou Alt+B/F : mots · Alt+Backspace/D : supprimer un mot',
       'Ctrl+Z / Alt+Z : annuler/rétablir le brouillon (historique borné, pas les messages envoyés)',
       'Collage bracketed paste : inerte avant Entrée, maximum 64 Kio ; sinon saisie ordinaire.',
-      'Sélection native du terminal seulement ; pas de souris applicative, images inline ou composants terminal personnalisés.',
+      'Molette et barre : défiler · glisser : sélectionner · Ctrl+X : copier si la copie automatique est désactivée.',
+      'Le plein écran ne négocie pas les images inline ou les protocoles clavier avancés.',
       '/settings distingue les préférences stockées non prises en charge du comportement actif.',
     ].join('\n'));
   }
@@ -411,7 +421,7 @@ export class FullscreenUI extends TerminalUI {
       : [];
     const thinking = !view && this.isStreaming ? this.hiddenThinkingFrame?.() : undefined;
     const allLines = [...transcript, ...(thinking ? [this.safeText(thinking)] : []), ...streaming];
-    const start = this.viewport.layout(width, panels.length + 2, viewportHeight, allLines.length, Boolean(view));
+    const start = this.viewport.layout(width, panels.length + 2, viewportHeight, allLines, Boolean(view));
     const visible = allLines.slice(view ? 0 : start, (view ? 0 : start) + viewportHeight);
     while (visible.length < viewportHeight) visible.unshift('');
     const bar = this.viewport.scrollbar();
@@ -434,9 +444,11 @@ export class FullscreenUI extends TerminalUI {
       chalk.bold.hex(this.theme.colors.accent)(title),
       ...panels.map(panel => this.fit(panel, width)),
       separator,
-      ...visible.map((line, row) => bar
-        ? this.fit(line, width - 1) + chalk.hex(this.theme.colors.muted)(row >= bar.head && row < bar.head + bar.size ? '┃' : '│')
-        : this.fit(line, width)),
+      ...visible.map((line, row) => {
+        const content = this.viewport.highlight(line, row);
+        return bar ? this.fit(content, width - 1) + chalk.hex(this.theme.colors.muted)(row >= bar.head && row < bar.head + bar.size ? '┃' : '│')
+          : this.fit(content, width);
+      }),
       separator,
       ...footer.map(line => this.fit(line, width)),
       ...input,

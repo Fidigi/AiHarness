@@ -16,7 +16,8 @@ it.each([undefined, 'resume-hint'] as const)('prints the configured fullscreen e
   try {
     await mkdir(cwd); await mkdir(agent);
     await writeFile(path.join(agent, 'settings.json'), JSON.stringify({ quietStartup: true, fullscreenExitOutput,
-      fullscreenScrollbar: 'auto', fullscreenWheelScrollLines: 2 }));
+      fullscreenScrollbar: 'auto', fullscreenWheelScrollLines: 2,
+      ...(fullscreenExitOutput === 'resume-hint' ? { fullscreenCopyOnSelect: false } : {}) }));
     const store = new JsonlSessionStore(sessions), manager = new SessionManager({ store });
     const session = await manager.create({ cwd, title: 'Exit fixture' });
     await manager.addMessage(session.id, { role: 'user', content: 'EARLIEST_WHEEL_MARKER\n' + Array.from({ length: 30 }, (_, row) => `SCROLL_MARKER_${row}`).join('\n') });
@@ -48,6 +49,20 @@ it.each([undefined, 'resume-hint'] as const)('prints the configured fullscreen e
     await vi.waitFor(() => expect(visible()).toContain('EARLIEST_WHEEL_MARKER'));
     terminal.write('\x1b[<73;5;4M\x1b[<73;5;4M\x1b[<73;5;4M\x1b[<73;5;4M');
     await vi.waitFor(() => expect(visible()).toContain('VISIBLE_EXIT_ANSWER'));
+    const row = visible().split('\n').findIndex(line => line.includes('VISIBLE_EXIT_ANSWER')) + 1;
+    const payload = `\x1b]52;c;${Buffer.from('VISIBLE_EXIT_ANSWER').toString('base64')}\x07`;
+    terminal.write(`\x1b[<0;12;${row}M\x1b[<32;30;${row}M`);
+    await vi.waitFor(() => expect(visible()).toContain('\x1b[7mVISIBLE_EXIT_ANSWER\x1b[27m'));
+    expect(output).not.toContain(payload);
+    const beforeRelease = output.length;
+    terminal.write(`\x1b[<0;30;${row}m`);
+    if (fullscreenExitOutput === 'resume-hint') {
+      await vi.waitFor(() => expect(output.slice(beforeRelease)).toContain('\x1b[7mVISIBLE_EXIT_ANSWER'));
+      expect(output).not.toContain(payload);
+      terminal.write('\x18'); // Ctrl+X copies the selection rather than editing the draft.
+    }
+    await wait(payload);
+    expect(visible()).toContain('UNSENT_EXIT_DRAFT');
     terminal.kill('SIGTERM');
     await vi.waitFor(() => expect(exited, output.slice(-1000)).toBe(0), { timeout: 2_000 });
     const leave = '\x1b[?1049l';

@@ -201,6 +201,10 @@ Without a session selector, each invocation starts a new session. `--resume` req
 
 The `AI_HARNESS_TUI_MODE=regular|fullscreen` variable also sets the mode. The command-line option takes priority over settings.
 
+In fullscreen, scroll the transcript with the wheel, use Alt+wheel for larger steps, or drag the scrollbar. Drag to select transcript text; double-click selects a word and triple-click a rendered line. With `fullscreenCopyOnSelect: false`, use Ctrl+X to copy the selection instead. Clipboard support depends on your terminal and platform. Set `fullscreenScrollbar` to `auto` (default), `always`, or `hidden`, and `fullscreenWheelScrollLines` to `auto` (default) or 1–100.
+
+By default, leaving fullscreen copies the visible transcript history to the terminal’s main scrollback, but not the draft or panels. Set `fullscreenExitOutput: "resume-hint"` to leave the conversation out of scrollback and show only the exit message and resume command when available.
+
 Regular mode prints startup/prompt-boundary status; fullscreen keeps it beside transcript/editor. Status shows cwd, session/file or unsaved memory, current model/thinking, loaded resources/instruction counts, and estimated effective session context (not the full system/tool wire payload). Unknown model limits remain unknown. Usage separates input/output/cache read/write: active-path accounting includes pre-compaction ancestors, while full history includes abandoned branches. Only committed provider/host usage counts, with nested usage counted once on the outer tool result; unknown costs remain unknown and a known subtotal is not a complete total. Narrow terminals stack fields; physically short fullscreen sizes show compact status or a resize hint. Grapheme widths follow conventional terminal cells, not an exact cross-emulator/font guarantee. Untrusted text cannot emit OSC/CSI side effects; delayed status cannot restore a stale prompt over a newer input/stream.
 
 ### Offline CLI Startup

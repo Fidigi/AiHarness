@@ -111,7 +111,7 @@ import { parseResourceCommandLine, ResourceManager } from './resources/resource-
 import { createTerminalStatus } from './tui/status.js';
 import { PromptBoundaryRefresh } from './tui/status-prompt-refresh.js';
 import { terminalText } from './tui/terminal-text.js';
-import { editInExternalEditor } from './utils/system-integration.js';
+import { copyToClipboard, editInExternalEditor } from './utils/system-integration.js';
 import { runRpcMode } from './rpc/rpc-server.js';
 import { resolveVirtualModelFallback } from '@ai-harness/core';
 import {
@@ -661,7 +661,7 @@ async function main(): Promise<void> {
     process.stdout.write(`\x1b]2;${title??terminalOptions.title}\x1b\\`);
   };
   const fullscreenTerminal = !printMode && terminalMode === 'fullscreen'
-    ? new FullscreenUI({ ...terminalOptions, mouse: true, viewportSettings: () => settingsResolution.settings })
+    ? new FullscreenUI({ ...terminalOptions, mouse: true, viewportSettings: () => settingsResolution.settings, copySelection: copyToClipboard })
     : null;
   const terminal: TerminalUI = fullscreenTerminal ?? new TerminalUI(terminalOptions);
   let streamWriter: ReturnType<TerminalUI['startStreaming']> | null = null;
@@ -3326,6 +3326,8 @@ async function main(): Promise<void> {
       const handled = keyBindings.handleKeypress(effective, { currentInput: fullscreenInput.getValue() });
       if (handled) fullscreenInput.cancelPendingEscape();
       if(!handled&&extensionShortcut(effective)){fullscreenInput.cancelPendingEscape();return true;}
+      if (!handled && effective.ctrl && !effective.shift && !effective.meta && effective.name === 'x' && ownsEditorFocus()
+        && fullscreenTerminal.copyManualSelection()) { fullscreenInput.cancelPendingEscape(); return true; }
       return handled;
     });
     const resize = (): void => fullscreenTerminal.render();
