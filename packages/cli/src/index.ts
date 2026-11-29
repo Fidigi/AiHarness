@@ -913,6 +913,16 @@ async function main(): Promise<void> {
   };
 
   extensionRegistry.setReloadHandler(async () => {
+    const commandContext = commandHandler.getContext();
+    const sessionId = commandContext.currentSessionId, cwd = workspaceCwd;
+    const source = sessionId ? sessionManager.get(sessionId) : undefined;
+    const leaf = source?.activeLeafId, workspaceId = source?.workspaceId;
+    const previousEpoch = hostControlLifetime.signal;
+    const identity = source?.cwd === cwd ? await lstat(cwd).catch(() => undefined) : undefined;
+    const sameSource = () => !!source && !shuttingDown && !providerHost.signal.aborted
+      && currentSessionId === sessionId && commandContext.currentSessionId === sessionId
+      && sessionManager.get(source.id) === source && workspaceCwd === cwd && source.cwd === cwd
+      && source.workspaceId === workspaceId && source.activeLeafId === leaf;
     await reloadAgentSettings();
     await reloadKeybindings();
     await mcpHost.setEnabled(builtinExtensions.mcp);
@@ -945,7 +955,6 @@ async function main(): Promise<void> {
       xaiOAuth: refreshedRuntime.xaiOAuth,
       network: refreshedRuntime.network,
     });
-    const commandContext = commandHandler.getContext();
     for (const name of [...configuredProviders.keys()]) {
       if (!commandContext.extensionProviderNames.has(name)) configuredProviders.delete(name);
     }
@@ -1016,6 +1025,7 @@ async function main(): Promise<void> {
     for (const error of resources.errors) reportError(`Ressource : ${error.message}`);
     const result = await extensionLoader.reload();
     extensionDiagnosticCount = result.errors.length;
+    const activate = result.committed && !previousEpoch.aborted && sameSource();
     if (result.committed) {
       retireHostControls(true);
       terminalInteractions?.cancel();
@@ -1025,7 +1035,19 @@ async function main(): Promise<void> {
     for (const failure of result.errors) {
       reportError(`Extension ${failure.path}: ${failure.error.message}`);
     }
+    const epoch = hostControlLifetime.signal;
     await registerSkillTool();
+    if (activate && sessionId && identity?.isDirectory()) {
+      // A physical reload that committed owns activation, not the now-retired command handle.
+      await extensionRegistry.emitScoped('session:activate', {
+        cwd, current: () => !epoch.aborted && sameSource(),
+        authorize: async () => {
+          if (await workspaceManager.resolve(cwd, {kind:'directory'}) !== cwd || !await checkProjectTrust(cwd)) return false;
+          const root = await lstat(cwd);
+          return root.isDirectory() && root.dev === identity.dev && root.ino === identity.ino;
+        },
+      }, {sessionId, reason:'reload'});
+    }
   });
   const extensionLoadResult = extensionStartup
     ? { errors: [] }
