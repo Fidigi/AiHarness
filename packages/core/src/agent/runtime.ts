@@ -731,7 +731,8 @@ export class AgentRuntime {
           const valid=()=>current()&&!actionSignal.aborted&&active()===captured&&this.sessionRuns.get(sessionId)===capturedId&&!this.starting.has(sessionId)&&!captured?.controller.signal.aborted;
           if(!valid())return false;const policy=await resolveRequest(session,actionSignal);
           if(!valid()||captured?.delegationPolicy.toolPreset==='chat-only'||captured?.delegationPolicy.allowedTools?.length===0||policy.toolPreset==='chat-only'||policy.allowedTools?.length===0||await resolveCwd(cwd)!==cwd||!await this.isProjectTrusted(cwd)||!valid())return false;
-          await this.mcpHost!.prepareForPrompt({sessionId,cwd,preset:policy.toolPreset,signal:actionSignal});return valid();
+          await this.mcpHost!.prepareForPrompt({sessionId,cwd,preset:policy.toolPreset,signal:actionSignal,
+            ...(registry!==this.extensionRegistry?{registeredServers:registry.mcpServers}:{})});return valid();
         }}:{}),
         stop: () => {
           if (!current() || !captured || captured.snapshot.cwd !== cwd || active() !== captured || captured.controller.signal.aborted || ['completed','failed','stopped'].includes(captured.snapshot.phase)) return false;
@@ -1586,6 +1587,7 @@ export class AgentRuntime {
         cwd: run.snapshot.cwd,
         preset: request.toolPreset,
         signal: run.controller.signal,
+        ...(run.registry!==this.extensionRegistry?{registeredServers:run.registry.mcpServers}:{}),
       });
     }
     const session = this.sessionManager.get(run.snapshot.sessionId);

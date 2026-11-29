@@ -311,9 +311,13 @@ it('routes HTTP commands and input through the addressed session registry',async
 it('reloads only the addressed session from an owned command and retains the prior generation on failure',async()=>{
  const folder=path.join(cwd,'.ai-harness','extensions'), file=path.join(folder,'session-reload-proof.mjs');
  await mkdir(folder,{recursive:true});
+ const mcpLog=path.join(root,'session-reload-second-mcp.jsonl');
+ const mcpPeer=path.resolve('packages/core/src/mcp/fixtures/resource-server.mjs');
  const module=(tag:string)=>`export default api=>{
+   api.registerMcpServer('reload_${tag}',${JSON.stringify({command:process.execPath,args:[mcpPeer],env:tag==='second'?{MCP_RESOURCE_LOG:mcpLog,MCP_RICH_TOOL:'yes'}:{} })});
    api.registerCommand('session-reload-proof',{description:'Check reload',handler:async(args,ctx)=>args==='reload'
-     ? (await ctx.hostControl.session?.apply({kind:'reload'}))?.status ?? 'unavailable' : '${tag}'});
+     ? (await ctx.hostControl.session?.apply({kind:'reload'}))?.status ?? 'unavailable'
+     : args==='mcp' ? (await ctx.hostControl.refreshMcp()).status : '${tag}'});
    api.registerCommand('reload-${tag}',{description:'Palette ${tag}',handler:()=> '${tag}'});
    api.before('before:input',event=>({input:{...event.input,content:'${tag}:'+event.input.content}}));
  };`;
@@ -333,6 +337,18 @@ it('reloads only the addressed session from an owned command and retains the pri
    const user=await fetch(`${base}/api/${route(source)}`,{method:'POST',headers:{...headers,Authorization:'Bearer extension-user'},body:JSON.stringify(args('reload'))});
    expect(user.status).toBe(200);expect((await user.json()).output).toBe('refused');
    expect(await invoke(source,'read')).toBe('first');
+   for(const id of [source,peer])expect(await invoke(id,'mcp')).toBe('accepted');
+   const prepared=(id:string)=>services.mcpHost.getPreparedTools(id);
+   const oldTool='mcp__reload_first__read_mcp_resource', newTool='mcp__reload_second__read_mcp_resource';
+   const oldSource=prepared(source), retainedPeer=prepared(peer);
+   expect(oldSource.has(oldTool)).toBe(true);expect(retainedPeer.has(oldTool)).toBe(true);
+   const execute=(owner:string,tools:typeof oldSource,name=oldTool)=>tools.execute(name,{uri:'fixture://audio'},
+     {sessionManager:services.sessionManager,currentSessionId:owner,cwd,notify(){}});
+   const retained=async(id:string,tools:typeof oldSource)=>{
+     const result=await execute(id,tools);
+     return `${base}/api/mcp/content/${id}/${/mcp-content:([a-f0-9-]{36})/u.exec(result.content)![1]}`;
+   };
+   const localContent=await retained(source,oldSource),peerContent=await retained(peer,retainedPeer);
    let entered!:()=>void,release!:()=>void;
    const ready=new Promise<void>(r=>entered=r),gate=new Promise<void>(r=>release=r);
    const inventory=services.pluginService.getEnabledResourceLocations.bind(services.pluginService);
@@ -356,17 +372,34 @@ it('reloads only the addressed session from an owned command and retains the pri
    expect(await palette(source)).toEqual(['reload-second']);
    expect(await palette(peer)).toEqual(['reload-first']);
    expect(await palette(source,path.dirname(cwd))).toEqual([]);
+   await expect(readFile(mcpLog)).rejects.toMatchObject({code:'ENOENT'});
+   expect(prepared(source).has(oldTool)).toBe(false);
+   expect(await invoke(source,'mcp')).toBe('accepted');
+   expect(prepared(source).has(newTool)).toBe(true);
+   expect(prepared(source).has(oldTool)).toBe(false);
+   expect(prepared(peer).has(oldTool)).toBe(true);expect(prepared(peer).has(newTool)).toBe(false);
+   expect(await readFile(mcpLog,'utf8')).toContain('tools/list');
+   expect((await fetch(localContent,{headers})).status).toBe(404);
+   expect((await fetch(peerContent,{headers})).status).toBe(200);
+   await expect(execute(source,oldSource)).rejects.toThrow();
+   expect((await execute(source,prepared(source),newTool)).content).toContain('mcp-content:');
+   expect((await execute(peer,retainedPeer)).content).toContain('mcp-content:');
    await services.trustManager.untrust(cwd);
    try {expect(await palette(source)).toEqual([]);} finally {await services.trustManager.trust(cwd);}
-   for (const [sessionId,tag] of [[source,'second'],[peer,'first']]) {
-     const reply=await post('agent/runs',{sessionId,cwd,provider:'mock',input:'proof',toolPreset:'chat-only',autoCompaction:false});
-     expect(reply.status).toBe(202);expect((await services.agentRuntime.wait((await reply.json()).run.id))?.phase).toBe('completed');
-     expect(services.sessionManager.get(sessionId)?.messages.filter(row=>row.role==='user').map(row=>row.content)).toEqual([`${tag}:proof`]);
-   }
+   const stream=vi.spyOn(services.resolveProvider('mock')!,'streamChat');
+   try {
+     for (const [sessionId,tag,tool] of [[source,'second',newTool],[peer,'first',oldTool]]) {
+       const reply=await post('agent/runs',{sessionId,cwd,provider:'mock',input:'proof',toolPreset:'full',autoCompaction:false});
+       expect(reply.status).toBe(202);expect((await services.agentRuntime.wait((await reply.json()).run.id))?.phase).toBe('completed');
+       expect(services.sessionManager.get(sessionId)?.messages.filter(row=>row.role==='user').map(row=>row.content)).toEqual([`${tag}:proof`]);
+       const declarations=stream.mock.calls.at(-1)?.[4]?.tools?.map(row=>row.name);
+       expect(declarations?.filter(name=>name===oldTool || name===newTool)).toEqual([tool]);
+     }
+   } finally { stream.mockRestore(); }
    await writeFile(file,'export default () => { throw Error("candidate failed"); };');
    expect(await invoke(source,'reload')).toBe('refused');
    expect(await invoke(source,'read')).toBe('second');expect(await invoke(peer,'read')).toBe('first');
- }finally{await rm(file,{force:true});await services.sessionManager.delete(source);await services.sessionManager.delete(peer);await services.reloadResources({cwd});}
+ }finally{await rm(file,{force:true});await services.sessionManager.delete(source);await services.sessionManager.delete(peer);await services.mcpHost.releaseSession(peer);await services.reloadResources({cwd});}
 });
 
 it('never executes registered panels on passive HTTP reads, including before first admission and after withdrawal',async()=>{

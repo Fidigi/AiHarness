@@ -661,7 +661,7 @@ export async function createRuntimeServices(
     for (const [source,registry] of [...sessionGenerations]) {
       if (source.id!==sessionId || sessionManager.get(sessionId)===source) continue;
       sessionGenerations.delete(source);
-      await registry.shutdown();
+      await Promise.all([registry.shutdown(),...(!sessionManager.get(sessionId)?[mcpHost.releaseSession(sessionId)]:[])]);
     }
   };
   sessionManager.on('session:delete',deleteSessionGeneration);
@@ -710,7 +710,7 @@ export async function createRuntimeServices(
         published=true;
         const previous=sessionGenerations.get(source);
         sessionGenerations.set(source,candidate);
-        await previous?.shutdown();
+        await Promise.all([mcpHost.releaseSession(id),previous?.shutdown()]);
         return true;
       } catch { return false; }
       finally {

@@ -135,6 +135,8 @@ export interface McpSessionHostOptions {
 }
 
 export interface PrepareMcpSessionOptions {
+  /** Explicit native override for this session's executable generation, not operator inventory. */
+  registeredServers?: RegisteredMcpServers;
   sessionId: string;
   cwd: string;
   preset?: Session['toolPreset'];
@@ -162,6 +164,7 @@ export interface PreparedMcpTools {
 }
 
 interface ConnectionRecord {
+  registeredServers?: RegisteredMcpServers;
   key: string;
   contentOwner: string;
   sessionId: string;
@@ -177,6 +180,8 @@ interface ConnectionRecord {
 }
 
 interface HostedSession {
+  registeredServers?: RegisteredMcpServers;
+  detachRegistrations?: () => void;
   cwd: string;
   records: Map<string, ConnectionRecord>;
   tail: Promise<void>;
@@ -432,7 +437,6 @@ async function connectMcpSession(
 export class McpSessionHost {
   private readonly agentDir: string;
   private readonly registeredServers?: RegisteredMcpServers;
-  private readonly detachRegistrations?: () => void;
   private readonly contentStore = new McpContentStore();
   private readonly redactText: (text: string) => string;
   private readonly trustManager?: ProjectTrustManager;
@@ -456,14 +460,6 @@ export class McpSessionHost {
   constructor(options: McpSessionHostOptions) {
     this.agentDir = options.agentDir;
     this.registeredServers = options.registeredServers;
-    this.detachRegistrations = this.registeredServers?.subscribe(name => {
-      for (const session of this.sessions.values()) {
-        const retired = [...session.records.values()].filter(record => record.target.registration && record.target.name === name);
-        for (const record of retired) session.records.delete(record.key);
-        // closeRecords retires bindings and retained bytes synchronously, before transport cleanup.
-        void this.closeRecords(retired);
-      }
-    });
     this.redactText = options.redactText ?? (text => text);
     this.trustManager = options.trustManager;
     this.resolveWorkingDirectory = options.resolveWorkingDirectory;
@@ -511,13 +507,22 @@ export class McpSessionHost {
     if (this.closed) throw new Error('The MCP session host is closed.');
     throwIfAborted(options.signal);
     if (!this.enabled) return this.buildPreparedTools(undefined, options.preset);
-    let session = this.sessions.get(options.sessionId);
-    if (!session || session.released) {
-      session = { cwd: options.cwd, records: new Map(), tail: Promise.resolve(), released: false };
-      this.sessions.set(options.sessionId, session);
+    const source = { ...options }, registrations = source.registeredServers ?? this.registeredServers;
+    let session = this.sessions.get(source.sessionId);
+    if (!session || session.released || session.registeredServers !== registrations) {
+      const retire = this.releaseSession(source.sessionId);
+      const owned: HostedSession = { cwd: source.cwd, records: new Map(), tail: retire, released: false, registeredServers: registrations };
+      owned.detachRegistrations = registrations?.subscribe(name => {
+        const retired = [...owned.records.values()].filter(record => record.target.registration && record.target.name === name);
+        for (const record of retired) owned.records.delete(record.key);
+        // Withdraw tool authority and retained bytes before closing transports.
+        void this.closeRecords(retired);
+      });
+      this.sessions.set(source.sessionId, owned);
+      session = owned;
     }
     if (session.idleTimer) clearTimeout(session.idleTimer);
-    const run = session.tail.then(() => this.syncSession(options.sessionId, session!, options));
+    const run = session.tail.then(() => this.syncSession(source.sessionId, session!, source));
     session.tail = run.then(() => undefined, () => undefined);
     return options.signal ? Promise.race([run, waitForAbort(options.signal)]) : run;
   }
@@ -527,9 +532,13 @@ export class McpSessionHost {
     return this.buildPreparedTools(session, preset);
   }
 
+  private withRegistrations(inventory:McpConfigInventory,cwd:string|undefined,registrations?:RegisteredMcpServers):McpConfigInventory {
+    return { ...inventory, servers: [...inventory.servers.filter(server => !server.registration),
+      ...(registrations?.list(inventory, cwd) ?? [])] };
+  }
+
   decorateInventory(inventory: McpConfigInventory, cwd = inventory.project?.cwd): McpConfigInventory {
-    inventory = { ...inventory, servers: [...inventory.servers.filter(server => !server.registration),
-      ...(this.registeredServers?.list(inventory, cwd) ?? [])] };
+    inventory = this.withRegistrations(inventory,cwd,this.registeredServers);
     const current = new Set(inventory.servers.map(server => `${server.scope}\0${server.name}\0${server.configKey}`));
     for (const key of this.statuses.keys()) {
       if (!current.has(key)) this.statuses.delete(key);
@@ -585,6 +594,7 @@ export class McpSessionHost {
     const session = this.sessions.get(sessionId);
     if (!session) return;
     session.released = true;
+    session.detachRegistrations?.();
     if (this.sessions.get(sessionId) === session) this.sessions.delete(sessionId);
     if (session.idleTimer) clearTimeout(session.idleTimer);
     await this.closeRecords(session.records.values());
@@ -593,7 +603,6 @@ export class McpSessionHost {
   async shutdown(): Promise<void> {
     if (this.closed) return;
     this.closed = true;
-    this.detachRegistrations?.();
     await this.releaseAllSessions();
   }
 
@@ -602,6 +611,7 @@ export class McpSessionHost {
     this.sessions.clear();
     for (const session of sessions) {
       session.released = true;
+      session.detachRegistrations?.();
       if (session.idleTimer) clearTimeout(session.idleTimer);
     }
     await Promise.allSettled(sessions.map(session => this.closeRecords(session.records.values())));
@@ -625,11 +635,12 @@ export class McpSessionHost {
       session.cwd = options.cwd;
     }
 
-    const inventory = this.decorateInventory(await inspectMcpConfig({
+    const registrations=session.registeredServers;
+    const inventory = this.withRegistrations(await inspectMcpConfig({
       agentDir: this.agentDir,
       cwd: options.cwd,
       trustManager: this.trustManager,
-    }), options.cwd);
+    }), options.cwd, registrations);
     this.assertSessionActive(session, options.signal);
     const desired = new Set<string>();
     const directReady: Promise<void>[] = [];
@@ -649,7 +660,7 @@ export class McpSessionHost {
       this.assertSessionActive(session, options.signal);
       let target: McpServerTestTarget;
       try {
-        target = await this.readTarget(entry, inventory, options.cwd);
+        target = await this.readTarget(entry, inventory, options.cwd, registrations);
         this.assertSessionActive(session, options.signal);
       } catch (error) {
         this.assertSessionActive(session, options.signal);
@@ -659,7 +670,7 @@ export class McpSessionHost {
         });
         continue;
       }
-      if (target.configKey !== entry.configKey || (target.registration && !this.registeredServers?.isCurrent(target))) {
+      if (target.configKey !== entry.configKey || (target.registration && !registrations?.isCurrent(target))) {
         this.rememberStatus(entry, {
           state: 'failed', sessionId, updatedAt: new Date(this.now()).toISOString(),
           error: 'The MCP server configuration changed; retry the prompt.',
@@ -683,7 +694,7 @@ export class McpSessionHost {
         record = undefined;
       }
       if (!record) {
-        record = this.startConnection(sessionId, target);
+        record = this.startConnection(sessionId, target, registrations);
         session.records.set(key, record);
       }
       if (record.exposure === 'direct' || Object.values(record.target.config.toolExposure ?? {}).includes('direct')) directReady.push(record.ready);
@@ -705,11 +716,12 @@ export class McpSessionHost {
     return this.buildPreparedTools(session, options.preset);
   }
 
-  private startConnection(sessionId: string, target: McpServerTestTarget): ConnectionRecord {
+  private startConnection(sessionId: string, target: McpServerTestTarget, registrations?:RegisteredMcpServers): ConnectionRecord {
     const controller = new AbortController();
     const record: ConnectionRecord = {
       key: targetIdentity(target),
       contentOwner: randomUUID(),
+      registeredServers:registrations,
       sessionId,
       target,
       exposure: exposure(target),
@@ -748,7 +760,7 @@ export class McpSessionHost {
       },
     }).then(connection => {
       clearTimeout(deadline);
-      if (controller.signal.aborted || (target.registration && !this.registeredServers?.isCurrent(target))) {
+      if (controller.signal.aborted || (target.registration && !registrations?.isCurrent(target))) {
         controller.abort('mcp-registration-retired');
         record.state = 'closed';
         void connection.close().catch(() => undefined);
@@ -791,7 +803,7 @@ export class McpSessionHost {
     if (preset !== 'chat-only') {
       outer: for (const record of session?.records.values() ?? []) {
         if (record.state !== 'connected' || !record.connection
-          || (record.target.registration && !this.registeredServers?.isCurrent(record.target))) continue;
+          || (record.target.registration && !record.registeredServers?.isCurrent(record.target))) continue;
         for (const remote of [...(record.connection.resources ? MCP_RESOURCE_TOOLS : []), ...record.tools]) {
           if (mcpToolExposure(record.target.config, remote.remoteName) === 'hidden') continue;
           if (preset === 'read-only' && !remote.readOnly) continue;
@@ -981,24 +993,24 @@ export class McpSessionHost {
     this.assertSessionActive(session, signal);
     const inventory = record.target.registration ? await inspectMcpConfig({ agentDir: this.agentDir, cwd: session.cwd,
       trustManager: this.trustManager }) : { servers: [], files: [] };
-    const target = await this.readTarget(record.target, inventory, session.cwd);
+    const target = await this.readTarget(record.target, inventory, session.cwd, record.registeredServers);
     this.assertSessionActive(session, signal);
     if (session.records.get(record.key) !== record || record.state !== 'connected') throw new Error('MCP resource binding is unavailable.');
     if (targetIdentity(target) !== targetIdentity(record.target)) throw new Error('MCP resource configuration changed.');
   }
 
   private async readTarget(entry: Pick<McpServerInventoryEntry, 'name' | 'scope' | 'configKey' | 'registration'>,
-    inventory: McpConfigInventory, cwd: string): Promise<McpServerTestTarget> {
+    inventory: McpConfigInventory, cwd: string, registrations=this.registeredServers): Promise<McpServerTestTarget> {
     const options = { agentDir: this.agentDir, scope: entry.scope, name: entry.name,
       ...(entry.scope === 'project' ? { cwd } : {}), defaultCwd: cwd,
       trustManager: this.trustManager, resolveWorkingDirectory: this.resolveWorkingDirectory };
     if (!entry.registration) return readMcpServerTestTarget(options);
-    const current = this.registeredServers?.list(inventory, cwd).find(candidate => candidate.configKey === entry.configKey);
-    if (!current || !this.registeredServers) throw new Error('MCP registration is no longer available.');
-    const config = await this.registeredServers.resolve(current, inventory, cwd);
+    const current = registrations?.list(inventory, cwd).find(candidate => candidate.configKey === entry.configKey);
+    if (!current || !registrations) throw new Error('MCP registration is no longer available.');
+    const config = await registrations.resolve(current, inventory, cwd);
     const target = await readRegisteredMcpServerTarget(current, config, options);
     // Trust/cwd resolution may yield to extension replacement.
-    await this.registeredServers.resolve(current, inventory, cwd);
+    await registrations.resolve(current, inventory, cwd);
     return target;
   }
 
