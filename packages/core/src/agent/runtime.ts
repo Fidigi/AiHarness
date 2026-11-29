@@ -18,7 +18,8 @@ import type {
 } from '../extensions/extension-registry.js';
 import type { Message, MessageContentBlock, Session } from '../types/index.js';
 import type { SessionManager } from '../sessions/session-manager.js';
-import { readSideChat } from '../sessions/side-chat.js';
+import { readSideChat, readSideChatOwnEntries } from '../sessions/side-chat.js';
+import { selectSideChatTools } from '../tools/workspace-tools.js';
 import type { AgentQueueMode } from '../config/agent-settings.js';
 import type { McpSessionHost, PreparedMcpTools } from '../mcp/session-host.js';
 import { toChatToolDefinitions, type RegisteredAgentTool } from '../tools/tool-selection.js';
@@ -125,6 +126,8 @@ export interface AgentRuntimeOptions {
   redactJson?<T>(value: T): T;
   createTextRedactor?(): CredentialRedactionStream;
   enrollProviderCredential?(value: string): void;
+  /** Explicit Web-only side-chat admission; check the canonical root and fresh trust. */
+  authorizeSideChat?(cwd: string): Promise<boolean>;
   /** Optional shared persistent MCP host used by CLI/RPC/Web adapters. */
   mcpHost?: McpSessionHost;
 }
@@ -143,6 +146,7 @@ interface ActiveRun {
   resolveCompletion(): void;
   settled: boolean;
   preparedTools?: PreparedRunTools;
+  sideChat?: { tools: string[]; authorize: () => Promise<boolean> };
   queue: AgentMessageQueue<NativeQueuedMessage>;
 }
 
@@ -309,6 +313,7 @@ export class AgentRuntime {
   private readonly createTextRedactor?: () => CredentialRedactionStream;
   private readonly enrollProviderCredential?: AgentRuntimeOptions['enrollProviderCredential'];
   private readonly mcpHost?: McpSessionHost;
+  private readonly authorizeSideChat?: AgentRuntimeOptions['authorizeSideChat'];
 
   constructor(options: AgentRuntimeOptions) {
     this.sessionManager = options.sessionManager;
@@ -330,6 +335,7 @@ export class AgentRuntime {
     this.createTextRedactor = options.createTextRedactor;
     this.enrollProviderCredential = options.enrollProviderCredential;
     this.mcpHost = options.mcpHost;
+    this.authorizeSideChat = options.authorizeSideChat;
     const resolveComponentCwd = options.resolveTerminalComponentCwd;
     if (options.terminalComponents) this.componentHost = new TerminalComponentHost({
       authorize: async sessionId => {
@@ -370,7 +376,19 @@ export class AgentRuntime {
     if (!request.input.trim()) throw new Error('Le message ne peut pas être vide.');
     const session = this.sessionManager.get(request.sessionId);
     if (!session) throw new Error('Session introuvable.');
-    if (readSideChat(session) !== undefined) throw Object.assign(new Error('Side chat execution is not enabled.'), { status: 409, code: 'SIDE_CHAT_UNAVAILABLE' });
+    const side = readSideChat(session);
+    const sideUnavailable = () => Object.assign(new Error('Side chat scope or tool ceiling is unavailable.'), { status: 409, code: 'SIDE_CHAT_UNAVAILABLE' });
+    if (side === false || side && !this.authorizeSideChat) throw sideUnavailable();
+    const parent = side && session.parentId ? this.sessionManager.get(session.parentId) : undefined;
+    const sideCwd = session.cwd, sideWorkspace = session.workspaceId;
+    const sideCurrent = () => !side || Boolean(parent && session.parentId === parent.id && this.sessionManager.get(parent.id) === parent
+      && this.sessionManager.get(session.id) === session && parent.cwd === sideCwd && session.cwd === sideCwd
+      && parent.workspaceId === sideWorkspace && session.workspaceId === sideWorkspace && sideCwd === request.cwd
+      && (sideWorkspace === undefined || request.workspaceId === undefined || request.workspaceId === sideWorkspace)
+      && readSideChat(parent) === undefined && parent.metadata?.subagent !== true && !parent.parentAgentId
+      && JSON.stringify(readSideChat(session)) === JSON.stringify(side));
+    if (!sideCurrent()) throw sideUnavailable();
+    const authorizeSide = async () => !!sideCwd && sideCurrent() && await this.authorizeSideChat!(sideCwd) && sideCurrent();
     const existingId = this.sessionRuns.get(session.id);
     const existing = existingId ? this.runs.get(existingId) : undefined;
     if (this.starting.has(session.id) || (existing && (
@@ -407,6 +425,7 @@ export class AgentRuntime {
       if (controller.signal.aborted) throw new AgentAbortError();
       if (this.sessionManager.get(session.id) !== session) throw new Error('Session introuvable.');
       if (registry!==this.registryFor(session)) throw new AgentAbortError();
+      if (!sideCurrent()) throw sideUnavailable();
     };
     let settleAdmission!:(completion?:Promise<void>)=>void;
     this.starting.set(session.id,new Promise<void>(resolve=>{settleAdmission=resolve;}));
@@ -427,6 +446,15 @@ export class AgentRuntime {
           code: 'PROJECT_TRUST_REQUIRED', status: 409,
         });
       }
+      if (side) {
+        const entries = await awaitAgentAdmission(() => this.sessionManager.getRawEntries(session.id), controller.signal);
+        if (!readSideChatOwnEntries(entries, session.activeLeafId, side.boundaryEntryId)
+          || !await awaitAgentAdmission(authorizeSide, controller.signal)) throw sideUnavailable();
+        effectiveRequest.persistSettings = false;
+        effectiveRequest.codemode = { enabled: false };
+        effectiveRequest.cacheWarming = 'off';
+        current();
+      }
       const hook = await awaitAgentAdmission(() => registry.runBefore('before:agent', {
         sessionId: effectiveRequest.sessionId,
         provider: effectiveRequest.provider,
@@ -446,6 +474,7 @@ export class AgentRuntime {
           name=>this.resolveProvider(name,registry), { provider: providerName, id: effectiveRequest.model }, controller.signal))?.provider, controller.signal);
       current();
       if (!provider?.validateConfig()) throw new Error(`Provider indisponible : ${providerName}`);
+      if (side && !await awaitAgentAdmission(authorizeSide, controller.signal)) throw sideUnavailable();
       current();
 
       const runId = crypto.randomUUID();
@@ -466,6 +495,7 @@ export class AgentRuntime {
       };
       const active: ActiveRun = {
         snapshot, controller, completion, resolveCompletion, settled: false, registry,
+        ...(side ? { sideChat: { tools: side.tools, authorize: authorizeSide } } : {}),
         delegationPolicy: structuredClone({
           model: snapshot.model, thinking: effectiveRequest.thinking, thinkingBudgets: effectiveRequest.thinkingBudgets,
           toolPreset: effectiveRequest.toolPreset, allowedTools: effectiveRequest.allowedTools,
@@ -480,8 +510,7 @@ export class AgentRuntime {
       // Once admitted to storage, an update must physically settle; cancellation
       // prevents subsequent run/message/provider publication, not write rollback.
       await this.sessionManager.update(session.id, {
-        cwd: effectiveRequest.cwd,
-        workspaceId: effectiveRequest.workspaceId,
+        ...(side ? {} : { cwd: effectiveRequest.cwd, workspaceId: effectiveRequest.workspaceId }),
         agentId: effectiveRequest.agentId ?? runId,
         ...(effectiveRequest.persistSettings === false ? {} : {
           model: effectiveRequest.model,
@@ -529,6 +558,20 @@ export class AgentRuntime {
   getSessionRun(sessionId: string): AgentRunSnapshot | undefined {
     const runId = this.sessionRuns.get(sessionId);
     return runId ? this.getRun(runId) : undefined;
+  }
+
+  /** Passive parent tool snapshot; never prepare MCP or activate a deferred tool. */
+  captureSideChatTools(session: Session, fallback: AgentDelegationPolicy): string[] {
+    if (this.sessionManager.get(session.id) !== session || readSideChat(session) !== undefined) return [];
+    const registry = this.registryFor(session), runId = this.sessionRuns.get(session.id);
+    const run = runId ? this.runs.get(runId) : undefined;
+    const active = run && !run.settled ? run : undefined;
+    const policy = active?.delegationPolicy ?? fallback;
+    const admitted = active?.preparedTools?.toolCatalogue().declared ?? this.createToolLoadout(session.id, {
+      preset: policy.toolPreset, allowedTools: policy.allowedTools, excludedTools: policy.excludedTools, codemode: policy.codemode,
+    }).getTools().map(tool => tool.name);
+    const selected = this.hostControlSessions.get(session.id)?.tools;
+    return selectSideChatTools(registry, selected ? admitted.filter(name => selected.has(name)) : admitted, undefined, session.cwd);
   }
 
   /** Owned selection for host delegation; never grants authority from persisted metadata. */
@@ -741,7 +784,7 @@ export class AgentRuntime {
         ...(this.mcpHost?{refreshMcp:async(_scope:ExtensionHostScope,actionSignal:AbortSignal)=>{
           const valid=()=>current()&&!actionSignal.aborted&&active()===captured&&this.sessionRuns.get(sessionId)===capturedId&&!this.starting.has(sessionId)&&!captured?.controller.signal.aborted;
           if(!valid())return false;const policy=await resolveRequest(session,actionSignal);
-          if(!valid()||captured?.delegationPolicy.toolPreset==='chat-only'||captured?.delegationPolicy.allowedTools?.length===0||policy.toolPreset==='chat-only'||policy.allowedTools?.length===0||await resolveCwd(cwd)!==cwd||!await this.isProjectTrusted(cwd)||!valid())return false;
+          if(readSideChat(session)!==undefined||!valid()||captured?.delegationPolicy.toolPreset==='chat-only'||captured?.delegationPolicy.allowedTools?.length===0||policy.toolPreset==='chat-only'||policy.allowedTools?.length===0||await resolveCwd(cwd)!==cwd||!await this.isProjectTrusted(cwd)||!valid())return false;
           await this.mcpHost!.prepareForPrompt({sessionId,cwd,preset:policy.toolPreset,signal:actionSignal,
             ...(registry!==this.extensionRegistry?{registeredServers:registry.mcpServers}:{})});return valid();
         }}:{}),
@@ -1364,7 +1407,7 @@ export class AgentRuntime {
           createTextRedactor: this.createTextRedactor,
           enrollProviderCredential: this.enrollProviderCredential,
           authorizeProviderTransport: async () => (await this.resolveProvider(selectedName,registry) ?? registry.getVirtualProvider(selectedName)) === selectedProvider
-            && await this.isProjectTrusted(request.cwd),
+            && await this.isProjectTrusted(request.cwd) && (!run.sideChat || await run.sideChat.authorize()),
           onStart: (providerName, model) => {
             physicalProvider = providerName; providerModel = model;
             this.setPhase(run, 'streaming');
@@ -1588,14 +1631,23 @@ export class AgentRuntime {
     const loaded = initialLoadedTools ?? (sessionId
       ? collectToolSearchLoadedNames(this.sessionManager.getEffectiveContext(sessionId))
       : []);
+    const session = sessionId ? this.sessionManager.get(sessionId) : undefined;
+    const side = session ? readSideChat(session) : undefined;
+    const staticTools = () => {
+      const tools = registry.getTools({ projectCwd });
+      if (side === undefined) return tools;
+      const allowed = new Set(side && this.authorizeSideChat
+        ? selectSideChatTools(registry, tools.map(tool => tool.name), side.tools, projectCwd) : []);
+      return tools.filter(tool => allowed.has(tool.name));
+    };
     return createAgentToolLoadout({
-      staticTools: registry.getTools({ projectCwd }),
-      currentStaticTools: () => registry.getTools({ projectCwd }),
-      codemode: selection.codemode,
+      staticTools: staticTools(),
+      currentStaticTools: staticTools,
+      codemode: side === undefined ? selection.codemode : { enabled: false },
       redactText: this.redactText,
       selection,
       initialLoadedTools: loaded,
-      dynamicSource: mcp ? {
+      dynamicSource: mcp && side === undefined ? {
         directTools: mcp.tools,
         hasPotentialSearchableTools: mcp.hasPotentialDiscoverableTools ?? false,
         currentSearchableTools: () => mcp.currentDiscoverableTools?.() ?? mcp.discoverableTools ?? [],
@@ -1611,7 +1663,7 @@ export class AgentRuntime {
     request: StartAgentRunRequest,
   ): Promise<PreparedRunTools> {
     let mcp: PreparedMcpTools | undefined;
-    if (this.mcpHost && request.toolPreset !== 'chat-only' && request.allowedTools?.length !== 0) {
+    if (!run.sideChat && this.mcpHost && request.toolPreset !== 'chat-only' && request.allowedTools?.length !== 0) {
       mcp = await this.mcpHost.prepareForPrompt({
         sessionId: run.snapshot.sessionId,
         cwd: run.snapshot.cwd,
@@ -1632,7 +1684,10 @@ export class AgentRuntime {
       allowedExtensions: request.allowedExtensions,
       codemode: request.codemode,
     }, mcp, loadedTools, run.snapshot.cwd,run.registry);
-    const execute: PreparedRunTools['execute'] = (name, input, context, signal) => {
+    const execute: PreparedRunTools['execute'] = async (name, input, context, signal) => {
+        if (run.sideChat && (!await run.sideChat.authorize() || signal?.aborted
+          || !selectSideChatTools(run.registry, [name], run.sideChat.tools, run.snapshot.cwd).includes(name)
+          || !loadout.getTools().some(tool => tool.name === name))) throw new Error('Side chat tool is not authorized.');
         if (loadout.isCodemode(name)) {
           return run.registry.executeHostedTool(name, input, context,
             (hostInput, hostContext, hostSignal) => loadout.executeCodemode(hostInput, hostContext, execute, hostSignal), signal);

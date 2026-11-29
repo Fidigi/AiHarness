@@ -25,7 +25,7 @@ import {
   legacyContextEntries, legacyRootBoundary, projectContextPath, projectSessionContext, readLegacyCompactionPrefix,
   sessionContextPath, sessionEntryParent, sessionEntryPath,
 } from './session-context.js';
-import { SIDE_CHAT_KEY, SIDE_CHAT_BOUNDARY, SIDE_CHAT_CONTEXT, readSideChat } from './side-chat.js';
+import { SIDE_CHAT_KEY, SIDE_CHAT_BOUNDARY, SIDE_CHAT_CONTEXT, readSideChat, readSideChatOwnEntries } from './side-chat.js';
 import {
   collectAbandonedEntries, copyBranchNavigationOptions, prepareBranchSummary,
 } from './branch-summarization.js';
@@ -2360,7 +2360,7 @@ export class SessionManager {
       if (!current) return null;
       const next: Session = { ...current };
       if (readSideChat(current) !== undefined && (changes.metadata !== undefined || changes.activeLeafId !== undefined
-        || changes.cwd !== undefined || changes.workspaceId !== undefined)) throw new Error('Side chat scope is immutable.');
+        || changes.cwd !== undefined || changes.workspaceId !== undefined || changes.autoCompaction !== undefined)) throw new Error('Side chat scope is immutable.');
       if (Object.hasOwn(changes.metadata ?? {}, SIDE_CHAT_KEY)) throw new Error('Side chat metadata cannot be replaced.');
       const fields: Array<keyof MutableSessionFields> = [
         'title', 'metadata', 'providerConfig', 'activeLeafId', 'agentId', 'cwd',
@@ -3358,6 +3358,14 @@ export class SessionManager {
   // Session Tree Operations (fork/clone/tree)
   // ===================================================================
 
+  /** Passive search projection; never scan a side journal from disk on a list request. */
+  getSideChatOwnMessages(sessionId: string): Array<Pick<Message, 'id' | 'content'>> {
+    const session = this.sessions.get(sessionId), entries = this.committedEntries.get(sessionId);
+    const side = session && readSideChat(session);
+    return side && entries ? (readSideChatOwnEntries(entries, session.activeLeafId, side.boundaryEntryId) ?? [])
+      .flatMap(row => row.type === 'message' ? [{ id: row.id, content: row.content }] : []) : [];
+  }
+
   /** Freeze the parent's committed model context without borrowing its live run or private state. */
   async createSideChat(sessionId: string, tools: readonly string[], host: SessionCreationHost): Promise<Session | null> {
     const store = this.store, source = this.sessions.get(sessionId), guard = captureCreationHost(host)!;
@@ -3392,7 +3400,7 @@ export class SessionManager {
       const check = () => { ticket.check(); if (!current()) throw new SessionBranchCancelledError(); };
       check();
       return ticket.waitFor(this.createWithEntries({
-        title: 'Side chat', cwd, workspaceId, parentId: sessionId, branchId: snapshot.branchId ?? sessionId,
+        cwd, workspaceId, parentId: sessionId, branchId: snapshot.branchId ?? sessionId,
         messages: snapshot.messages, metadata, activeLeafId: boundaryEntryId, model: snapshot.model,
         thinking: snapshot.thinking, providerConfig: snapshot.providerConfig, toolPreset: snapshot.toolPreset, autoCompaction: false,
       }, [{ type: 'custom_message', version: SESSION_SCHEMA_VERSION, id: boundaryEntryId,

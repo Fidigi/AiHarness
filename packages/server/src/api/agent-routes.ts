@@ -3,6 +3,7 @@ import {
   createExtensionHostSession,
   createProviderBranchSummarizer,
   processExtensionInput,
+  readSideChat,
   resolveInstructionPrompt,
   type InputMessageBlock,
   copyCompactionResponse,
@@ -264,6 +265,7 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>, rea
           response.status(404).json({ error: 'Session not found' });
           return;
         }
+        if (readSideChat(session) !== undefined) { response.status(409).json({ code: 'SIDE_CHAT_UNAVAILABLE', error: 'Side chat cannot execute extension commands.' }); return; }
         const command = intentOwner;
         if (!command) {
           response.status(404).json({ error: 'Extension command not found' });
@@ -598,6 +600,8 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>, rea
       );
       const explicitOverrideProtocol = Array.isArray(body.settingOverrides);
       if (session) checkSessionReload(services,session.id);
+      const side = session ? readSideChat(session) : undefined;
+      if (side === false) { response.status(409).json({ code: 'SIDE_CHAT_UNAVAILABLE', error: 'Invalid side chat policy.' }); return; }
       if (!session) {
         session = await services.sessionManager.create({
           title: initialSessionTitle(input),
@@ -608,6 +612,10 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>, rea
           ...(overrideKeys.has('toolPreset') ? { toolPreset: requestedToolPreset } : {}),
           ...(overrideKeys.has('autoCompaction') ? { autoCompaction: requestedAutoCompaction } : {}),
         });
+      } else if (side) {
+        if (session.cwd !== cwd || requestedProvider !== undefined || overrideKeys.size > 0 || body.systemPrompt !== undefined) {
+          response.status(409).json({ code: 'SIDE_CHAT_UNAVAILABLE', error: 'Side chat start cannot override the saved context.' }); return;
+        }
       } else if (explicitOverrideProtocol) {
         session = await services.sessionManager.update(session.id, {
           model: overrideKeys.has('model') ? requestedModel ?? null : null,
@@ -805,6 +813,7 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>, rea
       const manager=services.sessionManager;
       const session=manager.get(sessionId)??await manager.loadFromStore(sessionId);
       if(!session){response.status(404).json({error:'Session not found'});return;}
+      if (readSideChat(session) !== undefined) { response.status(409).json({ code: 'SIDE_CHAT_UNAVAILABLE', error: 'Side chat compaction is disabled.' }); return; }
       if(services.sessionManager!==manager)throw new Error('Compaction context or policy changed.');
       const result=await compactSession(services,session,lifetime.signal,()=>{
         const effective=resolveEffectiveConfiguration(services,{projectId:session.workspaceId,sessionId,session});
@@ -834,6 +843,7 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>, rea
         response.status(404).json({ error: 'Session not found' });
         return;
       }
+      if (readSideChat(session) !== undefined) { response.status(409).json({ code: 'SIDE_CHAT_UNAVAILABLE', error: 'Side chat shell is available only within its tool policy.' }); return; }
       const cwd = await services.workspaceManager.resolve(request.body?.cwd ?? session.cwd, { kind: 'directory' });
       if (session.cwd && session.cwd !== cwd) {
         response.status(409).json({ error: 'La session appartient à un autre workspace.' });

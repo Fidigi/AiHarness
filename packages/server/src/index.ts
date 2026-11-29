@@ -19,6 +19,7 @@ import {
   CredentialRedactor,
   EncryptedCredentialStore,
   isValidSessionId,
+  readSideChat,
   McpOAuthCredentialManager,
   McpOAuthFlowService,
   ProviderCredentialService,
@@ -31,6 +32,7 @@ import {
 import type { AgentSettings, Session, SessionManager } from '@ai-harness/core';
 import { createAgentRouter, userBlocks } from './api/agent-routes.js';
 import { sessionCopyRequest } from './api/session-copy-request.js';
+import { createSideChatRouter } from './api/side-chat-routes.js';
 import { createWorkspaceRouter } from './api/workspace-routes.js';
 import type { WorkspaceFileManagerOptions } from './api/workspace-file-manager.js';
 import { createFileRouter } from './api/file-routes.js';
@@ -706,6 +708,7 @@ export function createApp(config?: ServerConfig): express.Application {
   // ===================================================================
 
   app.use('/api/sessions/ui-state', createSidebarRouter(servicesPromise, path.join(dataDir, 'sidebar-state.json'), readEpoch));
+  const sideMutations = new Set<string>();
 
   /** GET /api/sessions - List sessions, optionally as metadata-only summaries. */
   asyncGet('/api/sessions', async (req: Request, res: Response): Promise<void> => {
@@ -732,7 +735,7 @@ export function createApp(config?: ServerConfig): express.Application {
       const sessions: ReturnType<typeof serializeSession>[] = [];
       let responseBytes = 2;
       for (const session of sm.list()) {
-        if (cwd && session.cwd !== cwd) continue;
+        if (readSideChat(session) !== undefined || cwd && session.cwd !== cwd) continue;
         const serialized = paginated
           ? serializeSessionPage(session, { limit: messageLimit, includeCommands: false })
           : serializeSession(session);
@@ -801,7 +804,10 @@ export function createApp(config?: ServerConfig): express.Application {
       const sm = (await servicesPromise).sessionManager;
       const tree = sm.getSessionTree(branchId);
 
-      const enrichedTree = tree.map(node => {
+      const enrichedTree = tree.filter(node => {
+        const source = sm.get(node.id);
+        return !source || readSideChat(source) === undefined;
+      }).map(node => {
         const session = sm.get(node.id);
         return {
           id: node.id,
@@ -844,6 +850,11 @@ export function createApp(config?: ServerConfig): express.Application {
     let truncated = false;
     outer: for (const session of sm.list()) {
       if (cwd && session.cwd !== cwd) continue;
+      const side = readSideChat(session);
+      if (side === false) continue;
+      const parent = side && session.parentId ? sm.get(session.parentId) : undefined;
+      if (side && (!parent || parent.cwd !== session.cwd || parent.workspaceId !== session.workspaceId || readSideChat(parent) !== undefined)) continue;
+      const sideTarget = parent ? { parentSessionId: parent.id } : {};
       if (session.title?.toLocaleLowerCase().includes(query)) {
         results.push({
           sessionId: session.id,
@@ -851,11 +862,12 @@ export function createApp(config?: ServerConfig): express.Application {
           cwd: session.cwd,
           updatedAt: session.updatedAt.toISOString(),
           excerpt: session.title,
-          field: 'title',
+          field: 'title', ...sideTarget,
         });
       }
       if (results.length >= limit) break;
-      for (const message of session.messages) {
+      const messages = side ? sm.getSideChatOwnMessages(session.id) : session.messages;
+      for (const message of messages) {
         scannedBytes += Buffer.byteLength(message.content);
         scannedMessages++;
         if (scannedBytes > 64 * 1024 * 1024 || scannedMessages > 100_000) {
@@ -874,7 +886,7 @@ export function createApp(config?: ServerConfig): express.Application {
           excerpt: message.content.slice(start, match + query.length + 120),
           matchStart: match - start,
           matchLength: query.length,
-          field: 'content',
+          field: 'content', ...sideTarget,
         });
         if (results.length >= limit) break;
       }
@@ -890,6 +902,8 @@ export function createApp(config?: ServerConfig): express.Application {
     }
     next();
   });
+
+  app.use('/api/sessions/:id/side-chats', createSideChatRouter(servicesPromise, sideMutations));
 
   /** GET /api/sessions/:id/messages - Load a bounded history page by stable message cursor. */
   asyncGet('/api/sessions/:id/messages', async (req: Request, res: Response, next): Promise<void> => {
@@ -1353,9 +1367,10 @@ export function createApp(config?: ServerConfig): express.Application {
 
   /** DELETE /api/sessions/:id - Delete a session */
   asyncDelete('/api/sessions/:id', async (req: Request, res: Response): Promise<void> => {
+    const locks: string[] = [], releases: Array<() => void> = [];
     try {
       const { id } = req.params;
-      const sm = (await servicesPromise).sessionManager;
+      const { sessionManager: sm, agentRuntime: runtime } = await servicesPromise;
       const sessions = sm.list();
       const descendantIds = new Set<string>([id]);
       let discovered = true;
@@ -1379,6 +1394,19 @@ export function createApp(config?: ServerConfig): express.Application {
         });
         return;
       }
+      if ([...descendantIds].some(sessionId => sideMutations.has(sessionId))) {
+        res.status(409).json({ code: 'SIDE_CHAT_BUSY', error: 'A side chat is opening or being deleted.' }); return;
+      }
+      for (const sessionId of descendantIds) { sideMutations.add(sessionId); locks.push(sessionId); }
+      for (const sessionId of descendantIds) {
+        const session = sm.get(sessionId);
+        if (!session || readSideChat(session) === undefined) continue;
+        const release = runtime.reserveManualCompaction(session);
+        if (!release) {
+          res.status(409).json({ code: 'SIDE_CHAT_BUSY', error: 'Stop the side chat before deleting it.' }); return;
+        }
+        releases.push(release);
+      }
       const deletedCount = descendants.length > 0
         ? await sm.deleteWithForks(id)
         : Number(await sm.delete(id));
@@ -1392,7 +1420,7 @@ export function createApp(config?: ServerConfig): express.Application {
       if (!res.headersSent) {
         res.status(500).json({ error: 'Failed to delete session' });
       }
-    }
+    } finally { releases.forEach(release => release()); locks.forEach(id => sideMutations.delete(id)); }
   });
 
   /** POST /api/sessions/:id/fork - Fork a session */

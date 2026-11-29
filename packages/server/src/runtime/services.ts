@@ -337,6 +337,8 @@ export async function createRuntimeServices(
   const agentRuntime:AgentRuntime = new AgentRuntime({
     ...(exclusiveHost ? {} : {
       enableMarkdownDisplay:true,
+      authorizeSideChat: async (cwd: string) => await workspaceManager.resolve(cwd, { kind: 'directory' }) === cwd
+        && await trustManager.isTrusted(cwd),
       resolveHostControlCwd: (cwd: string) => workspaceManager.resolve(cwd, { kind: 'directory' }),
       readHostCatalogue:session=>{
         const registry:ExtensionRegistry=agentRuntime.getSessionExtensionRegistry(session.id);

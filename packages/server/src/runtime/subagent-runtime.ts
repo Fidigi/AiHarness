@@ -7,6 +7,7 @@ import type {
   SubagentProfile,
   SubagentRunSnapshot,
 } from '@ai-harness/core';
+import { readSideChat } from '@ai-harness/core';
 import type { SubagentService } from './subagent-service.js';
 
 type SubagentSystemPromptResolver = (input: { cwd: string; basePrompt: string }) => Promise<string>;
@@ -154,6 +155,7 @@ export class SubagentRuntime {
     const parent = this.sessionManager.get(request.parentSessionId)
       ?? await this.sessionManager.loadFromStore(request.parentSessionId);
     if (!parent?.cwd) throw Object.assign(new Error('Session parente introuvable ou sans workspace.'), { status: 404 });
+    if (readSideChat(parent) !== undefined) throw Object.assign(new Error('A side chat cannot delegate to a subagent.'), { status: 409, code: 'SIDE_CHAT_UNAVAILABLE' });
     const parentKey = () => JSON.stringify([parent.cwd, parent.workspaceId, parent.gitBranch, parent.branchId,
       parent.agentId, parent.model, parent.thinking, parent.toolPreset, parent.metadata?.subagentDepth]);
     const admittedKey = parentKey();

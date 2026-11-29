@@ -1,5 +1,5 @@
 import type { CacheTranscriptNotice, SerializedSession, Session, SessionManager } from '@ai-harness/core';
-import { getCacheTranscriptNotices, serializeSession } from '@ai-harness/core';
+import { getCacheTranscriptNotices, readSideChat, serializeSession } from '@ai-harness/core';
 
 export const DEFAULT_MESSAGE_PAGE_SIZE = 80;
 export const MAX_MESSAGE_PAGE_SIZE = 250;
@@ -19,6 +19,7 @@ export interface SessionMessagePageInfo {
 
 export interface PaginatedSerializedSession extends SerializedSession {
   messagePage: SessionMessagePageInfo;
+  sideChat?: { parentSessionId: string; boundaryEntryId: string };
 }
 
 export interface SessionPageOptions {
@@ -127,5 +128,8 @@ export function serializeSessionPage(
     messages,
     ...(options.includeCommands === false ? { commands: undefined } : {}),
   };
-  return { ...serializeSession(pagedSession), messagePage: page };
+  const wire = serializeSession(pagedSession);
+  const side = readSideChat(session);
+  if (side !== undefined) wire.metadata = undefined;
+  return { ...wire, messagePage: page, ...(side ? { sideChat: { parentSessionId: session.parentId!, boundaryEntryId: side.boundaryEntryId } } : {}) };
 }
