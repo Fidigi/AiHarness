@@ -36,18 +36,18 @@
 
 | Status | Count | Details |
 |---|---:|---|
-| `DONE` | 34 | Six shared capabilities, two narrow non-gaps, eleven native plugin-package criteria, executable terminal/headless UI, native extension impact, both prompt-inspection findings, Stop settlement, native SSE reconnect, shared read receipts, proven-owner lock recovery, agent retries and all six Files and previews criteria verified |
-| `PARTIAL` | 8 | Native foundations exist; specific semantic or verification gaps remain |
+| `DONE` | 35 | Six shared capabilities, two narrow non-gaps, eleven native plugin-package criteria, executable terminal/headless UI, native extension impact, both prompt-inspection findings, Stop settlement, native SSE reconnect, shared read receipts, proven-owner lock recovery, agent retries, all six Files and previews criteria, and terminal tree navigation verified |
+| `PARTIAL` | 7 | Native foundations exist; specific semantic or verification gaps remain |
 | `ABSENT` | 4 | Dedicated capability not found in inspected native owners |
 | `TO BE DEFINED` | 10 | Product/security/capability scope arbitration required |
 | `BLOCKED` | 0 | No audit-wide external blocker |
 | `IN PROGRESS` | 0 | No criterion separately classified IN PROGRESS |
 | `GAP ACCEPTED` | 0 | No final exclusion approved |
-| **Total** | **56** | **60.7% closed: (34 + 0) / 56 × 100** |
+| **Total** | **56** | **62.5% closed: (35 + 0) / 56 × 100** |
 
 This percentage is **not a functional parity score**. It measures closure of this report's deliberately bounded criteria, including unresolved decisions.
 
-**Latest closure checkpoint — §223:** DATA-02 is DONE for approved kernel-backed recovery of provably released locks on supported local Linux filesystems. Shared state and reconnect is 3/3 DONE; Files and previews remains 6/6 DONE. RUN-05/06, CHAT-02/03, EXT-01/02 and PLG-01–11 remain DONE. Global: IN PROGRESS, 34/56 closed (60.7%), 22 open (eight PARTIAL, four ABSENT, 10 TO BE DEFINED).
+**Latest closure checkpoint — §224:** TERM-03 is DONE for the native TTY entry-tree selector and configurable idle double Escape. Terminal is 1/4 DONE; Shared state and reconnect remains 3/3 DONE and Files and previews remains 6/6 DONE. Global: IN PROGRESS, 35/56 closed (62.5%), 21 open (seven PARTIAL, four ABSENT, 10 TO BE DEFINED).
 
 **Historical implementation checkpoint — §44:** Private optional package-state watermarks use existing locks/atomic writes, never note bodies or catalogue fields. Passive status GET is distinct from silent initialization and receipt-bound acknowledgement. Both CLI hosts acknowledge only after filtered/redacted output and flush; resumed/forked/print/JSON/RPC paths stay silent. Web literal pre/details content has unread counts, cold reconstruction, explicit Mark as read and workspace/trust/lifetime guards. No AiHarness changelog authoring/generation/human review, automatic assets, telemetry or plugin browser code is introduced.
 
@@ -57,7 +57,7 @@ This percentage is **not a functional parity score**. It measures closure of thi
 
 | Surface | Done | Partial | Absent | To define | Blocked | In progress | Gap accepted | Total |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| Terminal | 0 | 2 | 1 | 1 | 0 | 0 | 0 | 4 |
+| Terminal | 1 | 1 | 1 | 1 | 0 | 0 | 0 | 4 |
 | Models and economics | 1 | 2 | 1 | 2 | 0 | 0 | 0 | 6 |
 | Sessions | 0 | 2 | 1 | 1 | 0 | 0 | 0 | 4 |
 | Extensions | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 2 |
@@ -79,7 +79,7 @@ Each row states observed behavior, the bounded delta and evidence needed to clos
 |---|---|---|
 | TERM-01 | PARTIAL | Pi's fullscreen interaction includes selection/copy-on-select, mouse-wheel behavior, scrollbar and exit-transcript settings. AiHarness provides regular/fullscreen hosts, grapheme editing, bounded paste/history/undo, but explicitly marks these fullscreen settings unsupported. **Delta:** terminal interaction polish, not missing CLI. Sources P1/A1. Close after choosing a bounded subset and proving real PTY behavior, cleanup, draft retention and honest settings support. |
 | TERM-02 | ABSENT | Pi negotiates Kitty keyboard/modifyOtherKeys and exposes inline-image/progress/link capabilities; AiHarness's native terminal contract excludes these protocols and inline Kitty/iTerm images. Sources P1/A1. Model image preparation and Web images do not fill this terminal gap. Close with an approved protocol subset, capability detection and fallback/escape-injection/PTY controls. |
-| TERM-03 | PARTIAL | Pi `/tree` offers interactive ancestry navigation/filter settings; AiHarness has native session navigation commands but `treeFilterMode` and `doubleEscapeAction` are stored-only. Sources P1/P2/A1/A2. Close by documenting the chosen navigation interaction and verifying filter, busy-state and resume behavior; do not infer a tree browser from a command name. |
+| TERM-03 | DONE | Pi `/tree` offers interactive ancestry navigation, five filters and configurable idle double Escape (P1/P2). The approved native selector uses exact durable entries and native branch/fork authority in both physical Main hosts. Filters, cancellation, resume and supported settings are verified in emitted and installed terminals. Print/JSON remain literal; no RPC/Web keyboard UI. See §224. |
 | TERM-04 | TO BE DEFINED | Pi supports terminal Mermaid/Markdown rendering settings and configurable layout/thinking display. AiHarness marks terminal `markdown`, `terminal`, `hideThinkingBlock` and layout settings unsupported; Web Mermaid already exists. Sources P1/A1/A7. Decide whether CLI rendering is worth maintaining; close through an explicit rejection or selected rendering features with inert text fallback and terminal tests. |
 
 ### Models and economics
@@ -428,6 +428,7 @@ Qualitative ordering only: no measured effort, performance benefit, exploit seve
 | 2026-11-29 | FILE-01; §221 | PARTIAL → DONE | `994ec55b`: bounded native multipart and byte-identical attachments through 100 MiB, independent preview caps | 111 Docker tests; four native and 21 browser regression scenarios, all zero retries; types, architecture, bundle budgets, docs/diff and inventory checked | User selected B and separately approved the 100 MiB download ceiling. JSON compatibility, explicit collisions, trust and credential policy preserved. 32/56 DONE. |
 | 2026-11-29 | FILE-03; §222 | TO BE DEFINED → DONE | `413ffcb7`: trusted bounded HTML-to-data projection and inert native Preview | 82 Docker tests; four Server/static-Web Chromium cases with zero retries; types, architecture, bundle budgets, docs/diff and inventory checked | User selected A: structure without scripts, styles, actions or resource loads. All six Files and previews criteria are DONE. 33/56 DONE overall. |
 | 2026-11-29 | DATA-02; §223 | TO BE DEFINED → DONE | `4a93e491`: bounded kernel-backed sidebar lock on supported local Linux filesystems, legacy fail-closed fallback | 96 Docker tests; 22 fallback controls, one unprivileged native smoke, five Chromium cases with zero retries; workspace/parity types, architecture and docs/inventory | User selected B. No timed takeover or corruption reset. Shared state and reconnect is 3/3 DONE. 34/56 DONE overall. |
+| 2026-11-29 | TERM-03; §224 | PARTIAL → DONE | `b6c73008`, `9474d59b`: physical `/tree`, five filters, and double Escape for `tree`, `fork` or `none` | 299 Docker tests across 16 owners, five separate installed PATH-bin cases, workspace/parity types, architecture and docs/inventory | User selected B. Existing cancellation and native branch authority retain priority. Terminal is 1/4 DONE; 35/56 DONE overall. |
 
 ## 7. Glossary and Prefixes
 
@@ -4336,3 +4337,21 @@ On supported local Linux filesystems with `/usr/bin/flock`, an inherited open di
 Product/test/contract commit `4a93e491`. Docker `data02-verified` (`sha256:599a34cfc66bed88a92be11f95c4466f50003e196094e25cf18ce4fc8b8f2ebb`, local overlay filesystem): **96 tests in six complete owners**, **22 separate legacy fallback controls**, unprivileged emitted-store smoke, **five Chromium cases with zero retries**, workspace/parity typecheck and architecture. `make build-test`, doc lint and independent inventory passed with unchanged bundle budgets. The first owner run passed the crash witness but timed out comparing a 4 MiB buffer with the generic deep matcher; the final test uses exact native buffer equality without changing the deadline or weakening byte coverage. `/tmp/data02-{build,build-final,build-verified,first-owners,verified-owners,legacy-control,verified-browser,verified-types,unprivileged}.log`.
 
 **DATA-02: DONE. Shared state and reconnect: 3/3 DONE. Audit: IN PROGRESS — 34/56 closed (60.7%), 22 open (eight PARTIAL, four ABSENT, 10 TO BE DEFINED).**
+
+## 224. TERM-03 — Native interactive session tree and idle double Escape (2026-11-29)
+
+**Decision B:** implement the physical selector and configurable double Escape. Pinned Pi `69a6993486acee850d14a4a1547daa4a167228ad` uses `showTreeSelector`, `showUserMessageSelector`, `treeFilterMode` and a trim-empty `<500 ms` double Escape after stop/shell handling (`interactive-mode.ts:3258–3287,5748–5920`; `tree-selector.ts`; `docs/settings.md:34–35`). AiHarness matches the bounded navigation/filter/shortcut effects without adopting wire formats, Pi entry types, keybinding ABI, tree-label authoring or an alternate persistence scheme.
+
+Bare physical `/tree` opens the active session's parent-linked graph with redacted inert previews, search, branch depth and a current-leaf marker. `default`, `no-tools`, `user-only`, `labeled-only` and `all` are effective; cycling does not save settings or publish anything. Enter on a different entry uses Core navigation; summary/custom instructions require explicit consent; `branchSummary.skipPrompt` skips the choice and generates nothing. Fork selects an active-path user entry, durably copies its prefix and recalls the selected text as an unsent draft. Native scrollback/transcript remain intact. `/tree <branch-id>`, textual fallback, existing `/navigate`/`/fork`, and the independent RPC contract remain available.
+
+Modal keys do not enter the conversation editor or command history. A pair of physical Escapes within the window opens `tree` by default, `fork` when configured, or nothing for `none`; a nonempty draft, modal, in-flight command or agent operation takes precedence. Coalesced Escape bytes and split Alt+Enter retain distinct interpretations. Publication rechecks the originating session/leaf, workspace directory identity/canonical path, provider selection, trust decision and operation lifetime through existing branch admission; cancellation is not rollback of an admitted write.
+
+| Completion requirement | Verified evidence |
+|---|---|
+| Native tree, filters and persistence | `session-navigation-pty.test.ts` runs both emitted hosts: visits all five filters, hides private custom text even in `all`, searches an inactive branch, returns from a cancelled summary choice, chooses no summary, reopens on the persisted leaf after process restart and retains the abandoned branch. Cancelling the modal leaves the journal byte-identical. |
+| Shortcut, ownership and fork | In both PTYs, paired Escape opens the tree only with an empty draft, `none` leaves `/tree` usable, nonempty draft/caret survive, and `fork` opens on the active user entry, persists the prefix and recalls inert command-looking text without modifying the source. Busy double Escape cancels a real pending loopback summary instead of opening a selector. Existing physical split Alt+Enter/foreground and extension-dialog controls pass. |
+| Actual installation and machine boundaries | `installed-executable.test.ts` rebuilds, packs and installs outside the checkout. Physical regular uses the configured initial filter/shortcut and honors summary skip; fullscreen opens the configured fork and restores its draft. Installed print and JSON keep positional `/tree` literal. Three additional installed fork controls cover regular, fullscreen and independent RPC; they do not claim an RPC selector. |
+
+Product/test/contracts `b6c73008`, installed fixture `9474d59b`. Docker `term03-qualified` (`sha256:bea759631763cf3c550bde2282affa8f2ef7e311ae093f791dd300dbfe5e8bb1`): **299 tests in 16 complete owners** and workspace/parity typecheck plus architecture; **five installed tests** and parity typecheck on the same image with only the final installed test fixture copied in. Build and documentation lint passed; bundle budgets are unchanged. The first PTY owner run had a zero-byte regular summary startup deadline failure, not seen in the complete final owner run. The first installed run timed out in two new tests; a diagnostic run showed both selectors using defaults because its agent directory was inside the denied workspace. A sibling agent directory and the existing fixed dark-theme test option qualify the controls without weakening trust or raising deadlines. Receipts: `/tmp/term03-{build-final,pty-first,final-owners,final-installed,installed-control,installed-verified,installed-verified-input,final-types}.log`.
+
+**TERM-03: DONE. Terminal: 1/4 DONE. Audit: IN PROGRESS — 35/56 closed (62.5%), 21 open (seven PARTIAL, four ABSENT, 10 TO BE DEFINED).**
