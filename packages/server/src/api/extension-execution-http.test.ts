@@ -317,6 +317,7 @@ it('reloads only the addressed session from an owned command and retains the pri
  const lifecycleLog=path.join(root,'session-generation-lifecycle.jsonl');
  const lifecycle=async()=> (await readFile(lifecycleLog,'utf8').catch(()=> '')).trim().split('\n').filter(Boolean);
  const journalLog=path.join(root,'session-generation-hooks.jsonl');
+ const selectionLog=path.join(root,'session-generation-selection.jsonl');
  const module=(tag:string)=>`import {MockProvider} from '@ai-harness/core';import {appendFileSync} from 'node:fs';
  export default api=>{
    api.registerProvider('mock',{overlay:true,create:(config,original)=>{
@@ -342,6 +343,7 @@ it('reloads only the addressed session from an owned command and retains the pri
      : args==='tree' ? (await ctx.hostControl.session.apply({kind:'navigate',entryId:ctx.sessionManager.get(ctx.currentSessionId).messages[0].id,summarize:true})).status
      : args==='select' ? (await ctx.hostControl.selection.apply({kind:'model',provider:'mock',model:'model-second'})).status : '${tag}'});
    api.registerCommand('reload-${tag}',{description:'Palette ${tag}',handler:()=> '${tag}'});
+   api.on('selection:model',receipt=>appendFileSync(${JSON.stringify(selectionLog)},['${tag}',receipt.sessionId,receipt.model].join(' ')+String.fromCharCode(10)));
    for(const event of ['session:activate','session:deactivate','session:create','session:delete','message:add','compaction:end']){
      api.on(event,({sessionId,reason})=>appendFileSync(${JSON.stringify(lifecycleLog)},['${tag}',event,sessionId,reason].filter(Boolean).join(' ')+'\\n'));
    }
@@ -473,6 +475,7 @@ it('reloads only the addressed session from an owned command and retains the pri
    expect(await invoke(peer,'select')).toBe('refused');
    expect(services.sessionManager.get(source)?.model).toBe('model-second');
    expect(services.sessionManager.get(peer)?.model).not.toBe('model-second');
+    expect((await readFile(selectionLog,'utf8')).trim()).toBe(`second ${source} model-second`);
    await writeFile(file,`export default api=>{api.registerProvider('mock',{overlay:true,create:()=>{throw Error('candidate provider failed');}});};`);
    expect(await invoke(source,'reload')).toBe('refused');
    expect(await invoke(source,'read')).toBe('second');expect(await invoke(peer,'read')).toBe('first');
@@ -1246,6 +1249,30 @@ it('admits real extension-originated idle/queued messages and current-run stop o
     const response=await post('agent/runs',{cwd,provider:'mock',input:'Host tool admission',toolPreset:'full',maxRetries:0,autoCompaction:false});expect(response.status).toBe(202);const active=(await response.json()).run;
     expect((await services.agentRuntime.wait(active.id))?.phase).toBe(tool==='host_model_send'?'completed':'stopped');expect(modelCalls).toBe(tool==='host_model_send'?3:1); // Existing review settle hook adds its bounded custom continuation.
   }
+});
+
+it('observes accepted native and owned Server selection changes without new client events',async()=>{
+  const manager=services.sessionManager, source=await manager.create({cwd,model:'observation-start',thinking:'off'});
+  const model=vi.fn(event=>{expect(Object.isFrozen(event)).toBe(true);expect(manager.get(source.id)?.model).toBe(event.model);});
+  const thinking=vi.fn(event=>{expect(Object.isFrozen(event)).toBe(true);expect(manager.get(source.id)?.thinking).toBe(event.level);});
+  const stream=services.resolveProvider('mock')!.streamChat;
+  const calls=vi.isMockFunction(stream)?stream.mock.calls.length:undefined;
+  const patch=(value:unknown)=>fetch(`${base}/api/sessions/${source.id}`,{method:'PATCH',headers,body:JSON.stringify(value)});
+  try {
+    await services.extensionRegistry.load('selection-observer',api=>{api.on('selection:model',model);api.on('selection:thinking',thinking);});
+    expect((await patch({model:'mock-model',thinking:'high'})).status).toBe(200);
+    expect((await patch({model:'mock-model',thinking:'high'})).status).toBe(200);
+    expect((await patch({thinking:'invalid'})).status).toBe(400);
+    const owned=await post(`agent/sessions/${source.id}/commands/host_select`,{args:JSON.stringify({kind:'thinking',level:'off'})});
+    expect(owned.status).toBe(200);expect(JSON.parse((await owned.json()).output)).toEqual({status:'accepted'});
+    expect(model).toHaveBeenCalledExactlyOnceWith({sessionId:source.id,provider:'mock',model:'mock-model',previousProvider:'mock',previousModel:'observation-start'});
+    expect(thinking.mock.calls.map(([event])=>event)).toEqual([
+      {sessionId:source.id,level:'high',previousLevel:'off'}, {sessionId:source.id,level:'off',previousLevel:'high'},
+    ]);
+    if (vi.isMockFunction(stream)) expect(stream.mock.calls).toHaveLength(calls!);
+    expect(services.agentRuntime.getSessionRun(source.id)).toBeUndefined();
+    expect(services.agentRuntime.journal.replay(source.id).events.map(event=>event.type)).not.toContain('selection:model');
+  } finally { await services.extensionRegistry.unload('selection-observer'); }
 });
 
 it('applies owned selection to the next physical Server turn without rewriting configuration',async()=>{

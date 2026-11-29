@@ -1253,12 +1253,19 @@ export function createApp(config?: ServerConfig): express.Application {
       res.status(400).json({ error: 'No supported session field provided' });
       return;
     }
-    const updated = await sm.update(req.params.id, changes);
-    if (!updated) {
-      res.status(404).json({ error: 'Session not found' });
-      return;
-    }
-    sendBoundedJson(res, serializeSessionPage(updated, { limit: 80 }));
+    const source = changes.model !== undefined || changes.thinking !== undefined ? sm.get(req.params.id) : undefined;
+    const lifetime = source ? sessionCopyRequest(req, res) : undefined;
+    try {
+      const observe = source && lifetime && services.captureSelectionChange?.(source, lifetime.signal);
+      const updated = await sm.update(req.params.id, changes);
+      if (lifetime?.signal.aborted) return;
+      if (!updated) {
+        res.status(404).json({ error: 'Session not found' });
+        return;
+      }
+      if (updated === source) await observe?.();
+      if (!lifetime?.signal.aborted) sendBoundedJson(res, serializeSessionPage(updated, { limit: 80 }));
+    } finally { lifetime?.dispose(); }
   });
 
   /** POST /api/sessions/:id/auto-name - Generate a concise title with the selected provider. */

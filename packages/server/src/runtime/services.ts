@@ -73,6 +73,7 @@ export interface RuntimeServiceOptions {
 export interface RuntimeServices {
   createDirectChatHost?(provider: AiProvider, name: string, sessionId: string): ExtensionDirectChatHost | undefined;
   captureExtensionWorkspace(cwd:string, projectId?:string):AbortSignal|undefined;
+  captureSelectionChange?(session: Session, caller: AbortSignal): (() => Promise<void>) | undefined;
   reloadSessionExtensions?(source:Session, signal:AbortSignal, current:()=>boolean, commit:()=>void):Promise<boolean>;
   isSessionExtensionReloading?(sessionId:string):boolean;
   readWorkspaceCommands(cwd?:string,projectId?:string,sessionId?:string):Promise<ReturnType<ExtensionRegistry['getCommands']>>;
@@ -298,6 +299,41 @@ export async function createRuntimeServices(
     resolvePhysical(name,registry)??registry.getVirtualProvider(name);
   const selectionServices=(registry:ExtensionRegistry)=>({configurationStore,modelCatalog,sessionManager,extensionRegistry:registry,workspaceManager,trustManager,
     isolated:registry!==extensionRegistry,resolveProvider:(name:string)=>resolveProvider(name,registry)});
+  const selectionObservations = new WeakMap<Session, symbol>();
+  function captureSelectionChange(session: Session, caller: AbortSignal, base?: {provider:string;model?:string}) {
+    const {id, cwd, workspaceId, activeLeafId} = session;
+    if (!cwd || caller.aborted || sessionManager.get(id) !== session) return;
+    const registry = agentRuntime.getSessionExtensionRegistry(id), isolated = registry !== extensionRegistry;
+    const lease = isolated ? agentRuntime.captureSessionExtensionLease(session, registry) : captureExtensionWorkspace(cwd,workspaceId);
+    if (isolated && !lease) return;
+    const tree = agentRuntime.captureTreeEpoch(session), revision = Symbol();
+    selectionObservations.set(session,revision);
+    const read = () => {
+      const {values} = resolveEffectiveConfiguration({configurationStore},{projectId:workspaceId,session});
+      return {provider:values.provider ?? 'mock', model:values.model, level:values.thinking ?? 'off'};
+    };
+    const previous = {...read(), ...base};
+    const valid = () => !caller.aborted && !lease?.aborted && tree() && selectionObservations.get(session) === revision
+      && sessionManager.get(id) === session && session.cwd === cwd && session.workspaceId === workspaceId
+      && session.activeLeafId === activeLeafId && agentRuntime.getSessionExtensionRegistry(id) === registry;
+    let published: ReturnType<typeof read> | undefined;
+    const current = () => {
+      if (!valid() || !published) return false;
+      const actual = read();
+      return actual.provider === published.provider && actual.model === published.model && actual.level === published.level;
+    };
+    const emit = registry.captureSelectionObservers({cwd:lease ? cwd : undefined,current,requireAuthorization:isolated,
+      authorize:async()=>current() && await workspaceManager.resolve(cwd,{kind:'directory'}) === cwd && await trustManager.isTrusted(cwd) && current()});
+    return async () => {
+      if (!valid()) return;
+      const next = published = read(), redact = (value:string) => proxy.redactText(value);
+      if (next.model && (next.provider !== previous.provider || next.model !== previous.model)) await emit('selection:model',{
+        sessionId:id,provider:redact(next.provider),model:redact(next.model),previousProvider:redact(previous.provider),
+        previousModel:previous.model === undefined ? null : redact(previous.model),
+      });
+      if (next.level !== previous.level && current()) await emit('selection:thinking',{sessionId:id,level:next.level,previousLevel:previous.level});
+    };
+  }
   const agentRuntime:AgentRuntime = new AgentRuntime({
     ...(exclusiveHost ? {} : {
       enableMarkdownDisplay:true,
@@ -317,7 +353,12 @@ export async function createRuntimeServices(
           codemodeMode:values.codemodeMode, showCacheMissNotices:configurationStore.get('global').showCacheMissNotices !== false});
       },
       resolveHostSelection: async (session,_signal,current) => readAgentSelection(selectionServices(agentRuntime.getSessionExtensionRegistry(session.id)),session,current),
-      applyHostSelection: (session,change,signal,current,isCurrent) => applyAgentSelection(selectionServices(agentRuntime.getSessionExtensionRegistry(session.id)),session,change,signal,current,isCurrent),
+      applyHostSelection: async (session,change,signal,current,isCurrent) => {
+        const observe = change.kind !== 'tools' ? captureSelectionChange(session,signal,change.kind === 'model' ? current : undefined) : undefined;
+        const accepted = await applyAgentSelection(selectionServices(agentRuntime.getSessionExtensionRegistry(session.id)),session,change,signal,current,isCurrent);
+        if (accepted) await observe?.();
+        return accepted;
+      },
       resolveHostControlRequest: async (session: Session) => {
         const registry=agentRuntime.getSessionExtensionRegistry(session.id);
         return resolveAgentRunPolicy({ configurationStore, modelCatalog, agentSettings: providerSettings, codemodeSelfTest }, session,
@@ -814,7 +855,7 @@ export async function createRuntimeServices(
     subagentRuntime,
     terminalRuntime,
     reloadResources,
-    ...(!exclusiveHost?{reloadSessionExtensions,isSessionExtensionReloading:(id:string)=>pendingSessionReloads.has(id)}:{}),
+    ...(!exclusiveHost?{captureSelectionChange,reloadSessionExtensions,isSessionExtensionReloading:(id:string)=>pendingSessionReloads.has(id)}:{}),
     resolvePackages,
     createDirectChatHost,
     captureExtensionWorkspace,
