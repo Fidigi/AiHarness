@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import type { ModelCatalog, ProviderModelCatalog, ResourceEnableOutcome } from '@ai-harness/core';
+import type { ModelCatalog, ProviderModelCatalog, ResourceEnableOutcome, Session } from '@ai-harness/core';
 import { resolveEffectiveConfiguration } from '../config/effective-configuration.js';
 import type { RuntimeServices } from '../runtime/services.js';
 import { requireCapability } from '../security/request-security.js';
@@ -28,8 +28,9 @@ function withEnabledState(
   providers: ProviderModelCatalog[],
   services: RuntimeServices,
   projectId?: string,
+  session?: Session,
 ): ModelCatalog {
-  const effective = resolveEffectiveConfiguration(services, { projectId });
+  const effective = resolveEffectiveConfiguration(services, { projectId, sessionId:session?.id, session });
   const configured = effective.values.enabledModels;
   const enabled = configured ? new Set(configured) : undefined;
   const knownKeys = new Set(providers.flatMap(provider => provider.models.map(model => model.key)));
@@ -57,6 +58,25 @@ export function createModelRouter(servicesPromise: Promise<RuntimeServices>): Ro
     try {
       const projectId = optionalProjectId(request.query.projectId);
       const services = await servicesPromise;
+      const id=request.query.sessionId;
+      if(id!==undefined){
+        const source=typeof id==='string'?services.sessionManager.get(id):undefined;
+        const cwd=source?.cwd, workspace=source?.workspaceId;
+        response.setHeader('Cache-Control','no-store');
+        const unavailable=()=>response.status(409).json({error:'Session model catalogue unavailable.',code:'SESSION_MODELS_UNAVAILABLE'});
+        if(!source || !cwd || projectId!==undefined && projectId!==workspace){unavailable();return;}
+        const registry=services.agentRuntime.getSessionExtensionRegistry(source.id);
+        const isolated=registry!==services.extensionRegistry;
+        const lease=isolated?services.agentRuntime.captureSessionExtensionLease(source,registry):undefined;
+        if(isolated && !lease){unavailable();return;}
+        const current=()=>!lease?.aborted && services.sessionManager.get(source.id)===source && source.cwd===cwd
+          && source.workspaceId===workspace && services.agentRuntime.getSessionExtensionRegistry(source.id)===registry;
+        if(isolated && (await services.workspaceManager.resolve(cwd,{kind:'directory'}).catch(()=>undefined)!==cwd
+          || !await services.trustManager.isTrusted(cwd)) || !current()){unavailable();return;}
+        const providers=services.modelCatalog.readSessionCatalog(isolated?registry:undefined);
+        response.json(services.redactJson(withEnabledState(providers,services,workspace,source)));
+        return;
+      }
       // A failed publication may have changed disk; refresh never blesses stale memory.
       await services.configurationStore.load();
       const providers = await services.modelCatalog.getCatalog(

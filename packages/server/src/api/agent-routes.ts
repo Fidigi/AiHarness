@@ -624,6 +624,7 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>): Ro
       }
       input=stringValue(processed.input.content,'input')!;blocks=userBlocks(processed.input.blocks);
       const policy = await resolveAgentRunPolicy(services, session, { cwd, workspaceId: workspace.id, projectTrusted: trusted,
+        registry:registry===services.extensionRegistry?undefined:registry,
         provider: requestedProvider, model: requestedModel,
         systemPrompt: stringValue(body.systemPrompt, 'systemPrompt', { optional: true, max: 200_000 }),
         maxRetries: integerValue(body.maxRetries, 2, 0, 5), maxToolRounds: integerValue(body.maxToolRounds, 8, 1, 32) });

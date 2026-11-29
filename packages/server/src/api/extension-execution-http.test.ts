@@ -313,12 +313,14 @@ it('reloads only the addressed session from an owned command and retains the pri
  await mkdir(folder,{recursive:true});
  const mcpLog=path.join(root,'session-reload-second-mcp.jsonl');
  const mcpPeer=path.resolve('packages/core/src/mcp/fixtures/resource-server.mjs');
- const providerLog=path.join(root,'session-provider.jsonl');
+ const providerLog=path.join(root,'session-provider.jsonl'), declarationsLog=path.join(root,'session-model-declarations.txt');
  const module=(tag:string)=>`import {MockProvider} from '@ai-harness/core';import {appendFileSync} from 'node:fs';
  export default api=>{
    api.registerProvider('mock',{overlay:true,create:(config,original)=>{
      if(!original)throw Error('Expected native base');
      const model=new MockProvider(config);
+     model.getPublishedModels=()=>{appendFileSync(${JSON.stringify(declarationsLog)},'${tag} ');
+       return [{id:'model-${tag}',name:'Model ${tag}',capabilities:{toolCalls:true,imageInput:false,reasoning:false}}];};
      model.chat=async()=>({content:'summary-${tag}'});
      model.streamChat=async(_messages,_chunk,complete,_error,options)=>{
        appendFileSync(${JSON.stringify(providerLog)},JSON.stringify({tag:'${tag}',tools:options.tools.map(tool=>tool.name)})+'\\n');
@@ -333,7 +335,8 @@ it('reloads only the addressed session from an owned command and retains the pri
    api.registerMcpServer('reload_${tag}',${JSON.stringify({command:process.execPath,args:[mcpPeer],env:tag==='second'?{MCP_RESOURCE_LOG:mcpLog,MCP_RICH_TOOL:'yes'}:{} })});
    api.registerCommand('session-reload-proof',{description:'Check reload',handler:async(args,ctx)=>args==='reload'
      ? (await ctx.hostControl.session?.apply({kind:'reload'}))?.status ?? 'unavailable'
-     : args==='mcp' ? (await ctx.hostControl.refreshMcp()).status : '${tag}'});
+     : args==='mcp' ? (await ctx.hostControl.refreshMcp()).status
+     : args==='select' ? (await ctx.hostControl.selection.apply({kind:'model',provider:'mock',model:'model-second'})).status : '${tag}'});
    api.registerCommand('reload-${tag}',{description:'Palette ${tag}',handler:()=> '${tag}'});
    api.before('before:input',event=>({input:{...event.input,content:'${tag}:'+event.input.content}}));
  };`;
@@ -387,6 +390,16 @@ it('reloads only the addressed session from an owned command and retains the pri
    };
    expect(await palette(source)).toEqual(['reload-second']);
    expect(await palette(peer)).toEqual(['reload-first']);
+   const models=async(sessionId:string)=>await fetch(`${base}/api/models?${new URLSearchParams({sessionId,refresh:'true'})}`,{headers});
+   const capturedDeclarations=await readFile(declarationsLog,'utf8');
+   for(const [sessionId,tag] of [[source,'second'],[peer,'first']]){
+     const response=await models(sessionId);expect(response.status).toBe(200);
+     const catalogue=await response.json();
+     expect(catalogue.providers.find((row:{provider:string})=>row.provider==='mock').models
+       .filter((row:{id:string})=>row.id.startsWith('model-')).map((row:{id:string})=>row.id)).toEqual([`model-${tag}`]);
+   }
+   expect(await readFile(declarationsLog,'utf8')).toBe(capturedDeclarations);
+   await expect(readFile(providerLog)).rejects.toMatchObject({code:'ENOENT'});
    const oauthRoute='provider-registry/extension-oauth';
    const choices=async(sessionId:string)=>{
      const reply=await fetch(`${base}/api/${oauthRoute}?${new URLSearchParams({sessionId})}`,{headers});
@@ -415,6 +428,7 @@ it('reloads only the addressed session from an owned command and retains the pri
    await services.trustManager.untrust(cwd);
    try {
      expect(await palette(source)).toEqual([]);
+     expect((await models(source)).status).toBe(409);
      expect(await choices(source)).toEqual([]);
      expect((await enroll(source,true)).status).toBe(409);
    } finally {await services.trustManager.trust(cwd);}
@@ -437,6 +451,10 @@ it('reloads only the addressed session from an owned command and retains the pri
      const compact=await post(`agent/sessions/${sessionId}/compact`,{provider:'mock'});
      expect(compact.status).toBe(200);expect(await compact.json()).toMatchObject({summary:`summary-${tag}`});
    }
+   expect(await invoke(source,'select')).toBe('accepted');
+   expect(await invoke(peer,'select')).toBe('refused');
+   expect(services.sessionManager.get(source)?.model).toBe('model-second');
+   expect(services.sessionManager.get(peer)?.model).not.toBe('model-second');
    await writeFile(file,`export default api=>{api.registerProvider('mock',{overlay:true,create:()=>{throw Error('candidate provider failed');}});};`);
    expect(await invoke(source,'reload')).toBe('refused');
    expect(await invoke(source,'read')).toBe('second');expect(await invoke(peer,'read')).toBe('first');

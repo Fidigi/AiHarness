@@ -7,7 +7,9 @@ import {
   readPublishedProviderApi,
   inferModelCapabilities,
   type PublishedModelMetadata,
+  type ProviderModelState,
   type AiProvider,
+  type ExtensionRegistry,
   type VirtualModelRegistry,
 } from '@ai-harness/core';
 import type {
@@ -28,6 +30,7 @@ export type PublishedModel = PublishedModelMetadata;
 export class ModelCatalogService {
   private readonly discovered = new Map<string, string[]>();
   private readonly discoverySources = new Map<string, AiProvider>();
+  private readonly nativeDeclarations = new WeakMap<AiProvider, Pick<ProviderModelState,'configuredModel'|'discoveryAuthoritative'|'publishedModels'>>();
   private updatedAt?: string;
   private lastCatalog?: ProviderModelCatalog[];
   private publicationRevision=0;
@@ -58,8 +61,10 @@ export class ModelCatalogService {
     return this.updatedAt ?? new Date(0).toISOString();
   }
 
-  getCapabilities(provider: string, model: string | undefined): ModelCapabilities | undefined {
+  getCapabilities(provider: string, model: string | undefined,registry?:ExtensionRegistry): ModelCapabilities | undefined {
     if (!model) return undefined;
+    if(registry)return this.readSessionCatalog(registry).find(group=>group.provider===provider)?.models
+      .find(row=>row.id===model)?.capabilities ?? inferModelCapabilities(provider,model);
     const custom = this.customModels().find(candidate => candidate.provider === provider && candidate.id === model);
     if (custom) return { ...custom.capabilities };
     const published = this.publishedModel(provider, model);
@@ -126,21 +131,34 @@ export class ModelCatalogService {
     return this.refreshPromise;
   }
 
-  private buildCatalog(): ProviderModelCatalog[] {
-    const providerStates = new Map(this.proxy.getProviders().map(provider => [provider.type, provider.configured]));
-    for (const model of this.customModels()) {
-      if (!providerStates.has(model.provider)) providerStates.set(model.provider, this.proxy.isConfigured(model.provider));
+  /** Read captured declarations and exact-instance cached discovery only, never invoke a provider. */
+  readSessionCatalog(registry?:ExtensionRegistry): ProviderModelCatalog[] {
+    return this.buildCatalog(registry,true);
+  }
+
+  private buildCatalog(registry?:ExtensionRegistry,passive=false): ProviderModelCatalog[] {
+    const providerStates = new Map(this.proxy.getProviders(registry).map(provider => [provider.type, provider.configured]));
+    const custom=this.customModels();
+    for (const model of custom) {
+      if (!providerStates.has(model.provider)) providerStates.set(model.provider,
+        registry ? !!this.proxy.getSessionProvider(registry,model.provider) : !passive && this.proxy.isConfigured(model.provider));
     }
     const catalog = buildProviderModelCatalog([...providerStates].map(([provider, configured]) => {
-      const instance = this.proxy.getAgentProvider(provider), publication = instance ? getProviderPublication(instance) : undefined;
-      return { provider, configured,
-        configuredModel: publication ? publication.configuredModel : instance?.getConfiguredModel(),
-        discoveryAuthoritative: publication?.discoveryAuthoritative ?? instance?.isModelDiscoveryAuthoritative?.() === true,
-        publishedModels: instance ? getProviderPublishedModels(instance) : undefined,
-        getModelApi: (model: string) => instance ? readPublishedProviderApi(instance, model) : undefined,
-        discoveredModels: this.discoverySources.get(provider) === instance ? this.discovered.get(provider) : publication?.cachedModels,
+      const instance = registry?this.proxy.getSessionProvider(registry,provider):this.proxy.getAgentProvider(provider);
+      const publication = instance ? getProviderPublication(instance) : undefined;
+      const native=instance && !publication ? passive?this.nativeDeclarations.get(instance):{
+        configuredModel:instance.getConfiguredModel(),discoveryAuthoritative:instance.isModelDiscoveryAuthoritative?.()===true,
+        publishedModels:getProviderPublishedModels(instance),
+      } : undefined;
+      if(instance && native && !passive)this.nativeDeclarations.set(instance,native);
+      return { provider, configured: configured && (!passive || !!publication || !!native),
+        configuredModel: publication?.configuredModel ?? native?.configuredModel,
+        discoveryAuthoritative: publication?.discoveryAuthoritative ?? native?.discoveryAuthoritative,
+        publishedModels: instance && publication ? getProviderPublishedModels(instance) : native?.publishedModels,
+        getModelApi: (model: string) => instance && (!passive || publication) ? readPublishedProviderApi(instance, model) : undefined,
+        discoveredModels: instance && this.discoverySources.get(provider) === instance ? this.discovered.get(provider) : publication?.cachedModels,
       };
-    }), this.customModels());
-    return this.virtualModels?.().overlayCatalog(catalog) ?? catalog;
+    }), custom);
+    return (registry?.virtualModels ?? this.virtualModels?.())?.overlayCatalog(catalog) ?? catalog;
   }
 }

@@ -1,4 +1,4 @@
-import { loadAgentSettings, resolveInstructionPrompt, type StartAgentRunRequest, type Session } from '@ai-harness/core';
+import { loadAgentSettings, resolveInstructionPrompt, type StartAgentRunRequest, type Session, type ExtensionRegistry } from '@ai-harness/core';
 import { resolveEffectiveConfiguration } from '../config/effective-configuration.js';
 import type { RuntimeServices } from './services.js';
 
@@ -6,7 +6,7 @@ import type { RuntimeServices } from './services.js';
 export async function resolveAgentRunPolicy(
   services: Pick<RuntimeServices, 'configurationStore' | 'modelCatalog' | 'agentSettings' | 'codemodeSelfTest'>,
   session: Session,
-  input: { cwd: string; workspaceId?: string; projectTrusted: boolean; provider?: string; model?: string; systemPrompt?: string; maxRetries?: number; maxToolRounds?: number },
+  input: { cwd: string; workspaceId?: string; projectTrusted: boolean; provider?: string; model?: string; registry?:ExtensionRegistry; systemPrompt?: string; maxRetries?: number; maxToolRounds?: number },
 ): Promise<Omit<StartAgentRunRequest, 'sessionId' | 'cwd' | 'input' | 'trigger' | 'signal' | 'admissionOnly'>> {
   const effective = resolveEffectiveConfiguration(services, { projectId: input.workspaceId, sessionId: session.id, session });
   const provider = (effective.provenance.provider?.scope === 'environment' ? effective.values.provider : input.provider)
@@ -14,7 +14,7 @@ export async function resolveAgentRunPolicy(
   const model = effective.values.model ?? input.model;
   const instructions = await resolveInstructionPrompt({ cwd: input.cwd, agentDir: services.agentSettings.agentDir,
     agentDirTrusted: true, projectTrusted: input.projectTrusted, systemPromptText: input.systemPrompt ?? effective.values.systemPrompt });
-  const supportsTools = services.modelCatalog.getCapabilities(provider, model)?.toolCalls !== false;
+  const supportsTools = services.modelCatalog.getCapabilities(provider, model,input.registry)?.toolCalls !== false;
   const settings = (await loadAgentSettings({ cwd: input.cwd, projectTrusted: input.projectTrusted })).settings;
   return { workspaceId: input.workspaceId, provider, model, thinking: effective.values.thinking,
     thinkingBudgets: effective.values.thinkingBudgets ?? settings.thinkingBudgets, cacheWarming: settings.cacheWarming,

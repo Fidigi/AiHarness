@@ -3,12 +3,12 @@ import { agentToolExposure, isDeclaredToolExposure, clampPublishedThinkingLevel,
 import { resolveEffectiveConfiguration } from '../config/effective-configuration.js';
 import type { RuntimeServices } from './services.js';
 
-type SelectionServices=Pick<RuntimeServices,'configurationStore'|'modelCatalog'|'sessionManager'|'extensionRegistry'|'resolveProvider'|'workspaceManager'|'trustManager'>;
+type SelectionServices=Pick<RuntimeServices,'configurationStore'|'modelCatalog'|'sessionManager'|'extensionRegistry'|'resolveProvider'|'workspaceManager'|'trustManager'> & {isolated?:boolean};
 /** Passive effective selection: neither model discovery nor MCP preparation. */
 export function readAgentSelection(services:SelectionServices,session:Session,current?:Pick<ExtensionHostSelectionState,'provider'|'model'>):ExtensionHostSelectionState & {supportsTools:boolean} {
   const {values}=resolveEffectiveConfiguration(services,{projectId:session.workspaceId,sessionId:session.id,session});
   const provider=current?.provider??values.provider??'mock',model=current?.model??values.model;
-  const supportsTools=services.modelCatalog.getCapabilities(provider,model)?.toolCalls!==false;
+  const supportsTools=services.modelCatalog.getCapabilities(provider,model,services.isolated?services.extensionRegistry:undefined)?.toolCalls!==false;
   const admitted=values.toolPreset==='chat-only'||!supportsTools?[]:
     services.extensionRegistry.getTools({projectCwd:session.cwd}).filter(tool=>(agentToolExposure(tool)!=='hidden')
       &&(!values.enabledTools||values.enabledTools.includes(tool.name))
@@ -27,7 +27,8 @@ export async function applyAgentSelection(services:SelectionServices,session:Ses
   if(change.kind==='tools')return false; // The runtime owns admitted declaration selection, not configuration writes.
   const state=readAgentSelection(services,session,base);
   if(change.kind==='model'){
-    const selected=services.resolveProvider(change.provider),catalogue=await services.modelCatalog.getCatalog(false);
+    const selected=services.resolveProvider(change.provider),catalogue=services.isolated
+      ? services.modelCatalog.readSessionCatalog(services.extensionRegistry) : await services.modelCatalog.getCatalog(false);
     const entry=catalogue.find(provider=>provider.provider===change.provider)?.models.find(model=>model.id===change.model);
     if(!current()||!entry?.available||!selected?.validateConfig()||services.resolveProvider(change.provider)!==selected)return false;
     const config=effective(),known=new Set(catalogue.flatMap(provider=>provider.models.map(model=>model.key))),enabled=config.values.enabledModels;

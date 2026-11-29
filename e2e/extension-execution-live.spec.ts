@@ -499,7 +499,13 @@ test('owned Web command reloads only the addressed session executable',async({pa
   const workspace=await (await page.request.get('/api/workspaces/default')).json() as {cwd:string;id:string;trusted?:boolean};
   const directory=path.join(workspace.cwd,'.ai-harness','extensions');
   const file=path.join(directory,'browser-session-reload.mjs');
-  const module=(tag:string)=>`export default api=>{
+  const module=(tag:string)=>`import {MockProvider} from '@ai-harness/core';
+  export default api=>{
+    api.registerProvider('mock',{overlay:true,create:config=>{
+      const provider=new MockProvider(config);
+      provider.getPublishedModels=()=>[{id:'${tag}-MODEL',name:'Native session model',capabilities:{toolCalls:true,imageInput:false,reasoning:false}}];
+      return provider;
+    }});
     api.registerCommand('browser-session-reload',{description:'Verify isolated reload',handler:async(args,ctx)=>args==='apply'
       ? 'RELOAD_'+(await ctx.hostControl.session.apply({kind:'reload'})).status : '${tag}'});
     api.registerCommand('generation-${tag.endsWith('FIRST')?'first':'second'}',{description:'Generation command',handler:()=> '${tag}'});
@@ -529,6 +535,11 @@ test('owned Web command reloads only the addressed session executable',async({pa
       expect(await reply.json()).toEqual({output,...(argument==='apply'?{extensionsReloaded:true}:{})});
       await expect(page.getByText(output,{exact:true})).toBeVisible();
     };
+    const checkModel=async(tag:string,absent:string)=>{
+      await page.getByLabel('Select the model',{exact:true}).click();
+      await expect(page.locator(`#model-suggestions option[value="${tag}-MODEL"]`)).toHaveCount(1);
+      await expect(page.locator(`#model-suggestions option[value="${absent}-MODEL"]`)).toHaveCount(0);
+    };
     await visit(sessions[0]);await command('read','BROWSER_RELOAD_FIRST');
     await writeFile(file,module('BROWSER_RELOAD_SECOND'));
     await command('apply','RELOAD_accepted');
@@ -539,11 +550,13 @@ test('owned Web command reloads only the addressed session executable',async({pa
     await expect(palette).toContainText('/generation-second');
     await expect(palette).not.toContainText('/generation-first');
     await command('read','BROWSER_RELOAD_SECOND');
+    await checkModel('BROWSER_RELOAD_SECOND','BROWSER_RELOAD_FIRST');
     await visit(sessions[1]);
     await composer.fill('/generation-');
     await expect(palette).toContainText('/generation-first');
     await expect(palette).not.toContainText('/generation-second');
     await command('read','BROWSER_RELOAD_FIRST');
+    await checkModel('BROWSER_RELOAD_FIRST','BROWSER_RELOAD_SECOND');
     expect(modelPosts).toBe(0);
   }finally{
     for(const id of sessions)await page.request.delete(`/api/sessions/${id}`);

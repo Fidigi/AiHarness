@@ -841,7 +841,7 @@ export class AiProxyServer {
   }
 
   /** Get configured providers list without exposing credentials. */
-  getProviders(): Array<{ type: string; configured: boolean }> {
+  getProviders(registry?:ExtensionRegistry): Array<{ type: string; configured: boolean }> {
     const providers = [
       { type: 'openai', configured: !!this.openaiProxy },
       { type: 'anthropic', configured: !!this.anthropicProxy },
@@ -855,6 +855,13 @@ export class AiProxyServer {
       ...(this.config.enableMockProvider ? [{ type: 'mock', configured: true }] : []),
       ...[...this.customProxies.keys()].sort().map(type => ({ type, configured: true })),
     ];
+    if (registry) {
+      const names=new Set([...providers.map(row=>row.type),...(this.sessionProviders.get(registry)?.providers.keys() ?? [])]);
+      return [...names].map(type=>{
+        const provider=this.getSessionProvider(registry,type);
+        return {type,configured:!!provider && (getProviderPublication(provider)?.available ?? true)};
+      });
+    }
     for (const type of this.extensionProviderNames) {
       const existing = providers.find(row => row.type === type), configured = this.isConfigured(type);
       if (existing) existing.configured = configured; else providers.push({ type, configured });

@@ -1466,11 +1466,12 @@ export async function* streamTerminalEvents(
 // ===================================================================
 
 /** Load the provider-grouped model catalogue and its effective enabled state. */
-export async function getModelCatalog(projectId?: string, refresh = false): Promise<ApiResponse<ModelCatalog>> {
+export async function getModelCatalog(projectId?: string, refresh = false,sessionId?:string): Promise<ApiResponse<ModelCatalog>> {
   try {
     const query = new URLSearchParams();
     if (projectId) query.set('projectId', projectId);
     if (refresh) query.set('refresh', 'true');
+    if (sessionId) query.set('sessionId',sessionId);
     const response = await apiFetch(`${API_BASE}/models${query.size ? `?${query}` : ''}`);
     const data = await response.json().catch(() => ({})) as ModelCatalog & { error?: string };
     if (!response.ok) throw new Error(data.error || `HTTP ${response.status}`);

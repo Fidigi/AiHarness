@@ -290,22 +290,27 @@ export async function createRuntimeServices(
     ? proxy.getAgentProvider(name) : proxy.getSessionProvider(registry,name);
   const resolveProvider:RuntimeServices['resolveProvider']=(name,registry=extensionRegistry)=>
     resolvePhysical(name,registry)??registry.getVirtualProvider(name);
-  const selectionServices={configurationStore,modelCatalog,sessionManager,extensionRegistry,workspaceManager,trustManager,resolveProvider};
+  const selectionServices=(registry:ExtensionRegistry)=>({configurationStore,modelCatalog,sessionManager,extensionRegistry:registry,workspaceManager,trustManager,
+    isolated:registry!==extensionRegistry,resolveProvider:(name:string)=>resolveProvider(name,registry)});
   const agentRuntime:AgentRuntime = new AgentRuntime({
     ...(exclusiveHost ? {} : {
       enableMarkdownDisplay:true,
       resolveHostControlCwd: (cwd: string) => workspaceManager.resolve(cwd, { kind: 'directory' }),
       readHostCatalogue:session=>{
         const registry:ExtensionRegistry=agentRuntime.getSessionExtensionRegistry(session.id);
-        return readExtensionCatalogue(registry,modelCatalog.readCached()?.flatMap(group=>group.models.map(model=>({provider:model.provider,id:model.id,name:model.name})))??null,[],
+        const models=registry===extensionRegistry?modelCatalog.readCached():modelCatalog.readSessionCatalog(registry);
+        return readExtensionCatalogue(registry,models?.flatMap(group=>group.models.map(model=>({provider:model.provider,id:model.id,name:model.name})))??null,[],
           registry.getCommands({projectCwd:session.cwd && (registry!==extensionRegistry || captureExtensionWorkspace(session.cwd,session.workspaceId))?session.cwd:undefined})
             .map(command=>({...command,source:'extension'})));
       },
-      resolveHostSelection: async (session,_signal,current) => readAgentSelection(selectionServices,session,current),
-      applyHostSelection: (session,change,signal,current,isCurrent) => applyAgentSelection(selectionServices,session,change,signal,current,isCurrent),
-      resolveHostControlRequest: async (session: Session) => resolveAgentRunPolicy(
-        { configurationStore, modelCatalog, agentSettings: providerSettings, codemodeSelfTest }, session,
-        { cwd: session.cwd!, workspaceId: session.workspaceId, projectTrusted: await trustManager.isTrusted(session.cwd!) }),
+      resolveHostSelection: async (session,_signal,current) => readAgentSelection(selectionServices(agentRuntime.getSessionExtensionRegistry(session.id)),session,current),
+      applyHostSelection: (session,change,signal,current,isCurrent) => applyAgentSelection(selectionServices(agentRuntime.getSessionExtensionRegistry(session.id)),session,change,signal,current,isCurrent),
+      resolveHostControlRequest: async (session: Session) => {
+        const registry=agentRuntime.getSessionExtensionRegistry(session.id);
+        return resolveAgentRunPolicy({ configurationStore, modelCatalog, agentSettings: providerSettings, codemodeSelfTest }, session,
+          { cwd: session.cwd!, workspaceId: session.workspaceId, projectTrusted: await trustManager.isTrusted(session.cwd!),
+            registry:registry===extensionRegistry?undefined:registry });
+      },
     }),
     terminalComponents: true,
     resolveTerminalComponentCwd: cwd => workspaceManager.resolve(cwd, { kind: 'directory' }),

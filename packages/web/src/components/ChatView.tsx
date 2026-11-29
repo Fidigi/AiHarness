@@ -43,6 +43,7 @@ import {
   getAgentCapabilities,
   getAgentPalette,
   getAgentState,
+  getModelCatalog,
   getEffectiveConfiguration,
   getPaletteResource,
   getSession,
@@ -250,8 +251,9 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
     ? effectiveConfiguration.values.provider
     : currentSession?.draft ? effectiveConfiguration?.values.provider : savedVirtualProvider ?? (hostProvider?.sessionId===currentSession?.id?hostProvider?.provider:undefined)) as ProviderType | undefined ?? selectedProviderType;
   const providerConfig = useSessionStore(state => state.providers.available[activeProviderType]);
-  const modelCatalog = useSessionStore(state => state.providers.catalog);
-  const hydrateModelCatalog = useSessionStore(state => state.hydrateModelCatalog);
+  const sharedModelCatalog = useSessionStore(state => state.providers.catalog);
+  const [modelFrame,setModelFrame]=useState<{view:string;data?:ModelCatalog}>();
+  const modelRequest=useRef(0);
   const currentRun = useSessionStore(state => id ? getStoredRun(state.runs, id) : undefined);
   const input = useSessionStore(state => id ? getSessionRecord(state.drafts, id) ?? '' : '');
   const attachments = useSessionStore(state => id ? getSessionRecord(state.attachments, id) ?? EMPTY_ATTACHMENTS : EMPTY_ATTACHMENTS);
@@ -339,6 +341,7 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
   interactionScopeRef.current = { workspaceId: workspace?.id, cwd: workspace?.cwd, sessionId: id, runId: currentRun?.id };
   const palette=paletteFrame?.view===interactionView?paletteFrame.items:[];
   const paletteSession=currentSession?.draft?undefined:currentSession?.id;
+  const modelCatalog=modelFrame?.view===interactionView?modelFrame.data:paletteSession?undefined:sharedModelCatalog;
   const interactionAddressRef = useRef(interactionView);
   interactionAddressRef.current = interactionView;
   const interactionEpochRef = useRef(interactionEpoch);
@@ -1147,9 +1150,8 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
     ?? effectiveConfiguration?.values.model
     ?? providerConfig?.model
     ?? '';
-  const modelSupportsTools = modelCatalog?.providers
-    .find(group => group.provider === activeProviderType)?.models
-    .find(entry => entry.id === model)?.capabilities.toolCalls !== false;
+  const models=modelCatalog?.providers.find(group => group.provider === activeProviderType)?.models;
+  const modelSupportsTools = models?.find(entry => entry.id === model)?.capabilities.toolCalls !== false;
   const thinking = (thinkingLocked ? effectiveConfiguration?.values.thinking : currentSession?.thinking)
     ?? effectiveConfiguration?.values.thinking
     ?? 'off';
@@ -1297,7 +1299,9 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
         }
         return;
       }
-      if(result.data?.extensionsReloaded) void refreshPalette();
+      if(result.data?.extensionsReloaded && interactionAddressRef.current===interactionView){
+        modelRequest.current++;setModelFrame(undefined);void refreshPalette();
+      }
       const title=result.data?.titleIntent;
       if(result.success && title?.sessionId===currentSession.id && title.cwd===workspace.cwd && ownsView()
         && typeof title.text==='string' && title.text.trim() && title.text.length<=1024 && new TextEncoder().encode(title.text).length<=1024
@@ -2437,11 +2441,16 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
               placeholder={`${t('chat.setting.auto')} · ${model}`}
               title={t('chat.settingScope', { scope: t(`chat.scope.${modelScope}`) })}
               aria-label={t('settings.selectModel')}
-              onFocus={() => void hydrateModelCatalog()}
+              onFocus={async()=>{
+                const ticket=++modelRequest.current;
+                const {data}=await getModelCatalog(workspace?.id,false,paletteSession);
+                if(ticket===modelRequest.current && interactionMount.current && interactionAddressRef.current===interactionView)
+                  setModelFrame({view:interactionView,data});
+              }}
               disabled={modelLocked}
               onChange={event => void changeSetting('model', event.target.value || undefined)}
             />
-            <datalist id="model-suggestions">{modelSuggestions(activeProviderType, modelCatalog).map(item => <option key={item} value={item} />)}</datalist>
+            <datalist id="model-suggestions">{models?.filter(item=>item.enabled && item.available).map(item => <option key={item.id} value={item.id} />)}</datalist>
           </label>
           <select
             className="composer-setting"
@@ -2611,20 +2620,6 @@ function formatDuration(durationMs: number): string {
   const hours = Math.floor(seconds / 3_600);
   const minutes = Math.floor((seconds % 3_600) / 60);
   return `${hours ? `${hours}h ` : ''}${minutes}m ${seconds % 60}s`;
-}
-
-function modelSuggestions(type: ProviderType, catalog?: ModelCatalog): string[] {
-  const group = catalog?.providers.find(provider => provider.provider === type);
-  if (group) return group.models.filter(model => model.enabled && model.available).map(model => model.id);
-  const models: Partial<Record<ProviderType, string[]>> = {
-    openai: ['gpt-4o', 'gpt-4.1', 'o3'],
-    anthropic: ['claude-3-7-sonnet-latest', 'claude-3-5-haiku-latest'],
-    google: ['gemini-2.5-pro', 'gemini-2.0-flash'],
-    vertex: ['gemini-2.5-pro', 'gemini-2.0-flash'],
-    local: ['local-model'],
-    mock: ['mock-model'],
-  };
-  return models[type] ?? [];
 }
 
 export default ChatView;
