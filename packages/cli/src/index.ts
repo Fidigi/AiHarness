@@ -88,6 +88,7 @@ import { TerminalUI } from './tui/terminal-ui.js';
 import { FullscreenUI } from './tui/fullscreen-ui.js';
 import { FullscreenInput } from './tui/fullscreen-input.js';
 import { TerminalInteractions } from './tui/terminal-interactions.js';
+import { SessionSelector } from './tui/session-selector.js';
 import { EditorState } from './tui/editor-state.js';
 import { unsupportedCliSettings } from './tui/terminal-settings.js';
 import { cliCacheNotices, formatCliCacheNotices } from './tui/cache-notices.js';
@@ -681,6 +682,8 @@ async function main(): Promise<void> {
   let externalEditorOpen=false;
   let executableReloadRunning=false;
   let activeSessionNavigation: object | undefined;
+  let sessionSelectorController: AbortController | undefined;
+  let lastIdleEscape: number | undefined;
   let selectionRevision = 0;
   let selectionObservation = Symbol();
   let selectedToolNames: Set<string> | undefined;
@@ -1782,10 +1785,18 @@ async function main(): Promise<void> {
     shutdown('Au revoir ! 👋', terminalMode === 'fullscreen' ? 0 : undefined);
   };
 
-  const escapeInterrupt = (): void => {
+  const escapeInterrupt = (presses: readonly number[] = []): void => {
+    const previous = lastIdleEscape;
+    lastIdleEscape = undefined;
     if (terminalInteractions?.active) { terminalInteractions.key({ name: 'escape' }); return; }
     if (hotkeyView) { closeHotkeys(); return; }
-    cancelActiveOperation();
+    if (cancelActiveOperation() || !presses.length || !idleSessionEscape()) return;
+    const action = settingsResolution.settings.doubleEscapeAction ?? 'tree';
+    if (action === 'none') return;
+    const last = presses.at(-1)!;
+    const first = presses.length === 2 ? presses[0] : previous;
+    if (first !== undefined && last - first < 500) void runSessionSelector(action);
+    else lastIdleEscape = last;
   };
 
   async function observeSessionActivation(source:Session, selection:{reason:'startup'} |
@@ -2813,6 +2824,107 @@ async function main(): Promise<void> {
     await processInput(input);
   }
 
+  function sessionSelectorAvailable(): boolean {
+    return !shuttingDown && !conversationRunning && !conversationRun && !activeSessionNavigation && !foregroundInputRunning
+      && !activeAbortController && !shortcutController && !executableReloadRunning && !externalEditorOpen
+      && !hotkeyView && !isMultiLineMode && !terminalInteractions?.active;
+  }
+
+  function idleSessionEscape(): boolean {
+    return Boolean(terminalInteractions) && sessionSelectorAvailable() && !inputDriver.getValue().trim();
+  }
+
+  async function runSessionSelector(kind: 'tree' | 'fork'): Promise<void> {
+    const dialogs = terminalInteractions;
+    if (!dialogs || !sessionSelectorAvailable()) return;
+    const id = currentSessionId, source = sessionManager.get(id), cwd = workspaceCwd, driver = inputDriver;
+    if (!source || source.cwd !== cwd || ctx.currentSessionId !== id) return;
+    const { activeLeafId: leaf, workspaceId, updatedAt } = source;
+    const commandContext = ctx, provider = ctx.provider, revision = selectionRevision;
+    const controller = new AbortController(), owner = {};
+    const signal = AbortSignal.any([controller.signal, hostControlLifetime.signal, providerHost.signal]);
+    const current = () => !signal.aborted && !shuttingDown && activeSessionNavigation === owner && driver === inputDriver
+      && !conversationRunning && !conversationRun && ctx === commandContext && ctx.currentSessionId === id && currentSessionId === id
+      && sessionManager.get(id) === source && source.cwd === cwd && source.workspaceId === workspaceId && source.activeLeafId === leaf
+      && source.updatedAt === updatedAt && workspaceCwd === cwd && ctx.cwd === cwd && ctx.provider === provider && selectionRevision === revision;
+    const check = () => { if (!current()) throw new AgentAbortError(); };
+    let finish!: () => void;
+    const done = new Promise<void>(resolve => { finish = resolve; });
+    inputWork.add(done);
+    const releaseWork = retainAgentWork();
+    activeSessionNavigation = owner;
+    sessionSelectorController = controller;
+    activeAbortController = controller;
+    lastIdleEscape = undefined;
+    terminal.finishStartup();
+    fullscreenTerminal?.setInputBusy(true);
+    try {
+      const root = await lstat(cwd);
+      const trusted = await checkProjectTrust(cwd);
+      const entries = await sessionManager.getNavigationEntries(id);
+      check();
+      if (!entries.length) { reportOutput('No entries in session.'); return; }
+      const selector = new SessionSelector(kind, entries, leaf, settingsResolution.settings.treeFilterMode ?? 'default', redactOutput);
+      let entryId: string | undefined, summarize = false, instructions: string | undefined;
+      while (current()) {
+        entryId = await dialogs.selectSession(selector, signal);
+        if (!entryId) return;
+        check();
+        if (kind === 'fork') break;
+        if (entryId === leaf) { reportOutput('Already at this point.'); return; }
+        if (settingsResolution.settings.branchSummary?.skipPrompt === true) break;
+        const reply = await dialogs.request({ kind: 'select', title: 'Summarize branch?', signal, options: [
+          { label: 'No summary', value: 'no' }, { label: 'Summarize', value: 'yes' },
+          { label: 'Summarize with custom prompt', value: 'custom' },
+        ] });
+        if (reply.cancelled) continue;
+        summarize = reply.value !== 'no';
+        if (reply.value === 'custom') {
+          const prompt = await dialogs.request({ kind: 'editor', title: 'Custom summarization instructions', signal });
+          if (prompt.cancelled) continue;
+          if (typeof prompt.value === 'string' && prompt.value.trim()) instructions = prompt.value;
+        }
+        break;
+      }
+      check();
+      if (!entryId) return;
+      const draftRevision = driver.getRevision?.();
+      const canRestoreDraft = (text: string) => current() && draftRevision === driver.getRevision?.()
+        && Buffer.byteLength(text) <= 65_536 && terminalText(redactOutput(text)) === text;
+      const result = await applyCommandSessionAction(commandContext, kind === 'tree' ? { kind: 'navigate', entryId, summarize, instructions }
+        : { kind: 'fork', entryId }, {
+        signal, check, commit: check, canRestoreDraft,
+        restoreDraft: text => { if (draftRevision === driver.getRevision?.()) driver.replaceValue(text, text.length); },
+        target: async target => {
+          check();
+          if (target.cwd !== cwd || target.workspaceId !== workspaceId || sessionManager.get(target.id) !== target
+            || await workspaceManager.resolve(cwd, { kind: 'directory' }) !== cwd || await checkProjectTrust(cwd) !== trusted) throw new AgentAbortError();
+          const actual = await lstat(cwd);
+          if (!root.isDirectory() || !actual.isDirectory() || actual.dev !== root.dev || actual.ino !== root.ino
+            || sessionManager.get(target.id) !== target || target.cwd !== cwd || target.workspaceId !== workspaceId) throw new AgentAbortError();
+          check();
+        },
+      });
+      if (!result) { if (!signal.aborted) reportOutput(kind === 'tree' ? 'Navigation cancelled.' : 'Fork cancelled.'); return; }
+      const destination = sessionManager.get(commandContext.currentSessionId!);
+      if (destination && destination.id !== id) {
+        currentSessionId = destination.id;
+        retireHostControls(true);
+        await observeSessionActivation(destination, { reason: 'fork', previousSessionId: id }, source);
+      } else retireHostControls(true);
+      reportOutput(kind === 'tree' ? `Navigated to ${entryId}.` : 'Forked to new session.');
+    } catch (error) {
+      if (!signal.aborted && !shuttingDown) reportError(error instanceof AgentAbortError ? 'Session navigation withdrawn.' : error instanceof Error ? error.message : String(error));
+    } finally {
+      if (activeAbortController === controller) activeAbortController = null;
+      if (sessionSelectorController === controller) sessionSelectorController = undefined;
+      if (activeSessionNavigation === owner) activeSessionNavigation = undefined;
+      fullscreenTerminal?.setInputBusy(foregroundInputRunning || executableReloadRunning);
+      controller.abort(); inputWork.delete(done); finish(); releaseWork();
+      if (!shuttingDown) refreshPrompt();
+    }
+  }
+
   async function dispatchLine(input: string, submission: AgentMessageQueueKind = 'steer'): Promise<void> {
     if (shuttingDown) return;
     if (hotkeyView) {
@@ -2832,6 +2944,10 @@ async function main(): Promise<void> {
       return;
     }
 
+    if (input.trim() === '/tree' && terminalInteractions && !isMultiLineMode) {
+      if (!sessionSelectorAvailable()) { inputDriver.replaceValue(input); reportError('Session navigation is busy.'); return; }
+      await runSessionSelector('tree'); return;
+    }
     foregroundInputRunning = true;
     fullscreenTerminal?.setInputBusy(true);
     try {
@@ -3043,8 +3159,8 @@ async function main(): Promise<void> {
     }
     if (!terminalInteractions!.active) { restoreDialogDraft?.(); restoreDialogDraft = undefined; }
     const lines = terminalInteractions!.render();
-    if (lines && !fullscreenTerminal) terminal.displayCommand('extension', lines.join('\n'));
-    inputDriver.setPrompt(lines ? 'Extension> ' : sessionPrompt());
+    if (lines && !fullscreenTerminal) terminal.displayCommand(terminalInteractions!.selectingSession ? 'session' : 'extension', lines.join('\n'));
+    inputDriver.setPrompt(lines ? terminalInteractions!.selectingSession ? 'Session> ' : 'Extension> ' : sessionPrompt());
     inputDriver.prompt(true);
   }, redactOutput) : undefined;
   componentResizeListener = () => terminalInteractions?.resize();
@@ -3161,6 +3277,7 @@ async function main(): Promise<void> {
       onLine: dispatchLine,
       onInterrupt: interrupt,
       onEscape: escapeInterrupt,
+      idleEscape: idleSessionEscape,
       onExit: () => shutdown('Au revoir ! 👋', 0),
       onError: error => terminal.showError(error.message),
       complete: completeCommands,
@@ -3178,18 +3295,23 @@ async function main(): Promise<void> {
       },
     }, keyInput);
     keyInput.setPasteHandler(onPhysicalPaste(value => {
+      lastIdleEscape = undefined;
+      fullscreenInput.cancelPendingEscape();
       cancelEditorPaste();
       cancelDraftCompletion();
       if (terminalInteractions?.active && value !== undefined) { terminalInteractions.insert(value); return; }
+      if (sessionSelectorController) return;
       if (value === undefined) reportError('Paste exceeds 65536 bytes; discarded.');
       else if(!editPhysicalPaste(value))fullscreenInput.insertText(value);
     }));
     const releaseGate = keyInput.setKeypressGate((text, key) => {
+      if (key.name !== 'escape' || key.ctrl || key.shift || terminalInteractions?.active || hotkeyView) lastIdleEscape = undefined;
       if(deferEditorKey(text,key))return true;
       cancelEditorPaste();
       const effective = fullscreenInput.keyForBindings(key);
       if(!isCompletionKey(effective))cancelDraftCompletion();
       if (terminalInteractions?.key(effective, text)) { fullscreenInput.cancelPendingEscape(); return true; }
+      if (sessionSelectorController && key.name !== 'escape' && !(key.ctrl && key.name === 'c')) return true;
       const modal = hotkeyViewKey(effective);
       if (modal !== undefined) return modal;
       if ((!key.ctrl && !key.shift && key.name === 'escape')
@@ -3281,14 +3403,17 @@ async function main(): Promise<void> {
       editor.replace(rl.line, rl.cursor); editor.insert(text);
       const draft = editor.snapshot(); replaceReadlineValue(draft.value, draft.cursor);
     };
+    const escapeSequence = new TerminalEscapeSequence(escapeInterrupt);
     keyInput.setPasteHandler(onPhysicalPaste(value => {
+      lastIdleEscape = undefined;
+      escapeSequence.cancel();
       cancelEditorPaste();
       cancelDraftCompletion();
       if (terminalInteractions?.active && value !== undefined) { terminalInteractions.insert(value); return; }
+      if (sessionSelectorController) return;
       if (value === undefined) reportError('Paste exceeds 65536 bytes; discarded.');
       else if(!editPhysicalPaste(value))insertRegularText(value);
     }));
-    const escapeSequence = new TerminalEscapeSequence(escapeInterrupt);
     const submitRegularFollowUp = (): void => {
       const currentInput = rl.line;
       rememberRegularLine(currentInput); editor.reset();
@@ -3297,6 +3422,7 @@ async function main(): Promise<void> {
         .catch(error => terminal.showError(error instanceof Error ? error.message : String(error)));
     };
     const releaseGate = keyInput.setKeypressGate((text, key) => {
+      if (key.name !== 'escape' || key.ctrl || key.shift || terminalInteractions?.active || hotkeyView) lastIdleEscape = undefined;
       if (regularClosed || shuttingDown || deferEditorKey(text,key)) return true;
       // Native key handling must start from native screen coordinates, not the projected frame.
       if(editorFrame)rl.prompt(true);
@@ -3306,8 +3432,9 @@ async function main(): Promise<void> {
       editor.replace(rl.line,rl.cursor);
       if (terminalInteractions?.key(key, text)) { escapeSequence.cancel(); return true; }
       if (key.name === 'escape' && !key.ctrl && !key.shift) {
-        escapeSequence.deferEscape(); return true;
+        escapeSequence.deferEscape(key.sequence, idleSessionEscape()); return true;
       }
+      if (sessionSelectorController && !(key.ctrl && key.name === 'c')) { escapeSequence.cancel(); return true; }
       const escapedEnter = escapeSequence.consumeFollowingKey(key);
       const effective = escapedEnter ? { ...key, name: 'enter', meta: true } : key;
       const modal = hotkeyViewKey(effective);

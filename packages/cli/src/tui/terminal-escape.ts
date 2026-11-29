@@ -12,17 +12,23 @@ export const TERMINAL_ESCAPE_GRACE_MS = 100;
 /** Terminal-only Escape disambiguation; agent cancellation remains application-owned. */
 export class TerminalEscapeSequence {
   private timer: ReturnType<typeof setTimeout> | undefined;
+  private presses: number[] = [];
 
   constructor(
-    private readonly onEscape: () => void,
+    private readonly onEscape: (presses: readonly number[]) => void,
     private readonly graceMs = TERMINAL_ESCAPE_GRACE_MS,
   ) {}
 
-  deferEscape(): void {
+  deferEscape(sequence?: string, idle = true): void {
+    const now = performance.now();
+    // Readline can decode two adjacent Escape bytes as one meta-Escape.
+    const presses = idle ? [...this.presses, ...(sequence === '\x1b\x1b' ? [now, now] : [now])].slice(-2) : [];
     this.cancel();
+    this.presses = presses;
     this.timer = setTimeout(() => {
       this.timer = undefined;
-      this.onEscape();
+      this.presses = [];
+      this.onEscape(presses);
     }, this.graceMs);
   }
 
@@ -41,5 +47,6 @@ export class TerminalEscapeSequence {
     if (this.timer === undefined) return;
     clearTimeout(this.timer);
     this.timer = undefined;
+    this.presses = [];
   }
 }

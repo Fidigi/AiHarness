@@ -191,7 +191,7 @@ export class FullscreenUI extends TerminalUI {
     this.writeOutput([
       'Commandes principales',
       '/help · /new [titre] · /list [filtre] · /switch <id>',
-      '/provider · /model · /compact · /search <texte>',
+      '/provider · /model · /compact · /search <texte> · /tree',
       '/edit · /export · /import · /settings · /extensions · /tools · /trust · /reload · /exit',
       '/mcp [status|tools|exposure|test] : inspecter/gérer MCP (status est passif)',
       'MCP : exposition absente = direct ; codemode par script ; deferred après tool_search.',
@@ -201,7 +201,8 @@ export class FullscreenUI extends TerminalUI {
       '!commande (contexte) · !!commande (hors contexte)',
       '',
       'Entrée : envoyer/steer · Alt+Entrée ou Ctrl+Q : follow-up · Alt+↑ : rappeler la file',
-      'Escape/Ctrl+C : interrompre · ↑/↓ historique · Alt+↓ transcript · Ctrl+L rafraîchir',
+      'Escape/Ctrl+C : interrompre · double Escape à vide : voir doubleEscapeAction',
+      '↑/↓ historique · Alt+↓ transcript · Ctrl+L rafraîchir',
       'F1 / Alt+K : actions et raccourcis · filtre + Entrée · Escape pour revenir',
       'Alt+J : nouvelle ligne · Ctrl+←/→ ou Alt+B/F : mots · Alt+Backspace/D : supprimer un mot',
       'Ctrl+Z / Alt+Z : annuler/rétablir le brouillon (historique borné, pas les messages envoyés)',

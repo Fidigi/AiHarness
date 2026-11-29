@@ -412,7 +412,13 @@ export async function applyCommandSessionAction(ctx: CommandContext, action: Ext
     await admission.target(source);
     const selected=(await ctx.sessionManager.getRawEntries(source.id)).find(entry=>entry.type==='message'&&entry.role==='user'&&entry.id===action.entryId);
     admission.check();if(!selected||selected.type!=='message'||Buffer.byteLength(selected.content)>4*1024*1024||admission.canRestoreDraft?.(selected.content)===false)return undefined;
-    let copy:Session|null;try{copy=await ctx.sessionManager.forkSessionAtEntry(source.id,action.entryId,undefined,{before:true,signal:admission.signal});}catch(error){if(error instanceof SessionBranchCancelledError)return undefined;throw error;}
+    const current = () => { try { admission.check(); return !admission.signal.aborted; } catch (error) { if (error instanceof AgentAbortError) return false; throw error; } };
+    let copy:Session|null;
+    try {
+      copy=await ctx.sessionManager.forkSessionAtEntry(source.id,action.entryId,undefined,{before:true,signal:admission.signal},{
+        signal:admission.signal,current,authorize:async()=>{await admission.target(source);return current();},acceptText:text=>text===selected.content,
+      });
+    } catch(error){if(error instanceof SessionBranchCancelledError || error instanceof DOMException && error.name==='AbortError')return undefined;throw error;}
     admission.check();if(!copy||!await switchCommandSession(ctx,copy.id,admission,false))return undefined;
     admission.restoreDraft?.(selected.content);return {sessionId:copy.id,text:selected.content};
   }

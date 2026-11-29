@@ -11,7 +11,8 @@ import {
 export interface FullscreenInputHandlers {
   onLine: (line: string, kind: AgentMessageQueueKind) => void | Promise<void>;
   onInterrupt: () => void;
-  onEscape: () => void;
+  onEscape: (presses?: readonly number[]) => void;
+  idleEscape?: () => boolean;
   onExit: () => void;
   onError?: (error: Error) => void;
   complete?: (input: string) => string[];
@@ -153,7 +154,7 @@ export class FullscreenInput {
     }
 
     if (key.name === 'escape' && !key.ctrl && !key.shift) {
-      this.escapeSequence.deferEscape();
+      this.escapeSequence.deferEscape(key.sequence, this.handlers.idleEscape?.());
       return;
     }
 

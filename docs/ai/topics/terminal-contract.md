@@ -18,6 +18,7 @@ Operator shell interception is separate from terminal input dispatch: native `be
 | `packages/cli/src/utils/keypress-gate.ts` | Bracketed-paste byte framing before theme filtering/keypress dispatch; complete owned configuration dispatch |
 | `packages/cli/src/utils/{terminal-actions,hotkey-view}.ts` | 29 named actions and passive filter/pages; callbacks belong to hosts |
 | `packages/cli/src/tui/terminal-settings.ts` | Accepted-but-unsupported storage-field inventory, fixed value-free notices and `/settings` projection |
+| `packages/cli/src/tui/{session-selector,terminal-interactions,terminal-escape}.ts` | Focused tree/fork browsing, modal draft suspension and physical Escape disambiguation |
 
 ## Capability matrix
 
@@ -33,6 +34,7 @@ Operator shell interception is separate from terminal input dispatch: native `be
 | Resize / streaming | Readline redraw and ordinary scrollback | Recomputed bounded frame/caret viewport | Conventional narrow-ambiguous cell widths, not a font/emulator guarantee; very short frames omit chrome |
 | Interrupt / restoration | Existing Escape/Ctrl+C and queue restoration | Same | Preserve Core cancellation/settlement. Ctrl+D exits only when empty; raw mode, paste mode and alternate screen are restored on owned exit |
 | Completion / external editor | Slash/option completion, configured editor | Same | Existing command vocabulary; no shell/path/IDE completion engine. External editor handoff temporarily disables paste mode |
+| Session navigation | `/tree` and idle double Escape | Same | Browses the active session's durable entry tree; Tab/Shift+Tab or Ctrl+O/Shift+Ctrl+O cycle filters, type to search, arrows/Page Up/Down move, Enter selects, Escape cancels. A fork uses active-path user entries only and recalls selected text without submission |
 | Plugin dialogs | Bounded confirm/select/input/editor | Same in host view | Real TTY `requestInteraction`; arrows/Enter and No default for confirm/select. Input: Enter accepts; editor: Enter newline, Ctrl+S accepts, optional output prefill. Escape cancel/Ctrl+C stop/Ctrl+D exit. Conversation draft/caret/undo restored; text paste is inert, confirm/select ignore it. Text drafts ≤16,384 UTF-8 bytes; custom forms unsupported |
 | Native executable components | Focused `requestTerminalComponent` on real TTY | Same shared FIFO | Native factory/render/input/result/disposal; owner/operation/hook withdrawal, dimensions/resize and isolated conversation draft. Filtered SGR frames ≤16,384 UTF-8 bytes; existing dialog/aggregate/queue ceilings shared. Ordinary keys and framed inert paste go to the component; Escape cancel/Ctrl+C stop/Ctrl+D exit. No Pi imports or browser code |
 | Selection / mouse / clipboard | Terminal-native selection; explicit `/copy` | Terminal-native selection where emulator permits | No application selection, mouse capture, wheel protocol or copy-on-select; no OSC 52 clipboard writer |
@@ -79,7 +81,9 @@ The following inventory covers every canonical `AgentSettings` top-level field; 
 | `quietStartup` | Consumed full/header/quiet startup policy; reload saves future preference, never replays welcome |
 | `transport`, `httpProxy`, `httpIdleTimeoutMs`, `websocketConnectTimeoutMs`, `retry` | Consumed provider/agent policy; reload, with existing scope/deadline rules |
 | `packages`, `extensions`, `skills`, `prompts`, `enableSkillCommands` | Consumed bounded trust-gated resource discovery/activation; reload |
-| `hideThinkingBlock`, `doubleEscapeAction`, `treeFilterMode` | Unsupported stored-only; no toggle/tree UI consumer |
+| `doubleEscapeAction` | Real TTY only, current effective value after reload: `tree` (default), `fork`, `none`. Two consecutive physical Escapes less than 500 ms apart on a trim-empty draft, with no other operation or dialog owning the keys; existing cancellation and split Alt+Enter take precedence |
+| `treeFilterMode` | Initial filter for each new tree selector after startup/reload: `default`, `no-tools`, `user-only`, `labeled-only`, `all`. Cycling is local and does not write settings |
+| `hideThinkingBlock` | Unsupported stored-only; no toggle |
 | `fullscreenExitOutput`, `fullscreenScrollbar`, `fullscreenCopyOnSelect`, `fullscreenWheelScrollLines` | Unsupported stored-only; no implied mouse/selection/exit-transcript implementation |
 | `editorPaddingX`, `outputPad`, `autocompleteMaxVisible`, `showHardwareCursor` | Unsupported stored-only; native fixed layout/cursor behavior remains |
 | `images.autoResize` | Effective for new model-owned prompt/post-hook tool data-images before persistence; false preserves supported-format original data. Virtual prompts use [last-successful physical/default limits](./providers.md#routed-image-policy-04b-partial), tools the current physical responder. 04b preparation is delivered, data-backed native inputs only; no URL fetch/history rewrite/terminal rendering authority |
@@ -108,6 +112,7 @@ Each configured unsupported top-level field produces a fixed value-free warning 
 
 - `packages/cli/src/tui/terminal-interactions.test.ts` and `cli/terminal-interactions-process.test.ts`: executable native components (command/direct/model tools, framed paste, resize, errors and disposal) alongside bounded confirm/select/input/editor, exact duplicate-label values, Unicode/word/undo/multiline editing, updates/deadlines/abort/stale-generation control, commands/direct/model tools, PTY draft restoration/inert paste/cancel/stop/exit; installed-executable subset reruns both real hosts outside checkout.
 - `packages/cli/src/tui/terminal-settings.test.ts`: implemented warming/notice modes are not stored-only warnings; `cli/cache-notices-process.test.ts` verifies actual regular/fullscreen historical visibility without provider work.
+- `packages/cli/src/cli/session-navigation-pty.test.ts`: real regular/fullscreen entry trees, five filters, search, summary choice/cancellation, idle/disabled/busy Escape, draft/caret and durable branch/fork behavior. `tests/functional-parity/installed-executable.test.ts` independently covers the packed PATH-bin selector and literal print/JSON `/tree`.
 - `packages/cli/src/tui/editor-state.test.ts`: grapheme deletion/movement, word/newline/undo/redo/caret and bounds; `fullscreen-input.test.ts` and `utils/terminal-actions.test.ts`: host actions, history, cancellation and retirement.
 - `packages/cli/src/utils/keypress-gate.test.ts`: actual readline no-dispatch fragmented UTF-8/control paste, whole oversized rejection, unfinished retirement and ordinary theme filtering.
 - `packages/cli/src/tui/fullscreen-ui.test.ts`: actual multiline frames, narrow/short resize/cell bounds, streams/panels and cleanup; `terminal-text.test.ts`: control filtering and huge grapheme width controls.

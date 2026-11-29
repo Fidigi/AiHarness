@@ -3252,6 +3252,17 @@ export class SessionManager {
   }
 
   /** Read an inert, journal-local label without executing extension code. */
+  /** Local navigation view of the same graph used for exact-entry admission. */
+  async getNavigationEntries(sessionId: string) {
+    const entries = await this.getRawEntries(sessionId);
+    const session = this.sessions.get(sessionId);
+    const boundary = typeof session?.metadata?.legacyRootBoundaryId === 'string' ? session.metadata.legacyRootBoundaryId
+      : session?.metadata?.hasBranchedHistory !== true ? legacyRootBoundary(entries) : undefined;
+    const labels = new Map(readNavigationLabels(session).map(row => [row.entryId, row.label]));
+    return legacyContextEntries(entries, boundary).flatMap(entry => entry.type === 'metadata' ? []
+      : [{ entry, parentId: sessionEntryParent(entry), label: labels.get(entry.id) }]);
+  }
+
   getNavigationLabel(sessionId: string, entryId: string): string | undefined {
     return readNavigationLabels(this.sessions.get(sessionId)).find(row => row.entryId === entryId)?.label;
   }

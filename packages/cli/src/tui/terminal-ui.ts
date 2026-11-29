@@ -384,7 +384,8 @@ ${chalk.bold('Providers and context')}
   ${chalk.cyan('/summarize-branch [id] [text]')} Store a branch summary
   ${chalk.cyan('/fork <id> [index] [title]')}    Fork a conversation
   ${chalk.cyan('/clone <id> [title]')}           Clone a conversation
-  ${chalk.cyan('/tree [branch-id]')}             Show the session tree
+  ${chalk.cyan('/tree')}                         Browse entries in the active session
+  ${chalk.cyan('/tree <branch-id>')}             List sessions in a branch
 
 ${chalk.bold('Files, resources and sharing')}
   ${chalk.cyan('/export <format> [path]')}        Export json/markdown/jsonl/html

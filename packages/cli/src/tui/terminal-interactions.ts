@@ -5,11 +5,12 @@ import { TerminalComponentSession, type TerminalComponentRequester, type Termina
 import { terminalText } from './terminal-text.js';
 import { EditorState } from './editor-state.js';
 import type { TerminalActionId } from '../utils/terminal-actions.js';
+import type { SessionSelector } from './session-selector.js';
 
 type Dialog = { kind: 'confirm' | 'select' | 'input' | 'editor'; title: string; message?: string; output?: string; placeholder?: string; options?: { label: string; value: string }[] };
 type Pending = { dialog: Dialog; selected: number; editor?: EditorState; privateInput?: boolean; error?: string;
   component?: TerminalComponentSession<unknown>; componentSize?: TerminalComponentSize; componentFailed?: boolean;
-  lines?: string[]; scheduled?: NodeJS.Immediate; finish(response: ExtensionInteractionResponse): void };
+  selector?: SessionSelector; lines?: string[]; scheduled?: NodeJS.Immediate; finish(response: ExtensionInteractionResponse): void };
 const MAX_TEXT_BYTES = 16_384;
 
 /** Local terminal dialogs. Their keys never enter the conversation editor/history. */
@@ -20,6 +21,20 @@ export class TerminalInteractions {
   constructor(private readonly changed: () => void, private readonly redact: (value: string) => string,
     private readonly viewport: () => TerminalComponentSize = () => ({ columns: process.stdout.columns || 80, rows: process.stdout.rows || 24 })) {}
   get active(): boolean { return this.pending.size > 0; }
+  get selectingSession(): boolean { return this.pending.values().next().value?.selector !== undefined; }
+
+  async selectSession(selector: SessionSelector, signal: AbortSignal): Promise<string | undefined> {
+    if (this.active) return undefined;
+    const handle = this.open({ kind: 'confirm', title: selector.title, signal }, false);
+    const item = this.pending.get(handle.id);
+    if (!item) return undefined;
+    item.selector = selector;
+    this.changed();
+    const response = await handle;
+    return !response.cancelled && typeof response.value === 'string' ? response.value : undefined;
+  }
+
+  private sessionPageSize(): number { return Math.max(1, Math.min(14, this.viewport().rows - 10)); }
 
   bind(signal?: AbortSignal): (request: ExtensionInteractionRequest) => ExtensionInteractionHandle {
     const epoch = this.epoch;
@@ -135,6 +150,7 @@ export class TerminalInteractions {
       item.component.input(`\x1b[200~${terminalText(text)}\x1b[201~`);
       return;
     }
+    if (item?.selector) { item.selector.insert(this.redact(text)); this.changed(); return; }
     if (!item?.editor) return;
     const clean = terminalText(text.replace(/\r\n?/g, '\n'));
     const value = item.dialog.kind === 'input' ? clean.replace(/[\n\t]/g, ' ') : clean;
@@ -150,6 +166,12 @@ export class TerminalInteractions {
     if (!item) return false;
     if (key.ctrl && (key.name === 'c' || key.name === 'd')) return false;
     if (key.name === 'escape') { item.finish({ cancelled: true }); return true; }
+    if (item.selector) {
+      const value = item.selector.key(key, text, this.sessionPageSize());
+      if (value !== undefined) item.finish({ cancelled: false, value });
+      else this.changed();
+      return true;
+    }
     if (item.component) { item.component.input(key.sequence ?? text); return true; }
     if (item.editor) {
       if ((item.dialog.kind === 'input' && !key.ctrl && !key.meta && (key.name === 'return' || key.name === 'enter'))
@@ -199,6 +221,7 @@ export class TerminalInteractions {
     const item = this.pending.values().next().value as Pending | undefined;
     if (!item) return undefined;
     const safe = (value: string) => terminalText(value).replace(/\s+/g, ' ').slice(0, 500);
+    if (item.selector) return item.selector.render(this.sessionPageSize()).map(line => terminalText(this.redact(line)));
     if (item.component) {
       try {
         const size = this.viewport();
