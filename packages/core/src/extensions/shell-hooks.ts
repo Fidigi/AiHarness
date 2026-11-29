@@ -21,7 +21,7 @@ export function copyShellReplacement(value: unknown): ShellCommandReplacement {
 /** Explicit host composition; normal shell admission must be checked again after hooks. */
 export async function interceptExtensionShell(registry: ExtensionRegistry, operation: ShellCommandOperation,
   context: ExtensionRuntimeContext, authorize: () => boolean | Promise<boolean>): Promise<ShellCommandReplacement | undefined> {
-  const dispatch = registry.captureShellAdmission(), signal = AbortSignal.any([operation.signal, dispatch.signal]);
+  const dispatch = registry.captureShellAdmission(operation.cwd), signal = AbortSignal.any([operation.signal, dispatch.signal]);
   try {
     if (context.cwd !== operation.cwd || context.currentSessionId !== operation.sessionId) throw new AgentAbortError();
     if (await awaitAgentAdmission(authorize, signal) !== true) throw new AgentAbortError();

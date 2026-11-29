@@ -1017,8 +1017,7 @@ export class ExtensionRegistry {
 
   captureInputAdmission(cwd?: string): {readonly signal:AbortSignal;readonly hasHandlers:boolean;readonly run:(data:ExtensionInputEvent)=>Promise<BeforeHookExecution<ExtensionInputEvent>>} {
     const signal=this.executionHookLifetime.signal;
-    const entries=(this.beforeHooks.get('before:input')??[]).filter(entry=>!entry.ownerSignal.aborted
-      && (cwd===undefined||entry.projectCwd===undefined||entry.projectCwd===cwd));
+    const entries=this.captureWorkspaceHooks('before:input',cwd);
     return Object.freeze({signal,hasHandlers:entries.length>0,
       run:(data:ExtensionInputEvent)=>cwd!==undefined&&cwd!==data.cwd?Promise.resolve({data,cancelled:true})
         :this.runInputBefore({...data,signal:AbortSignal.any([data.signal,signal])},entries)});
@@ -1050,17 +1049,25 @@ export class ExtensionRegistry {
     return{data:transformed,cancelled:signal.aborted};
   }
 
-  /** Native admission captures generation before asynchronous trust/root checks. */
-  captureShellAdmission(): {readonly signal: AbortSignal; readonly run: (data: ExtensionShellEvent) => Promise<BeforeHookExecution<ExtensionShellEvent>>} {
-    const signal = this.executionHookLifetime.signal;
-    return Object.freeze({signal, run: (data: ExtensionShellEvent) => this.runShellBefore({...data, signal: AbortSignal.any([data.signal, signal])})});
+  private captureWorkspaceHooks(event: 'before:input' | 'before:shell', cwd?: string): OwnedBeforeHook[] {
+    return (this.beforeHooks.get(event)??[]).filter(entry=>!entry.ownerSignal.aborted
+      && (cwd===undefined||entry.projectCwd===undefined||entry.projectCwd===cwd));
   }
 
-  private async runShellBefore(data: ExtensionShellEvent): Promise<BeforeHookExecution<ExtensionShellEvent>> {
+  /** Native admission captures generation and applicable registrations before trust/root checks. */
+  captureShellAdmission(cwd?: string): {readonly signal: AbortSignal; readonly run: (data: ExtensionShellEvent) => Promise<BeforeHookExecution<ExtensionShellEvent>>} {
+    const signal = this.executionHookLifetime.signal;
+    const entries=this.captureWorkspaceHooks('before:shell',cwd);
+    return Object.freeze({signal, run: (data: ExtensionShellEvent) => cwd!==undefined&&cwd!==data.cwd?Promise.resolve({data,cancelled:true})
+      :this.runShellBefore({...data, signal: AbortSignal.any([data.signal, signal])},entries)});
+  }
+
+  private async runShellBefore(data: ExtensionShellEvent, entries=this.captureWorkspaceHooks('before:shell',data.cwd)): Promise<BeforeHookExecution<ExtensionShellEvent>> {
     const signal = AbortSignal.any([data.signal, this.executionHookLifetime.signal]);
     const captured = Object.freeze({...data, signal});
-    for (const entry of [...this.beforeHooks.get('before:shell') ?? []]) {
+    for (const entry of entries) {
       if (signal.aborted) return {data: captured, cancelled: true};
+      if(entry.ownerSignal.aborted||entry.projectCwd!==undefined&&entry.projectCwd!==data.cwd)continue;
       const invocation = new AbortController();
       try {
         const write = async (chunk: string, stream?: 'stdout' | 'stderr'): Promise<void> => {

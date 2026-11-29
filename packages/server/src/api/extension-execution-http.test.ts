@@ -100,7 +100,7 @@ it('refuses overlapping workspace reloads without redirecting admitted extension
  await mkdir(projectExtensions(cwd),{recursive:true});await mkdir(projectExtensions(peer),{recursive:true});
  const entry=(dir:string)=>path.join(projectExtensions(dir),'reload-proof.mjs');
  for(const [dir,command] of [[cwd,'source-reload-proof'],[peer,'peer-reload-proof']]){
-   await writeFile(entry(dir),`export default api=>{api.registerCommand(${JSON.stringify(command)},{description:'Workspace proof',handler:()=> 'loaded'});${dir===cwd?"api.registerCommand('mcp',{description:'Project MCP command',handler:()=> 'owned'});api.before('before:input',event=>event.input.content==='PROJECT_INPUT_SCOPE'?{handled:true}:undefined);":''}};`);
+   await writeFile(entry(dir),`export default api=>{api.registerCommand(${JSON.stringify(command)},{description:'Workspace proof',handler:()=> 'loaded'});${dir===cwd?"api.registerCommand('mcp',{description:'Project MCP command',handler:()=> 'owned'});api.before('before:input',event=>event.input.content==='PROJECT_INPUT_SCOPE'?{handled:true}:undefined);api.before('before:shell',event=>event.command==='printf PROJECT_SHELL_NATIVE'?{result:{exitCode:0,output:'PROJECT_SHELL_REPLACEMENT'}}:undefined);":''}};`);
  }
  await services.trustManager.trust(peer);
  const registry=services.extensionRegistry,discover=services.pluginService.getEnabledExtensionFiles.bind(services.pluginService);
@@ -126,6 +126,13 @@ it('refuses overlapping workspace reloads without redirecting admitted extension
    const dispatched=await submit(foreign.id,peer);expect(dispatched.status).toBe(202);
    expect((await services.agentRuntime.wait((await dispatched.json()).run.id))?.phase).toBe('completed');
    expect(foreign.messages.find(message=>message.role==='user')?.content).toBe('PROJECT_INPUT_SCOPE');
+   const shell=async(sessionId:string,root:string)=>{
+     const response=await post('agent/commands',{sessionId,cwd:root,command:'printf PROJECT_SHELL_NATIVE'});
+     expect(response.status).toBe(202);
+     return services.commandRuntime.wait((await response.json()).id);
+   };
+   expect(await shell(local.id,cwd)).toMatchObject({exitCode:0,output:'PROJECT_SHELL_REPLACEMENT'});
+   expect(await shell(foreign.id,peer)).toMatchObject({exitCode:0,output:'PROJECT_SHELL_NATIVE'});
    const names=async(workspace?:string,projectId?:string)=>{
      const query=new URLSearchParams();
      if(workspace)query.set('cwd',workspace);
