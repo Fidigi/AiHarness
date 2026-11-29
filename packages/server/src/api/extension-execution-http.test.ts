@@ -3,7 +3,7 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import { createServer } from 'node:http';
 import path from 'node:path';
-import { executeShellCommand, MockProvider, OpenAiProvider, ProviderCredentialService, type AgentRunSnapshot, type ExtensionAPI } from '@ai-harness/core';
+import { EncryptedCredentialStore, executeShellCommand, MockProvider, OpenAiProvider, ProviderCredentialService, type AgentRunSnapshot, type ExtensionAPI } from '@ai-harness/core';
 import { start, stop } from '../index.js';
 import { createRuntimeServices, type RuntimeServices } from '../runtime/services.js';
 
@@ -13,6 +13,7 @@ const headers = { Authorization: 'Bearer extension-admin', 'Content-Type': 'appl
 const post = (route: string, body: unknown) => fetch(`${base}/api/${route}`, { method: 'POST', headers, body: JSON.stringify(body) });
 beforeAll(async () => {
   vi.stubEnv('AI_HARNESS_AUTH_TOKEN', 'extension-user'); vi.stubEnv('AI_HARNESS_ADMIN_TOKEN', 'extension-admin');
+  vi.stubEnv('AI_HARNESS_MASTER_KEY','synthetic-http-chooser-master');
   root = await mkdtemp(path.join(os.tmpdir(), 'aih-ext-http-')); cwd = path.join(root, 'work'); data = path.join(root, 'data');
   await mkdir(cwd); await mkdir(path.join(data, 'extensions'), { recursive: true });
   await writeFile(path.join(data, 'extensions', 'review.mjs'), `export default api => {
@@ -56,7 +57,9 @@ beforeAll(async () => {
   const credentialInitialization = vi.spyOn(services.sessionManager, 'loadAllSessions');
   expect((await fetch(`${base}/api/plugins/release-notes?cwd=${encodeURIComponent(cwd)}`, { headers })).status).toBe(200);
   expect((await post('plugins/release-notes/initialize', { cwd })).status).toBe(200);
-  expect(credentialInitialization).not.toHaveBeenCalled(); // New note reads/writes cannot acquire provider credentials.
+  expect(await(await fetch(`${base}/api/provider-registry/extension-oauth`,{headers})).json()).toEqual([]);
+  expect((await fetch(`${base}/api/provider-registry/extension-oauth`,{method:'HEAD',headers})).status).toBe(200);
+  expect(credentialInitialization).not.toHaveBeenCalled(); // Passive catalogue and notes do not initialize credentials.
   expect((await fetch(`${base}/api/workspaces/default`, { headers })).status).toBe(200);
   expect(credentialInitialization).toHaveBeenCalled(); // Ordinary ingress still initializes normally.
   await services.trustManager.trust(cwd);
@@ -332,6 +335,31 @@ it('reads owned cached context over HTTP without model work or metadata callback
     expect(state.catalogue.models.length).toBeGreaterThan(0);expect(models.mock.calls.length).toBe(before);expect(stream).not.toHaveBeenCalled();
     services.modelCatalog.invalidateProvider('mock');const invalidated=await post(`agent/sessions/${session.id}/commands/context-reader`,{args:''});expect(invalidated.status).toBe(200);expect(JSON.parse((await invalidated.json()).output).state.catalogue.models).toBeNull();expect(models.mock.calls.length).toBe(before);
   } finally {await services.extensionRegistry.unload('http-context');models.mockRestore();stream.mockRestore();}
+});
+
+it('lists inert OAuth choices and enrolls only a confirmed current generic registration',async()=>{
+ const {id}=await(await post('sessions',{cwd})).json(),choiceId='synthetic-http-choice',route='provider-registry/extension-oauth';
+ const login=vi.fn(async()=>({version:1 as const,type:'oauth' as const,accessToken:'SYNTHETIC_HTTP_CHOICE_PRIVATE'}));
+ const definition={name:'Synthetic settings choice',login,refreshToken:login,getApiKey:(credential:{accessToken:string})=>credential.accessToken};
+ const registry=services.extensionRegistry;
+ let owner!:ExtensionAPI;await registry.load('choice-owner',api=>{owner=api;api.registerProvider(choiceId,{defaultConfig:{},create:config=>new MockProvider(config)});});
+ let registration=owner.registerOAuthProvider(choiceId,definition);owner.registerOAuthProvider('mock',definition);
+ const list=async()=>await(await fetch(`${base}/api/${route}`,{headers})).json();
+ const enroll=(generation:string,confirm=true)=>post(`${route}/${choiceId}`,{sessionId:id,generation,confirm});
+ try{
+   expect((await fetch(`${base}/api/${route}`)).status).toBe(401);
+   expect((await fetch(`${base}/api/${route}`,{headers:{Authorization:'Bearer extension-user'}})).status).toBe(403);
+   const [initial]=await list();expect(await list()).toEqual([{id:choiceId,name:definition.name,extensionId:'choice-owner',generation:initial.generation}]);
+   expect((await enroll(initial.generation,false)).status).toBe(400);expect(login).not.toHaveBeenCalled();
+   registration.dispose();registration=owner.registerOAuthProvider(choiceId,definition);
+   expect((await enroll(initial.generation)).status).toBe(409);expect(login).not.toHaveBeenCalled();
+   const [{generation}]=await list();await services.trustManager.untrust(cwd);expect((await enroll(generation)).status).toBe(409);expect(login).not.toHaveBeenCalled();
+   await services.trustManager.trust(cwd);const result=await enroll(generation);expect(result.status).toBe(201);expect(await result.json()).toEqual({id:choiceId,state:'enrolled'});
+   const file=path.join(data,'credentials.enc'),store=new EncryptedCredentialStore(file,'synthetic-http-chooser-master');await store.load();
+   expect(new ProviderCredentialService({store}).readStoredCredential(choiceId)).toMatchObject({type:'oauth',accessToken:'SYNTHETIC_HTTP_CHOICE_PRIVATE'});
+   expect(await readFile(file,'utf8')).not.toContain('SYNTHETIC_HTTP_CHOICE_PRIVATE');
+   expect((await enroll(generation)).status).toBe(409);expect(login).toHaveBeenCalledOnce();expect(services.agentRuntime.getSessionRun(id)).toBeUndefined();
+ }finally{await services.trustManager.trust(cwd);await registry.unload('choice-owner');}
 });
 
 it('consumes explicitly owned OAuth login refresh and key through authenticated HTTP native transport without native-account access',async()=>{

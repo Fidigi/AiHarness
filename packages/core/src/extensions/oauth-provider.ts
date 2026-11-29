@@ -1,4 +1,5 @@
 import path from 'node:path';
+import { randomUUID } from 'node:crypto';
 import { awaitAgentAdmission } from '../agent/prestart-admission.js';
 import { copySessionCustomValue } from '../sessions/session-custom-data.js';
 import { normalizePublishedModels } from '../providers/provider-model-metadata.js';
@@ -31,7 +32,13 @@ function ownModels(value:readonly PublishedModelMetadata[]):PublishedModelMetada
  return normalized;
 }
 export class ExtensionOAuthProviders {
- private readonly entries=new Map<string,{name:string;owner:string;createSession:ExtensionOAuthProviderHandle['createSession']}>();
+ private readonly entries=new Map<string,{name:string;owner:string;generation:string;createSession:ExtensionOAuthProviderHandle['createSession']}>();
+ /** Serializable selection identity, not authorization or an account descriptor. */
+ loginChoices(){return [...this.entries].map(([id,entry])=>({id,name:entry.name,extensionId:entry.owner,generation:entry.generation}));}
+ captureLogin(id:string,generation:string,host:ExtensionOAuthHost){
+  const entry=this.entries.get(id);if(!entry || entry.generation!==generation)return;
+  const {login,signal}=entry.createSession(host);return Object.freeze({login,signal});
+ }
  /** Explicit host composition before showing a chooser. Selection never resolves a name again. */
  captureLogins(host:ExtensionOAuthHost){
   return Object.freeze(Array.from([...this.entries],([id,entry])=>{
@@ -68,7 +75,7 @@ export class ExtensionOAuthProviders {
     getApiKey:(value:ProviderOAuthCredential)=>{let owned:ProviderOAuthCredential;try{owned=ownCredential(value);}catch{return Promise.reject(Error('Extension OAuth operation failed.'));}return invoke(async operation=>{credential(owned);operation.throwIfAborted();const key=await getApiKey(owned);if(!text(key))throw Error('Invalid OAuth key.');enroll(key);return key;});},
    });
   };
-  const entry={name,owner,createSession};this.entries.set(id,entry);
+  const entry={name,owner,generation:randomUUID(),createSession};this.entries.set(id,entry);
   const dispose=()=>{registration.abort();lifetime.removeEventListener('abort',dispose);if(this.entries.get(id)===entry)this.entries.delete(id);};lifetime.addEventListener('abort',dispose,{once:true});if(lifetime.aborted)dispose();
   return Object.freeze({dispose,createSession});
  }

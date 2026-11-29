@@ -504,6 +504,8 @@ export class ExtensionRegistry {
   private readonly branchManagers = new Map<SessionManager, { references: number; detach: () => void }>();
   private reloadHandler?: () => Promise<void>;
   private readonly oauthProviders=new ExtensionOAuthProviders();
+  getOAuthLoginChoices(){return this.oauthProviders.loginChoices();}
+  captureOAuthLogin(id:string,generation:string,host:ExtensionOAuthHost){return this.oauthProviders.captureLogin(id,generation,host);}
   captureOAuthLogins(host:ExtensionOAuthHost){return this.oauthProviders.captureLogins(host);}
   getOAuthProviders():Array<{id:string;name:string;extensionId:string}>{return this.oauthProviders.descriptors();}
   private readonly markdownRenderers=new ExtensionMarkdownRenderers();

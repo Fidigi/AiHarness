@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import type { ProviderAuthStatus, ProviderCredentialService } from '@ai-harness/core';
+import { getPublishedProviders, ProviderFactory, type ProviderAuthStatus, type ProviderCredentialService } from '@ai-harness/core';
 import type { AiProxyServer } from './proxy.js';
 import type { RuntimeServices } from '../runtime/services.js';
 import { requireCapability } from '../security/request-security.js';
@@ -19,6 +19,13 @@ const BUILTIN_ENVIRONMENT: Record<string, string[]> = {
   'github-copilot': [],
   'openai-codex': [],
 };
+
+function extensionLoginChoices(services:RuntimeServices){
+  const registry=services.extensionRegistry,definitions=registry.getProviderDefinitions();
+  const native=new Set(getPublishedProviders()),custom=new Set(services.providerRegistry.listProviders().map(row=>row.id));
+  return registry.getOAuthLoginChoices().filter(row=>!Object.hasOwn(BUILTIN_ENVIRONMENT,row.id) && !ProviderFactory.isBuiltin(row.id)
+    && !native.has(row.id) && !custom.has(row.id) && definitions.some(def=>def.type===row.id && def.extensionId===row.extensionId && !def.definition.overlay));
+}
 
 function identifier(value: unknown, name: string): string {
   if (typeof value !== 'string' || value.length > 500 || !value.trim()) {
@@ -81,6 +88,55 @@ export function createProviderRegistryRouter(
       response.json([...builtin, ...custom]);
     } catch (error) { next(error); }
   });
+
+  router.get('/extension-oauth',requireCapability('credentials'),async (_request,response,next)=>{
+    try{
+      const services=await servicesPromise;
+      // Descriptors contain no credentials or account status, and never instantiate a provider.
+      response.json(providerAdministration(services)?.isActivatedForExclusiveHost?[]:services.redactJson(extensionLoginChoices(services)));
+    }catch(error){next(error);}
+  });
+
+  router.post('/extension-oauth/:id',requireCapability('credentials'),operation(async(request,response,next)=>{
+    const lifetime=requestLifetime(request,response);
+    try{
+      const {sessionId,generation,confirm}=request.body??{},id=request.params.id;
+      if(confirm!==true || typeof sessionId!=='string' || typeof generation!=='string' || generation.length!==36){
+        response.status(400).json({error:'Invalid extension OAuth selection.'});return;
+      }
+      const services=await servicesPromise,registry=services.extensionRegistry,credentials=credentialService();
+      const source=services.sessionManager.get(sessionId),cwd=source?.cwd,workspace=source?.workspaceId;
+      const owner=extensionLoginChoices(services).find(row=>row.id===id && row.generation===generation);
+      const provider=owner && services.resolveProvider(id);
+      if(providerAdministration(services)?.isActivatedForExclusiveHost || !credentials?.hasPersistentStore() || !source || !cwd
+        || source.metadata?.subagent===true || !owner || !provider || registry.isProviderBase(provider)){
+        response.status(409).json({error:'Extension OAuth selection unavailable.'});return;
+      }
+      const definition=registry.getProviderDefinitions().find(row=>row.type===id)?.definition;
+      const lease=registry.captureProviderLease(provider),tree=services.agentRuntime.captureTreeEpoch(source);
+      const signal=AbortSignal.any([lifetime.signal,AbortSignal.timeout(300_000)]);
+      const current=()=>{
+        if(signal.aborted || credentialService()!==credentials || !tree() || services.sessionManager.get(sessionId)!==source
+          || source.cwd!==cwd || source.workspaceId!==workspace || services.resolveProvider(id)!==provider
+          || !registry.getProviderDefinitions().some(row=>row.type===id && row.definition===definition)
+          || services.providerRegistry.listProviders().some(row=>row.id===id))return false;
+        try{lease();return true;}catch{return false;}
+      };
+      const authorize=async()=>current() && await services.workspaceManager.resolve(cwd,{kind:'directory'})===cwd
+        && await services.trustManager.isTrusted(cwd) && current();
+      const choice=registry.captureOAuthLogin(id,generation,{scope:{sessionId,cwd},signal,authorize,enroll:value=>credentials.redactor.add(value)});
+      if(!choice || !await authorize() || choice.signal.aborted){response.status(409).json({error:'Extension OAuth selection unavailable.'});return;}
+      try{
+        const publish=await credentials.prepareOAuthLogin(id,choice.signal,{requireAbsent:true});
+        const credential=await choice.login();
+        if(!await authorize() || choice.signal.aborted)throw Error('Extension OAuth operation failed.');
+        await publish(credential);
+        if(!response.destroyed)response.status(201).json({id,state:'enrolled'});
+      }catch{
+        if(!response.destroyed)response.status(409).json({error:'Extension OAuth operation failed.'});
+      }
+    }catch(error){next(error);}finally{lifetime.dispose();}
+  }));
 
   router.post('/auth/:id/test', requireCapability('configuration'), operation(async (request, response, next) => {
     try {
