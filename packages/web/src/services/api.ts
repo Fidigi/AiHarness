@@ -1686,17 +1686,6 @@ async function jsonApi<T>(path: string, init?: RequestInit): Promise<ApiResponse
   }
 }
 
-export interface ExtensionOAuthChoice { id:string; name:string; extensionId:string; generation:string }
-
-export function getExtensionOAuthChoices(signal:AbortSignal):Promise<ApiResponse<ExtensionOAuthChoice[]>> {
-  return jsonApi('/provider-registry/extension-oauth',{signal});
-}
-
-export function enrollExtensionOAuth(choice:ExtensionOAuthChoice,sessionId:string,signal:AbortSignal):Promise<ApiResponse<{id:string;state:'enrolled'}>> {
-  return jsonApi(`/provider-registry/extension-oauth/${encodeURIComponent(choice.id)}`,{method:'POST',signal,
-    headers:{'Content-Type':'application/json'},body:JSON.stringify({sessionId,generation:choice.generation,confirm:true})});
-}
-
 export function getProviderAuthStatuses(): Promise<ApiResponse<ProviderAuthStatus[]>> {
   return jsonApi('/provider-registry/auth');
 }

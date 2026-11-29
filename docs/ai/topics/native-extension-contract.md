@@ -203,7 +203,7 @@ Optional `hostControl.session.waitForIdle({signal?})` waits for an exact command
 
 ### Web Settings OAuth enrollment
 
-The provider lifecycle panel of a saved session can explicitly list extension OAuth descriptors and confirm a new encrypted enrollment. Settings never starts a login on listing; the exact registration, committed loader workspace and current trusted session are rechecked by Server. A new loader attempt withdraws pending enrollment in the previous generation. Closing the panel cancels pending authority. The generic credential is not returned to Web, mounted as a provider, or allowed to overwrite an existing slot. This path does not yet collect an authorization code in Web (§106).
+The provider lifecycle panel of a saved session can explicitly list extension OAuth descriptors and confirm a new encrypted enrollment. Settings never starts a login on listing; the exact registration, committed loader workspace and current trusted session are rechecked by Server. A new loader attempt withdraws pending enrollment in the previous generation. Closing the panel cancels pending authority. The generic credential is not returned to Web, mounted as a provider, or allowed to overwrite an existing slot. The confirmed Web operation can receive inert notices and send a private prompt answer through a single-use reply bound to its authenticated stream. The password field is not app state, the answer never enters snapshots or journals, and view withdrawal closes the pending prompt (§106).
 
 ### Request-local Web editor paste
 

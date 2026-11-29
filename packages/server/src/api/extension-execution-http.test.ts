@@ -375,6 +375,37 @@ it('lists inert OAuth choices and enrolls only a confirmed current generic regis
  }finally{await services.trustManager.trust(cwd);await registry.unload('choice-owner');}
 });
 
+it('relays one private answer on the initiating OAuth stream without returning it',async()=>{
+ const {id:sessionId}=await(await post('sessions',{cwd})).json(),id='synthetic-prompt',route='provider-registry/extension-oauth';
+ const code='SYNTHETIC_HTTP_PRIVATE_ANSWER',accessToken='SYNTHETIC_HTTP_PROMPT_TOKEN';
+ const registry=services.extensionRegistry;
+ await registry.load('prompt-owner',api=>{
+   api.registerProvider(id,{defaultConfig:{},create:config=>new MockProvider(config)});
+   api.registerOAuthProvider(id,{name:'Synthetic prompt',login:async({prompt,notify})=>{
+     const answer=await prompt('Authorization code');expect(answer).toBe(code);await notify(`Received: ${answer}`);
+     return {version:1,type:'oauth',accessToken};
+   },refreshToken:async()=>{throw Error('Unexpected refresh');},getApiKey:()=>{throw Error('Unexpected key mapping');}});
+ });
+ const generation=registry.getOAuthLoginChoices().find(row=>row.id===id)!.generation, controller=new AbortController();
+ try{
+   const response=await fetch(`${base}/api/${route}/${id}`,{method:'POST',headers,signal:controller.signal,
+     body:JSON.stringify({sessionId,generation,confirm:true,interactive:true})});
+   expect(response.status).toBe(200);expect(response.headers.get('content-type')).toContain('text/event-stream');
+   const reader=response.body!.getReader(),decoder=new TextDecoder();let frames='';
+   while(!frames.includes('\n\n')){const {value,done}=await reader.read();expect(done).toBe(false);frames+=decoder.decode(value,{stream:true});}
+   const match=frames.match(/event: prompt\ndata: (.+)\n\n/);expect(match).not.toBeNull();
+   const {id:promptId,text}=JSON.parse(match![1]);expect(text).toBe('Authorization code');
+   const answer=`${route}/prompt/${promptId}`;
+   const denied=await fetch(`${base}/api/${answer}`,{method:'POST',headers:{Authorization:'Bearer extension-user','Content-Type':'application/json'},body:JSON.stringify({value:'wrong'})});expect(denied.status).toBe(403);
+   expect((await post(answer,{value:'bad\nvalue'})).status).toBe(400);
+   const accepted=await post(answer,{value:code});expect(accepted.status).toBe(204);expect(await accepted.text()).toBe('');
+   expect((await post(answer,{value:'replayed'})).status).toBe(404);
+   while(true){const {value,done}=await reader.read();frames+=decoder.decode(value,{stream:!done});if(done)break;}
+   expect(frames).toContain('Received: [REDACTED]');expect(frames).toContain('"state":"enrolled"');
+   expect(frames).not.toContain(code);expect(frames).not.toContain(accessToken);
+ }finally{controller.abort();await registry.unload('prompt-owner');}
+});
+
 it('consumes explicitly owned OAuth login refresh and key through authenticated HTTP native transport without native-account access',async()=>{
  const received:string[]=[];const wire=createServer((request,response)=>{received.push(request.headers.authorization??'');response.setHeader('content-type','text/event-stream');response.end('data: '+JSON.stringify({choices:[{delta:{content:'HTTP_OAUTH_ANSWER HTTP_OAUTH_REFRESH HTTP_OAUTH_NEXT HTTP_OAUTH_FRESH'},finish_reason:'stop'}]})+'\n\ndata: [DONE]\n\n');});await new Promise<void>(resolve=>wire.listen(0,'127.0.0.1',resolve));
  let api!:ExtensionAPI;await services.extensionRegistry.load('http-oauth',value=>{api=value;});const credentials=new ProviderCredentialService();let login=0,refresh=0,keys=0;const oauth=api.registerOAuthProvider('http-oauth',{name:'Synthetic HTTP OAuth',login:async()=>{login++;return{version:1,type:'oauth',accessToken:'HTTP_OAUTH_OLD',refreshToken:'HTTP_OAUTH_REFRESH',expiresAt:1};},refreshToken:async()=>{refresh++;return{version:1,type:'oauth',accessToken:'HTTP_OAUTH_FRESH',refreshToken:'HTTP_OAUTH_NEXT',expiresAt:Date.now()+3600000};},getApiKey:current=>{keys++;return 'mapped-'+current.accessToken;}});

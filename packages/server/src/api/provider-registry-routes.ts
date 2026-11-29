@@ -1,4 +1,6 @@
+import { randomUUID } from 'node:crypto';
 import { Router } from 'express';
+import { SseChannel } from './sse-channel.js';
 import { getPublishedProviders, ProviderFactory, type ProviderAuthStatus, type ProviderCredentialService } from '@ai-harness/core';
 import type { AiProxyServer } from './proxy.js';
 import type { RuntimeServices } from '../runtime/services.js';
@@ -97,10 +99,25 @@ export function createProviderRegistryRouter(
     }catch(error){next(error);}
   });
 
+  // Prompt IDs are single-use reply capabilities delivered only on the initiating stream.
+  const prompts=new Map<string,{signal:AbortSignal;resolve:(value:string)=>void}>();
+  let interactiveLogins=0;
+  router.post('/extension-oauth/prompt/:promptId',requireCapability('credentials'),(request,response)=>{
+    const value=request.body?.value, id=request.params.promptId;
+    if(typeof value!=='string' || !value || Buffer.byteLength(value)>65536 || /[\x00-\x1f\x7f-\x9f]/.test(value)){
+      response.status(400).json({error:'Invalid OAuth prompt answer.'});return;
+    }
+    const accept=prompts.get(id);
+    if(!accept || accept.signal.aborted){response.status(404).json({error:'OAuth prompt unavailable.'});return;}
+    prompts.delete(id);accept.resolve(value);response.status(204).end();
+  });
+
   router.post('/extension-oauth/:id',requireCapability('credentials'),operation(async(request,response,next)=>{
     const lifetime=requestLifetime(request,response);
+    let channel:SseChannel|undefined, reserved=false;
+    let promptCount=0,noticeCount=0,waiting=false;
     try{
-      const {sessionId,generation,confirm}=request.body??{},id=request.params.id;
+      const {sessionId,generation,confirm,interactive}=request.body??{},id=request.params.id;
       if(confirm!==true || typeof sessionId!=='string' || typeof generation!=='string' || generation.length!==36){
         response.status(400).json({error:'Invalid extension OAuth selection.'});return;
       }
@@ -125,18 +142,43 @@ export function createProviderRegistryRouter(
       };
       const authorize=async()=>current() && await services.workspaceManager.resolve(cwd,{kind:'directory'})===cwd
         && await services.trustManager.isTrusted(cwd) && current();
-      const choice=registry.captureOAuthLogin(id,generation,{scope:{sessionId,cwd},signal,authorize,enroll:value=>credentials.redactor.add(value)});
+      const choice=registry.captureOAuthLogin(id,generation,{scope:{sessionId,cwd},signal,authorize,enroll:value=>credentials.redactor.add(value),
+        ...(interactive===true?{
+          notify:(message:string)=>{if(!channel || ++noticeCount>16 || !channel.send('notice',{text:services.redactText(message)}))throw Error('OAuth notice unavailable.');},
+          prompt:async(message:string,caller:AbortSignal)=>{
+            if(!channel || caller.aborted || waiting || ++promptCount>8)throw Error('OAuth prompt unavailable.');
+            const stream=channel,key=randomUUID();waiting=true;
+            let cancel!:()=>void;
+            try{return await new Promise<string>((resolve,reject)=>{
+              cancel=()=>reject(Error('OAuth prompt withdrawn.'));
+              caller.addEventListener('abort',cancel,{once:true});
+              prompts.set(key,{signal:caller,resolve});
+              if(caller.aborted || !stream.send('prompt',{id:key,text:services.redactText(message)}))cancel();
+            });}finally{caller.removeEventListener('abort',cancel);prompts.delete(key);waiting=false;}
+          },
+        }:{})});
       if(!choice || !await authorize() || choice.signal.aborted){response.status(409).json({error:'Extension OAuth selection unavailable.'});return;}
+      if(interactive===true){
+        if(interactiveLogins>=16){response.status(409).json({error:'Extension OAuth selection unavailable.'});return;}
+        interactiveLogins++;reserved=true;
+      }
       try{
         const publish=await credentials.prepareOAuthLogin(id,choice.signal,{requireAbsent:true});
+        if(interactive===true){
+          response.setHeader('Content-Type','text/event-stream; charset=utf-8');
+          response.setHeader('X-Accel-Buffering','no');
+          channel=new SseChannel(response,services.createTextRedactor());
+        }
         const credential=await choice.login();
         if(!await authorize() || choice.signal.aborted)throw Error('Extension OAuth operation failed.');
         await publish(credential);
-        if(!response.destroyed)response.status(201).json({id,state:'enrolled'});
+        if(channel)channel.send('result',{id,state:'enrolled'});
+        else if(!response.destroyed)response.status(201).json({id,state:'enrolled'});
       }catch{
-        if(!response.destroyed)response.status(409).json({error:'Extension OAuth operation failed.'});
+        if(channel)channel.send('result',{id,state:'failed'});
+        else if(!response.destroyed)response.status(409).json({error:'Extension OAuth operation failed.'});
       }
-    }catch(error){next(error);}finally{lifetime.dispose();}
+    }catch(error){next(error);}finally{channel?.close();if(reserved)interactiveLogins--;lifetime.dispose();}
   }));
 
   router.post('/auth/:id/test', requireCapability('configuration'), operation(async (request, response, next) => {

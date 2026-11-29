@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { useI18n } from '../hooks/useI18n';
-import { enrollExtensionOAuth, getExtensionOAuthChoices, type ExtensionOAuthChoice } from '../services/api';
+import { answerExtensionOAuth, enrollExtensionOAuth, getExtensionOAuthChoices, type ExtensionOAuthChoice } from '../services/extension-oauth';
 import { useSessionStore } from '../store/session-store';
 import { providerSettingsMessage } from './provider-settings-messages';
 
@@ -20,21 +20,31 @@ function ExtensionOAuthChooser({sessionId,cancelLabel}:{sessionId:string;cancelL
   const [busy,setBusy]=useState(false),request=useRef<AbortController|undefined>(undefined);
   useLayoutEffect(()=>{
     const controller=new AbortController();
-    void getExtensionOAuthChoices(controller.signal).then(reply=>{
-      if(controller.signal.aborted)return;
-      if(reply.success && Array.isArray(reply.data))setChoices(reply.data);
-      else setResult('failed');
-    });
+    void getExtensionOAuthChoices(controller.signal).then(rows=>{
+      if(!controller.signal.aborted)setChoices(rows);
+    },()=>{if(!controller.signal.aborted)setResult('failed');});
     return ()=>{controller.abort();request.current?.abort();request.current=undefined;};
   },[sessionId]);
+  const [prompt,setPrompt]=useState<{id:string;text:string}>(),[notice,setNotice]=useState<string>();
   const choice=choices?.find(row=>row.generation===selected);
   const enroll=async()=>{
     if(!choice || request.current || useSessionStore.getState().activeSessionId!==sessionId)return;
     if(!window.confirm(`${label('extensionOAuthConfirm')} (${choice.id})`))return;
-    const controller=request.current=new AbortController();setBusy(true);setResult(undefined);
-    const reply=await enrollExtensionOAuth(choice,sessionId,controller.signal);
-    if(request.current!==controller || controller.signal.aborted || useSessionStore.getState().activeSessionId!==sessionId)return;
-    request.current=undefined;setBusy(false);setResult(reply.success && reply.data?.id===choice.id && reply.data.state==='enrolled'?'enrolled':'failed');
+    const controller=request.current=new AbortController();setBusy(true);setResult(undefined);setNotice(undefined);
+    let enrolled=false;
+    try{
+      for await(const frame of enrollExtensionOAuth(choice,sessionId,controller.signal)){
+        if(request.current!==controller || useSessionStore.getState().activeSessionId!==sessionId)return;
+        if(frame.kind==='prompt')setPrompt(frame);
+        else if(frame.kind==='notice')setNotice(frame.text);
+        else enrolled=frame.enrolled;
+      }
+    }catch{enrolled=false; /* The fixed result never includes a remote error or credential. */}
+    finally{
+      controller.abort();
+      if(request.current===controller){request.current=undefined;setBusy(false);setPrompt(undefined);setNotice(undefined);
+        if(useSessionStore.getState().activeSessionId===sessionId)setResult(enrolled?'enrolled':'failed');}
+    }
   };
   if(result)return <p role="status">{label(result==='enrolled'?'extensionOAuthEnrolled':'failed')}</p>;
   if(!choices?.length)return <p role="status">{label(choices?'extensionOAuthEmpty':'extensionOAuthLoading')}</p>;
@@ -44,6 +54,16 @@ function ExtensionOAuthChooser({sessionId,cancelLabel}:{sessionId:string;cancelL
       {choices.map(row=><option key={row.generation} value={row.generation}>{row.name} ({row.id})</option>)}
     </select></label>
     <button type="button" disabled={!choice || busy} onClick={()=>void enroll()}>{label('extensionOAuthEnroll')}</button>
-    {busy && <button type="button" onClick={()=>{request.current?.abort();request.current=undefined;setBusy(false);}}>{cancelLabel}</button>}
+    {notice && <p role="status">{notice}</p>}
+    {prompt && <form key={prompt.id} onSubmit={event=>{
+      event.preventDefault();const controller=request.current,input=event.currentTarget.elements.namedItem('answer');
+      if(!controller || !(input instanceof HTMLInputElement) || !input.value || useSessionStore.getState().activeSessionId!==sessionId)return;
+      const value=input.value;input.value='';setPrompt(undefined);
+      void answerExtensionOAuth(prompt.id,value,controller.signal).then(ok=>{if(!ok)controller.abort();},()=>controller.abort());
+    }}>
+      <label>{prompt.text}<input name="answer" type="password" autoComplete="off" required maxLength={65536}/></label>
+      <button type="submit">{label('extensionOAuthAnswer')}</button>
+    </form>}
+    {busy && <button type="button" onClick={()=>{request.current?.abort();request.current=undefined;setBusy(false);setPrompt(undefined);setNotice(undefined);}}>{cancelLabel}</button>}
   </div>;
 }
