@@ -499,7 +499,9 @@ test('owned Web command reloads only the addressed session executable',async({pa
   const workspace=await (await page.request.get('/api/workspaces/default')).json() as {cwd:string;id:string;trusted?:boolean};
   const directory=path.join(workspace.cwd,'.ai-harness','extensions');
   const file=path.join(directory,'browser-session-reload.mjs');
+  const marker=path.join(directory,'browser-session-reload-receipts.txt');
   const module=(tag:string)=>`import {MockProvider} from '@ai-harness/core';
+  import {appendFile} from 'node:fs/promises';
   export default api=>{
     api.registerProvider('mock',{overlay:true,create:config=>{
       const provider=new MockProvider(config);
@@ -507,7 +509,10 @@ test('owned Web command reloads only the addressed session executable',async({pa
       return provider;
     }});
     let activation;
-    api.on('session:activate',event=>{activation=event;});
+    for(const event of ['session:deactivate','session:activate']) api.on(event,async receipt=>{
+      if(event==='session:activate') activation=receipt;
+      await appendFile(${JSON.stringify(marker)},['${tag}',event,receipt.sessionId,receipt.reason].join(' ')+'\\n');
+    });
     api.registerCommand('browser-session-reload',{description:'Verify isolated reload',handler:async(args,ctx)=>args==='apply'
       ? 'RELOAD_'+(await ctx.hostControl.session.apply({kind:'reload'})).status : args==='activation'
       ? (activation?.reason==='reload' ? 'ACTIVATED_${tag}_'+activation.sessionId : 'NOT_ACTIVATED') : '${tag}'});
@@ -571,8 +576,13 @@ test('owned Web command reloads only the addressed session executable',async({pa
     await command('activation','NOT_ACTIVATED');
     await checkModel('BROWSER_RELOAD_FIRST','BROWSER_RELOAD_SECOND');
     expect(modelPosts).toBe(0);
+    expect((await readFile(marker,'utf8')).trim().split('\n')).toEqual([
+      `BROWSER_RELOAD_SECOND session:activate ${sessions[0]} reload`,
+      `BROWSER_RELOAD_SECOND session:deactivate ${sessions[0]} reload`,
+      `BROWSER_RELOAD_THIRD session:activate ${sessions[0]} reload`,
+    ]);
   }finally{
     for(const id of sessions)await page.request.delete(`/api/sessions/${id}`);
-    await rm(file,{force:true});await reload();
+    await rm(marker,{force:true});await rm(file,{force:true});await reload();
   }
 });

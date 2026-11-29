@@ -239,7 +239,8 @@ export async function createRuntimeServices(
     dataDir,
   );
   const sessionGenerations = new Map<Session, {
-    registry: ExtensionRegistry; authorize(): Promise<boolean>; retire(): Promise<void>;
+    registry: ExtensionRegistry; authorize(): Promise<boolean>; authorizeRoot(): Promise<boolean>;
+    detachJournal(): void; retire(): Promise<void>;
   }>();
   extensionRegistry.attachSessionManager(sessionManager, async cwd =>
     await workspaceManager.resolve(cwd,{kind:'directory'})===cwd&&await trustManager.isTrusted(cwd),
@@ -676,17 +677,17 @@ export async function createRuntimeServices(
   const pendingSessionReloads = new Map<string, Promise<boolean>>();
   const closing = new AbortController();
   const reloadSessionExtensions: NonNullable<RuntimeServices['reloadSessionExtensions']> = (source,caller,current,commit) => {
-    const {id,cwd,workspaceId,activeLeafId}=source;
+    const {id,cwd,workspaceId,activeLeafId}=source, previous=sessionGenerations.get(source);
     if (exclusiveHost || closing.signal.aborted || caller.aborted || !cwd || !workspaceId || !current()
       || pendingSessionReloads.size>=16 || pendingSessionReloads.has(id) || commandRuntime.hasPendingSessionCommand(id)
-      || !sessionGenerations.has(source) && sessionGenerations.size+pendingSessionReloads.size>=128) return Promise.resolve(false);
+      || !previous && sessionGenerations.size+pendingSessionReloads.size>=128) return Promise.resolve(false);
     const reservation=agentRuntime.reserveSessionExtensionReload(source);
     if (!reservation) return Promise.resolve(false);
     const reload = async ():Promise<boolean> => {
       const signal=AbortSignal.any([caller,closing.signal]);
       const owns=()=>!signal.aborted && current() && sessionManager.get(id)===source
         && source.cwd===cwd && source.workspaceId===workspaceId && source.activeLeafId===activeLeafId
-        && !commandRuntime.hasPendingSessionCommand(id);
+        && sessionGenerations.get(source)===previous && !commandRuntime.hasPendingSessionCommand(id);
       const trusted=async()=>await workspaceManager.resolve(cwd,{kind:'directory'})===cwd && await trustManager.isTrusted(cwd);
       const candidate=new ExtensionRegistry({providerFactories:'local'});
       let published=false,detachJournal:(()=>void)|undefined;
@@ -720,15 +721,16 @@ export async function createRuntimeServices(
         commit();
         if (!reservation.publish(candidate)) return false;
         published=true;
-        const previous=sessionGenerations.get(source);
         const matchesWorkspace=()=>source.cwd===cwd&&source.workspaceId===workspaceId;
         const currentGeneration=()=>!closing.signal.aborted&&matchesWorkspace()
           &&(!sessionManager.get(id)||agentRuntime.getSessionExtensionRegistry(id)===candidate);
-        const generation={registry:candidate,authorize:async()=>{
-          if (!currentGeneration() || !await trusted()) return false;
+        const authorizeRoot=async()=>{
+          if (closing.signal.aborted || !matchesWorkspace() || !await trusted()) return false;
           const actual=await lstat(cwd);
-          return actual.isDirectory()&&actual.dev===identity.dev&&actual.ino===identity.ino&&currentGeneration();
-        },retire:async()=>{
+          return actual.isDirectory()&&actual.dev===identity.dev&&actual.ino===identity.ino;
+        };
+        const generation={registry:candidate,detachJournal,authorizeRoot,
+          authorize:async()=>currentGeneration()&&await authorizeRoot()&&currentGeneration(),retire:async()=>{
           if (sessionGenerations.get(source)!==generation) return;
           sessionGenerations.delete(source);
           await Promise.all([disposeSessionRegistry(candidate),...(!sessionManager.get(id)?[mcpHost.releaseSession(id)]:[])]);
@@ -736,11 +738,19 @@ export async function createRuntimeServices(
         sessionGenerations.set(source,generation);
         const lease=agentRuntime.captureSessionExtensionLease(source,candidate);
         const sameTree=agentRuntime.captureTreeEpoch(source);
-        await Promise.allSettled([mcpHost.releaseSession(id),previous && disposeSessionRegistry(previous.registry)]);
+        const currentPublication=()=>!!lease&&!lease.aborted&&sameTree()&&sessionGenerations.get(source)===generation
+          &&sessionManager.get(id)===source&&currentGeneration()&&source.activeLeafId===activeLeafId;
+        const retirePrevious=async()=>{
+          if (!previous) return;
+          try {
+            previous.detachJournal();
+            await previous.registry.emitScoped('session:deactivate',{cwd,current:currentPublication,authorize:previous.authorizeRoot},
+              {sessionId:id,reason:'reload'});
+          } finally { await disposeSessionRegistry(previous.registry); }
+        };
+        await Promise.allSettled([mcpHost.releaseSession(id),retirePrevious()]);
         await candidate.emitScoped('session:activate',{
-          cwd,requireAuthorization:true,authorize:generation.authorize,
-          current:()=>!!lease&&!lease.aborted&&sameTree()&&sessionGenerations.get(source)===generation
-            &&sessionManager.get(id)===source&&currentGeneration()&&source.activeLeafId===activeLeafId,
+          cwd,requireAuthorization:true,authorize:generation.authorize,current:currentPublication,
         },{sessionId:id,reason:'reload'});
         return true;
       } catch { return false; }

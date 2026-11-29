@@ -340,7 +340,7 @@ it('reloads only the addressed session from an owned command and retains the pri
      : args==='mcp' ? (await ctx.hostControl.refreshMcp()).status
      : args==='select' ? (await ctx.hostControl.selection.apply({kind:'model',provider:'mock',model:'model-second'})).status : '${tag}'});
    api.registerCommand('reload-${tag}',{description:'Palette ${tag}',handler:()=> '${tag}'});
-   for(const event of ['session:activate','session:create','session:delete','message:add']){
+   for(const event of ['session:activate','session:deactivate','session:create','session:delete','message:add']){
      api.on(event,({sessionId,reason})=>appendFileSync(${JSON.stringify(lifecycleLog)},['${tag}',event,sessionId,reason].filter(Boolean).join(' ')+'\\n'));
    }
    api.before('before:input',event=>({input:{...event.input,content:'${tag}:'+event.input.content}}));
@@ -479,7 +479,7 @@ it('reloads only the addressed session from an owned command and retains the pri
    expect(await replaced.json()).toEqual({output:'cancelled',extensionsReloaded:true});
    expect(await invoke(source,'read')).toBe('third');expect(await invoke(peer,'read')).toBe('first');
    for(const id of [source,peer])expect((await fetch(`${base}/api/sessions/${id}`,{method:'DELETE',headers})).ok).toBe(true);
-   expect(await lifecycle()).toEqual([...beforeReplacement,`third session:activate ${source} reload`,
+   expect(await lifecycle()).toEqual([...beforeReplacement,`second session:deactivate ${source} reload`,`third session:activate ${source} reload`,
      `third session:delete ${source}`,`first session:delete ${peer}`]);
  }finally{await rm(file,{force:true});await services.sessionManager.delete(source);await services.sessionManager.delete(peer);await services.mcpHost.releaseSession(peer);await services.reloadResources({cwd});}
 });
