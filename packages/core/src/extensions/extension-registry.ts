@@ -370,6 +370,7 @@ interface LoadedExtension {
 
 type HostBeforeHook<K extends keyof BeforeHookMap> = (data: Readonly<BeforeHookMap[K]>, hostSignal?: AbortSignal) => ReturnType<BeforeHookHandler<BeforeHookMap[K]>>;
 type StoredBeforeHook = HostBeforeHook<keyof BeforeHookMap>;
+type OwnedBeforeHook = Owned<StoredBeforeHook> & { projectCwd?: string; ownerSignal: AbortSignal };
 type SessionEvent = 'session:create' | 'session:delete' | 'session:update' | 'session:switch'
   | 'message:add' | 'message:clear' | 'compaction:start' | 'compaction:end' | 'compaction:error';
 
@@ -514,7 +515,7 @@ export class ExtensionRegistry {
   onUIChange(handler:()=>void):()=>void{this.panelListeners.add(handler);return ()=>this.panelListeners.delete(handler);}
   private panelsChanged(){this.panelRevision++;for(const notify of this.panelListeners){try{notify();}catch{/* Withdrawal is unconditional. */}}}
   private readonly uiComponents = new Map<string, Owned<ExtensionUIComponent>>();
-  private readonly beforeHooks = new Map<keyof BeforeHookMap, Array<Owned<StoredBeforeHook>>>();
+  private readonly beforeHooks = new Map<keyof BeforeHookMap, OwnedBeforeHook[]>();
   private readonly loaded = new Map<string, LoadedExtension>();
   private readonly lifecycle = new EventEmitter<EventMap>();
   readonly events = new EventEmitter<Record<string, unknown>>();
@@ -1014,17 +1015,21 @@ export class ExtensionRegistry {
     return { data: transformed, cancelled: signal.aborted };
   }
 
-  captureInputAdmission(): {readonly signal:AbortSignal;readonly hasHandlers:boolean;readonly run:(data:ExtensionInputEvent)=>Promise<BeforeHookExecution<ExtensionInputEvent>>} {
+  captureInputAdmission(cwd?: string): {readonly signal:AbortSignal;readonly hasHandlers:boolean;readonly run:(data:ExtensionInputEvent)=>Promise<BeforeHookExecution<ExtensionInputEvent>>} {
     const signal=this.executionHookLifetime.signal;
-    return Object.freeze({signal,hasHandlers:!!this.beforeHooks.get('before:input')?.length,
-      run:(data:ExtensionInputEvent)=>this.runInputBefore({...data,signal:AbortSignal.any([data.signal,signal])})});
+    const entries=(this.beforeHooks.get('before:input')??[]).filter(entry=>!entry.ownerSignal.aborted
+      && (cwd===undefined||entry.projectCwd===undefined||entry.projectCwd===cwd));
+    return Object.freeze({signal,hasHandlers:entries.length>0,
+      run:(data:ExtensionInputEvent)=>cwd!==undefined&&cwd!==data.cwd?Promise.resolve({data,cancelled:true})
+        :this.runInputBefore({...data,signal:AbortSignal.any([data.signal,signal])},entries)});
   }
 
-  private async runInputBefore(data:ExtensionInputEvent):Promise<BeforeHookExecution<ExtensionInputEvent>> {
+  private async runInputBefore(data:ExtensionInputEvent,entries=[...this.beforeHooks.get('before:input')??[]]):Promise<BeforeHookExecution<ExtensionInputEvent>> {
     const signal=AbortSignal.any([data.signal,this.executionHookLifetime.signal]);
     let transformed={...data,signal,input:copyExtensionInput(data.input)};
-    for(const entry of [...this.beforeHooks.get('before:input')??[]]) {
+    for(const entry of entries) {
       if(signal.aborted)return{data:transformed,cancelled:true};
+      if(entry.ownerSignal.aborted||entry.projectCwd!==undefined&&entry.projectCwd!==data.cwd)continue;
       try {
         const view=Object.freeze({...transformed,input:copyExtensionInput(transformed.input)});
         const result=await awaitAgentAdmission(()=>(entry.value as unknown as BeforeHookHandler<ExtensionInputEvent>)(view),signal);
@@ -1497,8 +1502,10 @@ export class ExtensionRegistry {
         const hooks = this.beforeHooks.get(event) ?? [];
         if ((sessionEvent || isExecutionHook(event) || event === 'before:provider:request' || event === 'before:provider:headers') && hooks.length >= 256) throw new Error('Session branch extension hook limit reached.');
         const componentLifetime = new AbortController();
-        const entry: Owned<StoredBeforeHook> = {
+        const entry: OwnedBeforeHook = {
           owner: extension.id,
+          ownerSignal:extension.componentLifetime.signal,
+          projectCwd:extension.source?.project?extension.source.cwd:undefined,
           value: this.hostCapabilityHook(extension, componentLifetime.signal, handler as unknown as StoredBeforeHook),
         };
         hooks.push(entry);

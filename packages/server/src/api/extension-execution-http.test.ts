@@ -100,7 +100,7 @@ it('refuses overlapping workspace reloads without redirecting admitted extension
  await mkdir(projectExtensions(cwd),{recursive:true});await mkdir(projectExtensions(peer),{recursive:true});
  const entry=(dir:string)=>path.join(projectExtensions(dir),'reload-proof.mjs');
  for(const [dir,command] of [[cwd,'source-reload-proof'],[peer,'peer-reload-proof']]){
-   await writeFile(entry(dir),`export default api=>{api.registerCommand(${JSON.stringify(command)},{description:'Workspace proof',handler:()=> 'loaded'});${dir===cwd?"api.registerCommand('mcp',{description:'Project MCP command',handler:()=> 'owned'});":''}};`);
+   await writeFile(entry(dir),`export default api=>{api.registerCommand(${JSON.stringify(command)},{description:'Workspace proof',handler:()=> 'loaded'});${dir===cwd?"api.registerCommand('mcp',{description:'Project MCP command',handler:()=> 'owned'});api.before('before:input',event=>event.input.content==='PROJECT_INPUT_SCOPE'?{handled:true}:undefined);":''}};`);
  }
  await services.trustManager.trust(peer);
  const registry=services.extensionRegistry,discover=services.pluginService.getEnabledExtensionFiles.bind(services.pluginService);
@@ -120,6 +120,12 @@ it('refuses overlapping workspace reloads without redirecting admitted extension
    const command=(id:string)=>post(`agent/sessions/${id}/commands/source-reload-proof`,{});
    expect(await(await command(local.id)).json()).toEqual({output:'loaded'});
    expect((await command(foreign.id)).status).toBe(409);
+   const submit=(sessionId:string,root:string)=>post('agent/runs',{sessionId,cwd:root,provider:'mock',toolPreset:'chat-only',input:'PROJECT_INPUT_SCOPE'});
+   const handled=await submit(local.id,cwd);expect(handled.status).toBe(200);expect(await handled.json()).toMatchObject({handled:true});
+   expect(local.messages).toEqual([]);expect(services.agentRuntime.getSessionRun(local.id)).toBeUndefined();
+   const dispatched=await submit(foreign.id,peer);expect(dispatched.status).toBe(202);
+   expect((await services.agentRuntime.wait((await dispatched.json()).run.id))?.phase).toBe('completed');
+   expect(foreign.messages.find(message=>message.role==='user')?.content).toBe('PROJECT_INPUT_SCOPE');
    const names=async(workspace?:string,projectId?:string)=>{
      const query=new URLSearchParams();
      if(workspace)query.set('cwd',workspace);

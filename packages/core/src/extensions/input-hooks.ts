@@ -57,7 +57,7 @@ export function copyExtensionInput(value: unknown): ExtensionInputValue {
 /** Explicit user-input boundary, never a model run or a passive inventory operation. */
 export async function processExtensionInput(registry: ExtensionRegistry, event: ExtensionInputEvent,
   authorize:()=>boolean|Promise<boolean>): Promise<ExtensionInputResult> {
-  const admission=registry.captureInputAdmission(),signal=AbortSignal.any([event.signal,admission.signal]);
+  const admission=registry.captureInputAdmission(event.cwd),signal=AbortSignal.any([event.signal,admission.signal]);
   if (event.context.currentSessionId!==event.sessionId || event.context.cwd!==event.cwd || signal.aborted) throw new AgentAbortError();
   if (!admission.hasHandlers) return {status:'accepted',input:event.input};
   if (!event.sessionId || event.sessionId.length>256 || !path.isAbsolute(event.cwd) || event.cwd.length>4096
