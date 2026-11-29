@@ -758,12 +758,12 @@ export class McpSessionHost {
           this.updateStatus(sessionId, record);
         },
       },
-    }).then(connection => {
+    }).then(async connection => {
       clearTimeout(deadline);
       if (controller.signal.aborted || (target.registration && !registrations?.isCurrent(target))) {
         controller.abort('mcp-registration-retired');
         record.state = 'closed';
-        void connection.close().catch(() => undefined);
+        await connection.close().catch(() => undefined);
         return;
       }
       record.connection = connection;
@@ -1130,6 +1130,7 @@ export class McpSessionHost {
       record.updatedAt = new Date(this.now()).toISOString();
       this.updateStatus(record.sessionId, record);
       if (record.connection) await record.connection.close().catch(() => undefined);
+      else await record.ready; // Startup owns any transport it acquired, even after withdrawal.
     });
     await Promise.allSettled(closing);
   }

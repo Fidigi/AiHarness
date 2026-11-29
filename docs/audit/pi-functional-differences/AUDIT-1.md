@@ -4121,3 +4121,9 @@ Re-read the owning Core/HTTP/browser tests, panel and §205 receipt, rechecked t
 **Decision: CHAT-02 PARTIAL → DONE.** Only this parent row changes status; CHAT-03 remains DONE. The fixed56-row inventory counts both IDs as defined by the original report, but the shared implementation/tests are not counted twice as delivered work. Documentation lint, `git diff --check` and the independent status inventory validate this documentation-only update.
 
 **Audit: IN PROGRESS — 23/56 closed (41.1%), 33 open (17 PARTIAL, four ABSENT, 12 TO BE DEFINED).**
+
+## 207. RUN-05 — Own MCP transport closure after startup cancellation
+
+An aborted prompt stops waiting for MCP preparation immediately. Previously, if a connection record had not yet published its transport, session release could resolve before the connector's cleanup or the close of a late-returned transport. `McpSessionHost` now tracks both completion paths: an already published transport is closed as before; unpublished startup must finish its cleanup, including closing any late-returned transport without making it available. Passive reads and work cancelled before transport admission are unchanged.
+
+The gated `session-host.test.ts` startup case fails against the predecessor because release resolves while close is still held. Docker `run05-mcp` (`sha256:a09706b0396fe0dd9e4fb0cc8873c709f9d6b02e06eeb994a5e9eff8c63b6281`): **48 tests in five complete MCP, Core settlement, and authenticated MCP/HTTP owners** and workspace/parity types pass. The existing runtime settlement case independently keeps same-session admission and terminal replay behind MCP release; it does not by itself exercise a real startup transport. `/tmp/run05-mcp-{red,build,tests,qualified}.log`. RUN-05 remains PARTIAL pending HTTP/queue settlement verification.
