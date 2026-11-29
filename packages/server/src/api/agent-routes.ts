@@ -1,15 +1,10 @@
 import { Router, type Request, type Response } from 'express';
 import {
-  prepareCompactionContext,
   createExtensionHostSession,
   createProviderBranchSummarizer,
   processExtensionInput,
   type InputMessageBlock,
-  assertCompactionTranscript,
-  getSummaryModelMessages,
-  readCompactionSummary,
   copyCompactionResponse,
-  normalizeProviderUsage,
   type AgentEvent,
   type MessageContentBlock,
   type Session,
@@ -24,6 +19,7 @@ import { SseChannel } from './sse-channel.js';
 import { agentEventPolicy } from './agent-event-policy.js';
 import { providerAdministration, providerOperation } from '../runtime/provider-administration.js';
 import { sessionCopyRequest } from './session-copy-request.js';
+import { compactSession } from '../runtime/manual-compaction.js';
 
 function stringValue(value: unknown, name: string, options: { optional?: boolean; max?: number } = {}): string | undefined {
   if (value === undefined && options.optional) return undefined;
@@ -256,8 +252,8 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>): Ro
         projectLease?.addEventListener('abort',retireProjectCommand,{once:true});
       }
       const allowCreate=request.body?.acceptViewCreate===true && request.body?.acceptViewSwitch===true;
-      const allowTree=request.body?.acceptTreeNavigation===true;
-      const sourceLeaf=intentSource?.activeLeafId, sourceRun=allowCreate||allowTree?services.agentRuntime.getSessionRun(request.params.sessionId)?.id:undefined;
+      const allowTree=request.body?.acceptTreeNavigation===true, allowCompact=request.body?.acceptCommandCompaction===true;
+      const sourceLeaf=intentSource?.activeLeafId, sourceRun=allowCreate||allowTree||allowCompact?services.agentRuntime.getSessionRun(request.params.sessionId)?.id:undefined;
       const execute = async (): Promise<void> => {
         const session = services.sessionManager.get(request.params.sessionId)
           ?? await services.sessionManager.loadFromStore(request.params.sessionId);
@@ -279,7 +275,8 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>): Ro
           effective.values.provider ?? String(session.providerConfig?.type ?? 'mock'),
         );
         const provider=services.resolveProvider(providerName), summaryEnabled=allowTree && request.body?.acceptTreeSummary===true;
-        const lease=summaryEnabled && provider ? services.extensionRegistry.captureProviderLease(provider) : undefined;
+        const lease=(summaryEnabled || allowCompact) && provider ? services.extensionRegistry.captureProviderLease(provider) : undefined;
+        const compactHost=allowCompact && provider && services.createDirectChatHost?.(provider,providerName,session.id);
         const current = () => sameTree?.()===true && !controller.signal.aborted && command === intentOwner && session === intentSource
           && services.sessionManager.get(session.id) === session && session.cwd === intentCwd && session.workspaceId === intentWorkspace
           && services.extensionRegistry.getCommand(request.params.name) === command;
@@ -320,12 +317,29 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>): Ro
           return result?.status==='accepted' && result.state.idle && !signal.aborted && current();
         };
         const acceptsView=request.body?.acceptViewSwitch===true, acceptsWait=request.body?.acceptIdleWait===true;
-        const viewSession = (acceptsView||acceptsWait||allowTree) && session.metadata?.subagent!==true && projectTrusted && hostControl?.activity && intentCwd && current()
+        const viewSession = (acceptsView||acceptsWait||allowTree||allowCompact) && session.metadata?.subagent!==true && projectTrusted && hostControl?.activity && intentCwd && current()
           ? createExtensionHostSession({scope:hostControl.scope,signal:controller.signal,
               authorize:async(_scope,signal)=>current() && (await hostControl.activity!.read({signal})).status==='accepted' && current(),
               ...(acceptsWait?{capturePending:()=>services.agentRuntime.capturePendingAgentWork(session.id)}:{}),
               apply:async(action,_scope,signal,commit)=>{
                 if(!await idle(signal)||target||creationAttempted||signal.aborted||!current())return undefined;
+                if(action.kind==='compact'){
+                  if(!compactHost || !provider || !lease || !creationCurrent())return undefined;
+                  creationAttempted=true;
+                  const compactModel=effective.values.model??provider.getConfiguredModel();
+                  const selected=()=>{
+                    lease();
+                    const fresh=resolveEffectiveConfiguration(services,{projectId:session.workspaceId,sessionId:session.id,session});
+                    return !signal.aborted && creationCurrent() && services.resolveProvider(providerName)===provider
+                      && (fresh.values.model??provider.getConfiguredModel())===compactModel
+                      && (fresh.values.provider??session.providerConfig?.type??'mock')===providerName;
+                  };
+                  const authorize=async()=>selected() && await compactHost.authorize() && selected();
+                  await compactSession(services,session,signal,()=>({provider,providerName,model:compactModel,instruction:action.instructions}),{
+                    transport:{...compactHost,authorize},authorize,commit:()=>{if(!selected())throw Error('Command compaction unavailable.');commit();},
+                  });
+                  return session.id;
+                }
                 if(action.kind==='navigate'){
                   if(!allowTree || !creationCurrent())return undefined;
                   creationAttempted=true;
@@ -725,115 +739,29 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>): Ro
   router.post('/sessions/:sessionId/compact', operation(async (request, response, next) => {
     const lifetime = sessionCopyRequest(request, response);
     const sessionId = request.params.sessionId;
-    const aborted = Object.getOwnPropertyDescriptor(AbortSignal.prototype, 'aborted')!.get!.bind(lifetime.signal);
-    let redactText = (value: string): string => value;
-    let failed = (_message: string): void => undefined;
-    let release: (()=>void)|undefined;
     try {
       const services = await servicesPromise;
-      const manager = services.sessionManager;
-      redactText = services.redactText.bind(services);
-      const redactJson = services.redactJson.bind(services), recordUsage = services.recordUsage.bind(services);
-      const publish = services.agentRuntime.publishSessionEvent.bind(services.agentRuntime);
-      if (aborted()) throw new DOMException('Compaction cancelled', 'AbortError');
-      const session = manager.get(sessionId) ?? await manager.loadFromStore(sessionId);
-      if (!session) {
-        response.status(404).json({ error: 'Session not found' });
-        return;
-      }
-      release=services.agentRuntime.reserveManualCompaction(session);
-      if (!release) {
-        response.status(409).json({ error: 'La session est occupée.', code:'SESSION_BUSY' });
-        return;
-      }
-      failed = message => { publish(sessionId, 'compaction.failed', { message }); };
-      const source = manager.captureCompactionSource(sessionId);
-      if (!source) throw new Error('Compaction context or policy changed.');
-      if (session.messages.length < 4) {
-        response.status(400).json({ error: 'Au moins quatre messages sont requis.' });
-        return;
-      }
-      const preparation = prepareCompactionContext(manager, sessionId);
-      if (!preparation) {
-        response.status(400).json({ error: 'No complete context prefix to compact.' });
-        return;
-      }
-      assertCompactionTranscript(preparation.toCompact);
-      const before = manager.getTokenCount(sessionId), firstKeptEntryId = preparation.firstKeptEntryId;
-      const retainedEstimate = Math.ceil(preparation.keptMessages.reduce((sum, message) => sum + message.content.length, 0) / 4);
-      const effective = resolveEffectiveConfiguration(services, {
-        projectId: session.workspaceId,
-        sessionId,
-        session,
+      if(lifetime.signal.aborted)throw new DOMException('Compaction cancelled','AbortError');
+      const manager=services.sessionManager;
+      const session=manager.get(sessionId)??await manager.loadFromStore(sessionId);
+      if(!session){response.status(404).json({error:'Session not found'});return;}
+      if(services.sessionManager!==manager)throw new Error('Compaction context or policy changed.');
+      const result=await compactSession(services,session,lifetime.signal,()=>{
+        const effective=resolveEffectiveConfiguration(services,{projectId:session.workspaceId,sessionId,session});
+        const providerName=typeof request.body?.provider==='string'?request.body.provider:effective.values.provider??session.providerConfig?.type??'mock';
+        const provider=services.resolveProvider(providerName);
+        if(!provider)throw Object.assign(new Error(`Provider inconnu : ${providerName}`),{status:400});
+        return {provider,providerName,model:typeof request.body?.model==='string'?request.body.model:effective.values.model,
+          instruction:typeof request.body?.instruction==='string'?request.body.instruction.slice(0,10_000):undefined};
       });
-      const providerName = typeof request.body?.provider === 'string'
-        ? request.body.provider
-        : effective.values.provider ?? session.providerConfig?.type ?? 'mock';
-      const rawInstruction = typeof request.body?.instruction === 'string'
-        ? request.body.instruction.slice(0, 10_000)
-        : 'Summarize concisely while preserving decisions, constraints, commands, and unresolved work.';
-      const instruction = redactText(rawInstruction);
-      const provider = services.resolveProvider(providerName);
-      if (!provider) throw Object.assign(new Error(`Provider inconnu : ${providerName}`), { status: 400 });
-      const chat: typeof provider.chat = (messages, options) => services.extensionRegistry.chat(provider, messages, options, services.resolveProvider,services.createDirectChatHost?.(provider,providerName,sessionId));
-      const rawModel = typeof request.body?.model === 'string' ? request.body.model : effective.values.model;
-      const requestedModel = rawModel ? redactText(rawModel) : undefined;
-      const summaryMessages = redactJson(getSummaryModelMessages(preparation.toCompact));
-      assertCompactionTranscript(summaryMessages);
-      const validateBinding = (): void => {
-        if (services.sessionManager !== manager) throw new Error('Compaction context or policy changed.');
-      };
-      validateBinding();
-      publish(sessionId, 'compaction.started', { tokensBefore: before });
-      validateBinding();
-      if (aborted()) throw new DOMException('Compaction cancelled', 'AbortError');
-      const rawSummaryResponse = await chat(summaryMessages, {
-        model: requestedModel,
-        sessionId,
-        systemPrompt: `You summarize an agent conversation. ${instruction}`,
-        tools: [], maxTokens: 4096,
-        signal: lifetime.signal,
-      });
-      const content = Object.getOwnPropertyDescriptor(rawSummaryResponse, 'content');
-      if (content && 'value' in content && typeof content.value === 'string' && !content.value.trim()) {
-        throw new Error('Le provider a renvoyé un résumé vide.');
-      }
-      const summaryResponse = redactJson(copyCompactionResponse(rawSummaryResponse));
-      if (summaryResponse.usage) recordUsage(summaryResponse.provider ?? providerName, summaryResponse.model ?? requestedModel, summaryResponse.usage);
-      if (!summaryResponse.content.trim()) throw new Error('Le provider a renvoyé un résumé vide.');
-      let summary = readCompactionSummary(summaryResponse).trim();
-      let afterEstimate = Math.ceil(summary.length / 4) + retainedEstimate;
-      validateBinding();
-      await manager.applyCompaction(sessionId, summary, firstKeptEntryId, {
-        instruction,
-        tokensBefore: before,
-        tokensAfter: afterEstimate,
-        provider: summaryResponse.provider ?? providerName,
-        model: summaryResponse.model ?? requestedModel,
-        usage: normalizeProviderUsage(summaryResponse.usage),
-      }, { signal: lifetime.signal, source });
-      summary = typeof session.metadata?.compactionSummary === 'string' ? session.metadata.compactionSummary : summary;
-      afterEstimate = (session.metadata?.compactionStats as { tokensAfter?: number } | undefined)?.tokensAfter ?? afterEstimate;
-      publish(sessionId, 'compaction.completed', {
-        tokensBefore: before,
-        tokensAfter: afterEstimate,
-        tokensSaved: Math.max(0, before - afterEstimate),
-      });
-      if (!response.destroyed && !response.writableEnded) response.json({
-        session: serializeSessionPage(session, { limit: 80 }),
-        summary,
-        tokensBefore: before,
-        tokensAfter: afterEstimate,
-        tokensSaved: Math.max(0, before - afterEstimate),
-      });
+      if(!response.destroyed&&!response.writableEnded)response.json({session:serializeSessionPage(session,{limit:80}),...result});
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Compaction failed';
-      failed(redactText(message));
       if (!response.destroyed && !response.writableEnded) {
         next(error instanceof Error && ['Compaction cancelled', 'Compaction context or policy changed.'].includes(message)
           ? Object.assign(error, { status: 409 }) : error);
       }
-    } finally { release?.();lifetime.dispose(); }
+    } finally { lifetime.dispose(); }
   }));
 
   router.post('/commands', requireCapability('terminal'), operation(async (request, response, next) => {

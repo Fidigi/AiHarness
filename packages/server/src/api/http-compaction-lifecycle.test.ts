@@ -96,6 +96,39 @@ for (const exclusive of [false, true]) describe(`real HTTP compaction, exclusive
     }finally{finish.release();await pending;await h.services.trustManager.untrust(h.cwd);}
   });
 
+  if(!exclusive)it('admits only opted-in command compaction and retains busy/accounting after command withdrawal',async()=>{
+    const f=await fixture(h), runtime=h.services.agentRuntime, registry=h.services.extensionRegistry;
+    await h.services.trustManager.trust(h.cwd);
+    await registry.load('owned-compact',api=>{api.registerCommand('owned-compact',{description:'Compact this conversation',handler:async(_args,ctx)=>
+      (await ctx.hostControl?.session?.apply({kind:'compact',instructions:'Preserve the committed facts'}))?.status??'absent'});});
+    const entered=latch(),finish=latch(); let hold=true;
+    const chat=vi.spyOn(MockProvider.prototype,'chat').mockImplementation(async(_messages,options)=>{
+      expect(options?.tools).toEqual([]);expect(options?.systemPrompt).toContain('Preserve the committed facts');
+      if(hold){entered.release();await finish.promise;}return answer();
+    });
+    const billed=vi.spyOn(h.services,'recordUsage');
+    const compact=(acceptCommandCompaction:boolean)=>fetch(`${h.base}/api/agent/sessions/${f.id}/commands/owned-compact`,{method:'POST',
+      headers:{'content-type':'application/json'},body:JSON.stringify({acceptIdleWait:true,acceptCommandCompaction})});
+    let pending:Promise<Response>|undefined;
+    try{
+      expect(await (await compact(false)).json()).toEqual({output:'refused'});expect(chat).not.toHaveBeenCalled();
+      hold=false;expect(await (await compact(true)).json()).toEqual({output:'accepted'});
+      expect(f.session.metadata?.compactionSummary).toBe('HTTP_LIFETIME_SUMMARY');
+      expect((await f.store.loadSession(f.id))?.metadata?.compactionSummary).toBe('HTTP_LIFETIME_SUMMARY');
+      for(let i=0;i<4;i++)await f.manager.addMessage(f.id,{role:i%2?'assistant':'user',content:`More ${i}`},{skipAutoCompaction:true});
+      const before=await f.bytes();hold=true;pending=compact(true);
+      await Promise.race([entered.promise,pending.then(res=>{throw Error(`Command completed before dispatch: HTTP ${res.status}`);})]);
+      const settlement=runtime.capturePendingAgentWork(f.id);expect(settlement).toBeInstanceOf(Promise);
+      await registry.unload('owned-compact');
+      expect(await (await pending).json()).toEqual({output:'cancelled'});
+      const stillPending=runtime.capturePendingAgentWork(f.id);expect(stillPending).toBeInstanceOf(Promise);
+      expect((await f.request()).status).toBe(409);expect(runtime.getSessionRun(f.id)).toBeUndefined();
+      finish.release();await Promise.all([settlement,stillPending]);
+      expect(await f.bytes()).toEqual(before);expect(chat).toHaveBeenCalledTimes(2);expect(billed).toHaveBeenCalledTimes(2);
+      expect(f.events.filter(type=>type.startsWith('compaction.'))).toEqual(['compaction.started','compaction.completed','compaction.started','compaction.failed']);
+    }finally{finish.release();await pending;await registry.unload('owned-compact');await h.services.trustManager.untrust(h.cwd);}
+  });
+
   it.each(['store-aba', 'journal', 'manager-binding'] as const)('withdraws an unpublished %s source without redirected persistence', async action => {
     const f = await fixture(h), entered = latch(), finish = latch(), replacement = new SessionManager();
     const disk = new JsonlSessionStore(path.join(h.root, `replacement-${f.id}`));

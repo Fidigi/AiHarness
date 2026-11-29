@@ -9,7 +9,8 @@ test.describe.configure({mode:'serial'}); // These cases replace the same host-o
 // The scoped filter/toggle chain needs nearly a fresh protected-read window.
 // Reserve it before the case; do not retry a request or relax the server limiter.
 test.use({protectedReadReserve:290});
-for (const lifecycle of ['disable','update-remove','configured','scope-mask','bulk-global','release-notes','host-control','wire','markdown'] as const) test(`native package Settings ${lifecycle} actions reach real output hooks and withdraw only after reload`, async ({ page }, testInfo) => {
+for (const lifecycle of ['disable','update-remove','configured','scope-mask','bulk-global','release-notes','host-control','wire','wire-compact','markdown'] as const) test(`native package Settings ${lifecycle} actions reach real output hooks and withdraw only after reload`, async ({ page }, testInfo) => {
+  const wire=lifecycle==='wire'||lifecycle==='wire-compact';
   await page.goto('/');
   const workspace = await page.request.get('/api/workspaces/default').then(response => response.json()) as { cwd: string; id: string };
   const packageRoot = path.join(workspace.cwd, '.ai-harness/packages/execution-live');
@@ -51,9 +52,9 @@ for (const lifecycle of ['disable','update-remove','configured','scope-mask','bu
   const media=${lifecycle==='host-control'?JSON.stringify({type:'image',mediaType:'image/png',url:'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAECAYAAACzzX7wAAAAEklEQVR4nGN4JqLRgA8z0F4BAIunNEEAnTvfAAAAAElFTkSuQmCC'}):'undefined'};
   const record = value => appendFileSync(${JSON.stringify(marker)},value+'\\n');
   record('import');
-  export default ${lifecycle==='wire'?'async ':''}api => {
+  export default ${wire?'async ':''}api => {
     record('factory');
-    ${lifecycle==='wire'?`let releaseForeground;const gate=new Promise(done=>releaseForeground=done);let first=true,warmDecisions=0;
+    ${wire?`let releaseForeground;const gate=new Promise(done=>releaseForeground=done);let first=true,warmDecisions=0;
     const wire=createServer(async(request,response)=>{
       let body='';for await(const chunk of request)body+=chunk;
       if(request.headers.authorization!=='Bearer BROWSER_NEW_PRIVATE'||JSON.parse(body).model!=='gpt-4o'||JSON.parse(body).metadata.nativeWire!=='BROWSER_PAYLOAD')throw Error('Wrong native wire');
@@ -70,6 +71,7 @@ for (const lifecycle of ['disable','update-remove','configured','scope-mask','bu
       if(event.headers.authorization!=='Bearer BROWSER_ORIGINAL_PRIVATE'||event.model!=='gpt-4o')throw Error('Wrong native headers');
       record('wire-headers');return{headers:{...event.headers,authorization:'Bearer BROWSER_NEW_PRIVATE'}};
     });`:''}
+    ${lifecycle==='wire-compact'?`api.registerCommand('owned-compact',{description:'Compact the addressed conversation',handler:async(instructions,ctx)=>(await ctx.hostControl.session.apply({kind:'compact',instructions})).status});`:''}
     ${lifecycle==='markdown'?`api.registerTool({name:'markdown_browser_tool',description:'Native browser display tool',execute:async(_input,ctx,signal)=>{const fs=await import('node:fs/promises');const until=async(file)=>{while(!signal.aborted&&!await fs.readFile(file,'utf8').catch(()=>''))await new Promise(done=>setTimeout(done,20));};await until(${JSON.stringify(marker+'.release-progress')});await ctx.onProgress({version:1,content:'BROWSER_ORIGINAL_PROGRESS'});await until(${JSON.stringify(marker+'.release-tool')});return {content:'BROWSER_RAW_TOOL'};}});api.registerProvider('mock',{overlay:true,defaultConfig:{model:'mock-model'},create:config=>{const provider=new MockProvider(config);provider.chat=async(messages,options)=>{if(!JSON.stringify(messages).includes('BROWSER_RAW_ASSISTANT')||options.tools.length)throw Error('Unexpected branch summary request');record('branch-summary-chat');return{content:'BROWSER_BRANCH_SUMMARY',usage:{promptTokens:2,completionTokens:1,totalTokens:3}};};provider.streamChat=async(messages,chunk,complete)=>{if(JSON.stringify(messages).includes('BROWSER_DISPLAY_ONLY'))throw Error('Display leaked to model context');const tool=messages.some(message=>message.role==='tool'&&String(message.content).includes('BROWSER_RAW_TOOL'));if(!tool)complete({content:'',toolCalls:[{id:'browser-markdown-call',name:'markdown_browser_tool',input:{}}],usage:{promptTokens:1,completionTokens:1,totalTokens:2}});else{await chunk('BROWSER_RAW_ASSISTANT');complete({content:'BROWSER_RAW_ASSISTANT',usage:{promptTokens:1,completionTokens:1,totalTokens:2}});}};return provider;}});const removeProgress=api.registerToolRenderer('markdown_browser_tool','progress',event=>{record('progress-stage');return 'LIVE_PROGRESS '+event.text;});const removeCall=api.registerToolRenderer('markdown_browser_tool','call',event=>{record('call-stage');return 'BROWSER_LIVE_CALL '+event.text+' <script>not-code</script>';});const removeTool=api.registerToolRenderer('markdown_browser_tool','result',event=>{if(event.callId!=='browser-markdown-call')throw Error('Incorrect call binding');record('tool-result-render');return 'BROWSER_EXACT_RESULT '+event.text;});let removeMarkdown=api.registerMarkdownRenderer(event=>{record('display-call');return '**BROWSER_DISPLAY_ONLY** '+event.text+' <script>window.markdownExecuted=true</script><img src="https://invalid.example/display.png">';});api.registerCommand('view-switch',{description:'Switch only the requesting view',handler:async(target,ctx)=>(await ctx.hostControl.session.apply(target==='clone'||target==='new'?{kind:target}:target.startsWith('summarize:')?{kind:'navigate',entryId:target.slice(10),summarize:true}:target.startsWith('tree:')?{kind:'navigate',entryId:target.slice(5)}:target.startsWith('fork:')?{kind:'fork',entryId:target.slice(5)}:{kind:'switch',sessionId:target})).status});api.registerCommand('markdown-off',{description:'Withdraw native presentation',handler:(_args,_ctx,setDraftText,view,paste)=>{view.setTitle(_args==='slow'?'STALE_TAB':'Native <b>tool review</b>');removeMarkdown();removeTool();removeCall();removeProgress();record('display-removed');if(_args==='paste'||_args==='slow'){paste('/literal-paste');paste('\\n!still-inert');}else setDraftText?.('/inert-draft\\n!not-a-shell-command');return _args==='slow'?'SLOW_DRAFT_SETTLED':'DISPLAY_REMOVED';}});`:''}
     let removeProvider;
     api.registerCommand('provider-on',{description:'Publish native provider overlay',handler:()=>{
@@ -120,7 +122,7 @@ for (const lifecycle of ['disable','update-remove','configured','scope-mask','bu
         return {continuation:{type:'review:browser',content:'Native extension continuation proof follow-up'}};
       }
     });
-    ${lifecycle==='wire'?`return ()=>new Promise(resolve=>{releaseForeground();wire.close(resolve);wire.closeAllConnections();});`:''}
+    ${wire?`return ()=>new Promise(resolve=>{releaseForeground();wire.close(resolve);wire.closeAllConnections();});`:''}
   };`;
   await writeFile(extension,source);
   if(lifecycle==='release-notes') await writeFile(path.join(packageRoot,'CHANGELOG.md'),'## 3.0.0\nFUTURE_NOTES\n## 2.0.0\nPUBLISHER_BROWSER_NOTE <script>window.notesExecuted=true</script> ![image](https://invalid.example/notes.png)\n## 1.0.0\nINITIAL_NOTES');
@@ -312,7 +314,7 @@ for (const lifecycle of ['disable','update-remove','configured','scope-mask','bu
       const beforeFork=(await(await page.request.get(`/api/agent/sessions/${blank}/state`)).json()).session;const fork=await navigateByCommand('fork:'+entry.id);expect(fork).not.toBe(blank);await expect(composer).toHaveValue('NEW_VIEW_ONLY');await expect(page.locator('.message.user')).toHaveCount(0);expect(posts).toBe(3);
       await composer.fill('AMENDED_FORK_INPUT');await page.getByRole('button',{name:'Send',exact:true}).click();await expect(page.locator('.message.assistant').last()).toContainText('BROWSER_RAW_ASSISTANT');const afterFork=(await(await page.request.get(`/api/agent/sessions/${blank}/state`)).json()).session;expect(afterFork.messages).toEqual(beforeFork.messages);expect(posts).toBe(4);return;
     }
-    if(lifecycle==='wire') {
+    if(wire) {
       const created=await page.request.post('/api/sessions',{data:{cwd:workspace.cwd}});expect(created.status()).toBe(201);
       const saved=await created.json();await page.goto(`/chat/${saved.id}?cwd=${encodeURIComponent(workspace.cwd)}`);let clientModelPosts=0;page.on('request',request=>{if(request.method()==='POST'&&request.url().endsWith('/api/agent/runs'))clientModelPosts++;});
       const modelInput=page.getByLabel('Select the model',{exact:true});await modelInput.click();
@@ -329,7 +331,14 @@ for (const lifecycle of ['disable','update-remove','configured','scope-mask','bu
       const persisted=await page.request.get(`/api/sessions/${saved.id}`);expect(persisted.status()).toBe(200);expect(await persisted.text()).not.toMatch(/BROWSER_ORIGINAL_PRIVATE|BROWSER_NEW_PRIVATE/);
       await page.getByRole('textbox',{name:'Message composer',exact:true}).fill('BROWSER_SECOND_INPUT');await page.getByRole('button',{name:'Send',exact:true}).click();await expect(page.locator('.message.assistant')).toHaveCount(2);
       await expect.poll(async()=>{const response=await page.request.get(`/api/agent/sessions/${saved.id}/state`);expect(response.status()).toBe(200);return(await response.json()).run?.phase;}).toBe('completed');
-      const compactReply=page.waitForResponse(response=>response.url().endsWith(`/sessions/${saved.id}/compact`)&&response.request().method()==='POST');await page.getByRole('textbox',{name:'Message composer',exact:true}).fill('/compact Preserve facts');await page.getByRole('button',{name:'Send',exact:true}).click();const compact=await compactReply;expect(compact.status(),await compact.text()).toBe(200);
+      const owned=lifecycle==='wire-compact', compactPath=owned?'commands/owned-compact':'compact';
+      const composer=page.getByRole('textbox',{name:'Message composer',exact:true});
+      if(owned){await composer.fill('/owned-compact');await expect(page.locator('.command-palette')).toContainText('owned-compact');}
+      await composer.fill(`/${owned?'owned-compact':'compact'} Preserve facts`);
+      const compactReply=page.waitForResponse(response=>response.url().endsWith(`/sessions/${saved.id}/${compactPath}`)&&response.request().method()==='POST');
+      await page.getByRole('button',{name:'Send',exact:true}).click();const compact=await compactReply;
+      expect(compact.status()).toBe(200);
+      if(owned){expect(compact.request().postDataJSON()).toMatchObject({acceptCommandCompaction:true});await expect(page.getByText('accepted',{exact:true})).toBeVisible();}
       expect(clientModelPosts).toBe(2);for(const kind of ['wire-payload','wire-headers','wire-response','wire-transmitted'])expect((await effects()).filter(value=>value===kind)).toHaveLength(4);expect((await effects()).filter(value=>value==='wire-event')).toHaveLength(3);
       const compacted=await page.request.get(`/api/sessions/${saved.id}`);expect(compacted.status()).toBe(200);const stored=await compacted.text();expect(stored).toContain('BROWSER_AUX_SUMMARY [REDACTED]');expect(stored).not.toMatch(/BROWSER_ORIGINAL_PRIVATE|BROWSER_NEW_PRIVATE/);expect(await page.locator('body').textContent()).not.toMatch(/BROWSER_ORIGINAL_PRIVATE|BROWSER_NEW_PRIVATE/);
       await expect(page.locator('.message script')).toHaveCount(0);expect(await page.evaluate(()=>(window as unknown as {headerExecuted?:boolean}).headerExecuted)).toBeUndefined();return;
