@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { link, mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises';
+import { appendFile, link, mkdir, mkdtemp, rm, symlink, truncate, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { start, stop } from '../index.js';
@@ -93,6 +93,47 @@ describe('native authenticated document reads', () => {
     await writeFile(path.join(cwd, 'decoded-sensitive.txt'), Buffer.from(`\uFEFFbefore ${admin} after`, 'utf16le'));
     const sensitive = await file('decoded-sensitive.txt').then(response => response.json());
     expect.soft(sensitive).toMatchObject({ content: 'before [REDACTED] after', binary: false });
+  });
+
+  it('pages stable large text without splitting Unicode or credentials and refuses old file versions', async () => {
+    expect((await fetch(`${base}/api/workspaces/trust`, { method: 'POST', headers: { Authorization: `Bearer ${admin}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ cwd, confirm: true }) })).status).toBe(200);
+    const source = (name: string, options: Record<string, string> = {}) => fetch(`${base}/api/files/source?${new URLSearchParams({ cwd, path: name, ...options })}`, {
+      headers: { Authorization: `Bearer ${user}` },
+    });
+    const chunk = 256 * 1024;
+    const name = 'large-paged.log', other = 'large-utf16.log';
+    const target = path.join(cwd, name);
+    const bytes = Buffer.concat([Buffer.alloc(chunk - 2, 65), Buffer.from('😀'), Buffer.alloc(chunk - 8, 65), Buffer.from(admin), Buffer.alloc(2 * 1024 * 1024, 66)]);
+    await writeFile(target, bytes);
+    await writeFile(path.join(cwd, other), Buffer.from('\uFEFF' + 'A'.repeat(chunk / 2 - 2) + '😀' + 'B'.repeat(1024 * 1024), 'utf16le').swap16());
+    const read = async (file: string, cursor?: string, after?: number) => {
+      const response = await source(file, cursor ? { cursor, after: String(after) } : {});
+      expect(response.status).toBe(200);
+      return response.json();
+    };
+    const first = await read(name);
+    expect(first.nextOffset).toBe(chunk);
+    expect(first.content.length).toBe(chunk - 2);
+    const second = await read(name, first.cursor, chunk);
+    expect(second.content.startsWith('😀')).toBe(true);
+    expect(second.content.endsWith(admin.slice(0, 6))).toBe(false);
+    expect(await read(name, first.cursor, chunk)).toEqual(second);
+    const third = await read(name, first.cursor, 2 * chunk);
+    expect(third.content.startsWith('[REDACTED]B')).toBe(true);
+    const foreign = await source(other, { cursor: first.cursor, after: String(third.nextOffset) });
+    expect(foreign.status).toBe(409);
+    await appendFile(target, 'revision changes');
+    const changed = await source(name, { cursor: first.cursor, after: String(third.nextOffset) });
+    expect(changed.status).toBe(409);
+    expect(await changed.json()).toMatchObject({ code: 'FILE_SOURCE_CHANGED' });
+    const wide = await read(other);
+    expect(wide.content.length).toBe(chunk / 2 - 2);
+    expect((await read(other, wide.cursor, chunk)).content.startsWith('😀B')).toBe(true);
+    const oversized = path.join(cwd, 'past-download-limit.log');
+    await writeFile(oversized, '');
+    await truncate(oversized, 64 * 1024 * 1024 + 1);
+    expect((await source(path.basename(oversized))).status).toBe(413);
   });
 
   it('redacts decoded DOCX text and refuses sensitive PDF bytes, preserving independent attachment downloads', async () => {

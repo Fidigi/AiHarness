@@ -1,4 +1,5 @@
 import { execFile } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
 import { constants as fsConstants, watch as watchFileSystem } from 'node:fs';
 import { access, lstat, open } from 'node:fs/promises';
 import path from 'node:path';
@@ -12,6 +13,7 @@ import {
   readStableDirectoryEntries,
   readStableDirectorySnapshot,
   StableFileError,
+  type CredentialRedactionStream,
 } from '@ai-harness/core';
 import type { RuntimeServices } from '../runtime/services.js';
 import { requireCapability } from '../security/request-security.js';
@@ -20,6 +22,9 @@ import { docxPreview, DocumentPreviewError } from './docx-preview.js';
 
 const execFileAsync = promisify(execFile);
 const MAX_SOURCE_BYTES = 2 * 1024 * 1024;
+const SOURCE_PAGE_BYTES = 256 * 1024;
+const MAX_SOURCE_READS = 32;
+const SOURCE_READ_TTL_MS = 5 * 60_000;
 const MAX_UPLOAD_BYTES = 6 * 1024 * 1024;
 const MAX_DOWNLOAD_BYTES = 64 * 1024 * 1024;
 const MAX_INDEX_ENTRIES = 100_000;
@@ -172,10 +177,12 @@ async function gitStatus(cwd: string): Promise<{
   }
 }
 
-async function readStableDownload(target: string, maxBytes = MAX_DOWNLOAD_BYTES): Promise<{
+async function readStableDownload(target: string, maxBytes = MAX_DOWNLOAD_BYTES,
+  range?: { offset: number; count: number; revision?: string }): Promise<{
   bytes: Buffer;
   size: number;
   modifiedAt: string;
+  revision: string;
 }> {
   const parentPath = path.dirname(target);
   const parentHandle = await openStableDirectoryHandle(parentPath).catch(() => {
@@ -212,17 +219,22 @@ async function readStableDownload(target: string, maxBytes = MAX_DOWNLOAD_BYTES)
       || opened.size !== before.size || opened.size > maxBytes) {
       throw Object.assign(new Error('Le fichier a changé pendant son ouverture.'), { status: 409 });
     }
-    const bytes = Buffer.allocUnsafe(opened.size);
+    const revision = [parentOpened.dev, parentOpened.ino, opened.dev, opened.ino, opened.size, opened.mtimeMs, opened.ctimeMs].join(':');
+    const start = range?.offset ?? 0;
+    if ((range?.revision && range.revision !== revision) || start > opened.size) {
+      throw Object.assign(new Error('Le fichier a changé depuis la lecture précédente.'), { status: 409, code: 'FILE_SOURCE_CHANGED' });
+    }
+    const bytes = Buffer.allocUnsafe(Math.min(opened.size - start, range?.count ?? opened.size));
     let offset = 0;
     while (offset < bytes.length) {
-      const result = await handle.read(bytes, offset, bytes.length - offset, offset);
+      const result = await handle.read(bytes, offset, bytes.length - offset, start + offset);
       if (result.bytesRead === 0) break;
       offset += result.bytesRead;
     }
     const [after, targetAfter, parentAfter, parentPathAfter] = await Promise.all([
       handle.stat(), lstat(anchoredTarget), parentHandle.stat(), lstat(parentPath),
     ]);
-    if (offset !== opened.size || after.dev !== opened.dev || after.ino !== opened.ino
+    if (offset !== bytes.length || after.dev !== opened.dev || after.ino !== opened.ino
       || after.nlink !== 1 || after.size !== opened.size || after.mtimeMs !== opened.mtimeMs
       || after.ctimeMs !== opened.ctimeMs || !targetAfter.isFile() || targetAfter.isSymbolicLink()
       || targetAfter.nlink !== 1 || targetAfter.dev !== after.dev || targetAfter.ino !== after.ino
@@ -233,12 +245,24 @@ async function readStableDownload(target: string, maxBytes = MAX_DOWNLOAD_BYTES)
       || parentPathAfter.ino !== parentOpened.ino) {
       throw Object.assign(new Error('Le fichier a changé pendant sa lecture.'), { status: 409 });
     }
-    return { bytes, size: after.size, modifiedAt: after.mtime.toISOString() };
+    return { bytes, size: after.size, modifiedAt: after.mtime.toISOString(), revision };
   } finally {
     await handle?.close().catch(() => undefined);
     await parentHandle.close().catch(() => undefined);
   }
 }
+
+function textEncoding(bytes: Buffer): 'utf-16le' | 'utf-16be' | 'utf-8' | undefined {
+  if (bytes[0] === 0xff && bytes[1] === 0xfe) return 'utf-16le';
+  if (bytes[0] === 0xfe && bytes[1] === 0xff) return 'utf-16be';
+  return bytes.subarray(0, 8_192).includes(0) ? undefined : 'utf-8';
+}
+
+type SourcePage = { content: string; nextOffset: number; size: number; modifiedAt: string; binary?: true };
+type SourceRead = {
+  target: string; cwd: string; revision: string; decoder: TextDecoder; redactor: CredentialRedactionStream;
+  offset: number; page: SourcePage; busy: boolean; expiresAt: number;
+};
 
 function containsKnownCredential(services: RuntimeServices, bytes: Buffer): boolean {
   const redactor = services.createTextRedactor();
@@ -287,6 +311,7 @@ export function createFileRouter(servicesPromise: Promise<RuntimeServices>): Rou
   });
   let activeWatchers = 0;
   let activeDownloads = 0;
+  const sourceReads = new Map<string, SourceRead>();
 
   router.get('/', async (request, response, next) => {
     try {
@@ -353,11 +378,8 @@ export function createFileRouter(servicesPromise: Promise<RuntimeServices>): Rou
         return;
       }
       const { bytes } = stable;
-      // UTF-16 with a BOM is text even when its code units contain zero bytes.
-      const utf16 = bytes[0] === 0xff && bytes[1] === 0xfe ? 'utf-16le'
-        : bytes[0] === 0xfe && bytes[1] === 0xff ? 'utf-16be' : undefined;
-      const content = utf16 || !bytes.subarray(0, 8_192).includes(0)
-        ? new TextDecoder(utf16 ?? 'utf-8').decode(bytes) : undefined;
+      const encoding = textEncoding(bytes);
+      const content = encoding ? new TextDecoder(encoding).decode(bytes) : undefined;
       const binary = content === undefined;
       response.json({
         path: relativePath,
@@ -370,6 +392,66 @@ export function createFileRouter(servicesPromise: Promise<RuntimeServices>): Rou
         content,
       });
     } catch (error) { next(error); }
+  });
+
+  router.get('/source', async (request, response, next) => {
+    let read: SourceRead | undefined;
+    try {
+      const services = await servicesPromise;
+      const { cwd, target } = await workspaceRequest(services, request, 'file');
+      const { cursor, after } = request.query;
+      const offset = typeof after === 'string' && /^(0|[1-9]\d{0,8})$/u.test(after) ? Number(after) : after === undefined ? 0 : -1;
+      if (offset < 0 || (cursor === undefined ? offset !== 0 : typeof cursor !== 'string' || !/^[\da-f-]{36}$/u.test(cursor))) {
+        response.status(400).json({ error: 'Invalid source cursor.' }); return;
+      }
+      const now = Date.now();
+      for (const [key, value] of sourceReads) if (!value.busy && value.expiresAt <= now) sourceReads.delete(key);
+      if (typeof cursor === 'string') {
+        const owned = sourceReads.get(cursor);
+        if (!owned || owned.target !== target || owned.cwd !== cwd || owned.busy || owned.expiresAt <= now
+          || (offset !== owned.offset && (offset !== owned.page.nextOffset || offset >= owned.page.size))) {
+          response.status(409).json({ error: 'Open the source again.', code: 'FILE_SOURCE_CHANGED' }); return;
+        }
+        read = owned;
+        read.busy = true;
+      }
+      const repeat = read && offset === read.offset;
+      const stable = await readStableDownload(target, MAX_DOWNLOAD_BYTES, {
+        offset, count: repeat ? 0 : SOURCE_PAGE_BYTES, revision: read?.revision,
+      });
+      if (response.destroyed) return;
+      if (stable.size <= MAX_SOURCE_BYTES) {
+        response.status(409).json({ error: 'Open the source again.', code: 'FILE_SOURCE_CHANGED' }); return;
+      }
+      if (repeat && read) {
+        read.expiresAt = Date.now() + SOURCE_READ_TTL_MS;
+        response.json({ ...read.page, cursor }); return;
+      }
+      const { bytes, size, modifiedAt, revision } = stable;
+      const nextOffset = offset + bytes.length;
+      const hasMore = nextOffset < size;
+      if (!read) {
+        const encoding = textEncoding(bytes);
+        if (!encoding) { response.json({ binary: true, content: '', nextOffset: 0, size, modifiedAt }); return; }
+        if (sourceReads.size >= MAX_SOURCE_READS) {
+          const idle = [...sourceReads].find(([, value]) => !value.busy);
+          if (!idle) { response.status(429).json({ error: 'Too many source reads.' }); return; }
+          sourceReads.delete(idle[0]);
+        }
+        read = { target, cwd, revision, decoder: new TextDecoder(encoding), redactor: services.createTextRedactor(),
+          offset, page: { content: '', nextOffset, size, modifiedAt }, busy: false, expiresAt: 0 };
+      }
+      // The decoder and redactor both retain incomplete suffixes. A continuation
+      // can never publish half a codepoint or bypass cross-page secret redaction.
+      const content = read.redactor.push(read.decoder.decode(bytes, { stream: hasMore })) + (hasMore ? '' : read.redactor.flush());
+      read.offset = offset;
+      read.page = { content, nextOffset, size, modifiedAt };
+      read.expiresAt = Date.now() + SOURCE_READ_TTL_MS;
+      const token = typeof cursor === 'string' ? cursor : randomUUID();
+      sourceReads.set(token, read);
+      response.json({ ...read.page, cursor: token });
+    } catch (error) { next(error); }
+    finally { if (read) read.busy = false; }
   });
 
   router.get('/preview', async (request, response, next) => {
