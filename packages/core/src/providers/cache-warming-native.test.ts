@@ -132,6 +132,35 @@ it('replays the native one-hour cache tier during streaming and retains actual m
   expect(f.bodies).toHaveLength(2); expect(f.bodies[1].max_tokens).toBe(1);
   expect(JSON.stringify(f.bodies[1].messages)).toContain('"ttl":"1h"');
 });
+it('scopes each scheduled warm decision to the workspace of its own replay', async () => {
+  const f = await fixture(), local = vi.fn(() => ({action:'stop' as const})), global = vi.fn();
+  await f.registry.load('local-warm', api => { api.before('before:cache:warm',local); },
+    {cwd:f.session.cwd!,project:true,isTrusted:()=>true});
+  await f.registry.load('global-warm', api => { api.before('before:cache:warm',global); });
+  const dispatch = () => f.dispatch('anthropic','short','off',()=>true);
+  clock(); await dispatch(); await vi.advanceTimersByTimeAsync(270_000);
+  expect(local).toHaveBeenCalledTimes(1); expect(global).toHaveBeenCalledTimes(1);
+  expect(f.bodies).toHaveLength(1);
+  await f.manager.update(f.session.id,{cwd:'/different-synthetic-workspace'});
+  await dispatch(); await vi.advanceTimersByTimeAsync(270_000);
+  expect(local).toHaveBeenCalledTimes(1); expect(global).toHaveBeenCalledTimes(2);
+  await vi.waitFor(async () => expect((await f.manager.getRawEntries(f.session.id)).at(-1)).toMatchObject({
+    customType:'provider.cache_warm', data:{usage:{outputTokens:1}},
+  }));
+  expect(f.bodies).toHaveLength(3); expect(f.bodies.at(-1)?.max_tokens).toBe(1);
+});
+it('rechecks host authorization for a warm replay even without wire hooks', async () => {
+  const f = await fixture(); let allowed = true;
+  const decide = vi.fn(() => { allowed = false; return {action:'warm' as const}; });
+  await f.registry.load('warm-policy', api => { api.before('before:cache:warm',decide); });
+  clock(); await f.dispatch('anthropic','short','off',()=>allowed);
+  await vi.advanceTimersByTimeAsync(270_000);
+  const warmer = getSessionCacheWarmer(f.manager,f.session.id);
+  await vi.waitFor(() => expect(warmer.status.state === 'inactive' || f.bodies.length > 1).toBe(true));
+  expect(decide).toHaveBeenCalledOnce(); expect(f.bodies).toHaveLength(1);
+  expect(warmer.status.state).toBe('inactive');
+  expect((await f.manager.getRawEntries(f.session.id)).at(-1)).not.toMatchObject({customType:'provider.cache_warm'});
+});
 it.each(['accept','withdraw','ceiling'] as const)('binds scheduled warm transport to scoped native hooks: %s',async scenario=>{
   const f=await fixture();let allowed=true, responses=0, events=0;
   await f.registry.load('wire',api=>{

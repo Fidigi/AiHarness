@@ -276,7 +276,8 @@ async function streamPhysicalProviderTurn(options: StreamProviderTurnOptions & {
   const contextBudget = captureProviderRequestBudget(options), signal = options.signal, blockImages = options.blockImages === true;
   const sessionManager = options.sessionManager, sessionId = options.sessionId;
   const sourceSession = sessionId ? sessionManager?.get(sessionId) : undefined;
-  const sourceCwd = sourceSession?.cwd, authorizeTransport = options.authorizeProviderTransport, enroll = options.enrollProviderCredential;
+  const sourceCwd = sourceSession?.cwd, sourceWorkspace = sourceSession?.workspaceId;
+  const authorizeTransport = options.authorizeProviderTransport, enroll = options.enrollProviderCredential;
   const current = (): void => { if (signal?.aborted) throw new AgentAbortError(); };
   current();
   const redactText = captureRedactor(options, 'redactText'), redactJson = captureRedactor(options, 'redactJson');
@@ -472,10 +473,7 @@ async function streamPhysicalProviderTurn(options: StreamProviderTurnOptions & {
         current();
         if (historyLeaf !== undefined && sourceSession?.activeLeafId !== historyLeaf) throw new ProviderRequestContextError('stale');
         if (options.routeReason !== 'direct' && sessionManager && sessionId && sourceSession) {
-          const warmer = getSessionCacheWarmer(sessionManager, sessionId, async (decision, warmSignal) => {
-            const result = await options.extensionRegistry.runBefore('before:cache:warm', { ...decision, signal: warmSignal }, warmSignal);
-            return result.cancelled ? 'stop' : result.data.action === 'warm' ? 'warm' : 'stop';
-          }, options.onCacheWarmUsage);
+          const warmer = getSessionCacheWarmer(sessionManager, sessionId, undefined, options.onCacheWarmUsage);
           options.extensionRegistry.trackProviderCache(warmer);
           warmer.setMode(options.cacheWarming ?? 'streaming');
           const metadata = getProviderPublishedModel(prepared.data.provider, requestOptions.model ?? '', provider);
@@ -495,11 +493,22 @@ async function streamPhysicalProviderTurn(options: StreamProviderTurnOptions & {
             const selectedModel = sourceSession.model;
             const registry = options.extensionRegistry, wire = registry.captureProviderHeadersAdmission(sourceCwd);
             const validate = options.validateDispatch, model = requestOptions.model!, name = prepared.data.provider;
+            const isCurrent = () => (!authorizeTransport || !wire.signal.aborted) && sessionManager.get(sessionId) === sourceSession
+              && sourceSession.cwd === sourceCwd && sourceSession.workspaceId === sourceWorkspace && sourceSession.model === selectedModel
+              && ids.every((id, index) => sourceSession.messages[index]?.id === id);
             warmer.start({ provider, providerName: prepared.data.provider, model: requestOptions.model!,
               messages: requestMessages, options: requestOptions, ttlSeconds: ttl,
               pricing: retention === 'long' && api === 'anthropic-messages'
                 ? { ...pricing, cacheWritePerMillion: pricing.inputPerMillion! * 2 } : pricing,
-              isAuthorized: async () => (!options.resolveProvider || await options.resolveProvider(prepared.data.provider) === provider) && provider.validateConfig(),
+              isAuthorized: async () => (!options.resolveProvider || await options.resolveProvider(name) === provider)
+                && provider.validateConfig() && (!authorizeTransport || await authorizeTransport()),
+              decide: async (decision, warmSignal) => {
+                if (authorizeTransport && !await authorizeTransport()) return 'stop';
+                if (warmSignal.aborted || !isCurrent()) return 'stop';
+                const result = await registry.runBefore('before:cache:warm', { ...decision, signal: warmSignal }, warmSignal,
+                  {cwd:authorizeTransport ? sourceCwd : undefined,current:isCurrent});
+                return !result.cancelled && result.data.action === 'warm' ? 'warm' : 'stop';
+              },
               ...(authorizeTransport && sourceCwd && wire.hasHandlers ? {
                 withTransport: (warmSignal:AbortSignal, check:()=>void, dispatch:()=>Promise<void>) => {
                   const currentWarm = () => { check(); providerLease(); if (wire.signal.aborted || sourceSession.cwd!==sourceCwd) throw new AgentAbortError(); };
@@ -508,8 +517,7 @@ async function streamPhysicalProviderTurn(options: StreamProviderTurnOptions & {
                     current:currentWarm,authorize:async()=>{await validate?.(model);return authorizeTransport();},enroll},dispatch);
                 },
               } : {}),
-              isCurrent: () => (!authorizeTransport || !wire.signal.aborted) && sessionManager.get(sessionId) === sourceSession && sourceSession.cwd===sourceCwd && sourceSession.model === selectedModel
-                && ids.every((id, index) => sourceSession.messages[index]?.id === id),
+              isCurrent,
             });
           } else warmer.cancel('cache lifetime unavailable or unsafe replay');
         }

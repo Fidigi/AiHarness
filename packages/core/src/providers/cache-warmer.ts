@@ -37,6 +37,7 @@ export interface CacheWarmRequest {
   pricing: ModelPricing;
   isCurrent(): boolean;
   isAuthorized?(): boolean | Promise<boolean>;
+  decide?(decision: CacheWarmingDecision, signal: AbortSignal): Promise<'warm' | 'stop'>;
   /** Bind this physical replay to the originating host, not the foreground request lifetime. */
   withTransport?(signal:AbortSignal, check:()=>void, dispatch:()=>Promise<void>):Promise<void>;
 }
@@ -170,7 +171,8 @@ export class CacheWarmer {
     if (Date.now() > run.deadline) { this.cancel('cache refresh deadline missed'); return; }
     const decision = this.evaluate(run);
     let action = decision.action;
-    try { action = await awaitAgentAdmission(() => this.decide({ ...decision }, run.controller.signal), run.controller.signal); } catch { /* Fall back to the economic decision. */ }
+    const decide = run.request.decide ?? this.decide;
+    try { action = await awaitAgentAdmission(() => decide({ ...decision }, run.controller.signal), run.controller.signal); } catch { /* Fall back to the economic decision. */ }
     if (!this.current(run)) return;
     if (Date.now() > run.deadline) { this.cancel('cache refresh deadline missed'); return; }
     run.extensionOverride = action !== decision.action;
