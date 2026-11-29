@@ -841,15 +841,26 @@ export class AgentRuntime {
     const id=session.id, owned=this.hostControlSessions.get(id), runId=this.sessionRuns.get(id), leaf=session.activeLeafId;
     if(!owned || owned.session!==session)return false;
     const signal=AbortSignal.any([owned.lifetime.signal,caller]);
+    let reservation:Promise<void>|undefined,release:(()=>void)|undefined,physical:Promise<unknown>|undefined;
+    let committing=false;
+    const reserve=()=>{release=this.reserveSessionMutation(id);reservation=this.starting.get(id);};
     const current=()=>!signal.aborted && this.hostControlSessions.get(id)===owned && this.sessionManager.get(id)===session
-      && session.cwd===owned.cwd && session.activeLeafId===leaf && this.sessionRuns.get(id)===runId && !this.starting.has(id)
+      && session.cwd===owned.cwd && session.activeLeafId===leaf && this.sessionRuns.get(id)===runId && this.starting.get(id)===reservation
       && (!runId || this.runs.get(runId)?.settled===true) && !session.commands?.some(row=>row.status==='running'||row.status==='queued');
-    let release:(()=>void)|undefined;
     try {
       if(!current())return false;
-      const result=await this.sessionManager.navigateTree(id,entryId,{...summary,summarize:!!summary,signal},{authorize:async()=>current() && await authorize() && current(),commit:()=>{
+      if(summary){
+        if(!retireScheduledSessionWarm(this.sessionManager,id))return false;
+        reserve();
+      }
+      const summarize=summary?.summarizer;
+      const result=await this.sessionManager.navigateTree(id,entryId,{...summary,summarize:!!summary,signal,
+        ...(summarize?{summarizer:request=>{
+          if(!current())throw new AgentAbortError();
+          const work=summarize(request);physical=work;return work;
+        }}:{})},{authorize:async()=>current() && await authorize() && current(),commit:()=>{
         if(!current() || !retireScheduledSessionWarm(this.sessionManager,id))throw Error('Tree navigation unavailable.');
-        commit();this.treeEpochs.set(session,null);this.starting.set(id,new Promise<void>(resolve=>{release=resolve;}));
+        commit();if(!reservation)reserve();committing=true;this.treeEpochs.set(session,null);
       }});
       if(result.status!=='navigated')return false;
       if(this.hostControlSessions.get(id)===owned){
@@ -857,7 +868,12 @@ export class AgentRuntime {
         owned.lifetime.abort();this.componentHost?.cancel(id);
       }
       this.publishSessionEvent(id,'session.tree',{});return true;
-    } finally {if(release){this.treeEpochs.set(session,Symbol());this.starting.delete(id);release();}}
+    } finally {
+      // The journal ticket can withdraw before an ignored provider settles.
+      if(physical)await physical.catch(()=>{});
+      if(committing)this.treeEpochs.set(session,Symbol());
+      release?.();
+    }
   }
 
   /** Reserve the exact session against new runs and other branch mutations until physical settlement. */
@@ -865,6 +881,10 @@ export class AgentRuntime {
     const id=session.id, runId=this.sessionRuns.get(id),run=runId?this.runs.get(runId):undefined;
     if(this.hostControlsClosed || this.sessionManager.get(id)!==session || this.starting.has(id) || run && !run.settled
       || session.commands?.some(row=>row.status==='running'||row.status==='queued') || !retireScheduledSessionWarm(this.sessionManager,id))return;
+    return this.reserveSessionMutation(id);
+  }
+
+  private reserveSessionMutation(id:string):()=>void {
     let settle!:()=>void;
     const pending=new Promise<void>(resolve=>{settle=resolve;});this.starting.set(id,pending);
     return ()=>{if(this.starting.get(id)===pending)this.starting.delete(id);settle();};

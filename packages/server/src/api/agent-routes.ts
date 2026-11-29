@@ -325,7 +325,8 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>): Ro
                     return creationCurrent() && services.resolveProvider(providerName)===provider && config.values.model===effective.values.model
                       && (config.values.provider??session.providerConfig?.type??'mock')===providerName;
                   };
-                  const authorize=async()=>selected() && await authorized() && await host.authorize() && selected();
+                  // The physical summary owns the runtime reservation; test scope, not idle against itself.
+                  const authorize=async()=>!signal.aborted && selected() && await host.authorize() && !signal.aborted && selected();
                   const summaryModel=effective.values.model??provider.getConfiguredModel();
                   const summary=createProviderBranchSummarizer(provider,summaryModel,async(messages,options)=>{
                     if(!await authorize() || options?.signal?.aborted)throw Error('Branch summary unavailable.');
