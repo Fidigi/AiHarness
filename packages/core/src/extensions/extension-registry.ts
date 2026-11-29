@@ -426,8 +426,8 @@ export class ExtensionRegistry {
 
   readonly mcpServers = new RegisteredMcpServers();
   readonly virtualModels = new VirtualModelRegistry();
-  private readonly providerCaches = new Set<CacheWarmer>();
-  trackProviderCache(warmer: CacheWarmer): void { this.providerCaches.add(warmer); }
+  private readonly providerCaches = new Map<CacheWarmer, string | undefined>();
+  trackProviderCache(warmer: CacheWarmer, cwd?: string): void { this.providerCaches.set(warmer, cwd); }
   private readonly virtualProviders = new Map<string, VirtualSelectionProvider>();
 
   getVirtualProvider(name: string): AiProvider | undefined {
@@ -528,7 +528,7 @@ export class ExtensionRegistry {
   }
 
   private publishProviderChange(type: string): void {
-    for (const warmer of this.providerCaches) warmer.cancel('provider generation changed');
+    for (const warmer of this.providerCaches.keys()) warmer.cancel('provider generation changed');
     for (const listener of this.providerListeners) listener(type);
   }
   private readonly commands = new Map<string, Owned<ExtensionCommand>>();
@@ -596,8 +596,10 @@ export class ExtensionRegistry {
     this.loaded.delete(id);
     extension.componentLifetime.abort();
     this.mcpServers.removeOwner(extension);
-    for (const warmer of this.providerCaches) warmer.cancel('extension generation changed');
     const projectCwd = extension.source?.project ? extension.source.cwd : undefined;
+    for (const [warmer, cwd] of this.providerCaches) {
+      if (projectCwd === undefined || cwd === undefined || cwd === projectCwd) warmer.cancel('extension generation changed');
+    }
     this.refreshBranchBindings(projectCwd);
     this.retireExecutionHooks(projectCwd);
 
@@ -1438,7 +1440,7 @@ export class ExtensionRegistry {
       const bindings = [...this.branchManagers.values()];
       this.branchManagers.clear();
       for (const binding of bindings) binding.detach();
-      await Promise.all([...this.providerCaches].map(warmer => warmer.dispose()));
+      await Promise.all([...this.providerCaches.keys()].map(warmer => warmer.dispose()));
       this.providerCaches.clear();
       await this.emit('system:shutdown');
       this.detachSessionEvents?.();

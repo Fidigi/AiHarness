@@ -16,7 +16,7 @@ afterEach(async () => {
     server.closeAllConnections(); server.close(() => resolve());
   })));
 });
-async function fixture(failWarm = false, afterWarmSent?:()=>Promise<void>) {
+async function fixture(failWarm = false, afterWarmSent?:()=>Promise<void>, registry = new ExtensionRegistry()) {
   const bodies: Array<Record<string, unknown>> = [];
   const keys:Array<string|undefined>=[];
   const usage = { input_tokens: 10, output_tokens: 2, cache_read_input_tokens: 20, cache_creation_input_tokens: 100,
@@ -50,7 +50,6 @@ async function fixture(failWarm = false, afterWarmSent?:()=>Promise<void>) {
   await manager.addMessage(session.id, { role: 'assistant', content: 'prior', provider: 'anthropic', model: session.model,
     usage: { cacheReadTokens: 100_000, outputTokens: 1 } });
   await manager.addMessage(session.id, { role: 'user', content: 'x'.repeat(400_000) });
-  const registry = new ExtensionRegistry();
   const dispatch = (providerName = 'anthropic', cacheRetention: 'short' | 'long' | 'none' = 'short', thinking: 'off' | 'high' = 'off', authorizeProviderTransport?:()=>boolean) => streamProviderTurn({
     provider, providerName, model: session.model, messages: session.messages, tools: [], thinking, maxTokens: 64,
     cacheRetention, maxRetries: 0, sessionManager: manager, sessionId: session.id, extensionRegistry: registry,
@@ -148,6 +147,31 @@ it('scopes each scheduled warm decision to the workspace of its own replay', asy
     customType:'provider.cache_warm', data:{usage:{outputTokens:1}},
   }));
   expect(f.bodies).toHaveLength(3); expect(f.bodies.at(-1)?.max_tokens).toBe(1);
+});
+it('retires only the addressed scheduled warm when a project extension unloads', async () => {
+  const local = await fixture(), peer = await fixture(false, undefined, local.registry);
+  await peer.manager.update(peer.session.id, {cwd:'/peer-workspace'});
+  const decide = vi.fn();
+  await local.registry.load('local-warm', api => { api.before('before:cache:warm', decide); },
+    {cwd:local.session.cwd!,project:true,isTrusted:()=>true});
+  try {
+    clock();
+    for (const f of [local, peer]) {
+      await f.dispatch('anthropic','short','off',()=>true);
+      expect(getSessionCacheWarmer(f.manager,f.session.id).status.state).toBe('scheduled');
+    }
+    await local.registry.unload('local-warm');
+    expect(getSessionCacheWarmer(local.manager,local.session.id).status.state).toBe('inactive');
+    expect(getSessionCacheWarmer(peer.manager,peer.session.id).status.state).toBe('scheduled');
+    await vi.advanceTimersByTimeAsync(270_000);
+    await vi.waitFor(async()=>expect((await peer.manager.getRawEntries(peer.session.id)).at(-1)).toMatchObject({
+      customType:'provider.cache_warm',data:{usage:{outputTokens:1}},
+    }));
+    expect(decide).not.toHaveBeenCalled();
+    expect(peer.bodies.map(body=>body.max_tokens)).toEqual([64,1]);
+    expect(local.bodies.map(body=>body.max_tokens)).toEqual([64]);
+    expect((await local.manager.getRawEntries(local.session.id)).at(-1)).not.toMatchObject({customType:'provider.cache_warm'});
+  } finally {await local.registry.unloadAll();}
 });
 it('rechecks host authorization for a warm replay even without wire hooks', async () => {
   const f = await fixture(); let allowed = true;

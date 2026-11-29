@@ -477,7 +477,7 @@ async function streamPhysicalProviderTurn(options: StreamProviderTurnOptions & {
         if (historyLeaf !== undefined && sourceSession?.activeLeafId !== historyLeaf) throw new ProviderRequestContextError('stale');
         if (options.routeReason !== 'direct' && sessionManager && sessionId && sourceSession) {
           const warmer = getSessionCacheWarmer(sessionManager, sessionId, undefined, options.onCacheWarmUsage);
-          options.extensionRegistry.trackProviderCache(warmer);
+          options.extensionRegistry.trackProviderCache(warmer, sourceCwd);
           warmer.setMode(options.cacheWarming ?? 'streaming');
           const metadata = getProviderPublishedModel(prepared.data.provider, requestOptions.model ?? '', provider);
           const api = metadata?.api ?? (provider instanceof AnthropicProvider ? 'anthropic-messages' : undefined);
