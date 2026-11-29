@@ -598,17 +598,27 @@ it('binds authenticated HTTP runs to actual assembled native headers and masks n
     const injection=vi.fn((options:import('@ai-harness/core').BeforeProviderData['options'])=>({options:{...options,tools:[{name:'not_available_in_summary',description:'Not admitted',parameters:{type:'object'}}]}}));
     api.before('before:provider',event=>event.options.sessionId===virtual.id?injection(event.options):undefined);
     const billed=vi.spyOn(services,'recordUsage');
+    const runSummary=()=>post(`agent/sessions/${virtual.id}/commands/wire-virtual-summary`,{acceptTreeNavigation:true,acceptTreeSummary:true});
     try{
-      const result=await post(`agent/sessions/${virtual.id}/commands/wire-virtual-summary`,{acceptTreeNavigation:true,acceptTreeSummary:true});
+      const initialLeaf=virtual.activeLeafId;
+      const removeToolsPatch=api.before('before:provider:request',event=>event.sessionId===virtual.id?{payload:{...event.payload,
+        tools:[{type:'function',function:{name:'raw_tool',description:'Not admitted',parameters:{type:'object'}}}]}}:undefined);
+      try{
+        expect(await(await runSummary()).json()).toEqual({output:'failed'});
+        expect(received).toHaveLength(before+2);expect(virtual.activeLeafId).toBe(initialLeaf);
+        expect(billed).not.toHaveBeenCalled();
+      }finally{removeToolsPatch();}
+      const result=await runSummary();
       expect(await result.json()).toEqual({output:'accepted'});
-      expect(routed).toHaveBeenCalledOnce();expect(routed.mock.calls[0][0]).toMatchObject({reason:'direct',state:undefined});
-      expect(injection).toHaveBeenCalledOnce();
+      expect(routed).toHaveBeenCalledTimes(2);
+      for(const [request] of routed.mock.calls)expect(request).toMatchObject({reason:'direct',state:undefined});
+      expect(injection).toHaveBeenCalledTimes(2);
       expect(received).toHaveLength(before+3);expect(received.at(-1)?.authorization).toBe('Bearer HTTP_NEW_PRIVATE');
       const payload=JSON.parse(received.at(-1)!.body);
       expect(payload).toMatchObject({stream:true,model:'gpt-4o',metadata:{nativeWire:'HTTP_WIRE_PAYLOAD'}});
       expect(payload.tools??[]).toEqual([]);
       expect(JSON.stringify(payload.messages)).toContain('BRANCH_VIRTUAL_ABANDONED');expect(JSON.stringify(payload.messages)).not.toContain('BRANCH_VIRTUAL_RETAINED');
-      expect([hook.mock.calls.length,requests,responses,events]).toEqual([before+3,before+3,before+3,before+1]);
+      expect([hook.mock.calls.length,requests,responses,events]).toEqual([before+3,before+4,before+3,before+1]);
       const rows=await manager.getRawEntries(virtual.id);
       expect(rows.filter(row=>row.type==='custom')).toEqual([]);
       expect(rows.at(-1)).toMatchObject({type:'branch_summary',summary:'HTTP_AUX_SUMMARY [REDACTED]',provider:'mock',model:'gpt-4o',usage:{totalTokens:3}});

@@ -423,7 +423,7 @@ export class ExtensionRegistry {
       ...(host?{sessionManager:manager,authorizeProviderTransport:async()=>{current();return authorize!();},enrollProviderCredential:enroll}:{}) });
     if(!host)return provider.chat(messages, options);
     current();
-    return withExtensionProviderTransport({registry:this,signal:signal!,scope:{sessionId:sessionId!,cwd:cwd!,provider:providerName,...(model?{model}:{})},current,authorize:()=>authorize!(),enroll},()=>provider.chat(messages,options));
+    return withExtensionProviderTransport({registry:this,signal:signal!,scope:{sessionId:sessionId!,cwd:cwd!,provider:providerName,...(model?{model}:{})},current,authorize:()=>authorize!(),enroll,toolFree:options.tools?.length===0},()=>provider.chat(messages,options));
   }
 
   /** Add selection-only providers without replacing physical provider instances/credentials. */

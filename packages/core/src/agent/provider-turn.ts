@@ -528,6 +528,7 @@ async function streamPhysicalProviderTurn(options: StreamProviderTurnOptions & {
             authorize: async () => { await options.validateDispatch?.(requestOptions.model); return authorizeTransport(); },
             current: () => { providerLease(); if (sessionManager.get(sessionId) !== sourceSession || sourceSession.cwd !== sourceCwd) throw new AgentAbortError(); },
             enroll,
+            toolFree: options.routeReason === 'direct' && options.tools.length === 0,
           }, dispatch);
         } else await dispatch();
       } catch (error) {

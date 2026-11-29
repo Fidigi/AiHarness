@@ -70,6 +70,7 @@ interface TransportContext {
   authorize(): boolean | Promise<boolean>;
   current(): void;
   enroll?(value: string): void;
+  toolFree: boolean;
   closed: boolean;
 }
 const responseSignals = new WeakMap<Response, AbortSignal>();
@@ -102,6 +103,8 @@ export async function withExtensionProviderTransport<T>(options: {
   authorize(): boolean | Promise<boolean>;
   current(): void;
   enroll?(value: string): void;
+  /** Preserve the tool policy of a host-admitted tool-free auxiliary request. */
+  toolFree?: boolean;
 }, action: () => Promise<T>): Promise<T> {
   const admission = options.registry.captureProviderHeadersAdmission();
   if (!admission.hasHandlers) return contexts.run(undefined, action);
@@ -110,7 +113,7 @@ export async function withExtensionProviderTransport<T>(options: {
   if (!scope || Object.keys(scope).some(key => !['sessionId','cwd','provider','model','api'].includes(key))
     || !text(scope.sessionId,256) || !text(scope.cwd,4096) || !isAbsolute(scope.cwd) || !text(scope.provider,256)
     || scope.model !== undefined && !text(scope.model,512) || scope.api !== undefined && !text(scope.api,64)) throw new ExtensionProviderTransportError();
-  const context: TransportContext = { scope, signal: options.signal, admission, authorize: options.authorize, current: options.current, enroll: options.enroll, closed: false };
+  const context: TransportContext = { scope, signal: options.signal, admission, authorize: options.authorize, current: options.current, enroll: options.enroll, toolFree: options.toolFree === true, closed: false };
   try { return await contexts.run(context, action); }
   finally { context.closed = true; }
 }
@@ -173,6 +176,7 @@ export async function interceptProviderRequest<T extends Record<string, unknown>
     const protectedPaths = [['model'], ['stream'], ['stream_options'], ['n'], ['best_of'], ['max_tokens'], ['max_completion_tokens'], ['max_output_tokens'],
       ['thinking'], ['reasoning'], ['reasoning_effort'], ['generationConfig','maxOutputTokens'], ['generationConfig','thinkingConfig'], ['inferenceConfig','maxTokens'],
       ['additionalModelRequestFields','thinking'], ['additionalModelRequestFields','reasoning_config'], ['additionalModelRequestFields','reasoningConfig'], ['additionalModelRequestFields','reasoning_effort']];
+    if (context.toolFree) protectedPaths.push(['tools'], ['tool_choice'], ['toolConfig'], ['parallel_tool_calls']);
     for (const path of protectedPaths) if (JSON.stringify(field(original,path)) !== JSON.stringify(field(next,path))) throw new ExtensionProviderTransportError();
     return next as T;
   } catch { current(); throw new ExtensionProviderTransportError(); }
