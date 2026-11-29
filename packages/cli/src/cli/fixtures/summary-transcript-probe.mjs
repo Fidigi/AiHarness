@@ -9,7 +9,8 @@ import { stripVTControlCharacters } from 'node:util';
 import * as Core from '@ai-harness/core';
 const [mode,kind]=process.argv.slice(2);
 const modes=['core-branch','sdk-auto','print-auto','json-auto','rpc-manual','rpc-auto','rpc-branch','regular','fullscreen','server-agent','server-auto'];
-assert.ok(modes.includes(mode));assert.ok(['private','ordinary'].includes(kind));
+assert.ok(modes.includes(mode));assert.ok(['private','ordinary'].includes(kind)||kind==='veto'&&mode.endsWith('-auto'));
+const veto=kind==='veto';
 const root=await mkdtemp(path.join(os.tmpdir(),'aih-summary-wire-')),cwd=path.join(root,'work'),agent=path.join(root,'agent'),sessions=path.join(agent,'sessions');
 await mkdir(cwd);await mkdir(agent);
 const requests=[],sockets=new Set();let child,terminal,terminalExit,serverApi,fixtureError,rejectManual=false;
@@ -44,21 +45,35 @@ try{
   manager.setCompactionSettings(settings.compaction);
   const before=await manager.getRawEntries(session.id),first=manager.get(session.id).messages[0].id;
   const provider=new Core.LocalProvider({type:'local',baseUrl,model:'fixture-model'});
+  const vetoTrace=path.join(root,'veto.jsonl');
+  const vetoModule=`import {appendFile} from 'node:fs/promises';export default api=>{
+    api.before('before:session:compaction:prepare',async event=>{
+      await appendFile(${JSON.stringify(vetoTrace)},JSON.stringify({sessionId:event.sessionId,reason:event.reason})+'\\n');return false;
+    });
+  };`;
   if(!branch){const expected=Core.prepareCompactionContext(manager,session.id,'manual');assert.ok(expected);const kept=JSON.stringify(expected.keptMessages);assert.ok(kept.includes('RETAINED_USER'));assert.ok(kept.includes('RETAINED_ANSWER'));}
   if(mode==='core-branch'){
     const adapter=Core.createProviderBranchSummarizer(provider);
     await manager.navigateTree(session.id,first,{summarize:true,...adapter});
   }else if(mode==='sdk-auto'){
     const {createAgentSession}=Core;let callbacks=0;
-    const handle=await createAgentSession({cwd,allowedRoots:[cwd],provider:{kind:'instance',name:'local',provider},store,session:{kind:'resume',id:session.id},isProjectTrusted:async()=>true,
+    const extensionRegistry=veto?new Core.ExtensionRegistry():undefined;
+    if(extensionRegistry){
+      await extensionRegistry.load('veto',api=>{api.before('before:session:compaction:prepare',async event=>{
+        const {appendFile}=await import('node:fs/promises');
+        await appendFile(vetoTrace,JSON.stringify({sessionId:event.sessionId,reason:event.reason})+'\n');return false;
+      });});
+    }
+    const handle=await createAgentSession({cwd,allowedRoots:[cwd],extensionRegistry,provider:{kind:'instance',name:'local',provider},store,session:{kind:'resume',id:session.id},isProjectTrusted:async()=>true,
       compaction:{settings:settings.compaction,summarize:async(_id,entries,_kept,signal)=>{
         callbacks++;if(kind==='private')assert.ok(JSON.stringify(entries).includes('PRIVATE_THINKING')); // The existing trusted callback still owns canonical context.
         const messages=Core.getSummaryModelMessages(Core.compactionMessagesFromEntries(entries));
         const response=await provider.chat(messages,{tools:[],maxTokens:4096,signal});return response.content;
       }}});
-    try{assert.equal(handle.capabilities.mcpHosting,false);assert.equal((await handle.promptAndWait('Next')).phase,'completed');assert.equal(callbacks,1);}finally{await handle.dispose();}
+    try{assert.equal(handle.capabilities.mcpHosting,false);assert.equal((await handle.promptAndWait('Next')).phase,'completed');assert.equal(callbacks,veto?0:1);}finally{await handle.dispose();await extensionRegistry?.shutdown();}
   }else if(mode.startsWith('server-')){
     process.env.AI_HARNESS_AGENT_DIR=agent;process.env.LOCAL_BASE_URL=baseUrl;process.env.LOCAL_MODEL='fixture-model';
+    if(veto){await mkdir(path.join(agent,'extensions'));await writeFile(path.join(agent,'extensions','veto.mjs'),vetoModule);}
     serverApi=await import(process.env.AIH_SUMMARY_SERVER_ENTRY??new URL('../../../../server/dist/index.js',import.meta.url).href);
     const server=await serverApi.start({port:0,host:'127.0.0.1',dataDir:agent,allowedRoots:[cwd],defaultCwd:cwd});
     const request=async(route,body)=>{const response=await fetch(`http://127.0.0.1:${server.port}${route}`,{...(body?{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)}:{})});const text=await response.text();assert.ok(response.ok,JSON.stringify({route,status:response.status,text}));return JSON.parse(text);};
@@ -85,6 +100,7 @@ try{
       };`);
       args.push('-e',fixture);rejectManual=true;
     }
+    if(veto){const fixture=path.join(agent,'veto.mjs');await writeFile(fixture,vetoModule);args.push('-e',fixture);}
     const cli=process.env.AIH_SUMMARY_COMMAND?[]:[fileURLToPath(new URL('../../../dist/index.js',import.meta.url))];
     if(['regular','fullscreen'].includes(mode)){
       const {spawn:spawnPty}=await import(process.env.AIH_TEST_PTY_MODULE??'node-pty');let output='';
@@ -126,7 +142,11 @@ try{
     }
   }
   assert.equal(fixtureError,undefined);const summaries=requests.filter(request=>!request.stream);
-  assert.equal(summaries.length,observe?2:1,JSON.stringify({mode,count:summaries.length}));assert.equal(requests.filter(request=>request.stream).length,automatic?1:0);
+  assert.equal(summaries.length,veto?0:observe?2:1,JSON.stringify({mode,count:summaries.length}));assert.equal(requests.filter(request=>request.stream).length,automatic?1:0);
+  if(veto){
+    const rows=(await readFile(vetoTrace,'utf8')).trim().split('\n').map(line=>JSON.parse(line));
+    assert.ok(rows.length>0);assert.ok(rows.every(row=>row.sessionId===session.id&&row.reason==='threshold'));
+  } else {
   const transcript=JSON.stringify(summaries.at(-1));
   for(const marker of ['PUBLIC_ANSWER','PUBLIC_PATH','PUBLIC_TOOL_REASONING','PUBLIC_TOOL_SIGNATURE','PUBLIC_RESULT',...(!branch?['PUBLIC_USER']:[]),...(kind==='private'?['PUBLIC_RICH_BLOCK']:[])])assert.ok(transcript.includes(marker),marker);
   for(const marker of ['PRIVATE_THINKING','PRIVATE_SIGNATURE','PRIVATE_SIGNED_PAYLOAD','PRIVATE_FULL_RESULT','PRIVATE_DOWNLOAD',...(!branch?['RETAINED_USER','RETAINED_ANSWER']:[])])assert.ok(!transcript.includes(marker),marker);
@@ -135,10 +155,11 @@ try{
   // Keep this synthetic ASCII request below the CLI's 128k reference window
   // minus its actual requested output, rather than relying on an unlimited stub.
   assert.ok(Buffer.byteLength(JSON.stringify(summaries[0].messages))<=4*(128000-4096));
+  }
   const restored=new Core.SessionManager({store:new Core.JsonlSessionStore(sessions)});await restored.loadFromStore(session.id);const after=await restored.getRawEntries(session.id);
   assert.ok(before.every(entry=>after.some(value=>value.id===entry.id&&JSON.stringify(value)===JSON.stringify(entry))));
   if(branch)assert.ok(after.some(entry=>entry.type==='branch_summary'&&entry.summary==='PUBLIC_SUMMARY'));
-  else assert.equal(after.filter(entry=>entry.type==='compaction').length,1);
+  else assert.equal(after.filter(entry=>entry.type==='compaction').length,veto?0:1);
   console.log('summary transcript OK');
 }finally{
   if(child&&child.exitCode===null&&child.signalCode===null){const closed=new Promise(resolve=>child.once('close',resolve));child.kill('SIGKILL');await closed;}

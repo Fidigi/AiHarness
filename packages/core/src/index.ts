@@ -339,8 +339,8 @@ export type {
   SessionCompactionSource,
   SessionCompactionEvent,
   SessionCompactionHook,
-  ManualCompactionPreparation,
-  ManualCompactionPreparationHook,
+  SessionCompactionPreparation,
+  SessionCompactionPreparationHook,
 } from './sessions/session-manager.js';
 export { createProviderBranchSummarizer } from './sessions/provider-branch-summarizer.js';
 export type {

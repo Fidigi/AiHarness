@@ -10,6 +10,25 @@ async function fixture() {
 }
 
 describe('extension branch cancellation bridge', () => {
+  it.each(['threshold','overflow'] as const)('vetoes automatic %s without invoking the summarizer or publishing lifecycle events',async reason=>{
+    const {manager,registry,source}=await fixture(), summarize=vi.fn(async()=> 'unused'), observed=vi.fn(),prepare=vi.fn();
+    for(const role of ['assistant','user','assistant'] as const)await manager.addMessage(source.id,{role,content:'Context '.repeat(100)});
+    manager.setCompactionSettings({enabled:true,keepRecentTokens:1,reserveTokens:100});
+    manager.setCompactionContextWindow(128,source.id);
+    manager.setAutoCompactionCallback(summarize);
+    await registry.load('auto-veto',api=>{
+      api.before('before:session:compaction:prepare',event=>{prepare(event);return false;});
+      for(const event of ['compaction:start','compaction:end','compaction:error'] as const)api.on(event,observed);
+    });
+    try {
+      const before=await manager.getRawEntries(source.id);
+      expect(await manager.checkAndTriggerCompaction(source.id,undefined,reason)).toBe(false);
+      expect(prepare).toHaveBeenCalledExactlyOnceWith({sessionId:source.id,firstKeptEntryId:expect.any(String),reason,signal:expect.any(AbortSignal)});
+      expect(summarize).not.toHaveBeenCalled();expect(observed).not.toHaveBeenCalled();
+      expect(await manager.getRawEntries(source.id)).toEqual(before);
+    } finally {await registry.shutdown();}
+  });
+
   it('withdraws a held manual compaction preparation hook before any summary is generated',async()=>{
     const {manager,registry,source}=await fixture(),entered=latch(),held=latch();
     const owner=vi.fn(async ()=>{entered.release();await held.promise;}),later=vi.fn();

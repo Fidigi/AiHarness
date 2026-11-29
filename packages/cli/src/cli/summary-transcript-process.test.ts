@@ -12,7 +12,7 @@ function run(mode:string,kind:string){
     child.once('error',error=>{clearTimeout(timer);reject(error);});child.once('close',(code,signal)=>{clearTimeout(timer);resolve({code,signal,stdout,stderr});});
   });
 }
-for(const mode of modes)for(const kind of ['private','ordinary'])it(`${mode}/${kind} preserves useful summary context, not reasoning/replay/private data`,async()=>{
+for(const mode of modes)for(const kind of ['private','ordinary',...(mode.endsWith('-auto')?['veto']:[])])it(`${mode}/${kind} preserves useful summary context, not reasoning/replay/private data`,async()=>{
   const result=await run(mode,kind);expect(result,JSON.stringify(result)).toMatchObject({code:0,signal:null,stderr:''});
   expect(result.stdout.split('\n').filter(line=>line==='summary transcript OK')).toEqual(['summary transcript OK']);
   expect(result.stdout).not.toContain('PRIVATE_');if(!mode.startsWith('server-'))expect(result.stdout).toBe('summary transcript OK\n');

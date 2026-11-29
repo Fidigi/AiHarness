@@ -13,6 +13,12 @@ const extension = `import { access, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 export default function(api) {
   const batches = new Map();
+  api.before('before:session:compaction:prepare', async event => {
+    const marker = new URL('../../' + event.sessionId + '-compaction-veto', import.meta.url);
+    try { await access(marker); } catch { return; }
+    await writeFile(new URL(marker.href + '-seen'), event.reason);
+    return false;
+  });
   api.registerTool({ name: 'arbitrary_custom', description: 'Real generic progress probe', parameters: {
     type: 'object', properties: { token: { type: 'string' }, mode: { type: 'string' } }, required: ['token', 'mode'] },
     execute: async (input, context, signal) => {
@@ -83,7 +89,7 @@ let root: string;
 const probes = new WeakMap<Page, string>();
 let modelServer: Server;
 let modelPort: number;
-const modelRequests: Array<{ messages: Array<{ role: string; content?: unknown }> }> = [];
+const modelRequests: Array<{ stream?: boolean; messages: Array<{ role: string; content?: unknown }> }> = [];
 const provider = `generic-progress-probe-${process.pid}`;
 
 test.describe.configure({ mode: 'default', timeout: 60_000 });
@@ -757,9 +763,12 @@ test('cached-failed genuine process controls retain native output and never disa
   await expect(page.getByRole('textbox', { name: 'Message composer', exact: true })).toBeEnabled();
 });
 
-test('real automatic compaction snapshot keeps policy/cancel reachable and blocks Send after reload', async ({ page }) => {
+for (const veto of [false, true]) test(veto ? 'owned automatic compaction veto keeps the real Web turn running'
+  : 'real automatic compaction snapshot keeps policy/cancel reachable and blocks Send after reload', async ({ page }) => {
   const created = await page.request.post('/api/sessions', { data: { cwd: root, title: 'Actual pending automatic compaction' } });
   expect(created.status()).toBe(201); const session = await created.json() as { id: string }; probes.set(page, session.id);
+  const marker=path.join(root,`${session.id}-compaction-veto`);
+  if(veto)await writeFile(marker,'enabled');
   for (let index = 0; index < 4; index++) {
     const added = await page.request.post(`/api/sessions/${session.id}/messages`, { data: {
       role: index % 2 === 0 ? 'user' : 'assistant', content: `prior context ${index} ` + 'context detail '.repeat(6_000),
@@ -775,14 +784,24 @@ test('real automatic compaction snapshot keeps policy/cancel reachable and block
   await page.goto(`/chat/${session.id}?cwd=${encodeURIComponent(root)}`);
   const composer = page.getByRole('textbox', { name: 'Message composer', exact: true });
   await expect(composer).toBeVisible(); await composer.fill('Preserve this unsent draft');
+  const token=veto?'vetoed':'actual', before=modelRequests.length;
+  if(veto)await rm(`${marker}-seen`,{force:true});
   const started = await page.request.post('/api/agent/runs', { data: { sessionId: session.id, cwd: root,
-    provider, model: 'progress-model', input: 'auto-phase:actual', autoCompaction: true, maxRetries: 0 } });
+    provider, model: 'progress-model', input: `auto-phase:${token}`, autoCompaction: true, maxRetries: 0 } });
   expect(started.status(), await started.text()).toBe(202);
   const run = (await started.json() as { run: AgentRunSnapshot }).run;
   // The shared loop checks automatic compaction after a completed tool result.
   await expect.poll(async () => (await state(page.request, session.id)).run.phase).toBe('tool');
-  await writeFile(path.join(root, 'actual-latest'), 'go');
-  await writeFile(path.join(root, 'actual-finish'), 'go');
+  await writeFile(path.join(root, `${token}-latest`), 'go');
+  await writeFile(path.join(root, `${token}-finish`), 'go');
+  if(veto){
+    await expect.poll(async () => (await state(page.request, session.id)).run.phase).toBe('completed');
+    expect(await readFile(`${marker}-seen`,'utf8')).toBe('threshold');
+    expect(modelRequests.slice(before).map(request=>request.stream)).toEqual([true,true]);
+    await expect(composer).toHaveValue('Preserve this unsent draft');
+    await expect(page.getByRole('button', {name:'Cancel compaction',exact:true})).toHaveCount(0);
+    return;
+  }
   await expect.poll(async () => (await state(page.request, session.id)).run.phase).toBe('compacting');
   const pending = await state(page.request, session.id);
   expect(pending.session.messagePage!.total).toBe(seededTotal + 3);
