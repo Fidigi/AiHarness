@@ -1076,6 +1076,14 @@ describe('CLI-RUN-01 genuine locally packed installed executable', () => {
     expect(result.code,result.stderr).toBe(0);expect(result.stderr).toBe('');expect(result.stdout).toContain('EXTENSION_HOST_MARKDOWN_MAIN_OK');
   });
 
+  it.each(['regular','fullscreen'])('completes the owned draft through the actual installed PATH-bin (%s)',async mode=>{
+    const peer=path.join(consumer,`completion-peer-${mode}.mjs`),worker=path.join(consumer,`completion-host-${mode}.mjs`);
+    await cp(path.join(checkout,'packages','core','src','mcp','fixtures','resource-server.mjs'),peer);
+    await cp(path.join(checkout,'packages','cli','src','cli','fixtures','extension-host-control-main.mjs'),worker);
+    const result=await run(process.execPath,[worker,mode,'completion'],consumer,{...environment,AIH_EXT_COMMAND:'ai-harness',AIH_TEST_MODULES_ROOT:path.join(checkout,'node_modules'),AIH_TEST_MCP_PEER:peer});
+    expect(result.code,result.stderr).toBe(0);expect(result.stderr).toBe('');expect(result.stdout).toContain('EXTENSION_HOST_COMPLETION_MAIN_OK');
+  });
+
   it.each(['regular','fullscreen'])('executes owned executable reload through the actual installed PATH-bin (%s)',async mode=>{
     const peer=path.join(consumer,`reload-peer-${mode}.mjs`),worker=path.join(consumer,`reload-host-${mode}.mjs`);
     await cp(path.join(checkout,'packages','core','src','mcp','fixtures','resource-server.mjs'),peer);

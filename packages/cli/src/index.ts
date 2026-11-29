@@ -668,6 +668,8 @@ async function main(): Promise<void> {
   let conversationRun: {controller: AbortController; accepting: boolean; done:Promise<void>;settle():void} | undefined;
   let hostControlLifetime = new AbortController();
   let shortcutController: AbortController | undefined;
+  let completionController: AbortController | undefined;
+  const cancelDraftCompletion=()=>{completionController?.abort();completionController=undefined;};
   let externalEditorOpen=false;
   let executableReloadRunning=false;
   let activeSessionNavigation: object | undefined;
@@ -1645,6 +1647,7 @@ async function main(): Promise<void> {
   };
 
   function retireHostControls(resetSelection = false): void {
+    cancelDraftCompletion();
     shortcutController?.abort();
     if (resetSelection) {selectionRevision++;selectedToolNames=undefined;selectionAvailableTools=undefined;selectionToolLoadout=undefined;}
     hostControlLifetime.abort(); hostControlLifetime = new AbortController();
@@ -2539,6 +2542,38 @@ async function main(): Promise<void> {
     }
   }
 
+  const isCompletionKey=(key:readline.Key)=>key.name==='tab'&&!key.ctrl&&!key.meta&&!key.shift;
+  function completeDraft():boolean {
+    if(shuttingDown||activeSessionNavigation||externalEditorOpen||hotkeyView||terminalInteractions?.active)return false;
+    const driver=inputDriver,text=driver.getValue(),cursor=driver.getCursor?.(),revision=driver.getRevision?.();
+    // Command, shell and native option drafts retain their existing editor paths.
+    if(cursor===undefined||revision===undefined||/^[/!-]/.test(text.trimStart())||Buffer.byteLength(text)>65_536)return false;
+    const token=/\S+$/.exec(text.slice(0,cursor))?.[0];
+    const registration=token && extensionRegistry.captureDraftCompletion(token);
+    const sessionId=currentSessionId,session=sessionManager.get(sessionId),cwd=session?.cwd;
+    if(!registration||registration.signal.aborted||!session||!cwd||cwd!==workspaceCwd||registration.projectCwd&&registration.projectCwd!==cwd)return false;
+    if(completionController)return true;
+    const controller=new AbortController();completionController=controller;
+    const signal=AbortSignal.any([controller.signal,registration.signal,hostControlLifetime.signal]);
+    const aborted=Object.getOwnPropertyDescriptor(AbortSignal.prototype,'aborted')!.get!.bind(signal);
+    const {complete}=registration;
+    const current=()=>!aborted()&&!shuttingDown&&!activeSessionNavigation&&!externalEditorOpen&&!hotkeyView&&!terminalInteractions?.active
+      && inputDriver===driver&&driver.getRevision?.()===revision&&driver.getValue()===text&&driver.getCursor?.()===cursor
+      && currentSessionId===sessionId&&sessionManager.get(sessionId)===session&&session.cwd===cwd&&workspaceCwd===cwd;
+    const authorize=async()=>current()&&await workspaceManager.resolve(cwd,{kind:'directory'})===cwd&&await checkProjectTrust(cwd)&&current();
+    const safe=(value:string)=>!/[\x00-\x1f\x7f-\x9f\u2028\u2029\u202a-\u202e\u2066-\u2069]/u.test(value);
+    const release=()=>{if(completionController===controller)completionController=undefined;};
+    signal.addEventListener('abort',release,{once:true});
+    void (async()=>{
+      if(!safe(text.replace(/[\n\t]/g,''))||!await authorize()||!current()||redactOutput(text)!==text)return;
+      const result=await complete(Object.freeze({text,cursor,sessionId,cwd,signal}));
+      if(typeof result!=='string'||!result||Buffer.byteLength(result)>4096||!safe(result)||!await authorize()||!current())return;
+      const insertion=redactOutput(result),next=text.slice(0,cursor)+insertion+text.slice(cursor);
+      if(safe(insertion)&&Buffer.byteLength(insertion)<=4096&&Buffer.byteLength(next)<=65_536&&redactOutput(next)===next)driver.replaceValue(next,cursor+insertion.length);
+    })().catch(()=>{}).finally(()=>{signal.removeEventListener('abort',release);release();controller.abort();});
+    return true;
+  }
+
   const completeCommands = (input: string): string[] => {
     if (input.startsWith('--')) return completeCliOptions(input, extensionRegistry.getOptions());
     if (!input.startsWith('/') || input.includes(' ')) return [];
@@ -2655,6 +2690,7 @@ async function main(): Promise<void> {
       handler: async context => {
         if (action.id === 'app.hotkeys') { toggleHotkeys(); return; }
         if (action.id === 'app.help') { terminal.displayUserMessage('/help'); terminal.showHelp(); inputDriver.prompt(true); return; }
+        if (action.id === 'editor.complete' && completeDraft()) return;
         await inputDriver.performAction?.(action.id, context.event as readline.Key | undefined);
       },
     });
@@ -2705,12 +2741,14 @@ async function main(): Promise<void> {
       },
     }, keyInput);
     keyInput.setPasteHandler(value => {
+      cancelDraftCompletion();
       if (terminalInteractions?.active && value !== undefined) { terminalInteractions.insert(value); return; }
       if (value === undefined) reportError('Paste exceeds 65536 bytes; discarded.');
       else fullscreenInput.insertText(value);
     });
     const releaseGate = keyInput.setKeypressGate((text, key) => {
       const effective = fullscreenInput.keyForBindings(key);
+      if(!isCompletionKey(effective))cancelDraftCompletion();
       if (terminalInteractions?.key(effective, text)) { fullscreenInput.cancelPendingEscape(); return true; }
       const modal = hotkeyViewKey(effective);
       if (modal !== undefined) return modal;
@@ -2775,6 +2813,7 @@ async function main(): Promise<void> {
       const draft = editor.snapshot(); replaceReadlineValue(draft.value, draft.cursor);
     };
     keyInput.setPasteHandler(value => {
+      cancelDraftCompletion();
       if (terminalInteractions?.active && value !== undefined) { terminalInteractions.insert(value); return; }
       if (value === undefined) reportError('Paste exceeds 65536 bytes; discarded.');
       else insertRegularText(value);
@@ -2789,6 +2828,7 @@ async function main(): Promise<void> {
     };
     const releaseGate = keyInput.setKeypressGate((text, key) => {
       if (regularClosed || shuttingDown) return true;
+      if(!isCompletionKey(key))cancelDraftCompletion();
       editor.replace(rl.line,rl.cursor);
       if (terminalInteractions?.key(key, text)) { escapeSequence.cancel(); return true; }
       if (key.name === 'escape' && !key.ctrl && !key.shift) {

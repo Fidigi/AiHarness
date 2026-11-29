@@ -204,6 +204,9 @@ export interface ExtensionUIContext {
   provider?: string;
 }
 
+/** Active terminal completion. Return inert text to insert at the captured caret. */
+export type ExtensionDraftCompleter = (draft: Readonly<{text:string;cursor:number;sessionId:string;cwd:string;signal:AbortSignal}>) => string | undefined | Promise<string | undefined>;
+
 export interface ExtensionUIComponent {
   name: string;
   placement?: 'header' | 'status' | 'footer' | 'title';
@@ -319,6 +322,7 @@ export interface ExtensionAPI {
   getOption(name: string): ExtensionOptionValue | undefined;
   registerCommand(name: string, command: ExtensionCommand): void;
   registerShortcut(chord:string,shortcut:ExtensionShortcut):()=>void;
+  registerDraftCompletion(prefix:string,complete:ExtensionDraftCompleter):()=>void;
   registerMarkdownRenderer(renderer:ExtensionMarkdownRenderer):()=>void;
   registerToolRenderer(name:string,stage:ExtensionToolDisplayStage,renderer:ExtensionToolRenderer):()=>void;
   registerMessageRenderer(type:string,renderer:ExtensionCustomMessageRenderer):()=>void;
@@ -431,6 +435,7 @@ export class ExtensionRegistry {
   private readonly startupOptions = new Map<string, Owned<ExtensionOption>>();
   private startupOptionValues: Readonly<Record<string, ExtensionOptionValue>> = Object.freeze({});
   private readonly shortcuts = new Map<string,Owned<ExtensionShortcut>>();
+  private readonly draftCompletions = new Map<string,Owned<Readonly<{complete:ExtensionDraftCompleter;signal:AbortSignal;projectCwd?:string}>>>();
   private readonly commandMetadata = new WeakMap<ExtensionCommand, {description:string;usage?:string}>();
   private readonly contributionLayers = new WeakMap<object, Map<string, Array<Owned<unknown>>>>();
   private contributionOrder = 0;
@@ -648,6 +653,13 @@ export class ExtensionRegistry {
 
   getCommands(): Array<{ name: string; description: string; usage?: string; extensionId: string }> {
     return this.resolvedCommands().map(({name, entry}) => ({ name, ...this.commandMetadata.get(entry.value)!, extensionId: entry.owner }));
+  }
+
+  /** Host lookup only; no guest execution or passive discovery. */
+  captureDraftCompletion(token:string) {
+    let match='';
+    for(const prefix of this.draftCompletions.keys())if(prefix.length>match.length && token.startsWith(prefix))match=prefix;
+    return this.draftCompletions.get(match)?.value;
   }
 
   private resolvedCommands(): Array<{name: string; entry: Owned<ExtensionCommand>}> {
@@ -1332,6 +1344,17 @@ export class ExtensionRegistry {
           return awaitAgentAdmission(()=>this.withHostCapabilities(extension,context,bound=>handler(bound,lifetime),lifetime),lifetime);
         }}),extension,'shortcut');
         const dispose=()=>{registration.abort();remove();};
+        extension.cleanups.push(dispose);return dispose;
+      },
+      registerDraftCompletion:(prefix,complete)=>{
+        active();
+        if(typeof prefix!=='string'||! /^[a-zA-Z0-9][a-zA-Z0-9_:.@-]{0,63}$/.test(prefix)||typeof complete!=='function')throw Error('Invalid draft completion.');
+        if(this.draftCompletions.size>=64 || this.draftCompletions.has(prefix))throw Error('Draft completion unavailable.');
+        const registration=new AbortController();
+        const signal=AbortSignal.any([extension.componentLifetime.signal,registration.signal]);
+        const remove=this.registerContribution(this.draftCompletions,prefix,Object.freeze({complete,signal,
+          ...(extension.source?.project?{projectCwd:extension.source.cwd}:{})}),extension,'draft completion');
+        const dispose=()=>{remove();registration.abort();};
         extension.cleanups.push(dispose);return dispose;
       },
       registerTool: tool => {

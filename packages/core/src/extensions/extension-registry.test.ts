@@ -220,6 +220,28 @@ describe('ExtensionRegistry', () => {
     expect(result.data.input).toBe('unchanged');
   });
 
+  it('captures the longest matching draft completion without invoking it and retires exact registrations',async()=>{
+    const registry=new ExtensionRegistry(),base=vi.fn(),specific=vi.fn(),successor=vi.fn();
+    let remove!:()=>void;
+    await registry.load('base',api=>{api.registerDraftCompletion('ticket:',base);});
+    await registry.load('specific',api=>{
+      expect(()=>api.registerDraftCompletion('/bad',specific)).toThrow();
+      expect(()=>api.registerDraftCompletion('ticket:',specific)).toThrow();
+      remove=api.registerDraftCompletion('ticket:team:',specific);
+    },{cwd:'/project',project:true,isTrusted:()=>true});
+    expect(registry.captureDraftCompletion('other')).toBeUndefined();
+    const current=registry.captureDraftCompletion('ticket:team:17')!;
+    expect(current).toMatchObject({complete:specific,projectCwd:'/project'});
+    expect(base).not.toHaveBeenCalled();expect(specific).not.toHaveBeenCalled();
+    remove();expect(current.signal.aborted).toBe(true);
+    expect(registry.captureDraftCompletion('ticket:team:17')?.complete).toBe(base);
+    await registry.load('successor',api=>{api.registerDraftCompletion('ticket:team:',successor);});
+    const next=registry.captureDraftCompletion('ticket:team:17')!;
+    remove();await registry.unload('specific');expect(next.signal.aborted).toBe(false);
+    expect(registry.captureDraftCompletion('ticket:team:17')).toBe(next);
+    await registry.unload('successor');expect(next.signal.aborted).toBe(true);
+  });
+
   it('registers owned fullscreen UI components and removes them on unload', async () => {
     const registry = new ExtensionRegistry();
     await registry.load('ui', api => {

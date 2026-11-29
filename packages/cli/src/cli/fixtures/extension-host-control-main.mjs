@@ -6,7 +6,7 @@ import path from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {stripVTControlCharacters} from 'node:util';
 import {JsonlSessionStore,ProjectTrustManager,SessionManager} from '@ai-harness/core';
-const forkScenario=process.argv[3]==='fork',reloadScenario=process.argv[3]==='reload',markdownScenario=process.argv[3]==='markdown',focused=forkScenario||reloadScenario||markdownScenario,mode=process.argv[2];assert.ok(['print','json','regular','fullscreen'].includes(mode));
+const forkScenario=process.argv[3]==='fork',reloadScenario=process.argv[3]==='reload',markdownScenario=process.argv[3]==='markdown',completionScenario=process.argv[3]==='completion',focused=forkScenario||reloadScenario||markdownScenario||completionScenario,mode=process.argv[2];assert.ok(['print','json','regular','fullscreen'].includes(mode));
 const root=await mkdtemp(path.join(os.tmpdir(),'aih-host-main-')),cwd=path.join(root,'work'),agent=path.join(root,'agent'),sessions=path.join(root,'sessions'),trace=path.join(root,'trace.jsonl'),entry=path.join(agent,'host.mjs');
 console.log(JSON.stringify({root,mode,node:process.versions.node}));await mkdir(cwd);await mkdir(agent);
 const peer=path.join(cwd,'peer.mjs'),peerLog=path.join(root,'peer.jsonl');await writeFile(peer,await readFile(process.env.AIH_TEST_MCP_PEER??new URL('../../../../core/src/mcp/fixtures/resource-server.mjs',import.meta.url)));
@@ -62,6 +62,18 @@ export default async api=>{
   assert.equal((await editor.apply({kind:'replace',text:'UNSAFE',revision:before.state.revision})).status,'refused');const after=await editor.read();assert.equal(after.status,'accepted');assert.equal(after.state.text,before.state.text);setImmediate(()=>{void trace({event:'editor-modal'});});
  }});
  removeHold=api.registerShortcut('f7',{description:'Cancellable editor shortcut',handler:async ctx=>{heldEditor=ctx.hostControl.editor;await trace({event:'editor-held'});await new Promise(()=>{});}});
+ if(${JSON.stringify(completionScenario)}){
+  const release=${JSON.stringify(path.join(root,'completion-release'))};let count=0;
+  const remove=api.registerDraftCompletion('ticket:',async draft=>{
+    assert.ok(Object.isFrozen(draft));assert.equal(draft.sessionId,'host-main');assert.equal(draft.cwd,${JSON.stringify(cwd)});
+    await trace({event:'completion',text:draft.text,cursor:draft.cursor,count:++count});
+    if(draft.text==='ticket:hold'){while(!await readFile(release,'utf8').catch(()=>''))await new Promise(resolve=>setTimeout(resolve,10));await trace({event:'completion-late',aborted:draft.signal.aborted});return 'LATE_INSERTION';}
+    if(draft.text==='ticket:invalid')return '\\n!FORBIDDEN';
+    return 'COMPLETED';
+  });
+  api.registerCommand('completion-off',{description:'Retire draft completion',handler:()=>{remove();return 'COMPLETION_OFF';}});
+  api.before('before:provider',data=>trace({event:'completion-model',text:data.messages.filter(message=>message.role==='user').at(-1)?.content}));
+ }
  if(${JSON.stringify(markdownScenario)}){
   api.before('before:agent:settle',event=>event.round===0&&treeInput==='NATIVE_DISPLAY_NEXT'?{continuation:{type:'fixture:view',content:'NATIVE_CONTINUATION_SOURCE'}}:undefined);
   let panelCalls=0;api.registerUI({name:'fixture-panel',render:ctx=>'PANEL_FRAME_'+(++panelCalls)+' '+ctx.currentSessionId});
@@ -169,6 +181,27 @@ try{
  if(tty){
   const pty=await import(process.env.AIH_TEST_MODULES_ROOT?pathToFileURL(path.join(process.env.AIH_TEST_MODULES_ROOT,'node-pty/lib/index.js')).href:'node-pty');
   terminal=pty.spawn(command??process.execPath,args,{cwd,env,cols:160,rows:40});terminal.onData(text=>{output+=text;});terminal.onExit(result=>{exit=result;});await waitFor(()=>stripVTControlCharacters(output).includes('editor ready'));
+  if(completionScenario){
+   terminal.write('/completi\t');await waitFor(()=>stripVTControlCharacters(output).includes('/completion-off'));
+   terminal.write('\x15');terminal.write(' !echo ticket:\t');await waitFor(()=>output.includes('!echo ticket:'));terminal.write('\x15');
+   terminal.write('ticket:suffix');terminal.write('\x1b[D'.repeat(6));
+   await waitFor(()=>output.includes('ticket:suffix'));assert.equal((await traces()).filter(row=>row.event==='completion').length,0);
+   terminal.write('\t');await waitFor(()=>output.includes('ticket:COMPLETEDsuffix'));
+   assert.deepEqual((await traces()).filter(row=>row.event==='completion'),[{event:'completion',text:'ticket:suffix',cursor:7,count:1}]);
+   assert.ok(!(await traces()).some(row=>row.event==='completion-model'));
+   const undoAt=output.length;terminal.write('\x1a');await waitFor(()=>output.slice(undoAt).includes('ticket:suffix'));
+   terminal.write('\x15');terminal.write('ticket:invalid\t');await waitFor(async()=>(await traces()).some(row=>row.event==='completion'&&row.count===2));
+   terminal.write('\x15');terminal.write('ticket:hold\t');await waitFor(async()=>(await traces()).some(row=>row.event==='completion'&&row.count===3));
+   terminal.write('X');await waitFor(()=>output.includes('ticket:holdX'));await writeFile(path.join(root,'completion-release'),'yes');
+   await waitFor(async()=>(await traces()).some(row=>row.event==='completion-late'&&row.aborted));
+   const readyAfter=async (offset,marker)=>waitFor(()=>{const text=stripVTControlCharacters(output.slice(offset)),at=text.lastIndexOf(marker);return at>=0&&text.indexOf('editor ready',at)>=0;});
+   const settled=async count=>waitFor(async()=>(await traces()).filter(row=>row.event==='settled').length>=count);
+   let offset=output.length;terminal.write('\r');await settled(1);await readyAfter(offset,'[Mock AI Response]');
+   offset=output.length;terminal.write('/completion-off\r');await readyAfter(offset,'COMPLETION_OFF');
+   offset=output.length;terminal.write('ticket:released\t\r');await settled(2);await readyAfter(offset,'[Mock AI Response]');
+   assert.deepEqual((await traces()).filter(row=>row.event==='completion-model').map(row=>row.text),['ticket:holdX','ticket:released']);
+   assert.equal((await traces()).filter(row=>row.event==='completion').length,3);assert.ok(!output.includes('LATE_INSERTION')&&!output.includes('FORBIDDEN'));
+  }
   if(!focused){
   terminal.write('EDITOR_NATIVE_DRAFT');terminal.write('\x1b[17~');await waitFor(async()=>(await traces()).some(row=>row.event==='editor'&&row.phase===1));terminal.write('\x1b[17~');await waitFor(async()=>(await traces()).some(row=>row.event==='editor'&&row.phase===2));terminal.write('\x1b[18~');await waitFor(async()=>(await traces()).some(row=>row.event==='editor-held'));terminal.write('\x1b[17~');terminal.write('\x03');terminal.write('\x1b[17~');await waitFor(async()=>(await traces()).some(row=>row.event==='editor'&&row.phase===3));terminal.write('\x1b[19~');await waitFor(async()=>(await traces()).some(row=>row.event==='editor-modal'));const hotkeysAt=output.length;terminal.write('\x1bOP');terminal.write('Owned editor shortcut\r');await waitFor(()=>{const text=stripVTControlCharacters(output.slice(hotkeysAt));return text.includes('Hotkeys 1/')&&text.includes('extension:');});terminal.write('\x1bOP');terminal.write('\x15');await host('editor-verify');assert.equal((await traces()).filter(row=>row.event==='model').length,0);
   const inputAt=output.length;terminal.write('MAIN_INPUT_HANDLE\r');await waitFor(()=>{const text=stripVTControlCharacters(output.slice(inputAt)),marker=text.lastIndexOf('MAIN_INPUT_HANDLED');return marker>=0&&text.indexOf('editor ready',marker)>=0;});assert.equal((await traces()).filter(row=>row.event==='model').length,0);
@@ -215,7 +248,7 @@ try{
    const at=output.length;terminal.write('/host reload-now\r');await waitFor(async()=>(await traces()).some(row=>row.event==='reload-held'));terminal.write('MUST_NOT_RUN\r');await waitFor(()=>stripVTControlCharacters(output.slice(at)).includes('Session navigation is processing.'));assert.equal((await traces()).filter(row=>row.event==='reload-physical').length,0);terminal.write('\x03');await writeFile(path.join(root,'reload-release'),'release');
    await waitFor(()=>{const text=stripVTControlCharacters(output.slice(at)),marker=text.lastIndexOf('Reloaded '),ready=text.lastIndexOf('editor ready');return marker>=0&&ready>marker&&ready>text.lastIndexOf('editor busy')&&ready>text.lastIndexOf('editor streaming');});await host('reload-after');assert.notEqual((await traces()).find(row=>row.event==='reload-after').factory,before);assert.ok((await traces()).some(row=>row.event==='command'&&row.operation==='reload-now'&&row.status==='cancelled'));
    terminal.write('NATIVE_RELOAD_AFTER\r');await waitFor(async()=>(await traces()).some(row=>row.event==='navigation-settled'&&row.phase==='NATIVE_RELOAD_AFTER'));const physical=(await traces()).filter(row=>row.event==='reload-physical');assert.equal(physical.length,1);assert.equal(physical[0].content,'NATIVE_RELOAD_AFTER');assert.equal(physical[0].factory,(await traces()).find(row=>row.event==='reload-after').factory);
-  }else{
+  }else if(!completionScenario){
   await host('nav-new');await host('nav-context');const navigationAt=output.length;terminal.write('NATIVE_NAV_NEW_PROMPT\r');await waitFor(async()=>(await traces()).some(row=>row.event==='navigation-settled')&&stripVTControlCharacters(output.slice(navigationAt)).includes('editor ready'));terminal.write('NATIVE_TREE_ABANDONED\r');await waitFor(async()=>(await traces()).some(row=>row.event==='navigation-settled'&&row.phase==='NATIVE_TREE_ABANDONED'));await host('nav-tree');terminal.write('NATIVE_TREE_AFTER\r');await waitFor(async()=>(await traces()).some(row=>row.event==='navigation-settled'&&row.phase==='NATIVE_TREE_AFTER'));if(forkScenario){await host('nav-fork');terminal.write('_FORK\r');await waitFor(async()=>(await traces()).some(row=>row.event==='navigation-settled'&&row.phase==='NATIVE_TREE_AFTER_FORK'));await host('nav-fork-copy');terminal.write('_COPY\r');await waitFor(async()=>(await traces()).some(row=>row.event==='navigation-settled'&&row.phase==='NATIVE_TREE_AFTER_FORK_COPY'));}await host('nav-clone');await host('nav-clone-context');terminal.write('NATIVE_CLONE_AFTER\r');await waitFor(async()=>(await traces()).some(row=>row.event==='navigation-settled'&&row.phase==='NATIVE_CLONE_AFTER'));await host('nav-return');await host('nav-verify');
   }
   terminal.write('\x04');await waitFor(()=>Boolean(exit));assert.equal(exit.exitCode,0,output);
@@ -236,6 +269,7 @@ try{
  assert.equal((await traces()).filter(row=>row.event==='model').length,tty?8:5);assert.ok(!JSON.stringify(entries).includes('LIMIT_MARKER'));assert.ok(!JSON.stringify(entries).includes('HELD_ADMISSION'));assert.ok(!JSON.stringify(entries).includes('NEVER_RESTORE'));
  const providerRows=await traces(),providerScope=providerRows.find(row=>row.event==='provider-admitted');assert.ok(providerScope);assert.equal(providerScope.source,tty?'terminal':mode);assert.ok(providerRows.some(row=>row.event==='provider-physical'&&row.sessionId===providerScope.sessionId));assert.ok(providerRows.some(row=>row.event==='provider-restored'&&row.sessionId===providerScope.sessionId));const providerSession=manager.get(providerScope.sessionId);assert.equal(providerSession.messages.filter(message=>message.role==='user').at(-1).content,'PROVIDER_PROBE');assert.equal(providerSession.usage.totalTokens,tty?18:2);
  }
+ if(completionScenario)assert.deepEqual(entries.filter(row=>row.type==='message'&&row.role==='user').map(row=>row.content),['ticket:holdX','ticket:released']);
  assert.equal(await readFile(path.join(agent,'settings.json'),'utf8'),settingsBytes);
- await rm(root,{recursive:true,force:true});console.log(JSON.stringify({result:markdownScenario?'EXTENSION_HOST_MARKDOWN_MAIN_OK':reloadScenario?'EXTENSION_HOST_RELOAD_MAIN_OK':forkScenario?'EXTENSION_HOST_FORK_MAIN_OK':'EXTENSION_HOST_MAIN_OK',mode,idle:tty,queued:!focused,custom:!focused,stop:!focused,retirement:true,fork:forkScenario}));
+ await rm(root,{recursive:true,force:true});console.log(JSON.stringify({result:completionScenario?'EXTENSION_HOST_COMPLETION_MAIN_OK':markdownScenario?'EXTENSION_HOST_MARKDOWN_MAIN_OK':reloadScenario?'EXTENSION_HOST_RELOAD_MAIN_OK':forkScenario?'EXTENSION_HOST_FORK_MAIN_OK':'EXTENSION_HOST_MAIN_OK',mode,idle:tty,queued:!focused,custom:!focused,stop:!focused,retirement:true,fork:forkScenario}));
 }finally{child?.kill('SIGKILL');if(terminal&&!exit)terminal.kill();}
