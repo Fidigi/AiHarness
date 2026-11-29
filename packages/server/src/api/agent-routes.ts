@@ -14,7 +14,7 @@ import type { CommandEvent } from '../runtime/command-runtime.js';
 import { resolveAgentRunPolicy } from '../runtime/agent-run-policy.js';
 import { resolveEffectiveConfiguration } from '../config/effective-configuration.js';
 import { serializeSessionPage, sessionCacheNotices, visibleCustomText } from './session-pagination.js';
-import { requireCapability } from '../security/request-security.js';
+import { capturePackageCaller, requireCapability } from '../security/request-security.js';
 import { SseChannel } from './sse-channel.js';
 import { agentEventPolicy } from './agent-event-policy.js';
 import { providerAdministration, providerOperation } from '../runtime/provider-administration.js';
@@ -230,6 +230,7 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>): Ro
     const controller = new AbortController();
     const disconnected = () => { if (!response.writableEnded) controller.abort(); };
     response.once('close', disconnected);
+    const reloadCaller=request.body?.acceptSessionReload===true?capturePackageCaller(request):undefined;
     let projectLease:AbortSignal|undefined;
     const retireProjectCommand=()=>controller.abort();
     try {
@@ -252,7 +253,8 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>): Ro
       }
       const allowCreate=request.body?.acceptViewCreate===true && request.body?.acceptViewSwitch===true;
       const allowTree=request.body?.acceptTreeNavigation===true, allowCompact=request.body?.acceptCommandCompaction===true;
-      const sourceLeaf=intentSource?.activeLeafId, sourceRun=allowCreate||allowTree||allowCompact?services.agentRuntime.getSessionRun(request.params.sessionId)?.id:undefined;
+      const reload=reloadCaller && services.reloadSessionExtensions;
+      const sourceLeaf=intentSource?.activeLeafId, sourceRun=allowCreate||allowTree||allowCompact||reload?services.agentRuntime.getSessionRun(request.params.sessionId)?.id:undefined;
       const execute = async (): Promise<void> => {
         const session = services.sessionManager.get(request.params.sessionId)
           ?? await services.sessionManager.loadFromStore(request.params.sessionId);
@@ -317,12 +319,17 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>): Ro
           return result?.status==='accepted' && result.state.idle && !signal.aborted && current();
         };
         const acceptsView=request.body?.acceptViewSwitch===true, acceptsWait=request.body?.acceptIdleWait===true;
-        const viewSession = (acceptsView||acceptsWait||allowTree||allowCompact) && session.metadata?.subagent!==true && projectTrusted && hostControl?.activity && intentCwd && current()
+        const viewSession = (acceptsView||acceptsWait||allowTree||allowCompact||reload) && session.metadata?.subagent!==true && projectTrusted && hostControl?.activity && intentCwd && current()
           ? createExtensionHostSession({scope:hostControl.scope,signal:controller.signal,
               authorize:async(_scope,signal)=>current() && (await hostControl.activity!.read({signal})).status==='accepted' && current(),
               ...(acceptsWait?{capturePending:()=>services.agentRuntime.capturePendingAgentWork(session.id)}:{}),
               apply:async(action,_scope,signal,commit)=>{
                 if(!await idle(signal)||target||creationAttempted||signal.aborted||!current())return undefined;
+                if(action.kind==='reload'){
+                  if(!reload || !reloadCaller?.current() || !creationCurrent())return undefined;
+                  creationAttempted=true;
+                  return await reload(session,signal,()=>reloadCaller.current()&&creationCurrent(),commit)?session.id:undefined;
+                }
                 if(action.kind==='compact'){
                   if(!compactHost || !provider || !lease || !creationCurrent())return undefined;
                   creationAttempted=true;
@@ -501,6 +508,11 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>): Ro
     }
   });
 
+  const checkSessionReload=(services:RuntimeServices,id:string)=>{
+    if(services.isSessionExtensionReloading?.(id))throw Object.assign(new Error('Session extension reload already in progress.'),
+      {status:409,code:'SESSION_EXTENSION_RELOAD_BUSY'});
+  };
+
   router.post('/runs', operation(async (request: Request, response: Response, next): Promise<void> => {
     const lifetime = sessionCopyRequest(request, response);
     const current = (): void => lifetime.signal.throwIfAborted();
@@ -520,6 +532,7 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>): Ro
           return;
         }
       }
+      if (session) checkSessionReload(services,session.id);
       const cwdInput = typeof body.cwd === 'string'
         ? body.cwd
         : session?.cwd ?? await services.workspaceManager.getDefaultCwd();
@@ -553,6 +566,7 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>): Ro
             ],
       );
       const explicitOverrideProtocol = Array.isArray(body.settingOverrides);
+      if (session) checkSessionReload(services,session.id);
       if (!session) {
         session = await services.sessionManager.create({
           title: initialSessionTitle(input),
@@ -585,6 +599,7 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>): Ro
         response.status(409).json({ error: 'La session appartient à un autre workspace.' });
         return;
       }
+      checkSessionReload(services,session.id);
       const capturedSession=session,runtime=services.agentRuntime;
       const registry=runtime.getSessionExtensionRegistry(session.id), control=runtime.captureHostControl(lifetime.signal,session)(session.id);
       const sourceWorkspace=session.workspaceId;
@@ -608,7 +623,7 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>): Ro
         provider: requestedProvider, model: requestedModel,
         systemPrompt: stringValue(body.systemPrompt, 'systemPrompt', { optional: true, max: 200_000 }),
         maxRetries: integerValue(body.maxRetries, 2, 0, 5), maxToolRounds: integerValue(body.maxToolRounds, 8, 1, 32) });
-      current();checkInput();
+      current();checkInput();checkSessionReload(services,session.id);
       const run = await runtime.start({ ...policy, signal: lifetime.signal, sessionId: session.id, cwd, input, blocks });
       // Ownership transfers to the detached runtime at admission. Closing the
       // response or a later SSE subscription must not cancel the accepted run.
@@ -792,6 +807,7 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>): Ro
         response.status(409).json({ error: 'Workspace non approuvé.', code: 'PROJECT_TRUST_REQUIRED' });
         return;
       }
+      checkSessionReload(services,sessionId);
       const started = services.commandRuntime.start({
         sessionId,
         command,

@@ -872,9 +872,25 @@ export class AgentRuntime {
 
   /** Publish an already prepared registry to one idle source; the caller owns loading and disposal. */
   bindSessionExtensionRegistry(source:Session, registry:ExtensionRegistry):boolean {
+    if(this.capturePendingAgentWork(source.id))return false;
+    return this.publishSessionExtensionRegistry(source,registry);
+  }
+
+  reserveSessionExtensionReload(source:Session): {publish(registry:ExtensionRegistry):boolean;release():void}|undefined {
+    const release=this.reserveManualCompaction(source);
+    if(!release)return;
+    const pending=this.starting.get(source.id);
+    let published=false;
+    return {release,publish:registry=>{
+      if(published || this.starting.get(source.id)!==pending)return false;
+      return published=this.publishSessionExtensionRegistry(source,registry);
+    }};
+  }
+
+  private publishSessionExtensionRegistry(source:Session,registry:ExtensionRegistry):boolean {
     const cwd=source.cwd, previous=this.sessionRegistries.get(source);
-    if(!cwd || this.hostControlsClosed || this.sessionManager.get(source.id)!==source || this.starting.has(source.id)
-      || this.capturePendingAgentWork(source.id) || registry===this.extensionRegistry
+    if(!cwd || this.hostControlsClosed || this.sessionManager.get(source.id)!==source
+      || source.commands?.some(row=>row.status==='running'||row.status==='queued') || registry===this.extensionRegistry
       || [...this.sessionRegistries].some(([session,binding])=>session!==source && binding.registry===registry))return false;
     if(previous?.registry===registry)return this.registryFor(source)===registry;
     const workspaceId=source.workspaceId;

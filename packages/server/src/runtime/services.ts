@@ -32,6 +32,7 @@ import type {
   ChatResponse,
   CredentialRedactionStream,
   ExtensionDirectChatHost,
+  ExtensionFactory,
   ResolvedAgentSettings,
 } from '@ai-harness/core';
 import type { AiProxyServer } from '../api/proxy.js';
@@ -71,6 +72,8 @@ export interface RuntimeServiceOptions {
 export interface RuntimeServices {
   createDirectChatHost?(provider: AiProvider, name: string, sessionId: string): ExtensionDirectChatHost | undefined;
   captureExtensionWorkspace(cwd:string, projectId?:string):AbortSignal|undefined;
+  reloadSessionExtensions?(source:Session, signal:AbortSignal, current:()=>boolean, commit:()=>void):Promise<boolean>;
+  isSessionExtensionReloading?(sessionId:string):boolean;
   readWorkspaceCommands(cwd?:string,projectId?:string):Promise<ReturnType<ExtensionRegistry['getCommands']>>;
   sessionManager: SessionManager;
   sessionStore: JsonlSessionStore;
@@ -244,7 +247,7 @@ export async function createRuntimeServices(
     // to allowed roots with the server's OS identity.
     api.before('before:tool', data => ['bash', 'powershell', 'grep', 'find', 'codemode'].includes(data.tool) ? false : undefined);
   });
-  await extensionRegistry.load('builtin:skills', api => {
+  const registerSkills:ExtensionFactory = api => {
     api.registerTool({
       name: 'load_skill',
       description: 'List model-enabled skills, or load the instructions for one enabled skill by name.',
@@ -281,7 +284,8 @@ export async function createRuntimeServices(
         };
       },
     });
-  });
+  };
+  await extensionRegistry.load('builtin:skills',registerSkills);
   const selectionServices={configurationStore,modelCatalog,sessionManager,extensionRegistry,workspaceManager,trustManager,
     resolveProvider:(name:string)=>proxy.getAgentProvider(name)??extensionRegistry.getVirtualProvider(name)};
   const agentRuntime = new AgentRuntime({
@@ -361,7 +365,7 @@ export async function createRuntimeServices(
     projectRoots: workspaceManager.getAllowedRoots(),
     extensionIds: extensionRegistry.list().map(extension => extension.id),
   }));
-  await extensionRegistry.load('builtin:subagents', api => {
+  const registerSubagents:ExtensionFactory = api => {
     api.registerTool({
       name: 'spawn_subagent',
       description: 'Delegate a focused task to an enabled child-agent profile. It can continue in the background.',
@@ -416,7 +420,8 @@ export async function createRuntimeServices(
         }
       },
     });
-  });
+  };
+  await extensionRegistry.load('builtin:subagents',registerSubagents);
   const resolvePackages: RuntimeServices['resolvePackages'] = async (input = {}) => {
     if (exclusiveHost) return [];
     const cwd=await workspaceManager.resolve(input.cwd??await workspaceManager.getDefaultCwd(),{kind:'directory'});
@@ -617,14 +622,15 @@ export async function createRuntimeServices(
 
   const commandRuntime = new CommandRuntime(sessionManager, {
     intercept: operation => {
-      const session = sessionManager.get(operation.sessionId), hostControl = agentRuntime.captureHostControl(operation.signal)(operation.sessionId);
-      return interceptExtensionShell(extensionRegistry, operation, {
+      const session = sessionManager.get(operation.sessionId), hostControl = agentRuntime.captureHostControl(operation.signal,session)(operation.sessionId);
+      const registry=agentRuntime.getSessionExtensionRegistry(operation.sessionId);
+      return interceptExtensionShell(registry, operation, {
         sessionManager, currentSessionId: operation.sessionId, cwd: operation.cwd,
         notify: (message, level = 'info') => agentRuntime.publishSessionEvent(operation.sessionId, 'notice', {message, level}),
         ...(hostControl ? {hostControl} : {}),
       }, async () => {
         const current = () => !!session && sessionManager.get(operation.sessionId) === session
-          && (!session.cwd || session.cwd === operation.cwd);
+          && agentRuntime.getSessionExtensionRegistry(operation.sessionId)===registry && (!session.cwd || session.cwd === operation.cwd);
         if (!current()) return false;
         try {
           const canonical = await workspaceManager.resolve(operation.cwd, {kind:'directory'});
@@ -639,11 +645,83 @@ export async function createRuntimeServices(
   const terminalRuntime = new TerminalRuntime({
     createRedactionStream: () => proxy.getCredentialRedactor().createStream(),
   });
+  const sessionGenerations = new Map<Session, ExtensionRegistry>();
+  const pendingSessionReloads = new Map<string, Promise<boolean>>();
+  const closing = new AbortController();
+  const deleteSessionGeneration = async ({sessionId}:{sessionId:string}) => {
+    for (const [source,registry] of [...sessionGenerations]) {
+      if (source.id!==sessionId || sessionManager.get(sessionId)===source) continue;
+      sessionGenerations.delete(source);
+      await registry.shutdown();
+    }
+  };
+  sessionManager.on('session:delete',deleteSessionGeneration);
+  const reloadSessionExtensions: NonNullable<RuntimeServices['reloadSessionExtensions']> = (source,caller,current,commit) => {
+    const {id,cwd,workspaceId,activeLeafId}=source;
+    if (exclusiveHost || closing.signal.aborted || caller.aborted || !cwd || !workspaceId || !current()
+      || pendingSessionReloads.size>=16 || pendingSessionReloads.has(id) || commandRuntime.hasPendingSessionCommand(id)
+      || !sessionGenerations.has(source) && sessionGenerations.size+pendingSessionReloads.size>=128) return Promise.resolve(false);
+    const reservation=agentRuntime.reserveSessionExtensionReload(source);
+    if (!reservation) return Promise.resolve(false);
+    const reload = async ():Promise<boolean> => {
+      const signal=AbortSignal.any([caller,closing.signal]);
+      const owns=()=>!signal.aborted && current() && sessionManager.get(id)===source
+        && source.cwd===cwd && source.workspaceId===workspaceId && source.activeLeafId===activeLeafId
+        && !commandRuntime.hasPendingSessionCommand(id);
+      const trusted=async()=>await workspaceManager.resolve(cwd,{kind:'directory'})===cwd && await trustManager.isTrusted(cwd);
+      const candidate=new ExtensionRegistry({providerFactories:'local'});
+      let published=false,detachJournal:(()=>void)|undefined;
+      try {
+        const identity=await lstat(cwd);
+        const check=async()=>{
+          if (!owns() || !await trusted()) throw new Error('Session extension reload admission changed.');
+          const root=await lstat(cwd);
+          if (!identity.isDirectory() || !root.isDirectory() || root.dev!==identity.dev || root.ino!==identity.ino || !owns()) {
+            throw new Error('Session extension reload admission changed.');
+          }
+        };
+        await check();
+        if ((await workspaceManager.describe(cwd,true)).id!==workspaceId) return false;
+        const packages=await pluginService.getEnabledResourceLocations('extension',{cwd,projectId:workspaceId},{rejectInvalid:true});
+        await check();
+        await registerWorkspaceTools(candidate,workspaceManager);
+        await candidate.load('builtin:skills',registerSkills);
+        await candidate.load('builtin:subagents',registerSubagents);
+        const loader=new ExtensionModuleLoader(candidate,{
+          cwd,includeGlobalLocation:false,includeProjectLocation:true,
+          paths:[...packages.map(row=>row.path),path.join(dataDir,'extensions')+path.sep],
+          isolatedPackageFiles:()=>packages,isProjectTrusted:trusted,
+        });
+        const result=await loader.reload(cwd,check);
+        if (!result.committed || result.errors.length) return false;
+        await check();
+        detachJournal=candidate.attachSessionBranchHooks(sessionManager,source);
+        commit();
+        if (!reservation.publish(candidate)) return false;
+        published=true;
+        const previous=sessionGenerations.get(source);
+        sessionGenerations.set(source,candidate);
+        await previous?.shutdown();
+        return true;
+      } catch { return false; }
+      finally {
+        if (!published) { detachJournal?.(); await candidate.shutdown(); }
+      }
+    };
+    const pending=Promise.resolve().then(reload).finally(()=>{reservation.release();pendingSessionReloads.delete(id);});
+    pendingSessionReloads.set(id,pending);
+    return pending;
+  };
   const close = createRuntimeCloser({
     terminal: terminalRuntime,
     subagents: subagentRuntime,
     mcp: mcpInventory,
-    extensions: extensionRegistry,
+    extensions: { shutdown:async()=>{
+      closing.abort();sessionManager.off('session:delete',deleteSessionGeneration);
+      await Promise.allSettled(pendingSessionReloads.values());
+      await Promise.allSettled([...sessionGenerations.values()].map(registry=>registry.shutdown()));
+      sessionGenerations.clear();await extensionRegistry.shutdown();
+    } },
     agents: agentRuntime,
   });
 
@@ -677,6 +755,7 @@ export async function createRuntimeServices(
     subagentRuntime,
     terminalRuntime,
     reloadResources,
+    ...(!exclusiveHost?{reloadSessionExtensions,isSessionExtensionReloading:(id:string)=>pendingSessionReloads.has(id)}:{}),
     resolvePackages,
     createDirectChatHost,
     captureExtensionWorkspace,

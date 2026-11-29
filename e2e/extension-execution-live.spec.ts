@@ -493,3 +493,49 @@ for (const lifecycle of ['disable','update-remove','configured','scope-mask','bu
     } finally { await rm(packageRoot, {recursive:true,force:true}); }
   }
 });
+
+test('owned Web command reloads only the addressed session executable',async({page})=>{
+  await page.goto('/');
+  const workspace=await (await page.request.get('/api/workspaces/default')).json() as {cwd:string;id:string;trusted?:boolean};
+  const directory=path.join(workspace.cwd,'.ai-harness','extensions');
+  const file=path.join(directory,'browser-session-reload.mjs');
+  const module=(tag:string)=>`export default api=>{
+    api.registerCommand('browser-session-reload',{description:'Verify isolated reload',handler:async(args,ctx)=>args==='apply'
+      ? 'RELOAD_'+(await ctx.hostControl.session.apply({kind:'reload'})).status : '${tag}'});
+  };`;
+  const reload=()=>page.request.post('/api/plugins/reload',{data:{cwd:workspace.cwd,projectId:workspace.id}});
+  const sessions:string[]=[];
+  await mkdir(directory,{recursive:true});
+  try{
+    expect((await page.request.post('/api/workspaces/trust',{data:{cwd:workspace.cwd,confirm:true}})).ok()).toBe(true);
+    await writeFile(file,module('BROWSER_RELOAD_FIRST'));
+    const loaded=await reload();expect(loaded.ok()).toBe(true);expect((await loaded.json()).reload.committed).toBe(true);
+    for(const title of ['Reload source','Reload peer']) {
+      const created=await page.request.post('/api/sessions',{data:{cwd:workspace.cwd,title}});
+      expect(created.status()).toBe(201);sessions.push((await created.json()).id);
+    }
+    const visit=async(id:string)=>{
+      await page.goto(`/chat/${id}?cwd=${encodeURIComponent(workspace.cwd)}`);
+      await expect(page.locator('.workspace-button small')).not.toBeEmpty();
+    };
+    let modelPosts=0;
+    page.on('request',request=>{if(request.method()==='POST'&&request.url().endsWith('/api/agent/runs'))modelPosts++;});
+    const command=async(argument:string,output:string)=>{
+      const done=page.waitForResponse(reply=>reply.url().endsWith('/commands/browser-session-reload')&&reply.request().method()==='POST');
+      await page.getByRole('textbox',{name:'Message composer',exact:true}).fill(`/browser-session-reload ${argument}`);
+      await page.getByRole('button',{name:'Send',exact:true}).click();
+      const reply=await done;expect(reply.status()).toBe(200);expect(await reply.json()).toEqual({output});
+      await expect(page.getByText(output,{exact:true})).toBeVisible();
+    };
+    await visit(sessions[0]);await command('read','BROWSER_RELOAD_FIRST');
+    await writeFile(file,module('BROWSER_RELOAD_SECOND'));
+    await command('apply','RELOAD_accepted');
+    await expect(page).toHaveURL(new RegExp(`/chat/${sessions[0]}[?]`));
+    await command('read','BROWSER_RELOAD_SECOND');
+    await visit(sessions[1]);await command('read','BROWSER_RELOAD_FIRST');
+    expect(modelPosts).toBe(0);
+  }finally{
+    for(const id of sessions)await page.request.delete(`/api/sessions/${id}`);
+    await rm(file,{force:true});await reload();
+  }
+});

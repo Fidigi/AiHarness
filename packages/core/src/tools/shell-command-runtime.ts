@@ -195,6 +195,10 @@ export class ShellCommandRuntime {
     return this.clone(active.snapshot);
   }
 
+  hasPendingSessionCommand(sessionId:string):boolean {
+    return [...this.commands.values()].some(command=>!command.settled && command.snapshot.sessionId===sessionId);
+  }
+
   get(id: string): ShellCommandSnapshot | undefined {
     const active = this.commands.get(id);
     return active ? this.clone(active.snapshot) : undefined;

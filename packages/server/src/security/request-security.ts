@@ -237,8 +237,12 @@ export function requireCapability(capability: ApiCapability): RequestHandler {
 }
 
 /** Pin a multi-request credential operation to the admitted authentication, not just its role. */
-export function captureCredentialCaller(request: Request): {current():boolean;matches(other:Request):boolean}|undefined {
-  if(!contexts.get(request)?.capabilities.has('credentials'))return;
+export function captureCredentialCaller(request: Request) { return captureAdminCaller(request,'credentials'); }
+
+export function capturePackageCaller(request:Request) { return captureAdminCaller(request,'packages'); }
+
+function captureAdminCaller(request: Request, capability:'credentials'|'packages'): {current():boolean;matches(other:Request):boolean}|undefined {
+  if(!contexts.get(request)?.capabilities.has(capability))return;
   const identity=(candidate:Request):string|undefined=>{
     const userToken=process.env.AI_HARNESS_AUTH_TOKEN || undefined;
     const adminToken=process.env.AI_HARNESS_ADMIN_TOKEN || userToken;
@@ -251,7 +255,7 @@ export function captureCredentialCaller(request: Request): {current():boolean;ma
   const captured=identity(request);if(captured===undefined)return;
   return {
     current:()=>equalsSecret(identity(request),captured),
-    matches:other=>contexts.get(other)?.capabilities.has('credentials')===true && equalsSecret(identity(other),captured),
+    matches:other=>contexts.get(other)?.capabilities.has(capability)===true && equalsSecret(identity(other),captured),
   };
 }
 

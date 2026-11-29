@@ -308,6 +308,56 @@ it('routes HTTP commands and input through the addressed session registry',async
  }finally{await manager.delete(local.id);await manager.delete(peer.id);await isolated.unloadAll();await replacement.unloadAll();await services.extensionRegistry.unload('routing');}
 });
 
+it('reloads only the addressed session from an owned command and retains the prior generation on failure',async()=>{
+ const folder=path.join(cwd,'.ai-harness','extensions'), file=path.join(folder,'session-reload-proof.mjs');
+ await mkdir(folder,{recursive:true});
+ const module=(tag:string)=>`export default api=>{
+   api.registerCommand('session-reload-proof',{description:'Check reload',handler:async(args,ctx)=>args==='reload'
+     ? (await ctx.hostControl.session?.apply({kind:'reload'}))?.status ?? 'unavailable' : '${tag}'});
+   api.before('before:input',event=>({input:{...event.input,content:'${tag}:'+event.input.content}}));
+ };`;
+ const create=async()=>{const reply=await post('sessions',{cwd});expect(reply.status).toBe(201);return (await reply.json()).id as string;};
+ const source=await create(),peer=await create();
+ const args=(value:string,acceptSessionReload=true)=>({args:value,acceptSessionReload,acceptIdleWait:true});
+ const route=(id:string)=>`agent/sessions/${id}/commands/session-reload-proof`;
+ const invoke=async(id:string,value:string,optIn=true)=>{
+   const reply=await post(route(id),args(value,optIn));expect(reply.status).toBe(200);return (await reply.json()).output;
+ };
+ await writeFile(file,module('first'));
+ try{
+   expect((await services.reloadResources({cwd})).committed).toBe(true);
+   const shared=services.captureExtensionWorkspace(cwd);
+   await writeFile(file,module('second'));
+   expect(await invoke(source,'reload',false)).toBe('refused');
+   const user=await fetch(`${base}/api/${route(source)}`,{method:'POST',headers:{...headers,Authorization:'Bearer extension-user'},body:JSON.stringify(args('reload'))});
+   expect(user.status).toBe(200);expect((await user.json()).output).toBe('refused');
+   expect(await invoke(source,'read')).toBe('first');
+   let entered!:()=>void,release!:()=>void;
+   const ready=new Promise<void>(r=>entered=r),gate=new Promise<void>(r=>release=r);
+   const inventory=services.pluginService.getEnabledResourceLocations.bind(services.pluginService);
+   const held=vi.spyOn(services.pluginService,'getEnabledResourceLocations').mockImplementationOnce(async(...input)=>{entered();await gate;return inventory(...input);});
+   const reload=invoke(source,'reload');
+   try{
+     await Promise.race([ready,reload.then(value=>{throw Error(`Reload did not start: ${value}`);})]);
+     expect(await invoke(source,'reload')).toBe('refused');
+     expect(await invoke(peer,'read')).toBe('first');
+     const competing=await post('agent/runs',{sessionId:source,cwd,provider:'mock',input:'competing',toolPreset:'chat-only'});
+     expect(competing.status).toBe(409);expect(await competing.json()).toMatchObject({code:'SESSION_EXTENSION_RELOAD_BUSY'});
+     release();expect(await reload).toBe('accepted');
+   }finally{release();held.mockRestore();await reload;}
+   expect(shared?.aborted).toBe(false);
+   expect(await invoke(source,'read')).toBe('second');expect(await invoke(peer,'read')).toBe('first');
+   for (const [sessionId,tag] of [[source,'second'],[peer,'first']]) {
+     const reply=await post('agent/runs',{sessionId,cwd,provider:'mock',input:'proof',toolPreset:'chat-only',autoCompaction:false});
+     expect(reply.status).toBe(202);expect((await services.agentRuntime.wait((await reply.json()).run.id))?.phase).toBe('completed');
+     expect(services.sessionManager.get(sessionId)?.messages.filter(row=>row.role==='user').map(row=>row.content)).toEqual([`${tag}:proof`]);
+   }
+   await writeFile(file,'export default () => { throw Error("candidate failed"); };');
+   expect(await invoke(source,'reload')).toBe('refused');
+   expect(await invoke(source,'read')).toBe('second');expect(await invoke(peer,'read')).toBe('first');
+ }finally{await rm(file,{force:true});await services.sessionManager.delete(source);await services.sessionManager.delete(peer);await services.reloadResources({cwd});}
+});
+
 it('never executes registered panels on passive HTTP reads, including before first admission and after withdrawal',async()=>{
  const {id}=await(await post('sessions',{cwd})).json(),route=`${base}/api/agent/sessions/${id}/extensions`,read=async()=>(await fetch(route,{headers})).json();
  const render=vi.fn(({currentSessionId,provider})=>`<b>${currentSessionId}:${provider}</b>`);
