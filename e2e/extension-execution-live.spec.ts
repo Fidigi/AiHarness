@@ -131,7 +131,7 @@ for (const lifecycle of ['disable','update-remove','configured','scope-mask','bu
       if((await waiter).status!=='accepted'||!(await ctx.hostControl.activity.read()).state.idle)throw Error('Command did not observe physical settlement');
       record('busy-wait-settled');return JSON.stringify(result);
     }});
-    api.registerCommand('host-custom',{description:'Native host custom send',handler:async(_args,ctx)=>{return JSON.stringify(await ctx.hostControl.send({kind:'custom',type:'review:browser',content:'HOST_BROWSER_CUSTOM',triggerTurn:true,...(media?{blocks:[media]}:{})}));}});
+    api.registerCommand('host-custom',{description:'Native host custom send',handler:async(_args,ctx)=>{return JSON.stringify(await ctx.hostControl.send({kind:'custom',type:'review:browser',content:'HOST_BROWSER_CUSTOM',triggerTurn:true,display:false,details:{note:'BROWSER_JOURNAL_DETAILS'},...(media?{blocks:[media]}:{})}));}});
     const removeQuietDisplay=api.registerMessageRenderer('review:quiet',event=>{record('custom-visible-rendered');return 'Display '+event.text;});
     api.registerCommand('quiet-display-off',{description:'Remove exact custom presentation',handler:()=>{removeQuietDisplay();return JSON.stringify({status:'accepted'});}});
     api.registerCommand('host-quiet',{description:'Native host quiet context',handler:async(_args,ctx)=>JSON.stringify(await ctx.hostControl.send({kind:'custom',type:'review:quiet',content:'HOST_BROWSER_QUIET <b>literal</b>',triggerTurn:false}))});
@@ -437,7 +437,9 @@ for (const lifecycle of ['disable','update-remove','configured','scope-mask','bu
       expect(await invoke('host-custom')).toBe(id);await expect.poll(async()=>{const current=await state();return current.run?.id!==first.run.id&&current.run?.phase==='completed';}).toBe(true);
       await expect(page.locator('.message.assistant')).toHaveCount(2);expect((await state()).session.messages.filter((message:{role:string})=>message.role==='user')).toHaveLength(1);
       expect(await effects()).toContain('rich-image-omitted');expect(clientModelPosts).toBe(1);await expect(page.locator('.message script')).toHaveCount(0);expect(await page.evaluate(()=>Boolean((window as any).hostControlExecuted))).toBe(false);
-      await page.reload();await expect(page.locator('.message.assistant')).toHaveCount(2);await expect(page.getByLabel('Select the model',{exact:true})).toHaveValue('mock-model');
+      await expect(page.locator('.extension-custom-message')).not.toContainText('HOST_BROWSER_CUSTOM');
+      expect(JSON.stringify(await state())).not.toMatch(/HOST_BROWSER_CUSTOM|BROWSER_JOURNAL_DETAILS/);
+      await page.reload();await expect(page.locator('.message.assistant')).toHaveCount(2);await expect(page.locator('.extension-custom-message')).not.toContainText('HOST_BROWSER_CUSTOM');await expect(page.getByLabel('Select the model',{exact:true})).toHaveValue('mock-model');
       expect(await invoke('provider-on')).toBe(id);const metadataCalls=(await effects()).filter(value=>value==='provider-metadata').length;expect(metadataCalls).toBe(1);
       const modelInput=page.getByLabel('Select the model',{exact:true});await modelInput.click();await expect(page.locator('#model-suggestions option[value="browser-overlay-model"]')).toHaveCount(1);expect((await effects()).filter(value=>value==='provider-metadata')).toHaveLength(metadataCalls);
       await modelInput.fill('browser-overlay-model');await expect.poll(async()=>(await state()).session.model).toBe('browser-overlay-model');
