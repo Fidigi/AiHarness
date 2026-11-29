@@ -394,6 +394,19 @@ it('binds authenticated HTTP runs to actual assembled native headers and masks n
     const compact=await post(`agent/sessions/${run.sessionId}/compact`,{provider:'mock',model:'gpt-4o'});expect(compact.status,await compact.clone().text()).toBe(200);
     expect(received).toHaveLength(before+1);expect(hook).toHaveBeenCalledTimes(received.length);expect(requests).toBe(received.length);expect(responses).toBe(received.length);expect(events).toBe(before);
     expect(services.sessionManager.get(run.sessionId)?.metadata?.compactionSummary).toBe('HTTP_AUX_SUMMARY [REDACTED]');expect(JSON.stringify(services.sessionManager.get(run.sessionId))).not.toMatch(/HTTP_ORIGINAL_PRIVATE|HTTP_NEW_PRIVATE/);
+
+    const manager=services.sessionManager, branch=await manager.create({cwd,model:'gpt-4o'});
+    await manager.addMessage(branch.id,{role:'user',content:'BRANCH_RETAINED_WIRE'});const target=branch.activeLeafId!;
+    await manager.addMessage(branch.id,{role:'assistant',content:'BRANCH_ABANDONED_WIRE'});
+    api.registerCommand('wire-branch-summary',{description:'Summarize via the selected physical adapter',handler:async(_args,ctx)=>(await ctx.hostControl!.session!.apply({kind:'navigate',entryId:target,summarize:true})).status});
+    const moved=await post(`agent/sessions/${branch.id}/commands/wire-branch-summary`,{acceptTreeNavigation:true,acceptTreeSummary:true});
+    expect(await moved.json()).toEqual({output:'accepted'});expect(received).toHaveLength(before+2);
+    const wireSummary=received.at(-1)!;expect(wireSummary.authorization).toBe('Bearer HTTP_NEW_PRIVATE');
+    const body=JSON.parse(wireSummary.body);expect(body).toMatchObject({model:'gpt-4o',metadata:{nativeWire:'HTTP_WIRE_PAYLOAD'}});
+    expect(body.stream).not.toBe(true);expect(body.tools??[]).toEqual([]);expect(JSON.stringify(body.messages)).toContain('BRANCH_ABANDONED_WIRE');expect(JSON.stringify(body.messages)).not.toContain('BRANCH_RETAINED_WIRE');
+    expect([hook.mock.calls.length,requests,responses,events]).toEqual([before+2,before+2,before+2,before]);
+    const raw=await manager.getRawEntries(branch.id);expect(raw.find(row=>row.type==='branch_summary')).toMatchObject({summary:'HTTP_AUX_SUMMARY [REDACTED]',usage:{totalTokens:3}});
+    expect(JSON.stringify(raw)).not.toMatch(/HTTP_ORIGINAL_PRIVATE|HTTP_NEW_PRIVATE/);
   } finally {
     finishForeground();remove(); await services.extensionRegistry.unload('http-native-headers'); expect(services.resolveProvider('mock')).toBe(original);
     await new Promise<void>(resolve => { wire.close(() => resolve()); wire.closeAllConnections(); });
