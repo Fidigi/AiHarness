@@ -861,6 +861,13 @@ export class AgentRuntime {
     for (const run of this.runs.values()) this.cancelInteractions(run);
   }
 
+  /** Native admission lease for an exact, already published isolated generation. */
+  captureSessionExtensionLease(source:Session,registry:ExtensionRegistry):AbortSignal|undefined {
+    if(this.hostControlsClosed || registry===this.extensionRegistry || this.sessionManager.get(source.id)!==source
+      || this.registryFor(source)!==registry)return;
+    return this.captureSessionExtensionSignal(source);
+  }
+
   /** Passive lookup of the registry for an addressed, already loaded session. */
   getSessionExtensionRegistry(sessionId: string): ExtensionRegistry {
     return this.registryFor(this.sessionManager.get(sessionId));

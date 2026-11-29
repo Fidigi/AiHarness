@@ -326,6 +326,10 @@ it('reloads only the addressed session from an owned command and retains the pri
      };
      return model;
    }});
+   const oauth='synthetic-reload-oauth-${tag}';
+   api.registerProvider(oauth,{create:config=>new MockProvider(config)});
+   const login=()=>({version:1,type:'oauth',accessToken:'SYNTHETIC_SESSION_OAUTH_${tag}'});
+   api.registerOAuthProvider(oauth,{name:'Reload OAuth ${tag}',login,refreshToken:login,getApiKey:credential=>credential.accessToken});
    api.registerMcpServer('reload_${tag}',${JSON.stringify({command:process.execPath,args:[mcpPeer],env:tag==='second'?{MCP_RESOURCE_LOG:mcpLog,MCP_RICH_TOOL:'yes'}:{} })});
    api.registerCommand('session-reload-proof',{description:'Check reload',handler:async(args,ctx)=>args==='reload'
      ? (await ctx.hostControl.session?.apply({kind:'reload'}))?.status ?? 'unavailable'
@@ -383,6 +387,18 @@ it('reloads only the addressed session from an owned command and retains the pri
    };
    expect(await palette(source)).toEqual(['reload-second']);
    expect(await palette(peer)).toEqual(['reload-first']);
+   const oauthRoute='provider-registry/extension-oauth';
+   const choices=async(sessionId:string)=>{
+     const reply=await fetch(`${base}/api/${oauthRoute}?${new URLSearchParams({sessionId})}`,{headers});
+     expect(reply.status).toBe(200);
+     return (await reply.json() as {id:string;generation:string}[]).filter(row=>row.id.startsWith('synthetic-reload-oauth-'));
+   };
+   const [choice,...others]=await choices(source);
+   expect(others).toEqual([]);expect(choice?.id).toBe('synthetic-reload-oauth-second');
+   expect((await choices(peer)).map(row=>row.id)).toEqual(['synthetic-reload-oauth-first']);
+   const enroll=(sessionId:string,confirm:boolean)=>post(`${oauthRoute}/${choice.id}`,{sessionId,confirm,generation:choice.generation});
+   expect((await enroll(peer,true)).status).toBe(409);
+   expect((await enroll(source,false)).status).toBe(400);
    expect(await palette(source,path.dirname(cwd))).toEqual([]);
    await expect(readFile(mcpLog)).rejects.toMatchObject({code:'ENOENT'});
    expect(prepared(source).has(oldTool)).toBe(false);
@@ -397,7 +413,17 @@ it('reloads only the addressed session from an owned command and retains the pri
    expect((await execute(source,prepared(source),newTool)).content).toContain('mcp-content:');
    expect((await execute(peer,retainedPeer)).content).toContain('mcp-content:');
    await services.trustManager.untrust(cwd);
-   try {expect(await palette(source)).toEqual([]);} finally {await services.trustManager.trust(cwd);}
+   try {
+     expect(await palette(source)).toEqual([]);
+     expect(await choices(source)).toEqual([]);
+     expect((await enroll(source,true)).status).toBe(409);
+   } finally {await services.trustManager.trust(cwd);}
+   expect((await enroll(source,true)).status).toBe(201);
+   const store=new EncryptedCredentialStore(path.join(data,'credentials.enc'),'synthetic-http-chooser-master');await store.load();
+   const credentials=new ProviderCredentialService({store});
+   expect(credentials.readStoredCredential(choice.id)).toMatchObject({type:'oauth',accessToken:'SYNTHETIC_SESSION_OAUTH_second'});
+   expect(credentials.readStoredCredential('synthetic-reload-oauth-first')).toBeUndefined();
+   expect(services.resolveProvider(choice.id)).toBeUndefined();
    for (const [sessionId,tag,tool] of [[source,'second',newTool],[peer,'first',oldTool]]) {
      const reply=await post('agent/runs',{sessionId,cwd,provider:'mock',input:'proof',toolPreset:'full',autoCompaction:false});
      expect(reply.status).toBe(202);expect((await services.agentRuntime.wait((await reply.json()).run.id))?.phase).toBe('completed');

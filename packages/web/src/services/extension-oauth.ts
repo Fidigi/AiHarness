@@ -4,8 +4,8 @@ const route='/api/provider-registry/extension-oauth';
 const headers={'Content-Type':'application/json'};
 export interface ExtensionOAuthChoice { id:string; name:string; extensionId:string; generation:string }
 
-export async function getExtensionOAuthChoices(signal:AbortSignal):Promise<ExtensionOAuthChoice[]> {
-  const response=await apiFetch(route,{signal});
+export async function getExtensionOAuthChoices(sessionId:string,signal:AbortSignal):Promise<ExtensionOAuthChoice[]> {
+  const response=await apiFetch(`${route}?sessionId=${encodeURIComponent(sessionId)}`,{signal});
   if(!response.ok)throw Error('OAuth choices unavailable.');
   const rows=await response.json();
   if(!Array.isArray(rows)||rows.length>64||rows.some(row=>!row || typeof row.id!=='string'||typeof row.name!=='string'

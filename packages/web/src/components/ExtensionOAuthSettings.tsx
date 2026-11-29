@@ -20,7 +20,7 @@ function ExtensionOAuthChooser({sessionId,cancelLabel}:{sessionId:string;cancelL
   const [busy,setBusy]=useState(false),request=useRef<AbortController|undefined>(undefined);
   useLayoutEffect(()=>{
     const controller=new AbortController();
-    void getExtensionOAuthChoices(controller.signal).then(rows=>{
+    void getExtensionOAuthChoices(sessionId,controller.signal).then(rows=>{
       if(!controller.signal.aborted)setChoices(rows);
     },()=>{if(!controller.signal.aborted)setResult('failed');});
     return ()=>{controller.abort();request.current?.abort();request.current=undefined;};
