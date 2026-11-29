@@ -2,7 +2,7 @@
 
 > **Status: IN PROGRESS** (2026-11-29)
 >
-> Both comparison passes and focused verification consolidated: 56 criteria, 27 bounded findings closed and 29 open. See §204 for native extension effects, §§205–206 for prompt inspection, §210 for Stop settlement, §212 for native SSE reconnect, §213 for agent retry policy, and §215 for text preview encodings. The wider report remains open.
+> Both comparison passes and focused verification consolidated: 56 criteria, 28 bounded findings closed and 28 open. See §204 for native extension effects, §§205–206 for prompt inspection, §210 for Stop settlement, §212 for native SSE reconnect, §213 for agent retry policy, and §§215–217 for text previews and progressive source reads. The wider report remains open.
 
 ## 1. Audit Reference
 
@@ -36,18 +36,18 @@
 
 | Status | Count | Details |
 |---|---:|---|
-| `DONE` | 27 | Six shared capabilities, two narrow non-gaps, eleven native plugin-package criteria, executable terminal/headless UI, native extension impact, both prompt-inspection findings, Stop settlement, native SSE reconnect, agent retry policy and text preview encodings verified |
-| `PARTIAL` | 13 | Native foundations exist; specific semantic or verification gaps remain |
+| `DONE` | 28 | Six shared capabilities, two narrow non-gaps, eleven native plugin-package criteria, executable terminal/headless UI, native extension impact, both prompt-inspection findings, Stop settlement, native SSE reconnect, agent retry policy, text encodings and progressive source reads verified |
+| `PARTIAL` | 12 | Native foundations exist; specific semantic or verification gaps remain |
 | `ABSENT` | 4 | Dedicated capability not found in inspected native owners |
 | `TO BE DEFINED` | 12 | Product/security/capability scope arbitration required |
 | `BLOCKED` | 0 | No audit-wide external blocker |
 | `IN PROGRESS` | 0 | No criterion separately classified IN PROGRESS |
 | `GAP ACCEPTED` | 0 | No final exclusion approved |
-| **Total** | **56** | **48.2% closed: (27 + 0) / 56 × 100** |
+| **Total** | **56** | **50.0% closed: (28 + 0) / 56 × 100** |
 
 This percentage is **not a functional parity score**. It measures closure of this report's deliberately bounded criteria, including unresolved decisions.
 
-**Latest closure checkpoint — §215:** FILE-06 is DONE for the approved text preview encoding policy. RUN-05/06, DATA-03, CHAT-02/03, EXT-01/02 and PLG-01–11 remain DONE. Global: IN PROGRESS, 27/56 closed (48.2%), 29 open (13 PARTIAL, four ABSENT, 12 TO BE DEFINED).
+**Latest closure checkpoint — §217:** FILE-02 is DONE for the approved progressive source reader. FILE-06, RUN-05/06, DATA-03, CHAT-02/03, EXT-01/02 and PLG-01–11 remain DONE. Global: IN PROGRESS, 28/56 closed (50.0%), 28 open (12 PARTIAL, four ABSENT, 12 TO BE DEFINED).
 
 **Historical implementation checkpoint — §44:** Private optional package-state watermarks use existing locks/atomic writes, never note bodies or catalogue fields. Passive status GET is distinct from silent initialization and receipt-bound acknowledgement. Both CLI hosts acknowledge only after filtered/redacted output and flush; resumed/forked/print/JSON/RPC paths stay silent. Web literal pre/details content has unread counts, cold reconstruction, explicit Mark as read and workspace/trust/lifetime guards. No AiHarness changelog authoring/generation/human review, automatic assets, telemetry or plugin browser code is introduced.
 
@@ -64,7 +64,7 @@ This percentage is **not a functional parity score**. It measures closure of thi
 | Operations and SDK | 2 | 2 | 0 | 2 | 0 | 0 | 0 | 6 |
 | Web presentation and diagnostics | 2 | 0 | 1 | 2 | 0 | 0 | 0 | 5 |
 | Shared baseline | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 6 |
-| Files and previews | 1 | 4 | 0 | 1 | 0 | 0 | 0 | 6 |
+| Files and previews | 2 | 3 | 0 | 1 | 0 | 0 | 0 | 6 |
 | Shared state and reconnect | 1 | 1 | 0 | 1 | 0 | 0 | 0 | 3 |
 | Tool/configuration/resource contracts | 1 | 0 | 0 | 2 | 0 | 0 | 0 | 3 |
 | Plugin package implementation | 11 | 0 | 0 | 0 | 0 | 0 | 0 | 11 |
@@ -141,7 +141,7 @@ Each row states observed behavior, the bounded delta and evidence needed to clos
 | ID | Status | Observed difference and consequence | Completion evidence required |
 |---|---|---|---|
 | FILE-01 | PARTIAL | **Upload size is not equivalent.** W permits 100 MiB total file bytes in one multipart request, separately bounding request overhead at another 1 MiB. A's upload handler caps decoded files at 6 MiB each and 9 MiB total. A large screenshot/document batch can therefore fail in A despite both having Upload. E1. These handler limits are not an end-to-end proxy/body-size guarantee. | Choose limits independently from transport; test just below/at/above file and aggregate caps, request overhead, existing-name conflicts and aborted upload with synthetic data. |
-| FILE-02 | PARTIAL | **Large-text reading differs.** W reads 256 KiB chunks and exposes Load more with byte offsets. A reads a bounded whole source of at most 2 MiB; larger content gets 413 plus stable metadata and a download-eligibility flag up to 64 MiB, not a paged preview. E2. W's smaller initial chunk can support reading larger files than A's larger single-read limit. | Decide whether progressive reading is desired; verify stable version/offset, Unicode boundaries, replaced/truncated file, cancellation and download fallback. Do not just raise A's whole-file cap. |
+| FILE-02 | DONE | **Full text previews through 2 MiB; progressive Source above 2 MiB through 64 MiB.** The approved native reader offers Load more and cancellable Load all with 256 KiB pages and virtualized visible rows. The original whole-file and download limits, media/document preview policies and raw bytes are unchanged. E2 records the historical difference with W. | §§216–217 verify stable version/offset, Unicode and redaction boundaries, replaced/truncated file refusal, load/cancel/resume to end, bounded rendered rows and byte-identical download using authenticated HTTP and emitted Server/static-Web Chromium. |
 | FILE-03 | TO BE DEFINED | **HTML preview includes an execution-policy decision.** W FileViewer uses `srcDoc` with `sandbox="allow-scripts"` for HTML preview. A's FilePreview falls through to text for HTML, with no corresponding executable HTML iframe. E3. W's sandbox does not include `allow-same-origin`; it must not be described as ordinary same-origin page execution. | Decide inert source versus an isolated preview. Any added execution needs explicit network/origin policy, opaque-origin/CSP tests, malicious script/resource fixtures and navigation/unmount disposal. Do not assert sandboxing alone prevents all outbound requests. |
 | FILE-04 | PARTIAL | **DOCX preview means different fidelity.** W accepts DOCX up to 10 MiB and converts through Mammoth to HTML, including data-URI images, with external-file access disabled and a restrictive response CSP. A extracts bounded text from `word/document.xml` only: 2 MiB compressed input/XML limits, 200,000 output characters, bounded ZIP entries/ratio/depth, no relationships/media/macros. E4. A document that opens with images in W may be text-only or refused in A. | Decide text-first versus rich preview separately from file-size limits. Verify images/tables/layout expectations, decompression abuse and external relationships. Reuse A's document guards; do not replace bounded extraction merely to match the Preview label. |
 | FILE-05 | PARTIAL | **Source coloration is not the same language engine.** W maps many extensions to Prism/refractor grammars with plain fallback. A applies a small regex highlighter only to ten named languages in `highlightSourceLine`. E5. HTML/YAML/C++ and multiline/tokenization behavior need not resemble W despite a source tab in both. | Decide supported syntax languages and correctness expectations; use representative multiline/string/comment fixtures plus long-file responsiveness, lazy-asset refusal and plain fallback. No measured performance advantage is established here. |
@@ -4218,4 +4218,18 @@ Docker `file06-qualified` (`sha256:7d6a2c7020a2f397f1f437ec6a5b2f518b7739c177f70
 
 The user approved keeping full previews through 2 MiB, then 256 KiB source pages through the existing 64 MiB download ceiling, with both Load more and cancellable Load all in Web. Server adds authenticated `GET /api/files/source`, separate from ordinary content, document rendering and download. Each page rechecks the exact stable file and parent identity. A short-lived opaque cursor binds the canonical target/workspace and next byte offset. The native streaming decoder and credential redactor retain incomplete suffixes across pages; a replay of the most recent request returns exactly that page so a client can resume after cancellation without advancing twice. The original download is untouched.
 
-The predecessor returns 404 on this route. The first implementation test exposed a whole-file byte-count assertion in the ranged read, which now compares the exact allocated slice length. The authenticated HTTP witness verifies UTF-8/UTF-16 surrogate boundaries, a cross-page synthetic credential, idempotent replay, refusal of foreign/replaced sources and the original download ceiling. `/tmp/file02-{http-red,server-build,server-validation,server-control}.log`: **48 tests** in the two complete HTTP/file owners on the final source control. FILE-02 stays PARTIAL pending the Web controls and real-browser qualification.
+The predecessor returns 404 on this route. The first implementation test exposed a whole-file byte-count assertion in the ranged read, which now compares the exact allocated slice length. The authenticated HTTP witness verifies UTF-8/UTF-16 surrogate boundaries, a cross-page synthetic credential, idempotent replay, refusal of foreign/replaced sources and the original download ceiling. `/tmp/file02-{http-red,server-build,server-validation,server-control}.log`: **48 tests** in the two complete HTTP/file owners on the final source control. FILE-02 stayed PARTIAL at this checkpoint, pending the Web controls and real-browser qualification.
+
+## 217. FILE-02 — Verify Load more and Load all through the native Source reader (2026-11-29)
+
+The approved Web controls mount only for a large source eligible under the existing 64 MiB limit. One initial page is fetched lazily. Load more fetches one next page; Load all fetches sequentially through EOF, shows byte progress, and can be cancelled and resumed. Loaded pages are selectable; only visible rows with bounded overscan render for the displayed page. Exact path/workspace/source version owns publication; closing or switching the view aborts its reader. A refused continuation offers reopening rather than mixing sources. Small files retain the full source view; partial text does not feed Preview or Diff. The raw Download action stays separate.
+
+| Completion requirement | Verified evidence |
+|---|---|
+| Stable byte/version and text boundaries | Final authenticated HTTP owner checks actual 256 KiB page offsets, surrogate/UTF-8 boundary assembly, cross-page secret redaction and idempotent replay. Foreign cursor target, skipped offset, same-size path replacement and truncation are rejected, and a file over the download limit is refused. |
+| Actual progressive controls and cancellation | Emitted Server/static-Web Chromium opens a real file above 2 MiB, finds fewer than 100 rendered source rows, loads a second page, and holds the response to an admitted third-page request. Cancel keeps two pages. Resuming Load all reads the third page exactly once and reaches the ninth and final page. |
+| Existing preview/download behavior | The same browser checks Source-only ownership, originally selected document/text previews without changes to snapshots, and downloads the exact original large-file bytes. The HTTP and complete combined-Web controls keep the stable file/trust and file-limit boundaries. |
+
+Docker `file02-web` (`sha256:565811fad620a02284781fee27e7ee5c648d24520136917a230aedb44dc8e59b`) with final fixture-only copies: **60 tests in four complete owners**, architecture, workspace/parity types and unchanged bundle budgets; **four Chromium cases, zero retries** on emitted Server/static Web. The earlier browser fixture used the wrong close-tab label; the corrected fixture selects the actual accessible name without changing product/timeouts. `/tmp/file02-{web-build,web-validation,web-browser,web-focused,web-qualified,owners-qualified,docs}.log`. No claim of unbounded content loading, increased download limits, upstream protocol compatibility or executable previews. Only FILE-02 changed status.
+
+**FILE-02: DONE. Audit: IN PROGRESS — 28/56 closed (50.0%), 28 open (12 PARTIAL, four ABSENT, 12 TO BE DEFINED).**

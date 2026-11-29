@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, lazy, Suspense, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent, ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useEscapeLayer } from '../hooks/useEscapeLayer';
@@ -27,6 +27,7 @@ import { Icon } from './Icon';
 type Tab = 'files' | 'changes';
 type ViewerTab = 'source' | 'preview' | 'diff';
 type OpenFile = { path: string; mode: ViewerTab };
+const PagedSource = lazy(() => import('./PagedSource'));
 
 function quoteMention(path: string): string {
   return path.includes(' ') ? `@"${path}"` : `@${path}`;
@@ -424,7 +425,7 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost }: { isOpe
             getFileDiff(workspace.cwd, selected.path, controller.signal),
           ]);
           if (!current || generation !== readEpoch.current) return;
-          if (content.success && content.data) setSelected(content.data);
+          if (content.data && (content.success || content.data.tooLarge)) setSelected(content.data);
           else { setSelected(undefined); setError(copy.readFailed); }
           if (nextDiff.success && nextDiff.data) {
             setDiff(nextDiff.data.diff);
@@ -665,7 +666,11 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost }: { isOpe
           </nav>
           <div className="viewer-content">
             {viewerTab === 'diff' ? diffBinary ? <p className="panel-empty">{t('files.binaryDiff')}</p> : <DiffView diff={diff} />
-              : selected.tooLarge ? <p className="panel-empty">{t('files.tooLarge')}</p>
+              : selected.tooLarge ? viewerTab === 'source' ? <Suspense fallback={<p role="status">{copy.loading}</p>}>
+                <PagedSource key={JSON.stringify([workspace.cwd, selected.path, selected.modifiedAt, selected.size])}
+                  cwd={workspace.cwd} path={selected.path} size={selected.size} modifiedAt={selected.modifiedAt}
+                  french={locale === 'fr'} reopen={() => void openFile(selected.path, 'source')} />
+              </Suspense> : <p className="panel-empty">{t('files.tooLarge')}</p>
                 : viewerTab === 'preview' ? <FilePreview key={JSON.stringify([selected.path, selected.modifiedAt, selected.size])} file={selected} cwd={workspace.cwd} downloadUrl={downloadUrl} />
                   : selected.binary ? <p className="panel-empty">{t('files.binary')}</p>
                     : <SourceView content={selected.content ?? ''} language={selected.language} targetLine={targetLine} />}

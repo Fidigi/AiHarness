@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { appendFile, link, mkdir, mkdtemp, rm, symlink, truncate, writeFile } from 'node:fs/promises';
+import { link, mkdir, mkdtemp, rename, rm, symlink, truncate, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { start, stop } from '../index.js';
@@ -123,13 +123,17 @@ describe('native authenticated document reads', () => {
     expect(third.content.startsWith('[REDACTED]B')).toBe(true);
     const foreign = await source(other, { cursor: first.cursor, after: String(third.nextOffset) });
     expect(foreign.status).toBe(409);
-    await appendFile(target, 'revision changes');
+    expect((await source(name, { cursor: first.cursor, after: String(third.nextOffset + 1) })).status).toBe(409);
+    await writeFile(target + '.replacement', bytes);
+    await rename(target + '.replacement', target);
     const changed = await source(name, { cursor: first.cursor, after: String(third.nextOffset) });
     expect(changed.status).toBe(409);
     expect(await changed.json()).toMatchObject({ code: 'FILE_SOURCE_CHANGED' });
     const wide = await read(other);
     expect(wide.content.length).toBe(chunk / 2 - 2);
     expect((await read(other, wide.cursor, chunk)).content.startsWith('😀B')).toBe(true);
+    await truncate(path.join(cwd, other), 1);
+    expect((await source(other, { cursor: wide.cursor, after: String(2 * chunk) })).status).toBe(409);
     const oversized = path.join(cwd, 'past-download-limit.log');
     await writeFile(oversized, '');
     await truncate(oversized, 64 * 1024 * 1024 + 1);

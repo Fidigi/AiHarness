@@ -36,6 +36,11 @@ for (const scenario of [
     if (locale === 'en' && width === 1280) {
       await writeFile(path.join(cwd, 'windows.html'), unicodeBytes);
       await writeFile(path.join(cwd, 'broken-encoding.txt'), Buffer.concat([Buffer.from('damaged text '), Buffer.from([0xe2, 0x82])]));
+      const large = Buffer.alloc(2 * 1024 * 1024, 'log\n');
+      large.write('First large page\n');
+      large.write('Second large page\n', 256 * 1024);
+      large.write('Third large page\n', 512 * 1024);
+      await writeFile(path.join(cwd, 'large-source.log'), Buffer.concat([large, Buffer.from('End of large source.\n')]));
     }
     await writeFile(path.join(cwd, 'tracked.txt'), 'before\n');
     await exec('git', ['init', '-q', cwd]);
@@ -131,6 +136,43 @@ for (const scenario of [
       expect(await readFile((await (await unicodeDownload).path())!)).toEqual(unicodeBytes);
       await open('broken-encoding.txt');
       await expect(panel.locator('.text-preview')).toHaveText('damaged text �');
+      await panel.getByRole('button', { name: 'Close file broken-encoding.txt', exact: true }).click();
+      await explorer.locator('.file-name').filter({ hasText: 'large-source.log' }).click();
+      const large = panel.locator('.paged-source');
+      const pages = large.getByRole('combobox', { name: 'Loaded source page' });
+      await expect(large.locator('.source-view')).toContainText('First large page');
+      expect(await large.locator('.source-view > span').count()).toBeLessThan(100);
+      await large.getByRole('button', { name: 'Load more', exact: true }).click();
+      await expect(large.locator('.source-view')).toContainText('Second large page');
+      await expect(pages).toHaveValue('1');
+      const paused = Promise.withResolvers<void>();
+      let fetched = false;
+      const continuation = /\/api\/files\/source\?.*after=524288$/u;
+      await page.route(continuation, async route => {
+        const result = await route.fetch();
+        fetched = true;
+        await paused.promise;
+        try { await route.fulfill({ response: result }); } catch { /* Actual reader is already cancelled. */ }
+      }, { times: 1 });
+      try {
+        await large.getByRole('button', { name: 'Load all', exact: true }).click();
+        await expect.poll(() => fetched).toBe(true);
+        await large.getByRole('button', { name: 'Cancel', exact: true }).click();
+        await expect(large.getByRole('button', { name: 'Load all', exact: true })).toBeEnabled();
+        await expect(pages.locator('option')).toHaveCount(2);
+      } finally { paused.resolve(); }
+      await large.getByRole('button', { name: 'Load all', exact: true }).click();
+      await expect(pages.locator('option')).toHaveCount(9);
+      await expect(large.getByRole('button', { name: 'Load all', exact: true })).toHaveCount(0);
+      await pages.selectOption('2');
+      await expect(large.locator('.source-view')).toContainText('Third large page');
+      await pages.selectOption('8');
+      await expect(large.locator('.source-view')).toContainText('End of large source.');
+      await panel.locator('.file-viewer nav').getByRole('button', { name: copy.preview, exact: true }).click();
+      await expect(large).toHaveCount(0);
+      const largeDownload = page.waitForEvent('download');
+      await panel.getByRole('link', { name: copy.download, exact: true }).click();
+      expect(await readFile((await (await largeDownload).path())!)).toEqual(await readFile(path.join(cwd, 'large-source.log')));
 
       // Genuine Sidebar -> Git worktree -> fresh trust -> rekeyed files, not mocked DTOs.
       const checkout = path.join(root, 'checkout');

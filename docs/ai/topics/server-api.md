@@ -73,7 +73,9 @@ Owning tests: `packages/server/src/runtime/sidebar-state.test.ts`, `packages/ser
 
 Worktree removal first rejects local changes as `409 force-required`. The browser must obtain a second explicit confirmation and resend `force: true`; Core canonicalizes linked paths against the repository worktree inventory before invoking Git.
 
-`GET /api/files/content` reads a stable file of at most 2 MiB in the trusted workspace. A UTF‑16 LE/BE BOM selects the byte order before the binary check; otherwise a NUL in the first 8,192 bytes marks the file binary. The text view decodes UTF‑8 or BOM-selected UTF‑16 and displays malformed sequences as `�`. This applies to the bounded text view only: no new executable HTML preview, encoding guess without a BOM, paged read, or change to raw download bytes and limits.
+`GET /api/files/content` reads a stable file of at most 2 MiB in the trusted workspace. A UTF‑16 LE/BE BOM selects the byte order before the binary check; otherwise a NUL in the first 8,192 bytes marks the file binary. The text view decodes UTF‑8 or BOM-selected UTF‑16 and displays malformed sequences as `�`. This applies to the bounded text view only; no new executable HTML preview, encoding guess without a BOM, or change to raw download bytes and limits.
+
+For files larger than 2 MiB and no larger than 64 MiB, `GET /api/files/source?cwd=...&path=...` reads up to 256 KiB and initializes a source cursor. Use the returned `cursor` and `nextOffset` as `cursor` and `after` for the next page. Each request uses normal file authorization and verifies the same stable file and parent identity. The stream decoder and credential redactor hold incomplete suffixes across pages; creating an arbitrary starting offset is not allowed. A retry of the most recent page is idempotent. A changed source, invalid continuation or expired/evicted cursor requires reopening (`409 FILE_SOURCE_CHANGED` for a mismatched read), never concatenating different file versions. These source pages do not feed document, media or HTML preview.
 
 ## Detached Agent Flow
 
