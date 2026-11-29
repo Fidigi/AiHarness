@@ -371,6 +371,7 @@ interface LoadedExtension {
 type HostBeforeHook<K extends keyof BeforeHookMap> = (data: Readonly<BeforeHookMap[K]>, hostSignal?: AbortSignal) => ReturnType<BeforeHookHandler<BeforeHookMap[K]>>;
 type StoredBeforeHook = HostBeforeHook<keyof BeforeHookMap>;
 type OwnedBeforeHook = Owned<StoredBeforeHook> & { projectCwd?: string; ownerSignal: AbortSignal };
+type HookWorkspace = { cwd?: string; current(): boolean };
 type SessionEvent = 'session:create' | 'session:delete' | 'session:update' | 'session:switch'
   | 'message:add' | 'message:clear' | 'compaction:start' | 'compaction:end' | 'compaction:error';
 
@@ -907,14 +908,14 @@ export class ExtensionRegistry {
     event: K,
     data: BeforeHookMap[K],
     hostSignal?: AbortSignal,
-    providerScope?: { cwd?: string; current(): boolean },
+    workspace?: HookWorkspace,
   ): Promise<BeforeHookExecution<BeforeHookMap[K]>> {
     if (event === 'before:provider:request') return this.runProviderRequestBefore(data as ExtensionProviderRequestEvent) as unknown as Promise<BeforeHookExecution<BeforeHookMap[K]>>;
     if (event === 'before:provider:headers') return this.runProviderHeadersBefore(data as ExtensionProviderHeadersEvent) as unknown as Promise<BeforeHookExecution<BeforeHookMap[K]>>;
     if (event === 'before:input') return this.runInputBefore(data as ExtensionInputEvent) as unknown as Promise<BeforeHookExecution<BeforeHookMap[K]>>;
     if (event === 'before:shell') return this.runShellBefore(data as ExtensionShellEvent) as unknown as Promise<BeforeHookExecution<BeforeHookMap[K]>>;
     if (isExecutionHook(event)) {
-      return this.runExecutionBefore(event, data as BeforeHookMap[ExecutionHookName]) as unknown as Promise<BeforeHookExecution<BeforeHookMap[K]>>;
+      return this.runExecutionBefore(event, data as BeforeHookMap[ExecutionHookName], workspace) as unknown as Promise<BeforeHookExecution<BeforeHookMap[K]>>;
     }
     if (event === 'before:session:branch') {
       return this.runBranchBefore(data as SessionBranchEvent) as unknown as Promise<BeforeHookExecution<BeforeHookMap[K]>>;
@@ -930,7 +931,7 @@ export class ExtensionRegistry {
     const signal = hostSignal ?? (event === 'before:model' ? (data as BeforeHookMap['before:model']).signal
       : event === 'before:provider' ? (data as BeforeHookMap['before:provider']).options.signal : agentSignal);
     // The native turn supplies scope independently of mutable provider hook data.
-    const scope=event==='before:provider'?providerScope:undefined;
+    const scope=event==='before:provider'?workspace:undefined;
     const scopeCwd=scope?.cwd, scopeCurrent=scope?.current;
     const hooks=this.beforeHooks.get(event)??[], entered:AbortSignal[]=[];
     const withdrawn=()=>signal?.aborted||entered.length>0&&(scopeCurrent?.()!==true||entered.some(owner=>owner.aborted));
@@ -1122,11 +1123,17 @@ export class ExtensionRegistry {
     previous.abort();
   }
 
-  private async runExecutionBefore(event: ExecutionHookName, data: BeforeHookMap[ExecutionHookName]): Promise<BeforeHookExecution<BeforeHookMap[ExecutionHookName]>> {
+  private async runExecutionBefore(event: ExecutionHookName, data: BeforeHookMap[ExecutionHookName], workspace?: HookWorkspace): Promise<BeforeHookExecution<BeforeHookMap[ExecutionHookName]>> {
     const signal = AbortSignal.any([data.signal, this.executionHookLifetime.signal]);
+    const cwd=workspace?.cwd, current=workspace?.current;
+    let scoped=false;
+    const withdrawn=()=>signal.aborted || scoped && current?.()!==true;
     let transformed = { ...data };
     for (const entry of [...this.beforeHooks.get(event) ?? []]) {
-      if (signal.aborted) return { data: transformed, cancelled: true };
+      const project=entry.projectCwd!==undefined;
+      if(entry.ownerSignal.aborted||project&&entry.projectCwd!==cwd)continue;
+      scoped ||= project;
+      if(withdrawn())return {data:transformed,cancelled:true};
       try {
         // Per-handler copies prevent mutation without an explicit validated return.
         let view = { ...transformed, signal };
@@ -1134,14 +1141,14 @@ export class ExtensionRegistry {
         if ('trigger' in view) view = { ...view, trigger: { ...view.trigger } };
         if ('continuation' in view && view.continuation) view = { ...view, continuation: { ...view.continuation } };
         const result = await awaitAgentAdmission(() => (entry.value as unknown as BeforeHookHandler<BeforeHookMap[ExecutionHookName]>)(Object.freeze(view)), signal);
-        if (signal.aborted || result === false) return { data: transformed, cancelled: true };
+        if (withdrawn() || result === false) return { data: transformed, cancelled: true };
         if (result === undefined) continue;
         if (result && typeof result === 'object' && Object.hasOwn(result, 'cancel')) {
           return { data: transformed, cancelled: true, reason: this.copyBranchCancellation(result) };
         }
         transformed = { ...transformed, ...copyExecutionHookPatch(event, result, 'result' in transformed ? transformed.result : undefined) };
       } catch {
-        if (signal.aborted) return { data: transformed, cancelled: true };
+        if (withdrawn()) return { data: transformed, cancelled: true };
         if (event === 'before:tool:result') {
           await this.emit('tool:error', { tool: (data as BeforeHookMap['before:tool:result']).tool, error: 'Extension tool result hook failed.' });
           continue;
@@ -1149,7 +1156,7 @@ export class ExtensionRegistry {
         throw new Error('Extension execution hook failed.');
       }
     }
-    return { data: transformed, cancelled: signal.aborted };
+    return { data: transformed, cancelled: withdrawn() };
   }
 
   private async runBranchBefore(data: SessionBranchEvent): Promise<BeforeHookExecution<SessionBranchEvent>> {

@@ -639,8 +639,13 @@ it('binds authenticated HTTP runs to actual assembled native headers and masks n
       expect(JSON.stringify(rows)).not.toMatch(/HTTP_ORIGINAL_PRIVATE|HTTP_NEW_PRIVATE/);
     }finally{billed.mockRestore();}
 
-    const projectCalls:string[]=[];
+    const projectCalls:string[]=[],settledCalls:string[]=[];
     await services.extensionRegistry.load('project-wire-scope',project=>{
+      project.before('before:message',event=>({content:'PROJECT_OUTPUT:'+event.content}));
+      project.before('before:agent:settle',event=>{
+        settledCalls.push(event.sessionId);
+        if(event.round===0)return {continuation:{type:'review:project',content:'PROJECT_CONTINUATION'}};
+      });
       project.before('before:provider',event=>{projectCalls.push('normalized');return {messages:event.messages.map(message=>
         message.role==='user'?{...message,content:'PROJECT_NORMALIZED:'+message.content}:message)};});
       project.before('before:provider:request',event=>{projectCalls.push('payload');return{payload:{...event.payload,metadata:{projectWire:true}}};});
@@ -652,18 +657,25 @@ it('binds authenticated HTTP runs to actual assembled native headers and masks n
       expectedCwd=root;
       const reply=await post('agent/runs',{cwd:root,provider:'mock',model:'gpt-4o',input:'WIRE_SCOPE',toolPreset:'chat-only',autoCompaction:false,maxRetries:0});
       expect(reply.status).toBe(202);
-      expect((await services.agentRuntime.wait((await reply.json()).run.id))?.phase).toBe('completed');
-      return received.at(-1)!;
+      const {run}=await reply.json();
+      expect((await services.agentRuntime.wait(run.id))?.phase).toBe('completed');
+      return {wire:received.at(-1)!,session:manager.get(run.sessionId)!,entries:await manager.getRawEntries(run.sessionId)};
     };
     const peer=path.join(root,'wire-peer');await mkdir(peer);await services.trustManager.trust(peer);
     const local=await submit(cwd);
-    expect(local.authorization).toBe('Bearer SYNTHETIC_PROJECT_WIRE');expect(JSON.parse(local.body).metadata).toEqual({projectWire:true});
-    expect(local.body).toContain('PROJECT_NORMALIZED:MODEL_ONLY:WIRE_SCOPE');
-    expect(projectCalls).toEqual(['normalized','payload','headers','response','event']);
+    expect(local.wire.authorization).toBe('Bearer SYNTHETIC_PROJECT_WIRE');expect(JSON.parse(local.wire.body).metadata).toEqual({projectWire:true});
+    expect(local.wire.body).toContain('PROJECT_NORMALIZED:MODEL_ONLY:WIRE_SCOPE');
+    const stages=['normalized','payload','headers','response','event'];
+    expect(projectCalls).toEqual([...stages,...stages,...stages]);
+    expect(local.entries.filter(entry=>entry.type==='custom_message')).toMatchObject([{content:'PROJECT_CONTINUATION'},{content:'HTTP_CONTINUATION'}]);
+    expect(local.session.messages.at(-1)?.content).toContain('PROJECT_OUTPUT:OWNED:');
     const foreign=await submit(peer);
-    expect(foreign.authorization).toBe('Bearer HTTP_NEW_PRIVATE');expect(JSON.parse(foreign.body).metadata).toEqual({nativeWire:'HTTP_WIRE_PAYLOAD'});
-    expect(foreign.body).toContain('MODEL_ONLY:WIRE_SCOPE');expect(foreign.body).not.toContain('PROJECT_NORMALIZED');
-    expect(projectCalls).toEqual(['normalized','payload','headers','response','event']);
+    expect(foreign.wire.authorization).toBe('Bearer HTTP_NEW_PRIVATE');expect(JSON.parse(foreign.wire.body).metadata).toEqual({nativeWire:'HTTP_WIRE_PAYLOAD'});
+    expect(foreign.wire.body).toContain('MODEL_ONLY:WIRE_SCOPE');expect(foreign.wire.body).not.toContain('PROJECT_NORMALIZED');
+    expect(foreign.entries.filter(entry=>entry.type==='custom_message')).toEqual([]);
+    expect(foreign.session.messages.at(-1)?.content).toMatch(/^OWNED:/);
+    expect(projectCalls).toEqual([...stages,...stages,...stages]);
+    expect(settledCalls).toEqual(Array(3).fill(local.session.id));
   } finally {
     await services.extensionRegistry.unload('project-wire-scope');
     finishForeground();remove(); await services.extensionRegistry.unload('http-native-headers'); expect(services.resolveProvider('mock')).toBe(original);

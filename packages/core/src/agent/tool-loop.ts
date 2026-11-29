@@ -159,13 +159,16 @@ export async function runToolLoop(options: ToolLoopOptions): Promise<string> {
   let trigger = copyAgentRunTrigger(options.trigger);
   const displayContinuation=options.onContinuationDisplay;
   const hookSignal = options.signal ?? new AbortController().signal;
+  const source=options.sessionManager.get(options.sessionId), cwd=source?.cwd, workspaceId=source?.workspaceId;
+  const hookWorkspace={cwd,current:()=>!!source&&options.sessionManager.get(options.sessionId)===source
+    &&source.cwd===cwd&&source.workspaceId===workspaceId};
   const endTurn = async (round: number, toolCount: number, settle: boolean): Promise<ExtensionCustomTrigger | null | undefined> => {
     const event = { sessionId: options.sessionId, round, toolCount, trigger,
       context: options.toolContext, signal: hookSignal };
-    const turn = await options.extensionRegistry.runBefore('before:turn:end', event);
+    const turn = await options.extensionRegistry.runBefore('before:turn:end', event, hookSignal, hookWorkspace);
     if (turn.cancelled) throw new Error('Extension turn cancelled.');
     if (!settle) return turn.data.continuation;
-    const final = await options.extensionRegistry.runBefore('before:agent:settle', { ...event, continuation: turn.data.continuation });
+    const final = await options.extensionRegistry.runBefore('before:agent:settle', { ...event, continuation: turn.data.continuation }, hookSignal, hookWorkspace);
     if (final.cancelled) throw new Error('Extension settlement cancelled.');
     return final.data.continuation;
   };
@@ -243,7 +246,7 @@ export async function runToolLoop(options: ToolLoopOptions): Promise<string> {
     try {
       const messageHook = await options.extensionRegistry.runBefore('before:message', {
         sessionId: options.sessionId, content: response.content, signal: hookSignal,
-      });
+      }, hookSignal, hookWorkspace);
       if (messageHook.cancelled) throw new Error('Extension message cancelled.');
       response = { ...response, content: options.redactText?.(messageHook.data.content) ?? messageHook.data.content };
     } catch (error) {
@@ -367,7 +370,7 @@ export async function runToolLoop(options: ToolLoopOptions): Promise<string> {
         resultUsage = result.usage ?? (resultMetadata?.codemode as CodemodeDetails | undefined)?.usage;
         const resultHook = await options.extensionRegistry.runBefore('before:tool:result', {
           sessionId: options.sessionId, tool: call.name, result: copyExtensionResult({ ...result, ...(resultUsage ? { usage: resultUsage } : {}) }), signal: hookSignal,
-        });
+        }, hookSignal, hookWorkspace);
         if (resultHook.cancelled) throw new Error('Extension tool result cancelled.');
         const transformed = resultHook.data.result;
         resultUsage = transformed.usage;
