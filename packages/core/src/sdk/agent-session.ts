@@ -11,6 +11,7 @@ import { closeProviderNetworkDispatchers, createProviderNetworkScope, PROVIDER_N
 import { AI_HARNESS_CORE_API_VERSION } from '../public-api-version.js';
 import { WorkspaceManager } from '../security/workspace-manager.js';
 import { SessionManager } from '../sessions/session-manager.js';
+import { readSideChat } from '../sessions/side-chat.js';
 import { copyContextEdit } from '../sessions/session-context-state.js';
 import { serializeSession } from '../sessions/serialization.js';
 import type { Session } from '../types/index.js';
@@ -399,7 +400,7 @@ export async function createAgentSession(options: CreateAgentSessionOptions): Pr
     if (options.session?.kind === 'resume') {
       if (!options.store) throw new Error('Resume requires a caller SessionStore.');
       session = await manager.loadFromStore(options.session.id);
-      if (!session) throw new Error('Session not found.');
+      if (!session || readSideChat(session) !== undefined) throw new Error('Session not found.');
       // Do not silently move a resumed conversation to a different workspace.
       if (session.cwd && await workspace.resolve(session.cwd, { kind: 'directory' }) !== cwd) throw new Error('Session workspace differs from SDK cwd.');
     } else {

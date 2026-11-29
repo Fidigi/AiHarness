@@ -18,6 +18,7 @@ import {
   GITHUB_COPILOT_MODELS,
   OPENAI_CODEX_MODELS,
   getSessionAccounting,
+  readSideChat,
   getSessionCacheWarmingStatus,
   prepareCompactionContext,
   assertCompactionTranscript,
@@ -376,7 +377,7 @@ async function switchCommandSession(ctx: CommandContext, target: string, admissi
     const allIds = await ctx.jsonlStore.listSessionIds(), persistedId = allIds[numericIndex - 1];
     if (persistedId) session = await ctx.sessionManager.loadFromStore(persistedId);
   }
-  if (!session) return undefined;
+  if (!session || readSideChat(session) !== undefined) return undefined;
   const selected=session, {cwd,workspaceId,activeLeafId}=selected;
   const sameTarget=()=>ctx.sessionManager.get(selected.id)===selected&&selected.cwd===cwd&&selected.workspaceId===workspaceId&&selected.activeLeafId===activeLeafId;
   await admission?.target(session);

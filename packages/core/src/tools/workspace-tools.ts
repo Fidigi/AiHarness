@@ -14,6 +14,7 @@ import { readStableDirectoryEntries } from '../security/stable-directory.js';
 import { atomicWriteStableFile } from '../security/stable-file.js';
 import type { WorkspaceManager } from '../security/workspace-manager.js';
 import { readBoundedResourceText } from '../resources/resource-manager.js';
+import { SIDE_CHAT_TOOLS } from '../sessions/side-chat.js';
 import {
   DEFAULT_GREP_LINE_LENGTH,
   DEFAULT_TOOL_MAX_BYTES,
@@ -48,7 +49,7 @@ const DEFAULT_COMMAND_TIMEOUT_MS = 120_000;
 export const DEFAULT_CODING_TOOL_NAMES = ['read', 'bash', 'edit', 'write'] as const;
 export const READ_ONLY_CODING_TOOL_NAMES = ['read', 'grep', 'find', 'ls'] as const;
 
-const sideChatToolNames = new Set<string>([...READ_ONLY_CODING_TOOL_NAMES, 'bash', 'powershell']);
+const sideChatToolNames = new Set<string>(SIDE_CHAT_TOOLS);
 const sideChatExecutors = new WeakMap<ExtensionRegistry, Map<string, ExtensionTool['execute']>>();
 
 /** Intersect the host-admitted tools with the original native registrations and a saved ceiling. */

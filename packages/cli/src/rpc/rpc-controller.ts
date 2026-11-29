@@ -26,6 +26,7 @@ import {
   buildProviderModelCatalog,
   calculatePublishedModelCost,
   getSessionAccounting,
+  readSideChat,
   prepareCompactionContext,
   assertCompactionTranscript,
   getSummaryModelMessages,
@@ -1294,7 +1295,7 @@ export class RpcController {
     const sessionId = admission ? requested : path.basename(requested).replace(/\.jsonl$/i, '');
     const session = this.context.sessionManager.get(sessionId) ?? await this.context.sessionManager.loadFromStore(sessionId);
     admission?.check();
-    if (!session) throw new Error(`Session not found: ${requested}`);
+    if (!session || readSideChat(session) !== undefined) throw new Error(`Session not found: ${requested}`);
     const {cwd,workspaceId,activeLeafId}=session, manager=this.context.sessionManager;
     const sameTarget=()=>this.context.sessionManager===manager&&manager.get(session.id)===session
       &&session.cwd===cwd&&session.workspaceId===workspaceId&&session.activeLeafId===activeLeafId;

@@ -25,6 +25,7 @@ import {
   legacyContextEntries, legacyRootBoundary, projectContextPath, projectSessionContext, readLegacyCompactionPrefix,
   sessionContextPath, sessionEntryParent, sessionEntryPath,
 } from './session-context.js';
+import { SIDE_CHAT_KEY, SIDE_CHAT_BOUNDARY, SIDE_CHAT_CONTEXT, readSideChat } from './side-chat.js';
 import {
   collectAbandonedEntries, copyBranchNavigationOptions, prepareBranchSummary,
 } from './branch-summarization.js';
@@ -1972,6 +1973,7 @@ export class SessionManager {
 
   /** Create a new session and optionally persist imported rich data. */
   async create(options: CreateSessionOptions = {}, host?: SessionCreationHost): Promise<Session> {
+    if (Object.hasOwn(options?.metadata ?? {}, SIDE_CHAT_KEY)) throw new Error('Reserved side chat metadata.');
     return this.createWithEntries(options, [], undefined, undefined, captureCreationHost(host));
   }
 
@@ -2357,6 +2359,9 @@ export class SessionManager {
       const current = this.sessions.get(id);
       if (!current) return null;
       const next: Session = { ...current };
+      if (readSideChat(current) !== undefined && (changes.metadata !== undefined || changes.activeLeafId !== undefined
+        || changes.cwd !== undefined || changes.workspaceId !== undefined)) throw new Error('Side chat scope is immutable.');
+      if (Object.hasOwn(changes.metadata ?? {}, SIDE_CHAT_KEY)) throw new Error('Side chat metadata cannot be replaced.');
       const fields: Array<keyof MutableSessionFields> = [
         'title', 'metadata', 'providerConfig', 'activeLeafId', 'agentId', 'cwd',
         'workspaceId', 'gitBranch', 'model', 'thinking', 'toolPreset', 'autoCompaction', 'usage',
@@ -3092,7 +3097,7 @@ export class SessionManager {
     const source = this.sessions.get(sessionId);
     const settings = copyBranchNavigationOptions(options, [...this.branchSummaryHooks.values()].some(entry => !entry.source || entry.source === source));
     if (settings.signal?.aborted) return { status: 'cancelled' };
-    if (!isValidSessionId(sessionId) || !isValidEntryId(entryId)) return { status: 'not-found' };
+    if (!isValidSessionId(sessionId) || !isValidEntryId(entryId) || source && readSideChat(source) !== undefined) return { status: 'not-found' };
     return this.withBranchTicket<BranchNavigationResult>(sessionId, settings.signal, async ticket => {
       try { return await this.navigateTreeWithAdmission(sessionId, entryId, { ...settings, signal: ticket.signal }, ticket, settings.signal, host); }
       catch (error) {
@@ -3353,6 +3358,50 @@ export class SessionManager {
   // Session Tree Operations (fork/clone/tree)
   // ===================================================================
 
+  /** Freeze the parent's committed model context without borrowing its live run or private state. */
+  async createSideChat(sessionId: string, tools: readonly string[], host: SessionCreationHost): Promise<Session | null> {
+    const store = this.store, source = this.sessions.get(sessionId), guard = captureCreationHost(host)!;
+    if (!store || !this.usesSessionStore() || !source?.cwd) return null;
+    const { cwd, workspaceId } = source;
+    const ceiling = [...tools];
+    const boundaryEntryId = `side-boundary-${crypto.randomUUID()}`;
+    const current = () => this.store === store && this.sessions.get(sessionId) === source && source.cwd === cwd
+      && source.workspaceId === workspaceId && readSideChat(source) === undefined
+      && source.metadata?.subagent !== true && !source.parentAgentId && !guard.signal.aborted && guard.current();
+    return this.withBranchTicket(sessionId, guard.signal, async ticket => {
+      const snapshot = await ticket.waitFor(this.withSessionMutation(sessionId, async () => {
+        if (!current() || !source.activeLeafId) return null;
+        const leaf = source.activeLeafId;
+        const seen = new Set<string>();
+        const messages: Message[] = [];
+        for (const entry of this.getEffectiveContext(sessionId)) {
+          if (entry.type !== 'message' || seen.has(entry.id)) return null;
+          const message = messageFromEntry(entry);
+          if (!message) return null;
+          seen.add(entry.id);
+          messages.push({ ...message, usage: undefined, metadata: undefined, agentId: undefined, parentMessageId: messages.at(-1)?.id });
+        }
+        if (!messages.length) return null;
+        return { messages: structuredClone(messages), leaf, model: source.model, thinking: source.thinking,
+          providerConfig: sanitizeProviderConfig(source.providerConfig), toolPreset: source.toolPreset, branchId: source.branchId };
+      }));
+      if (!snapshot) return null;
+      const metadata = { hasBranchedHistory: true, [SIDE_CHAT_KEY]: { version: 1, sourceEntryId: snapshot.leaf,
+        boundaryEntryId, tools: ceiling } };
+      if (!readSideChat({ id: boundaryEntryId, parentId: sessionId, metadata })) throw new Error('Invalid side chat tool ceiling.');
+      const check = () => { ticket.check(); if (!current()) throw new SessionBranchCancelledError(); };
+      check();
+      return ticket.waitFor(this.createWithEntries({
+        title: 'Side chat', cwd, workspaceId, parentId: sessionId, branchId: snapshot.branchId ?? sessionId,
+        messages: snapshot.messages, metadata, activeLeafId: boundaryEntryId, model: snapshot.model,
+        thinking: snapshot.thinking, providerConfig: snapshot.providerConfig, toolPreset: snapshot.toolPreset, autoCompaction: false,
+      }, [{ type: 'custom_message', version: SESSION_SCHEMA_VERSION, id: boundaryEntryId,
+        parentEntryId: snapshot.messages.at(-1)!.id, timestamp: Date.now(), customType: SIDE_CHAT_BOUNDARY,
+        display: false, content: SIDE_CHAT_CONTEXT }], { store }, { check, admit: () => { check(); ticket.admit(); } },
+      { signal: ticket.signal, current, authorize: async () => current() && await guard.authorize() && current() }));
+    });
+  }
+
   /** Fork through (or immediately before) a durable user entry on its parent-linked path. */
   async forkSessionAtEntry(
     sessionId: string,
@@ -3509,7 +3558,7 @@ export class SessionManager {
     if (!isValidSessionId(sessionId) || !isValidEntryId(entryId)) return null;
     return this.withBranchTicket(sessionId, signal, async ticket => {
       const snapshot = await ticket.waitFor(this.captureSessionCopySource(sessionId));
-      if (!snapshot) return null;
+      if (!snapshot || readSideChat(snapshot.original) !== undefined) return null;
       if (!snapshot.rawEntries.some(entry => entry.type === 'message' && entry.id === entryId && entry.role === 'user')
         && !snapshot.original.messages.some(message => message.id === entryId && message.role === 'user')) return null;
       const check = (): void => {
@@ -3702,6 +3751,7 @@ export class SessionManager {
     admission: { ticket: SessionBranchTicket; externalSource?: boolean; entryId?: string; before?: boolean; host?:SessionCreationHost },
   ): Promise<Session | null> {
     const { original, rawEntries } = snapshot;
+    if (readSideChat(original) !== undefined) return null;
     const sessionId = original.id;
     if (typeof throughMessageIndex === 'string') throughMessageIndex = original.messages.findIndex(message => message.id === throughMessageIndex);
     if (throughMessageIndex !== undefined && (!Number.isSafeInteger(throughMessageIndex)

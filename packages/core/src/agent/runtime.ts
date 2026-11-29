@@ -18,6 +18,7 @@ import type {
 } from '../extensions/extension-registry.js';
 import type { Message, MessageContentBlock, Session } from '../types/index.js';
 import type { SessionManager } from '../sessions/session-manager.js';
+import { readSideChat } from '../sessions/side-chat.js';
 import type { AgentQueueMode } from '../config/agent-settings.js';
 import type { McpSessionHost, PreparedMcpTools } from '../mcp/session-host.js';
 import { toChatToolDefinitions, type RegisteredAgentTool } from '../tools/tool-selection.js';
@@ -369,6 +370,7 @@ export class AgentRuntime {
     if (!request.input.trim()) throw new Error('Le message ne peut pas être vide.');
     const session = this.sessionManager.get(request.sessionId);
     if (!session) throw new Error('Session introuvable.');
+    if (readSideChat(session) !== undefined) throw Object.assign(new Error('Side chat execution is not enabled.'), { status: 409, code: 'SIDE_CHAT_UNAVAILABLE' });
     const existingId = this.sessionRuns.get(session.id);
     const existing = existingId ? this.runs.get(existingId) : undefined;
     if (this.starting.has(session.id) || (existing && (
