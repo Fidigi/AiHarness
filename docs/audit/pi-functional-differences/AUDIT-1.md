@@ -36,18 +36,18 @@
 
 | Status | Count | Details |
 |---|---:|---|
-| `DONE` | 29 | Six shared capabilities, two narrow non-gaps, eleven native plugin-package criteria, executable terminal/headless UI, native extension impact, both prompt-inspection findings, Stop settlement, native SSE reconnect, agent retry policy, text encodings, progressive source reads and bounded Source highlighting verified |
-| `PARTIAL` | 11 | Native foundations exist; specific semantic or verification gaps remain |
+| `DONE` | 30 | Six shared capabilities, two narrow non-gaps, eleven native plugin-package criteria, executable terminal/headless UI, native extension impact, both prompt-inspection findings, Stop settlement, native SSE reconnect, shared session read receipts, agent retry policy, text encodings, progressive source reads and bounded Source highlighting verified |
+| `PARTIAL` | 10 | Native foundations exist; specific semantic or verification gaps remain |
 | `ABSENT` | 4 | Dedicated capability not found in inspected native owners |
 | `TO BE DEFINED` | 12 | Product/security/capability scope arbitration required |
 | `BLOCKED` | 0 | No audit-wide external blocker |
 | `IN PROGRESS` | 0 | No criterion separately classified IN PROGRESS |
 | `GAP ACCEPTED` | 0 | No final exclusion approved |
-| **Total** | **56** | **51.8% closed: (29 + 0) / 56 × 100** |
+| **Total** | **56** | **53.6% closed: (30 + 0) / 56 × 100** |
 
 This percentage is **not a functional parity score**. It measures closure of this report's deliberately bounded criteria, including unresolved decisions.
 
-**Latest closure checkpoint — §218:** FILE-05 is DONE for approved broad, lazy Source highlighting with plain fallback. FILE-02/06, RUN-05/06, DATA-03, CHAT-02/03, EXT-01/02 and PLG-01–11 remain DONE. Global: IN PROGRESS, 29/56 closed (51.8%), 27 open (11 PARTIAL, four ABSENT, 12 TO BE DEFINED).
+**Latest closure checkpoint — §219:** DATA-01 is DONE for shared automatic read acknowledgements of the visible native transcript. FILE-02/05/06, RUN-05/06, DATA-03, CHAT-02/03, EXT-01/02 and PLG-01–11 remain DONE. Global: IN PROGRESS, 30/56 closed (53.6%), 26 open (10 PARTIAL, four ABSENT, 12 TO BE DEFINED).
 
 **Historical implementation checkpoint — §44:** Private optional package-state watermarks use existing locks/atomic writes, never note bodies or catalogue fields. Passive status GET is distinct from silent initialization and receipt-bound acknowledgement. Both CLI hosts acknowledge only after filtered/redacted output and flush; resumed/forked/print/JSON/RPC paths stay silent. Web literal pre/details content has unread counts, cold reconstruction, explicit Mark as read and workspace/trust/lifetime guards. No AiHarness changelog authoring/generation/human review, automatic assets, telemetry or plugin browser code is introduced.
 
@@ -65,7 +65,7 @@ This percentage is **not a functional parity score**. It measures closure of thi
 | Web presentation and diagnostics | 2 | 0 | 1 | 2 | 0 | 0 | 0 | 5 |
 | Shared baseline | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 6 |
 | Files and previews | 3 | 2 | 0 | 1 | 0 | 0 | 0 | 6 |
-| Shared state and reconnect | 1 | 1 | 0 | 1 | 0 | 0 | 0 | 3 |
+| Shared state and reconnect | 2 | 0 | 0 | 1 | 0 | 0 | 0 | 3 |
 | Tool/configuration/resource contracts | 1 | 0 | 0 | 2 | 0 | 0 | 0 | 3 |
 | Plugin package implementation | 11 | 0 | 0 | 0 | 0 | 0 | 0 | 11 |
 
@@ -151,7 +151,7 @@ Each row states observed behavior, the bounded delta and evidence needed to clos
 
 | ID | Status | Observed difference and consequence | Completion evidence required |
 |---|---|---|---|
-| DATA-01 | PARTIAL | **Read acknowledgement is not just pin/archive sync.** W's server sidebar state stores `readAt` server timestamps by session; its documented contract lets a read clear another browser's older unread marker. A's sidebar persisted schema holds families/projects/revision, not read receipts; `setActiveSession` clears unread/attention in the local session store. E6. Shared pins do not establish shared read state. This is bounded to these owners, not a claim about every notification path. | Decide whether reading on device A should clear device B. Test two browser contexts, late completion versus read ordering, clock authority, persistence/restart and family-versus-session identity. |
+| DATA-01 | DONE | **Shared automatic read acknowledgement, independent of pin/archive.** W shares per-session `readAt` while unread marks originate in each browser. A shares durable receipts admitted for the visible, persisted tail in the exact session. The native Server epoch and sequence, rather than client clocks, order coverage of local terminal-run badges. E6. | §219 verifies two authenticated browsers, hidden-tab refusal, late response versus newer completion, per-session (not per-family) identity, organisation undo independence and restart persistence. No shared attention flag or change to lock recovery (DATA-02). |
 | DATA-02 | TO BE DEFINED | **Recovery versus fail-closed locks.** W uses `proper-lockfile` with a 10-second stale threshold and bounded retry, and sets aside unparsable sidebar-state files rather than overwriting them. A uses an exclusive `.lock` and intentionally leaves a crash-stale lock for offline operator removal; invalid state returns 503. E7. Recovery UX differs even though both serialize private atomic writes. This does not diagnose a lock bug. | Choose automatic stale recovery versus explicit operator repair. Prove live-owner exclusion, crash/dead-process handling, corruption preservation and no lost concurrent write. Do not copy a stale timeout without an ownership model. |
 | DATA-03 | DONE | **Native reconnect replays retained events or restores current state.** Retained cursors replay in order; expired cursors reset to the current checkpoint and receive only later frames. HTTP accepts its own session-qualified event IDs. Web restores partial output and pending dialogs without replaying expired history. E8 records the historical comparison with W; there is no foreign wire compatibility or durable replay across a Server restart. | §§211–212 verify actual authenticated SSE, an emitted-Server Chromium reconnect past 2,000 events, exact partial text and next delta, dialog closure, and retirement across run/session replacement. |
 
@@ -423,6 +423,7 @@ Qualitative ordering only: no measured effort, performance benefit, exploit seve
 | 2026-11-27 | EXT-02 explicit scoped MCP refresh; §62 | PARTIAL → PARTIAL; no closure | Owned optional capability, normal MCP admission, no fake model turn; captured active policy remains authoritative | Seventeen complete files195 PASS; types, four genuine installed consumers and one real Chromium PASS | Actual stdio effects across native hosts; failed fixture and initial active-policy regression preserved. Global20/56 closed |
 | 2026-11-27 | EXT-02 explicit codemode-tool promotion; §61 | PARTIAL → PARTIAL; no closure | Shared loadout explicit promotion, ordinary host availability and existing HTTP/emitted/installed/browser probes | Fifteen complete files174 PASS; four genuine installed consumers PASS; types/browser replay PASS with original SIGSEGV/500 attempts preserved | Search/branch restoration alone never promotes; hidden/allowlist/exclusion/codemode-only and activation cap remain authoritative. Global20/56 closed/36 open |
 | 2026-11-29 | FILE-05; §218 | PARTIAL → DONE | `96ed9753`: lazy Source worker, broad native grammar selection, literal fallback and unchanged copy/download | 66 Docker tests; types/architecture/build budgets; four static-Web and 22 Vite Chromium cases with zero retries; docs/diff and inventory checked | User selected B. Large and partial text stays plain; no executable HTML or other criterion closure. 29/56 DONE. |
+| 2026-11-29 | DATA-01; §219 | PARTIAL → DONE | `b35bf83d`: private Server receipt, visible Web transcript observer and cross-browser badge reconciliation | 104 Docker tests; workspace/parity types and architecture; five emitted/static and 32 preview Chromium cases, zero retries; docs/diff and inventory checked | User selected A. Newer replies and unrelated sessions keep their badges; no shared attention, journal or lock recovery change. 30/56 DONE. |
 
 ## 7. Glossary and Prefixes
 
@@ -506,7 +507,7 @@ These references were inspected for PLG-01–PLG-11. Fresh runtime credit is lim
 | E3 | W `components/FileViewer.tsx:2065–2077`; A `packages/web/src/components/WorkspacePanel.tsx:703–733` | W `lib/html-sandbox-polyfill.test.mjs`, `components/FileViewer.test.mjs`; A `e2e/workspaces.spec.ts` |
 | E4 | W `app/api/files/[...path]/route.ts:558–586`, `components/FileViewer.tsx:1270–1280`; A `packages/server/src/api/docx-preview.ts:10–76`, `packages/web/src/components/DocumentPreview.tsx` | A `packages/server/src/api/{docx-preview.test,file-preview-http.test}.ts`; W `components/FileViewer.test.mjs` |
 | E5 | W `app/api/files/[...path]/route.ts:46–87`, `hooks/usePrismLanguages.ts`; A `packages/web/src/components/{WorkspacePanel.tsx,source-language.ts,source-highlighting.ts,source-highlight.worker.ts}` (§218) | W `lib/prism-languages.test.mjs`; A `source-highlighting.test.ts`, `e2e/{file-previews-live,files}.spec.ts` |
-| E6 | W `lib/session-ui-state-shared.ts:33–91`, `lib/session-ui-state.ts:15–25`; A `packages/server/src/runtime/sidebar-state.ts:8–42`, `packages/web/src/store/session-store.ts:992–998` | W `lib/{session-ui-state,unread-markers}.test.mjs`; A `packages/server/src/api/sidebar-http.test.ts`, `e2e/sidebar-organisation-live.spec.ts` |
+| E6 | W `lib/{session-ui-state-shared,session-ui-state,unread-markers,user-attention}.ts`; A `packages/server/src/{api/sidebar-routes,runtime/sidebar-state}.ts`, `packages/web/src/{components/SessionRead.tsx,store/session-store.ts}` (§219) | W `lib/{session-ui-state,unread-markers}.test.mjs`; A `packages/server/src/api/sidebar-http.test.ts`, `e2e/sidebar-organisation-live.spec.ts` |
 | E7 | W `lib/session-ui-state.ts:27–48,100–110` and its parse/recovery/write implementation; A `packages/server/src/runtime/sidebar-state.ts:59–118` | W `lib/session-ui-state.test.mjs`; A `packages/server/src/runtime/sidebar-state.test.ts` |
 | E8 | W `lib/agent-event-stream.ts:290–350`; A `packages/core/src/agent/events.ts:124–205`, `packages/server/src/api/agent-routes.ts` SSE handlers | W `lib/agent-event-stream.test.mjs`; A `packages/core/src/agent/events.test.ts`, `e2e/conversation-live.spec.ts` |
 | E9 | P `packages/coding-agent/src/core/settings-manager.ts:94–104`, `packages/coding-agent/docs/cli.md:121–130` (distinct from stored Tools settings); A `packages/cli/src/cli/tool-selection.ts:19–31,65–116` | A `packages/cli/src/cli/tool-selection.test.ts`, installed CLI owners under `tests/functional-parity/` |
@@ -4251,3 +4252,19 @@ Product/test commit `96ed9753`. Docker `file05-verified` (`sha256:1521aa6a288d40
 Retained failures: initial TS7030; incorrect CRLF/YAML token expectations; the DOM-only entity decoder breaking startup in the emitted worker; late Vite dependency discovery reloading the dev page; one independent E2E build subprocess SIGSEGV (undetermined); late page-scoped interception missing the worker request; and the old Source snapshots plus an oversized mock assertion still using Source for a Preview-only message. The final controls use the DOM-free decoder, declared dev optimization, real context-level asset refusal before first load, corrected assertions and reviewed screenshots. No timeout, retry or bundle-limit relaxation. `/tmp/file05-{build,build-verified,owning,owning-final,types-verified,units-verified,live-verified,readers-final}.log` and the retained `file05-*` Docker browser receipts.
 
 **FILE-05: DONE. Audit: IN PROGRESS — 29/56 closed (51.8%), 27 open (11 PARTIAL, four ABSENT, 12 TO BE DEFINED).**
+
+## 219. DATA-01 — Share acknowledgements of visible native conversation tails (2026-11-29)
+
+**Decision A:** a visible conversation automatically acknowledges its displayed durable tail, clearing covered unread activity in other authorized browsers of the same server. Pinned Pi Web `432366bd510c72ce7b678a6cb1220f9cac1ed56c` shares `readAt` while each browser owns its own unread marks; its attention tracker additionally requires focus and recent input. AiHarness implements the approved visible-viewport rule, not the foreign timestamp, attention tracker, file format or API. Reading is session-scoped, not family-scoped; failure attention stays local.
+
+The lazy Web observer admits the canonical persisted tail article only when actually in the visible conversation, near the latest messages, and no run is still active. `POST /api/sessions/ui-state/read` verifies the Server epoch and exact workspace, live session and tail before snapshotting the native event sequence under the sidebar lock. The bounded receipt persists without changing the organisation revision or being reverted by undo. The receiving sidebar reconciles an unread run only against a receipt from the same Server epoch covering that run's terminal sequence. Background tabs, drafts, streamed partials and historical panes do not acknowledge an unseen tail. No client clock, notification policy, journal, accounting or stale-lock recovery change.
+
+| Completion requirement | Verified evidence |
+|---|---|
+| Exact owned durable receipt | Authenticated `sidebar-http.test.ts` refuses an anonymous or foreign-Origin write, a different workspace, another session in the same native family, an old tail and a pre-restart epoch. It verifies idempotence, durable readback, undo survival and a byte-identical session journal. |
+| Native cross-browser read and stale response | `sidebar-organisation-live.spec.ts` uses two independently authenticated Chromium contexts, emitted Server/static Web and a gated synthetic model. The controlled hidden visibility input prevents POST despite a durable reply. When the transcript becomes visible, its receipt clears the older badge in the other browser on normal focus refresh. The first receipt response is delayed through a second completion; the newer badge remains until that tail is displayed and acknowledged. The receiving browser stays in its other conversation. |
+| Existing presentation and build boundaries | The full sidebar owner preserves four desktop/mobile appearance and organisation journeys without snapshot updates. The eager budget is kept by loading the read observer lazily and putting existing ANSI rendering inside its already-lazy dialog. The dialog owner checks actual ANSI and escaped content; the production-preview interaction suite checks asset admission and fallback. |
+
+Product/test/contract commit `b35bf83d`. Docker `data01-candidate` (`sha256:795537ade7d3e838f72c78522b6ec6f75e43d8cbfc6d65fb8b2e1a3661d24bbe`), with final test-only overlays: **104 tests in eight complete owners**, **five** authenticated Server/static-Web and **32** production-preview Chromium cases, each with zero retries. `make build-test` passed with unchanged eager/async limits (135 KiB gzip entry, 180 KiB gzip eager). The first two builds exceeded the eager limit. The first parity typecheck aborted with `double free or corruption (out)` (exit 134, undetermined); a separate unchanged-image control passed full workspace/parity typecheck and architecture. No limit or timeout relaxation, no earlier crash reclassified as passing. `/tmp/data01-{build,build-2,build-3,owners-final,types-first,types-control,sidebar-all,interactions,docs-contract}.log`.
+
+**DATA-01: DONE. Audit: IN PROGRESS — 30/56 closed (53.6%), 26 open (10 PARTIAL, four ABSENT, 12 TO BE DEFINED).**
