@@ -1,7 +1,7 @@
 /** Host metadata only: private journal payloads are never part of branch admission. */
 export interface SessionBranchEvent {
   readonly sourceSessionId: string;
-  readonly operation: 'fork' | 'clone' | 'branch-before';
+  readonly operation: 'fork' | 'clone' | 'branch-before' | 'navigate';
   readonly entryId?: string;
   readonly position: 'before' | 'at';
   readonly externalSource: boolean;
@@ -51,7 +51,7 @@ export function copySessionBranchEvent(value: SessionBranchEvent): Readonly<Sess
       if (key === 'entryId' && item === undefined) continue;
       if (typeof item !== 'string' || !item || Buffer.byteLength(item) > 256 || item.includes('\0')) return fail();
     } else if (key === 'operation') {
-      if (item !== 'fork' && item !== 'clone' && item !== 'branch-before') return fail();
+      if (item !== 'fork' && item !== 'clone' && item !== 'branch-before' && item !== 'navigate') return fail();
     } else if (key === 'position') {
       if (item !== 'before' && item !== 'at') return fail();
     } else if (key === 'externalSource') {

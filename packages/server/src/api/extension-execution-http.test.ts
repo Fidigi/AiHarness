@@ -606,11 +606,19 @@ it('requires separate consent for tool-free branch summary work and rechecks tru
  await manager.addMessage(id,{role:'assistant',content:'SUMMARIZE_ABANDONED'});const from=session.activeLeafId!;
  const command=`agent/sessions/${id}/commands/summary-tree`,run=(enabled:boolean)=>post(command,{acceptTreeNavigation:true,acceptTreeSummary:enabled});
  let entered!:()=>void,release!:()=>void;const ready=new Promise<void>(r=>entered=r),held=new Promise<void>(r=>release=r);
- const billed=vi.spyOn(services,'recordUsage');let revoke=true;const chat=vi.spyOn(services.resolveProvider('mock')!,'chat').mockImplementation(async()=>{
+ const billed=vi.spyOn(services,'recordUsage');let revoke=true,veto=true;const branch=vi.fn();
+ const chat=vi.spyOn(services.resolveProvider('mock')!,'chat').mockImplementation(async()=>{
    if(revoke){entered();await held;await services.trustManager.untrust(cwd);}return {content:'BOUNDED_BRANCH_SUMMARY',model:'mock-model',usage:{promptTokens:11,completionTokens:3,totalTokens:14}};
  });
- await services.extensionRegistry.load('summary-tree',api=>api.registerCommand('summary-tree',{description:'Navigate with summary',handler:async(_args,ctx)=>(await ctx.hostControl!.session!.apply({kind:'navigate',entryId:target,summarize:true,instructions:'Focus on the decision'})).status}));
- try{expect(await(await run(false)).json()).toEqual({output:'refused'});expect(chat).not.toHaveBeenCalled();
+ await services.extensionRegistry.load('summary-tree',api=>{
+   api.before('before:session:branch',event=>{if(event.operation==='navigate'){branch(event);if(veto)return false;}});
+   api.registerCommand('summary-tree',{description:'Navigate with summary',handler:async(_args,ctx)=>(await ctx.hostControl!.session!.apply({kind:'navigate',entryId:target,summarize:true,instructions:'Focus on the decision'})).status});
+ });
+ try{expect(await(await run(false)).json()).toEqual({output:'refused'});expect(chat).not.toHaveBeenCalled();expect(branch).not.toHaveBeenCalled();
+   expect(await(await run(true)).json()).toEqual({output:'refused'});
+   expect(branch).toHaveBeenCalledExactlyOnceWith({operation:'navigate',sourceSessionId:id,entryId:target,position:'at',externalSource:false,signal:expect.any(AbortSignal)});
+   expect(session.activeLeafId).toBe(from);expect(chat).not.toHaveBeenCalled();expect(billed).not.toHaveBeenCalled();
+   veto=false;
    const pending=run(true);await ready;
    try{
      await expect(services.agentRuntime.start({sessionId:id,cwd,provider:'mock',input:'must not overtake the branch summary'})).rejects.toThrow('déjà actif');

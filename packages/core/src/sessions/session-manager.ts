@@ -3013,21 +3013,31 @@ export class SessionManager {
       if (!target) return null;
       if (!sessionEntryPath(raw, entryId).complete) throw new Error('Session ancestry is incomplete.');
       const legacyPrefix = captureLegacyCompactionPrefix(current, original);
-      return { current, raw: structuredClone(raw), from: current.activeLeafId, legacyBoundary, legacyPrefix,
+      return { current, cwd:current.cwd, workspaceId:current.workspaceId, raw: structuredClone(raw), from: current.activeLeafId, legacyBoundary, legacyPrefix,
         stamp: stamp(current, original) };
     }));
     if (settings.signal?.aborted) return { status: 'cancelled' };
     if (!snapshot) return { status: 'not-found' };
+    const currentSource=()=>this.sessions.get(sessionId)===snapshot.current&&snapshot.current.cwd===snapshot.cwd
+      &&snapshot.current.workspaceId===snapshot.workspaceId&&snapshot.current.activeLeafId===snapshot.from;
+    if (!currentSource()) return {status:'stale'};
+    if (host && await ticket.waitFor(Promise.resolve().then(host.authorize)) !== true) return {status:'cancelled'};
+    if (!currentSource()) return {status:'stale'};
+    await this.branchAdmissions.run(ticket,{operation:'navigate',entryId,position:'at',externalSource:false});
+    if (!currentSource()) return {status:'stale'};
     const abandoned = collectAbandonedEntries(snapshot.raw, snapshot.from, entryId);
     const request = settings.summarize && snapshot.from && abandoned.length
       ? prepareBranchSummary(abandoned, snapshot.from, entryId, { ...settings, signal: callerSignal }) : undefined;
     let generated: { summary: string } & BranchSummaryAccounting | undefined;
     if (request) {
+      if (host && await ticket.waitFor(Promise.resolve().then(host.authorize)) !== true) return {status:'cancelled'};
+      if (!currentSource()) return {status:'stale'};
       const maxOutputBytes = Math.min(1024 * 1024, settings.reserveTokens ?? 16_384, request.maxOutputTokens * 4);
       let output: unknown = await this.runBranchSummaryHooks({ sourceSessionId: sessionId,
         fromEntryId: request.fromEntryId, targetEntryId: request.targetEntryId,
         transcript: request.messages.map(message => message.content).join('\n'), signal: ticket.signal,
         tokenBudget: request.tokenBudget, maxOutputTokens: request.maxOutputTokens, maxOutputBytes }, ticket);
+      if (!currentSource()) return {status:'stale'};
       if (output === undefined) {
         if (!settings.summarizer) throw new Error('No branch summarizer configured.');
         output = await ticket.waitFor(Promise.resolve().then(() => settings.summarizer!(request)));

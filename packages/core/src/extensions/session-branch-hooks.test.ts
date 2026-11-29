@@ -100,7 +100,7 @@ describe('extension branch cancellation bridge', () => {
     } finally {gate.release();await registry.shutdown();}
   });
 
-  it.each(['clone','summary','compact'] as const)('detaches an independent %s binding without retiring a same-workspace peer', async operation => {
+  it.each(['clone','navigate','summary','compact'] as const)('detaches an independent %s binding without retiring a same-workspace peer', async operation => {
     const manager = new SessionManager(), owner = new ExtensionRegistry(), peer = new ExtensionRegistry();
     const cwd = '/shared-workspace';
     const source = await manager.create({cwd}), other = await manager.create({cwd});
@@ -112,7 +112,9 @@ describe('extension branch cancellation bridge', () => {
     for (const [registry, session, entered] of [[owner,source,sourceEntered],[peer,other,peerEntered]] as const) {
       const wait = async (id:string) => { expect(id).toBe(session.id); entered.release(); await gate.promise; };
       await registry.load('shared-name',api=>{
-        if (operation === 'clone') api.before('before:session:branch',event=>wait(event.sourceSessionId));
+        if (operation === 'clone' || operation === 'navigate') api.before('before:session:branch',event=>{
+          expect(event.operation).toBe(operation);return wait(event.sourceSessionId);
+        });
         else if (operation === 'summary') api.before('before:session:summary',async event=>{
           await wait(event.sourceSessionId); return {summary:'Peer summary'};
         });
@@ -122,7 +124,7 @@ describe('extension branch cancellation bridge', () => {
     const detachOwner = owner.attachSessionBranchHooks(manager,source);
     const detachPeer = peer.attachSessionBranchHooks(manager,other);
     const run = (session:typeof source) => (operation === 'clone' ? manager.cloneSession(session.id)
-      : operation === 'summary' ? manager.navigateTree(session.id,session.messages[0].id,{summarize:true})
+      : operation === 'summary' || operation === 'navigate' ? manager.navigateTree(session.id,session.messages[0].id,{summarize:operation==='summary'})
       : manager.applyCompaction(session.id,'Peer summary',session.activeLeafId!)).catch(error=>error);
     try {
       const local = run(source), foreign = run(other);
@@ -134,6 +136,12 @@ describe('extension branch cancellation bridge', () => {
         expect(await foreign).toMatchObject({status:'navigated'});
         expect((await manager.getRawEntries(source.id)).at(-1)).toMatchObject({type:'message'});
         expect((await manager.getRawEntries(other.id)).at(-1)).toMatchObject({type:'branch_summary',summary:'Peer summary'});
+        return;
+      }
+      if (operation === 'navigate') {
+        expect(await local).toEqual({status:'cancelled'});
+        expect(await foreign).toEqual({status:'navigated',entryId:other.messages[0].id});
+        expect(source.messages).toHaveLength(2);
         return;
       }
       expect(await local).toBeInstanceOf(Error);
