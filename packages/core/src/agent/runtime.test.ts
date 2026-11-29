@@ -170,6 +170,7 @@ class GatedProvider extends AiProvider {
 }
 
 class BlockingProvider extends AiProvider {
+  readonly started = Promise.withResolvers<void>();
   constructor() { super({ type: 'mock' as never }); }
   validateConfig(): boolean { return true; }
   async chat(): Promise<ChatResponse> { return { content: 'unused' }; }
@@ -185,6 +186,7 @@ class BlockingProvider extends AiProvider {
         onError?.(new Error('aborted'));
         resolve();
       }, { once: true });
+      this.started.resolve();
     });
   }
 }
@@ -790,11 +792,16 @@ describe('AgentRuntime', () => {
   });
 
   it('stops a detached provider request and requires explicit project trust', async () => {
-    const { runtime, session } = await setup(new BlockingProvider());
+    const provider = new BlockingProvider();
+    const { runtime, session } = await setup(provider);
     const started = await runtime.start({ sessionId: session.id, cwd: process.cwd(), provider: 'mock', input: 'wait' });
+    await provider.started.promise;
     expect(runtime.stop(started.id).phase).toBe('stopped');
     await runtime.wait(started.id);
     expect(runtime.getRun(started.id)?.phase).toBe('stopped');
+    expect(session.messages.map(message => [message.role, message.content])).toEqual([['user', 'wait']]);
+    expect(runtime.journal.replay(session.id).events.filter(event => /^run\.(stopped|failed|completed)$/.test(event.type))
+      .map(event => event.type)).toEqual(['run.stopped']);
 
     const manager = new SessionManager();
     const untrustedSession = await manager.create({ cwd: process.cwd() });

@@ -373,7 +373,7 @@ export class AgentRuntime {
     const existing = existingId ? this.runs.get(existingId) : undefined;
     if (this.starting.has(session.id) || (existing && (
       !existing.settled))) {
-      throw new Error('Un agent est déjà actif pour cette session.');
+      throw Object.assign(new Error('Un agent est déjà actif pour cette session.'), { status: 409, code: 'SESSION_BUSY' });
     }
     const effectiveRequest: StartAgentRunRequest = {
       ...request,

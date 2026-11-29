@@ -372,7 +372,9 @@ test('Stop stays nonterminal through slow cleanup and does not send recalled or 
     const repeated = await page.request.post(`${runPath}/stop`);
     expect(repeated.status()).toBe(202);
     expect(await repeated.json()).toMatchObject({ id: probe.runId, phase: 'tool', steerQueue: [], followUpQueue: [] });
-    expect((await runStart('must not start while cleaning')).ok()).toBe(false);
+    const premature = await runStart('must not start while cleaning');
+    expect(premature.status()).toBe(409);
+    expect(await premature.json()).toMatchObject({ code: 'SESSION_BUSY' });
     const pending = await state(page.request, probe.sessionId);
     expect(pending.run).toMatchObject({ id: probe.runId, phase: 'tool' });
     expect(pending.session.messages.some(message => message.role === 'tool')).toBe(false);

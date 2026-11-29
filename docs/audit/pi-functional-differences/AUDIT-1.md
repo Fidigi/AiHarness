@@ -2,7 +2,7 @@
 
 > **Status: IN PROGRESS** (2026-11-29)
 >
-> Both comparison passes and focused verification consolidated: 56 criteria, 23 bounded findings closed and 33 open. Native extension impact is verified within the approved scope in §§12, 45 and 60; see the host-by-host EXT-02 closure audit in §204. CHAT-03 prompt provenance is closed in §205; its existing evidence also closes the parent CHAT-02 finding in §206. The wider report remains open.
+> Both comparison passes and focused verification consolidated: 56 criteria, 24 bounded findings closed and 32 open. See §204 for the approved native extension effects, §§205–206 for prompt inspection, and §210 for native Stop acknowledgement and settlement. The wider report remains open.
 
 ## 1. Audit Reference
 
@@ -36,18 +36,18 @@
 
 | Status | Count | Details |
 |---|---:|---|
-| `DONE` | 23 | Six shared capabilities, two narrow non-gaps, eleven native plugin-package criteria, executable terminal/headless UI, bounded native extension impact and both parent/refined prompt-inspection findings verified |
-| `PARTIAL` | 17 | Native foundations exist; specific semantic or verification gaps remain |
+| `DONE` | 24 | Six shared capabilities, two narrow non-gaps, eleven native plugin-package criteria, executable terminal/headless UI, native extension impact, both prompt-inspection findings and native Stop settlement verified |
+| `PARTIAL` | 16 | Native foundations exist; specific semantic or verification gaps remain |
 | `ABSENT` | 4 | Dedicated capability not found in inspected native owners |
 | `TO BE DEFINED` | 12 | Product/security/capability scope arbitration required |
 | `BLOCKED` | 0 | No audit-wide external blocker |
 | `IN PROGRESS` | 0 | No criterion separately classified IN PROGRESS |
 | `GAP ACCEPTED` | 0 | No final exclusion approved |
-| **Total** | **56** | **41.1% closed: (23 + 0) / 56 × 100** |
+| **Total** | **56** | **42.9% closed: (24 + 0) / 56 × 100** |
 
 This percentage is **not a functional parity score**. It measures closure of this report's deliberately bounded criteria, including unresolved decisions.
 
-**Latest closure checkpoint — §206:** CHAT-02 is DONE after mapping its original closure criterion to the existing CHAT-03 evidence (§205), not a second implementation or independent test campaign. EXT-02 remains DONE for the approved native extension effects (§204); all PLG-01–11 and EXT-01 remain DONE (§§42–44). Global: IN PROGRESS, 23/56 closed (41.1%), 33 open (17 PARTIAL, four ABSENT, 12 TO BE DEFINED).
+**Latest closure checkpoint — §210:** RUN-05 is DONE for native Stop acknowledgement, queue retirement, durable terminal replay and same-session admission. CHAT-02/03, EXT-01/02 and PLG-01–11 remain DONE. Global: IN PROGRESS, 24/56 closed (42.9%), 32 open (16 PARTIAL, four ABSENT, 12 TO BE DEFINED).
 
 **Historical implementation checkpoint — §44:** Private optional package-state watermarks use existing locks/atomic writes, never note bodies or catalogue fields. Passive status GET is distinct from silent initialization and receipt-bound acknowledgement. Both CLI hosts acknowledge only after filtered/redacted output and flush; resumed/forked/print/JSON/RPC paths stay silent. Web literal pre/details content has unread counts, cold reconstruction, explicit Mark as read and workspace/trust/lifetime guards. No AiHarness changelog authoring/generation/human review, automatic assets, telemetry or plugin browser code is introduced.
 
@@ -61,7 +61,7 @@ This percentage is **not a functional parity score**. It measures closure of thi
 | Models and economics | 1 | 2 | 1 | 2 | 0 | 0 | 0 | 6 |
 | Sessions | 0 | 2 | 1 | 1 | 0 | 0 | 0 | 4 |
 | Extensions | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 2 |
-| Operations and SDK | 0 | 4 | 0 | 2 | 0 | 0 | 0 | 6 |
+| Operations and SDK | 1 | 3 | 0 | 2 | 0 | 0 | 0 | 6 |
 | Web presentation and diagnostics | 2 | 0 | 1 | 2 | 0 | 0 | 0 | 5 |
 | Shared baseline | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 6 |
 | Files and previews | 0 | 5 | 0 | 1 | 0 | 0 | 0 | 6 |
@@ -168,7 +168,7 @@ Each row states observed behavior, the bounded delta and evidence needed to clos
 | ID | Status | Observed difference and consequence | Completion evidence required |
 |---|---|---|---|
 | RUN-04 | TO BE DEFINED | **Idle session lifetime is a product policy.** W has a default 10-minute idle timeout, permits zero to disable it, and selected-page leases renew the timer. It can evict an idle wrapper if another Pi process appended unseen disk entries. A owns detached runs and server runtime services, rather than exposing that Pi wrapper/lease/shared-Pi-file contract. E12. Do not interpret this as no cleanup in A or assume W kills an active run after ten minutes: busy/stop rules are separate. | Choose session-resource retention and external-writer policy explicitly. Test selected-tab lease expiry, closed tabs, busy run, idle eviction, fresh extension state and resource release. No shared writable foreign journal should be introduced incidentally. |
-| RUN-05 | PARTIAL | **Stop acknowledgement and settlement differ at the wire boundary.** W's `abort` clears/recalls queued texts (and parked images), awaits SDK abort through its reset wrapper and arms forced-idle cleanup. A `stop()` aborts/cancels interactions and returns a stopped-shaped acknowledgement while stored state/replay remains nonterminal until durable accounting and cleanup settle. E13. HTTP success or an acknowledged stopped phase alone cannot authorize a replacement run; this is not a demonstrated bug in either product. | Verify stop during provider/tool/dialog/MCP wait, recalled queues, slow/uncooperative cleanup, repeated Stop and new same-session admission. Separate acknowledgement from terminal replay and preserve authentic interrupted usage. |
+| RUN-05 | DONE | **Native Stop acknowledgement is separate from durable settlement.** Core acknowledges cancellation; HTTP returns authoritative terminal state only after settlement, or a nonterminal snapshot if its wait expires. Stop retires unsent queues and dialogs; Web recall to draft is explicit. Same-session start returns `409 SESSION_BUSY` until the existing run settles. E13 documents the historical Pi Web comparison; native draft, shutdown and wire policies are not copied. | §§207–210 verify provider/tool/dialog/MCP cancellation, recalled draft and unprocessed queues, repeated Stop during cleanup, a single durable terminal event, preserved interrupted usage and admission after release. Core, authenticated HTTP/real stdio, built-host controls and Chromium are distinct. |
 | RUN-06 | PARTIAL | **Retry defaults differ even within A's hosts.** P shared settings default to three agent retries; A CLI explicitly resolves three unless disabled/configured, whereas A HTTP run admission defaults `body.maxRetries` to two (bounded 0–5), and Core runtime also has a fallback of two. E14. The inspected HTTP construction does not select that count from `agentSettings.settings.retry.maxRetries`. Thus equal-looking settings do not imply equal retry counts across hosts. Actual failure reproduction has not been executed. | First decide whether host-specific override is intentional. Test synthetic transient failures under omitted/explicit request count and disabled/configured retry settings, with physical request counts and billable usage. Do not conflate agent retries with provider transport retries. |
 
 ### Detailed model policies — refining MOD-04
@@ -4139,3 +4139,19 @@ The expanded authenticated `interaction-queue-http.test.ts` fails against `run05
 A real disposable stdio peer receives `initialize`, holds the handshake and exits after receiving the close. The new authenticated HTTP test still saw no exit receipt when the pre-change Server returned terminal, including after §207. The installed MCP SDK starts `void this.close()` on initialize failure and stdio clears its process reference before waiting for child close; a second close could therefore report completion early. The session host now gives each concrete transport one close promise so SDK cleanup and host cleanup join the same operation, preserving the existing timeout and termination policy.
 
 Docker `run05-stdio` (`sha256:92153a28cce284380ea5ccde9ba53effdf3afd5580916d10583df28f6ab54a91`): **49 tests across five complete Core/MCP/HTTP owners** with the final test-only fixture; architecture and workspace/parity types pass. The real peer has already written its exit marker when the single `run.stopped` event is published. No user message is appended to JSONL, no provider call occurs and no tools are published. **39 independent controls** cover emitted Main regular/fullscreen durable shutdown, native RPC controller behavior and built Server correlation. The earlier queue/MCP images fail the new direct stdio case; the first candidate build had a Web compiler SIGTRAP (cause undetermined), while a separate unchanged build passed. A later fixture assertion wrongly conflated the auto-generated session title with a message entry; the final check distinguishes JSONL entry types. `/tmp/run05-mcp-stdio-{red,http}.log`, `/tmp/run05-stdio-{build,build-control,source,qualified,qualified-final,types}.log`, `/tmp/run05-native-owner-controls.log`.
+
+## 210. RUN-05 — Verify Stop acknowledgement and settlement closure (2026-11-29)
+
+The held-tool Chromium journey reproduced an additional wire defect: a premature same-session start was refused but returned HTTP 500. Core keeps the same admission fence and error text, and exposes the existing native conflict vocabulary `409 SESSION_BUSY`. The browser now asserts that exact rejection and verifies successful same-session admission after real settlement. The owning Core provider-stop case now waits for the in-flight provider before cancelling it and checks the accepted user input and one terminal event.
+
+| Original completion requirement | Verified artifact |
+|---|---|
+| Provider cancellation | `runtime.test.ts` stops after the synthetic provider has installed its abort listener; transport finishes, only the admitted user message remains and replay has one `run.stopped`. |
+| Tool/dialog cancellation, durable order and usage | Authenticated `interaction-queue-http.test.ts` closes each live request once, publishes the interrupted tool result before the single terminal event and retains five reported provider tokens; the durable journal has no queued text. `runtime.test.ts` separately retains four completed nested tokens and their cost once, suppresses late output and does not commit the aborted code-mode store. Real browser dialog and tool controls show retirement; the tool case includes a cold Web reload. |
+| MCP startup wait | §§207/209 distinguish scoped startup cancellation from transport release. The authenticated real stdio case holds `initialize`, proves the peer exit marker already exists at terminal publication and verifies no model call, tools or user message. Core's held release controls separately inspect cleanup failure and same-session admission. No stronger guarantee than the existing bounded native shutdown policy is claimed. |
+| Queue retirement and recall | §208 verifies the authoritative queue update is empty before terminal. Chromium exercises explicit text recall to the composer and Stop without submitting or changing the draft. Neither abandoned input reaches the durable conversation or replacement provider request. No Pi Web automatic draft/attachment recall or queue wire format is promised. |
+| Slow/uncooperative cleanup, repeated Stop and new admission | The new Chromium case holds a real tool through two HTTP Stop responses. Both are nonterminal for the same run; no interrupted result is published while cleanup is held. A new run is explicitly refused with `409 SESSION_BUSY`. Releasing the tool permits terminal replay and then a fresh successful same-session run. The existing Core tests separately fence exact run IDs and terminal order. |
+
+Final Docker image `run05-final` (`sha256:0b062ce0670ccb6fc848fb7ecf877091c7f3541c547f5c844c30b94532bff519`): **173 tests in 16 complete owner files**, including the authenticated HTTP/real stdio scope and separate built Core/Server and native CLI/RPC controls. Architecture and workspace/parity types pass. **Four Chromium cases with zero retries** on the same image: held-tool Stop/admission, ordinary durable Stop, live explicit queue recall, and real dialog retirement. The first separate dialog invocation hit a Web compiler SIGTRAP before Playwright; the separate unchanged-image control passed without changing deadlines or retrying within a scenario. The predecessor browser candidate returned 500 rather than 409. Logs: `/tmp/run05-busy-red.log`, `/tmp/run05-final-{build,owners,types,browser,browser-dialog,browser-dialog-control,docs}.log`. Only RUN-05 changed status; predictive docs, whitespace and independent 56-criterion/11-surface reconciliation passed. No installed-distribution, upstream runtime, full reconnect or provider-account certification is claimed.
+
+**RUN-05: DONE. Audit: IN PROGRESS — 24/56 closed (42.9%), 32 open (16 PARTIAL, four ABSENT, 12 TO BE DEFINED).**
