@@ -353,7 +353,7 @@ export async function runToolLoop(options: ToolLoopOptions): Promise<string> {
                 : options.toolContext.requestInteraction!({ ...interaction,
                   signal: interaction.signal ? AbortSignal.any([signal, interaction.signal]) : signal }) : undefined,
             };
-            const hook = await options.extensionRegistry.runBefore('before:model', { type, request, context: hookContext, signal });
+            const hook = await options.extensionRegistry.runBefore('before:model', { type, request, context: hookContext, signal }, signal, hookWorkspace);
             if (hook.cancelled || hook.data.type !== type || signal.aborted) throw new Error('Model request cancelled.');
             return hook.data.request;
           },

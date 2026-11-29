@@ -100,7 +100,7 @@ it('refuses overlapping workspace reloads without redirecting admitted extension
  await mkdir(projectExtensions(cwd),{recursive:true});await mkdir(projectExtensions(peer),{recursive:true});
  const entry=(dir:string)=>path.join(projectExtensions(dir),'reload-proof.mjs');
  for(const [dir,command] of [[cwd,'source-reload-proof'],[peer,'peer-reload-proof']]){
-   await writeFile(entry(dir),`export default api=>{api.registerCommand(${JSON.stringify(command)},{description:'Workspace proof',handler:()=> 'loaded'});${dir===cwd?"api.registerCommand('mcp',{description:'Project MCP command',handler:()=> 'owned'});api.registerTool({name:'project_scope_probe',description:'Local tool',execute:()=>({content:'PROJECT_TOOL_EXECUTED'})});api.before('before:input',event=>event.input.content==='PROJECT_INPUT_SCOPE'?{handled:true}:undefined);api.before('before:shell',event=>event.command==='printf PROJECT_SHELL_NATIVE'?{result:{exitCode:0,output:'PROJECT_SHELL_REPLACEMENT'}}:undefined);":''}};`);
+   await writeFile(entry(dir),`export default api=>{api.registerCommand(${JSON.stringify(command)},{description:'Workspace proof',handler:()=> 'loaded'});${dir===cwd?"api.registerCommand('mcp',{description:'Project MCP command',handler:()=> 'owned'});api.registerTool({name:'project_scope_probe',description:'Local tool',execute:()=>({content:'PROJECT_TOOL_EXECUTED'})});api.before('before:tool',event=>event.tool==='review_probe'?{cancel:true,reason:'PROJECT_TOOL_VETO'}:undefined);api.before('before:input',event=>event.input.content==='PROJECT_INPUT_SCOPE'?{handled:true}:undefined);api.before('before:shell',event=>event.command==='printf PROJECT_SHELL_NATIVE'?{result:{exitCode:0,output:'PROJECT_SHELL_REPLACEMENT'}}:undefined);":''}};`);
  }
  await services.trustManager.trust(peer);
  const registry=services.extensionRegistry,discover=services.pluginService.getEnabledExtensionFiles.bind(services.pluginService);
@@ -138,7 +138,8 @@ it('refuses overlapping workspace reloads without redirecting admitted extension
      const id=options!.sessionId!;
      declarations.set(id,(options?.tools??[]).map(tool=>tool.name));
      if(!messages.some(message=>message.role==='tool')){
-       complete?.({content:'',toolCalls:[{id:'project-test-call',name:'project_scope_probe',input:{}}]});
+       complete?.({content:'',toolCalls:[{id:'project-test-call',name:'project_scope_probe',input:{}},
+         {id:'global-test-call',name:'review_probe',input:{value:'Original'}}]});
      }else complete?.({content:'Scoped tool proof'});
    });
    try{
@@ -153,6 +154,8 @@ it('refuses overlapping workspace reloads without redirecting admitted extension
      expect(declarations.get(foreign.id)).toContain('review_probe');
      expect(foreign.messages.find(message=>message.name==='project_scope_probe')).toMatchObject({isError:true});
      expect(JSON.stringify(foreign.messages)).not.toContain('PROJECT_TOOL_EXECUTED');
+     expect(local.messages.find(message=>message.name==='review_probe')).toMatchObject({isError:true,content:expect.stringContaining('PROJECT_TOOL_VETO')});
+     expect(foreign.messages.find(message=>message.name==='review_probe')).toMatchObject({content:'REPLACED'});
    }finally{stream.mockRestore();}
    const names=async(workspace?:string,projectId?:string)=>{
      const query=new URLSearchParams();

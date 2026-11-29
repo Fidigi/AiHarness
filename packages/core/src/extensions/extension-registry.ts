@@ -799,9 +799,14 @@ export class ExtensionRegistry {
     const operatorAdmission = this.operatorShellContexts.get(context);
     const operatorExclusion = operatorShell ? (input as {excludeFromContext?: boolean}).excludeFromContext : undefined;
     const beforeSignal = operatorAdmission ? AbortSignal.any([...(signal ? [signal] : []),operatorAdmission]) : signal;
-    const hook = operatorShell && beforeSignal
-      ? await awaitAgentAdmission(() => this.runBefore('before:tool', {tool:name,input,context},beforeSignal),beforeSignal)
-      : await this.runBefore('before:tool', {tool:name,input,context},signal);
+    const {sessionManager, currentSessionId, cwd}=context;
+    const session=currentSessionId?sessionManager.get(currentSessionId):undefined, workspaceId=session?.workspaceId;
+    const workspace={cwd:currentSessionId && session?.cwd!==cwd?undefined:cwd,
+      current:()=>context.sessionManager===sessionManager && context.currentSessionId===currentSessionId && context.cwd===cwd
+        && (!currentSessionId || !!session && sessionManager.get(currentSessionId)===session
+          && session.cwd===cwd && session.workspaceId===workspaceId)};
+    const beforeTool=()=>this.runBefore('before:tool',{tool:name,input,context},beforeSignal,workspace);
+    const hook = operatorShell && beforeSignal ? await awaitAgentAdmission(beforeTool,beforeSignal) : await beforeTool();
     if (beforeSignal?.aborted) throw new AgentAbortError();
     if (signal?.aborted) throw new Error(`Tool execution aborted: ${name}`);
     if (hook.cancelled) {
@@ -949,8 +954,8 @@ export class ExtensionRegistry {
     const agentSignal = event === 'before:agent' ? (data as BeforeHookMap['before:agent']).signal : undefined;
     const signal = hostSignal ?? (event === 'before:model' ? (data as BeforeHookMap['before:model']).signal
       : event === 'before:provider' ? (data as BeforeHookMap['before:provider']).options.signal : agentSignal);
-    // The native turn supplies scope independently of mutable provider hook data.
-    const scope=event==='before:provider'?workspace:undefined;
+    // Native hosts pass scope independently of mutable hook data.
+    const scope=workspace;
     const scopeCwd=scope?.cwd, scopeCurrent=scope?.current;
     const hooks=this.beforeHooks.get(event)??[], entered:AbortSignal[]=[];
     const withdrawn=()=>signal?.aborted||entered.length>0&&(scopeCurrent?.()!==true||entered.some(owner=>owner.aborted));

@@ -290,7 +290,11 @@ describe('AgentRuntime', () => {
     const usage = vi.fn();
     const { runtime, sessionManager, session, extensionRegistry } = await setup(provider, usage);
     const hook = vi.fn((data: BeforeHookMap['before:model']) => ({ request: { ...data.request, input: 'transformed' } }));
-    await extensionRegistry.load('model-hook', api => { api.before('before:model', hook); });
+    await extensionRegistry.load('model-hook', api => { api.before('before:model', hook); },
+      {cwd:process.cwd(),project:true,isTrusted:()=>true});
+    const foreignHook = vi.fn(() => ({cancel:true as const}));
+    await extensionRegistry.load('foreign-model-hook', api => { api.before('before:model', foreignHook); },
+      {cwd:process.cwd()+'/foreign-workspace',project:true,isTrusted:()=>true});
     const run = await runtime.start({ sessionId: session.id, cwd: process.cwd(), provider: 'mock', input: 'classify',
       codemode: { enabled: true }, allowedTools: ['codemode'] });
     await vi.waitFor(() => expect(runtime.snapshot(session.id).run?.activeTool?.nestedCalls).toHaveLength(1));
@@ -314,6 +318,7 @@ describe('AgentRuntime', () => {
     expect(sessionManager.get(session.id)?.usage).toMatchObject({ totalTokens: 4, costUsd: 0.002 });
     expect(usage).toHaveBeenCalledTimes(1);
     expect(hook).toHaveBeenCalledTimes(1);
+    expect(foreignHook).not.toHaveBeenCalled();
     expect(provider.classify).toHaveBeenCalledWith(expect.objectContaining({ input: 'transformed' }), expect.anything());
     const modelHook = hook.mock.calls[0]![0];
     expect(modelHook.signal.aborted).toBe(true);
