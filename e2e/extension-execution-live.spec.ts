@@ -82,6 +82,7 @@ for (const lifecycle of ['disable','update-remove','configured','scope-mask','bu
     }});`:''}
     ${lifecycle==='markdown'?`
     let vetoTree=false;
+    api.on('session:tree',event=>{record('tree-committed:'+event.sessionId+':'+event.entryId);});
     api.before('before:session:branch',event=>{if(event.operation==='navigate'&&vetoTree){record('branch-veto');return false;}});
     api.registerCommand('veto-tree',{description:'Verify tree veto',handler:async(entryId,ctx)=>{
       vetoTree=true;
@@ -324,9 +325,11 @@ for (const lifecycle of ['disable','update-remove','configured','scope-mask','bu
       expect(await (await vetoReply).json()).toEqual({output:'refused'});
       expect((await effects()).filter(value=>value==='branch-veto')).toEqual(['branch-veto']);
       expect(await effects()).not.toContain('branch-summary-chat');
+      expect((await effects()).filter(value=>value.startsWith('tree-committed:'))).toEqual([]);
       await expect(page.locator('.message.assistant').last()).toContainText('BROWSER_RAW_ASSISTANT');
       const treeReply=page.waitForResponse(r=>r.url().endsWith('/commands/view-switch')&&r.request().method()==='POST');await composer.fill('/view-switch summarize:'+entry.id);await page.getByRole('button',{name:'Send',exact:true}).click();expect(await(await treeReply).json()).toEqual({output:'accepted'});await expect(page.locator('.message.assistant')).toHaveCount(0);await expect(page.locator('.message.user')).toContainText('NEW_VIEW_ONLY');await expect(page).toHaveURL(new RegExp('/chat/'+blank+'[?]'));expect(posts).toBe(3);
       const summarized=(await(await page.request.get(`/api/agent/sessions/${blank}/state`)).json()).session;expect(summarized.metadata.branchSummaries.at(-1)).toMatchObject({id:summarized.activeLeafId,parentEntryId:entry.id,summary:'BROWSER_BRANCH_SUMMARY'});
+      expect((await effects()).filter(value=>value.startsWith('tree-committed:'))).toEqual([`tree-committed:${blank}:${summarized.activeLeafId}`]);
       let holdReply!:()=>void,stagedReply!:()=>void;const heldReply=new Promise<void>(r=>holdReply=r),staged=new Promise<void>(r=>stagedReply=r);
       await page.route('**/commands/markdown-off',async route=>{const response=await route.fetch();stagedReply();await heldReply;await route.fulfill({response});},{times:1});
       try{await composer.fill('/markdown-off slow');await page.getByRole('button',{name:'Send',exact:true}).click();await staged;

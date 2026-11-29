@@ -15,6 +15,7 @@ export interface EventMap {
   'session:delete': { sessionId: string };
   'session:update': { sessionId: string; messageCount: number };
   'session:switch': { fromId?: string; toId: string };
+  'session:tree': { readonly sessionId: string; readonly previousEntryId: string | null; readonly entryId: string; readonly summaryEntryId?: string };
   'message:add': { sessionId: string; role: string; contentLength: number };
   'message:clear': { sessionId: string };
   'compaction:start': { sessionId: string; automatic?: boolean; tokensBefore?: number };

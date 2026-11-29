@@ -3099,7 +3099,15 @@ export class SessionManager {
       if (!this.usesSessionStore() && summary) this.volatileEntries.get(sessionId)?.push(summary);
       return { status: 'navigated', entryId: next.activeLeafId, ...(summary ? { summary: structuredClone(summary) } : {}) };
     }));
-    if (result.status === 'navigated') this.onSessionUpdate?.(sessionId);
+    if (result.status === 'navigated' && result.entryId) {
+      this.onSessionUpdate?.(sessionId);
+      const entryId=result.entryId, source=this.lifecycleSource(snapshot.current);
+      const current=()=>source.current()&&snapshot.current.cwd===snapshot.cwd
+        &&snapshot.current.workspaceId===snapshot.workspaceId&&snapshot.current.activeLeafId===entryId;
+      if (entryId!==snapshot.from && current()) await this.emitLifecycle('session:tree',Object.freeze({
+        sessionId,previousEntryId:snapshot.from??null,entryId,...(result.summary?{summaryEntryId:result.summary.id}:{}),
+      }),{...source,current});
+    }
     return result;
   }
 

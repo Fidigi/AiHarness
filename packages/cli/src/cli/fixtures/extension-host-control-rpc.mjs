@@ -10,7 +10,7 @@ await mkdir(cwd);await mkdir(agent);console.log(JSON.stringify({root,mode,node:p
 const peer=path.join(cwd,'peer.mjs'),peerLog=path.join(root,'peer.jsonl');await writeFile(peer,await readFile(process.env.AIH_TEST_MCP_PEER??new URL('../../../../core/src/mcp/fixtures/resource-server.mjs',import.meta.url)));
 await writeFile(path.join(agent,'settings.json'),JSON.stringify({quietStartup:true}));
 await writeFile(entry,`import assert from 'node:assert/strict';
-import {appendFile} from 'node:fs/promises';
+import {appendFile,readFile} from 'node:fs/promises';
 import {MockProvider,AgentAbortError,executeShellCommand,CredentialRedactor} from '@ai-harness/core';
 let metadataReads=0,selectionVeto=false;let release,retained,entered=0,selection,shellWrite,shellContextWrite,unsubscribeShell,originalSession,navigatedSession,retainedSession,clonedSession,forkSourceSession;
 const media={type:'image',name:'owned-input.png',mediaType:'image/png',url:'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAECAYAAACzzX7wAAAAEklEQVR4nGN4JqLRgA8z0F4BAIunNEEAnTvfAAAAAElFTkSuQmCC'};
@@ -61,6 +61,7 @@ export default api=>{
  });
  if(${JSON.stringify(forkScenario)}){
   api.before('before:session:branch',event=>{if(event.operation==='navigate'&&selectionVeto)return false;});
+  api.on('session:tree',receipt=>trace({event:'tree-committed',...receipt}));
   api.before('before:session:select',async event=>{
    assert.ok(Object.isFrozen(event));
    await trace({event:'before-select',sessionId:event.sessionId,reason:event.reason,targetSessionId:event.targetSessionId});
@@ -93,7 +94,16 @@ export default api=>{
    finally{selectionVeto=false;}
    return;
   }
-  if(operation==='session-tree'){const target=ctx.sessionManager.get(ctx.currentSessionId).messages.find(message=>message.content==='NATIVE_NAV_NEW_PROMPT').id;assert.equal((await ctx.hostControl.session.apply({kind:'navigate',entryId:target})).status,'accepted');assert.equal((await ctx.hostControl.session.apply({kind:'new'})).status,'cancelled');return;}
+  if(operation==='session-tree'){
+   const source=ctx.sessionManager.get(ctx.currentSessionId),previousEntryId=source.activeLeafId;
+   const target=source.messages.find(message=>message.content==='NATIVE_NAV_NEW_PROMPT').id;
+   assert.equal((await ctx.hostControl.session.apply({kind:'navigate',entryId:target})).status,'accepted');
+   if(${JSON.stringify(forkScenario)}){
+    const rows=(await readFile(${JSON.stringify(trace)},'utf8')).trim().split('\\n').map(line=>JSON.parse(line));
+    assert.deepEqual(rows.filter(row=>row.event==='tree-committed'),[{event:'tree-committed',sessionId:source.id,previousEntryId,entryId:target}]);
+   }
+   assert.equal((await ctx.hostControl.session.apply({kind:'new'})).status,'cancelled');return;
+  }
   if(operation==='session-fork'){const target=ctx.sessionManager.get(ctx.currentSessionId).messages.find(message=>message.content==='NATIVE_TREE_AFTER').id;const result=await ctx.hostControl.session.apply({kind:'forkBefore',entryId:target});assert.deepEqual(result,{status:'accepted',sessionId:ctx.currentSessionId,text:'NATIVE_TREE_AFTER'});assert.equal((await ctx.hostControl.session.apply({kind:'new'})).status,'cancelled');assert.ok(!ctx.sessionManager.get(ctx.currentSessionId).messages.some(message=>message.content==='NATIVE_TREE_AFTER'));await trace({event:'session-forked',text:result.text});return;}
   if(operation==='session-copy-fork'){const source=ctx.sessionManager.get(navigatedSession),before=JSON.stringify(source.messages),target=source.messages.find(message=>message.content==='NATIVE_TREE_AFTER_FORK').id;const result=await ctx.hostControl.session.apply({kind:'fork',entryId:target});assert.equal(result.status,'accepted');assert.equal(result.text,'NATIVE_TREE_AFTER_FORK');assert.notEqual(result.sessionId,navigatedSession);assert.equal(JSON.stringify(source.messages),before);const sourceId=navigatedSession;forkSourceSession=sourceId;navigatedSession=result.sessionId;assert.equal((await ctx.hostControl.session.apply({kind:'new'})).status,'cancelled');await trace({event:'session-copy-forked',sessionId:navigatedSession,sourceId,text:result.text});return;}
   if(operation==='session-clone'){assert.equal(ctx.currentSessionId,navigatedSession);const source=ctx.sessionManager.get(navigatedSession),before=JSON.stringify(source.messages),ids=source.messages.map(message=>message.id);retainedSession=ctx.hostControl.session;const result=await retainedSession.apply({kind:'clone'});assert.equal(result.status,'accepted');clonedSession=result.sessionId;assert.notEqual(clonedSession,navigatedSession);const copy=ctx.sessionManager.get(clonedSession);assert.equal(JSON.stringify(source.messages),before);assert.deepEqual(copy.messages.map(message=>message.content),source.messages.map(message=>message.content));assert.ok(copy.messages.every(message=>!ids.includes(message.id)));assert.equal((await retainedSession.apply({kind:'clone'})).status,'cancelled');await trace({event:'session-cloned',sessionId:clonedSession});return;}

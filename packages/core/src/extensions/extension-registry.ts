@@ -390,7 +390,7 @@ type HookWorkspace = { cwd?: string; current(): boolean };
 
 
 const LIFECYCLE_EVENTS: Record<keyof EventMap, true> = {
-  'session:activate': true, 'session:deactivate': true, 'session:create': true, 'session:delete': true, 'session:update': true, 'session:switch': true,
+  'session:activate': true, 'session:deactivate': true, 'session:create': true, 'session:delete': true, 'session:update': true, 'session:switch': true, 'session:tree': true,
   'message:add': true, 'message:clear': true, 'compaction:start': true, 'compaction:end': true, 'compaction:error': true,
   'agent:start': true, 'agent:end': true, 'agent:error': true,
   'provider:call:start': true, 'provider:call:end': true, 'provider:call:error': true,
@@ -419,6 +419,7 @@ const SESSION_EVENTS: readonly SessionLifecycleEvent[] = [
   'session:delete',
   'session:update',
   'session:switch',
+  'session:tree',
   'message:add',
   'message:clear',
   'compaction:start',
@@ -1000,7 +1001,7 @@ export class ExtensionRegistry {
   /** Native observation scope is not supplied by (or included in) the public event payload. */
   async emitScoped<K extends ExecutionObservation | SessionLifecycleEvent>(event:K,scope:ObservationScope,data:EventMap[K]):Promise<void> {
     const payload={...data}, {cwd,current,requireAuthorization,authorize}=scope;
-    if (event==='session:activate'||event==='session:deactivate') Object.freeze(payload);
+    if (event==='session:activate'||event==='session:deactivate'||event==='session:tree') Object.freeze(payload);
     let admitted:Promise<boolean>|undefined;
     this.observationScopes.set(payload,{cwd,current,requireAuthorization,authorize:()=>admitted??=Promise.resolve().then(authorize).catch(()=>false)});
     try {await this.lifecycle.emit(event,payload);}
@@ -1485,7 +1486,8 @@ export class ExtensionRegistry {
               authorize:target.authorize},data);
           } finally { if(event==='session:delete')await target.retire(); }
         } else if (!source||!cwd||!authorizeWorkspace) await this.lifecycle.emit(event,data);
-        else await this.emitScoped(event,{cwd,current:()=>generation===this.sessionBindingGeneration&&source.current()&&!resolveLifecycleTarget?.(source.session),
+        else await this.emitScoped(event,{cwd,requireAuthorization:event==='session:tree',
+          current:()=>generation===this.sessionBindingGeneration&&source.current()&&!resolveLifecycleTarget?.(source.session),
           authorize:()=>authorizeWorkspace(cwd)},data);
       };
       sessionManager.on(event, handler);

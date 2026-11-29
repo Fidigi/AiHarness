@@ -606,12 +606,13 @@ it('requires separate consent for tool-free branch summary work and rechecks tru
  await manager.addMessage(id,{role:'assistant',content:'SUMMARIZE_ABANDONED'});const from=session.activeLeafId!;
  const command=`agent/sessions/${id}/commands/summary-tree`,run=(enabled:boolean)=>post(command,{acceptTreeNavigation:true,acceptTreeSummary:enabled});
  let entered!:()=>void,release!:()=>void;const ready=new Promise<void>(r=>entered=r),held=new Promise<void>(r=>release=r);
- const billed=vi.spyOn(services,'recordUsage');let revoke=true,veto=true;const branch=vi.fn();
+ const billed=vi.spyOn(services,'recordUsage');let revoke=true,veto=true;const branch=vi.fn(),tree=vi.fn();
  const chat=vi.spyOn(services.resolveProvider('mock')!,'chat').mockImplementation(async()=>{
    if(revoke){entered();await held;await services.trustManager.untrust(cwd);}return {content:'BOUNDED_BRANCH_SUMMARY',model:'mock-model',usage:{promptTokens:11,completionTokens:3,totalTokens:14}};
  });
  await services.extensionRegistry.load('summary-tree',api=>{
    api.before('before:session:branch',event=>{if(event.operation==='navigate'){branch(event);if(veto)return false;}});
+   api.on('session:tree',tree);
    api.registerCommand('summary-tree',{description:'Navigate with summary',handler:async(_args,ctx)=>(await ctx.hostControl!.session!.apply({kind:'navigate',entryId:target,summarize:true,instructions:'Focus on the decision'})).status});
  });
  try{expect(await(await run(false)).json()).toEqual({output:'refused'});expect(chat).not.toHaveBeenCalled();expect(branch).not.toHaveBeenCalled();
@@ -625,7 +626,9 @@ it('requires separate consent for tool-free branch summary work and rechecks tru
      expect(await(await run(true)).json()).toEqual({output:'refused'});
    }finally{release();}
    expect((await(await pending).json()).output).not.toBe('accepted');expect(chat).toHaveBeenCalledTimes(1);expect(billed).toHaveBeenCalledExactlyOnceWith('mock','mock-model',expect.objectContaining({totalTokens:14}));expect(session.activeLeafId).toBe(from);
-   await services.trustManager.trust(cwd);revoke=false;expect(await(await run(true)).json()).toEqual({output:'accepted'});expect(chat).toHaveBeenCalledTimes(2);expect(billed).toHaveBeenCalledTimes(2);
+   expect(tree).not.toHaveBeenCalled();
+   await services.trustManager.trust(cwd);revoke=false;expect(await(await run(true)).json()).toEqual({output:'accepted'});
+   expect(tree).toHaveBeenCalledExactlyOnceWith({sessionId:id,previousEntryId:from,entryId:session.activeLeafId,summaryEntryId:session.activeLeafId});expect(chat).toHaveBeenCalledTimes(2);expect(billed).toHaveBeenCalledTimes(2);
    const [messages,opts]=chat.mock.calls[1];expect(opts).toMatchObject({sessionId:id,tools:[],maxRetries:0});expect(JSON.stringify(messages)).toContain('Focus on the decision');expect(JSON.stringify(messages)).toContain('SUMMARIZE_ABANDONED');expect(JSON.stringify(messages)).not.toContain('RETAIN_ROOT');
    expect((await manager.getRawEntries(id)).filter(row=>row.type==='branch_summary')).toEqual([expect.objectContaining({id:session.activeLeafId,parentEntryId:target,fromEntryId:from,summary:'BOUNDED_BRANCH_SUMMARY',usage:expect.objectContaining({totalTokens:14})})]);expect(session.messages.map(m=>m.content)).toEqual(['RETAIN_ROOT']);
  }finally{release();billed.mockRestore();chat.mockRestore();await services.trustManager.trust(cwd);await services.extensionRegistry.unload('summary-tree');}
