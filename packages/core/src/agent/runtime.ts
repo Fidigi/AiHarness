@@ -860,6 +860,11 @@ export class AgentRuntime {
     for (const run of this.runs.values()) this.cancelInteractions(run);
   }
 
+  /** Passive lookup of the registry for an addressed, already loaded session. */
+  getSessionExtensionRegistry(sessionId: string): ExtensionRegistry {
+    return this.registryFor(this.sessionManager.get(sessionId));
+  }
+
   private registryFor(source?:Session):ExtensionRegistry {
     const binding=source && this.sessionRegistries.get(source);
     return binding && source?.cwd===binding.cwd && source.workspaceId===binding.workspaceId ? binding.registry : this.extensionRegistry;

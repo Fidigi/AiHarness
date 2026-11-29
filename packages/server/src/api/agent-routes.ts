@@ -237,13 +237,16 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>): Ro
       // Bind before session/trust awaits: an old command cannot inherit a later generation.
       const requestInteraction = services.agentRuntime.createExtensionInteractionRequester(request.params.sessionId);
       const requestTerminalComponent = services.agentRuntime.createTerminalComponentRequester(request.params.sessionId, controller.signal);
-      const bindHostControl = services.agentRuntime.captureHostControl(controller.signal);
-      const registration = services.extensionRegistry.captureCommand(request.params.name);
-      const intentOwner=registration?.command, projectCwd=registration?.projectCwd;
       const intentSource = services.sessionManager.get(request.params.sessionId);
+      const registry = services.agentRuntime.getSessionExtensionRegistry(request.params.sessionId);
+      const isolated = registry !== services.extensionRegistry;
+      const ownsRegistry = () => services.agentRuntime.getSessionExtensionRegistry(request.params.sessionId) === registry;
+      const bindHostControl = services.agentRuntime.captureHostControl(controller.signal, intentSource);
+      const registration = registry.captureCommand(request.params.name);
+      const intentOwner=registration?.command, projectCwd=registration?.projectCwd;
       const sameTree=intentSource && services.agentRuntime.captureTreeEpoch(intentSource);
       const intentCwd = intentSource?.cwd, intentWorkspace = intentSource?.workspaceId;
-      if(projectCwd && projectCwd===intentCwd){
+      if(!isolated && projectCwd && projectCwd===intentCwd){
         projectLease=services.captureExtensionWorkspace(projectCwd,intentWorkspace);
         projectLease?.addEventListener('abort',retireProjectCommand,{once:true});
       }
@@ -271,24 +274,25 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>): Ro
           effective.values.provider ?? String(session.providerConfig?.type ?? 'mock'),
         );
         const provider=services.resolveProvider(providerName), summaryEnabled=allowTree && request.body?.acceptTreeSummary===true;
-        const lease=(summaryEnabled || allowCompact) && provider ? services.extensionRegistry.captureProviderLease(provider) : undefined;
+        const lease=(summaryEnabled || allowCompact) && provider ? registry.captureProviderLease(provider) : undefined;
         const compactHost=allowCompact && provider && services.createDirectChatHost?.(provider,providerName,session.id);
         const current = () => sameTree?.()===true && !controller.signal.aborted && command === intentOwner && session === intentSource
           && services.sessionManager.get(session.id) === session && session.cwd === intentCwd && session.workspaceId === intentWorkspace
-          && services.extensionRegistry.getCommand(request.params.name) === command;
+          && ownsRegistry() && registry.getCommand(request.params.name) === command;
         let draftText: string | undefined, title: string | undefined;
         const hostControl = bindHostControl(session.id);
         const cwd=session.cwd,workspaceId=session.workspaceId;
-        const canonical = projectLease && projectCwd
-          ? await services.workspaceManager.resolve(projectCwd,{kind:'directory'}).catch(()=>undefined)
+        const canonical = cwd && (isolated || projectLease)
+          ? await services.workspaceManager.resolve(cwd,{kind:'directory'}).catch(()=>undefined)
           : undefined;
         const projectTrusted = cwd ? await services.trustManager.isTrusted(cwd) : false;
-        if(projectCwd && (!projectLease || projectLease.aborted || !projectTrusted || canonical!==projectCwd)){
+        if((isolated || projectCwd) && (!projectTrusted || !cwd || canonical!==cwd
+          || projectCwd && (projectCwd!==cwd || !isolated && (!projectLease || projectLease.aborted)))){
           if(!response.destroyed)response.status(409).json({error:'Extension command workspace changed.',code:'EXTENSION_COMMAND_CHANGED'});
           return;
         }
         if(controller.signal.aborted)return;
-        if(services.extensionRegistry.getCommand(request.params.name)!==command || services.sessionManager.get(session.id)!==session
+        if(!ownsRegistry() || registry.getCommand(request.params.name)!==command || services.sessionManager.get(session.id)!==session
           || (intentSource && (session!==intentSource || cwd!==intentCwd || workspaceId!==intentWorkspace)) || session.cwd!==cwd || session.workspaceId!==workspaceId){
           response.status(409).json({error:'Extension command context changed.',code:'EXTENSION_COMMAND_CHANGED'});
           return;
@@ -354,7 +358,7 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>): Ro
                   const summaryModel=effective.values.model??provider.getConfiguredModel();
                   const summary=createProviderBranchSummarizer(provider,summaryModel,async(messages,options)=>{
                     if(!await authorize() || options?.signal?.aborted)throw Error('Branch summary unavailable.');
-                    const raw=await services.extensionRegistry.chat(provider,services.redactJson(messages),{...options,maxRetries:0},services.resolveProvider,{...host,authorize});
+                    const raw=await registry.chat(provider,services.redactJson(messages),{...options,maxRetries:0},services.resolveProvider,{...host,authorize});
                     const response=services.redactJson(copyCompactionResponse(raw));
                     if(response.usage)services.recordUsage(response.provider??providerName,response.model??summaryModel,response.usage);
                     return response;
@@ -581,16 +585,21 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>): Ro
         response.status(409).json({ error: 'La session appartient à un autre workspace.' });
         return;
       }
-      const capturedSession=session,control=services.agentRuntime.captureHostControl(lifetime.signal)(session.id);
-      const processed=await processExtensionInput(services.extensionRegistry, {
+      const capturedSession=session,runtime=services.agentRuntime;
+      const registry=runtime.getSessionExtensionRegistry(session.id), control=runtime.captureHostControl(lifetime.signal,session)(session.id);
+      const sourceWorkspace=session.workspaceId;
+      const ownsInput=()=>services.sessionManager.get(capturedSession.id)===capturedSession && capturedSession.workspaceId===sourceWorkspace
+        && (!capturedSession.cwd || capturedSession.cwd===cwd) && runtime.getSessionExtensionRegistry(capturedSession.id)===registry;
+      const checkInput=()=>{if(!ownsInput())throw Object.assign(new Error('Session changed while admitting input.'),{status:409});};
+      const processed=await processExtensionInput(registry, {
         sessionId:session.id,cwd,source:'server',signal:lifetime.signal,
         input:{content:input,...(blocks?{blocks:blocks as InputMessageBlock[]}:{})},
         context:{sessionManager:services.sessionManager,currentSessionId:session.id,cwd,
           notify:(message,level='info')=>services.agentRuntime.publishSessionEvent(capturedSession.id,'notice',{message,level}),
           ...(control?{hostControl:control}:{})},
-      },async()=>services.sessionManager.get(capturedSession.id)===capturedSession
-        &&await services.workspaceManager.resolve(cwd,{kind:'directory'})===cwd&&await services.trustManager.isTrusted(cwd)===true);
-      current();
+      },async()=>ownsInput() && await services.workspaceManager.resolve(cwd,{kind:'directory'})===cwd
+        &&await services.trustManager.isTrusted(cwd)===true && ownsInput()).catch(error=>{checkInput();throw error;});
+      current();checkInput();
       if(processed.status==='handled'){
         response.status(200).json({handled:true,session:serializeSessionPage(session,{limit:80}),workspace});return;
       }
@@ -599,8 +608,8 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>): Ro
         provider: requestedProvider, model: requestedModel,
         systemPrompt: stringValue(body.systemPrompt, 'systemPrompt', { optional: true, max: 200_000 }),
         maxRetries: integerValue(body.maxRetries, 2, 0, 5), maxToolRounds: integerValue(body.maxToolRounds, 8, 1, 32) });
-      current();
-      const run = await services.agentRuntime.start({ ...policy, signal: lifetime.signal, sessionId: session.id, cwd, input, blocks });
+      current();checkInput();
+      const run = await runtime.start({ ...policy, signal: lifetime.signal, sessionId: session.id, cwd, input, blocks });
       // Ownership transfers to the detached runtime at admission. Closing the
       // response or a later SSE subscription must not cancel the accepted run.
       lifetime.dispose();
@@ -659,14 +668,18 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>): Ro
       const session=services.sessionManager.get(run.sessionId);
       if(!session)throw Object.assign(new Error('Session not found'),{status:404});
       const cwd=run.cwd;
-      const control=agentRuntime.captureHostControl(lifetime.signal)(session.id);
+      const registry=agentRuntime.getSessionExtensionRegistry(session.id),control=agentRuntime.captureHostControl(lifetime.signal,session)(session.id);
+      const workspace=session.workspaceId;
+      const ownsInput=()=>services.sessionManager.get(session.id)===session && session.cwd===cwd && session.workspaceId===workspace
+        && agentRuntime.getSessionExtensionRegistry(session.id)===registry && agentRuntime.getSessionRun(session.id)?.id===run.id;
+      const checkInput=()=>{if(!ownsInput())throw Object.assign(new Error('Run changed while admitting input.'),{status:409});};
       const content=stringValue(request.body?.content,'content')!,blocks=userBlocks(request.body?.blocks);
-      const processed=await processExtensionInput(services.extensionRegistry,{sessionId:session.id,cwd,source:'server',signal:lifetime.signal,delivery:kind==='steer'?'steer':'followUp',
+      const processed=await processExtensionInput(registry,{sessionId:session.id,cwd,source:'server',signal:lifetime.signal,delivery:kind==='steer'?'steer':'followUp',
         input:{content,...(blocks?{blocks:blocks as InputMessageBlock[]}:{})},
         context:{sessionManager:services.sessionManager,currentSessionId:session.id,cwd,notify:(message,level='info')=>agentRuntime.publishSessionEvent(session.id,'notice',{message,level}),...(control?{hostControl:control}:{})}},
-        async()=>services.sessionManager.get(session.id)===session&&await services.workspaceManager.resolve(cwd,{kind:'directory'})===cwd&&await services.trustManager.isTrusted(cwd)===true);
-      lifetime.signal.throwIfAborted();
-      if(agentRuntime.getSessionRun(session.id)?.id!==run.id)throw Object.assign(new Error('Run changed while admitting input.'),{status:409});
+        async()=>ownsInput()&&await services.workspaceManager.resolve(cwd,{kind:'directory'})===cwd&&await services.trustManager.isTrusted(cwd)===true&&ownsInput())
+        .catch(error=>{checkInput();throw error;});
+      lifetime.signal.throwIfAborted();checkInput();
       if(processed.status==='handled'){response.status(200).json({...agentRuntime.getRun(run.id),inputHandled:true});return;}
       response.status(202).json(agentRuntime.enqueue(run.id,kind,stringValue(processed.input.content,'content')!,userBlocks(processed.input.blocks)));
     } catch (error) { next(error); }

@@ -3,7 +3,7 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import { createServer } from 'node:http';
 import path from 'node:path';
-import { EncryptedCredentialStore, executeShellCommand, MockProvider, OpenAiProvider, ProviderCredentialService, type AgentRunSnapshot, type ExtensionAPI } from '@ai-harness/core';
+import { EncryptedCredentialStore, executeShellCommand, ExtensionRegistry, MockProvider, OpenAiProvider, ProviderCredentialService, type AgentRunSnapshot, type ExtensionAPI } from '@ai-harness/core';
 import { start, stop } from '../index.js';
 import { createRuntimeServices, type RuntimeServices } from '../runtime/services.js';
 
@@ -262,6 +262,50 @@ it('does not enter a retired command or its replacement after a held trust looku
   expect(old).not.toHaveBeenCalled();expect(replacement).not.toHaveBeenCalled();
   expect(await(await post(route,{})).json()).toEqual({output:'new'});expect(replacement).toHaveBeenCalledOnce();
  }finally{release();trust.mockRestore();await pending;await services.extensionRegistry.unload('preflight');}
+});
+
+it('routes HTTP commands and input through the addressed session registry',async()=>{
+ const manager=services.sessionManager,runtime=services.agentRuntime;
+ const create=async()=>{const reply=await post('sessions',{cwd});expect(reply.status).toBe(201);return manager.get((await reply.json()).id)!;};
+ const local=await create(),peer=await create();
+ const isolated=new ExtensionRegistry({providerFactories:'local'}),replacement=new ExtensionRegistry({providerFactories:'local'});
+ const old=vi.fn(()=>'isolated'),fresh=vi.fn(()=>'replacement');
+ let inputEntered!:()=>void, releaseInput!:()=>void;
+ const inputReady=new Promise<void>(r=>inputEntered=r), inputGate=new Promise<void>(r=>releaseInput=r);
+ await services.extensionRegistry.load('routing',api=>api.registerCommand('routing-proof',{description:'Shared',handler:()=>'shared'}));
+ await isolated.load('routing',api=>{
+  api.registerCommand('routing-proof',{description:'Isolated',handler:old});
+  api.before('before:input',async event=>{
+   if(event.input.content==='held-input'){inputEntered();await inputGate;}
+   return {input:{...event.input,content:'ISOLATED:'+event.input.content}};
+  });
+ },{cwd,project:true,isTrusted:()=>services.trustManager.isTrusted(cwd)});
+ await replacement.load('routing',api=>api.registerCommand('routing-proof',{description:'Replacement',handler:fresh}));
+ const command=(id:string)=>post(`agent/sessions/${id}/commands/routing-proof`,{});
+ try{
+  expect(runtime.bindSessionExtensionRegistry(local,isolated)).toBe(true);
+  expect(await(await command(local.id)).json()).toEqual({output:'isolated'});
+  expect(await(await command(peer.id)).json()).toEqual({output:'shared'});
+  for(const [source,input] of [[local,'ISOLATED:proof'],[peer,'proof']] as const){
+   const reply=await post('agent/runs',{sessionId:source.id,cwd,provider:'mock',input:'proof',toolPreset:'chat-only',autoCompaction:false});
+   expect(reply.status).toBe(202);expect((await runtime.wait((await reply.json()).run.id))?.phase).toBe('completed');
+   expect(source.messages.find(row=>row.role==='user')?.content).toBe(input);
+  }
+  const input=post('agent/runs',{sessionId:local.id,cwd,provider:'mock',input:'held-input',toolPreset:'chat-only',autoCompaction:false});
+  await inputReady;
+  let enter!:()=>void,release!:()=>void;const ready=new Promise<void>(r=>enter=r),held=new Promise<void>(r=>release=r);
+  const trust=vi.spyOn(services.trustManager,'isTrusted').mockImplementationOnce(async()=>{enter();await held;return true;});
+  const pending=command(local.id);
+  try{
+   await ready;expect(runtime.bindSessionExtensionRegistry(local,replacement)).toBe(true);release();
+   const response=await pending;expect(response.status).toBe(409);expect(await response.json()).toMatchObject({code:'EXTENSION_COMMAND_CHANGED'});
+   expect(old).toHaveBeenCalledOnce();expect(fresh).not.toHaveBeenCalled();
+   expect(await(await command(local.id)).json()).toEqual({output:'replacement'});
+   expect(await(await command(peer.id)).json()).toEqual({output:'shared'});
+   releaseInput();const refused=await input;expect(refused.status).toBe(409);
+   expect(local.messages.filter(row=>row.role==='user').map(row=>row.content)).toEqual(['ISOLATED:proof']);
+  }finally{release();releaseInput();trust.mockRestore();await Promise.all([pending,input]);}
+ }finally{await manager.delete(local.id);await manager.delete(peer.id);await isolated.unloadAll();await replacement.unloadAll();await services.extensionRegistry.unload('routing');}
 });
 
 it('never executes registered panels on passive HTTP reads, including before first admission and after withdrawal',async()=>{
