@@ -353,12 +353,25 @@ it('lists inert OAuth choices and enrolls only a confirmed current generic regis
    expect((await enroll(initial.generation,false)).status).toBe(400);expect(login).not.toHaveBeenCalled();
    registration.dispose();registration=owner.registerOAuthProvider(choiceId,definition);
    expect((await enroll(initial.generation)).status).toBe(409);expect(login).not.toHaveBeenCalled();
-   const [{generation}]=await list();await services.trustManager.untrust(cwd);expect((await enroll(generation)).status).toBe(409);expect(login).not.toHaveBeenCalled();
-   await services.trustManager.trust(cwd);const result=await enroll(generation);expect(result.status).toBe(201);expect(await result.json()).toEqual({id:choiceId,state:'enrolled'});
+   const [{generation}]=await list();
+   const foreign=path.join(root,'other-chooser-workspace');await mkdir(foreign);await services.trustManager.trust(foreign);
+   const peer=await services.sessionManager.create({cwd:foreign});
+   const denied=await post(`${route}/${choiceId}`,{sessionId:peer.id,generation,confirm:true});expect(denied.status).toBe(409);expect(login).not.toHaveBeenCalled();
+   await services.trustManager.untrust(cwd);expect((await enroll(generation)).status).toBe(409);expect(login).not.toHaveBeenCalled();
+   await services.trustManager.trust(cwd);
+   let entered!:()=>void,settle!:()=>void;
+   const ready=new Promise<void>(r=>entered=r),held=new Promise<void>(r=>settle=r);
+   login.mockImplementationOnce(async()=>{entered();await held;return {version:1,type:'oauth',accessToken:'SYNTHETIC_RETIRED_LOGIN'};});
+   const pending=enroll(generation);
+   try{
+     await ready;expect((await services.reloadResources({cwd})).committed).toBe(true);
+     expect((await pending).status).toBe(409);
+   }finally{settle();await pending;}
+   const result=await enroll(generation);expect(result.status).toBe(201);expect(await result.json()).toEqual({id:choiceId,state:'enrolled'});
    const file=path.join(data,'credentials.enc'),store=new EncryptedCredentialStore(file,'synthetic-http-chooser-master');await store.load();
    expect(new ProviderCredentialService({store}).readStoredCredential(choiceId)).toMatchObject({type:'oauth',accessToken:'SYNTHETIC_HTTP_CHOICE_PRIVATE'});
    expect(await readFile(file,'utf8')).not.toContain('SYNTHETIC_HTTP_CHOICE_PRIVATE');
-   expect((await enroll(generation)).status).toBe(409);expect(login).toHaveBeenCalledOnce();expect(services.agentRuntime.getSessionRun(id)).toBeUndefined();
+   expect((await enroll(generation)).status).toBe(409);expect(login).toHaveBeenCalledTimes(2);expect(services.agentRuntime.getSessionRun(id)).toBeUndefined();
  }finally{await services.trustManager.trust(cwd);await registry.unload('choice-owner');}
 });
 

@@ -69,6 +69,7 @@ export interface RuntimeServiceOptions {
 
 export interface RuntimeServices {
   createDirectChatHost?(provider: AiProvider, name: string, sessionId: string): ExtensionDirectChatHost | undefined;
+  captureExtensionWorkspace(cwd:string, projectId?:string):AbortSignal|undefined;
   sessionManager: SessionManager;
   sessionStore: JsonlSessionStore;
   workspaceManager: WorkspaceManager;
@@ -424,9 +425,20 @@ export async function createRuntimeServices(
   };
   let extensionContext: { cwd?: string; projectId?: string; trusted: boolean } = { cwd: defaultCwd, trusted: false };
   let extensionLoader: ExtensionModuleLoader | undefined;
+  let admittedExtensionWorkspace:{scope:typeof extensionContext;controller:AbortController}|undefined, reloadEpoch=0, pendingReloads=0;
+  const captureExtensionWorkspace:RuntimeServices['captureExtensionWorkspace']=(cwd,projectId)=>{
+    const admitted=admittedExtensionWorkspace;
+    if(!admitted || admitted.scope.cwd!==cwd || projectId!==undefined && projectId!==admitted.scope.projectId)return;
+    return admitted.controller.signal;
+  };
   let rejectInvalidPackageExtensions = false;
   let packageFiles: string[] = [];
-  const reloadResources: RuntimeServices['reloadResources'] = async (input = {}) => providerAdministration.withOperation(async () => {
+  const reloadResources: RuntimeServices['reloadResources'] = (input = {}) => {
+    const epoch=++reloadEpoch,previous=admittedExtensionWorkspace;pendingReloads++;admittedExtensionWorkspace=undefined;
+    previous?.controller.abort();
+    return reloadResourcesOperation(input,epoch).finally(()=>{pendingReloads--;});
+  };
+  const reloadResourcesOperation = (input:NonNullable<Parameters<RuntimeServices['reloadResources']>[0]>,epoch:number) => providerAdministration.withOperation(async () => {
     const cwd = await workspaceManager.resolve(input.cwd ?? extensionContext.cwd ?? await workspaceManager.getDefaultCwd(), { kind: 'directory' });
     const trusted = await trustManager.isTrusted(cwd);
     const descriptor = await workspaceManager.describe(cwd, trusted);
@@ -435,7 +447,7 @@ export async function createRuntimeServices(
     }
     const packageWarnings=input.packagesPrepared?[]:await resolvePackages({cwd,projectId:descriptor.id});
     const contextChanged = cwd !== extensionContext.cwd;
-    extensionContext = { cwd, projectId: descriptor.id, trusted };
+    const scope = extensionContext = { cwd, projectId: descriptor.id, trusted };
     // Bind discovery only after a real workspace has been validated; the private
     // data directory is never a substitute workspace for executable discovery.
     extensionLoader ??= new ExtensionModuleLoader(extensionRegistry, {
@@ -465,6 +477,8 @@ export async function createRuntimeServices(
     if (result.committed) {
       agentRuntime.clearExtensionInteractions();
       skillCatalog.invalidate(cwd);
+      // A concurrent load may share discovery state. Never confer new scoped authority from an overlapping load.
+      if(epoch===reloadEpoch && pendingReloads===1 && extensionContext===scope)admittedExtensionWorkspace={scope,controller:new AbortController()};
     }
     return {
       generation: result.generation,
@@ -631,6 +645,7 @@ export async function createRuntimeServices(
     reloadResources,
     resolvePackages,
     createDirectChatHost,
+    captureExtensionWorkspace,
     resolveProvider: provider => proxy.getAgentProvider(provider) ?? extensionRegistry.getVirtualProvider(provider),
     recordUsage: (provider, model, usage) => proxy.recordUsage(provider, model, usage),
     redactText: value => proxy.redactText(value),

@@ -106,15 +106,16 @@ export function createProviderRegistryRouter(
       }
       const services=await servicesPromise,registry=services.extensionRegistry,credentials=credentialService();
       const source=services.sessionManager.get(sessionId),cwd=source?.cwd,workspace=source?.workspaceId;
+      const ownsWorkspace=cwd?services.captureExtensionWorkspace(cwd,workspace):undefined;
       const owner=extensionLoginChoices(services).find(row=>row.id===id && row.generation===generation);
       const provider=owner && services.resolveProvider(id);
       if(providerAdministration(services)?.isActivatedForExclusiveHost || !credentials?.hasPersistentStore() || !source || !cwd
-        || source.metadata?.subagent===true || !owner || !provider || registry.isProviderBase(provider)){
+        || !ownsWorkspace || source.metadata?.subagent===true || !owner || !provider || registry.isProviderBase(provider)){
         response.status(409).json({error:'Extension OAuth selection unavailable.'});return;
       }
       const definition=registry.getProviderDefinitions().find(row=>row.type===id)?.definition;
       const lease=registry.captureProviderLease(provider),tree=services.agentRuntime.captureTreeEpoch(source);
-      const signal=AbortSignal.any([lifetime.signal,AbortSignal.timeout(300_000)]);
+      const signal=AbortSignal.any([lifetime.signal,ownsWorkspace,AbortSignal.timeout(300_000)]);
       const current=()=>{
         if(signal.aborted || credentialService()!==credentials || !tree() || services.sessionManager.get(sessionId)!==source
           || source.cwd!==cwd || source.workspaceId!==workspace || services.resolveProvider(id)!==provider
