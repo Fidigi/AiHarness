@@ -67,8 +67,9 @@ export default async api=>{
   let panelCalls=0;api.registerUI({name:'fixture-panel',render:ctx=>'PANEL_FRAME_'+(++panelCalls)+' '+ctx.currentSessionId});
   let removeChrome=[];
   api.registerCommand('chrome-on',{description:'Set owned terminal chrome',handler:()=>{
-    let header=0,footer=0;
-    removeChrome=[api.registerUI({name:'head',placement:'header',render:()=> 'NATIVE_HEAD_'+(++header)}),api.registerUI({name:'foot',placement:'footer',render:()=> 'NATIVE_FOOT_'+(++footer)})];
+    let header=0,footer=0,title=0;
+    removeChrome=[api.registerUI({name:'head',placement:'header',render:()=> 'NATIVE_HEAD_'+(++header)}),api.registerUI({name:'foot',placement:'footer',render:()=> 'NATIVE_FOOT_'+(++footer)}),
+      api.registerUI({name:'invalid-title',placement:'title',render:()=> 'INVALID_TITLE\\nLINE'}),api.registerUI({name:'title',placement:'title',render:()=> 'NATIVE_TAB_'+(++title)})];
   }});
   api.registerCommand('chrome-off',{description:'Withdraw owned terminal chrome',handler:()=>{for(const remove of removeChrome)remove();}});
   for(const stage of ['call','progress','result'])removeStages.push(api.registerToolRenderer('markdown_tool',stage,event=>{assert.equal(event.name,'markdown_tool');assert.equal(event.stage,stage);assert.equal(event.callId,'markdown-call');toolStages.push(stage);return 'STAGE_VIEW_'+stage+' '+event.text;}));
@@ -191,13 +192,22 @@ try{
    for(const stage of ['call','progress','result'])assert.ok(stripVTControlCharacters(output).includes('STAGE_VIEW_'+stage));
    const at=output.length;terminal.write(mode==='fullscreen'?'\x0c':'\x1b[5~');await waitFor(()=>stripVTControlCharacters(output.slice(at)).includes('DISPLAY_MARKDOWN'));if(mode!=='fullscreen')terminal.write('\x1b[6~');await host('display-passive');
    terminal.write('NATIVE_DISPLAY_NEXT\r');await waitFor(async()=>(await traces()).some(row=>row.event==='navigation-settled'&&row.phase==='NATIVE_DISPLAY_NEXT'));assert.ok(stripVTControlCharacters(output).includes('CUSTOM_DISPLAY_ONLY NATIVE_CONTINUATION_SOURCE'));await host('display-remove');const removedAt=output.length;terminal.write(mode==='fullscreen'?'\x0c':'\x1b[5~');await waitFor(()=>{const offset=mode==='fullscreen'?output.lastIndexOf('\x1b[2J\x1b[H'):removedAt;if(offset<removedAt)return false;const text=stripVTControlCharacters(output.slice(offset));return text.includes('Mock AI Response')&&!text.includes('DISPLAY_MARKDOWN')&&!text.includes('DISPLAY_TOOL_MARKDOWN');});if(mode!=='fullscreen')terminal.write('\x1b[6~');await host('display-final');
+   const titleAt=output.length;
+   terminal.write('/chrome-on\r');await waitFor(()=>output.slice(titleAt).includes('\x1b]2;NATIVE_TAB_1\x1b\\'));
+   assert.ok(!output.slice(titleAt).includes('INVALID_TITLE'));
    if(mode==='fullscreen'){
     const frame=()=>stripVTControlCharacters(output.slice(output.lastIndexOf('\x1b[2J\x1b[H')));
-    terminal.write('/chrome-on\r');await waitFor(()=>frame().startsWith(' NATIVE_HEAD_1') && frame().includes('NATIVE_FOOT_1'));
+    await waitFor(()=>frame().startsWith(' NATIVE_HEAD_1') && frame().includes('NATIVE_FOOT_1'));
     assert.ok(!frame().includes('editor ready'));
     terminal.write('without submit');await waitFor(()=>frame().includes('without submit'));assert.ok(frame().startsWith(' NATIVE_HEAD_1'));assert.ok(frame().includes('NATIVE_FOOT_1'));
+    assert.ok(!output.slice(titleAt).includes('NATIVE_TAB_2'));
     terminal.write('\x15/chrome-off\r');await waitFor(()=>frame().includes('editor ready') && !frame().includes('NATIVE_HEAD_') && !frame().includes('NATIVE_FOOT_'));
+   }else{
+    const typingAt=output.length;terminal.write('without submit');await waitFor(()=>output.slice(typingAt).includes('without submit'));
+    assert.ok(!output.slice(titleAt).includes('NATIVE_TAB_2'));
+    terminal.write('\x15/chrome-off\r');
    }
+   await waitFor(()=>/\x1b\]2;AiHarness CLI v[^\x1b]+\x1b\\/.test(output.slice(titleAt)));
   }else if(reloadScenario){
    await host('reload-before');const before=(await traces()).find(row=>row.event==='reload-before').factory;
    for(const [choice,label] of [['refuse','Refus enregistré'],['allow','Projet approuvé']]){const at=output.length;terminal.write('/trust '+choice+'\r');await waitFor(()=>{const text=stripVTControlCharacters(output.slice(at)),marker=text.lastIndexOf(label);return marker>=0&&text.indexOf('editor ready',marker)>=0;});if(choice==='refuse')await host('reload-now','refused');}

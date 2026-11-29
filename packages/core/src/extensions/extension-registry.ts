@@ -206,7 +206,7 @@ export interface ExtensionUIContext {
 
 export interface ExtensionUIComponent {
   name: string;
-  placement?: 'header' | 'status' | 'footer';
+  placement?: 'header' | 'status' | 'footer' | 'title';
   /** Plain text only. Browser clients must never interpret this value as markup. */
   render(context: ExtensionUIContext): string;
 }
@@ -1384,7 +1384,7 @@ export class ExtensionRegistry {
         active();
         const {name,placement,render}=component, normalized=this.normalizeName(name);
         active();this.assertAvailable(this.uiComponents, normalized, 'UI component');
-        if(this.uiComponents.size>=64 || typeof render!=='function' || placement!==undefined && placement!=='header' && placement!=='status' && placement!=='footer')throw Error('Invalid UI component.');
+        if(this.uiComponents.size>=64 || typeof render!=='function' || placement!==undefined && placement!=='header' && placement!=='status' && placement!=='footer' && placement!=='title')throw Error('Invalid UI component.');
         const entry={owner:extension.id,value:{name:normalized,placement,render:(context:ExtensionUIContext)=>{
           const current=()=>{active();if(this.uiComponents.get(normalized)!==entry)throw Error('UI component retired.');};
           current();const text=render(context);current();

@@ -567,7 +567,7 @@ Owned generic OAuth now lives in Core `extensions/oauth-provider.ts`: `api.regis
 
 Core `extensions/oauth-provider.ts` also supports explicit active chat-declaration projection (`modifyModels`/`projectModels`, §87). It reuses the bounded published-model normalizer; changing the selected model still requires native host selection. Do not run credential callbacks from passive catalogue routes.
 
-Persistent `registerUI` display uses scoped cached text frames: Main fullscreen supports distinct header/footer replacement and status panels; Server exposes only inert header/status widgets and never executes a renderer on GET (§§103–104).
+Persistent `registerUI` display uses scoped cached text frames: Main fullscreen supports distinct header/footer replacement and status panels; both Main TTYs support an independent filtered terminal title (§107). Server exposes only inert header/status widgets and never executes a renderer on GET (§§103–104).
 
 Exact tool call/progress/result display uses the same bounded owner store but a distinct name/stage namespace (§94, [tool presentation](./topics/native-extension-contract.md#correlated-tool-presentation)). Main composes all three stages and the tool loop rechecks cancellation before execution. Normal Server additionally composes exact result (§95) and active call/progress (§96) stages into the passive Web cache; active call IDs are per-invocation and distinct from durable message IDs.
 

@@ -644,6 +644,14 @@ async function main(): Promise<void> {
     redactText: (value: string) => outputCredentialRedactor.redact(value),
     createTextRedactor: () => outputCredentialRedactor.createStream(),
   };
+  const terminalTitleEnabled=applicationMode==='interactive' && process.stdin.isTTY===true && process.stdout.isTTY===true;
+  let publishedTitle:string|undefined;
+  const publishTerminalTitle=(title?:string):void=>{
+    if(!terminalTitleEnabled || title===publishedTitle)return;
+    publishedTitle=title;
+    // The host owns the one OSC sequence; guest text can never supply its terminator.
+    process.stdout.write(`\x1b]2;${title??terminalOptions.title}\x1b\\`);
+  };
   const fullscreenTerminal = !printMode && terminalMode === 'fullscreen'
     ? new FullscreenUI(terminalOptions)
     : null;
@@ -1424,32 +1432,39 @@ async function main(): Promise<void> {
   providerHost.signal.addEventListener('abort',()=>sessionManager.off('session:delete',retireDeletedHostScope),{once:true});
   let panelCache:{current:()=>boolean;lines:string[];header?:string;footer?:string}|undefined;
   fullscreenTerminal?.setPanelProvider(()=>panelCache?.current()?panelCache:undefined);
-  if(fullscreenTerminal){
-    const detachPanels=extensionRegistry.onUIChange(()=>fullscreenTerminal.render());
-    providerHost.signal.addEventListener('abort',detachPanels,{once:true});
+  if(fullscreenTerminal || terminalTitleEnabled){
+    const detachPanels=extensionRegistry.onUIChange(()=>{publishTerminalTitle();fullscreenTerminal?.render();});
+    providerHost.signal.addEventListener('abort',()=>{detachPanels();publishTerminalTitle();},{once:true});
   }
   async function refreshPanels(){
-    if(!fullscreenTerminal)return;
+    if(!fullscreenTerminal && !terminalTitleEnabled)return;
+    if(!panelCache?.current())publishTerminalTitle();
     panelCache=undefined;
-    const panels=extensionRegistry.getUIComponents().slice(0,32);if(!panels.length)return;
+    const panels=extensionRegistry.getUIComponents().filter(panel=>panel.placement==='title'?terminalTitleEnabled:!!fullscreenTerminal).slice(0,32);
+    if(!panels.length)return;
     const revision=extensionRegistry.getUIRevision(),epoch=hostControlLifetime.signal,id=currentSessionId,cwd=workspaceCwd,session=sessionManager.get(id),provider=ctx.provider,providerKey=ctx.providerKey;
     const current=()=>!shuttingDown&&!epoch.aborted&&revision===extensionRegistry.getUIRevision()&&workspaceCwd===cwd&&currentSessionId===id&&ctx.currentSessionId===id&&sessionManager.get(id)===session&&session?.cwd===cwd&&ctx.provider===provider&&ctx.providerKey===providerKey;
     const authorized=async()=>current()&&await workspaceManager.resolve(cwd,{kind:'directory'}).catch(()=>undefined)===cwd&&await checkProjectTrust(cwd).catch(()=>false)&&current();
-    const lines:string[]=[];let bytes=0,header:string|undefined,footer:string|undefined;
+    const lines:string[]=[];let bytes=0,header:string|undefined,footer:string|undefined,title:string|undefined;
     for(const panel of panels){
-      if(panel.placement==='header' && header || panel.placement==='footer' && footer)continue;
-      if(!await authorized()||!current())return;
+      if(panel.placement==='header' && header || panel.placement==='footer' && footer || panel.placement==='title' && title)continue;
+      if(!await authorized()||!current()){publishTerminalTitle();return;}
       try{
         const line=terminalText(redactOutput(panel.render({currentSessionId:id,provider:providerKey}))),size=Buffer.byteLength(line);
         if(line.trim() && bytes+size<=65536){
           if(panel.placement==='header')header=line;
           else if(panel.placement==='footer')footer=line;
-          else lines.push(line);
+          else if(panel.placement==='title'){
+            const safeTitle=redactOutput(line); // Filtering controls can join fragments of a known secret.
+            if(!safeTitle.trim() || Buffer.byteLength(safeTitle)>1024 || /[\x00-\x1f\x7f-\x9f\u2028-\u202e\u2066-\u2069]/.test(safeTitle))continue;
+            title=safeTitle;
+          } else lines.push(line);
           bytes+=size;
         }
       }catch{/* Omit a failed frame; guest errors are not terminal content. */}
     }
-    if(await authorized()&&current())panelCache={current,lines,header,footer};
+    if(await authorized()&&current()){panelCache={current,lines,header,footer};publishTerminalTitle(title);}
+    else publishTerminalTitle();
   }
   await extensionRegistry.emit('system:ready');
   await refreshPanels();
@@ -1633,6 +1648,7 @@ async function main(): Promise<void> {
     shortcutController?.abort();
     if (resetSelection) {selectionRevision++;selectedToolNames=undefined;selectionAvailableTools=undefined;selectionToolLoadout=undefined;}
     hostControlLifetime.abort(); hostControlLifetime = new AbortController();
+    publishTerminalTitle();
     nextTurnMessages.clear(); nextTurnScope = undefined;
   }
 
