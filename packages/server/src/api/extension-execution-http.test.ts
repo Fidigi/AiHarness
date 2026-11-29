@@ -1210,10 +1210,24 @@ it('admits real extension-originated idle/queued messages and current-run stop o
   vi.mocked(model.streamChat).mockImplementation(async(messages,_chunk,complete)=>{inputs.push(JSON.stringify(messages));if(++count===1)await held;complete?.({content:'QUEUED_REPLY'});});
   const started=await post('agent/runs',{cwd,sessionId,provider:'mock',input:'HOST_HELD',maxRetries:0,autoCompaction:false});expect(started.status).toBe(202);const run=(await started.json()).run;
   await vi.waitFor(()=>expect(count).toBe(1));expect(await send({kind:'user',content:'HOST_STEER',delivery:'steer'})).toEqual({status:'accepted'});
-  expect(await send({kind:'custom',type:'review:httpfollow',content:'HOST_FOLLOW',delivery:'followUp'})).toEqual({status:'accepted'});
-  expect(await send({kind:'custom',type:'review:quiet',content:'HOST_SILENT',triggerTurn:false})).toEqual({status:'accepted'});
-  release();await services.agentRuntime.wait(run.id);expect(count).toBe(3);
-  const custom=(await services.sessionManager.getRawEntries(sessionId)).filter(entry=>entry.type==='custom_message');expect(custom.map(entry=>entry.customType)).toContain('review:httpfollow');
+  const state=()=>fetch(`${base}/api/agent/sessions/${sessionId}/state?visibleCustom=true`,{headers}).then(response=>response.text());
+  try {
+    expect(await send({kind:'custom',type:'review:httpfollow',content:'HOST_FOLLOW',delivery:'followUp',display:false,details:{note:'JOURNAL_ONLY_FOLLOW'}})).toEqual({status:'accepted'});
+    expect(await send({kind:'custom',type:'review:quiet',content:'HOST_SILENT',triggerTurn:false})).toEqual({status:'accepted'});
+    expect(await state()).not.toMatch(/HOST_FOLLOW|JOURNAL_ONLY_FOLLOW/);
+  } finally {release();}
+  await services.agentRuntime.wait(run.id);expect(count).toBe(3);
+  const custom=(await services.sessionManager.getRawEntries(sessionId)).filter(entry=>entry.type==='custom_message');
+  expect(custom.find(entry=>entry.customType==='review:httpfollow')).toMatchObject({display:false,content:'HOST_FOLLOW',details:{note:'JOURNAL_ONLY_FOLLOW'}});
+  expect(inputs.at(-1)).toContain('HOST_FOLLOW');expect(inputs.join('')).not.toContain('JOURNAL_ONLY_FOLLOW');
+  expect(await state()).not.toMatch(/HOST_FOLLOW|JOURNAL_ONLY_FOLLOW/);
+  expect(await send({kind:'custom',type:'review:httpidle',content:'HOST_PRIVATE_IDLE',triggerTurn:true,display:false,details:{note:'JOURNAL_ONLY_IDLE'}})).toEqual({status:'accepted'});
+  await services.agentRuntime.wait(services.agentRuntime.getSessionRun(sessionId)!.id);
+  expect(inputs.at(-1)).toContain('HOST_PRIVATE_IDLE');expect(inputs.join('')).not.toContain('JOURNAL_ONLY_IDLE');
+  expect(await state()).not.toMatch(/HOST_PRIVATE_IDLE|JOURNAL_ONLY_IDLE/);
+  expect(JSON.stringify(services.agentRuntime.journal.replay(sessionId))).not.toMatch(/HOST_FOLLOW|HOST_PRIVATE_IDLE|JOURNAL_ONLY/);
+  expect((await services.sessionManager.getRawEntries(sessionId)).find(entry=>entry.type==='custom_message'&&entry.customType==='review:httpidle'))
+    .toMatchObject({display:false,details:{note:'JOURNAL_ONLY_IDLE'}});
   expect(services.sessionManager.get(sessionId)!.messages.filter(message=>message.role==='user').map(message=>message.content)).not.toContain('HOST_FOLLOW');
   expect((await post(`agent/sessions/${sessionId}/commands/host_capture`,{})).status).toBe(200);
   const stale=await post(`agent/sessions/${sessionId}/commands/host_late`,{});expect(JSON.parse((await stale.json()).output)).toEqual({status:'cancelled'});

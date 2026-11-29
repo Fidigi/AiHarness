@@ -8,9 +8,11 @@ import { awaitAgentAdmission } from '../agent/prestart-admission.js';
 import { copySessionCustomValue } from '../sessions/session-custom-data.js';
 import { ownMessageBlocks, type InputMessageBlock } from '../sessions/message-blocks.js';
 
+export interface ExtensionCustomMessagePresentation { display?: boolean; details?: unknown }
+
 export type ExtensionHostMessage =
   | { kind: 'user'; content: string; blocks?: InputMessageBlock[]; delivery?: 'steer' | 'followUp' }
-  | { kind: 'custom'; type: string; content: string; blocks?: InputMessageBlock[]; triggerTurn?: boolean; delivery?: 'steer' | 'followUp' | 'nextTurn' };
+  | ({ kind: 'custom'; type: string; content: string; blocks?: InputMessageBlock[]; triggerTurn?: boolean; delivery?: 'steer' | 'followUp' | 'nextTurn' } & ExtensionCustomMessagePresentation);
 export interface ExtensionHostScope { readonly sessionId: string; readonly cwd: string }
 export interface ExtensionHostActionOptions { signal?: AbortSignal }
 /** Accepted means host admission, never model completion or durable stop settlement. */
@@ -49,15 +51,16 @@ export interface ExtensionHostControlOptions {
 }
 
 function copyMessage(value: ExtensionHostMessage): ExtensionHostMessage {
-  const message = copySessionCustomValue(value, 4 * 1024 * 1024) as ExtensionHostMessage;
+  const message = copySessionCustomValue(value, 4 * 1024 * 1024, true) as ExtensionHostMessage;
   if (!message || typeof message !== 'object' || Array.isArray(message)
     || typeof message.content !== 'string' || message.content.includes('\0')) throw new Error('Invalid host message.');
-  const keys = message.kind === 'user' ? ['kind','content','blocks','delivery'] : ['kind','type','content','blocks','triggerTurn','delivery'];
+  const keys = message.kind === 'user' ? ['kind','content','blocks','delivery'] : ['kind','type','content','blocks','triggerTurn','delivery','display','details'];
   if (Object.keys(message).some(key => !keys.includes(key))
     || message.kind !== 'user' && message.kind !== 'custom'
     || message.delivery !== undefined && !['steer','followUp',...(message.kind === 'custom' ? ['nextTurn'] : [])].includes(message.delivery)
     || message.kind === 'custom' && (typeof message.type !== 'string' || !/^[a-zA-Z][a-zA-Z0-9:_.-]{0,127}$/.test(message.type)
-      || message.triggerTurn !== undefined && typeof message.triggerTurn !== 'boolean')) throw new Error('Invalid host message.');
+      || message.triggerTurn !== undefined && typeof message.triggerTurn !== 'boolean'
+      || message.display !== undefined && typeof message.display !== 'boolean')) throw new Error('Invalid host message.');
   const {blocks:rawBlocks,...textMessage}=message;
   copySessionCustomValue(textMessage,64*1024);
   const blocks=rawBlocks===undefined?undefined:ownMessageBlocks(rawBlocks);

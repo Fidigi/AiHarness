@@ -142,7 +142,7 @@ interface ActiveRun {
   resolveCompletion(): void;
   settled: boolean;
   preparedTools?: PreparedRunTools;
-  queue: AgentMessageQueue<QueuedAgentMessage>;
+  queue: AgentMessageQueue<NativeQueuedMessage>;
 }
 
 interface PendingInteraction {
@@ -151,6 +151,9 @@ interface PendingInteraction {
   request: ExtensionInteractionSnapshot;
   settle(response: ExtensionInteractionResponse): boolean;
 }
+
+type NativeCustomPresentation = { display?: boolean; details?: unknown };
+type NativeQueuedMessage = QueuedAgentMessage & { customPresentation?: NativeCustomPresentation };
 
 interface PreparedRunTools {
   definitions(selected?: Iterable<string>): ChatToolDefinition[];
@@ -278,7 +281,7 @@ export class AgentRuntime {
   private interactionEpoch = 0;
   private readonly componentHost?: TerminalComponentHost;
   private readonly hostControlOptions: Pick<AgentRuntimeOptions, 'resolveHostControlRequest' | 'resolveHostControlCwd' | 'resolveHostSelection' | 'applyHostSelection' | 'readHostCatalogue' | 'readHostSettings'>;
-  private readonly hostControlSessions = new Map<string, { session: Session; cwd: string; lifetime: AbortController; next: AgentMessageQueue<QueuedAgentMessage>; tools?: Set<string>; availableTools?: string[]; model?: {provider:string;model:string} }>();
+  private readonly hostControlSessions = new Map<string, { session: Session; cwd: string; lifetime: AbortController; next: AgentMessageQueue<NativeQueuedMessage>; tools?: Set<string>; availableTools?: string[]; model?: {provider:string;model:string} }>();
   private hostControlLifetime = new AbortController();
   private readonly sessionExtensionEpochs = new WeakMap<Session, {controller:AbortController;revision:number}>();
   private readonly markdownInstance=crypto.randomUUID();
@@ -356,6 +359,10 @@ export class AgentRuntime {
   }
 
   async start(request: StartAgentRunRequest): Promise<AgentRunSnapshot> {
+    return this.startRun(request);
+  }
+
+  private async startRun(request: StartAgentRunRequest, customPresentation?: NativeCustomPresentation): Promise<AgentRunSnapshot> {
     // Capture values and borrowed signal before any host await; later caller
     // mutation cannot change the approved workspace or selected capabilities.
     request = { ...request };
@@ -490,9 +497,9 @@ export class AgentRuntime {
       admitted = true;
       settleAdmission(completion);
       if (request.admissionOnly) detach();
-      this.publish(active, 'run.queued', { input: hook.data.input });
+      this.publish(active, 'run.queued', customPresentation?.display === false ? {} : { input: hook.data.input });
       const releaseWork = retainAgentWork();
-      void this.execute(active, effectiveRequest, provider,widgetRevision,widgetEpoch).catch(error => {
+      void this.execute(active, effectiveRequest, provider,widgetRevision,widgetEpoch,customPresentation).catch(error => {
         // Even cleanup failures belong to this run, never to an unobserved task.
         active.snapshot.error = this.redactText(error instanceof Error ? error.message : String(error));
         this.setPhase(active, 'failed');
@@ -755,10 +762,11 @@ export class AgentRuntime {
             if(!current()||actionSignal.aborted||active()!==captured||this.sessionRuns.get(sessionId)!==capturedId||this.starting.has(sessionId))return false;
             content=processed.input.content;blocks=processed.input.blocks?[...processed.input.blocks]:undefined;
           }
-          const queued: QueuedAgentMessage = { id: crypto.randomUUID(), kind: value.delivery === 'followUp' ? 'follow-up' : 'steer',
+          const customPresentation = value.kind === 'custom' ? {display:value.display,details:value.details} : undefined;
+          const queued: NativeQueuedMessage = { id: crypto.randomUUID(), kind: value.delivery === 'followUp' ? 'follow-up' : 'steer',
             content: this.redactText(content), createdAt: new Date().toISOString(),
             ...(blocks?{blocks:this.redactJson(structuredClone(blocks))}:{}),
-            ...(value.kind === 'custom' ? { customType: value.type, triggerTurn: value.triggerTurn } : {}) };
+            ...(value.kind === 'custom' ? { customType: value.type, triggerTurn: value.triggerTurn, customPresentation } : {}) };
           if (value.kind === 'custom' && value.delivery === 'nextTurn') {
             if (owned.next.size() + (captured?.queue.size() ?? 0) >= 100) return false;
             owned.next.enqueue('follow-up', queued); return true;
@@ -776,7 +784,7 @@ export class AgentRuntime {
               prepared=await this.prepareSessionImages(sessionId,cwd,policy.provider,policy.model,queued.content,queued.blocks,actionSignal,registry);
             }
             if(await resolveCwd(cwd)!==cwd||!await this.isProjectTrusted(cwd)||!current()||actionSignal.aborted||active()!==captured||this.sessionRuns.get(sessionId)!==capturedId||this.starting.has(sessionId))return false;
-            const entry=await this.sessionManager.appendCustomMessage(sessionId, value.type, prepared.content, { display: true,...(prepared.blocks?{blocks:ownMessageBlocks(prepared.blocks)}:{}) }, { signal: actionSignal });
+            const entry=await this.sessionManager.appendCustomMessage(sessionId, value.type, prepared.content, { ...customPresentation,...(prepared.blocks?{blocks:ownMessageBlocks(prepared.blocks)}:{}) }, { signal: actionSignal });
             if(entry?.display)await display?.(entry);
             return true;
           }
@@ -784,8 +792,8 @@ export class AgentRuntime {
           if (!current() || actionSignal.aborted || active() !== captured || this.starting.has(sessionId)
             || await resolveCwd(cwd) !== cwd || !await this.isProjectTrusted(cwd)) return false;
           if (!current() || actionSignal.aborted || active() !== captured || this.sessionRuns.get(sessionId)!==capturedId || this.starting.has(sessionId)) return false;
-          await this.start({ ...policy, sessionId, cwd, input: queued.content, blocks:queued.blocks,
-            trigger: value.kind === 'custom' ? { kind: 'custom', type: value.type } : { kind: 'user' }, signal: actionSignal, admissionOnly: true });
+          await this.startRun({ ...policy, sessionId, cwd, input: queued.content, blocks:queued.blocks,
+            trigger: value.kind === 'custom' ? { kind: 'custom', type: value.type } : { kind: 'user' }, signal: actionSignal, admissionOnly: true }, customPresentation);
           return true;
         },
       });
@@ -1104,6 +1112,7 @@ export class AgentRuntime {
     provider: AiProvider,
     widgetRevision:number,
     widgetEpoch:AbortSignal,
+    customPresentation?: NativeCustomPresentation,
   ): Promise<void> {
     let failure: unknown;
     let failed = false;
@@ -1115,7 +1124,7 @@ export class AgentRuntime {
       await this.renderRunWidgets(run,widgetRevision,widgetEpoch);
       let hasPrompt = true;
       let initial = true;
-      let queued: QueuedAgentMessage[] = [];
+      let queued: NativeQueuedMessage[] = [];
       while (hasPrompt) {
         if (run.controller.signal.aborted) throw new AgentAbortError();
         const preparedTools = await this.prepareRunTools(run, request);
@@ -1124,7 +1133,7 @@ export class AgentRuntime {
         if (initial) {
           const pending = this.hostControlSessions.get(run.snapshot.sessionId);
           if (pending && pending.session === this.sessionManager.get(run.snapshot.sessionId) && pending.cwd === run.snapshot.cwd) await this.persistQueued(run, request, pending.next.clear().ordered);
-          await this.persistInitial(run, request);
+          await this.persistInitial(run, request, customPresentation);
           initial = false;
         } else {
           await this.persistQueued(run, request, queued);
@@ -1436,12 +1445,12 @@ export class AgentRuntime {
     await this.persistQueued(run, request, this.takeQueued(run, 'steer'));
   }
 
-  private async persistInitial(run: ActiveRun, request: StartAgentRunRequest): Promise<void> {
+  private async persistInitial(run: ActiveRun, request: StartAgentRunRequest, customPresentation?: NativeCustomPresentation): Promise<void> {
     const display=request.trigger?.kind==='custom'?this.captureCustomDisplay(run.snapshot.sessionId,run.controller.signal):undefined;
     const prepared = await this.prepareUserImages(run, request, request.input, request.blocks);
     if (request.trigger?.kind === 'custom') {
       const entry=await this.sessionManager.appendCustomMessage(run.snapshot.sessionId, request.trigger.type, prepared.content,
-        { display: true, ...(prepared.blocks ? { blocks: ownMessageBlocks(prepared.blocks) } : {}) }, { signal: run.controller.signal });
+        { ...customPresentation, ...(prepared.blocks ? { blocks: ownMessageBlocks(prepared.blocks) } : {}) }, { signal: run.controller.signal });
       if(entry?.display)await display?.(entry);
       return;
     }
@@ -1457,14 +1466,14 @@ export class AgentRuntime {
   private async persistQueued(
     run: ActiveRun,
     request: StartAgentRunRequest,
-    queued: QueuedAgentMessage[],
+    queued: NativeQueuedMessage[],
   ): Promise<void> {
     for (const message of queued) {
       const display=message.customType?this.captureCustomDisplay(run.snapshot.sessionId,run.controller.signal):undefined;
       const prepared = await this.prepareUserImages(run, request, message.content, message.blocks);
       if (message.customType) {
         const entry=await this.sessionManager.appendCustomMessage(run.snapshot.sessionId, message.customType, prepared.content,
-          { display: true, ...(prepared.blocks ? { blocks: ownMessageBlocks(prepared.blocks) } : {}) }, { signal: run.controller.signal });
+          { ...message.customPresentation, ...(prepared.blocks ? { blocks: ownMessageBlocks(prepared.blocks) } : {}) }, { signal: run.controller.signal });
         if(entry?.display)await display?.(entry);
         continue;
       }
@@ -1496,13 +1505,13 @@ export class AgentRuntime {
     return prepareMessageImages(routed?.provider ?? provider, routed?.model ?? model, content, blocks, 'prompt', options, signal);
   }
 
-  private takeQueued(run: ActiveRun, kind: AgentMessageQueueKind): QueuedAgentMessage[] {
+  private takeQueued(run: ActiveRun, kind: AgentMessageQueueKind): NativeQueuedMessage[] {
     const queued = run.queue.take(kind);
     if (queued.length) this.publishQueue(run);
     return queued;
   }
 
-  private takeNextQueued(run: ActiveRun): AgentMessageQueueBatch<QueuedAgentMessage> | undefined {
+  private takeNextQueued(run: ActiveRun): AgentMessageQueueBatch<NativeQueuedMessage> | undefined {
     const queued = run.queue.takeNext();
     if (queued) this.publishQueue(run);
     return queued;
@@ -1510,8 +1519,10 @@ export class AgentRuntime {
 
   private publishQueue(run: ActiveRun): void {
     const queued = run.queue.snapshot();
-    run.snapshot.steerQueue = queued.steering;
-    run.snapshot.followUpQueue = queued.followUp;
+    const visible = (items: NativeQueuedMessage[]) => items.flatMap(({customPresentation, ...message}) =>
+      customPresentation?.display === false ? [] : [message]);
+    run.snapshot.steerQueue = visible(queued.steering);
+    run.snapshot.followUpQueue = visible(queued.followUp);
     this.publish(run, 'queue.updated', {
       steer: run.snapshot.steerQueue,
       followUp: run.snapshot.followUpQueue,
