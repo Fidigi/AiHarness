@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -14,6 +14,7 @@ it.each([['regular', 'kitty'], ['fullscreen', 'xterm']] as const)('negotiates %s
   let output = '', exited: number | undefined;
   try {
     await mkdir(cwd); await mkdir(agent);
+    if (mode === 'fullscreen') await writeFile(path.join(agent, 'settings.json'), JSON.stringify({ terminal: { showTerminalProgress: true } }));
     terminal = spawnPty(process.execPath, [cli, '--offline', '--no-approve', '--no-extensions', '--no-context-files', '--no-session',
       '--model', 'mock/mock-model', '--verbose', '--theme', 'dark', '--tui-mode', mode], { cwd, cols: 160, rows: 30,
       env: { PATH: process.env.PATH, HOME: path.join(root, 'home'), AI_HARNESS_AGENT_DIR: agent, TERM: 'xterm-256color', NO_COLOR: '1' } });
@@ -28,10 +29,16 @@ it.each([['regular', 'kitty'], ['fullscreen', 'xterm']] as const)('negotiates %s
     terminal.write('DRAFT_AFTER'); await wait('DRAFT_AFTER');
     if (protocol === 'kitty') terminal.write('\x1b[13;1:3u');
     terminal.write(encode(117, 5)); // Existing Ctrl+U action clears the whole multiline draft.
+    expect(output).not.toContain('[Mock AI Response]');
+    if (mode === 'fullscreen') {
+      terminal.write('progress fixture'); terminal.write(encode(13));
+      await wait('\x1b]9;4;3\x07'); await wait('[Mock AI Response]'); await wait('\x1b]9;4;0\x07');
+      expect(output.indexOf('\x1b]9;4;3\x07')).toBeLessThan(output.indexOf('\x1b]9;4;0\x07'));
+    }
     terminal.write('/quit'); await wait('/quit');
     terminal.write(encode(13));
     await vi.waitFor(() => expect(exited).toBe(0), { timeout: 2_000 });
-    expect(output).not.toContain('[Mock AI Response]');
+    if (mode === 'regular') expect(output).not.toMatch(/\[Mock AI Response\]|\x1b\]9;4;/u);
     expect(output).toContain(protocol === 'kitty' ? '\x1b[<1u' : '\x1b[>4;0m');
     if (mode === 'fullscreen') expect(output.indexOf('\x1b[>4;0m')).toBeLessThan(output.indexOf('\x1b[?1049l'));
   } finally {

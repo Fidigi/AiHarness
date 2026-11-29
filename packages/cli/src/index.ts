@@ -86,6 +86,7 @@ import readline from 'readline';
 import chalk from 'chalk';
 import { CommandHandler, applyCommandSessionAction, availableCommandModels, selectCommandModel } from './commands/handler.js';
 import { TerminalUI } from './tui/terminal-ui.js';
+import { terminalPresentation, TerminalProgress } from './tui/terminal-presentation.js';
 import { FullscreenUI } from './tui/fullscreen-ui.js';
 import { FullscreenInput } from './tui/fullscreen-input.js';
 import { TerminalInteractions } from './tui/terminal-interactions.js';
@@ -645,14 +646,16 @@ async function main(): Promise<void> {
     settingsResolution.settings.tuiMode,
   );
   const startupDisplay = resolveStartupDisplay(settingsResolution.settings.quietStartup, cliArguments.verbose);
+  const terminalTitleEnabled=applicationMode==='interactive' && process.stdin.isTTY===true && process.stdout.isTTY===true;
+  const terminalProgress = new TerminalProgress(sequence => process.stdout.write(sequence));
   const terminalOptions = {
     title: `AiHarness CLI v${cliVersion()}`,
     startupDetails: startupDisplay.details,
     theme,
     redactText: (value: string) => outputCredentialRedactor.redact(value),
     createTextRedactor: () => outputCredentialRedactor.createStream(),
+    terminalLinks: () => terminalTitleEnabled && terminalPresentation(process.env, settingsResolution.settings.terminal).links,
   };
-  const terminalTitleEnabled=applicationMode==='interactive' && process.stdin.isTTY===true && process.stdout.isTTY===true;
   let publishedTitle:string|undefined;
   const publishTerminalTitle=(title?:string):void=>{
     if(!terminalTitleEnabled || title===publishedTitle)return;
@@ -669,6 +672,8 @@ async function main(): Promise<void> {
   let isMultiLineMode = false;
   let shuttingDown = false;
   let conversationRunning = false;
+  const refreshTerminalProgress = (): void => terminalProgress.set(terminalTitleEnabled && !shuttingDown && !externalEditorOpen
+    && conversationRunning && settingsResolution.settings.terminal?.showTerminalProgress === true);
   let outputLimitReached = false;
   let foregroundInputRunning = false;
   const inputWork = new Set<Promise<void>>();
@@ -1725,6 +1730,7 @@ async function main(): Promise<void> {
     hotkeyView = undefined;
     promptBoundary.close();
     filteredTerminalInput?.stopKeyboard();
+    terminalProgress.set(false);
     statusRevision++;
     sessionManager.off('session:update', onTerminalSessionUpdate);
     sessionManager.off('compaction:end', onTerminalSessionUpdate);
@@ -2288,6 +2294,7 @@ async function main(): Promise<void> {
       if (conversationRunning) throw new Error('Une réponse est déjà en cours.');
 
       conversationRunning = true;
+      refreshTerminalProgress();
       const operationController = new AbortController();
       activeAbortController = operationController;
       let settle!:()=>void;const done=new Promise<void>(resolve=>{settle=resolve;});
@@ -2759,6 +2766,7 @@ async function main(): Promise<void> {
       terminalInteractions?.cancel();
       activeAbortController = null;
       conversationRunning = false;
+      terminalProgress.set(false);
       conversationRun?.settle();conversationRun = undefined;
       keyBindings.setStreaming(false);
       effectiveStatusModel = undefined;
@@ -3184,7 +3192,7 @@ async function main(): Promise<void> {
       keyInput.startKeyboard(sequence => process.stdout.write(sequence));
     }
   };
-  process.once('exit', () => keyInput.stopKeyboard());
+  process.once('exit', () => { keyInput.stopKeyboard(); terminalProgress.set(false); });
   const ownsEditorFocus=()=>!shuttingDown&&!externalEditorOpen&&!hotkeyView&&!terminalInteractions?.active&&!activeSessionNavigation;
   const newKeyQueue=()=>({tail:Promise.resolve(),size:0,lifetime:new AbortController()});
   let keyQueue=newKeyQueue(), replayingKey=false;
@@ -3300,11 +3308,12 @@ async function main(): Promise<void> {
         keyInput.stopKeyboard();
         process.stdout.write('\x1b[?2004l');
         fullscreenTerminal.leave();externalEditorOpen=true;
+        refreshTerminalProgress();
         try {
           return await editInExternalEditor(currentInput, settingsResolution.settings.externalEditor);
         } finally {
           externalEditorOpen=false;
-          if (!shuttingDown) { fullscreenTerminal.enter(); process.stdout.write('\x1b[?2004h'); startTerminalKeyboard(); }
+          if (!shuttingDown) { fullscreenTerminal.enter(); process.stdout.write('\x1b[?2004h'); startTerminalKeyboard(); refreshTerminalProgress(); }
         }
       },
     }, keyInput);
@@ -3509,6 +3518,7 @@ async function main(): Promise<void> {
         if (action === 'input.externalEditor') {
           if (regularEditing) return false;
           regularEditing = true;externalEditorOpen=true;
+          refreshTerminalProgress();
           const draft = rl.line, cursor = rl.cursor;
           replaceReadlineValue('');
           keyInput.stopKeyboard();
@@ -3520,7 +3530,7 @@ async function main(): Promise<void> {
             if (!regularClosed && !shuttingDown) { replaceReadlineValue(draft, cursor); reportError(error instanceof Error ? error.message : String(error)); }
           } finally {
             regularEditing = false;externalEditorOpen=false;
-            if (!regularClosed && !shuttingDown) { process.stdout.write('\x1b[?2004h'); startTerminalKeyboard(); rl.prompt(true); }
+            if (!regularClosed && !shuttingDown) { process.stdout.write('\x1b[?2004h'); startTerminalKeyboard(); refreshTerminalProgress(); rl.prompt(true); }
           }
           return true;
         }

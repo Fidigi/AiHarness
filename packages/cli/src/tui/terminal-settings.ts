@@ -4,10 +4,12 @@ import type { AgentSettings } from '@ai-harness/core';
 export const UNSUPPORTED_CLI_SETTINGS = [
   'lastChangelogVersion', 'hideThinkingBlock',
   'editorPaddingX', 'outputPad',
-  'autocompleteMaxVisible', 'showHardwareCursor', 'terminal', 'markdown',
+  'autocompleteMaxVisible', 'showHardwareCursor', 'markdown',
   'enableInstallTelemetry', 'enableAnalytics', 'trackingId', 'deviceId', 'warnings',
 ] as const satisfies readonly (keyof AgentSettings)[];
 
 export function unsupportedCliSettings(settings: AgentSettings): string[] {
-  return UNSUPPORTED_CLI_SETTINGS.filter(field => settings[field] !== undefined);
+  return [...UNSUPPORTED_CLI_SETTINGS.filter(field => settings[field] !== undefined),
+    ...(['showImages', 'imageWidthCells', 'clearOnShrink', 'images', 'trueColor'] as const)
+      .filter(field => settings.terminal?.[field] !== undefined).map(field => `terminal.${field}`)];
 }

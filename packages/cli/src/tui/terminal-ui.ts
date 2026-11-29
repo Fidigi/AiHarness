@@ -9,6 +9,7 @@ import type { Interface, Key } from 'readline';
 import { ThemeManager, type TerminalTheme } from './theme-manager.js';
 import { statusLines, type TerminalStatus } from './status.js';
 import { clipTerminalText, TerminalTextFilter, terminalText, wrapTerminalText } from './terminal-text.js';
+import { terminalLink } from './terminal-presentation.js';
 
 interface TerminalTextRedactor {
   push(chunk: string): string;
@@ -22,6 +23,7 @@ export interface TerminalOptions {
   theme?: 'dark' | 'light' | TerminalTheme;
   redactText?: (value: string) => string;
   createTextRedactor?: () => TerminalTextRedactor;
+  terminalLinks?: () => boolean;
 }
 
 export interface TranscriptEntry {
@@ -68,6 +70,7 @@ export class TerminalUI {
   protected isStreaming = false;
   private readonly redact: (value: string) => string;
   private readonly createTextRedactor?: () => TerminalTextRedactor;
+  private readonly terminalLinks?: () => boolean;
   protected terminalStatus?: TerminalStatus;
 
   /** Composition owns snapshots; rendering never reads journals or contacts providers. */
@@ -126,6 +129,7 @@ export class TerminalUI {
   constructor(options: TerminalOptions = {}) {
     this.redact = options.redactText ?? (value => value);
     this.createTextRedactor = options.createTextRedactor;
+    this.terminalLinks = options.terminalLinks;
     const mode = typeof options.theme === 'string' ? options.theme : options.theme?.mode || 'dark';
     this.theme = typeof options.theme === 'object'
       ? options.theme
@@ -268,19 +272,31 @@ export class TerminalUI {
       } else process.stdout.write(text);
     };
 
+    let tail = '';
+    const present = (text: string, done = false): void => {
+      let value = tail + text;
+      tail = '';
+      if (!done && this.terminalLinks?.()) {
+        const candidate = value.lastIndexOf('[');
+        if (candidate >= 0 && value.length - candidate <= 2304 && !/[\n)]/u.test(value.slice(candidate))) {
+          tail = value.slice(candidate); value = value.slice(0, candidate);
+        }
+      }
+      write(this.presentLinks(value));
+    };
     return {
-      write: (text: string) => write(redactor.push(text)),
+      write: (text: string) => present(redactor.push(text)),
       showHiddenThinking: frame => {
         const label = this.isStreaming && frame();
-        if (label) write(`\n${this.safeText(label)}\n`);
+        if (label) present(`\n${this.safeText(label)}\n`);
       },
       finish: () => {
-        write(redactor.flush());
+        present(redactor.flush(), true);
         console.log('\n' + border('└──────────────'));
         this.isStreaming = false;
       },
       cancel: () => {
-        write(redactor.flush());
+        present(redactor.flush(), true);
         console.log(chalk.hex(this.theme.colors.warning)('[Interrupted]'));
         this.isStreaming = false;
       },
@@ -792,6 +808,15 @@ ${chalk.bold('Main environment variables:')}
   // ===================================================================
 
   /** Render common Markdown constructs to ANSI-styled terminal text. */
+  protected presentLinks(text: string): string {
+    if (!this.terminalLinks?.()) return text;
+    return text.replace(/(\[[^\]\r\n]{1,256}\]\()([^()\s]{1,2048})(\))/gu,
+      (match, open: string, url: string, close: string) => {
+        const clickable = terminalLink(url, url);
+        return clickable ? `${open}${clickable}${close}` : match;
+      });
+  }
+
   renderMarkdown(text: string): string {
     if (!text) return '';
 
@@ -812,7 +837,8 @@ ${chalk.bold('Main environment variables:')}
       protect(chalk.bgHex(this.theme.colors.selectedBg).hex(this.theme.colors.mdCode)(code)),
     );
     result = result.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_, label: string, url: string) =>
-      protect(`${chalk.underline.hex(this.theme.colors.mdLink)(label)} (${chalk.hex(this.theme.colors.mdLinkUrl)(url)})`),
+      protect(`${(this.terminalLinks?.() && terminalLink(chalk.underline.hex(this.theme.colors.mdLink)(label), url))
+        || chalk.underline.hex(this.theme.colors.mdLink)(label)} (${chalk.hex(this.theme.colors.mdLinkUrl)(url)})`),
     );
 
     result = result.replace(/^#{1,6}\s+(.+)$/gm, (_, heading: string) =>

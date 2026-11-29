@@ -16,14 +16,14 @@ it.each([undefined, 'resume-hint'] as const)('prints the configured fullscreen e
   try {
     await mkdir(cwd); await mkdir(agent);
     await writeFile(path.join(agent, 'settings.json'), JSON.stringify({ quietStartup: true, fullscreenExitOutput,
-      fullscreenScrollbar: 'auto', fullscreenWheelScrollLines: 2,
+      fullscreenScrollbar: 'auto', fullscreenWheelScrollLines: 2, terminal: { hyperlinks: fullscreenExitOutput !== 'resume-hint' },
       ...(fullscreenExitOutput === 'resume-hint' ? { fullscreenCopyOnSelect: false } : {}) }));
     const store = new JsonlSessionStore(sessions), manager = new SessionManager({ store });
     const session = await manager.create({ cwd, title: 'Exit fixture' });
     await manager.addMessage(session.id, { role: 'user', content: 'EARLIEST_WHEEL_MARKER\n' + Array.from({ length: 30 }, (_, row) => `SCROLL_MARKER_${row}`).join('\n') });
     await manager.addMessage(session.id, { role: 'user', content: 'VISIBLE_EXIT_QUESTION' });
     await manager.appendCustomMessage(session.id, 'private', 'PRIVATE_EXIT_CONTEXT', { display: false });
-    await manager.addMessage(session.id, { role: 'assistant', content: 'VISIBLE_EXIT_ANSWER' });
+    await manager.addMessage(session.id, { role: 'assistant', content: 'VISIBLE_EXIT_ANSWER\n[safe](https://example.invalid/docs) [blocked](file:///tmp/test)' });
     const file = store.getSessionFilePath(session.id)!, before = await readFile(file);
     terminal = spawnPty(process.execPath, [cli, '--offline', '--no-approve', '--no-extensions', '--no-context-files', '--model', 'mock/mock-model',
       '--session-dir', sessions, '--session-id', session.id, '--verbose', '--tui-mode', 'fullscreen', '--theme', 'dark'], {
@@ -33,6 +33,9 @@ it.each([undefined, 'resume-hint'] as const)('prints the configured fullscreen e
     const wait = (marker: string) => vi.waitFor(() => expect(output, `exit: ${exited}`).toContain(marker), { timeout: 2_000 });
     await wait('editor ready · Enter send');
     await wait('VISIBLE_EXIT_ANSWER');
+    if (fullscreenExitOutput === 'resume-hint') expect(output).not.toContain('\x1b]8;;https://example.invalid/docs');
+    else await wait('\x1b]8;;https://example.invalid/docs\x1b\\');
+    expect(output).not.toContain('\x1b]8;;file:');
     terminal.write('UNSENT_EXIT_DRAFT'); await wait('UNSENT_EXIT_DRAFT');
     const visible = () => output.slice(output.lastIndexOf('\x1b[2J\x1b[H'));
     expect(visible()).not.toContain('EARLIEST_WHEEL_MARKER');

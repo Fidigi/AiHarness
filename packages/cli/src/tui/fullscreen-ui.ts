@@ -446,8 +446,8 @@ export class FullscreenUI extends TerminalUI {
       separator,
       ...visible.map((line, row) => {
         const content = this.viewport.highlight(line, row);
-        return bar ? this.fit(content, width - 1) + chalk.hex(this.theme.colors.muted)(row >= bar.head && row < bar.head + bar.size ? '┃' : '│')
-          : this.fit(content, width);
+        const fitted = this.fit(content, bar ? width - 1 : width);
+        return (view ? fitted : this.presentLinks(fitted)) + (bar ? chalk.hex(this.theme.colors.muted)(row >= bar.head && row < bar.head + bar.size ? '┃' : '│') : '');
       }),
       separator,
       ...footer.map(line => this.fit(line, width)),
