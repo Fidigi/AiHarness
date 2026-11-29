@@ -1843,7 +1843,16 @@ export class SessionManager {
   }
 
   /** Host generation withdrawal; future operations use the current registrations. */
-  retirePendingBranchOperations(projectCwd?: string): void {
+  retirePendingBranchOperations(projectCwd?: string, exclude?: (session:Session)=>boolean): void {
+    if (exclude) {
+      const isolated=new Set<Session>(), generation=Symbol();
+      for (const session of this.sessions.values()) {
+        if (exclude(session)) isolated.add(session);
+        else if (projectCwd===undefined||session.cwd===projectCwd) this.projectCompactionHookGenerations.set(session,generation);
+      }
+      this.branchAdmissions.retireShared(projectCwd,isolated);
+      return;
+    }
     if (projectCwd === undefined) {
       this.branchAdmissions.retire();
       this.compactionHookGeneration++;

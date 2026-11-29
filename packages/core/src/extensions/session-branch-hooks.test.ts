@@ -100,6 +100,31 @@ describe('extension branch cancellation bridge', () => {
     } finally {gate.release();await registry.shutdown();}
   });
 
+  it('keeps a held isolated journal operation alive when the shared hook is withdrawn',async()=>{
+    const manager=new SessionManager(),shared=new ExtensionRegistry(),isolated=new ExtensionRegistry();
+    const source=await manager.create({cwd:'/workspace'}),peer=await manager.create({cwd:'/workspace'});
+    for (const session of [source,peer]) {
+      await manager.addMessage(session.id,{role:'user',content:'Original prompt'});
+      await manager.addMessage(session.id,{role:'assistant',content:'Abandoned answer'});
+    }
+    const target={registry:isolated,authorize:async()=>true,retire:async()=>{}};
+    shared.attachSessionManager(manager,undefined,session=>session===source?target:undefined);
+    const detach=isolated.attachSessionBranchHooks(manager,source);
+    const sharedHook=vi.fn(()=>false as const),entered=latch(),held=latch();
+    await shared.load('shared-blocker',api=>{api.before('before:session:branch',sharedHook);});
+    await isolated.load('isolated-summary',api=>{api.before('before:session:summary',async()=>{
+      entered.release();await held.promise;return {summary:'Isolated summary'};
+    });});
+    const pending=manager.navigateTree(source.id,source.messages[0].id,{summarize:true});
+    try {
+      expect(await Promise.race([entered.promise.then(()=>true),pending])).toBe(true);
+      expect(await manager.navigateTree(peer.id,peer.messages[0].id)).toEqual({status:'cancelled'});
+      expect(sharedHook).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({sourceSessionId:peer.id}));
+      await shared.unload('shared-blocker');
+      held.release();expect(await pending).toMatchObject({status:'navigated',summary:{summary:'Isolated summary'}});
+    } finally {held.release();await pending;detach();await shared.shutdown();await isolated.shutdown();}
+  });
+
   it.each(['clone','navigate','summary','compact'] as const)('detaches an independent %s binding without retiring a same-workspace peer', async operation => {
     const manager = new SessionManager(), owner = new ExtensionRegistry(), peer = new ExtensionRegistry();
     const cwd = '/shared-workspace';

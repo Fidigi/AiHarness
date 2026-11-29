@@ -316,6 +316,7 @@ it('reloads only the addressed session from an owned command and retains the pri
  const providerLog=path.join(root,'session-provider.jsonl'), declarationsLog=path.join(root,'session-model-declarations.txt');
  const lifecycleLog=path.join(root,'session-generation-lifecycle.jsonl');
  const lifecycle=async()=> (await readFile(lifecycleLog,'utf8').catch(()=> '')).trim().split('\n').filter(Boolean);
+ const journalLog=path.join(root,'session-generation-hooks.jsonl');
  const module=(tag:string)=>`import {MockProvider} from '@ai-harness/core';import {appendFileSync} from 'node:fs';
  export default api=>{
    api.registerProvider('mock',{overlay:true,create:(config,original)=>{
@@ -338,16 +339,20 @@ it('reloads only the addressed session from an owned command and retains the pri
    api.registerCommand('session-reload-proof',{description:'Check reload',handler:async(args,ctx)=>args==='reload'
      ? (await ctx.hostControl.session?.apply({kind:'reload'}))?.status ?? 'unavailable'
      : args==='mcp' ? (await ctx.hostControl.refreshMcp()).status
+     : args==='tree' ? (await ctx.hostControl.session.apply({kind:'navigate',entryId:ctx.sessionManager.get(ctx.currentSessionId).messages[0].id,summarize:true})).status
      : args==='select' ? (await ctx.hostControl.selection.apply({kind:'model',provider:'mock',model:'model-second'})).status : '${tag}'});
    api.registerCommand('reload-${tag}',{description:'Palette ${tag}',handler:()=> '${tag}'});
    for(const event of ['session:activate','session:deactivate','session:create','session:delete','message:add','compaction:end']){
      api.on(event,({sessionId,reason})=>appendFileSync(${JSON.stringify(lifecycleLog)},['${tag}',event,sessionId,reason].filter(Boolean).join(' ')+'\\n'));
    }
+   for(const event of ['before:session:branch','before:session:summary','before:session:compaction']){
+     api.before(event,receipt=>{appendFileSync(${JSON.stringify(journalLog)},['${tag}',event,receipt.sessionId??receipt.sourceSessionId].join(' ')+'\\n');});
+   }
    api.before('before:input',event=>({input:{...event.input,content:'${tag}:'+event.input.content}}));
  };`;
  const create=async()=>{const reply=await post('sessions',{cwd});expect(reply.status).toBe(201);return (await reply.json()).id as string;};
  const source=await create(),peer=await create();
- const args=(value:string,acceptSessionReload=true)=>({args:value,acceptSessionReload,acceptIdleWait:true});
+ const args=(value:string,acceptSessionReload=true)=>({args:value,acceptSessionReload,acceptIdleWait:true,acceptTreeNavigation:true,acceptTreeSummary:true});
  const route=(id:string)=>`agent/sessions/${id}/commands/session-reload-proof`;
  const invoke=async(id:string,value:string,optIn=true)=>{
    const reply=await post(route(id),args(value,optIn));expect(reply.status).toBe(200);return (await reply.json()).output;
@@ -460,7 +465,10 @@ it('reloads only the addressed session from an owned command and retains the pri
      for(let i=0;i<4;i++)await services.sessionManager.addMessage(sessionId,{role:i%2?'assistant':'user',content:`Compaction seed ${i}`},{skipAutoCompaction:true});
      const compact=await post(`agent/sessions/${sessionId}/compact`,{provider:'mock'});
      expect(compact.status).toBe(200);expect(await compact.json()).toMatchObject({summary:`summary-${tag}`});
+     expect(await invoke(sessionId,'tree')).toBe('accepted');
    }
+   expect((await readFile(journalLog,'utf8')).trim().split('\n')).toEqual([[source,'second'],[peer,'first']].flatMap(([id,tag])=>
+     ['compaction','branch','summary'].map(kind=>`${tag} before:session:${kind} ${id}`)));
    expect(await invoke(source,'select')).toBe('accepted');
    expect(await invoke(peer,'select')).toBe('refused');
    expect(services.sessionManager.get(source)?.model).toBe('model-second');

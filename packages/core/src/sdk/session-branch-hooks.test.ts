@@ -146,7 +146,8 @@ it('scopes project branch veto and summary hooks to the loaded source session', 
       targets.set(session.id,session.activeLeafId!);
       await manager.addMessage(session.id,{role:'assistant',content:'Abandoned assistant response'});
     }
-    const veto=vi.fn(()=>false as const),summary=vi.fn(()=>({summary:'Project branch summary'}));
+    let block=true;
+    const veto=vi.fn(()=>block?false as const:undefined),summary=vi.fn(()=>({summary:'Project branch summary'}));
     await registry.load('project',api=>{
       api.before('before:session:branch',veto);
       api.before('before:session:summary',summary);
@@ -155,6 +156,9 @@ it('scopes project branch veto and summary hooks to the loaded source session', 
     expect(await manager.cloneSession(peer.id)).toMatchObject({cwd:'/peer'});
     expect(veto).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({sourceSessionId:local.id}));
     const native=vi.fn(async()=>({summary:'Native branch summary'}));
+    expect(await manager.navigateTree(local.id,targets.get(local.id)!,{summarize:true,summarizer:native})).toEqual({status:'cancelled'});
+    expect(summary).not.toHaveBeenCalled();expect(native).not.toHaveBeenCalled();
+    block=false;
     for(const session of [local,peer])expect(await manager.navigateTree(session.id,targets.get(session.id)!,{summarize:true,summarizer:native})).toMatchObject({status:'navigated'});
     expect(summary).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({sourceSessionId:local.id}));
     expect(native).toHaveBeenCalledOnce();

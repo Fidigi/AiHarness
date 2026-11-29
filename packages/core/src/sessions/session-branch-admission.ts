@@ -160,6 +160,12 @@ export class SessionBranchAdmissions {
     for (const ticket of this.pending) if (ticket.sourceCwd === cwd) ticket.cancel();
   }
 
+  retireShared(cwd:string|undefined, isolated:ReadonlySet<object>):void {
+    for (const ticket of this.pending) {
+      if ((cwd===undefined||ticket.sourceCwd===cwd) && (!ticket.source||!isolated.has(ticket.source))) ticket.cancel();
+    }
+  }
+
   retireSource(source: object): void {
     for (const ticket of this.pending) if (ticket.source === source) ticket.cancel();
   }

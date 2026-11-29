@@ -561,6 +561,7 @@ export class ExtensionRegistry {
   private sessionBindingGeneration = Symbol();
   private shuttingDown = false;
   private readonly branchManagers = new Map<SessionManager, { references: number; detach: () => void; source?: Session }>();
+  private sessionJournalRoute?: {manager:SessionManager; isolated(session:Session):boolean};
   private reloadHandler?: () => Promise<void>;
   private readonly oauthProviders=new ExtensionOAuthProviders();
   getOAuthLoginChoices(){return this.oauthProviders.loginChoices();}
@@ -1397,21 +1398,29 @@ export class ExtensionRegistry {
   }
 
   private connectBranchManager(manager: SessionManager, source?: Session): () => void {
+    const owns=(id:string)=>{
+      if(source || this.sessionJournalRoute?.manager!==manager)return true;
+      const session=manager.get(id);
+      return !session||!this.sessionJournalRoute.isolated(session);
+    };
     const workspace=(id:string):HookWorkspace=>{
       const session=manager.get(id), cwd=session?.cwd, workspaceId=session?.workspaceId;
       return {cwd,current:()=>!!session && manager.get(id)===session && session.cwd===cwd && session.workspaceId===workspaceId};
     };
     const detachBranch = manager.onBeforeBranch(async event => {
+      if(!event.externalSource&&!owns(event.sourceSessionId))return;
       const result = await this.runBefore('before:session:branch', event, undefined, workspace(event.sourceSessionId));
       return result.cancelled ? false : undefined;
     }, source);
     try {
       const detachSummary = manager.onBeforeBranchSummary(async event => {
+        if(!owns(event.sourceSessionId))return;
         const result = await this.runBefore('before:session:summary', event, undefined, workspace(event.sourceSessionId));
         return result.cancelled ? false : result.summary;
       }, source);
       try {
         const detachCompaction = manager.onBeforeCompaction(async event => {
+          if(!owns(event.sessionId))return;
           const result = await this.runBefore('before:session:compaction', event, undefined, workspace(event.sessionId));
           return result.cancelled ? false : result.compactionSummary !== undefined ? { summary: result.compactionSummary } : undefined;
         }, source);
@@ -1422,7 +1431,10 @@ export class ExtensionRegistry {
 
   private refreshBranchBindings(projectCwd?: string): void {
     for (const [manager,{source}] of [...this.branchManagers]) {
-      if (!source) manager.retirePendingBranchOperations(projectCwd);
+      if (!source) {
+        const routing=this.sessionJournalRoute;
+        manager.retirePendingBranchOperations(projectCwd,routing?.manager===manager?routing.isolated:undefined);
+      }
       else if (projectCwd === undefined || projectCwd === source.cwd) manager.retireSessionJournalHooks(source);
     }
   }
@@ -1463,7 +1475,7 @@ export class ExtensionRegistry {
     };
   }
 
-  /** Isolated lifecycle targets replace observation for an exact source, not its peers or shared branch bindings. */
+  /** Isolated targets replace this registry's observation and journal hooks for an exact source. */
   attachSessionManager(sessionManager: SessionManager, authorizeWorkspace?: (cwd:string)=>boolean|Promise<boolean>,
     resolveLifecycleTarget?: (session:Session)=>SessionLifecycleTarget|undefined): void {
     const generation = this.sessionBindingGeneration = Symbol();
@@ -1473,7 +1485,12 @@ export class ExtensionRegistry {
     this.detachSessionEvents = undefined;
     previous?.();
     if (generation !== this.sessionBindingGeneration) { detachBranch(); throw new Error('Session branch binding was retired.'); }
-    const detach: Array<() => void> = [detachBranch];
+    const routing=resolveLifecycleTarget && {manager:sessionManager,isolated:(session:Session)=>!!resolveLifecycleTarget(session)};
+    this.sessionJournalRoute=routing;
+    const detach: Array<() => void> = [()=>{
+      if(this.sessionJournalRoute===routing)this.sessionJournalRoute=undefined;
+      detachBranch();
+    }];
 
     const attach = <K extends SessionLifecycleEvent>(event: K): void => {
       const handler: EventHandler<EventMap[K]> = async data => {
