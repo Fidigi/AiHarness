@@ -128,6 +128,8 @@ export async function streamProviderTurn(options: StreamProviderTurnOptions): Pr
   if (options.blockImages) options = { ...options, messages: blockMessageImages(options.messages) };
   const models = options.extensionRegistry.virtualModels;
   const direct = options.routeReason === 'direct';
+  // Normalized provider hooks may transform context, not widen an auxiliary tool-free request.
+  const directToolFree = direct && options.tools.length === 0;
   const hasVirtual = models.list().some(model => model.provider === options.providerName);
   if (hasVirtual && !options.model) captureNativeOutputBudget(options.provider);
   const definition = hasVirtual ? models.get(options.providerName, options.model ?? options.provider.getConfiguredModel()) : undefined;
@@ -215,7 +217,7 @@ export async function streamProviderTurn(options: StreamProviderTurnOptions): Pr
         onTransportComplete: () => { producedOutput = true; },
         tools: metadata?.capabilities.toolCalls === false ? [] : options.tools,
         prepareDispatch: (input, request) => ({ messages: project(input), options: { ...request,
-          ...(metadata?.capabilities.toolCalls === false ? { tools: [] } : {}),
+          ...(directToolFree || metadata?.capabilities.toolCalls === false ? { tools: [] } : {}),
           thinking: clampPublishedThinkingLevel(request.thinking ?? 'off', getSupportedThinkingLevels(selection.provider, selection.id, undefined, provider)),
           ...(Number.isFinite(outputLimit) && (request.maxTokens !== undefined || definition?.maxOutputTokens !== undefined)
             ? { maxTokens: Math.min(request.maxTokens ?? outputLimit, outputLimit) } : {}),

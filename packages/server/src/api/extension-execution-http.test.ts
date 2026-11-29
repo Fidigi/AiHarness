@@ -532,8 +532,9 @@ it('binds authenticated HTTP runs to actual assembled native headers and masks n
     received.push({ authorization: request.headers.authorization, body });
     if(received.length===1) await foregroundGate;
     if(JSON.parse(body).stream!==true){response.setHeader('Content-Type','application/json');response.end(JSON.stringify({choices:[{message:{content:'HTTP_AUX_SUMMARY HTTP_NEW_PRIVATE'},finish_reason:'stop'}],usage:{prompt_tokens:2,completion_tokens:1,total_tokens:3}}));return;}
+    const auxiliary=body.includes('BRANCH_VIRTUAL_ABANDONED');
     response.setHeader('Content-Type', 'text/event-stream');
-    response.end('data: ' + JSON.stringify({ ...(JSON.parse(body).max_tokens===1?{usage:{prompt_tokens:2,completion_tokens:1,total_tokens:3}}:{}), vendorField: 'HTTP_RAW_EVENT', choices: [{ delta: { content: 'HTTP_NATIVE_WIRE HTTP_NEW_PRIVATE' }, finish_reason: 'stop' }] }) + '\n\ndata: [DONE]\n\n');
+    response.end('data: ' + JSON.stringify({ ...(auxiliary||JSON.parse(body).max_tokens===1?{usage:{prompt_tokens:2,completion_tokens:1,total_tokens:3}}:{}), vendorField: 'HTTP_RAW_EVENT', choices: [{ delta: { content: (auxiliary?'HTTP_AUX_SUMMARY':'HTTP_NATIVE_WIRE')+' HTTP_NEW_PRIVATE' }, finish_reason: 'stop' }] }) + '\n\ndata: [DONE]\n\n');
   });
   await new Promise<void>(resolve => wire.listen(0, '127.0.0.1', resolve));
   let api!: ExtensionAPI; await services.extensionRegistry.load('http-native-headers', value => { api = value; });
@@ -586,6 +587,34 @@ it('binds authenticated HTTP runs to actual assembled native headers and masks n
     expect([hook.mock.calls.length,requests,responses,events]).toEqual([before+2,before+2,before+2,before]);
     const raw=await manager.getRawEntries(branch.id);expect(raw.find(row=>row.type==='branch_summary')).toMatchObject({summary:'HTTP_AUX_SUMMARY [REDACTED]',usage:{totalTokens:3}});
     expect(JSON.stringify(raw)).not.toMatch(/HTTP_ORIGINAL_PRIVATE|HTTP_NEW_PRIVATE/);
+
+    direct=false;
+    const virtual=await manager.create({cwd,model:'auto',providerConfig:{type:'http-aux-router',model:'auto'}});
+    await manager.addMessage(virtual.id,{role:'user',content:'BRANCH_VIRTUAL_RETAINED'});const virtualTarget=virtual.activeLeafId!;
+    await manager.addMessage(virtual.id,{role:'assistant',content:'BRANCH_VIRTUAL_ABANDONED'});
+    const routed=vi.fn((_request:import('@ai-harness/core').VirtualModelRequest,_context:import('@ai-harness/core').VirtualModelContext)=>({provider:'mock',id:'gpt-4o',state:{ignored:true}}));
+    api.registerVirtualModel({provider:'http-aux-router',id:'auto',route:routed});
+    api.registerCommand('wire-virtual-summary',{description:'Summarize through the selected router',handler:async(_args,ctx)=>(await ctx.hostControl!.session!.apply({kind:'navigate',entryId:virtualTarget,summarize:true})).status});
+    const injection=vi.fn((options:import('@ai-harness/core').BeforeProviderData['options'])=>({options:{...options,tools:[{name:'not_available_in_summary',description:'Not admitted',parameters:{type:'object'}}]}}));
+    api.before('before:provider',event=>event.options.sessionId===virtual.id?injection(event.options):undefined);
+    const billed=vi.spyOn(services,'recordUsage');
+    try{
+      const result=await post(`agent/sessions/${virtual.id}/commands/wire-virtual-summary`,{acceptTreeNavigation:true,acceptTreeSummary:true});
+      expect(await result.json()).toEqual({output:'accepted'});
+      expect(routed).toHaveBeenCalledOnce();expect(routed.mock.calls[0][0]).toMatchObject({reason:'direct',state:undefined});
+      expect(injection).toHaveBeenCalledOnce();
+      expect(received).toHaveLength(before+3);expect(received.at(-1)?.authorization).toBe('Bearer HTTP_NEW_PRIVATE');
+      const payload=JSON.parse(received.at(-1)!.body);
+      expect(payload).toMatchObject({stream:true,model:'gpt-4o',metadata:{nativeWire:'HTTP_WIRE_PAYLOAD'}});
+      expect(payload.tools??[]).toEqual([]);
+      expect(JSON.stringify(payload.messages)).toContain('BRANCH_VIRTUAL_ABANDONED');expect(JSON.stringify(payload.messages)).not.toContain('BRANCH_VIRTUAL_RETAINED');
+      expect([hook.mock.calls.length,requests,responses,events]).toEqual([before+3,before+3,before+3,before+1]);
+      const rows=await manager.getRawEntries(virtual.id);
+      expect(rows.filter(row=>row.type==='custom')).toEqual([]);
+      expect(rows.at(-1)).toMatchObject({type:'branch_summary',summary:'HTTP_AUX_SUMMARY [REDACTED]',provider:'mock',model:'gpt-4o',usage:{totalTokens:3}});
+      expect(billed).toHaveBeenCalledExactlyOnceWith('mock','gpt-4o',expect.objectContaining({totalTokens:3}));
+      expect(JSON.stringify(rows)).not.toMatch(/HTTP_ORIGINAL_PRIVATE|HTTP_NEW_PRIVATE/);
+    }finally{billed.mockRestore();}
   } finally {
     finishForeground();remove(); await services.extensionRegistry.unload('http-native-headers'); expect(services.resolveProvider('mock')).toBe(original);
     await new Promise<void>(resolve => { wire.close(() => resolve()); wire.closeAllConnections(); });
