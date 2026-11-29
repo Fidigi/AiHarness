@@ -330,7 +330,7 @@ async function streamPhysicalProviderTurn(options: StreamProviderTurnOptions & {
       ...(options.cacheRetention !== undefined ? { cacheRetention: options.cacheRetention } : {}),
       signal,
     },
-  });
+  }, signal, { cwd: sourceCwd, current:()=>!!sessionId && sessionManager?.get(sessionId)===sourceSession && sourceSession?.cwd===sourceCwd });
   current();
   if (providerHook.cancelled) {
     throw new Error(providerHook.reason ?? "Appel provider annulé par un hook d'extension.");

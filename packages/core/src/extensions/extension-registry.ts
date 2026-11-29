@@ -907,6 +907,7 @@ export class ExtensionRegistry {
     event: K,
     data: BeforeHookMap[K],
     hostSignal?: AbortSignal,
+    providerScope?: { cwd?: string; current(): boolean },
   ): Promise<BeforeHookExecution<BeforeHookMap[K]>> {
     if (event === 'before:provider:request') return this.runProviderRequestBefore(data as ExtensionProviderRequestEvent) as unknown as Promise<BeforeHookExecution<BeforeHookMap[K]>>;
     if (event === 'before:provider:headers') return this.runProviderHeadersBefore(data as ExtensionProviderHeadersEvent) as unknown as Promise<BeforeHookExecution<BeforeHookMap[K]>>;
@@ -928,20 +929,33 @@ export class ExtensionRegistry {
     const agentSignal = event === 'before:agent' ? (data as BeforeHookMap['before:agent']).signal : undefined;
     const signal = hostSignal ?? (event === 'before:model' ? (data as BeforeHookMap['before:model']).signal
       : event === 'before:provider' ? (data as BeforeHookMap['before:provider']).options.signal : agentSignal);
-    for (const entry of this.beforeHooks.get(event) ?? []) {
-      if (signal?.aborted) return { data: transformed, cancelled: true };
+    // The native turn supplies scope independently of mutable provider hook data.
+    const scope=event==='before:provider'?providerScope:undefined;
+    const scopeCwd=scope?.cwd, scopeCurrent=scope?.current;
+    const hooks=this.beforeHooks.get(event)??[], entered:AbortSignal[]=[];
+    const withdrawn=()=>signal?.aborted||entered.length>0&&(scopeCurrent?.()!==true||entered.some(owner=>owner.aborted));
+    for (const entry of scope?[...hooks]:hooks) {
+      if (withdrawn()) return { data: transformed, cancelled: true };
+      const projectScoped=scope && entry.projectCwd!==undefined;
+      if(projectScoped && (entry.projectCwd!==scopeCwd || entry.ownerSignal.aborted))continue;
       let result: BeforeHookResult<BeforeHookMap[K]>;
+      const invocation=projectScoped?AbortSignal.any([entry.ownerSignal,...(signal?[signal]:[])]):signal;
       try {
+        if(projectScoped){
+          entered.push(entry.ownerSignal);
+          if(withdrawn())return {data:transformed,cancelled:true};
+        }
         const handler = entry.value as unknown as HostBeforeHook<K>;
         if (agentSignal) transformed = { ...transformed, signal: agentSignal };
-        result = agentSignal ? await awaitAgentAdmission(() => handler(transformed, signal), agentSignal) : await handler(transformed, signal);
+        result = projectScoped ? await awaitAgentAdmission(() => handler(transformed,invocation),invocation!)
+          : agentSignal ? await awaitAgentAdmission(() => handler(transformed, signal), agentSignal) : await handler(transformed, signal);
       } catch (error) {
-        if (agentSignal?.aborted) return { data: transformed, cancelled: true };
+        if (agentSignal?.aborted || projectScoped && invocation?.aborted) return { data: transformed, cancelled: true };
         throw new Error(
           `Extension hook "${String(event)}" failed in "${entry.owner}": ${error instanceof Error ? error.message : String(error)}`,
         );
       }
-      if (signal?.aborted || result === false) return { data: transformed, cancelled: true };
+      if (withdrawn() || result === false) return { data: transformed, cancelled: true };
       if (result && 'cancel' in result && result.cancel === true) {
         return { data: transformed, cancelled: true, reason: result.reason };
       }
@@ -1524,7 +1538,7 @@ export class ExtensionRegistry {
         const componentLifetime = new AbortController();
         const entry: OwnedBeforeHook = {
           owner: extension.id,
-          ownerSignal:extension.componentLifetime.signal,
+          ownerSignal:AbortSignal.any([extension.componentLifetime.signal,componentLifetime.signal]),
           projectCwd:extension.source?.project?extension.source.cwd:undefined,
           value: this.hostCapabilityHook(extension, componentLifetime.signal, handler as unknown as StoredBeforeHook),
         };

@@ -186,6 +186,22 @@ describe('ExtensionRegistry', () => {
     expect(skipped).not.toHaveBeenCalled();
   });
 
+  it('withdraws a pending scoped provider hook without waiting for its callback', async () => {
+    const registry=new ExtensionRegistry(), subsequent=vi.fn();
+    let enter!:()=>void, finish!:()=>void, remove!:()=>void;
+    const entered=new Promise<void>(resolve=>{enter=resolve;}), held=new Promise<void>(resolve=>{finish=resolve;});
+    await registry.load('project',api=>{remove=api.before('before:provider',async()=>{enter();await held;});},
+      {cwd:'/workspace',project:true,isTrusted:()=>true});
+    await registry.load('global',api=>{api.before('before:provider',subsequent);});
+    const pending=registry.runBefore('before:provider',{provider:'mock',messages:[],options:{}},undefined,{cwd:'/workspace',current:()=>true});
+    try {
+      await entered;
+      remove();
+      expect(await pending).toMatchObject({cancelled:true});
+      expect(subsequent).not.toHaveBeenCalled();
+    } finally {finish();await registry.unloadAll();}
+  });
+
   it('transforms tool input and can cancel tool execution', async () => {
     const registry = new ExtensionRegistry();
     const execute = vi.fn(input => ({ content: String((input as { value: number }).value) }));

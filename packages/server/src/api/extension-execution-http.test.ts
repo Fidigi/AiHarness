@@ -641,6 +641,8 @@ it('binds authenticated HTTP runs to actual assembled native headers and masks n
 
     const projectCalls:string[]=[];
     await services.extensionRegistry.load('project-wire-scope',project=>{
+      project.before('before:provider',event=>{projectCalls.push('normalized');return {messages:event.messages.map(message=>
+        message.role==='user'?{...message,content:'PROJECT_NORMALIZED:'+message.content}:message)};});
       project.before('before:provider:request',event=>{projectCalls.push('payload');return{payload:{...event.payload,metadata:{projectWire:true}}};});
       project.before('before:provider:headers',event=>{projectCalls.push('headers');return{headers:{...event.headers,authorization:'Bearer SYNTHETIC_PROJECT_WIRE'}};});
       project.on('provider:transport:response',()=>{projectCalls.push('response');});
@@ -656,10 +658,12 @@ it('binds authenticated HTTP runs to actual assembled native headers and masks n
     const peer=path.join(root,'wire-peer');await mkdir(peer);await services.trustManager.trust(peer);
     const local=await submit(cwd);
     expect(local.authorization).toBe('Bearer SYNTHETIC_PROJECT_WIRE');expect(JSON.parse(local.body).metadata).toEqual({projectWire:true});
-    expect(projectCalls).toEqual(['payload','headers','response','event']);
+    expect(local.body).toContain('PROJECT_NORMALIZED:MODEL_ONLY:WIRE_SCOPE');
+    expect(projectCalls).toEqual(['normalized','payload','headers','response','event']);
     const foreign=await submit(peer);
     expect(foreign.authorization).toBe('Bearer HTTP_NEW_PRIVATE');expect(JSON.parse(foreign.body).metadata).toEqual({nativeWire:'HTTP_WIRE_PAYLOAD'});
-    expect(projectCalls).toEqual(['payload','headers','response','event']);
+    expect(foreign.body).toContain('MODEL_ONLY:WIRE_SCOPE');expect(foreign.body).not.toContain('PROJECT_NORMALIZED');
+    expect(projectCalls).toEqual(['normalized','payload','headers','response','event']);
   } finally {
     await services.extensionRegistry.unload('project-wire-scope');
     finishForeground();remove(); await services.extensionRegistry.unload('http-native-headers'); expect(services.resolveProvider('mock')).toBe(original);
