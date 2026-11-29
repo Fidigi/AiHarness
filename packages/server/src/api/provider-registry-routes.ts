@@ -22,13 +22,6 @@ const BUILTIN_ENVIRONMENT: Record<string, string[]> = {
   'openai-codex': [],
 };
 
-function extensionLoginChoices(services:RuntimeServices){
-  const registry=services.extensionRegistry,definitions=registry.getProviderDefinitions();
-  const native=new Set(getPublishedProviders()),custom=new Set(services.providerRegistry.listProviders().map(row=>row.id));
-  return registry.getOAuthLoginChoices().filter(row=>!Object.hasOwn(BUILTIN_ENVIRONMENT,row.id) && !ProviderFactory.isBuiltin(row.id)
-    && !native.has(row.id) && !custom.has(row.id) && definitions.some(def=>def.type===row.id && def.extensionId===row.extensionId && !def.definition.overlay));
-}
-
 function identifier(value: unknown, name: string): string {
   if (typeof value !== 'string' || value.length > 500 || !value.trim()) {
     throw Object.assign(new Error(`${name} is invalid.`), { status: 400, code: 'INVALID_INPUT' });
@@ -91,11 +84,30 @@ export function createProviderRegistryRouter(
     } catch (error) { next(error); }
   });
 
+  const selectionIds=new WeakMap<object,string>();
+  const selectionId=(value:object)=>{
+    let id=selectionIds.get(value);if(!id){id=randomUUID();selectionIds.set(value,id);}return id;
+  };
+  const extensionLoginChoices=(services:RuntimeServices)=>{
+    const registry=services.extensionRegistry,definitions=registry.getProviderDefinitions();
+    const native=new Set(getPublishedProviders()),custom=new Set(services.providerRegistry.listProviders().map(row=>row.id));
+    return registry.getOAuthLoginChoices().flatMap(({generation:oauthGeneration,...row})=>{
+      const {id}=row;
+      if(Object.hasOwn(BUILTIN_ENVIRONMENT,id) || ProviderFactory.isBuiltin(id) || native.has(id) || custom.has(id))return [];
+      const definition=definitions.find(def=>def.type===id && def.extensionId===row.extensionId && !def.definition.overlay)?.definition;
+      if(!definition)return [];
+      const provider=services.resolveProvider(id);
+      if(!provider || registry.isProviderBase(provider))return [];
+      const generation=`${oauthGeneration}.${selectionId(definition)}.${selectionId(provider)}`;
+      return [{choice:{...row,generation},provider,definition,oauthGeneration}];
+    });
+  };
+
   router.get('/extension-oauth',requireCapability('credentials'),async (_request,response,next)=>{
     try{
       const services=await servicesPromise;
       // Descriptors contain no credentials or account status, and never instantiate a provider.
-      response.json(providerAdministration(services)?.isActivatedForExclusiveHost?[]:services.redactJson(extensionLoginChoices(services)));
+      response.json(providerAdministration(services)?.isActivatedForExclusiveHost?[]:services.redactJson(extensionLoginChoices(services).map(row=>row.choice)));
     }catch(error){next(error);}
   });
 
@@ -118,19 +130,18 @@ export function createProviderRegistryRouter(
     let promptCount=0,noticeCount=0,waiting=false;
     try{
       const {sessionId,generation,confirm,interactive}=request.body??{},id=request.params.id;
-      if(confirm!==true || typeof sessionId!=='string' || typeof generation!=='string' || generation.length!==36){
+      if(confirm!==true || typeof sessionId!=='string' || typeof generation!=='string' || generation.length!==110){
         response.status(400).json({error:'Invalid extension OAuth selection.'});return;
       }
       const services=await servicesPromise,registry=services.extensionRegistry,credentials=credentialService();
       const source=services.sessionManager.get(sessionId),cwd=source?.cwd,workspace=source?.workspaceId;
       const ownsWorkspace=cwd?services.captureExtensionWorkspace(cwd,workspace):undefined;
-      const owner=extensionLoginChoices(services).find(row=>row.id===id && row.generation===generation);
-      const provider=owner && services.resolveProvider(id);
+      const owner=extensionLoginChoices(services).find(row=>row.choice.id===id && row.choice.generation===generation);
       if(providerAdministration(services)?.isActivatedForExclusiveHost || !credentials?.hasPersistentStore() || !source || !cwd
-        || !ownsWorkspace || source.metadata?.subagent===true || !owner || !provider || registry.isProviderBase(provider)){
+        || !ownsWorkspace || source.metadata?.subagent===true || !owner){
         response.status(409).json({error:'Extension OAuth selection unavailable.'});return;
       }
-      const definition=registry.getProviderDefinitions().find(row=>row.type===id)?.definition;
+      const {provider,definition,oauthGeneration}=owner;
       const lease=registry.captureProviderLease(provider),tree=services.agentRuntime.captureTreeEpoch(source);
       const signal=AbortSignal.any([lifetime.signal,ownsWorkspace,AbortSignal.timeout(300_000)]);
       const current=()=>{
@@ -142,7 +153,7 @@ export function createProviderRegistryRouter(
       };
       const authorize=async()=>current() && await services.workspaceManager.resolve(cwd,{kind:'directory'})===cwd
         && await services.trustManager.isTrusted(cwd) && current();
-      const choice=registry.captureOAuthLogin(id,generation,{scope:{sessionId,cwd},signal,authorize,enroll:value=>credentials.redactor.add(value),
+      const choice=registry.captureOAuthLogin(id,oauthGeneration,{scope:{sessionId,cwd},signal,authorize,enroll:value=>credentials.redactor.add(value),
         ...(interactive===true?{
           notify:(message:string)=>{if(!channel || ++noticeCount>16 || !channel.send('notice',{text:services.redactText(message)}))throw Error('OAuth notice unavailable.');},
           prompt:async(message:string,caller:AbortSignal)=>{

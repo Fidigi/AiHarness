@@ -342,7 +342,9 @@ it('lists inert OAuth choices and enrolls only a confirmed current generic regis
  const login=vi.fn(async()=>({version:1 as const,type:'oauth' as const,accessToken:'SYNTHETIC_HTTP_CHOICE_PRIVATE'}));
  const definition={name:'Synthetic settings choice',login,refreshToken:login,getApiKey:(credential:{accessToken:string})=>credential.accessToken};
  const registry=services.extensionRegistry;
- let owner!:ExtensionAPI;await registry.load('choice-owner',api=>{owner=api;api.registerProvider(choiceId,{defaultConfig:{},create:config=>new MockProvider(config)});});
+ let owner!:ExtensionAPI,removeProvider!:()=>void;
+ const providerDefinition={defaultConfig:{},create:(config:ConstructorParameters<typeof MockProvider>[0])=>new MockProvider(config)};
+ await registry.load('choice-owner',api=>{owner=api;removeProvider=api.registerProvider(choiceId,providerDefinition);});
  let registration=owner.registerOAuthProvider(choiceId,definition);owner.registerOAuthProvider('mock',definition);
  const list=async()=>await(await fetch(`${base}/api/${route}`,{headers})).json();
  const enroll=(generation:string,confirm=true)=>post(`${route}/${choiceId}`,{sessionId:id,generation,confirm});
@@ -353,6 +355,8 @@ it('lists inert OAuth choices and enrolls only a confirmed current generic regis
    expect((await enroll(initial.generation,false)).status).toBe(400);expect(login).not.toHaveBeenCalled();
    registration.dispose();registration=owner.registerOAuthProvider(choiceId,definition);
    expect((await enroll(initial.generation)).status).toBe(409);expect(login).not.toHaveBeenCalled();
+   const [beforeProviderReplacement]=await list();removeProvider();owner.registerProvider(choiceId,providerDefinition);
+   expect((await enroll(beforeProviderReplacement.generation)).status).toBe(409);expect(login).not.toHaveBeenCalled();
    const [{generation}]=await list();
    const foreign=path.join(root,'other-chooser-workspace');await mkdir(foreign);await services.trustManager.trust(foreign);
    const peer=await services.sessionManager.create({cwd:foreign});
@@ -386,7 +390,8 @@ it('relays one private answer on the initiating OAuth stream without returning i
      return {version:1,type:'oauth',accessToken};
    },refreshToken:async()=>{throw Error('Unexpected refresh');},getApiKey:()=>{throw Error('Unexpected key mapping');}});
  });
- const generation=registry.getOAuthLoginChoices().find(row=>row.id===id)!.generation, controller=new AbortController();
+ const choices=await (await fetch(`${base}/api/${route}`,{headers})).json() as Array<{id:string;generation:string}>;
+ const generation=choices.find(row=>row.id===id)!.generation, controller=new AbortController();
  try{
    const response=await fetch(`${base}/api/${route}/${id}`,{method:'POST',headers,signal:controller.signal,
      body:JSON.stringify({sessionId,generation,confirm:true,interactive:true})});
