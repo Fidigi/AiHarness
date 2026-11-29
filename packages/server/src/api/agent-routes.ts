@@ -944,7 +944,10 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>): Ro
         return;
       }
       const lastEventId = request.headers['last-event-id'];
-      const after = integerValue(request.query.after ?? lastEventId, 0, 0, Number.MAX_SAFE_INTEGER);
+      const prefix = `${session.id}:`;
+      const headerCursor = typeof lastEventId === 'string' && lastEventId.startsWith(prefix)
+        ? lastEventId.slice(prefix.length) : lastEventId;
+      const after = integerValue(request.query.after ?? headerCursor, 0, 0, Number.MAX_SAFE_INTEGER);
       response.status(200);
       response.setHeader('Content-Type', 'text/event-stream');
       response.setHeader('Cache-Control', 'no-cache, no-transform');
@@ -967,12 +970,12 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>): Ro
       };
       const unsubscribe = services.agentRuntime.journal.subscribe(session.id, emit);
       const replay = services.agentRuntime.journal.replay(session.id, after);
-      channel.send('connection.ready', services.redactJson({
-        protocolVersion: 1,
-        reset: replay.reset,
-        snapshot: services.agentRuntime.snapshot(session.id),
-      }));
-      for (const event of replay.events) {
+      const snapshot = services.agentRuntime.snapshot(session.id);
+      // An expired cursor cannot reconstruct the missing prefix. Start at the
+      // current checkpoint rather than filling the channel with its old suffix.
+      if (replay.reset) sent = snapshot.lastSequence;
+      channel.send('connection.ready', services.redactJson({ protocolVersion: 1, reset: replay.reset, snapshot }));
+      if (!replay.reset) for (const event of replay.events) {
         sent = Math.max(sent, event.sequence);
         channel.send(event.type, services.redactJson(event), event.id, agentEventPolicy(event));
       }

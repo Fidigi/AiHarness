@@ -31,7 +31,8 @@ Core owns provider/tool execution, journal identity and durable evidence. Server
 - Remove queued text/reasoning deltas only when a complete string-content checkpoint identifies the same session/run/message. Absent/foreign identities grant no replacement.
 - Append replacements at their real sequence positions. Gaps are intentional; received sequence IDs remain increasing.
 - Heartbeats cannot bypass or renew the blocked deadline. Drain, close, finish and failure release queue/timer/listener resources.
-- Irrecoverable size/count/deadline failure closes the channel; reconnect uses the existing journal/reset/authoritative snapshot protocol, not invented terminal success.
+- Irrecoverable size/count/deadline failure closes the channel; reconnect uses the journal and authoritative snapshots, not invented terminal success.
+- A retained cursor replays later events in order. Use numeric `?after=` or the route's own `Last-Event-ID` (`sessionId:sequence`); the query takes precedence and a foreign composite ID is rejected. A nonzero cursor older than retention yields `connection.ready` with `reset:true`; the snapshot sequence is the new baseline and only later live events follow. Durable message history is read separately from canonical state.
 
 ### Provider and failure evidence
 

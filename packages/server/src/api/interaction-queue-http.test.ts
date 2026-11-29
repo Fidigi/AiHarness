@@ -125,6 +125,61 @@ describe('ordered interaction queue HTTP', () => {
     for (const request of before.run.extensionRequests) expect((await respond(run.sessionId, request.id, { cancelled: true })).status).toBe(404);
   });
 
+  it('resumes from its published event ID and starts an expired cursor at the canonical checkpoint', async () => {
+    const { run } = await begin();
+    const runtime = services.agentRuntime;
+    const url = `${base}/api/agent/sessions/${run.sessionId}/events`;
+    const mark = (text: string) => runtime.publishSessionEvent(run.sessionId, 'notice', { message: text });
+    const first = mark('native cursor');
+    const retained = mark('retained after cursor');
+    const readWire = async (suffix: string, lastEventId: string | undefined, verify: (next: () => Promise<string>) => Promise<void>) => {
+      const controller = new AbortController();
+      const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(2_000)]);
+      try {
+        const response = await fetch(url + suffix, { headers: { ...headers, ...(lastEventId ? { 'Last-Event-ID': lastEventId } : {}) }, signal });
+        expect(response.status).toBe(200);
+        const reader = response.body!.getReader(), decoder = new TextDecoder();
+        let pending = '';
+        await verify(async () => {
+          let end = pending.indexOf('\n\n');
+          while (end < 0) {
+            const { done, value } = await reader.read();
+            if (done) throw new Error('The event stream closed before the next frame.');
+            pending += decoder.decode(value, { stream: true });
+            end = pending.indexOf('\n\n');
+          }
+          const frame = pending.slice(0, end);
+          pending = pending.slice(end + 2);
+          return frame;
+        });
+      } finally { controller.abort(); }
+    };
+    const resumed = async (next: () => Promise<string>) => {
+      expect(await next()).toMatch(/event: connection\.ready\n.*"reset":false/);
+      const frame = await next();
+      expect(frame).toContain(`id: ${retained.id}\n`);
+      expect(frame).not.toContain('native cursor');
+    };
+    await readWire('', first.id, resumed);
+    await readWire(`?after=${first.sequence}`, 'foreign:1', resumed);
+    const invalid = await fetch(url, { headers: { ...headers, 'Last-Event-ID': 'foreign:1' } });
+    expect(invalid.status).toBe(400);
+
+    for (let index = 0; index < 2_000; index++) mark(`expired replay tail ${index}`);
+    expect(runtime.journal.replay(run.sessionId, first.sequence).reset).toBe(true);
+    const before = runtime.snapshot(run.sessionId);
+    await readWire(`?after=${first.sequence}`, undefined, async next => {
+      const ready = await next();
+      expect(ready).toMatch(/event: connection\.ready\n.*"reset":true/);
+      expect(ready).toContain(`"lastSequence":${before.lastSequence}`);
+      expect(ready).toContain(before.run!.extensionRequests![0]!.id);
+      const live = mark('first live event after reset');
+      const frame = await next();
+      expect(frame).toContain(`id: ${live.id}\n`);
+      expect(frame).not.toContain('expired replay tail');
+    });
+  });
+
   it('retains requests on failed executable rebuild, clears only successful rebuilds and rejects old context/IDs', async () => {
     const { run, context } = await begin();
     const before = await state(run.sessionId);
