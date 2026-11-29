@@ -55,7 +55,10 @@ import {
   OPENROUTER_MESSAGE_MODELS,
   OPENROUTER_COMPLETION_MODELS,
   ProviderCredentialService,
+  PROVIDER_USAGE_IDS,
   readBoundedResourceText,
+  type ProviderUsageConnection,
+  type ProviderUsageId,
   type CustomModelDefinition,
   type CustomProviderDefinition,
   type ModelCapabilities,
@@ -65,6 +68,9 @@ import {
 import type { AiProxyServer } from '../api/proxy.js';
 import { getPublishedModelMetadata } from './model-catalog.js';
 import { EncryptedCredentialStore } from '../security/credential-store.js';
+import { isOfficialProviderUsageOrigin } from './provider-usage.js';
+
+const usageDialect = (id: ProviderUsageId): string => id === 'moonshotai' ? 'moonshot' : id === 'moonshotai-cn' ? 'moonshot-cn' : id;
 
 const BUILTIN_IDS = new Set(['openai', 'anthropic', 'google', 'azure', 'vertex', 'bedrock', 'local', 'mock', 'github-copilot', 'openai-codex']);
 const NATIVE_AUTH_DIALECTS = ['kimi-coding', 'openrouter', 'anthropic', 'meta', 'xai'];
@@ -452,6 +458,40 @@ export class ProviderRegistryService {
       configured: this.proxy.isConfigured(provider.id) && (!NATIVE_AUTH_DIALECTS.includes(provider.dialect) || this.proxy.getAgentProvider(provider.id)?.validateConfig() === true),
       modelCount: this.state.models.filter(model => model.provider === provider.id).length,
     }));
+  }
+
+  /** Passive metadata only. A listed official connection does not imply an active grant. */
+  listUsageConnections(): ProviderUsageConnection[] {
+    return this.state.providers.flatMap(record => PROVIDER_USAGE_IDS.flatMap(provider => provider !== 'openai-codex'
+      && record.dialect === usageDialect(provider) && isOfficialProviderUsageOrigin(provider, record.baseUrl)
+      ? [{ provider, connection: record.id, label: record.name }] : []));
+  }
+
+  /** A configured record and the corresponding loaded credential slot must both remain current. */
+  async captureUsageGrant(provider: ProviderUsageId, id: string) {
+    const record = this.state.providers.find(row => row.id === id);
+    if (!record || record.disconnected || provider === 'openai-codex' || record.dialect !== usageDialect(provider)
+      || !isOfficialProviderUsageOrigin(provider, record.baseUrl)) return undefined;
+    const secret = this.volatileSecrets.get(id);
+    if (!secret || Object.keys(secret.headers).some(name => /^(?:authorization|proxy-authorization|cookie|api-key|x-api-key)$/iu.test(name))) return undefined;
+    await this.assertSource();
+    await this.credentialService.load();
+    const lease = this.credentialService.captureStoredCredential(record.credentialId ?? record.id);
+    const credential = lease?.credential;
+    const nativeKimi = credential?.type === 'oauth' && provider === 'kimi-coding' && credential.subscription?.provider === 'kimi-coding'
+      && credential.subscription.oauthHost === 'https://auth.kimi.com' && this.kimiIssuerHost(secret) === 'https://auth.kimi.com'
+      && secret.oauth?.subscription?.provider === 'kimi-coding' && secret.oauth.subscription.grantId === credential.subscription.grantId;
+    const token = credential?.type === 'api-key' && secret.apiKey === credential.apiKey ? credential.apiKey
+      : credential?.type === 'oauth' && nativeKimi && credential.expiresAt! > Date.now() ? credential.accessToken : undefined;
+    if (!token || !lease) return undefined;
+    const current = () => this.state.providers.find(row => row.id === id) === record && this.volatileSecrets.get(id) === secret
+      && lease.current() && (credential?.type !== 'oauth' || credential.expiresAt! > Date.now());
+    if (!current()) return undefined;
+    return { token, authorize: async () => {
+      if (!current()) return false;
+      try { await this.assertSource(); await this.credentialService.load(); return current(); }
+      catch { return false; }
+    } };
   }
 
   hasCredentials(id: string): boolean { return Boolean(this.readSecrets(id)); }

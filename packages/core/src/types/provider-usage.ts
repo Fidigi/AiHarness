@@ -3,6 +3,7 @@ export const PROVIDER_USAGE_IDS = [
   'vercel-ai-gateway', 'opencode-go', 'kimi-coding',
 ] as const;
 export type ProviderUsageId = typeof PROVIDER_USAGE_IDS[number];
+export interface ProviderUsageConnection { provider: ProviderUsageId; connection: string; label: string }
 export type AccountUsageCurrency = 'USD' | 'CNY';
 export type AccountUsageMetric =
   | { key: 'availability'; value: boolean }

@@ -824,6 +824,14 @@ export class ProviderCredentialService {
     return structuredClone(credential);
   }
 
+  /** Bind a process-private read to its exact stored slot and lifecycle, without resolving or refreshing it. */
+  captureStoredCredential(provider: string): { credential: ProviderCredential; current: () => boolean } | undefined {
+    const id = providerId(provider), generation = this.generations.get(id);
+    const slot = () => this.volatile.get(id) ?? this.options.store?.get(this.storageName(id));
+    const original = slot(), credential = this.readStoredCredential(id);
+    return credential ? { credential, current: () => this.generations.get(id) === generation && slot() === original } : undefined;
+  }
+
   async setApiKey(provider: string, apiKey: string, persist = true, vertexAuthMode?: ProviderApiKeyCredential['vertexAuthMode']): Promise<ProviderCredentialDescriptor> {
     const id = providerId(provider);
     if (vertexAuthMode !== undefined && (id !== 'vertex' || vertexAuthMode !== 'api-key' && vertexAuthMode !== 'bearer')) throw new ProviderCredentialError('invalid-credential', 'The provider credential is invalid.');

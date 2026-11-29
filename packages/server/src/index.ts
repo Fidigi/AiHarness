@@ -41,6 +41,7 @@ import { createMcpRouter } from './api/mcp-routes.js';
 import { createModelRouter } from './api/model-routes.js';
 import { createPluginRouter } from './api/plugin-routes.js';
 import { createProviderRegistryRouter } from './api/provider-registry-routes.js';
+import { createProviderUsageRouter } from './api/provider-usage-routes.js';
 import { createPushRouter } from './api/push-routes.js';
 import { createSkillRouter } from './api/skill-routes.js';
 import { createSubagentRouter } from './api/subagent-routes.js';
@@ -74,7 +75,7 @@ import {
 import { getAppUpdateStatus } from './runtime/app-update.js';
 import { ProviderOAuthService, customProviderOAuthContext } from './runtime/provider-oauth.js';
 import { resolveGitHubCopilotSubscription } from './runtime/github-copilot.js';
-import { resolveOpenAICodexSubscription } from './runtime/openai-codex.js';
+import { captureOpenAICodexUsageGrant, resolveOpenAICodexSubscription } from './runtime/openai-codex.js';
 import { providerOperation } from './runtime/provider-administration.js';
 
 export type { ChatOptions } from '@ai-harness/core';
@@ -637,6 +638,10 @@ export function createApp(config?: ServerConfig): express.Application {
     }
     next();
   });
+  // Account reads have their own read-only grant lookup, not inference bootstrap.
+  app.use('/api/provider-usage', createProviderUsageRouter(servicesPromise, credentialRuntime.controller.signal,
+    () => captureOpenAICodexUsageGrant(() => credentialRuntime.service, credentialRuntime.filePath,
+      applicationProxy.getCredentialRedactor(), credentialRuntime.controller.signal)));
   app.use('/api', async (request, _response, next) => {
     // Inventory and independent sidebar presentation never initialize credentials.
     if ((request.method === 'GET' && request.path === '/mcp')
