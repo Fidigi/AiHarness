@@ -1,7 +1,26 @@
-import type { DocxPreview, DocxPreviewBlock } from '@ai-harness/core';
+import type { DocxPreview, DocxPreviewBlock, HtmlPreview, HtmlPreviewNode, HtmlPreviewTag } from '@ai-harness/core';
 import { apiFetch } from './api';
 
-export type DocumentPreviewData = { kind: 'pdf'; bytes: Uint8Array } | DocxPreview;
+export type DocumentPreviewData = { kind: 'pdf'; bytes: Uint8Array } | DocxPreview | HtmlPreview;
+
+const htmlTags = new Set<string>([
+  'p', 'div', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'ul', 'ol', 'li', 'table', 'caption',
+  'thead', 'tbody', 'tfoot', 'tr', 'th', 'td', 'pre', 'code', 'blockquote', 'br', 'hr', 'strong', 'em',
+] satisfies HtmlPreviewTag[]);
+
+function htmlNodes(input: unknown): input is HtmlPreviewNode[] {
+  let count = 0, chars = 0;
+  const validate = (value: unknown, depth: number): boolean => Array.isArray(value)
+    && (!value.length || depth <= 14) && value.every(node => {
+      if (++count > 2_048) return false;
+      if (typeof node === 'string') return (chars += node.length) <= 128 * 1024;
+      return !!node && typeof node === 'object' && Object.keys(node).length === 2
+        && typeof node.tag === 'string' && htmlTags.has(node.tag) && Array.isArray(node.children)
+        && ((node.tag !== 'br' && node.tag !== 'hr') || node.children.length === 0)
+        && validate(node.children, depth + 1);
+    });
+  return validate(input, 0);
+}
 
 function richBlocks(value: unknown): DocxPreviewBlock[] | undefined {
   if (!Array.isArray(value) || value.length === 0 || value.length > 1_032) return undefined;
@@ -48,6 +67,9 @@ export async function readDocumentPreview(cwd: string, path: string, signal: Abo
     && 'text' in data && typeof data.text === 'string' && data.text.length <= 200_000) {
     const blocks = richBlocks('blocks' in data ? data.blocks : undefined);
     return { kind: 'docx', text: data.text, ...(blocks ? { blocks } : {}) };
+  }
+  if (data && typeof data === 'object' && 'kind' in data && data.kind === 'html') {
+    return { kind: 'html', ...('nodes' in data && htmlNodes(data.nodes) ? { nodes: data.nodes } : {}) };
   }
   throw new Error('Preview unavailable');
 }

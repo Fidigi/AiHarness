@@ -740,6 +740,7 @@ function FilePreview({ file, cwd, downloadUrl }: { file: WorkspaceFileContent; c
   const { locale } = useI18n();
   const copy = filePreviewMessages(locale);
   if (/\.(pdf|docx)$/i.test(file.path)) return <DocumentPreview cwd={cwd} path={file.path} />;
+  if (/\.html?$/i.test(file.path) && !file.binary) return <DocumentPreview cwd={cwd} path={file.path} htmlSource={file.content ?? ''} />;
   if (/\.(csv|tsv)$/i.test(file.path) && !file.binary) {
     try {
       const rows = parseDelimited(file.content ?? '', /\.tsv$/i.test(file.path) ? '\t' : ',');

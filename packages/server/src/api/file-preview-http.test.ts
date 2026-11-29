@@ -142,6 +142,27 @@ describe('native authenticated document reads', () => {
     expect((await source(path.basename(oversized))).status).toBe(413);
   });
 
+  it('returns trusted HTML as a typed optional projection and withholds sensitive decoded text', async () => {
+    await writeFile(path.join(cwd, 'visual.htm'), Buffer.from('\uFEFF<h2>Bonjour 😀</h2><script>document.title="not used"</script>', 'utf16le').swap16());
+    expect((await read('visual.htm', '')).status).toBe(401);
+    expect((await fetch(`${base}/api/workspaces/trust`, { method: 'POST', headers: { Authorization: `Bearer ${admin}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ cwd, confirm: true }) })).status).toBe(200);
+    expect((await read('visual.htm', user, cwd, 'https://foreign.invalid')).status).toBe(403);
+    const response = await read('visual.htm', user);
+    expect(response.status).toBe(200);
+    expect(response.headers.get('Content-Type')).toMatch(/^application\/json/);
+    expect(response.headers.get('X-Content-Type-Options')).toBe('nosniff');
+    expect(response.headers.get('Cache-Control')).toBe('no-store');
+    expect(await response.json()).toEqual({ kind: 'html', nodes: [{ tag: 'h2', children: ['Bonjour 😀'] }] });
+    const encoded = [...admin].map(char => `&#${char.codePointAt(0)};`).join('');
+    await writeFile(path.join(cwd, 'protected.html'), `<p>${encoded}</p>`);
+    expect(await (await read('protected.html')).json()).toEqual({ kind: 'html' });
+    await writeFile(path.join(cwd, 'structure-limit.htm'), '<div>'.repeat(16) + 'deep' + '</div>'.repeat(16));
+    expect(await (await read('structure-limit.htm')).json()).toEqual({ kind: 'html' });
+    await writeFile(path.join(cwd, 'oversized.html'), Buffer.alloc(2 * 1024 * 1024 + 1, 65));
+    expect((await read('oversized.html')).status).toBe(413);
+  });
+
   it('redacts decoded DOCX text and refuses sensitive PDF bytes, preserving independent attachment downloads', async () => {
     await writeFile(path.join(cwd, 'secret.docx'), docxDocument(`<w:p><w:pPr><w:pStyle w:val="Heading1"/></w:pPr><w:r><w:t>Before &#119;</w:t></w:r><w:r><w:t>${admin.slice(1)} After</w:t></w:r></w:p>`));
     const text = await read('secret.docx').then(response => response.json());

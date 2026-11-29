@@ -32,10 +32,19 @@ for (const scenario of [
     await writeFile(path.join(cwd, 'report.pdf'), pdfDocument());
     await writeFile(path.join(cwd, 'bad.docx'), 'PRIVATE-DOCX-PARSER-DETAIL');
     const unicodeHtml = '<script>window.fileEncodingExecuted=true</script>';
-    const unicodeBytes = Buffer.from(`\uFEFFJournal Windows 😀\n${unicodeHtml}`, 'utf16le').swap16();
+    const unicodeText = `Journal Windows 😀\n${unicodeHtml}\n`
+      + '<h2 id="borrowed" style="color:red" onclick="window.fileEncodingExecuted=true">Document &amp; notes</h2>'
+      + '<p>Open <a href="https://external.invalid/html-link">literal link label</a></p>'
+      + '<ol><li>First<li>Second</ol><table><thead><tr><th>Count</th></tr></thead><tbody><tr><td>42</td></tr></tbody></table>'
+      + '<img src="https://external.invalid/html-image"><iframe src="https://external.invalid/html-frame"></iframe>'
+      + '<style>@import url(https://external.invalid/html-style);</style>'
+      + '<form action="https://external.invalid/html-form"><input><button>Send</button></form>';
+    const unicodeBytes = Buffer.from(`\uFEFF${unicodeText}`, 'utf16le').swap16();
+    const deepHtml = '<div>'.repeat(16) + 'deep literal' + '</div>'.repeat(16);
     if (locale === 'en' && width === 1280) {
       await writeFile(path.join(cwd, 'field-notes.docx'), richDocxDocument());
       await writeFile(path.join(cwd, 'windows.html'), unicodeBytes);
+      await writeFile(path.join(cwd, 'deep-page.htm'), deepHtml);
       await writeFile(path.join(cwd, 'broken-encoding.txt'), Buffer.concat([Buffer.from('damaged text '), Buffer.from([0xe2, 0x82])]));
       const large = Buffer.alloc(2 * 1024 * 1024, 'log\n');
       large.write('First large page\n');
@@ -145,22 +154,56 @@ for (const scenario of [
         await panel.getByRole('button', { name: 'Close file fallback.cpp', exact: true }).click();
       } finally { await page.context().unroute(workerAsset); }
       await open('windows.html');
-      await expect(panel.locator('.text-preview')).toContainText('Journal Windows 😀');
-      await expect(panel.locator('.text-preview')).toContainText(unicodeHtml);
-      await expect(panel.locator('.text-preview script, .text-preview iframe')).toHaveCount(0);
+      const html = panel.locator('.html-preview');
+      await expect(html).toContainText('Journal Windows 😀');
+      const heading = html.getByRole('heading', { level: 2, name: 'Document & notes' });
+      await expect(heading).toBeVisible();
+      expect(await heading.getAttribute('id')).toBeNull();
+      expect(await heading.getAttribute('style')).toBeNull();
+      expect(await heading.getAttribute('onclick')).toBeNull();
+      await expect(html.locator('ol > li')).toHaveText(['First', 'Second']);
+      await expect(html.getByRole('columnheader')).toHaveText('Count');
+      await expect(html.getByRole('cell')).toHaveText('42');
+      await expect(html).toContainText('literal link label');
+      await expect(html.locator('a, img, iframe, script, style, form, input, button, [src], [href]')).toHaveCount(0);
+      await expect(html).not.toContainText('fileEncodingExecuted');
+      await heading.click();
       expect(await page.evaluate(() => 'fileEncodingExecuted' in globalThis)).toBe(false);
+      expect(external).toEqual([]);
       await panel.getByRole('button', { name: 'Source', exact: true }).click();
       await expect(panel.locator('#source-line-1 code')).toHaveText('Journal Windows 😀');
       await expect(panel.locator('#source-line-2 .syntax-keyword').first()).toBeVisible();
       expect(sourceWorkers.length).toBeGreaterThan(0);
       await expect(panel.locator('.source-view script')).toHaveCount(0);
+      const delayedPreview = (url: URL) => url.pathname === '/api/files/preview' && url.searchParams.get('path') === 'windows.html';
+      const previewArrived = Promise.withResolvers<void>(), releasePreview = Promise.withResolvers<void>(), previewSettled = Promise.withResolvers<void>();
+      await page.route(delayedPreview, async route => {
+        const response = await route.fetch();
+        previewArrived.resolve();
+        await releasePreview.promise;
+        try { await route.fulfill({ response }); } catch { /* Source retired this request. */ }
+        finally { previewSettled.resolve(); }
+      }, { times: 1 });
+      try {
+        await panel.getByRole('button', { name: 'Preview', exact: true }).click();
+        await previewArrived.promise;
+        await panel.getByRole('button', { name: 'Source', exact: true }).click();
+        releasePreview.resolve();
+        await previewSettled.promise;
+        await expect(html).toHaveCount(0);
+        await expect(panel.locator('#source-line-1 code')).toHaveText('Journal Windows 😀');
+      } finally { releasePreview.resolve(); await page.unroute(delayedPreview); }
       await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin: base });
       await panel.getByRole('button', { name: 'Copy', exact: true }).click();
-      expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(`Journal Windows 😀\n${unicodeHtml}`);
+      expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(unicodeText);
       const unicodeDownload = page.waitForEvent('download');
       await panel.getByRole('link', { name: copy.download, exact: true }).click();
       expect(await readFile((await (await unicodeDownload).path())!)).toEqual(unicodeBytes);
       await panel.getByRole('button', { name: 'Close file windows.html', exact: true }).click();
+      await open('deep-page.htm');
+      await expect(panel.locator('.html-literal pre')).toHaveText(deepHtml);
+      await expect(html).toHaveCount(0);
+      await panel.getByRole('button', { name: 'Close file deep-page.htm', exact: true }).click();
       await open('broken-encoding.txt');
       await expect(panel.locator('.text-preview')).toHaveText('damaged text �');
       await panel.getByRole('button', { name: 'Close file broken-encoding.txt', exact: true }).click();

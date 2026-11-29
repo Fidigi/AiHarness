@@ -19,6 +19,7 @@ import type { RuntimeServices } from '../runtime/services.js';
 import { requireCapability } from '../security/request-security.js';
 import { SseChannel } from './sse-channel.js';
 import { docxPreview, DocumentPreviewError } from './docx-preview.js';
+import { htmlPreview } from './html-preview.js';
 import { FILE_TRANSFER_BYTES, MAX_UPLOAD_FILES, readMultipartUpload } from './file-upload.js';
 import { sessionCopyRequest } from './session-copy-request.js';
 
@@ -490,7 +491,8 @@ export function createFileRouter(servicesPromise: Promise<RuntimeServices>): Rou
       const services = await servicesPromise;
       const { target } = await workspaceRequest(services, request, 'file');
       const extension = path.extname(target).toLowerCase();
-      if (extension !== '.pdf' && extension !== '.docx') {
+      const html = extension === '.html' || extension === '.htm';
+      if (!html && extension !== '.pdf' && extension !== '.docx') {
         response.status(415).json({ code: 'FILE_PREVIEW_UNSUPPORTED', error: 'Unsupported document preview.' });
         return;
       }
@@ -508,7 +510,11 @@ export function createFileRouter(servicesPromise: Promise<RuntimeServices>): Rou
       response.once('close', () => { controller.abort(); if (!parsingDocx) release(); });
       const { bytes } = await readStableDownload(target, MAX_SOURCE_BYTES);
       if (controller.signal.aborted) return;
-      if (extension === '.docx') {
+      if (html) {
+        const encoding = textEncoding(bytes);
+        if (!encoding) throw new DocumentPreviewError('FILE_PREVIEW_INVALID');
+        response.json(htmlPreview(new TextDecoder(encoding).decode(bytes), services.redactText));
+      } else if (extension === '.docx') {
         const preview = await docxPreview(bytes, { redactText: services.redactText,
           containsCredential: image => containsKnownCredential(services, image), signal: controller.signal });
         if (!controller.signal.aborted) response.json(preview);

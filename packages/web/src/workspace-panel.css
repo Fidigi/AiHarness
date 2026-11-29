@@ -76,15 +76,16 @@
 .open-file-tabs [aria-selected="true"] { color: var(--text-primary); background: var(--surface-selected); box-shadow: inset 0 -3px var(--text-link); }
 .open-file-tabs > button { flex: 0 0 36px; }
 .open-file-tabs button:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
-.docx-preview, .pdf-preview, .delimited-preview { padding: .7rem; }
-.docx-preview pre, .pdf-preview pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+.docx-preview, .pdf-preview, .delimited-preview, .html-preview, .html-literal { padding: .7rem; }
+.docx-preview pre, .pdf-preview pre, .html-literal pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 .docx-preview > p { margin-bottom: .7rem; font-size: .8rem; }
-.docx-structure { display: grid; gap: .6rem; min-width: 0; overflow-wrap: anywhere; }
-.docx-structure p, .docx-structure li, .docx-structure td { white-space: pre-wrap; }
-.docx-structure ul, .docx-structure ol { padding-inline-start: 1.5rem; }
-.docx-structure table { border-collapse: collapse; table-layout: fixed; width: 100%; }
-.docx-structure td { padding: .4rem; border: 1px solid var(--border-subtle); vertical-align: top; }
-.docx-structure img { display: block; max-width: 100%; height: auto; }
+.document-structure { display: grid; gap: .6rem; min-width: 0; overflow-wrap: anywhere; }
+.docx-preview .document-structure p, .docx-preview .document-structure li, .docx-preview .document-structure td,
+.html-preview pre { white-space: pre-wrap; }
+.document-structure ul, .document-structure ol { padding-inline-start: 1.5rem; }
+.document-structure table { border-collapse: collapse; table-layout: fixed; width: 100%; }
+.document-structure th, .document-structure td { padding: .4rem; border: 1px solid var(--border-subtle); vertical-align: top; }
+.document-structure img { display: block; max-width: 100%; height: auto; }
 .pdf-controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; margin-bottom: .7rem; }
 .pdf-controls button { min-height: 36px; padding: .4rem; border: 1px solid var(--border-control); border-radius: 4px; color: inherit; background: transparent; }
 .pdf-preview canvas { display: block; max-width: 100%; height: auto; margin: auto; background: white; }

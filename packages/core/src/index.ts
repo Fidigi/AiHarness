@@ -474,6 +474,7 @@ export type {
 
 export type { SidebarState, SidebarChange, SidebarMutationResult, SidebarReadReceipt } from './types/sidebar-state.js';
 export type { DocxPreview, DocxPreviewBlock } from './types/document-preview.js';
+export type { HtmlPreview, HtmlPreviewNode, HtmlPreviewTag } from './types/html-preview.js';
 
 // Opt-in ownership receipts for guarded rollback; not an OS atomic compare-and-swap.
 export {
