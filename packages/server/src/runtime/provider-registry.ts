@@ -467,31 +467,31 @@ export class ProviderRegistryService {
       ? [{ provider, connection: record.id, label: record.name }] : []));
   }
 
-  /** A configured record and the corresponding loaded credential slot must both remain current. */
-  async captureUsageGrant(provider: ProviderUsageId, id: string) {
-    const record = this.state.providers.find(row => row.id === id);
-    if (!record || record.disconnected || provider === 'openai-codex' || record.dialect !== usageDialect(provider)
-      || !isOfficialProviderUsageOrigin(provider, record.baseUrl)) return undefined;
-    const secret = this.volatileSecrets.get(id);
-    if (!secret || Object.keys(secret.headers).some(name => /^(?:authorization|proxy-authorization|cookie|api-key|x-api-key)$/iu.test(name))) return undefined;
-    await this.assertSource();
-    await this.credentialService.load();
-    const lease = this.credentialService.captureStoredCredential(record.credentialId ?? record.id);
-    const credential = lease?.credential;
-    const nativeKimi = credential?.type === 'oauth' && provider === 'kimi-coding' && credential.subscription?.provider === 'kimi-coding'
-      && credential.subscription.oauthHost === 'https://auth.kimi.com' && this.kimiIssuerHost(secret) === 'https://auth.kimi.com'
-      && secret.oauth?.subscription?.provider === 'kimi-coding' && secret.oauth.subscription.grantId === credential.subscription.grantId;
-    const token = credential?.type === 'api-key' && secret.apiKey === credential.apiKey ? credential.apiKey
-      : credential?.type === 'oauth' && nativeKimi && credential.expiresAt! > Date.now() ? credential.accessToken : undefined;
-    if (!token || !lease) return undefined;
-    const current = () => this.state.providers.find(row => row.id === id) === record && this.volatileSecrets.get(id) === secret
-      && lease.current() && (credential?.type !== 'oauth' || credential.expiresAt! > Date.now());
-    if (!current()) return undefined;
-    return { token, authorize: async () => {
-      if (!current()) return false;
-      try { await this.assertSource(); await this.credentialService.load(); return current(); }
-      catch { return false; }
-    } };
+  /** Borrow the stored credential, not the inference cache, which can be rehydrated by other routes. */
+  captureUsageGrant(provider: ProviderUsageId, id: string) {
+    return this.withMutation(async () => {
+      const record = this.state.providers.find(row => row.id === id), store = this.secretStore;
+      if (!record || record.disconnected || !store || provider === 'openai-codex' || record.dialect !== usageDialect(provider)
+        || !isOfficialProviderUsageOrigin(provider, record.baseUrl)) return undefined;
+      await this.assertSource();
+      await this.credentialService.load();
+      const lease = this.credentialService.captureStoredCredential(record.credentialId ?? id), credential = lease?.credential;
+      if (!lease || !credential) return undefined;
+      const headerSlot = this.headerStorageName(id), headerSource = store.get(headerSlot);
+      if (headerSource && Object.keys(headers(JSON.parse(headerSource))).some(name => /^(?:authorization|proxy-authorization|cookie|api-key|x-api-key)$/iu.test(name))) return undefined;
+      const officialKimi = () => credential.type === 'oauth' && provider === 'kimi-coding' && credential.subscription?.provider === 'kimi-coding'
+        && credential.subscription.oauthHost === 'https://auth.kimi.com' && this.kimiIssuerHost({ headers: {}, oauth: credential }) === 'https://auth.kimi.com';
+      const source = this.source, identity = this.sourceIdentity, fingerprint = JSON.stringify(record);
+      const current = () => this.source === source && this.sameIdentity(this.sourceIdentity, identity)
+        && JSON.stringify(this.state.providers.find(row => row.id === id)) === fingerprint && store.get(headerSlot) === headerSource && lease.current()
+        && (credential.type === 'api-key' || officialKimi() && (credential.expiresAt ?? 0) > Date.now());
+      if (!current()) return undefined;
+      return { token: credential.type === 'api-key' ? credential.apiKey : credential.accessToken, current, authorize: () => this.withMutation(async () => {
+        if (!current()) return false;
+        try { await this.credentialService.load(); await this.assertSource(); return current(); }
+        catch { return false; }
+      }) };
+    });
   }
 
   hasCredentials(id: string): boolean { return Boolean(this.readSecrets(id)); }

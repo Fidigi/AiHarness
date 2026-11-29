@@ -53,7 +53,7 @@ async function parse(response: Response, signal: AbortSignal): Promise<unknown> 
 }
 
 /** One read per admitted request. Callers supply only an owned local grant, never headers or target URLs. */
-export async function queryProviderUsage(provider: ProviderUsageId, grant: { token: string; accountId?: string },
+export async function queryProviderUsage(provider: ProviderUsageId, grant: { token: string; accountId?: string; current?(): boolean },
   caller: AbortSignal, fetcher: typeof fetch = fetch): Promise<ProviderUsageResult> {
   const signal = AbortSignal.any([caller, AbortSignal.timeout(15_000)]);
   const { token, accountId } = grant;
@@ -66,12 +66,14 @@ export async function queryProviderUsage(provider: ProviderUsageId, grant: { tok
   let response: Response | undefined;
   try {
     response = await wait(signal, async () => {
+      if (grant.current?.() === false) return undefined;
       const value = await fetcher(target, { method: 'GET', signal, redirect: 'error', cache: 'no-store', credentials: 'omit',
         headers: { Accept: 'application/json', Authorization: `Bearer ${token}`, ...(accountId ? { 'ChatGPT-Account-Id': accountId } : {}) } });
       if (signal.aborted) { void value.body?.cancel().catch(() => undefined); signal.throwIfAborted(); }
       return value;
     });
     signal.throwIfAborted();
+    if (!response) return { provider, status: 'unavailable' };
     if (response.redirected || response.url && response.url !== target) return { provider, status: 'error' };
     if (response.status === 401 || response.status === 403) return { provider, status: 'unavailable' };
     if (!response.ok) return { provider, status: 'error' };

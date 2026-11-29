@@ -86,6 +86,17 @@ it('queries all ten through the actual authenticated route, including a cold Cod
   await expect(access(path.join(root, 'unexpected-credential-command'))).rejects.toMatchObject({ code: 'ENOENT' });
 });
 
+it('does not retire a grant when Settings passively reloads the identical provider registry', async () => {
+  call.mockClear();
+  let finish!: (response: Response) => void;
+  call.mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
+  const pending = ask('deepseek');
+  await vi.waitFor(() => expect(call).toHaveBeenCalledOnce());
+  try { await services.providerRegistry.reload(); }
+  finally { finish(Response.json({ balance_infos: [{ currency: 'USD', total_balance: '10.2' }] })); }
+  expect(await (await pending).json()).toMatchObject({ status: 'ready' });
+});
+
 it('withholds mismatched, expired, proxied and replaced grants even on an otherwise valid response', async () => {
   call.mockClear();
   expect(await (await ask('moonshotai-cn', 'usage-moonshotai')).json()).toEqual({ provider: 'moonshotai-cn', status: 'unavailable' });

@@ -26,7 +26,7 @@ export async function captureOpenAICodexUsageGrant(credentials: () => ProviderCr
   const { accountId } = credential.subscription;
   const current = () => bound() && captured.current() && credential.expiresAt! > Date.now();
   if (!current()) return undefined;
-  return { token: credential.accessToken, accountId, authorize: async () => {
+  return { token: credential.accessToken, accountId, current, authorize: async () => {
     if (!current()) return false;
     try { await reader.load(); return current(); } catch { return false; }
   } };

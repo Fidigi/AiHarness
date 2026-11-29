@@ -7,7 +7,7 @@ import type { RuntimeServices } from '../runtime/services.js';
 import { sessionCopyRequest } from './session-copy-request.js';
 
 export function createProviderUsageRouter(services: Promise<RuntimeServices>, lifetime: AbortSignal,
-  captureCodex: () => Promise<{ token: string; accountId: string; authorize(): Promise<boolean> } | undefined>): Router {
+  captureCodex: () => Promise<{ token: string; accountId: string; current(): boolean; authorize(): Promise<boolean> } | undefined>): Router {
   const router = Router();
   let inFlight = 0;
   router.use((_request, response, next) => { response.setHeader('Cache-Control', 'no-store'); next(); });
@@ -42,15 +42,15 @@ export function createProviderUsageRouter(services: Promise<RuntimeServices>, li
       if (!current()) return;
       const grant = provider === 'openai-codex' ? connection === provider ? await captureCodex() : undefined
         : await runtime.providerRegistry.captureUsageGrant(provider, connection);
-      const authorized = async () => current() && grant && await grant.authorize() && current();
+      const authorized = async () => current() && grant && await grant.authorize() && grant.current() && current();
       if (!grant || !await authorized()) { if (current()) response.json(refuse()); return; }
-      const result = await queryProviderUsage(provider, grant, signal);
+      const result = await queryProviderUsage(provider, { ...grant, current: () => current() && grant.current() }, signal);
       if (!current()) return;
       const owned = await authorized();
       if (!current()) return;
       // A provider can reflect a credential even into a nominally numeric field.
       const encoded = JSON.stringify(result);
-      if (!owned) response.json(refuse());
+      if (!owned || !grant.current()) response.json(refuse());
       else if (runtime.redactText(encoded) !== encoded || reflectsGrant(result, grant.token)
         || 'accountId' in grant && typeof grant.accountId === 'string' && reflectsGrant(result, grant.accountId)) response.json({ provider, status: 'error' });
       else response.json(result);
