@@ -1724,6 +1724,7 @@ async function main(): Promise<void> {
     keyBindings.clearAll();
     hotkeyView = undefined;
     promptBoundary.close();
+    filteredTerminalInput?.stopKeyboard();
     statusRevision++;
     sessionManager.off('session:update', onTerminalSessionUpdate);
     sessionManager.off('compaction:end', onTerminalSessionUpdate);
@@ -3178,6 +3179,12 @@ async function main(): Promise<void> {
   await activateSystemThemeProbe();
   const keyInput = new KeypressFilteredInput(process.stdin);
   filteredTerminalInput = keyInput;
+  const startTerminalKeyboard = (): void => {
+    if (process.stdin.isTTY && process.stdout.isTTY && process.env.TERM && process.env.TERM !== 'dumb') {
+      keyInput.startKeyboard(sequence => process.stdout.write(sequence));
+    }
+  };
+  process.once('exit', () => keyInput.stopKeyboard());
   const ownsEditorFocus=()=>!shuttingDown&&!externalEditorOpen&&!hotkeyView&&!terminalInteractions?.active&&!activeSessionNavigation;
   const newKeyQueue=()=>({tail:Promise.resolve(),size:0,lifetime:new AbortController()});
   let keyQueue=newKeyQueue(), replayingKey=false;
@@ -3290,13 +3297,14 @@ async function main(): Promise<void> {
       onDequeue: currentInput => restoreQueuedInput(currentInput),
       recordHistory: () => !hotkeyView && !terminalInteractions?.active,
       onExternalEditor: async currentInput => {
+        keyInput.stopKeyboard();
         process.stdout.write('\x1b[?2004l');
         fullscreenTerminal.leave();externalEditorOpen=true;
         try {
           return await editInExternalEditor(currentInput, settingsResolution.settings.externalEditor);
         } finally {
           externalEditorOpen=false;
-          if (!shuttingDown) { fullscreenTerminal.enter(); process.stdout.write('\x1b[?2004h'); }
+          if (!shuttingDown) { fullscreenTerminal.enter(); process.stdout.write('\x1b[?2004h'); startTerminalKeyboard(); }
         }
       },
     }, keyInput);
@@ -3503,6 +3511,7 @@ async function main(): Promise<void> {
           regularEditing = true;externalEditorOpen=true;
           const draft = rl.line, cursor = rl.cursor;
           replaceReadlineValue('');
+          keyInput.stopKeyboard();
           process.stdout.write('\x1b[?2004l');
           try {
             const content = await editInExternalEditor(draft, settingsResolution.settings.externalEditor);
@@ -3511,7 +3520,7 @@ async function main(): Promise<void> {
             if (!regularClosed && !shuttingDown) { replaceReadlineValue(draft, cursor); reportError(error instanceof Error ? error.message : String(error)); }
           } finally {
             regularEditing = false;externalEditorOpen=false;
-            if (!regularClosed && !shuttingDown) { process.stdout.write('\x1b[?2004h'); rl.prompt(true); }
+            if (!regularClosed && !shuttingDown) { process.stdout.write('\x1b[?2004h'); startTerminalKeyboard(); rl.prompt(true); }
           }
           return true;
         }
@@ -3546,6 +3555,7 @@ async function main(): Promise<void> {
     } catch { reportError('Package release notes could not be presented or acknowledged.'); }
   }
   process.stdout.write('\x1b[?2004h');
+  startTerminalKeyboard();
 
   if (initialPrompts.length) {
     void (async () => {

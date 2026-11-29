@@ -86,6 +86,34 @@ describe('actual readline keypress interception', () => {
       await setImmediate(); expect(paste).toHaveBeenCalledTimes(1); expect(f.rl.line).toBe('');
     } finally { f.close(); }
   });
+  it('normalizes fragmented enhanced keys, not their releases, replies or pasted controls', async () => {
+    const f = fixture(), paste = vi.fn(), gate = vi.fn(() => false), write = vi.fn();
+    try {
+      f.input.setPasteHandler(paste); f.input.setKeypressGate(gate); f.input.startKeyboard(write);
+      for (const byte of Buffer.from('\x1b[?7u\x1b[?1;2c\x1b[97:65;2u\x1b[120;1:3u\x1b[30028u')) f.source.write(Buffer.from([byte]));
+      expect(f.rl.line).toBe('A界');
+      expect(gate).toHaveBeenCalledTimes(2);
+      f.source.write('\x1b[200~\x1b[13;3umarker\x1b[201~');
+      expect(paste).toHaveBeenCalledExactlyOnceWith('marker');
+      expect(gate).toHaveBeenCalledTimes(2);
+      f.input.stopKeyboard();
+      f.source.write('\x1b[?7u\x1b[88u');
+      expect(f.rl.line).toBe('A界');
+      expect(write.mock.calls.flat()).toEqual(['\x1b[>7u\x1b[?u\x1b[c', '\x1b[<1u']);
+    } finally { f.close(); }
+  });
+
+  it('uses a confirmed DA fallback and withdraws xterm reporting on handoff', () => {
+    const f = fixture(), write = vi.fn(), gate = vi.fn(() => true);
+    try {
+      f.input.setPasteHandler(vi.fn()); f.input.setKeypressGate(gate); f.input.startKeyboard(write);
+      f.source.write('\x1b[?1;2c\x1b[27;3;13~\x1b[?7u');
+      expect(gate).toHaveBeenCalledExactlyOnceWith('', expect.objectContaining({ name: 'return', meta: true }));
+      f.input.stopKeyboard();
+      expect(write.mock.calls.flat()).toEqual(['\x1b[>7u\x1b[?u\x1b[c', '\x1b[<1u', '\x1b[>4;2m', '\x1b[>4;0m']);
+    } finally { f.close(); }
+  });
+
   it('retains theme-response filtering before decoding/gating user keys', async () => {
     const f = fixture();
     try {
