@@ -349,6 +349,8 @@ export type {
 } from './sessions/branch-summarization.js';
 export type { SessionContextEdit, SessionLoadout, SessionFileOperations, SessionCompactionCheckpoint } from './sessions/session-context-state.js';
 export { getSessionAccounting } from './sessions/session-accounting.js';
+export { PROVIDER_USAGE_IDS } from './types/provider-usage.js';
+export type { ProviderUsageId, ProviderUsageResult, AccountUsageCurrency, AccountUsageMetric, AccountUsageReport, AccountUsageWindow } from './types/provider-usage.js';
 export { readSideChat, readSideChatOwnEntries } from './sessions/side-chat.js';
 export type { SessionAccounting, SessionUsageAccounting } from './sessions/session-accounting.js';
 export {
