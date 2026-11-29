@@ -72,6 +72,16 @@ export default async api=>{
     return 'COMPLETED';
   });
   api.registerCommand('completion-off',{description:'Retire draft completion',handler:()=>{remove();return 'COMPLETION_OFF';}});
+  const removeEditorPaste=api.registerEditorPaste(async event=>{
+    assert.ok(Object.isFrozen(event));assert.equal(event.cwd,${JSON.stringify(cwd)});assert.equal(event.sessionId,'host-main');
+    await trace({event:'physical-paste',text:event.text});
+    if(event.text==='hold paste'){
+      while(!await readFile(release+'.physical','utf8').catch(()=>''))await new Promise(resolve=>setTimeout(resolve,10));
+      await trace({event:'physical-paste-late',aborted:event.signal.aborted});return 'STALE_PHYSICAL_PASTE';
+    }
+    return 'EDITED:'+event.text;
+  });
+  api.registerCommand('physical-paste-off',{description:'Restore native paste',handler:()=>{removeEditorPaste();return 'PHYSICAL_PASTE_OFF';}});
   let retainedPaste;
   api.registerCommand('draft-proof',{description:'Edit the Main draft',handler:async(args,ctx,set,_view,paste)=>{
     if(args==='late'){retainedPaste('RETIRED_PASTE');return 'DRAFT_LATE_SETTLED';}
@@ -225,6 +235,20 @@ try{
    assert.ok(!output.slice(offset).includes('STALE_REPLACEMENT')&&!output.slice(offset).includes('STALE_PASTE'));
    terminal.write('\r');await settled(3);
    assert.equal((await traces()).filter(row=>row.event==='completion-model').at(-1)?.text,'NEWER_OPERATOR_DRAFT');
+   await readyAfter(offset,'[Mock AI Response]');
+   const paste=text=>terminal.write('\x1b[200~'+text+'\x1b[201~');
+   offset=output.length;paste('physical\n!inert');
+   await waitFor(()=>{const text=stripVTControlCharacters(output.slice(offset));return text.includes('EDITED:physical')&&text.includes('!inert');});
+   terminal.write('\x15');paste('hold paste');
+   await waitFor(async()=>(await traces()).some(row=>row.event==='physical-paste'&&row.text==='hold paste'));
+   terminal.write('NEWER_AFTER_PASTE');await waitFor(()=>output.slice(offset).includes('NEWER_AFTER_PASTE'));
+   await writeFile(path.join(root,'completion-release.physical'),'yes');
+   await waitFor(async()=>(await traces()).some(row=>row.event==='physical-paste-late'&&row.aborted));
+   assert.ok(!output.slice(offset).includes('STALE_PHYSICAL_PASTE'));
+   terminal.write('\x15');offset=output.length;terminal.write('/physical-paste-off\r');await readyAfter(offset,'PHYSICAL_PASTE_OFF');
+   offset=output.length;paste('native paste');await waitFor(()=>output.slice(offset).includes('native paste'));assert.ok(!output.slice(offset).includes('EDITED:native paste'));
+   assert.deepEqual((await traces()).filter(row=>row.event==='physical-paste').map(row=>row.text),['physical\n!inert','hold paste']);
+   terminal.write('\x15');
   }
   if(!focused){
   terminal.write('EDITOR_NATIVE_DRAFT');terminal.write('\x1b[17~');await waitFor(async()=>(await traces()).some(row=>row.event==='editor'&&row.phase===1));terminal.write('\x1b[17~');await waitFor(async()=>(await traces()).some(row=>row.event==='editor'&&row.phase===2));terminal.write('\x1b[18~');await waitFor(async()=>(await traces()).some(row=>row.event==='editor-held'));terminal.write('\x1b[17~');terminal.write('\x03');terminal.write('\x1b[17~');await waitFor(async()=>(await traces()).some(row=>row.event==='editor'&&row.phase===3));terminal.write('\x1b[19~');await waitFor(async()=>(await traces()).some(row=>row.event==='editor-modal'));const hotkeysAt=output.length;terminal.write('\x1bOP');terminal.write('Owned editor shortcut\r');await waitFor(()=>{const text=stripVTControlCharacters(output.slice(hotkeysAt));return text.includes('Hotkeys 1/')&&text.includes('extension:');});terminal.write('\x1bOP');terminal.write('\x15');await host('editor-verify');assert.equal((await traces()).filter(row=>row.event==='model').length,0);

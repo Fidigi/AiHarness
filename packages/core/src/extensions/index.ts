@@ -49,7 +49,7 @@ export type {
   BeforeToolData,
   ExtensionAPI,
   ExtensionCommand, ExtensionCommandView,
-  ExtensionDraftCompleter,
+  ExtensionDraftCompleter, ExtensionEditorPaste,
   ExtensionFactory,
   ExtensionInfo,
   ExtensionInteractionField,

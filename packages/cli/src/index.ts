@@ -668,6 +668,8 @@ async function main(): Promise<void> {
   let conversationRun: {controller: AbortController; accepting: boolean; done:Promise<void>;settle():void} | undefined;
   let hostControlLifetime = new AbortController();
   let shortcutController: AbortController | undefined;
+  let pasteController: AbortController | undefined;
+  const cancelEditorPaste=()=>{const pending=pasteController;pasteController=undefined;pending?.abort();};
   let completionController: AbortController | undefined;
   const cancelDraftCompletion=()=>{completionController?.abort();completionController=undefined;};
   let externalEditorOpen=false;
@@ -1674,6 +1676,7 @@ async function main(): Promise<void> {
   };
 
   function retireHostControls(resetSelection = false): void {
+    cancelEditorPaste();
     cancelDraftCompletion();
     shortcutController?.abort();
     if (resetSelection) {selectionRevision++;selectedToolNames=undefined;selectionAvailableTools=undefined;selectionToolLoadout=undefined;}
@@ -2569,6 +2572,37 @@ async function main(): Promise<void> {
     }
   }
 
+  function editPhysicalPaste(text:string):boolean {
+    if(!text||!process.stdin.isTTY||!process.stdout.isTTY||hotkeyView||externalEditorOpen||shuttingDown)return false;
+    const registration=extensionRegistry.captureEditorPaste();
+    const id=currentSessionId,cwd=workspaceCwd,source=sessionManager.get(id),driver=inputDriver;
+    const revision=driver.getRevision?.(),draft=driver.getValue(),cursor=driver.getCursor?.();
+    if(!registration||registration.signal.aborted||revision===undefined||cursor===undefined||source?.cwd!==cwd
+      ||registration.projectCwd&&registration.projectCwd!==cwd)return false;
+    const controller=new AbortController();pasteController=controller;
+    const signal=AbortSignal.any([controller.signal,registration.signal,hostControlLifetime.signal]);
+    const aborted=Object.getOwnPropertyDescriptor(AbortSignal.prototype,'aborted')!.get!.bind(signal);
+    const {transform}=registration;
+    const current=()=>!aborted()&&!shuttingDown&&!externalEditorOpen&&!hotkeyView&&!terminalInteractions?.active&&!activeSessionNavigation
+      &&currentSessionId===id&&sessionManager.get(id)===source&&source.cwd===cwd&&driver===inputDriver
+      &&driver.getRevision?.()===revision&&driver.getValue()===draft&&driver.getCursor?.()===cursor;
+    const authorize=async()=>current()&&await workspaceManager.resolve(cwd,{kind:'directory'}).catch(()=>undefined)===cwd
+      &&await checkProjectTrust(cwd).catch(()=>false)&&current();
+    const insert=(value:string)=>{if(value&&current())driver.replaceValue(draft.slice(0,cursor)+value+draft.slice(cursor),cursor+value.length);};
+    void (async()=>{
+      if(!await authorize()){insert(text);return;}
+      if(!current())return;
+      let result:string|undefined;
+      try{result=await transform(Object.freeze({text:redactOutput(text),sessionId:id,cwd,signal}));}catch{/* Retain native input for an invalid or failed edit. */}
+      if(!await authorize()){insert(text);return;}
+      if(typeof result!=='string'||Buffer.byteLength(result)>65_536){insert(text);return;}
+      const safe=redactOutput(result),next=draft.slice(0,cursor)+safe+draft.slice(cursor);
+      if(/[\x00-\x08\x0b-\x1f\x7f-\x9f]/.test(safe)||Buffer.byteLength(next)>65_536||redactOutput(next)!==next){insert(text);return;}
+      insert(safe);
+    })().catch(()=>{}).finally(()=>{if(pasteController===controller)pasteController=undefined;controller.abort();});
+    return true;
+  }
+
   const isCompletionKey=(key:readline.Key)=>key.name==='tab'&&!key.ctrl&&!key.meta&&!key.shift;
   function completeDraft():boolean {
     if(shuttingDown||activeSessionNavigation||externalEditorOpen||hotkeyView||terminalInteractions?.active)return false;
@@ -2768,12 +2802,14 @@ async function main(): Promise<void> {
       },
     }, keyInput);
     keyInput.setPasteHandler(value => {
+      cancelEditorPaste();
       cancelDraftCompletion();
       if (terminalInteractions?.active && value !== undefined) { terminalInteractions.insert(value); return; }
       if (value === undefined) reportError('Paste exceeds 65536 bytes; discarded.');
-      else fullscreenInput.insertText(value);
+      else if(!editPhysicalPaste(value))fullscreenInput.insertText(value);
     });
     const releaseGate = keyInput.setKeypressGate((text, key) => {
+      cancelEditorPaste();
       const effective = fullscreenInput.keyForBindings(key);
       if(!isCompletionKey(effective))cancelDraftCompletion();
       if (terminalInteractions?.key(effective, text)) { fullscreenInput.cancelPendingEscape(); return true; }
@@ -2840,10 +2876,11 @@ async function main(): Promise<void> {
       const draft = editor.snapshot(); replaceReadlineValue(draft.value, draft.cursor);
     };
     keyInput.setPasteHandler(value => {
+      cancelEditorPaste();
       cancelDraftCompletion();
       if (terminalInteractions?.active && value !== undefined) { terminalInteractions.insert(value); return; }
       if (value === undefined) reportError('Paste exceeds 65536 bytes; discarded.');
-      else insertRegularText(value);
+      else if(!editPhysicalPaste(value))insertRegularText(value);
     });
     const escapeSequence = new TerminalEscapeSequence(escapeInterrupt);
     const submitRegularFollowUp = (): void => {
@@ -2855,6 +2892,7 @@ async function main(): Promise<void> {
     };
     const releaseGate = keyInput.setKeypressGate((text, key) => {
       if (regularClosed || shuttingDown) return true;
+      cancelEditorPaste();
       if(!isCompletionKey(key))cancelDraftCompletion();
       editor.replace(rl.line,rl.cursor);
       if (terminalInteractions?.key(key, text)) { escapeSequence.cancel(); return true; }
