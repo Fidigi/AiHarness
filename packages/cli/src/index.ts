@@ -2786,6 +2786,39 @@ async function main(): Promise<void> {
   await activateSystemThemeProbe();
   const keyInput = new KeypressFilteredInput(process.stdin);
   filteredTerminalInput = keyInput;
+  function captureEditorFrames(publish:(frame?:{value:string;cursor:number},current?:()=>boolean)=>void) {
+    let operation:AbortController|undefined;
+    return (draft:string,cursor:number):void=>{
+      operation?.abort();
+      operation=undefined;
+      publish();
+      const entry=extensionRegistry.captureEditorRenderer();
+      const id=currentSessionId,cwd=workspaceCwd,source=sessionManager.get(id),workspace=source?.workspaceId,driver=inputDriver;
+      if(!entry||entry.signal.aborted||source?.cwd!==cwd||entry.projectCwd&&entry.projectCwd!==cwd
+        ||Buffer.byteLength(draft)>65_536||/^[!/]/.test(draft.trimStart()))return;
+      const active=new AbortController();operation=active;
+      const signal=AbortSignal.any([entry.signal,active.signal,hostControlLifetime.signal,providerHost.signal]);
+      const aborted=Object.getOwnPropertyDescriptor(AbortSignal.prototype,'aborted')!.get!.bind(signal);
+      const current=()=>!aborted()&&!shuttingDown&&!externalEditorOpen&&!hotkeyView&&!terminalInteractions?.active&&!activeSessionNavigation
+        &&currentSessionId===id&&ctx.currentSessionId===id&&sessionManager.get(id)===source&&source.cwd===cwd&&source.workspaceId===workspace
+        &&inputDriver===driver&&driver.getValue()===draft&&driver.getCursor?.()===cursor;
+      const authorized=async()=>current()&&await workspaceManager.resolve(cwd,{kind:'directory'})===cwd&&await checkProjectTrust(cwd)&&current();
+      const {render}=entry;
+      queueMicrotask(()=>{void (async()=>{
+        if(!await authorized())return;
+        const text=redactOutput(draft),visibleCursor=redactOutput(draft.slice(0,cursor)).length;
+        const frame=render(Object.freeze({text,cursor:Math.min(visibleCursor,text.length),cwd,sessionId:id,signal}));
+        if(!frame||typeof frame!=='object'||Reflect.ownKeys(frame).length!==2)return;
+        const before=Object.getOwnPropertyDescriptor(frame,'before')?.value,after=Object.getOwnPropertyDescriptor(frame,'after')?.value;
+        if(typeof before!=='string'||typeof after!=='string'||Buffer.byteLength(before)+Buffer.byteLength(after)>16_384)return;
+        const left=redactOutput(before),value=left+redactOutput(after);
+        if(!value||Buffer.byteLength(value)>16_384||redactOutput(value)!==value||/[\x00-\x08\x0b-\x1f\x7f-\x9f\u202a-\u202e\u2066-\u2069]/u.test(value))return;
+        if(!await authorized())return;
+        signal.addEventListener('abort',()=>publish(),{once:true,signal:active.signal});
+        publish({value,cursor:left.length},current);
+      })().catch(()=>{/* Failed or withdrawn presentations leave the native input frame. */});});
+    };
+  }
   if (fullscreenTerminal) {
     const fullscreenInput = new FullscreenInput(fullscreenTerminal, {
       onLine: dispatchLine,
@@ -2841,37 +2874,7 @@ async function main(): Promise<void> {
       replaceValue: (value, cursor) => fullscreenInput.replaceValue(value, cursor),
       performAction: action => fullscreenInput.performAction(action),
     };
-    let editorFrameOperation:AbortController|undefined;
-    fullscreenTerminal.onDraftChange=(draft,cursor)=>{
-      editorFrameOperation?.abort();
-      editorFrameOperation=undefined;
-      fullscreenTerminal.setEditorFrame();
-      const entry=extensionRegistry.captureEditorRenderer();
-      const id=currentSessionId,cwd=workspaceCwd,source=sessionManager.get(id),workspace=source?.workspaceId;
-      if(!entry||entry.signal.aborted||source?.cwd!==cwd||entry.projectCwd&&entry.projectCwd!==cwd
-        ||Buffer.byteLength(draft)>65_536||/^[!/]/.test(draft.trimStart()))return;
-      const operation=new AbortController();editorFrameOperation=operation;
-      const signal=AbortSignal.any([entry.signal,operation.signal,hostControlLifetime.signal,providerHost.signal]);
-      const aborted=Object.getOwnPropertyDescriptor(AbortSignal.prototype,'aborted')!.get!.bind(signal);
-      const current=()=>!aborted()&&!shuttingDown&&!externalEditorOpen&&!hotkeyView&&!terminalInteractions?.active&&!activeSessionNavigation
-        &&currentSessionId===id&&ctx.currentSessionId===id&&sessionManager.get(id)===source&&source.cwd===cwd&&source.workspaceId===workspace
-        &&fullscreenInput.getValue()===draft&&fullscreenInput.getCursor()===cursor;
-      const authorized=async()=>current()&&await workspaceManager.resolve(cwd,{kind:'directory'})===cwd&&await checkProjectTrust(cwd)&&current();
-      const {render}=entry;
-      queueMicrotask(()=>{void (async()=>{
-        if(!await authorized())return;
-        const text=redactOutput(draft),visibleCursor=redactOutput(draft.slice(0,cursor)).length;
-        const frame=render(Object.freeze({text,cursor:Math.min(visibleCursor,text.length),cwd,sessionId:id,signal}));
-        if(!frame||typeof frame!=='object'||Reflect.ownKeys(frame).length!==2)return;
-        const before=Object.getOwnPropertyDescriptor(frame,'before')?.value,after=Object.getOwnPropertyDescriptor(frame,'after')?.value;
-        if(typeof before!=='string'||typeof after!=='string'||Buffer.byteLength(before)+Buffer.byteLength(after)>16_384)return;
-        const left=redactOutput(before),value=left+redactOutput(after);
-        if(!value||Buffer.byteLength(value)>16_384||redactOutput(value)!==value||/[\x00-\x08\x0b-\x1f\x7f-\x9f\u202a-\u202e\u2066-\u2069]/u.test(value))return;
-        if(!await authorized())return;
-        signal.addEventListener('abort',()=>fullscreenTerminal.setEditorFrame(),{once:true,signal:operation.signal});
-        fullscreenTerminal.setEditorFrame({value,cursor:left.length});
-      })().catch(()=>{/* Failed or withdrawn presentations leave the native input frame. */});});
-    };
+    fullscreenTerminal.onDraftChange=captureEditorFrames(frame=>fullscreenTerminal.setEditorFrame(frame));
     // The operational screen must exist even when the welcome is suppressed.
     fullscreenTerminal.enter();
     if (startupDisplay.header) terminal.welcome();
@@ -2898,6 +2901,34 @@ async function main(): Promise<void> {
     let regularClosed = false;
     let regularEditing = false;
     const editor = new EditorState();
+    let editorFrame:{value:string;cursor:number}|undefined, frameCurrent:(()=>boolean)|undefined;
+    const drawPrompt = (preserveCursor = true):void=>{
+      if(regularClosed||shuttingDown||regularEditing)return;
+      if(!editorFrame||!frameCurrent?.()) {rl.prompt(preserveCursor);return;}
+      const {line,cursor}=rl, prompt=rl.getPrompt();
+      // Let Readline calculate wrapping and caret placement without editing the canonical draft.
+      try {rl.setPrompt('');Object.assign(rl,{line:editorFrame.value,cursor:editorFrame.cursor});rl.prompt(true);}
+      finally {Object.assign(rl,{line,cursor});rl.setPrompt(prompt);}
+    };
+    const resizeEditor=()=>{if(editorFrame)drawPrompt();};
+    process.stdout.on('resize',resizeEditor);
+    const updateFrame=captureEditorFrames((frame,current)=>{
+      const hadFrame=editorFrame!==undefined;
+      editorFrame=frame;frameCurrent=current;
+      if(frame||hadFrame)drawPrompt();
+    });
+    let frameQueued=false, frameDraft=rl.line, frameCursor=rl.cursor;
+    const draftChanged=():void=>{
+      if(!rl.terminal||frameQueued)return;
+      frameQueued=true;
+      queueMicrotask(()=>{
+        frameQueued=false;
+        if(regularClosed||shuttingDown)return;
+        if(frameDraft!==rl.line||frameCursor!==rl.cursor) {
+          frameDraft=rl.line;frameCursor=rl.cursor;updateFrame(frameDraft,frameCursor);
+        } else if(editorFrame)drawPrompt();
+      });
+    };
     const replaceReadlineValue = (value: string, cursor = value.length): void => {
       if (regularClosed || shuttingDown) return;
       const index = Number.isFinite(cursor) ? Math.max(0, Math.min(value.length, cursor)) : value.length;
@@ -2905,7 +2936,7 @@ async function main(): Promise<void> {
       // write(value) would submit embedded LF; publish the owned draft before the public redraw.
       editor.replace(value,index);
       Object.assign(rl, { line: value, cursor: index });
-      rl.prompt(true);
+      drawPrompt();draftChanged();
     };
     const insertRegularText = (text: string): void => {
       if (regularClosed || regularEditing || shuttingDown) return;
@@ -2929,6 +2960,9 @@ async function main(): Promise<void> {
     };
     const releaseGate = keyInput.setKeypressGate((text, key) => {
       if (regularClosed || shuttingDown) return true;
+      // Native key handling must start from native screen coordinates, not the projected frame.
+      if(editorFrame)rl.prompt(true);
+      draftChanged();
       cancelEditorPaste();
       if(!isCompletionKey(key))cancelDraftCompletion();
       editor.replace(rl.line,rl.cursor);
@@ -2953,8 +2987,8 @@ async function main(): Promise<void> {
       return false;
     });
     inputDriver = {
-      prompt: (preserveCursor = false) => { if (!regularClosed) rl.prompt(preserveCursor); },
-      close: () => { regularClosed = true; releaseGate(); escapeSequence.cancel(); rl.close(); },
+      prompt: (preserveCursor = false) => drawPrompt(preserveCursor),
+      close: () => { regularClosed = true; process.stdout.off('resize',resizeEditor); releaseGate(); escapeSequence.cancel(); rl.close(); },
       setPrompt: prompt => rl.setPrompt(prompt),
       getValue: () => rl.line,
       getCursor: () => rl.cursor,
@@ -3011,7 +3045,7 @@ async function main(): Promise<void> {
         if (!key) return false;
         const native = action === 'input.submit' && (event?.name === 'enter' || event?.name === 'return')
           ? { ...key, name: event.name, sequence: event.sequence } : key;
-        rl.write(null, native); return true;
+        rl.write(null, native); draftChanged(); return true;
       },
     };
     terminal.setReadline(rl);

@@ -84,7 +84,7 @@ export default async api=>{
   });
   api.registerCommand('physical-paste-off',{description:'Restore native paste',handler:()=>{removeEditorPaste();return 'PHYSICAL_PASTE_OFF';}});
   let disposeEditor;
-  api.registerCommand('editor-view-on',{description:'Replace the fullscreen editor frame',handler:()=>{
+  api.registerCommand('editor-view-on',{description:'Replace the terminal editor frame',handler:()=>{
     disposeEditor=api.registerEditorRenderer(event=>{
       assert.ok(Object.isFrozen(event));
       appendFileSync(${JSON.stringify(trace)},JSON.stringify({event:'editor-view',text:event.text,cursor:event.cursor})+'\\n');
@@ -261,32 +261,24 @@ try{
    assert.deepEqual((await traces()).filter(row=>row.event==='physical-paste').map(row=>row.text),['physical\n!inert','hold paste']);
    terminal.write('\x15');
    offset=output.length;terminal.write('/editor-view-on\r');await readyAfter(offset,'EDITOR_VIEW_ON');
-   const lastFrame=()=>stripVTControlCharacters(output.slice(output.lastIndexOf('\x1b[2J\x1b[H')));
-   if(mode==='fullscreen')await waitFor(()=>lastFrame().includes('EDIT_FRAME[]'));
+   const lastFrame=()=>stripVTControlCharacters(output.slice(output.lastIndexOf(mode==='fullscreen'?'\x1b[2J\x1b[H':'\x1b[0J')));
    terminal.write('raw-editor');
-   if(mode==='fullscreen'){
-     await waitFor(()=>lastFrame().includes('EDIT_FRAME[RAW-EDITOR]'));
-     assert.ok(!lastFrame().includes('raw-editor'));
-     terminal.write('\x1b[D');
-     await waitFor(async()=>(await traces()).some(row=>row.event==='editor-view'&&row.text==='raw-editor'&&row.cursor===9)
-       &&output.endsWith('\x1b[2D')&&lastFrame().includes('EDIT_FRAME[RAW-EDITOR]'));
-     const count=(await traces()).filter(row=>row.event==='editor-view').length;
-     const before=output.length;terminal.resize(140,36);await waitFor(()=>output.length>before&&lastFrame().includes('EDIT_FRAME[RAW-EDITOR]'));
-     assert.equal((await traces()).filter(row=>row.event==='editor-view').length,count);
-   }else{
-     await waitFor(()=>output.slice(offset).includes('raw-editor'));
-     assert.ok(!(await traces()).some(row=>row.event==='editor-view'));
-   }
+   await waitFor(()=>lastFrame().includes('EDIT_FRAME[RAW-EDITOR]'));
+   assert.ok(!lastFrame().includes('raw-editor'));
+   terminal.write('\x1b[D');
+   await waitFor(async()=>(await traces()).some(row=>row.event==='editor-view'&&row.text==='raw-editor'&&row.cursor===9)
+     &&(mode==='fullscreen'?output.endsWith('\x1b[2D'):/\x1b\[21G$/.test(output))&&lastFrame().includes('EDIT_FRAME[RAW-EDITOR]'));
+   const count=(await traces()).filter(row=>row.event==='editor-view').length;
+   const before=output.length;terminal.resize(140,36);await waitFor(()=>output.length>before&&lastFrame().includes('EDIT_FRAME[RAW-EDITOR]'));
+   assert.equal((await traces()).filter(row=>row.event==='editor-view').length,count);
    offset=output.length;terminal.write('\r');await settled(4);await readyAfter(offset,'[Mock AI Response]');
    assert.equal((await traces()).filter(row=>row.event==='completion-model').at(-1)?.text,'raw-editor');
    offset=output.length;terminal.write('/editor-view-off\r');await readyAfter(offset,'EDITOR_VIEW_OFF');
-   if(mode==='fullscreen'){
-     assert.ok(!lastFrame().includes('EDIT_FRAME['));
-     const count=(await traces()).filter(row=>row.event==='editor-view').length;
-     terminal.write('native-editor-restored');await waitFor(()=>lastFrame().includes('native-editor-restored'));
-     assert.equal((await traces()).filter(row=>row.event==='editor-view').length,count);
-     terminal.write('\x15');
-   }
+   assert.ok(!lastFrame().includes('EDIT_FRAME['));
+   const afterDisposal=(await traces()).filter(row=>row.event==='editor-view').length;
+   terminal.write('native-editor-restored');await waitFor(()=>lastFrame().includes('native-editor-restored'));
+   assert.equal((await traces()).filter(row=>row.event==='editor-view').length,afterDisposal);
+   terminal.write('\x15');
   }
   if(!focused){
   terminal.write('EDITOR_NATIVE_DRAFT');terminal.write('\x1b[17~');await waitFor(async()=>(await traces()).some(row=>row.event==='editor'&&row.phase===1));terminal.write('\x1b[17~');await waitFor(async()=>(await traces()).some(row=>row.event==='editor'&&row.phase===2));terminal.write('\x1b[18~');await waitFor(async()=>(await traces()).some(row=>row.event==='editor-held'));terminal.write('\x1b[17~');terminal.write('\x03');terminal.write('\x1b[17~');await waitFor(async()=>(await traces()).some(row=>row.event==='editor'&&row.phase===3));terminal.write('\x1b[19~');await waitFor(async()=>(await traces()).some(row=>row.event==='editor-modal'));const hotkeysAt=output.length;terminal.write('\x1bOP');terminal.write('Owned editor shortcut\r');await waitFor(()=>{const text=stripVTControlCharacters(output.slice(hotkeysAt));return text.includes('Hotkeys 1/')&&text.includes('extension:');});terminal.write('\x1bOP');terminal.write('\x15');await host('editor-verify');assert.equal((await traces()).filter(row=>row.event==='model').length,0);
