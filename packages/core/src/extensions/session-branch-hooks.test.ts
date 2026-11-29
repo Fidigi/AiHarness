@@ -10,6 +10,22 @@ async function fixture() {
 }
 
 describe('extension branch cancellation bridge', () => {
+  it('withdraws a held manual compaction preparation hook before any summary is generated',async()=>{
+    const {manager,registry,source}=await fixture(),entered=latch(),held=latch();
+    const owner=vi.fn(async ()=>{entered.release();await held.promise;}),later=vi.fn();
+    await registry.load('prepare-owner',api=>{api.before('before:session:compaction:prepare',owner);});
+    await registry.load('prepare-later',api=>{api.before('before:session:compaction:prepare',later);});
+    const captured=manager.captureCompactionSource(source.id)!;
+    const pending=manager.checkManualCompaction(captured,source.activeLeafId!).then(()=>null,error=>error);
+    try {
+      expect(await Promise.race([entered.promise.then(()=>true),pending])).toBe(true);
+      await registry.unload('prepare-owner');
+      expect(await pending).toMatchObject({name:'AbortError',message:'Compaction cancelled'});
+      expect(later).not.toHaveBeenCalled();
+      expect(source.metadata?.compactionSummary).toBeUndefined();
+    } finally {held.release();await pending;await registry.shutdown();}
+  });
+
   it.each([false, { cancel: true }, { cancel: true, reason: 'Keep this selection' }])('honours an explicit veto %j', async result => {
     const f = await fixture(), seen: string[] = [];
     await f.registry.load('veto', api => { api.before('before:session:branch', event => {

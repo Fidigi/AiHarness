@@ -1516,6 +1516,9 @@ export interface SessionCompactionEvent {
 export type SessionCompactionHook = (event: Readonly<SessionCompactionEvent>) => void | false | { summary: string }
   | Promise<void | false | { summary: string }>;
 
+export type ManualCompactionPreparation = Readonly<Pick<SessionCompactionEvent,'sessionId'|'firstKeptEntryId'|'signal'> & {reason:'manual'}>;
+export type ManualCompactionPreparationHook = (event:ManualCompactionPreparation)=>void|false|Promise<void|false>;
+
 const compactionAborted = Object.getOwnPropertyDescriptor(AbortSignal.prototype, 'aborted')!.get!;
 function isCompactionAborted(signal?: AbortSignal): boolean {
   if (!signal) return false;
@@ -1606,6 +1609,7 @@ export class SessionManager {
   private readonly branchAdmissions = new SessionBranchAdmissions();
   private readonly branchSummaryHooks = new Map<symbol, {hook:BranchSummaryHook;source?:Session}>();
   private readonly compactionHooks = new Map<symbol, SessionCompactionHook>();
+  private readonly manualCompactionHooks = new Map<symbol,{hook:ManualCompactionPreparationHook;source?:Session}>();
   private compactionHookGeneration = 0;
   private readonly projectCompactionHookGenerations = new WeakMap<Session, symbol>();
   private readonly sessionMutationTails = new Map<string, Promise<void>>();
@@ -2595,6 +2599,34 @@ export class SessionManager {
         sessionId:id,automatic:false,cancelled,error:cancelled?'Compaction cancelled':'Compaction failed',
       },{...source,current});
     };
+  }
+
+  /** Bind an optional veto before native manual summary generation, not before direct journal publication. */
+  onBeforeManualCompaction(hook:ManualCompactionPreparationHook, source?:Session):()=>void {
+    if (typeof hook!=='function'||this.manualCompactionHooks.size>=128) throw new Error('Manual compaction hook is invalid.');
+    const key=Symbol();
+    this.manualCompactionHooks.set(key,{hook,source});
+    return ()=>{this.manualCompactionHooks.delete(key);};
+  }
+
+  async checkManualCompaction(source:SessionCompactionSource, firstKeptEntryId:string, signal?:AbortSignal):Promise<void> {
+    const admission=this.compactionSources.get(source);
+    if (!admission||!isValidEntryId(firstKeptEntryId))throw new Error('Compaction source is invalid.');
+    admission.check();
+    await this.withBranchTicket(admission.sourceSessionId,signal,async ticket=>{
+      const event=Object.freeze({sessionId:ticket.sourceSessionId,firstKeptEntryId,reason:'manual' as const,signal:ticket.signal});
+      for(const [key,{hook,source}] of [...this.manualCompactionHooks]){
+        if(source&&source!==ticket.source)continue;
+        ticket.check();admission.check();
+        if(!this.manualCompactionHooks.has(key))throw new SessionBranchCancelledError();
+        const result=await ticket.waitFor(Promise.resolve().then(()=>hook(event)));
+        if(result!==undefined||!this.manualCompactionHooks.has(key))throw new SessionBranchCancelledError();
+      }
+      ticket.check();admission.check();
+    }).catch(error=>{
+      if(error instanceof SessionBranchCancelledError)throw new DOMException('Compaction cancelled','AbortError');
+      throw error;
+    });
   }
 
   /** Apply a compaction by adding a summary entry. */

@@ -2021,6 +2021,9 @@ export class RpcController {
     let observeFailure:ReturnType<SessionManager['captureManualCompactionFailure']>|undefined;
     try {
       await admission?.target(session);
+      validate();
+      await manager.checkManualCompaction(source,firstKeptEntryId,controller.signal);
+      validate();
       observeFailure=manager.captureManualCompactionFailure(session,controller.signal,()=>this.context.sessionManager===manager
         &&this.context.extensionRegistry===registry&&this.currentSessionId===sourceSessionId);
       await this.events.compactionStart('manual');
@@ -2061,8 +2064,10 @@ export class RpcController {
       await this.events.compactionEnd('manual', { result });
       return result;
     } catch (error) {
-      await observeFailure?.(error);
-      await this.events.compactionEnd('manual', { error, aborted: error instanceof Error && error.name === 'AbortError' });
+      if (observeFailure) {
+        await observeFailure(error);
+        await this.events.compactionEnd('manual', { error, aborted: error instanceof Error && error.name === 'AbortError' });
+      }
       throw error;
     } finally {
       admission?.signal.removeEventListener('abort',withdraw);

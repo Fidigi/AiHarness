@@ -55,6 +55,10 @@ export async function compactSession(
       if(services.sessionManager!==manager || services.agentRuntime.getSessionExtensionRegistry(sessionId)!==registry)throw new Error('Compaction context or policy changed.');
     };
     validateBinding();checkCancellation();
+    reportFailure=false;
+    if(admission && !await admission.authorize())throw new Error('Compaction context or policy changed.');
+    await manager.checkManualCompaction(source,firstKeptEntryId,signal);
+    validateBinding();checkCancellation();
     reportFailure=true;
     observeFailure=manager.captureManualCompactionFailure(session,signal,()=>services.sessionManager===manager
       &&services.agentRuntime.getSessionExtensionRegistry(sessionId)===registry);

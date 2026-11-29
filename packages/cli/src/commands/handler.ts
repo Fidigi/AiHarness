@@ -1109,6 +1109,8 @@ const commands: CommandEntry[] = [
         validate();
         await admission?.target(session);
         validate();
+        await manager.checkManualCompaction(source,firstKeptId,signal);
+        validate();
         observeFailure=manager.captureManualCompactionFailure(session,signal,()=>ctx.sessionManager===manager
           &&ctx.extensionRegistry===registry&&ctx.currentSessionId===selectedSessionId);
         const result = await chat(summaryMessages, {

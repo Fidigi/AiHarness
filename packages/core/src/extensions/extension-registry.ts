@@ -18,7 +18,7 @@ import { RegisteredMcpServers, type ExtensionMcpSource } from '../mcp/registered
 import type { McpServerRuntimeConfig } from '../mcp/config-inventory.js';
 import { AI_HARNESS_EXTENSION_API_VERSION } from '../public-api-version.js';
 import type { CodemodeProgress, Message, MessageContentBlock, ProviderConfig, Session, TokenUsage } from '../types/index.js';
-import { SessionManager, type SessionCompactionEvent } from '../sessions/session-manager.js';
+import { SessionManager, type SessionCompactionEvent, type ManualCompactionPreparation } from '../sessions/session-manager.js';
 import { copySessionCustomValue } from '../sessions/session-custom-data.js';
 import { copySessionBranchEvent } from '../sessions/session-branch-admission.js';
 import type { SessionBranchEvent } from '../sessions/session-branch-admission.js';
@@ -293,6 +293,7 @@ export interface BeforeHookMap {
   'before:session:summary': BranchSummaryEvent;
   /** Output-only final compaction replacement/veto; no cut/accounting/provider authority. */
   'before:session:compaction': SessionCompactionEvent;
+  'before:session:compaction:prepare': ManualCompactionPreparation;
   /** Native/virtual SDK requests are not conversational provider turns. */
   'before:model': { type: SpecializedModelType; request: SpecializedModelRequest; context: ExtensionRuntimeContext; signal: AbortSignal };
 }
@@ -310,7 +311,7 @@ export type BeforeHookResult<T> = void | false | HookCancellation
     : T extends ExtensionTurnEvent ? { continuation: ExtensionCustomTrigger | null }
     : T extends BeforeHookMap['before:message'] ? { content: string }
     : T extends BeforeHookMap['before:tool:result'] ? { result: Partial<ExtensionToolResult> }
-    : T extends SessionBranchEvent | SessionSelectionEvent ? never : T extends BranchSummaryEvent ? BranchSummaryOutput
+    : T extends SessionBranchEvent | SessionSelectionEvent | ManualCompactionPreparation ? never : T extends BranchSummaryEvent ? BranchSummaryOutput
     : T extends SessionCompactionEvent ? { summary: string } : Partial<T>);
 export type BeforeHookHandler<T> = (data: Readonly<T>) => BeforeHookResult<T> | Promise<BeforeHookResult<T>>;
 
@@ -402,7 +403,7 @@ const BEFORE_EVENTS: Record<keyof BeforeHookMap, true> = {
   'before:provider:request': true, 'before:provider:headers': true,
   'before:shell': true,
   'before:agent': true, 'before:provider': true, 'before:tool': true, 'before:model': true, 'before:cache:warm': true,
-  'before:session:branch': true, 'before:session:select': true, 'before:session:summary': true, 'before:session:compaction': true,
+  'before:session:branch': true, 'before:session:select': true, 'before:session:summary': true, 'before:session:compaction': true, 'before:session:compaction:prepare': true,
   'before:message': true, 'before:tool:result': true, 'before:turn:end': true, 'before:agent:settle': true,
 };
 
@@ -1026,6 +1027,7 @@ export class ExtensionRegistry {
       return this.runExecutionBefore(event, data as BeforeHookMap[ExecutionHookName], workspace) as unknown as Promise<BeforeHookExecution<BeforeHookMap[K]>>;
     }
     if (event === 'before:session:select') throw new Error('Session selection requires native host admission.');
+    if (event === 'before:session:compaction:prepare') throw new Error('Compaction preparation requires native host admission.');
     if (event === 'before:session:branch') {
       return this.runBranchBefore(data as SessionBranchEvent, workspace) as unknown as Promise<BeforeHookExecution<BeforeHookMap[K]>>;
     }
@@ -1312,7 +1314,7 @@ export class ExtensionRegistry {
     }};
   }
 
-  private captureJournalHooks(event: 'before:session:branch' | 'before:session:summary' | 'before:session:compaction', workspace?: HookWorkspace) {
+  private captureJournalHooks(event: 'before:session:branch' | 'before:session:summary' | 'before:session:compaction' | 'before:session:compaction:prepare', workspace?: HookWorkspace) {
     const entries=(this.beforeHooks.get(event)??[]).filter(entry=>!entry.ownerSignal.aborted
       && (entry.projectCwd===undefined||entry.projectCwd===workspace?.cwd));
     const authorize=workspace?.authorizeJournal;
@@ -1444,7 +1446,23 @@ export class ExtensionRegistry {
           const result = await this.runBefore('before:session:compaction', event, undefined, workspace(event.sessionId));
           return result.cancelled ? false : result.compactionSummary !== undefined ? { summary: result.compactionSummary } : undefined;
         }, source);
-        return () => { detachBranch(); detachSummary(); detachCompaction(); };
+        try {
+          const detachPreparation=manager.onBeforeManualCompaction(async event=>{
+            if(!owns(event.sessionId))return;
+            const {entries,withdrawn,run}=this.captureJournalHooks('before:session:compaction:prepare',workspace(event.sessionId));
+            for(const entry of entries){
+              if(withdrawn()||event.signal.aborted)return false;
+              if(entry.ownerSignal.aborted)continue;
+              const handler=entry.value as unknown as BeforeHookHandler<ManualCompactionPreparation>;
+              try {
+                const result=run?await run(entry,event.signal,()=>handler(event)):await handler(event);
+                if(result!==undefined||withdrawn()||entry.ownerSignal.aborted||event.signal.aborted)return false;
+              } catch { throw new Error('Manual compaction hook failed.'); }
+            }
+            return undefined;
+          },source);
+          return () => { detachBranch(); detachSummary(); detachCompaction(); detachPreparation(); };
+        } catch (error) { detachCompaction(); throw error; }
       } catch (error) { detachSummary(); throw error; }
     } catch (error) { detachBranch(); throw error; }
   }
@@ -1802,7 +1820,7 @@ export class ExtensionRegistry {
         return detach;
       },
       before: (event, handler) => {
-        const sessionEvent = event === 'before:session:branch' || event === 'before:session:summary' || event === 'before:session:compaction';
+        const sessionEvent = event === 'before:session:branch' || event === 'before:session:summary' || event === 'before:session:compaction' || event === 'before:session:compaction:prepare';
         if (sessionEvent && this.loaded.get(extension.id) !== extension) {
           throw new Error('Cannot register branch hooks for an unloaded extension.');
         }

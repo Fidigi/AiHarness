@@ -123,8 +123,13 @@ for (const exclusive of [false, true]) describe(`real HTTP compaction, exclusive
   if(!exclusive)it('admits only opted-in command compaction and retains busy/accounting after command withdrawal',async()=>{
     const f=await fixture(h), runtime=h.services.agentRuntime, registry=h.services.extensionRegistry;
     await h.services.trustManager.trust(h.cwd);
-    await registry.load('owned-compact',api=>{api.registerCommand('owned-compact',{description:'Compact this conversation',handler:async(_args,ctx)=>
-      (await ctx.hostControl?.session?.apply({kind:'compact',instructions:'Preserve the committed facts'}))?.status??'absent'});});
+    let veto=true;
+    const preparation=vi.fn();
+    await registry.load('owned-compact',api=>{
+      api.before('before:session:compaction:prepare',event=>{preparation(event);if(veto)return false;});
+      api.registerCommand('owned-compact',{description:'Compact this conversation',handler:async(_args,ctx)=>
+        (await ctx.hostControl?.session?.apply({kind:'compact',instructions:'Preserve the committed facts'}))?.status??'absent'});
+    });
     const entered=latch(),finish=latch(); let hold=true;
     const chat=vi.spyOn(MockProvider.prototype,'chat').mockImplementation(async(_messages,options)=>{
       expect(options?.tools).toEqual([]);expect(options?.systemPrompt).toContain('Preserve the committed facts');
@@ -135,8 +140,18 @@ for (const exclusive of [false, true]) describe(`real HTTP compaction, exclusive
       headers:{'content-type':'application/json'},body:JSON.stringify({acceptIdleWait:true,acceptCommandCompaction})});
     let pending:Promise<Response>|undefined;
     try{
-      expect(await (await compact(false)).json()).toEqual({output:'refused'});expect(chat).not.toHaveBeenCalled();
-      hold=false;expect(await (await compact(true)).json()).toEqual({output:'accepted'});
+      expect(await (await compact(false)).json()).toEqual({output:'refused'});expect(preparation).not.toHaveBeenCalled();
+      const original=await f.bytes();
+      expect(await (await compact(true)).json()).toEqual({output:'failed'});
+      expect((await f.request()).status).toBe(409);
+      expect(preparation).toHaveBeenCalledTimes(2);
+      for(const [event] of preparation.mock.calls){
+        expect(Object.isFrozen(event)).toBe(true);
+        expect(event).toEqual({sessionId:f.id,firstKeptEntryId:expect.any(String),reason:'manual',signal:expect.any(AbortSignal)});
+      }
+      expect(chat).not.toHaveBeenCalled();expect(billed).not.toHaveBeenCalled();expect(await f.bytes()).toEqual(original);
+      expect(f.events.filter(type=>type.startsWith('compaction.'))).toEqual([]);
+      veto=false;hold=false;expect(await (await compact(true)).json()).toEqual({output:'accepted'});
       expect(f.session.metadata?.compactionSummary).toBe('HTTP_LIFETIME_SUMMARY');
       expect((await f.store.loadSession(f.id))?.metadata?.compactionSummary).toBe('HTTP_LIFETIME_SUMMARY');
       for(let i=0;i<4;i++)await f.manager.addMessage(f.id,{role:i%2?'assistant':'user',content:`More ${i}`},{skipAutoCompaction:true});

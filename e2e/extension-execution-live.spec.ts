@@ -73,12 +73,14 @@ for (const lifecycle of ['disable','update-remove','configured','scope-mask','bu
       record('wire-headers');return{headers:{...event.headers,authorization:'Bearer BROWSER_NEW_PRIVATE'}};
     });`:''}
     ${lifecycle==='wire-compact'?`
-    let rejectCompaction=false;
+    let rejectCompaction=false,vetoPreparation=false;
+    api.before('before:session:compaction:prepare',event=>{if(vetoPreparation){record('manual-veto:'+event.sessionId);return false;}});
     api.before('before:session:compaction',()=>{if(rejectCompaction)return false;});
     api.on('compaction:error',event=>{if(!event.automatic)record('manual-failure:'+event.sessionId+':'+event.cancelled+':'+event.error);});
     api.registerCommand('owned-compact',{description:'Compact the addressed conversation',handler:async(instructions,ctx)=>{
-      rejectCompaction=instructions==='Reject this summary';
-      try{return (await ctx.hostControl.session.apply({kind:'compact',instructions})).status;}finally{rejectCompaction=false;}
+      rejectCompaction=instructions==='Reject this summary';vetoPreparation=instructions==='Do not generate';
+      try{const result=await ctx.hostControl.session.apply({kind:'compact',instructions});return vetoPreparation?'preparation-'+result.status:result.status;}
+      finally{rejectCompaction=false;vetoPreparation=false;}
     }});`:''}
     ${lifecycle==='markdown'?`
     let vetoTree=false;
@@ -360,6 +362,12 @@ for (const lifecycle of ['disable','update-remove','configured','scope-mask','bu
       const composer=page.getByRole('textbox',{name:'Message composer',exact:true});
       if(owned){
         await composer.fill('/owned-compact');await expect(page.locator('.command-palette')).toContainText('owned-compact');
+        const vetoed=page.waitForResponse(response=>response.url().endsWith(`/sessions/${saved.id}/${compactPath}`)&&response.request().method()==='POST');
+        await composer.fill('/owned-compact Do not generate');await page.getByRole('button',{name:'Send',exact:true}).click();
+        expect((await (await vetoed).json()).output).toBe('preparation-failed');
+        expect((await effects()).filter(value=>value.startsWith('manual-veto:'))).toEqual([`manual-veto:${saved.id}`]);
+        expect((await effects()).filter(value=>value==='wire-transmitted')).toHaveLength(3);
+        await expect(page.getByText('preparation-failed',{exact:true})).toBeVisible();
         await composer.fill('/owned-compact Reject this summary');
         const rejected=page.waitForResponse(response=>response.url().endsWith(`/sessions/${saved.id}/${compactPath}`)&&response.request().method()==='POST');
         await page.getByRole('button',{name:'Send',exact:true}).click();

@@ -79,6 +79,8 @@ try{
     if(observe){
       const fixture=path.join(agent,'observe-compaction.mjs');
       await writeFile(fixture,`import {appendFile} from 'node:fs/promises';export default api=>{
+        let veto=true;
+        api.before('before:session:compaction:prepare',()=>{if(veto){veto=false;return false;}});
         for(const name of ['compaction:error','compaction:end'])api.on(name,receipt=>appendFile(${JSON.stringify(observation)},JSON.stringify(receipt)+'\\n'));
       };`);
       args.push('-e',fixture);rejectManual=true;
@@ -89,8 +91,10 @@ try{
       terminal=spawnPty(executable,[...cli,...args,'--verbose','--tui-mode',mode],{cwd,env:{...env,TERM:'xterm-256color'},cols:240,rows:45});terminal.onData(text=>{output+=text;});terminal.onExit(value=>{terminalExit=value;});
       const visible=()=>stripVTControlCharacters(output);
       await wait(()=>visible().includes(mode==='regular'?'summary-source: ':'editor ready · Enter send'));
-      output='';terminal.write('/compact\r');
-      await wait(()=>{const rendered=visible(),failed=rendered.lastIndexOf('Compaction failed:');return failed>=0&&rendered.indexOf('editor ready',failed)>=0;});
+      const failedWith=label=>wait(()=>{const rendered=visible(),failed=rendered.lastIndexOf(label);return failed>=0&&rendered.indexOf('editor ready',failed)>=0;});
+      output='';terminal.write('/compact\r');await failedWith('Compaction failed: Compaction cancelled');
+      assert.equal(requests.length,0);
+      output='';terminal.write('/compact\r');await failedWith('Compaction failed: no summary generated.');
       rejectManual=false;output='';terminal.write('/compact\r');await wait(()=>visible().includes('Compacted'));
       terminal.write('/quit\r');await wait(()=>terminalExit);assert.equal(terminalExit.exitCode,0,JSON.stringify({terminalExit,output}));assert.equal(terminalExit.signal??0,0);
     }else{
@@ -99,6 +103,7 @@ try{
       child.stdout.setEncoding('utf8').on('data',text=>{stdout+=text;if(!rpc)return;buffer+=text;
         while(buffer.includes('\n')){const end=buffer.indexOf('\n'),line=buffer.slice(0,end);buffer=buffer.slice(end+1);try{
           const record=JSON.parse(line);records.push(record);
+          if(record.type==='response'&&record.id==='veto'){assert.equal(record.success,false,JSON.stringify(record));assert.equal(requests.length,0);child.stdin.write(JSON.stringify({type:'compact',id:'fail'})+'\n');}
           if(record.type==='response'&&record.id==='fail'){assert.equal(record.success,false,JSON.stringify(record));rejectManual=false;child.stdin.write(JSON.stringify({type:'compact',id:'work'})+'\n');}
           if(record.type==='response'&&record.id==='work'){assert.equal(record.success,true,JSON.stringify(record));if(!automatic)child.stdin.write(JSON.stringify({type:'get_messages',id:'barrier'})+'\n');}
           if(record.type==='agent_settled')child.stdin.write(JSON.stringify({type:'get_messages',id:'barrier'})+'\n');
@@ -106,7 +111,7 @@ try{
         }catch(error){problem=error;child.stdin.end();}}
       });
       child.stderr.setEncoding('utf8').on('data',text=>{stderr+=text;});child.stdin.on('error',error=>{if(error.code!=='EPIPE')problem=error;});
-      if(rpc)child.stdin.write(JSON.stringify(mode==='rpc-manual'?{type:'compact',id:'fail'}:branch?{type:'navigate_tree',id:'work',entryId:first,summarize:true}:{type:'prompt',id:'work',message:'Next'})+'\n');else child.stdin.end();
+      if(rpc)child.stdin.write(JSON.stringify(mode==='rpc-manual'?{type:'compact',id:'veto'}:branch?{type:'navigate_tree',id:'work',entryId:first,summarize:true}:{type:'prompt',id:'work',message:'Next'})+'\n');else child.stdin.end();
       const timer=setTimeout(()=>child.kill('SIGKILL'),18_000);
       const exit=await new Promise((resolve,reject)=>{child.once('error',reject);child.once('close',(code,signal)=>resolve({code,signal}));}).finally(()=>clearTimeout(timer));
       assert.deepEqual(exit,{code:0,signal:null},JSON.stringify({exit,stdout,stderr}));assert.equal(problem,undefined);assert.equal(stderr,'');
