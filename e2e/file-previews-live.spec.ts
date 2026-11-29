@@ -5,7 +5,7 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
 import { start, stop } from '../packages/server/dist/index.js';
-import { docxDocument, pdfDocument } from '../tests/fixtures/web04-documents';
+import { docxDocument, pdfDocument, richDocxDocument } from '../tests/fixtures/web04-documents';
 import { expect, test, reserveReadBudget } from './fixtures/test-budget';
 
 const exec = promisify(execFile);
@@ -34,6 +34,7 @@ for (const scenario of [
     const unicodeHtml = '<script>window.fileEncodingExecuted=true</script>';
     const unicodeBytes = Buffer.from(`\uFEFFJournal Windows 😀\n${unicodeHtml}`, 'utf16le').swap16();
     if (locale === 'en' && width === 1280) {
+      await writeFile(path.join(cwd, 'field-notes.docx'), richDocxDocument());
       await writeFile(path.join(cwd, 'windows.html'), unicodeBytes);
       await writeFile(path.join(cwd, 'broken-encoding.txt'), Buffer.concat([Buffer.from('damaged text '), Buffer.from([0xe2, 0x82])]));
       const large = Buffer.alloc(2 * 1024 * 1024, 'log\n');
@@ -210,6 +211,22 @@ for (const scenario of [
       await explorer.getByRole('button', { name: 'highlight.cpp', exact: true }).click();
       await expect(panel.locator('#source-line-2 .syntax-comment')).toHaveText('second line */');
       await panel.getByRole('button', { name: 'Close file highlight.cpp', exact: true }).click();
+      await open('field-notes.docx');
+      const docx = panel.locator('.docx-preview');
+      await expect(docx.getByRole('heading', { level: 2 })).toHaveText('Field report');
+      await expect(docx.locator('ol > li')).toHaveText(['First observation', 'Second observation']);
+      await expect(docx.locator('ul > li')).toHaveText(['Unordered note']);
+      await expect(docx.getByRole('cell')).toHaveText(['Count', '42']);
+      await expect(docx).toContainText('<script>literal</script>');
+      await expect(docx.locator('a, iframe, script, svg, object')).toHaveCount(0);
+      const image = docx.getByRole('img', { name: 'Embedded document image' });
+      await expect(image).toHaveCount(1);
+      await expect(image).toHaveAttribute('src', /^data:image\/png;base64,iVBORw0KGgo/u);
+      await expect.poll(() => image.evaluate((element: HTMLImageElement) => element.naturalWidth)).toBe(2);
+      expect(external).toEqual([]);
+      const originalDocx = page.waitForEvent('download');
+      await panel.getByRole('link', { name: copy.download, exact: true }).click();
+      expect(await readFile((await (await originalDocx).path())!)).toEqual(richDocxDocument());
 
       // Genuine Sidebar -> Git worktree -> fresh trust -> rekeyed files, not mocked DTOs.
       const checkout = path.join(root, 'checkout');

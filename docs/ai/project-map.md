@@ -274,7 +274,7 @@ Main HTTP surfaces:
 - Application release status: authenticated `GET /api/app-update`, optionally refreshed without automatic installation
 - Detached agent: `/api/agent/runs`, run queues/stop, session state/events/capabilities/compaction, commands/events
 - Workspaces: `/api/workspaces/default|validate|browse|file-manager|trust|worktrees`; bounded browse supports strict direct-child creation, host file-manager launch is loopback/platform/path gated, and trust status includes protected-resource metadata plus exact/inherited allow/refuse provenance, while distinct `operationTrusted` keeps Web first-use capability explicit even when an empty fresh workspace has resource-sensitive `trusted: true`
-- Files/Git: `/api/files`, content/download/index/upload/watch and `git/status|diff`; authenticated bounded `/api/files/preview` supplies PDF attachment bytes or inert DOCX main-document text, never browser-provided converter/remote URLs
+- Files/Git: `/api/files`, content/download/index/upload/watch and `git/status|diff`; authenticated bounded `/api/files/preview` supplies PDF attachment bytes or typed inert DOCX blocks with main-document text fallback, never browser-provided converter/remote URLs
 - Terminals: `/api/terminals`, per-terminal events/input/resize/delete
 - Configuration: scoped/effective nullable values under `/api/configuration`; legacy built-in credentials remain under `/api/config`
 - Models: grouped published/discovered/custom catalogue and refresh under `/api/models`; qualified global/project activation under `/api/models/enabled` and exact bounded provider/displayed batches at `/enabled/batch`, with canonical post-error readback

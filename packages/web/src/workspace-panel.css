@@ -79,6 +79,12 @@
 .docx-preview, .pdf-preview, .delimited-preview { padding: .7rem; }
 .docx-preview pre, .pdf-preview pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 .docx-preview > p { margin-bottom: .7rem; font-size: .8rem; }
+.docx-structure { display: grid; gap: .6rem; min-width: 0; overflow-wrap: anywhere; }
+.docx-structure p, .docx-structure li, .docx-structure td { white-space: pre-wrap; }
+.docx-structure ul, .docx-structure ol { padding-inline-start: 1.5rem; }
+.docx-structure table { border-collapse: collapse; table-layout: fixed; width: 100%; }
+.docx-structure td { padding: .4rem; border: 1px solid var(--border-subtle); vertical-align: top; }
+.docx-structure img { display: block; max-width: 100%; height: auto; }
 .pdf-controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; margin-bottom: .7rem; }
 .pdf-controls button { min-height: 36px; padding: .4rem; border: 1px solid var(--border-control); border-radius: 4px; color: inherit; background: transparent; }
 .pdf-preview canvas { display: block; max-width: 100%; height: auto; margin: auto; background: white; }

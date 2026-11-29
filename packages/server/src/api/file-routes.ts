@@ -455,6 +455,7 @@ export function createFileRouter(servicesPromise: Promise<RuntimeServices>): Rou
   });
 
   router.get('/preview', async (request, response, next) => {
+    let retireDocx: (() => void) | undefined;
     try {
       const services = await servicesPromise;
       const { target } = await workspaceRequest(services, request, 'file');
@@ -470,10 +471,17 @@ export function createFileRouter(servicesPromise: Promise<RuntimeServices>): Rou
       activeDownloads++;
       let released = false;
       const release = () => { if (!released) { released = true; activeDownloads--; } };
-      response.once('finish', release); response.once('close', release);
+      const controller = new AbortController();
+      let parsingDocx = extension === '.docx';
+      retireDocx = () => { parsingDocx = false; if (response.destroyed) release(); };
+      response.once('finish', release);
+      response.once('close', () => { controller.abort(); if (!parsingDocx) release(); });
       const { bytes } = await readStableDownload(target, MAX_SOURCE_BYTES);
+      if (controller.signal.aborted) return;
       if (extension === '.docx') {
-        response.json({ kind: 'docx', text: services.redactText(await docxPreview(bytes)) });
+        const preview = await docxPreview(bytes, { redactText: services.redactText,
+          containsCredential: image => containsKnownCredential(services, image), signal: controller.signal });
+        if (!controller.signal.aborted) response.json(preview);
       } else if (bytes.subarray(0, 5).toString('ascii') !== '%PDF-') {
         throw new DocumentPreviewError('FILE_PREVIEW_INVALID');
       } else if (containsKnownCredential(services, bytes)) {
@@ -484,11 +492,12 @@ export function createFileRouter(servicesPromise: Promise<RuntimeServices>): Rou
         response.type('application/pdf').set('Content-Disposition', 'attachment').send(bytes);
       }
     } catch (error) {
+      if (response.destroyed) return;
       if (error instanceof DocumentPreviewError || (error as { status?: number })?.status === 413) {
         const code = error instanceof DocumentPreviewError ? error.code : 'FILE_PREVIEW_LIMIT';
         response.status(code === 'FILE_PREVIEW_LIMIT' ? 413 : 422).json({ code, error: 'Document preview unavailable.' });
       } else next(error);
-    }
+    } finally { retireDocx?.(); }
   });
 
   router.get('/download', async (request, response, next) => {

@@ -21,7 +21,7 @@ it('bounds the actual streamed bytes even without a trustworthy length and cance
   await expect(readDocumentPreview('/work', 'huge.pdf', new AbortController().signal)).rejects.toThrow('Preview limit');
   expect(cancel).toHaveBeenCalledOnce();
 });
-it('accepts only bounded text DTOs and never reflects server/parser error bodies', async () => {
+it('requires a bounded document DTO and never reflects server/parser error bodies', async () => {
   for (const response of [new Response('private server diagnostic', { status: 500 }), Response.json({ kind: 'html', text: '<script>' }),
     Response.json({ kind: 'docx', text: 'x'.repeat(200_001) })]) {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(response));
@@ -29,4 +29,20 @@ it('accepts only bounded text DTOs and never reflects server/parser error bodies
   }
   vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json({ kind: 'docx', text: '<script>literal</script>' })));
   expect(await readDocumentPreview('/work', 'sample.docx', new AbortController().signal)).toEqual({ kind: 'docx', text: '<script>literal</script>' });
+});
+
+it('accepts typed structures but falls back to the validated text for an invalid block', async () => {
+  const text = { kind: 'docx', text: 'Safe fallback' };
+  const good = [{ kind: 'heading', level: 2, text: 'Title' }, { kind: 'list', ordered: true, items: ['One'] },
+    { kind: 'table', rows: [['Column']] }, { kind: 'image', png: 'iVBORw0KGgo=' }];
+  const load = async (blocks: unknown) => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json({ ...text, blocks })));
+    return readDocumentPreview('/work', 'sample.docx', new AbortController().signal);
+  };
+  expect(await load(good)).toEqual({ ...text, blocks: good });
+  for (const block of [{ kind: 'heading', level: 'script', text: 'bad tag' }, { kind: 'html', html: '<script>' },
+    { kind: 'image', png: 'https://external.invalid/file.png' }, { kind: 'image', png: 'iVBORw0KGgo=<svg>' },
+    { kind: 'table', rows: Array.from({ length: 1_025 }, () => ['cell']) }]) {
+    expect(await load([...good, block])).toEqual(text);
+  }
 });

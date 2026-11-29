@@ -3,7 +3,7 @@ import { link, mkdir, mkdtemp, rename, rm, symlink, truncate, writeFile } from '
 import os from 'node:os';
 import path from 'node:path';
 import { start, stop } from '../index.js';
-import { docxDocument, pdfDocument } from '../../../../tests/fixtures/web04-documents.js';
+import { docxDocument, embeddedDocxPng, pdfDocument, richDocxDocument } from '../../../../tests/fixtures/web04-documents.js';
 
 describe('native authenticated document reads', () => {
   let root: string, cwd: string, base: string;
@@ -51,8 +51,10 @@ describe('native authenticated document reads', () => {
       expect(response.status).toBe(422);
       expect(await response.json()).toEqual({ code: 'FILE_PREVIEW_INVALID', error: 'Document preview unavailable.' });
     }
-    await writeFile(path.join(cwd, 'large.pdf'), Buffer.alloc(2 * 1024 * 1024 + 1));
-    expect((await read('large.pdf')).status).toBe(413);
+    for (const file of ['large.pdf', 'large.docx']) {
+      await writeFile(path.join(cwd, file), Buffer.alloc(2 * 1024 * 1024 + 1));
+      expect((await read(file)).status).toBe(413);
+    }
   });
 
   it('decodes bounded text previews with BOMs and Unicode replacement without changing binary or download behavior', async () => {
@@ -141,9 +143,15 @@ describe('native authenticated document reads', () => {
   });
 
   it('redacts decoded DOCX text and refuses sensitive PDF bytes, preserving independent attachment downloads', async () => {
-    await writeFile(path.join(cwd, 'secret.docx'), docxDocument(`<w:p><w:r><w:t>Before &#119;${admin.slice(1)} After</w:t></w:r></w:p>`));
-    const text = await read('secret.docx').then(response => response.text());
-    expect(text).toContain('Before'); expect(text).toContain('After'); expect(text).not.toContain(admin);
+    await writeFile(path.join(cwd, 'secret.docx'), docxDocument(`<w:p><w:pPr><w:pStyle w:val="Heading1"/></w:pPr><w:r><w:t>Before &#119;</w:t></w:r><w:r><w:t>${admin.slice(1)} After</w:t></w:r></w:p>`));
+    const text = await read('secret.docx').then(response => response.json());
+    expect(text).toEqual({ kind: 'docx', text: 'Before [REDACTED] After' });
+    await writeFile(path.join(cwd, 'image-secret.docx'), richDocxDocument(embeddedDocxPng(admin)));
+    const rich = await read('image-secret.docx', user);
+    expect(rich.status).toBe(200);
+    const dto = await rich.json();
+    expect(dto.blocks.map((block: { kind: string }) => block.kind)).toEqual(['heading', 'list', 'list', 'table', 'paragraph']);
+    expect(JSON.stringify(dto)).not.toContain(admin);
     await writeFile(path.join(cwd, 'secret.pdf'), Buffer.concat([pdfDocument(), Buffer.from(admin)]));
     expect((await read('secret.pdf')).status).toBe(409);
     const download = await fetch(`${base}/api/files/download?${new URLSearchParams({ cwd, path: 'sample.docx' })}`, { headers: { Authorization: `Bearer ${user}` } });
