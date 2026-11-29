@@ -51,7 +51,7 @@ class Provider extends MockProvider {
 }
 async function checkContext(ctx){const before=metadataReads,result=await ctx.hostControl.context.read();assert.equal(metadataReads,before);assert.ok(result.state.catalogue.commands.some(row=>row.name==='host'&&row.source==='extension'));assert.ok(result.state.catalogue.options.some(row=>row.name==='catalogue-fixture'));if(${JSON.stringify(['regular','fullscreen'].includes(mode))}){assert.ok(result.state.catalogue.commands.some(row=>row.name==='compact'&&row.source==='builtin'));assert.deepEqual(result.state.catalogue.modelPatterns,['hostmain/fixture']);assert.ok(result.state.catalogue.models.length>0);assert.ok(result.state.catalogue.models.every(row=>row.provider==='hostmain'&&row.id==='fixture'));}assert.equal(result.status,'accepted');assert.equal(result.state.tokens,ctx.sessionManager.estimateContextTokens(ctx.currentSessionId));assert.equal(result.state.contextWindow,ctx.sessionManager.getCompactionContextWindow(ctx.currentSessionId)??null);assert.ok(Object.isFrozen(result.state));if(result.state.systemPrompt!==undefined)assert.equal(typeof result.state.systemPrompt,'string');await trace({event:'context',tokens:result.state.tokens,window:result.state.contextWindow});}
 export default async api=>{
- const factory=randomUUID();await trace({event:'factory',factory});let renderCount=0,customCount=0,removeMarkdown,removeCustom,removeWorking,removeThinking;const toolStages=[],removeStages=[];
+ const factory=randomUUID();await trace({event:'factory',factory});let renderCount=0,customCount=0,removeMarkdown,removeCustom,removeWorking,removeThinking,removeToolOutputView;const toolStages=[],removeStages=[];
  if(${JSON.stringify(markdownScenario)})removeCustom=api.registerMessageRenderer('fixture:view',event=>{assert.equal(event.type,'fixture:view');assert.equal(event.sessionId,'host-main');customCount++;return 'CUSTOM_DISPLAY_ONLY '+event.text;});
  if(${JSON.stringify(markdownScenario)})removeMarkdown=api.registerMarkdownRenderer(async event=>{assert.equal(event.cwd,${JSON.stringify(cwd)});assert.equal(event.sessionId,'host-main');renderCount++;await trace({event:'markdown-render',count:renderCount,kind:event.kind,text:event.text});if(event.kind==='tool'){assert.equal(event.name,'markdown_tool');return '**DISPLAY_TOOL_MARKDOWN** '+event.text;}return '**DISPLAY_MARKDOWN** '+event.text;});
  removeKey=api.registerShortcut('f6',{description:'Owned editor shortcut',handler:async ctx=>{
@@ -127,6 +127,7 @@ export default async api=>{
  if(${JSON.stringify(markdownScenario)}){
   api.before('before:agent:settle',event=>event.round===0&&treeInput==='NATIVE_DISPLAY_NEXT'?{continuation:{type:'fixture:view',content:'NATIVE_CONTINUATION_SOURCE'}}:undefined);
   let panelCalls=0;api.registerUI({name:'fixture-panel',render:ctx=>'PANEL_FRAME_'+(++panelCalls)+' '+ctx.currentSessionId});
+  removeToolOutputView=api.registerToolOutputView(false);
   removeWorking=api.registerUI({name:'fixture-working',placement:'working',frames:['WORK_A','WORK_B'],render:ctx=>{
     assert.equal(ctx.currentSessionId,'host-main');return 'WORKING_FRAME_ONLY';
   }});
@@ -210,7 +211,7 @@ export default async api=>{
   const control=ctx.hostControl;assert.ok(control);assert.equal(control.scope.cwd,ctx.cwd);assert.equal(control.scope.sessionId,ctx.currentSessionId);
   let status='accepted';
   if(operation==='display-start'){navigatedSession=ctx.currentSessionId;assert.equal(renderCount,0);assert.equal(customCount,0);assert.equal((await control.send({kind:'custom',type:'fixture:view',content:'NATIVE_CUSTOM_SOURCE',triggerTurn:false})).status,'accepted');assert.equal(customCount,1);}
-  else if(operation==='display-passive'){removeWorking();removeThinking();api.registerUI({name:'silent-working',placement:'working',render:()=>{void trace({event:'working-hidden'});return '';}});assert.equal(renderCount,2);assert.deepEqual(toolStages,['call','progress','result']);const raw=JSON.stringify(await ctx.sessionManager.getRawEntries(ctx.currentSessionId));assert.ok(!raw.includes('DISPLAY_MARKDOWN'));assert.ok(!raw.includes('DISPLAY_TOOL_MARKDOWN'));assert.ok(!raw.includes('WORKING_FRAME_ONLY'));assert.ok(!raw.includes('HIDDEN_THINKING_FRAME'));assert.ok(raw.includes('PRIVATE_REASONING_FIXTURE'));assert.ok(raw.includes('TOOL_RAW_MARKDOWN'));assert.ok(!raw.includes('STAGE_VIEW_'));assert.ok(raw.includes('ORIGINAL_PROGRESS'));assert.ok(raw.includes('NATIVE_CUSTOM_SOURCE'));assert.ok(!raw.includes('CUSTOM_DISPLAY_ONLY'));assert.equal(customCount,1);}
+  else if(operation==='display-passive'){removeWorking();removeThinking();removeToolOutputView();api.registerUI({name:'silent-working',placement:'working',render:()=>{void trace({event:'working-hidden'});return '';}});assert.equal(renderCount,2);assert.deepEqual(toolStages,['call','progress','result']);const raw=JSON.stringify(await ctx.sessionManager.getRawEntries(ctx.currentSessionId));assert.ok(!raw.includes('DISPLAY_MARKDOWN'));assert.ok(!raw.includes('DISPLAY_TOOL_MARKDOWN'));assert.ok(!raw.includes('WORKING_FRAME_ONLY'));assert.ok(!raw.includes('HIDDEN_THINKING_FRAME'));assert.ok(raw.includes('PRIVATE_REASONING_FIXTURE'));assert.ok(raw.includes('TOOL_RAW_MARKDOWN'));assert.ok(!raw.includes('STAGE_VIEW_'));assert.ok(raw.includes('ORIGINAL_PROGRESS'));assert.ok(raw.includes('NATIVE_CUSTOM_SOURCE'));assert.ok(!raw.includes('CUSTOM_DISPLAY_ONLY'));assert.equal(customCount,1);}
   else if(operation==='display-remove'){assert.equal(renderCount,4);assert.equal(customCount,2);assert.ok(!JSON.stringify(await ctx.sessionManager.getRawEntries(ctx.currentSessionId)).includes('CUSTOM_DISPLAY_ONLY')); removeMarkdown();removeCustom();removeStages.forEach(remove=>remove());}
   else if(operation==='display-final'){assert.equal(renderCount,4);assert.ok(!JSON.stringify(await ctx.sessionManager.getRawEntries(ctx.currentSessionId)).includes('DISPLAY_MARKDOWN'));}
   else if(operation==='reload-before'||operation==='reload-after'){await trace({event:operation,factory,sessionId:ctx.currentSessionId});if(operation==='reload-after')navigatedSession=ctx.currentSessionId;}
@@ -400,17 +401,22 @@ try{
    await waitFor(()=>stripVTControlCharacters(output).includes('WORK_A WORKING_FRAME_ONLY'));
    if(mode==='fullscreen')await waitFor(()=>stripVTControlCharacters(output).includes('WORK_B WORKING_FRAME_ONLY'));
    else assert.ok(!stripVTControlCharacters(output).includes('WORK_B WORKING_FRAME_ONLY'));
-   await writeFile(workingGate,'go');await waitFor(async()=>(await traces()).some(row=>row.event==='navigation-settled'&&row.phase==='NATIVE_DISPLAY_FIRST')&&stripVTControlCharacters(output).includes('DISPLAY_MARKDOWN')&&stripVTControlCharacters(output).includes('DISPLAY_TOOL_MARKDOWN'));
+   await writeFile(workingGate,'go');await waitFor(async()=>(await traces()).some(row=>row.event==='navigation-settled'&&row.phase==='NATIVE_DISPLAY_FIRST')&&stripVTControlCharacters(output).includes('DISPLAY_MARKDOWN')&&stripVTControlCharacters(output).includes('[Tool output collapsed]'));
+   assert.ok(!stripVTControlCharacters(output.slice(firstResponseAt)).includes('DISPLAY_TOOL_MARKDOWN'));
    assert.ok(stripVTControlCharacters(output).includes('WORKING_FRAME_ONLY'));
    assert.ok(stripVTControlCharacters(output.slice(firstResponseAt)).includes('HIDDEN_THINKING_FRAME'));
    assert.ok(!stripVTControlCharacters(output).includes('PRIVATE_REASONING_FIXTURE'));
    assert.equal((await traces()).filter(row=>row.event==='hidden-thinking-frame').length,2);
-   for(const stage of ['call','progress','result'])assert.ok(stripVTControlCharacters(output).includes('STAGE_VIEW_'+stage));
+   for(const stage of ['call','progress'])assert.ok(stripVTControlCharacters(output).includes('STAGE_VIEW_'+stage));
+   assert.ok(!stripVTControlCharacters(output.slice(firstResponseAt)).includes('STAGE_VIEW_result'));
    const readyFrame=()=>mode!=='fullscreen'||stripVTControlCharacters(output.slice(output.lastIndexOf('\x1b[2J\x1b[H'))).includes('editor ready');
    await waitFor(readyFrame);
    const at=output.length;terminal.write(mode==='fullscreen'?'\x0c':'\x1b[5~');await waitFor(()=>/HIDDEN_THINKING_FRAME\s+\*\*DISPLAY_MARKDOWN/.test(stripVTControlCharacters(output.slice(at))));
    assert.equal((await traces()).filter(row=>row.event==='hidden-thinking-frame').length,2);
    if(mode!=='fullscreen')terminal.write('\x1b[6~');assert.ok(!stripVTControlCharacters(output.slice(at)).includes('WORKING_FRAME_ONLY'));await host('display-passive');
+   const expandedAt=output.length;terminal.write(mode==='fullscreen'?'\x0c':'\x1b[5~');
+   await waitFor(()=>stripVTControlCharacters(output.slice(expandedAt)).includes('STAGE_VIEW_result'));
+   if(mode!=='fullscreen')terminal.write('\x1b[6~');
    const nextAt=output.length;terminal.write('NATIVE_DISPLAY_NEXT\r');await waitFor(async()=>(await traces()).some(row=>row.event==='navigation-settled'&&row.phase==='NATIVE_DISPLAY_NEXT'));await waitFor(readyFrame);assert.ok((await traces()).some(row=>row.event==='working-hidden'));assert.ok(!/WORKING_FRAME_ONLY|Réponse en cours/.test(stripVTControlCharacters(output.slice(nextAt))));assert.ok(stripVTControlCharacters(output).includes('CUSTOM_DISPLAY_ONLY NATIVE_CONTINUATION_SOURCE'));await host('display-remove');const removedAt=output.length;terminal.write(mode==='fullscreen'?'\x0c':'\x1b[5~');await waitFor(()=>{const offset=mode==='fullscreen'?output.lastIndexOf('\x1b[2J\x1b[H'):removedAt;if(offset<removedAt)return false;const text=stripVTControlCharacters(output.slice(offset));return text.includes('Mock AI Response')&&!text.includes('DISPLAY_MARKDOWN')&&!text.includes('DISPLAY_TOOL_MARKDOWN')&&!text.includes('HIDDEN_THINKING_FRAME');});if(mode!=='fullscreen')terminal.write('\x1b[6~');await host('display-final');
    const titleAt=output.length;
    terminal.write('/chrome-on\r');await waitFor(()=>output.slice(titleAt).includes('\x1b]2;NATIVE_TAB_1\x1b\\'));

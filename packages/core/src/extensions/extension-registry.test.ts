@@ -316,6 +316,31 @@ describe('ExtensionRegistry', () => {
     expect(registry.getUIComponents()).toEqual([]);
   });
 
+  it('scopes explicit tool output preferences and retires captured views', async () => {
+    const registry = new ExtensionRegistry();
+    try {
+      let addPanel!: () => void;
+      await registry.load('collapse', api => {
+        api.registerToolOutputView(false);
+        addPanel = () => { api.registerUI({ name:'panel', render:()=>'Panel' }); };
+      });
+      const old = registry.captureToolOutputView('/project')!;
+      addPanel();
+      expect(old.current()).toBe(true);
+      await registry.load('expand', api => { api.registerToolOutputView(true); }, { project:true, cwd:'/project' });
+      const selected = registry.captureToolOutputView('/project')!;
+      expect(old.current()).toBe(false);
+      expect(selected.expanded).toBe(true);
+      expect(registry.captureToolOutputView('/elsewhere')?.expanded).toBe(false);
+      await registry.unload('expand');
+      expect(selected.current()).toBe(false);
+      expect(old.current()).toBe(false);
+      expect(registry.captureToolOutputView('/project')?.expanded).toBe(false);
+      await registry.unload('collapse');
+      expect(registry.captureToolOutputView('/project')).toBeUndefined();
+    } finally { await registry.shutdown(); }
+  });
+
   it('copies working indicator frames without invoking array accessors', async () => {
     const registry = new ExtensionRegistry(), render = vi.fn(() => 'Working');
     const frames = ['a', 'b'], get = vi.fn(() => 'unsafe');

@@ -31,6 +31,7 @@ export interface TranscriptEntry {
   display?:Readonly<{text:string;revision:number}>;
   /** Passive host-owned frame; never included in the transcript export. */
   hiddenThinking?: () => string | undefined;
+  toolResult?: string;
 }
 
 export interface ShellCommandSummary {
@@ -96,15 +97,21 @@ export class TerminalUI {
   private transcriptBytes = 0;
   private displayRevision?:()=>number;
   setDisplayRevisionSource(read:()=>number):void{this.displayRevision=read;}
-  protected displayText(entry:Pick<TranscriptEntry,'content'|'display'|'hiddenThinking'>):string {
+  private toolOutputView?: () => boolean | undefined;
+  setToolOutputView(read?: () => boolean | undefined): void { this.toolOutputView = read; }
+  protected displayText(entry:Pick<TranscriptEntry,'content'|'display'|'hiddenThinking'|'toolResult'>):string {
     const text = entry.display && entry.display.revision === this.displayRevision?.() ? entry.display.text : entry.content;
+    if (entry.toolResult !== undefined && this.toolOutputView?.() === false) {
+      return `${entry.toolResult ? `[${entry.toolResult}] ` : ''}[Tool output collapsed]`;
+    }
     const label = entry.hiddenThinking?.();
     return label ? `${this.safeText(label)}${text ? `\n${text}` : ''}` : text;
   }
-  protected entryBytes(entry:Pick<TranscriptEntry,'content'|'display'>):number{return Buffer.byteLength(entry.content)+Buffer.byteLength(entry.display?.text??'');}
+  protected entryBytes(entry:Pick<TranscriptEntry,'content'|'display'|'toolResult'>):number{return Buffer.byteLength(entry.content)+Buffer.byteLength(entry.display?.text??'')+Buffer.byteLength(entry.toolResult??'');}
   protected ownTranscriptEntry(entry:Omit<TranscriptEntry,'timestamp'>):Omit<TranscriptEntry,'timestamp'>{
     const display=entry.display&&Number.isSafeInteger(entry.display.revision)&&entry.display.revision>=0?Object.freeze({text:this.safeText(entry.display.text),revision:entry.display.revision}):undefined;
     return {type:entry.type,content:this.safeText(entry.content),...(display?{display}:{}),
+      ...(entry.toolResult !== undefined ? {toolResult:this.safeText(entry.toolResult).slice(0, 256)} : {}),
       ...(entry.type === 'assistant' && entry.hiddenThinking ? {hiddenThinking:entry.hiddenThinking} : {})};
   }
   private readonly maxTranscriptEntries = 500;
@@ -327,14 +334,15 @@ export class TerminalUI {
   }
 
   /** Display command output */
-  displayCommand(name: string, output: string, display?:TranscriptEntry['display']): void {
-    if(display)this.addTranscriptEntry({type:'command',content:`[${name}]\n${output}`,display:{text:`[${name}]\n${display.text}`,revision:display.revision}});
+  displayCommand(name: string, output: string, display?:TranscriptEntry['display'], toolResult = false): void {
+    if (display || toolResult) this.addTranscriptEntry({type:'command',content:`[${name}]\n${output}`,...(toolResult ? {toolResult:name} : {}),
+      ...(display ? {display:{text:`[${name}]\n${display.text}`,revision:display.revision}} : {})});
     if (this.isStreaming) {
       this.clearCurrentLine();
       process.stdout.write('\n');
     }
     console.log(chalk.hex(this.theme.colors.toolTitle)(`[${this.safeText(name)}]`));
-    const lines = this.safeText(this.displayText({content:output,display})).split('\n');
+    const lines = this.safeText(this.displayText({content:output,display,toolResult:toolResult ? '' : undefined})).split('\n');
     for (const line of lines) {
       console.log(line);
     }

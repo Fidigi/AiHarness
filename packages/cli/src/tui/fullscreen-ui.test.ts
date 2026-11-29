@@ -26,6 +26,22 @@ describe('FullscreenUI', () => {
     const display={text:'DISPLAY_ONLY',revision};ui.addTranscriptEntry({type:'assistant',content:'ORIGINAL_MODEL_TEXT',display});display.text='MUTATED';ui.render();expect(chunks.at(-1)).toContain('DISPLAY_ONLY');expect(chunks.at(-1)).not.toContain('ORIGINAL_MODEL_TEXT');expect(ui.getTranscriptMarkdown()).toContain('ORIGINAL_MODEL_TEXT');expect(ui.getTranscriptMarkdown()).not.toContain('DISPLAY_ONLY');
     revision++;ui.render();expect(chunks.at(-1)).toContain('ORIGINAL_MODEL_TEXT');expect(chunks.at(-1)).not.toContain('DISPLAY_ONLY');ui.leave();
   });
+  it('reflows only tool results when an admitted output preference changes', () => {
+    const { screen, chunks } = createScreen(100, 20), ui = new FullscreenUI({ output: screen });
+    ui.enter();
+    let expanded: boolean | undefined = false;
+    ui.setToolOutputView(() => expanded);
+    ui.displayCommand('tool-name', 'RAW_TOOL_RESULT', undefined, true);
+    ui.displayCommand('other', 'Visible command output');
+    expect(chunks.at(-1)).toContain('[tool-name] [Tool output collapsed]');
+    expect(chunks.at(-1)).not.toContain('RAW_TOOL_RESULT');
+    expect(chunks.at(-1)).toContain('Visible command output');
+    expanded = undefined;
+    ui.render();
+    expect(chunks.at(-1)).toContain('RAW_TOOL_RESULT');
+    expect(chunks.at(-1)).not.toContain('[Tool output collapsed]');
+    ui.leave();
+  });
   it('falls back to raw content when a display cache cannot fit the existing entry budget',()=>{
     const {screen,chunks}=createScreen(80,20),ui=new FullscreenUI({output:screen});ui.setDisplayRevisionSource(()=>1);ui.enter();ui.addTranscriptEntry({type:'assistant',content:'RAW_BUDGET_FALLBACK',display:{revision:1,text:'x'.repeat(1024*1024)}});expect(chunks.at(-1)).toContain('RAW_BUDGET_FALLBACK');ui.leave();
   });

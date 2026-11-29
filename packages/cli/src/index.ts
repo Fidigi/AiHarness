@@ -1512,7 +1512,19 @@ async function main(): Promise<void> {
     const detachPanels=extensionRegistry.onUIChange(()=>{publishTerminalTitle();fullscreenTerminal?.render();});
     providerHost.signal.addEventListener('abort',()=>{detachPanels();publishTerminalTitle();},{once:true});
   }
+  async function refreshToolOutputView(signal?: AbortSignal): Promise<void> {
+    if (applicationMode !== 'interactive' || !process.stdin.isTTY || !process.stdout.isTTY) return;
+    const id = currentSessionId, cwd = workspaceCwd, source = sessionManager.get(id), workspaceId = source?.workspaceId;
+    const epoch = hostControlLifetime.signal, view = extensionRegistry.captureToolOutputView(cwd);
+    const current = () => !shuttingDown && !epoch.aborted && currentSessionId === id && workspaceCwd === cwd
+      && sessionManager.get(id) === source && source?.cwd === cwd && source.workspaceId === workspaceId && view?.current() === true;
+    if (!view || signal?.aborted || !current()) { terminal.setToolOutputView(); return; }
+    const allowed = await workspaceManager.resolve(cwd,{kind:'directory'}).catch(()=>undefined) === cwd
+      && await checkProjectTrust(cwd).catch(()=>false);
+    if (current() && !signal?.aborted) terminal.setToolOutputView(allowed ? () => current() ? view.expanded : undefined : undefined);
+  }
   async function refreshPanels(){
+    await refreshToolOutputView();
     if(!fullscreenTerminal && !terminalTitleEnabled)return;
     if(!panelCache?.current())publishTerminalTitle();
     panelCache=undefined;
@@ -2593,7 +2605,11 @@ async function main(): Promise<void> {
           const event = await jsonOutput?.events.toolExecutionEnd(result);
           activeToolCall = undefined;
           activeToolOutput = '';
-          if (!printMode){const view=await prepareMarkdownDisplay(result.content,'tool',result.call.name,{stage:'result',id:result.call.id});terminal.displayCommand(result.call.name,result.content,view.current()?view.display:undefined);}
+          if (!printMode) {
+            const view = await prepareMarkdownDisplay(result.content,'tool',result.call.name,{stage:'result',id:result.call.id});
+            await refreshToolOutputView(operationController.signal);
+            terminal.displayCommand(result.call.name,result.content,view.current()?view.display:undefined,true);
+          }
           return event;
         },
           onTurnEnd: () => jsonOutput?.events.endTurn(),

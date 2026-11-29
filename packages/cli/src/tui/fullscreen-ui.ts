@@ -175,8 +175,9 @@ export class FullscreenUI extends TerminalUI {
     if (wasActive) this.enter();
   }
 
-  displayCommand(name: string, output: string, display?:TranscriptEntry['display']): void {
-    if(display)this.addTranscriptEntry({type:'command',content:`[${name}]\n${output}`,display:{text:`[${name}]\n${display.text}`,revision:display.revision}});
+  displayCommand(name: string, output: string, display?:TranscriptEntry['display'], toolResult = false): void {
+    if (display || toolResult) this.addTranscriptEntry({type:'command',content:`[${name}]\n${output}`,
+      ...(toolResult ? {toolResult:name} : {}), ...(display ? {display:{text:`[${name}]\n${display.text}`,revision:display.revision}} : {})});
     else this.writeOutput(`[${name}]\n${output}`);
   }
 

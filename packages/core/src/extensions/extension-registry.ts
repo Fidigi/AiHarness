@@ -365,6 +365,8 @@ export interface ExtensionAPI {
   /** Remove only this factory generation's registration. */
   unregisterMcpServer(name: string): boolean;
   registerUI(component: ExtensionUIComponent): () => void;
+  /** Temporary presentation preference for native Main tool results. */
+  registerToolOutputView(expanded: boolean): () => void;
   on<K extends keyof EventMap>(event: K, handler: EventHandler<EventMap[K]>): () => void;
   before<K extends keyof BeforeHookMap>(event: K, handler: BeforeHookHandler<BeforeHookMap[K]>): () => void;
   events: EventEmitter<Record<string, unknown>>;
@@ -558,6 +560,8 @@ export class ExtensionRegistry {
   onUIChange(handler:()=>void):()=>void{this.panelListeners.add(handler);return ()=>this.panelListeners.delete(handler);}
   private panelsChanged(){this.panelRevision++;for(const notify of this.panelListeners){try{notify();}catch{/* Withdrawal is unconditional. */}}}
   private readonly uiComponents = new Map<string, Owned<ExtensionUIComponent>>();
+  private readonly toolOutputViews = new Map<symbol, { expanded: boolean; projectCwd?: string }>();
+  private toolOutputViewRevision = 0;
   private readonly beforeHooks = new Map<keyof BeforeHookMap, OwnedBeforeHook[]>();
   private readonly loaded = new Map<string, LoadedExtension>();
   private readonly lifecycle = new EventEmitter<EventMap>();
@@ -958,6 +962,14 @@ export class ExtensionRegistry {
           ? { ...result, context: { ...result.context, requestTerminalComponent: requester, hostControl: control } } : result;
       }, signal);
     };
+  }
+
+  /** Capture the last eligible view without calling extension code. */
+  captureToolOutputView(cwd: string): { expanded: boolean; current(): boolean } | undefined {
+    const revision = this.toolOutputViewRevision;
+    let expanded: boolean | undefined;
+    for (const row of this.toolOutputViews.values()) if (row.projectCwd === undefined || row.projectCwd === cwd) expanded = row.expanded;
+    return expanded === undefined ? undefined : { expanded, current: () => revision === this.toolOutputViewRevision };
   }
 
   getUIComponents(): Array<ExtensionUIComponent & { extensionId: string; projectCwd?: string }> {
@@ -1799,6 +1811,20 @@ export class ExtensionRegistry {
       registerToolRenderer:(name,stage,renderer)=>{active();const dispose=this.markdownRenderers.registerTool(name,stage,renderer,extension.componentLifetime.signal);extension.cleanups.push(dispose);return dispose;},
       registerMessageRenderer:(type,renderer)=>{active();const dispose=this.markdownRenderers.registerMessage(type,renderer,extension.componentLifetime.signal);extension.cleanups.push(dispose);return dispose;},
       registerMarkdownRenderer: renderer => {active();const dispose=this.markdownRenderers.register(renderer,extension.componentLifetime.signal);extension.cleanups.push(dispose);return dispose;},
+      registerToolOutputView: expanded => {
+        active();
+        if (typeof expanded !== 'boolean' || this.toolOutputViews.size >= 64) throw Error('Invalid tool output view.');
+        const key = Symbol(), signal = extension.componentLifetime.signal;
+        const retire = () => {
+          signal.removeEventListener('abort', retire);
+          if (this.toolOutputViews.delete(key)) { this.toolOutputViewRevision++; this.panelsChanged(); }
+        };
+        this.toolOutputViews.set(key, { expanded, projectCwd:extension.source?.project ? extension.source.cwd : undefined });
+        this.toolOutputViewRevision++;
+        signal.addEventListener('abort', retire, {once:true});
+        this.panelsChanged();
+        return retire;
+      },
       registerUI: component => {
         active();
         const {name,placement,render}=component, normalized=this.normalizeName(name);
