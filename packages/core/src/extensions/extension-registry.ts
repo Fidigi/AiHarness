@@ -386,7 +386,7 @@ interface LoadedExtension {
 type HostBeforeHook<K extends keyof BeforeHookMap> = (data: Readonly<BeforeHookMap[K]>, hostSignal?: AbortSignal) => ReturnType<BeforeHookHandler<BeforeHookMap[K]>>;
 type StoredBeforeHook = HostBeforeHook<keyof BeforeHookMap>;
 type OwnedBeforeHook = Owned<StoredBeforeHook> & { projectCwd?: string; ownerSignal: AbortSignal };
-type HookWorkspace = { cwd?: string; current(): boolean; authorizeJournal?: () => Promise<boolean> };
+type HookWorkspace = { cwd?: string; current(): boolean; authorizeJournal?: () => Promise<boolean>; authorizeAllJournal?: boolean };
 
 
 const LIFECYCLE_EVENTS: Record<keyof EventMap, true> = {
@@ -561,7 +561,9 @@ export class ExtensionRegistry {
   private sessionBindingGeneration = Symbol();
   private shuttingDown = false;
   private readonly branchManagers = new Map<SessionManager, { references: number; detach: () => void; source?: Session; authorize?: () => Promise<boolean> }>();
-  private sessionJournalRoute?: {manager:SessionManager; isolated(session:Session):boolean};
+  private sessionJournalRoute?: {
+    manager:SessionManager; isolated?: (session:Session)=>boolean; authorizeWorkspace?: (cwd:string)=>boolean|Promise<boolean>;
+  };
   private reloadHandler?: () => Promise<void>;
   private readonly oauthProviders=new ExtensionOAuthProviders();
   getOAuthLoginChoices(){return this.oauthProviders.loginChoices();}
@@ -1314,10 +1316,11 @@ export class ExtensionRegistry {
     const entries=(this.beforeHooks.get(event)??[]).filter(entry=>!entry.ownerSignal.aborted
       && (entry.projectCwd===undefined||entry.projectCwd===workspace?.cwd));
     const authorize=workspace?.authorizeJournal;
-    const scoped=!!authorize||entries.some(entry=>entry.projectCwd!==undefined), current=workspace?.current;
+    const scoped=workspace?.authorizeAllJournal||entries.some(entry=>entry.projectCwd!==undefined), current=workspace?.current;
     const withdrawn=()=>scoped&&current?.()!==true;
     let entered=false;
     const run=authorize && (async <T>(entry:OwnedBeforeHook,signal:AbortSignal,handler:()=>T|Promise<T>):Promise<T|false|undefined>=>{
+      if(!workspace?.authorizeAllJournal && entry.projectCwd===undefined)return handler();
       if(!await authorize().catch(()=>false))return entered?false:undefined;
       const current=()=>!signal.aborted&&!withdrawn()&&!entry.ownerSignal.aborted;
       if(!current())return false;
@@ -1413,11 +1416,16 @@ export class ExtensionRegistry {
     const owns=(id:string)=>{
       if(source || this.sessionJournalRoute?.manager!==manager)return true;
       const session=manager.get(id);
-      return !session||!this.sessionJournalRoute.isolated(session);
+      return !session||!this.sessionJournalRoute.isolated?.(session);
     };
     const workspace=(id:string):HookWorkspace=>{
       const session=manager.get(id), cwd=session?.cwd, workspaceId=session?.workspaceId;
-      return {cwd,authorizeJournal:authorize,current:()=>!!session && manager.get(id)===session && session.cwd===cwd && session.workspaceId===workspaceId};
+      const route=this.sessionJournalRoute;
+      const authorizeWorkspace=route?.manager===manager?route.authorizeWorkspace:undefined;
+      return {cwd,authorizeAllJournal:!!authorize,
+        authorizeJournal:authorize??(cwd&&authorizeWorkspace?async()=>await authorizeWorkspace(cwd):undefined),
+        current:()=>!!session && manager.get(id)===session && session.cwd===cwd && session.workspaceId===workspaceId
+          && (!!authorize || !authorizeWorkspace || this.sessionJournalRoute===route)};
     };
     const detachBranch = manager.onBeforeBranch(async event => {
       if(!event.externalSource&&!owns(event.sourceSessionId))return;
@@ -1498,7 +1506,8 @@ export class ExtensionRegistry {
     this.detachSessionEvents = undefined;
     previous?.();
     if (generation !== this.sessionBindingGeneration) { detachBranch(); throw new Error('Session branch binding was retired.'); }
-    const routing=resolveLifecycleTarget && {manager:sessionManager,isolated:(session:Session)=>!!resolveLifecycleTarget(session)};
+    const routing={manager:sessionManager,authorizeWorkspace,
+      isolated:resolveLifecycleTarget && ((session:Session)=>!!resolveLifecycleTarget(session))};
     this.sessionJournalRoute=routing;
     const detach: Array<() => void> = [()=>{
       if(this.sessionJournalRoute===routing)this.sessionJournalRoute=undefined;

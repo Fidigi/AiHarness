@@ -480,14 +480,21 @@ it('reloads only the addressed session from an owned command and retains the pri
      const id=i===0?source:peer;
      return [...Array(6).fill(`${tag} message:add ${id}`),`${tag} compaction:end ${id}`];
    })]);
-   const beforeClone=await readFile(journalLog,'utf8');
+   const beforeClone=await readFile(journalLog,'utf8'), globalClone=vi.fn();
+   await services.extensionRegistry.load('global-clone-observer',api=>{api.before('before:session:branch',globalClone);});
    await services.trustManager.untrust(cwd);
    try {
-     const cloned=await post(`sessions/${source}/clone`,{});expect(cloned.status).toBe(201);
-     const {id}=await cloned.json();expect(id).not.toBe(source);
-     expect((await fetch(`${base}/api/sessions/${id}`,{method:'DELETE',headers})).ok).toBe(true);
+     for(const sessionId of [source,peer]) {
+       const cloned=await post(`sessions/${sessionId}/clone`,{});expect(cloned.status).toBe(201);
+       const {id}=await cloned.json();expect(id).not.toBe(sessionId);
+       expect((await fetch(`${base}/api/sessions/${id}`,{method:'DELETE',headers})).ok).toBe(true);
+     }
      expect(await readFile(journalLog,'utf8')).toBe(beforeClone);
-   } finally {await services.trustManager.trust(cwd);}
+     expect(globalClone).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({sourceSessionId:peer,operation:'clone'}));
+   } finally {
+     await services.trustManager.trust(cwd);
+     await services.extensionRegistry.unload('global-clone-observer');
+   }
    const beforeReplacement=await lifecycle();
    await writeFile(file,module('third'));
    const replaced=await post(route(source),args('reload'));
