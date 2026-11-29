@@ -1604,7 +1604,7 @@ export class SessionManager {
     finally {this.lifecycleSources.delete(data);}
   }
   private readonly branchAdmissions = new SessionBranchAdmissions();
-  private readonly branchSummaryHooks = new Map<symbol, BranchSummaryHook>();
+  private readonly branchSummaryHooks = new Map<symbol, {hook:BranchSummaryHook;source?:Session}>();
   private readonly compactionHooks = new Map<symbol, SessionCompactionHook>();
   private compactionHookGeneration = 0;
   private readonly projectCompactionHookGenerations = new WeakMap<Session, symbol>();
@@ -1809,24 +1809,29 @@ export class SessionManager {
   // ===================================================================
 
   /** Ordered cancellation admission, separate from concurrent lifecycle observers. */
-  onBeforeBranch(hook: SessionBranchHook): () => void {
-    return this.branchAdmissions.onBefore(hook);
+  onBeforeBranch(hook: SessionBranchHook, source?: Session): () => void {
+    if (!source) return this.branchAdmissions.onBefore(hook);
+    if (typeof hook !== 'function') throw new Error('Session branch hook is invalid.');
+    return this.branchAdmissions.onBefore(event => !event.externalSource && event.sourceSessionId === source.id
+      && this.sessions.get(source.id) === source ? hook(event) : undefined, source);
   }
 
   /** Explicit summary overrides run in order; the last defined owned output wins. */
-  onBeforeBranchSummary(hook: BranchSummaryHook): () => void {
+  onBeforeBranchSummary(hook: BranchSummaryHook, source?: Session): () => void {
     if (typeof hook !== 'function') throw new Error('Branch summary hook is invalid.');
     if (this.branchSummaryHooks.size >= 128) throw new Error('Branch summary hook limit reached.');
-    const key = Symbol(); this.branchAdmissions.retire();
+    const retire = () => source ? this.branchAdmissions.retireSource(source) : this.branchAdmissions.retire();
+    const key = Symbol(); retire();
     if (this.branchSummaryHooks.size >= 128) throw new Error('Branch summary hook limit reached.');
-    this.branchSummaryHooks.set(key, hook);
-    return () => { if (this.branchSummaryHooks.delete(key)) this.branchAdmissions.retire(); };
+    this.branchSummaryHooks.set(key, {hook,source});
+    return () => { if (this.branchSummaryHooks.delete(key)) retire(); };
   }
 
   private async runBranchSummaryHooks(event: BranchSummaryEvent, ticket: SessionBranchTicket): Promise<BranchSummaryOutput | undefined> {
     const captured = copyBranchSummaryEvent(event);
     let output: BranchSummaryOutput | undefined;
-    for (const hook of [...this.branchSummaryHooks.values()]) {
+    for (const {hook,source} of [...this.branchSummaryHooks.values()]) {
+      if (source && (source !== ticket.source || this.sessions.get(captured.sourceSessionId) !== source)) continue;
       ticket.check(); let result: unknown;
       try { result = await ticket.waitFor(Promise.resolve().then(() => hook(captured))); }
       catch { ticket.check(); throw new Error('Branch summary hook failed.'); }
@@ -1851,15 +1856,28 @@ export class SessionManager {
     this.branchAdmissions.retireWorkspace(projectCwd);
   }
 
-  onBeforeCompaction(hook: SessionCompactionHook): () => void {
+  /** A separate executable binding only withdraws this exact source's pending work. */
+  retireSessionJournalHooks(source: Session): void {
+    this.projectCompactionHookGenerations.set(source, Symbol());
+    this.branchAdmissions.retireSource(source);
+  }
+
+  onBeforeCompaction(hook: SessionCompactionHook, source?: Session): () => void {
     if (typeof hook !== 'function' || this.compactionHooks.size >= 128) throw new Error('Compaction hook is invalid.');
-    const key = Symbol(); this.compactionHooks.set(key, hook); this.compactionHookGeneration++;
-    return () => { if (this.compactionHooks.delete(key)) this.compactionHookGeneration++; };
+    const retire = () => {
+      if (source) this.projectCompactionHookGenerations.set(source, Symbol());
+      else this.compactionHookGeneration++;
+    };
+    const key = Symbol();
+    this.compactionHooks.set(key, source ? event => this.sessions.get(event.sessionId) === source ? hook(event) : undefined : hook);
+    retire();
+    return () => { if (this.compactionHooks.delete(key)) retire(); };
   }
 
   private async withBranchTicket<T>(sourceSessionId: string, signal: AbortSignal | undefined,
     operation: (ticket: SessionBranchTicket) => Promise<T>, externalSource = false): Promise<T> {
-    const ticket = this.branchAdmissions.begin(sourceSessionId, signal, externalSource ? undefined : this.sessions.get(sourceSessionId)?.cwd);
+    const source = externalSource ? undefined : this.sessions.get(sourceSessionId);
+    const ticket = this.branchAdmissions.begin(sourceSessionId, signal, source?.cwd, source);
     try { return await operation(ticket); }
     finally { ticket.finish(); }
   }
@@ -2941,7 +2959,8 @@ export class SessionManager {
   async navigateTree(sessionId: string, entryId: string,
     options: BranchNavigationOptions = {}, admission?: { authorize(): boolean | Promise<boolean>; commit(): void }): Promise<BranchNavigationResult> {
     const host = admission ? {authorize:admission.authorize,commit:admission.commit} : undefined;
-    const settings = copyBranchNavigationOptions(options, this.branchSummaryHooks.size > 0);
+    const source = this.sessions.get(sessionId);
+    const settings = copyBranchNavigationOptions(options, [...this.branchSummaryHooks.values()].some(entry => !entry.source || entry.source === source));
     if (settings.signal?.aborted) return { status: 'cancelled' };
     if (!isValidSessionId(sessionId) || !isValidEntryId(entryId)) return { status: 'not-found' };
     return this.withBranchTicket<BranchNavigationResult>(sessionId, settings.signal, async ticket => {

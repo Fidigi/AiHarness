@@ -73,7 +73,7 @@ export class SessionBranchTicket {
   private authorityRetired = false;
 
   constructor(readonly sourceSessionId: string, caller: AbortSignal | undefined, private readonly release: () => void,
-    readonly sourceCwd?: string) {
+    readonly sourceCwd?: string, readonly source?: object) {
     const abort = (): void => this.cancel();
     caller?.addEventListener('abort', abort, { once: true });
     this.detachCaller = () => caller?.removeEventListener('abort', abort);
@@ -132,19 +132,20 @@ export class SessionBranchTicket {
 
 /** Separate from ordinary lifecycle events: ordered, fail-closed and revocable. */
 export class SessionBranchAdmissions {
-  private readonly hooks = new Map<symbol, SessionBranchHook>();
+  private readonly hooks = new Map<symbol, {hook:SessionBranchHook;source?:object}>();
   private readonly pending = new Set<SessionBranchTicket>();
 
-  onBefore(hook: SessionBranchHook): () => void {
+  onBefore(hook: SessionBranchHook, source?: object): () => void {
     if (typeof hook !== 'function') throw new Error('Session branch hook is invalid.');
     if (this.hooks.size >= 128) throw new Error('Session branch hook limit reached.');
     const key = Symbol();
-    this.retire();
+    const retire = () => source ? this.retireSource(source) : this.retire();
+    retire();
     if (this.hooks.size >= 128) throw new Error('Session branch hook limit reached.');
-    this.hooks.set(key, hook);
+    this.hooks.set(key, {hook,source});
     return () => {
       if (!this.hooks.delete(key)) return;
-      this.retire();
+      retire();
     };
   }
 
@@ -159,11 +160,15 @@ export class SessionBranchAdmissions {
     for (const ticket of this.pending) if (ticket.sourceCwd === cwd) ticket.cancel();
   }
 
-  begin(sourceSessionId: string, caller?: AbortSignal, sourceCwd?: string): SessionBranchTicket {
+  retireSource(source: object): void {
+    for (const ticket of this.pending) if (ticket.source === source) ticket.cancel();
+  }
+
+  begin(sourceSessionId: string, caller?: AbortSignal, sourceCwd?: string, source?: object): SessionBranchTicket {
     caller = captureSessionBranchSignal(caller);
     if (caller?.aborted) throw new SessionBranchCancelledError();
     if (this.pending.size >= 256) throw new Error('Session branch admission limit reached.');
-    const ticket = new SessionBranchTicket(sourceSessionId, caller, () => this.pending.delete(ticket), sourceCwd);
+    const ticket = new SessionBranchTicket(sourceSessionId, caller, () => this.pending.delete(ticket), sourceCwd, source);
     if (this.pending.size >= 256) { ticket.finish(); throw new Error('Session branch admission limit reached.'); }
     this.pending.add(ticket);
     return ticket;
@@ -172,7 +177,8 @@ export class SessionBranchAdmissions {
   async run(ticket: SessionBranchTicket, selection: Omit<SessionBranchEvent, 'sourceSessionId' | 'signal'>): Promise<void> {
     ticket.check();
     const event = copySessionBranchEvent({ ...selection, sourceSessionId: ticket.sourceSessionId, signal: ticket.signal });
-    for (const hook of [...this.hooks.values()]) {
+    for (const {hook,source} of [...this.hooks.values()]) {
+      if (source && (selection.externalSource || ticket.source !== source)) continue;
       ticket.check();
       let result: unknown;
       try { result = await ticket.waitFor(Promise.resolve().then(() => hook(event))); }

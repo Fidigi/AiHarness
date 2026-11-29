@@ -548,7 +548,7 @@ export class ExtensionRegistry {
   private detachSessionEvents?: () => void;
   private sessionBindingGeneration = Symbol();
   private shuttingDown = false;
-  private readonly branchManagers = new Map<SessionManager, { references: number; detach: () => void }>();
+  private readonly branchManagers = new Map<SessionManager, { references: number; detach: () => void; source?: Session }>();
   private reloadHandler?: () => Promise<void>;
   private readonly oauthProviders=new ExtensionOAuthProviders();
   getOAuthLoginChoices(){return this.oauthProviders.loginChoices();}
@@ -1337,7 +1337,7 @@ export class ExtensionRegistry {
     return { data: captured, cancelled: false, compactionSummary };
   }
 
-  private connectBranchManager(manager: SessionManager): () => void {
+  private connectBranchManager(manager: SessionManager, source?: Session): () => void {
     const workspace=(id:string):HookWorkspace=>{
       const session=manager.get(id), cwd=session?.cwd, workspaceId=session?.workspaceId;
       return {cwd,current:()=>!!session && manager.get(id)===session && session.cwd===cwd && session.workspaceId===workspaceId};
@@ -1345,37 +1345,41 @@ export class ExtensionRegistry {
     const detachBranch = manager.onBeforeBranch(async event => {
       const result = await this.runBefore('before:session:branch', event, undefined, workspace(event.sourceSessionId));
       return result.cancelled ? false : undefined;
-    });
+    }, source);
     try {
       const detachSummary = manager.onBeforeBranchSummary(async event => {
         const result = await this.runBefore('before:session:summary', event, undefined, workspace(event.sourceSessionId));
         return result.cancelled ? false : result.summary;
-      });
+      }, source);
       try {
         const detachCompaction = manager.onBeforeCompaction(async event => {
           const result = await this.runBefore('before:session:compaction', event, undefined, workspace(event.sessionId));
           return result.cancelled ? false : result.compactionSummary !== undefined ? { summary: result.compactionSummary } : undefined;
-        });
+        }, source);
         return () => { detachBranch(); detachSummary(); detachCompaction(); };
       } catch (error) { detachSummary(); throw error; }
     } catch (error) { detachBranch(); throw error; }
   }
 
   private refreshBranchBindings(projectCwd?: string): void {
-    for (const manager of [...this.branchManagers.keys()]) manager.retirePendingBranchOperations(projectCwd);
+    for (const [manager,{source}] of [...this.branchManagers]) {
+      if (!source) manager.retirePendingBranchOperations(projectCwd);
+      else if (projectCwd === undefined || projectCwd === source.cwd) manager.retireSessionJournalHooks(source);
+    }
   }
 
   /** Independent owned lease: SDK borrowing must not steal a host's lifecycle binding. */
-  attachSessionBranchHooks(manager: SessionManager): () => void {
+  attachSessionBranchHooks(manager: SessionManager, source?: Session): () => void {
     if (this.shuttingDown) throw new Error('Extension registry is shutting down.');
     if (!(manager instanceof SessionManager)) throw new Error('Session branch manager is invalid.');
+    if (source && manager.get(source.id) !== source) throw new Error('Session branch source is not active.');
     let binding = this.branchManagers.get(manager);
     if (!binding) {
       if (this.branchManagers.size >= 128) throw new Error('Session branch manager limit reached.');
-      binding = { references: 1, detach: () => undefined };
+      binding = { references: 1, detach: () => undefined, source };
       this.branchManagers.set(manager, binding);
       try {
-        const detach = this.connectBranchManager(manager);
+        const detach = this.connectBranchManager(manager, source);
         if (this.branchManagers.get(manager) !== binding) {
           detach(); throw new Error('Session branch binding was retired.');
         }
@@ -1385,6 +1389,7 @@ export class ExtensionRegistry {
         throw error;
       }
     } else {
+      if (binding.source !== source) throw new Error('Session branch binding has a different source.');
       if (binding.references >= 256) throw new Error('Session branch binding lease limit reached.');
       binding.references++;
     }

@@ -100,6 +100,52 @@ describe('extension branch cancellation bridge', () => {
     } finally {gate.release();await registry.shutdown();}
   });
 
+  it.each(['clone','summary','compact'] as const)('detaches an independent %s binding without retiring a same-workspace peer', async operation => {
+    const manager = new SessionManager(), owner = new ExtensionRegistry(), peer = new ExtensionRegistry();
+    const cwd = '/shared-workspace';
+    const source = await manager.create({cwd}), other = await manager.create({cwd});
+    for (const session of [source,other]) {
+      await manager.addMessage(session.id,{role:'user',content:'User prompt'});
+      await manager.addMessage(session.id,{role:'assistant',content:'Retained answer'});
+    }
+    const sourceEntered = latch(), peerEntered = latch(), gate = latch();
+    for (const [registry, session, entered] of [[owner,source,sourceEntered],[peer,other,peerEntered]] as const) {
+      const wait = async (id:string) => { expect(id).toBe(session.id); entered.release(); await gate.promise; };
+      await registry.load('shared-name',api=>{
+        if (operation === 'clone') api.before('before:session:branch',event=>wait(event.sourceSessionId));
+        else if (operation === 'summary') api.before('before:session:summary',async event=>{
+          await wait(event.sourceSessionId); return {summary:'Peer summary'};
+        });
+        else api.before('before:session:compaction',event=>wait(event.sessionId));
+      });
+    }
+    const detachOwner = owner.attachSessionBranchHooks(manager,source);
+    const detachPeer = peer.attachSessionBranchHooks(manager,other);
+    const run = (session:typeof source) => (operation === 'clone' ? manager.cloneSession(session.id)
+      : operation === 'summary' ? manager.navigateTree(session.id,session.messages[0].id,{summarize:true})
+      : manager.applyCompaction(session.id,'Peer summary',session.activeLeafId!)).catch(error=>error);
+    try {
+      const local = run(source), foreign = run(other);
+      // Race actual settlement so a wrongly entered foreign listener fails without a fixture timeout.
+      expect(await Promise.race([Promise.all([sourceEntered.promise,peerEntered.promise]).then(()=>true),local,foreign])).toBe(true);
+      detachOwner(); gate.release();
+      if (operation === 'summary') {
+        expect(await local).toEqual({status:'cancelled'});
+        expect(await foreign).toMatchObject({status:'navigated'});
+        expect((await manager.getRawEntries(source.id)).at(-1)).toMatchObject({type:'message'});
+        expect((await manager.getRawEntries(other.id)).at(-1)).toMatchObject({type:'branch_summary',summary:'Peer summary'});
+        return;
+      }
+      expect(await local).toBeInstanceOf(Error);
+      if (operation === 'clone') { expect(await foreign).toMatchObject({cwd}); expect(manager.list()).toHaveLength(3); }
+      else {
+        expect(await foreign).toBeUndefined();
+        expect((await manager.getRawEntries(source.id)).at(-1)).toMatchObject({type:'message'});
+        expect((await manager.getRawEntries(other.id)).at(-1)).toMatchObject({type:'compaction',summary:'Peer summary'});
+      }
+    } finally { gate.release(); detachOwner(); detachPeer(); await owner.shutdown(); await peer.shutdown(); }
+  });
+
   it('does not let an old unsubscribe cancel a newer generation', async () => {
     const f = await fixture(), gate = latch(), entered = latch(); let remove!: () => void;
     await f.registry.load('old', api => { remove = api.before('before:session:branch', () => undefined); });
