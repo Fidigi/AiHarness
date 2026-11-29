@@ -133,7 +133,8 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>): Ro
         services.skillCatalog.getCatalog({ cwd, projectId }).catch(() => undefined),
         services.pluginService.getCatalog({ cwd, projectId }).catch(() => undefined),
       ]);
-      const extensions = (await services.readWorkspaceCommands(cwd,projectId)).map(command=>({...command,source:'extension'}));
+      const sessionId=typeof request.query.sessionId==='string'?request.query.sessionId:undefined;
+      const extensions = (await services.readWorkspaceCommands(cwd,projectId,sessionId)).map(command=>({...command,source:'extension'}));
       const skills = (skillCatalog?.skills ?? []).filter(skill => skill.modelInvocable).map(skill => ({
         name: skill.name,
         description: skill.description,
@@ -307,7 +308,7 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>): Ro
         // A view switch is a request-local intent, never a Server-wide active session.
         let target: Session | undefined, forkText:string|undefined;
         const safeDraft=(text:string)=>Buffer.byteLength(text)<=65_536 && !/[\x00-\x08\x0b-\x1f\x7f-\x9f]/.test(text);
-        let creationAttempted=false;
+        let creationAttempted=false, reloaded=false;
         const creationCurrent=()=>current() && session.metadata?.subagent!==true && session.activeLeafId===sourceLeaf
           && services.agentRuntime.getSessionRun(session.id)?.id===sourceRun
           && !session.commands?.some(row=>row.status==='running'||row.status==='queued');
@@ -328,7 +329,8 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>): Ro
                 if(action.kind==='reload'){
                   if(!reload || !reloadCaller?.current() || !creationCurrent())return undefined;
                   creationAttempted=true;
-                  return await reload(session,signal,()=>reloadCaller.current()&&creationCurrent(),commit)?session.id:undefined;
+                  reloaded=await reload(session,signal,()=>reloadCaller.current()&&creationCurrent(),commit);
+                  return reloaded?session.id:undefined;
                 }
                 if(action.kind==='compact'){
                   if(!compactHost || !provider || !lease || !creationCurrent())return undefined;
@@ -432,6 +434,8 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>): Ro
         const text = publish && draftText!==undefined ? services.redactText(draftText) : undefined;
         const viewTitle = publish && title!==undefined ? services.redactText(title) : undefined;
         response.json({
+          ...(reloaded && !controller.signal.aborted && reloadCaller?.current() && services.sessionManager.get(session.id)===session
+            && session.cwd===intentCwd && session.workspaceId===intentWorkspace ? {extensionsReloaded:true} : {}),
           ...(viewTitle && Buffer.byteLength(viewTitle)<=1024 ? {titleIntent:{sessionId:session.id,cwd:intentCwd,text:viewTitle}} : {}),
           ...(switchView ? {viewSwitch:{sessionId:session.id,cwd:intentCwd,targetId:destination.id,...(restore!==undefined?{text:restore}:{})}} : {}),
           ...(!switchView && text !== undefined && Buffer.byteLength(text)<=65_536 ? {draftIntent:{sessionId:session.id,cwd:intentCwd,text,...(insert?{kind:'paste'}:{})}} : {}),

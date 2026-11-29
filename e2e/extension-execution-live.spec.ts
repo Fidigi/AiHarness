@@ -502,6 +502,7 @@ test('owned Web command reloads only the addressed session executable',async({pa
   const module=(tag:string)=>`export default api=>{
     api.registerCommand('browser-session-reload',{description:'Verify isolated reload',handler:async(args,ctx)=>args==='apply'
       ? 'RELOAD_'+(await ctx.hostControl.session.apply({kind:'reload'})).status : '${tag}'});
+    api.registerCommand('generation-${tag.endsWith('FIRST')?'first':'second'}',{description:'Generation command',handler:()=> '${tag}'});
   };`;
   const reload=()=>page.request.post('/api/plugins/reload',{data:{cwd:workspace.cwd,projectId:workspace.id}});
   const sessions:string[]=[];
@@ -524,15 +525,25 @@ test('owned Web command reloads only the addressed session executable',async({pa
       const done=page.waitForResponse(reply=>reply.url().endsWith('/commands/browser-session-reload')&&reply.request().method()==='POST');
       await page.getByRole('textbox',{name:'Message composer',exact:true}).fill(`/browser-session-reload ${argument}`);
       await page.getByRole('button',{name:'Send',exact:true}).click();
-      const reply=await done;expect(reply.status()).toBe(200);expect(await reply.json()).toEqual({output});
+      const reply=await done;expect(reply.status()).toBe(200);
+      expect(await reply.json()).toEqual({output,...(argument==='apply'?{extensionsReloaded:true}:{})});
       await expect(page.getByText(output,{exact:true})).toBeVisible();
     };
     await visit(sessions[0]);await command('read','BROWSER_RELOAD_FIRST');
     await writeFile(file,module('BROWSER_RELOAD_SECOND'));
     await command('apply','RELOAD_accepted');
     await expect(page).toHaveURL(new RegExp(`/chat/${sessions[0]}[?]`));
+    const composer=page.getByRole('textbox',{name:'Message composer',exact:true});
+    const palette=page.getByRole('listbox',{name:'Commands, prompts, and skills'});
+    await composer.fill('/generation-');
+    await expect(palette).toContainText('/generation-second');
+    await expect(palette).not.toContainText('/generation-first');
     await command('read','BROWSER_RELOAD_SECOND');
-    await visit(sessions[1]);await command('read','BROWSER_RELOAD_FIRST');
+    await visit(sessions[1]);
+    await composer.fill('/generation-');
+    await expect(palette).toContainText('/generation-first');
+    await expect(palette).not.toContainText('/generation-second');
+    await command('read','BROWSER_RELOAD_FIRST');
     expect(modelPosts).toBe(0);
   }finally{
     for(const id of sessions)await page.request.delete(`/api/sessions/${id}`);

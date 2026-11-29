@@ -74,7 +74,7 @@ export interface RuntimeServices {
   captureExtensionWorkspace(cwd:string, projectId?:string):AbortSignal|undefined;
   reloadSessionExtensions?(source:Session, signal:AbortSignal, current:()=>boolean, commit:()=>void):Promise<boolean>;
   isSessionExtensionReloading?(sessionId:string):boolean;
-  readWorkspaceCommands(cwd?:string,projectId?:string):Promise<ReturnType<ExtensionRegistry['getCommands']>>;
+  readWorkspaceCommands(cwd?:string,projectId?:string,sessionId?:string):Promise<ReturnType<ExtensionRegistry['getCommands']>>;
   sessionManager: SessionManager;
   sessionStore: JsonlSessionStore;
   workspaceManager: WorkspaceManager;
@@ -288,14 +288,16 @@ export async function createRuntimeServices(
   await extensionRegistry.load('builtin:skills',registerSkills);
   const selectionServices={configurationStore,modelCatalog,sessionManager,extensionRegistry,workspaceManager,trustManager,
     resolveProvider:(name:string)=>proxy.getAgentProvider(name)??extensionRegistry.getVirtualProvider(name)};
-  const agentRuntime = new AgentRuntime({
+  const agentRuntime:AgentRuntime = new AgentRuntime({
     ...(exclusiveHost ? {} : {
       enableMarkdownDisplay:true,
       resolveHostControlCwd: (cwd: string) => workspaceManager.resolve(cwd, { kind: 'directory' }),
-      readHostCatalogue:session=>readExtensionCatalogue(extensionRegistry,
-        modelCatalog.readCached()?.flatMap(group=>group.models.map(model=>({provider:model.provider,id:model.id,name:model.name})))??null,[],
-        extensionRegistry.getCommands({projectCwd:session.cwd && captureExtensionWorkspace(session.cwd,session.workspaceId)?session.cwd:undefined})
-          .map(command=>({...command,source:'extension'}))),
+      readHostCatalogue:session=>{
+        const registry:ExtensionRegistry=agentRuntime.getSessionExtensionRegistry(session.id);
+        return readExtensionCatalogue(registry,modelCatalog.readCached()?.flatMap(group=>group.models.map(model=>({provider:model.provider,id:model.id,name:model.name})))??null,[],
+          registry.getCommands({projectCwd:session.cwd && (registry!==extensionRegistry || captureExtensionWorkspace(session.cwd,session.workspaceId))?session.cwd:undefined})
+            .map(command=>({...command,source:'extension'})));
+      },
       resolveHostSelection: async (session,_signal,current) => readAgentSelection(selectionServices,session,current),
       applyHostSelection: (session,change,signal,current,isCurrent) => applyAgentSelection(selectionServices,session,change,signal,current,isCurrent),
       resolveHostControlRequest: async (session: Session) => resolveAgentRunPolicy(
@@ -443,11 +445,18 @@ export async function createRuntimeServices(
     if(!admitted || admitted.scope.cwd!==cwd || projectId!==undefined && projectId!==admitted.scope.projectId)return;
     return admitted.controller.signal;
   };
-  const readWorkspaceCommands:RuntimeServices['readWorkspaceCommands']=async(cwd,projectId)=>{
-    const lease=cwd?captureExtensionWorkspace(cwd,projectId):undefined;
-    const canonical=lease && cwd?await workspaceManager.resolve(cwd,{kind:'directory'}).catch(()=>undefined):undefined;
+  const readWorkspaceCommands:RuntimeServices['readWorkspaceCommands']=async(cwd,projectId,sessionId)=>{
+    const source=sessionId===undefined?undefined:sessionManager.get(sessionId), workspace=source?.workspaceId;
+    if(sessionId!==undefined && (!source || source.cwd!==cwd || projectId!==undefined && workspace!==projectId))return [];
+    const registry=source?agentRuntime.getSessionExtensionRegistry(source.id):extensionRegistry;
+    const current=()=>!source || sessionManager.get(source.id)===source && source.cwd===cwd && source.workspaceId===workspace
+      && agentRuntime.getSessionExtensionRegistry(source.id)===registry;
+    const isolated=registry!==extensionRegistry;
+    const lease=!isolated && cwd?captureExtensionWorkspace(cwd,projectId??workspace):undefined;
+    const canonical=(isolated || lease) && cwd?await workspaceManager.resolve(cwd,{kind:'directory'}).catch(()=>undefined):undefined;
     const projectCwd=canonical && canonical===cwd && await trustManager.isTrusted(canonical) && !lease?.aborted?canonical:undefined;
-    return extensionRegistry.getCommands({projectCwd});
+    if(!current() || isolated && !projectCwd)return [];
+    return registry.getCommands({projectCwd});
   };
   let rejectInvalidPackageExtensions = false;
   let packageFiles: Awaited<ReturnType<PluginService['getEnabledResourceLocations']>> = [];

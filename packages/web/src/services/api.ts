@@ -301,11 +301,12 @@ export interface PaletteItem {
   source: 'builtin' | 'extension' | 'prompt' | 'skill';
 }
 
-export async function getAgentPalette(cwd?: string, projectId?: string): Promise<ApiResponse<PaletteItem[]>> {
+export async function getAgentPalette(cwd?: string, projectId?: string, sessionId?: string): Promise<ApiResponse<PaletteItem[]>> {
   try {
     const query = new URLSearchParams();
     if (cwd) query.set('cwd', cwd);
     if (projectId) query.set('projectId', projectId);
+    if (sessionId) query.set('sessionId', sessionId);
     const response = await apiFetch(`${API_BASE}/agent/palette${query.size ? `?${query}` : ''}`);
     const data = await response.json().catch(() => []) as PaletteItem[];
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
@@ -379,7 +380,7 @@ export async function getExtensionWidgets(sessionId: string): Promise<ApiRespons
   }
 }
 
-interface CommandReply { output:string; titleIntent?: {sessionId:string; cwd:string; text:string}; draftIntent?: {sessionId:string; cwd:string; text:string; kind?:'paste'}; viewSwitch?: {sessionId:string; cwd:string; targetId:string; text?:string} }
+interface CommandReply { output:string; extensionsReloaded?:true; titleIntent?: {sessionId:string; cwd:string; text:string}; draftIntent?: {sessionId:string; cwd:string; text:string; kind?:'paste'}; viewSwitch?: {sessionId:string; cwd:string; targetId:string; text?:string} }
 
 export async function runExtensionCommand(
   sessionId: string,

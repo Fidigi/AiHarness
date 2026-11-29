@@ -314,6 +314,7 @@ it('reloads only the addressed session from an owned command and retains the pri
  const module=(tag:string)=>`export default api=>{
    api.registerCommand('session-reload-proof',{description:'Check reload',handler:async(args,ctx)=>args==='reload'
      ? (await ctx.hostControl.session?.apply({kind:'reload'}))?.status ?? 'unavailable' : '${tag}'});
+   api.registerCommand('reload-${tag}',{description:'Palette ${tag}',handler:()=> '${tag}'});
    api.before('before:input',event=>({input:{...event.input,content:'${tag}:'+event.input.content}}));
  };`;
  const create=async()=>{const reply=await post('sessions',{cwd});expect(reply.status).toBe(201);return (await reply.json()).id as string;};
@@ -347,6 +348,16 @@ it('reloads only the addressed session from an owned command and retains the pri
    }finally{release();held.mockRestore();await reload;}
    expect(shared?.aborted).toBe(false);
    expect(await invoke(source,'read')).toBe('second');expect(await invoke(peer,'read')).toBe('first');
+   const palette=async(id:string,root=cwd)=>{
+     const reply=await fetch(`${base}/api/agent/palette?${new URLSearchParams({cwd:root,sessionId:id})}`,{headers});
+     expect(reply.ok).toBe(true);
+     return (await reply.json() as {name:string}[]).map(row=>row.name).filter(name=>name.startsWith('reload-'));
+   };
+   expect(await palette(source)).toEqual(['reload-second']);
+   expect(await palette(peer)).toEqual(['reload-first']);
+   expect(await palette(source,path.dirname(cwd))).toEqual([]);
+   await services.trustManager.untrust(cwd);
+   try {expect(await palette(source)).toEqual([]);} finally {await services.trustManager.trust(cwd);}
    for (const [sessionId,tag] of [[source,'second'],[peer,'first']]) {
      const reply=await post('agent/runs',{sessionId,cwd,provider:'mock',input:'proof',toolPreset:'chat-only',autoCompaction:false});
      expect(reply.status).toBe(202);expect((await services.agentRuntime.wait((await reply.json()).run.id))?.phase).toBe('completed');

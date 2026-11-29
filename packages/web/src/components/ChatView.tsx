@@ -1,4 +1,4 @@
-import { Fragment, lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useEscapeLayer } from '../hooks/useEscapeLayer';
 import type { CSSProperties, FormEvent, KeyboardEvent, ReactNode } from 'react';
 import { parseShellCommandInput } from '@ai-harness/core/shell-input';
@@ -292,7 +292,8 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
   const [info, setInfo] = useState<SessionInfo>();
   const [infoOpen, setInfoOpen] = useState(false);
   const [commandRun, setCommandRun] = useState<CommandSnapshot>();
-  const [palette, setPalette] = useState<PaletteItem[]>([]);
+  const [paletteFrame, setPaletteFrame] = useState<{view:string;items:PaletteItem[]}>();
+  const paletteRequest=useRef(0);
   const [paletteIndex, setPaletteIndex] = useState(0);
   const [dismissedSuggestions, setDismissedSuggestions] = useState<string>();
   useEffect(() => { setDismissedSuggestions(undefined); }, [input, currentSession?.id]);
@@ -336,6 +337,8 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
   }, [interactionView]);
   const interactionScopeRef = useRef({ workspaceId: workspace?.id, cwd: workspace?.cwd, sessionId: id, runId: currentRun?.id });
   interactionScopeRef.current = { workspaceId: workspace?.id, cwd: workspace?.cwd, sessionId: id, runId: currentRun?.id };
+  const palette=paletteFrame?.view===interactionView?paletteFrame.items:[];
+  const paletteSession=currentSession?.draft?undefined:currentSession?.id;
   const interactionAddressRef = useRef(interactionView);
   interactionAddressRef.current = interactionView;
   const interactionEpochRef = useRef(interactionEpoch);
@@ -520,11 +523,17 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
     if (currentSession) setActiveSession(currentSession.id);
   }, [id, currentSession?.id, setActiveSession]);
 
-  useEffect(() => {
-    void getAgentPalette(workspace?.cwd, workspace?.id).then(result => {
-      if (result.success && result.data) setPalette(result.data);
-    });
-  }, [workspace?.cwd, workspace?.id]);
+  const refreshPalette=useCallback(async()=>{
+    if(interactionAddressRef.current!==interactionView)return;
+    const mount=interactionMount.current, ticket=++paletteRequest.current;
+    const result=await getAgentPalette(workspace?.cwd,workspace?.id,paletteSession);
+    if(interactionMount.current!==mount || interactionAddressRef.current!==interactionView || ticket!==paletteRequest.current)return;
+    if(result.success && result.data)setPaletteFrame({view:interactionView,items:result.data});
+    return result;
+  },[workspace?.cwd,workspace?.id,paletteSession,interactionView]);
+
+  const paletteReady=!!currentSession && !!workspace?.cwd;
+  useEffect(() => { if(paletteReady) void refreshPalette(); }, [paletteReady,refreshPalette]);
 
   useEffect(() => {
     let current = true;
@@ -1288,6 +1297,7 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
         }
         return;
       }
+      if(result.data?.extensionsReloaded) void refreshPalette();
       const title=result.data?.titleIntent;
       if(result.success && title?.sessionId===currentSession.id && title.cwd===workspace.cwd && ownsView()
         && typeof title.text==='string' && title.text.trim() && title.text.length<=1024 && new TextEncoder().encode(title.text).length<=1024
@@ -1303,12 +1313,12 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
     };
     // Resolve ownership afresh: a reload can change who owns /mcp while a run streams.
     if (name.toLocaleLowerCase() === 'mcp') {
-      const latest = await getAgentPalette(workspace.cwd, workspace.id);
+      const latest = await refreshPalette();
+      if (!latest) return true;
       if (!latest.success || !latest.data) {
         setNotice(latest.error || t('chat.extensionCommandFailed'));
         return true;
       }
-      setPalette(latest.data);
       const owner = latest.data.find(item => item.name === 'mcp' && item.source === 'extension');
       if (owner) {
         if (currentSession.draft) setNotice(t('chat.extensionCommandFailed'), 'warning');
@@ -1423,11 +1433,10 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
           setNotice(reload.error || t('chat.resourceReloadFailed'));
           return true;
         }
-        const [nextPalette, nextCapabilities] = await Promise.all([
-          getAgentPalette(workspace.cwd, workspace.id),
+        const [, nextCapabilities] = await Promise.all([
+          refreshPalette(),
           currentSession.draft ? Promise.resolve(undefined) : getAgentCapabilities(currentSession.id),
         ]);
-        if (nextPalette.success && nextPalette.data) setPalette(nextPalette.data);
         if (nextCapabilities?.success && nextCapabilities.data) setCapabilities(nextCapabilities.data);
         if(interactionAddressRef.current===interactionView)setWidgetFrame(undefined);
         const reloadProblems=[...reload.data.errors.map(error=>`${error.path}: ${error.message}`),
