@@ -425,7 +425,12 @@ it('relays one private answer on the initiating OAuth stream without returning i
  const choices=await (await fetch(`${base}/api/${route}`,{headers})).json() as Array<{id:string;generation:string}>;
  const generation=choices.find(row=>row.id===id)!.generation, controller=new AbortController();
  try{
-   const response=await fetch(`${base}/api/${route}/${id}`,{method:'POST',headers,signal:controller.signal,
+   const browserHeaders=async()=>{
+     const login=await post('auth/login',{token:'extension-admin'});expect(login.status).toBe(200);
+     return {'Content-Type':'application/json',Cookie:login.headers.get('set-cookie')!.split(';')[0]};
+   };
+   const initiating=await browserHeaders(),peer=await browserHeaders();
+   const response=await fetch(`${base}/api/${route}/${id}`,{method:'POST',headers:initiating,signal:controller.signal,
      body:JSON.stringify({sessionId,generation,confirm:true,interactive:true})});
    expect(response.status).toBe(200);expect(response.headers.get('content-type')).toContain('text/event-stream');
    const reader=response.body!.getReader(),decoder=new TextDecoder();let frames='';
@@ -434,9 +439,12 @@ it('relays one private answer on the initiating OAuth stream without returning i
    const {id:promptId,text}=JSON.parse(match![1]);expect(text).toBe('Authorization code');
    const answer=`${route}/prompt/${promptId}`;
    const denied=await fetch(`${base}/api/${answer}`,{method:'POST',headers:{Authorization:'Bearer extension-user','Content-Type':'application/json'},body:JSON.stringify({value:'wrong'})});expect(denied.status).toBe(403);
-   expect((await post(answer,{value:'bad\nvalue'})).status).toBe(400);
-   const accepted=await post(answer,{value:code});expect(accepted.status).toBe(204);expect(await accepted.text()).toBe('');
-   expect((await post(answer,{value:'replayed'})).status).toBe(404);
+   const respond=(owner:typeof initiating,value:string)=>fetch(`${base}/api/${answer}`,{method:'POST',headers:owner,body:JSON.stringify({value})});
+   expect((await respond(initiating,'bad\nvalue')).status).toBe(400);
+   expect((await respond(peer,'another admin')).status).toBe(404);
+   expect((await post(answer,{value:'bearer admin'})).status).toBe(404);
+   const accepted=await respond(initiating,code);expect(accepted.status).toBe(204);expect(await accepted.text()).toBe('');
+   expect((await respond(initiating,'replayed')).status).toBe(404);
    while(true){const {value,done}=await reader.read();frames+=decoder.decode(value,{stream:!done});if(done)break;}
    expect(frames).toContain('Received: [REDACTED]');expect(frames).toContain('"state":"enrolled"');
    expect(frames).not.toContain(code);expect(frames).not.toContain(accessToken);
