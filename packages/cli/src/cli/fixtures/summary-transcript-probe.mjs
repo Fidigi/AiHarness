@@ -148,9 +148,19 @@ try{
           const record=JSON.parse(line);records.push(record);
           if(record.type==='response'&&record.id==='veto'){assert.equal(record.success,false,JSON.stringify(record));assert.equal(requests.length,0);child.stdin.write(JSON.stringify({type:'compact',id:'fail'})+'\n');}
           if(record.type==='response'&&record.id==='fail'){assert.equal(record.success,false,JSON.stringify(record));rejectManual=false;child.stdin.write(JSON.stringify({type:'compact',id:'work'})+'\n');}
-          if(record.type==='response'&&record.id==='work'){assert.equal(record.success,true,JSON.stringify(record));if(!automatic)child.stdin.write(JSON.stringify({type:'get_messages',id:'barrier'})+'\n');}
+          if(record.type==='response'&&record.id==='work'){
+            assert.equal(record.success,true,JSON.stringify(record));
+            if(instructions)assert.equal(record.data.label,'PROBE_NAVIGATION_LABEL');
+            if(!automatic)child.stdin.write(JSON.stringify({type:instructions?'get_entries':'get_messages',id:'barrier'})+'\n');
+          }
           if(record.type==='agent_settled')child.stdin.write(JSON.stringify({type:'get_messages',id:'barrier'})+'\n');
-          if(record.type==='response'&&record.id==='barrier')child.stdin.end();
+          if(record.type==='response'&&record.id==='barrier'){
+            if(instructions){
+              const {entries,leafId}=record.data;
+              assert.deepEqual(entries.filter(entry=>entry.label).map(({id,label})=>({id,label})),[{id:leafId,label:'PROBE_NAVIGATION_LABEL'}]);
+            }
+            child.stdin.end();
+          }
         }catch(error){problem=error;child.stdin.end();}}
       });
       child.stderr.setEncoding('utf8').on('data',text=>{stderr+=text;});child.stdin.on('error',error=>{if(error.code!=='EPIPE')problem=error;});

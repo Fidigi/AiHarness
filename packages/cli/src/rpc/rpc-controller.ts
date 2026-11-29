@@ -1071,6 +1071,7 @@ export class RpcController {
               cancelled: result.status === 'cancelled', stale: result.status === 'stale',
               leafId: this.session().activeLeafId ?? null,
               ...(result.summary ? { summaryEntryId: result.summary.id } : {}),
+              ...(result.label ? { label: result.label } : {}),
             });
           } finally {
             if (this.activeNavigation === navigation) this.activeNavigation = undefined;
@@ -2207,8 +2208,9 @@ export class RpcController {
   }
 
   private async entries(): Promise<Array<Record<string, unknown> & { id: string }>> {
-    const source = (await this.context.sessionManager.getRawEntries(this.currentSessionId))
-      .filter(item => item.type !== 'metadata');
+    const session = this.session(), manager = this.context.sessionManager;
+    const source = (await manager.getRawEntries(session.id)).filter(item => item.type !== 'metadata');
+    const labelsCurrent = manager.get(session.id) === session;
     let parentId: string | null = null;
     return source.map(item => {
       let entry: Record<string, unknown> & { id: string };
@@ -2272,9 +2274,11 @@ export class RpcController {
           ...(item.type === 'custom_message' ? { content: item.content, display: item.display } : {}),
         };
       }
-      if (this.session().metadata?.hasBranchedHistory === true) {
+      if (session.metadata?.hasBranchedHistory === true) {
         entry.parentId = item.type === 'message' ? item.parentMessageId ?? null : item.parentEntryId ?? null;
       }
+      const label = labelsCurrent && manager.getNavigationLabel(session.id, item.id);
+      if (label) entry.label = label;
       parentId = item.id;
       return entry;
     });
