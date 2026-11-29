@@ -72,6 +72,18 @@ export default async api=>{
     return 'COMPLETED';
   });
   api.registerCommand('completion-off',{description:'Retire draft completion',handler:()=>{remove();return 'COMPLETION_OFF';}});
+  let retainedPaste;
+  api.registerCommand('draft-proof',{description:'Edit the Main draft',handler:async(args,ctx,set,_view,paste)=>{
+    if(args==='late'){retainedPaste('RETIRED_PASTE');return 'DRAFT_LATE_SETTLED';}
+    if(args==='hold'){
+      set('STALE_REPLACEMENT');await trace({event:'draft-held'});
+      while(!await readFile(release+'.draft','utf8').catch(()=>''))await new Promise(resolve=>setTimeout(resolve,10));
+      paste('STALE_PASTE');return 'DRAFT_HELD_SETTLED';
+    }
+    retainedPaste=paste;
+    set('/DRAFT_ONLY');paste('\\n!DO_NOT_EXECUTE');paste('');
+    return 'DRAFT_WRITTEN';
+  }});
   api.before('before:provider',data=>trace({event:'completion-model',text:data.messages.filter(message=>message.role==='user').at(-1)?.content}));
  }
  if(${JSON.stringify(markdownScenario)}){
@@ -201,6 +213,18 @@ try{
    offset=output.length;terminal.write('ticket:released\t\r');await settled(2);await readyAfter(offset,'[Mock AI Response]');
    assert.deepEqual((await traces()).filter(row=>row.event==='completion-model').map(row=>row.text),['ticket:holdX','ticket:released']);
    assert.equal((await traces()).filter(row=>row.event==='completion').length,3);assert.ok(!output.includes('LATE_INSERTION')&&!output.includes('FORBIDDEN'));
+   offset=output.length;terminal.write('/draft-proof\r');
+   await waitFor(()=>{const text=stripVTControlCharacters(output.slice(offset));return text.includes('DRAFT_WRITTEN')&&text.includes('/DRAFT_ONLY')&&text.includes('!DO_NOT_EXECUTE');});
+   assert.equal((await traces()).filter(row=>row.event==='completion-model').length,2);
+   terminal.write('\x15');
+   offset=output.length;terminal.write('/draft-proof late\r');await readyAfter(offset,'DRAFT_LATE_SETTLED');
+   assert.ok(!output.slice(offset).includes('RETIRED_PASTE'));
+   offset=output.length;terminal.write('/draft-proof hold\r');await waitFor(async()=>(await traces()).some(row=>row.event==='draft-held'));
+   terminal.write('NEWER_OPERATOR_DRAFT');await waitFor(()=>output.slice(offset).includes('NEWER_OPERATOR_DRAFT'));
+   await writeFile(path.join(root,'completion-release.draft'),'yes');await readyAfter(offset,'DRAFT_HELD_SETTLED');
+   assert.ok(!output.slice(offset).includes('STALE_REPLACEMENT')&&!output.slice(offset).includes('STALE_PASTE'));
+   terminal.write('\r');await settled(3);
+   assert.equal((await traces()).filter(row=>row.event==='completion-model').at(-1)?.text,'NEWER_OPERATOR_DRAFT');
   }
   if(!focused){
   terminal.write('EDITOR_NATIVE_DRAFT');terminal.write('\x1b[17~');await waitFor(async()=>(await traces()).some(row=>row.event==='editor'&&row.phase===1));terminal.write('\x1b[17~');await waitFor(async()=>(await traces()).some(row=>row.event==='editor'&&row.phase===2));terminal.write('\x1b[18~');await waitFor(async()=>(await traces()).some(row=>row.event==='editor-held'));terminal.write('\x1b[17~');terminal.write('\x03');terminal.write('\x1b[17~');await waitFor(async()=>(await traces()).some(row=>row.event==='editor'&&row.phase===3));terminal.write('\x1b[19~');await waitFor(async()=>(await traces()).some(row=>row.event==='editor-modal'));const hotkeysAt=output.length;terminal.write('\x1bOP');terminal.write('Owned editor shortcut\r');await waitFor(()=>{const text=stripVTControlCharacters(output.slice(hotkeysAt));return text.includes('Hotkeys 1/')&&text.includes('extension:');});terminal.write('\x1bOP');terminal.write('\x15');await host('editor-verify');assert.equal((await traces()).filter(row=>row.event==='model').length,0);
@@ -269,7 +293,7 @@ try{
  assert.equal((await traces()).filter(row=>row.event==='model').length,tty?8:5);assert.ok(!JSON.stringify(entries).includes('LIMIT_MARKER'));assert.ok(!JSON.stringify(entries).includes('HELD_ADMISSION'));assert.ok(!JSON.stringify(entries).includes('NEVER_RESTORE'));
  const providerRows=await traces(),providerScope=providerRows.find(row=>row.event==='provider-admitted');assert.ok(providerScope);assert.equal(providerScope.source,tty?'terminal':mode);assert.ok(providerRows.some(row=>row.event==='provider-physical'&&row.sessionId===providerScope.sessionId));assert.ok(providerRows.some(row=>row.event==='provider-restored'&&row.sessionId===providerScope.sessionId));const providerSession=manager.get(providerScope.sessionId);assert.equal(providerSession.messages.filter(message=>message.role==='user').at(-1).content,'PROVIDER_PROBE');assert.equal(providerSession.usage.totalTokens,tty?18:2);
  }
- if(completionScenario)assert.deepEqual(entries.filter(row=>row.type==='message'&&row.role==='user').map(row=>row.content),['ticket:holdX','ticket:released']);
+ if(completionScenario)assert.deepEqual(entries.filter(row=>row.type==='message'&&row.role==='user').map(row=>row.content),['ticket:holdX','ticket:released','NEWER_OPERATOR_DRAFT']);
  assert.equal(await readFile(path.join(agent,'settings.json'),'utf8'),settingsBytes);
  await rm(root,{recursive:true,force:true});console.log(JSON.stringify({result:completionScenario?'EXTENSION_HOST_COMPLETION_MAIN_OK':markdownScenario?'EXTENSION_HOST_MARKDOWN_MAIN_OK':reloadScenario?'EXTENSION_HOST_RELOAD_MAIN_OK':forkScenario?'EXTENSION_HOST_FORK_MAIN_OK':'EXTENSION_HOST_MAIN_OK',mode,idle:tty,queued:!focused,custom:!focused,stop:!focused,retirement:true,fork:forkScenario}));
 }finally{child?.kill('SIGKILL');if(terminal&&!exit)terminal.kill();}

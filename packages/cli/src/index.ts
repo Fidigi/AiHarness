@@ -1420,6 +1420,31 @@ async function main(): Promise<void> {
   const detachMarkdown=extensionRegistry.onMarkdownChange(()=>fullscreenTerminal?.render());
   providerHost.signal.addEventListener('abort',detachMarkdown,{once:true});
   ctx.createHostControl = (signal,command) => createHostControl(signal,command);
+  if(applicationMode==='interactive'&&process.stdin.isTTY&&process.stdout.isTTY)ctx.captureCommandDraft=(ownsCommand,projectCwd)=>{
+    const driver=inputDriver,revision=driver.getRevision?.(),id=currentSessionId,source=sessionManager.get(id),cwd=workspaceCwd;
+    const epoch=hostControlLifetime.signal,caller=ctx.signal,workspace=source?.workspaceId;
+    if(revision===undefined||!caller||!source||source.cwd!==cwd||projectCwd&&projectCwd!==cwd)return;
+    const initialText=driver.getValue(),initialCursor=driver.getCursor?.();
+    const current=()=>!shuttingDown&&!epoch.aborted&&!caller.aborted&&ownsCommand()&&currentSessionId===id&&ctx.currentSessionId===id
+      &&sessionManager.get(id)===source&&source.cwd===cwd&&source.workspaceId===workspace&&ctx.cwd===cwd&&driver===inputDriver
+      &&driver.getRevision?.()===revision&&driver.getValue()===initialText&&driver.getCursor?.()===initialCursor
+      &&!activeSessionNavigation&&!externalEditorOpen&&!hotkeyView&&!terminalInteractions?.active;
+    if(!current())return;
+    let text=initialText,cursor=initialCursor??text.length,changed=false;
+    const stage=(next:string,caret:number)=>{
+      if(Buffer.byteLength(next)<=65_536){text=next;cursor=caret;changed=true;}
+    };
+    return {
+      replace:next=>stage(next,next.length),
+      paste:chunk=>stage(text.slice(0,cursor)+chunk+text.slice(cursor),cursor+chunk.length),
+      publish:async()=>{
+        if(!changed||!current()||await workspaceManager.resolve(cwd,{kind:'directory'}).catch(()=>undefined)!==cwd
+          ||!await checkProjectTrust(cwd).catch(()=>false)||!current())return;
+        const safe=redactOutput(text),before=redactOutput(text.slice(0,cursor));
+        if(Buffer.byteLength(safe)<=65_536&&!/[\x00-\x08\x0b-\x1f\x7f-\x9f]/.test(safe))driver.replaceValue(safe,safe.startsWith(before)?before.length:safe.length);
+      },
+    };
+  };
   ctx.createDirectChatHost = (provider,sessionId) => {
     if(!sessionId)return undefined;
     const source=sessionManager.get(sessionId),cwd=source?.cwd,epoch=hostControlLifetime.signal;

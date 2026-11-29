@@ -155,6 +155,11 @@ export interface CommandContext {
   requestPrivateInput?(title:string,signal:AbortSignal):Promise<string|undefined>;
   requestTerminalComponent?: ExtensionRuntimeContext['requestTerminalComponent'];
   createHostControl?(signal?: AbortSignal, command?: boolean): ExtensionRuntimeContext['hostControl'];
+  captureCommandDraft?(ownsCommand:()=>boolean,projectCwd?:string): {
+    replace(text:string):void;
+    paste(text:string):void;
+    publish():Promise<void>;
+  } | undefined;
   createDirectChatHost?(provider: AiProvider, sessionId?: string): ExtensionDirectChatHost | undefined;
   cachedModels?: {sources:ReadonlyMap<string,AiProvider>;models:ModelCatalogEntry[]};
   providerLifetime?: AbortSignal;
@@ -1925,14 +1930,17 @@ export class CommandHandler {
     }
 
     const exactCommand = commands.find(command => command.name === commandName);
-    const extensionCommand = !exactCommand || commandName === 'mcp'
-      ? this.ctx.extensionRegistry?.getCommand(commandName) : undefined;
+    const registry=this.ctx.extensionRegistry;
+    const registration = !exactCommand || commandName === 'mcp' ? registry?.captureCommand(commandName) : undefined;
 
-    if (extensionCommand) {
+    if (registration) {
+      const {command,projectCwd}=registration;
       try {
-        const output = await extensionCommand.handler(safeText(this.ctx, args.join(' ')), {
+        const draft=this.ctx.captureCommandDraft?.(()=>this.ctx.extensionRegistry===registry&&registry?.getCommand(commandName)===command,projectCwd);
+        const output = await command.handler(safeText(this.ctx, args.join(' ')), {
           ...createExtensionContext(this.ctx), hostControl: this.ctx.createHostControl?.(this.ctx.signal,true),
-        });
+        },draft?.replace,undefined,draft?.paste);
+        await draft?.publish();
         if (output) this.writeOutput(output);
       } catch (error) {
         this.ctx.terminal.showError(safeText(this.ctx, `Extension command failed: ${error instanceof Error ? error.message : String(error)}`));
