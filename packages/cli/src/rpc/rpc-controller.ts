@@ -1454,15 +1454,29 @@ export class RpcController {
   private async executeExtensionCommand(message: string): Promise<boolean> {
     const parsed = this.extensionCommand(message);
     if (!parsed) return false;
-    const extensionCommand = this.context.extensionRegistry.getCommand(parsed.name)!;
+    const {command:extensionCommand,projectCwd} = this.context.extensionRegistry.captureCommand(parsed.name)!;
+    const sessionId=this.currentSessionId, manager=this.context.sessionManager, session=manager.get(sessionId);
+    const cwd=session?.cwd??this.context.toolContext.cwd, workspaceId=session?.workspaceId, epoch=this.hostControlLifetime.signal;
+    const ui=this.context.toolContext.ui, resolve=this.context.resolveHostControlCwd, trust=this.context.toolContext.isProjectTrusted;
+    let draft:string|undefined;
+    const stage=ui && session && cwd && resolve && trust && (!projectCwd || projectCwd===cwd)
+      ? (text:string)=>{draft=text;} : undefined;
+    const current=()=>!epoch.aborted&&!this.navigationRetired&&this.currentSessionId===sessionId
+      && this.context.sessionManager===manager&&manager.get(sessionId)===session&&session?.workspaceId===workspaceId
+      && (session?.cwd??this.context.toolContext.cwd)===cwd&&this.context.toolContext.ui===ui
+      && this.context.extensionRegistry.getCommand(parsed.name)===extensionCommand;
     try {
       const result = await extensionCommand.handler(parsed.args, {
         ...this.context.toolContext,
-        currentSessionId: this.currentSessionId,
+        currentSessionId: sessionId,
         provider: this.context.provider,
         providerName: this.context.providerName,
         hostControl: this.createHostControl(undefined,true),
-      });
+      },stage,undefined,stage); // RPC has no caret: paste is a whole-draft replacement intent.
+      if(draft!==undefined && ui && cwd && resolve && trust && current()){
+        const authorized=await (async()=>await resolve(cwd)===cwd && await trust(cwd))().catch(()=>false);
+        if(authorized && current())ui.setEditorText(draft);
+      }
       if (typeof result === 'string' && result) this.context.toolContext.notify(result, 'info');
       return true;
     } catch (error) {
