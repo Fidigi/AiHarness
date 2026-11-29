@@ -221,7 +221,7 @@ export type ExtensionEditorInput = (event:Readonly<{text:string;cursor:number;se
 
 export interface ExtensionUIComponent {
   name: string;
-  placement?: 'header' | 'status' | 'footer' | 'title';
+  placement?: 'header' | 'status' | 'footer' | 'title' | 'working';
   /** Plain text only. Browser clients must never interpret this value as markup. */
   render(context: ExtensionUIContext): string;
 }
@@ -958,8 +958,11 @@ export class ExtensionRegistry {
     };
   }
 
-  getUIComponents(): Array<ExtensionUIComponent & { extensionId: string }> {
-    return [...this.uiComponents.values()].map(entry => ({ ...entry.value, extensionId: entry.owner }));
+  getUIComponents(): Array<ExtensionUIComponent & { extensionId: string; projectCwd?: string }> {
+    return [...this.uiComponents.values()].map(entry => {
+      const source = this.loaded.get(entry.owner)?.source;
+      return { ...entry.value, extensionId: entry.owner, ...(source?.project ? { projectCwd: source.cwd } : {}) };
+    });
   }
 
   getProviderDefinitions(): Array<{ type: string; definition: ExtensionProvider; extensionId: string }> {
@@ -1798,7 +1801,7 @@ export class ExtensionRegistry {
         active();
         const {name,placement,render}=component, normalized=this.normalizeName(name);
         active();this.assertAvailable(this.uiComponents, normalized, 'UI component');
-        if(this.uiComponents.size>=64 || typeof render!=='function' || placement!==undefined && placement!=='header' && placement!=='status' && placement!=='footer' && placement!=='title')throw Error('Invalid UI component.');
+        if(this.uiComponents.size>=64 || typeof render!=='function' || placement!==undefined && placement!=='header' && placement!=='status' && placement!=='footer' && placement!=='title' && placement!=='working')throw Error('Invalid UI component.');
         const entry={owner:extension.id,value:{name:normalized,placement,render:(context:ExtensionUIContext)=>{
           const current=()=>{active();if(this.uiComponents.get(normalized)!==entry)throw Error('UI component retired.');};
           current();const text=render(context);current();

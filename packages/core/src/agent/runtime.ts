@@ -592,7 +592,7 @@ export class AgentRuntime {
     const allowed=async()=>!run.controller.signal.aborted && current() && await resolve(cwd)===cwd && await this.isProjectTrusted(cwd) && current();
     const rows:WidgetFrame[]=[];let bytes=0;
     try{
-      for(const panel of registry.getUIComponents().filter(panel=>panel.placement!=='footer' && panel.placement!=='title').slice(0,32)){
+      for(const panel of registry.getUIComponents().filter(panel=>panel.placement!=='footer' && panel.placement!=='title' && panel.placement!=='working').slice(0,32)){
         if(!await allowed() || !current() || run.controller.signal.aborted)return;
         try{const row:WidgetFrame={name:this.redactText(panel.name),extensionId:this.redactText(panel.extensionId),placement:panel.placement==='header'?'header':'status',content:this.redactText(panel.render({currentSessionId:id,provider}))};
           const size=Buffer.byteLength(JSON.stringify(row));if(bytes+size<=65536){bytes+=size;rows.push(row);}

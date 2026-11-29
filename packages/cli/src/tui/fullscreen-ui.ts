@@ -54,6 +54,7 @@ export class FullscreenUI extends TerminalUI {
   private inputBusy = false;
   private status = 'Prêt';
   private streamingContent = '';
+  private workingFrame?: () => string | undefined;
   private scrollOffset = 0;
   private panelProvider?: () => {lines:string[];header?:string;footer?:string} | undefined;
   private viewProvider?: () => string[] | undefined;
@@ -290,7 +291,8 @@ export class FullscreenUI extends TerminalUI {
     };
   }
 
-  startStreaming(): { write: (text: string) => void; finish: () => void; cancel: () => void } {
+  startStreaming(workingFrame?: () => string | undefined): { write: (text: string) => void; finish: () => void; cancel: () => void } {
+    this.workingFrame = workingFrame;
     this.isStreaming = true;
     this.streamingContent = '';
     this.status = 'Réponse en cours…';
@@ -308,6 +310,7 @@ export class FullscreenUI extends TerminalUI {
       append(redactor.flush());
       this.isStreaming = false;
       this.streamingContent = '';
+      this.workingFrame = undefined;
       this.status = status;
       this.render();
     };
@@ -359,7 +362,9 @@ export class FullscreenUI extends TerminalUI {
     const editorLines = logicalLines.slice(editorStart, editorStart + editorHeight);
     const viewportHeight = Math.max(0, height - 3 - editorHeight - panels.length - footer.length);
     const separator = chalk.hex(this.theme.colors.borderMuted)('─'.repeat(width));
-    const title = this.fit(` ${this.safeText(chrome?.header || `${this.title} · ${this.status}`).replace(/\s+/g, ' ')} `, width);
+    const working = !view && this.isStreaming ? this.workingFrame?.() : undefined;
+    const heading = chrome?.header || `${this.title} · ${working || this.status}`;
+    const title = this.fit(` ${this.safeText(working && chrome?.header ? `${heading} · ${working}` : heading).replace(/\s+/g, ' ')} `, width);
     const transcript = view
       ? view.map(line => this.safeText(line)) : this.getRenderedTranscriptLines();
     const streaming = !view && this.streamingContent

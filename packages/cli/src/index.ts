@@ -1515,7 +1515,7 @@ async function main(): Promise<void> {
     if(!fullscreenTerminal && !terminalTitleEnabled)return;
     if(!panelCache?.current())publishTerminalTitle();
     panelCache=undefined;
-    const panels=extensionRegistry.getUIComponents().filter(panel=>panel.placement==='title'?terminalTitleEnabled:!!fullscreenTerminal).slice(0,32);
+    const panels=extensionRegistry.getUIComponents().filter(panel=>panel.placement==='title'?terminalTitleEnabled:panel.placement!=='working'&&!!fullscreenTerminal).slice(0,32);
     if(!panels.length)return;
     const revision=extensionRegistry.getUIRevision(),epoch=hostControlLifetime.signal,id=currentSessionId,cwd=workspaceCwd,session=sessionManager.get(id),provider=ctx.provider,providerKey=ctx.providerKey;
     const current=()=>!shuttingDown&&!epoch.aborted&&revision===extensionRegistry.getUIRevision()&&workspaceCwd===cwd&&currentSessionId===id&&ctx.currentSessionId===id&&sessionManager.get(id)===session&&session?.cwd===cwd&&ctx.provider===provider&&ctx.providerKey===providerKey;
@@ -1540,6 +1540,31 @@ async function main(): Promise<void> {
     }
     if(await authorized()&&current()){panelCache={current,lines,header,footer};publishTerminalTitle(title);}
     else publishTerminalTitle();
+  }
+  async function captureWorkingFrame(signal: AbortSignal): Promise<(() => string | undefined) | undefined> {
+    if (applicationMode !== 'interactive' || !process.stdin.isTTY || !process.stdout.isTTY || signal.aborted) return;
+    const revision = extensionRegistry.getUIRevision(), id = currentSessionId, cwd = workspaceCwd;
+    const source = sessionManager.get(id), workspaceId = source?.workspaceId, epoch = hostControlLifetime.signal;
+    const provider = ctx.provider, providerKey = ctx.providerKey;
+    const panels = extensionRegistry.getUIComponents().filter(panel => panel.placement === 'working'
+      && (panel.projectCwd === undefined || panel.projectCwd === cwd));
+    if (!panels.length || !source || source.cwd !== cwd) return;
+    const current = () => !signal.aborted && !epoch.aborted && !shuttingDown && revision === extensionRegistry.getUIRevision()
+      && id === currentSessionId && cwd === workspaceCwd && sessionManager.get(id) === source && source.cwd === cwd
+      && source.workspaceId === workspaceId && ctx.provider === provider && ctx.providerKey === providerKey;
+    const authorize = async () => current() && await workspaceManager.resolve(cwd, {kind:'directory'}).catch(()=>undefined) === cwd
+      && await checkProjectTrust(cwd).catch(()=>false) && current();
+    if (!await authorize()) return;
+    for (const panel of panels) {
+      if (!current()) return;
+      try {
+        const text = redactOutput(terminalText(redactOutput(panel.render({ currentSessionId:id, provider:providerKey }))));
+        if (!text.trim() || Buffer.byteLength(text) > 256 || /[\x00-\x1f\x7f-\x9f\u2028-\u202e\u2066-\u2069]/.test(text)) continue;
+        if (await authorize()) return () => current() ? text : undefined;
+        return;
+      } catch { /* Keep the native status when a panel fails. */ }
+    }
+    return undefined;
   }
   await extensionRegistry.emit('system:ready');
   if (!printMode && activeSession) await observeSessionActivation(activeSession, {reason:'startup'});
@@ -2449,7 +2474,9 @@ async function main(): Promise<void> {
             effectiveStatusModel = { provider: effectiveProvider, model: effectiveModel };
             await refreshTerminalStatus();
             if (shuttingDown || operationController.signal.aborted) return;
-            streamWriter = printMode ? null : terminal.startStreaming();
+            const workingFrame = printMode ? undefined : await captureWorkingFrame(operationController.signal);
+            if (shuttingDown || operationController.signal.aborted) return;
+            streamWriter = printMode ? null : terminal.startStreaming(workingFrame);
             isStreaming = true;
             keyBindings.setStreaming(true);
             return jsonOutput?.events.startAssistant(effectiveProvider, effectiveModel);

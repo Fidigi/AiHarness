@@ -232,7 +232,7 @@ export class TerminalUI {
   }
 
   /** Start a streaming response and return control for adding chunks */
-  startStreaming(): {
+  startStreaming(workingFrame?: () => string | undefined): {
     write: (text: string) => void;
     finish: () => void;
     cancel: () => void;
@@ -240,7 +240,8 @@ export class TerminalUI {
     this.isStreaming = true;
     const border = chalk.hex(this.theme.colors.borderMuted);
     const redactor = this.createSafeTextRedactor();
-    process.stdout.write(border('┌─ Assistant\n│ '));
+    const label = workingFrame?.();
+    process.stdout.write(border(`┌─ Assistant${label ? ` · ${this.safeText(label)}` : ''}\n│ `));
     const write = (text: string): void => {
       if (!text) return;
       if (text.includes('\n')) {
