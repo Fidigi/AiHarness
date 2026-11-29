@@ -1331,7 +1331,12 @@ export class ExtensionRegistry {
       const result=await handler();
       return current()&&await authorize().catch(()=>false)&&current()?result:false;
     });
-    return {entries,withdrawn,run};
+    const authorizeResult=(entry:OwnedBeforeHook)=>async()=>{
+      const current=()=>!withdrawn()&&!entry.ownerSignal.aborted;
+      return current()&&(!authorize||!workspace?.authorizeAllJournal&&entry.projectCwd===undefined
+        ||await authorize().catch(()=>false))&&current();
+    };
+    return {entries,withdrawn,run,authorizeResult};
   }
 
   private async runBranchBefore(data: SessionBranchEvent, workspace?: HookWorkspace): Promise<BeforeHookExecution<SessionBranchEvent>> {
@@ -1448,9 +1453,9 @@ export class ExtensionRegistry {
           return result.cancelled ? false : result.compactionSummary !== undefined ? { summary: result.compactionSummary } : undefined;
         }, source);
         try {
-          const detachPreparation=manager.onBeforeCompactionPreparation(async event=>{
+          const detachPreparation=manager.onBeforeCompactionPreparation(async (event,requireAuthorization)=>{
             if(!owns(event.sessionId))return;
-            const {entries,withdrawn,run}=this.captureJournalHooks('before:session:compaction:prepare',workspace(event.sessionId));
+            const {entries,withdrawn,run,authorizeResult}=this.captureJournalHooks('before:session:compaction:prepare',workspace(event.sessionId));
             let summary:string|undefined;
             for(const entry of entries){
               if(withdrawn()||event.signal.aborted)return false;
@@ -1462,6 +1467,7 @@ export class ExtensionRegistry {
                 if(result===undefined)continue;
                 if(Object.hasOwn(result,'cancel')){this.copyBranchCancellation(result);return false;}
                 summary=readPreparedCompactionSummary(result);
+                requireAuthorization(authorizeResult(entry));
               } catch { throw new Error('Compaction preparation hook failed.'); }
             }
             return summary===undefined?undefined:{summary};

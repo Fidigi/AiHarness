@@ -74,6 +74,25 @@ describe('extension branch cancellation bridge', () => {
     } finally {await registry.shutdown();}
   });
 
+  it.each([true,false])('rechecks trust at save admission for a supplied project summary (trusted=%s)',async allow=>{
+    const manager=new SessionManager(), registry=new ExtensionRegistry(), source=await manager.create({cwd:'/project'});
+    let trusted=true;
+    registry.attachSessionManager(manager,async()=>trusted);
+    for(const role of ['user','assistant','user','assistant'] as const)await manager.addMessage(source.id,{role,content:'Context'});
+    await registry.load('prepared',api=>{api.before('before:session:compaction:prepare',()=>({summary:'Project summary'}));},{project:true,cwd:'/project'});
+    try {
+      const before=await manager.getRawEntries(source.id), captured=manager.captureCompactionSource(source.id)!,cut=source.messages[2].id;
+      expect(await manager.checkManualCompaction(captured,cut)).toBe('Project summary');
+      const commit=vi.fn();
+      const publish=manager.applyCompaction(source.id,'Project summary',cut,{}, {source:captured},{authorize:async()=>{trusted=allow;return true;},commit});
+      if(allow){await publish;expect(commit).toHaveBeenCalledOnce();}
+      else {
+        await expect(publish).rejects.toMatchObject({name:'AbortError'});
+        expect(commit).not.toHaveBeenCalled();expect(await manager.getRawEntries(source.id)).toEqual(before);
+      }
+    } finally {await registry.shutdown();}
+  });
+
   it('withdraws a held manual compaction preparation hook before any summary is generated',async()=>{
     const {manager,registry,source}=await fixture(),entered=latch(),held=latch();
     const owner=vi.fn(async ()=>{entered.release();await held.promise;}),later=vi.fn();
