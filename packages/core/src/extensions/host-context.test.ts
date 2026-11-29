@@ -15,6 +15,19 @@ it('reads only the supplied cached context and captures immutable native scope a
   expect(Object.isFrozen(f.context.scope)).toBe(true); expect(result.status === 'accepted' && Object.isFrozen(result.state)).toBe(true);
   expect(f.read).toHaveBeenCalledWith({ sessionId: 'session', cwd: '/workspace' }, expect.any(AbortSignal)); expect(f.authorize).toHaveBeenCalledTimes(2);
 });
+it('returns only detached non-secret policy values without touching raw configuration getters', async () => {
+  const f = fixture(), getter = vi.fn(() => 'SYNTHETIC_PRIVATE');
+  const settings = { autoCompaction: false, toolPreset: 'read-only', httpProxy: 'SYNTHETIC_PROXY',
+    providerApiKeyCommands: { mock: 'SYNTHETIC_COMMAND' }, externalEditor: 'SYNTHETIC_EDITOR' };
+  Object.defineProperty(settings, 'cacheWarming', { get: getter, enumerable: true });
+  f.read.mockReturnValue({ ...f.state, settings } as Parameters<typeof f.read.mockReturnValue>[0]);
+  const result = await f.context.read();
+  expect(result).toEqual({ status: 'accepted', state: { ...f.state, settings: { autoCompaction: false, toolPreset: 'read-only' } } });
+  settings.autoCompaction = true;
+  expect(result.status === 'accepted' && Object.isFrozen(result.state.settings)).toBe(true);
+  expect(result.status === 'accepted' && result.state.settings?.autoCompaction).toBe(false);
+  expect(getter).not.toHaveBeenCalled();
+});
 it('reports unresolved values without resolving a provider or fabricating a prompt/window', async () => {
   const f = fixture(); f.read.mockReturnValue({ tokens: null, contextWindow: null });
   expect(await f.context.read()).toEqual({ status: 'accepted', state: { tokens: null, contextWindow: null } });

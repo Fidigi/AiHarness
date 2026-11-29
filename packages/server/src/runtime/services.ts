@@ -11,6 +11,7 @@ import {
   ExtensionModuleLoader,
   ExtensionRegistry,
   readExtensionCatalogue,
+  readExtensionHostSettings,
   interceptExtensionShell,
   JsonlSessionStore,
   loadAgentSettings,
@@ -307,6 +308,13 @@ export async function createRuntimeServices(
         return readExtensionCatalogue(registry,models?.flatMap(group=>group.models.map(model=>({provider:model.provider,id:model.id,name:model.name})))??null,[],
           registry.getCommands({projectCwd:session.cwd && (registry!==extensionRegistry || captureExtensionWorkspace(session.cwd,session.workspaceId))?session.cwd:undefined})
             .map(command=>({...command,source:'extension'})));
+      },
+      readHostSettings: session => {
+        const { values } = resolveEffectiveConfiguration({configurationStore}, {projectId:session.workspaceId,session});
+        return readExtensionHostSettings({toolPreset:values.toolPreset,
+          autoCompaction:Object.getOwnPropertyDescriptor(sessionManager.getCompactionSettings(), 'enabled')?.value === true
+            && (session.autoCompaction ?? values.autoCompaction) !== false,
+          codemodeMode:values.codemodeMode, showCacheMissNotices:configurationStore.get('global').showCacheMissNotices !== false});
       },
       resolveHostSelection: async (session,_signal,current) => readAgentSelection(selectionServices(agentRuntime.getSessionExtensionRegistry(session.id)),session,current),
       applyHostSelection: (session,change,signal,current,isCurrent) => applyAgentSelection(selectionServices(agentRuntime.getSessionExtensionRegistry(session.id)),session,change,signal,current,isCurrent),

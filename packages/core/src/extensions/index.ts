@@ -20,8 +20,8 @@ export type { ExtensionOAuthProvider, ExtensionOAuthProviderHandle, ExtensionOAu
 export type { ExtensionToolRenderer, ExtensionToolDisplayEvent, ExtensionToolDisplayStage, ExtensionCustomMessageRenderer, ExtensionCustomMessageEvent, ExtensionMarkdownRenderer, ExtensionMarkdownEvent, ExtensionMarkdownHost, ExtensionMarkdownDisplay } from './markdown-renderer.js';
 export { normalizeExtensionShortcut } from './shortcuts.js';
 export type { ExtensionShortcut } from './shortcuts.js';
-export { createExtensionHostContext } from './host-context.js';
-export type { ExtensionHostContext, ExtensionHostContextOptions, ExtensionHostContextState, ExtensionHostContextResult } from './host-context.js';
+export { createExtensionHostContext, readExtensionHostSettings } from './host-context.js';
+export type { ExtensionHostContext, ExtensionHostContextOptions, ExtensionHostContextState, ExtensionHostContextResult, ExtensionHostSettings } from './host-context.js';
 export { createExtensionHostActivity } from './host-activity.js';
 export type { ExtensionHostActivity, ExtensionHostActivityOptions, ExtensionHostActivityState, ExtensionHostActivityResult } from './host-activity.js';
 export { createExtensionHostSelection, readExtensionToolMetadata } from './host-selection.js';

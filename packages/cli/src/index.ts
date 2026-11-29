@@ -13,6 +13,7 @@ import {
   createExtensionHostSelection,
   createExtensionHostActivity,
   createExtensionHostContext,
+  readExtensionHostSettings,
   createExtensionHostEditor,
   normalizeExtensionShortcut,
   readExtensionCatalogue,
@@ -1962,7 +1963,18 @@ async function main(): Promise<void> {
     };
     const context=createExtensionHostContext({scope,signal,
       authorize:async(_scope,readSignal)=>current()&&!readSignal.aborted&&await workspaceManager.resolve(cwd,{kind:'directory'})===cwd&&await checkProjectTrust(cwd)&&current()&&!readSignal.aborted,
-      read:()=>current()?{catalogue:catalogue(),...(instructionSystemPrompt!==undefined?{systemPrompt:instructionSystemPrompt}:{}),tokens:sessionManager.estimateContextTokens(sessionId),contextWindow:sessionManager.getCompactionContextWindow(sessionId)??null}:undefined,
+      read:()=>{
+        if (!current()) return undefined;
+        const settings = settingsResolution.settings;
+        return {catalogue:catalogue(), ...(instructionSystemPrompt!==undefined?{systemPrompt:instructionSystemPrompt}:{}),
+          tokens:sessionManager.estimateContextTokens(sessionId),contextWindow:sessionManager.getCompactionContextWindow(sessionId)??null,
+          settings:readExtensionHostSettings({toolPreset:session.toolPreset ?? 'default',
+            autoCompaction:session.autoCompaction !== false && Object.getOwnPropertyDescriptor(sessionManager.getCompactionSettings(), 'enabled')?.value === true,
+            steeringMode:interactiveQueue.getMode('steer'), followUpMode:interactiveQueue.getMode('follow-up'),
+            cacheWarming:settings.cacheWarming, codemodeMode:settings.codemode?.mode,
+            branchSummarySkipPrompt:settings.branchSummary?.skipPrompt === true,
+            showCacheMissNotices:settings.showCacheMissNotices !== false, blockImages:settings.images?.blockImages})};
+      },
     });
     const driver=inputDriver;
     const editor=driver.getRevision?createExtensionHostEditor({scope,signal,

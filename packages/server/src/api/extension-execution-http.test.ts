@@ -738,18 +738,22 @@ it('lets a command wait across pending admission and physical completion without
 
 it('reads owned cached context over HTTP without model work or metadata callbacks', async () => {
   const created=await post('sessions',{cwd});expect(created.status).toBe(201);const session=await created.json();
-  await services.sessionManager.update(session.id,{metadata:{systemPrompt:'HTTP_CACHED_CONTEXT'}});services.sessionManager.setCompactionContextWindow(64000,session.id);
+  await services.sessionManager.update(session.id,{metadata:{systemPrompt:'HTTP_CACHED_CONTEXT'},autoCompaction:false});
+  await services.configurationStore.patch('session',{toolPreset:'read-only',codemodeMode:'only'},session.id);
+  services.sessionManager.setCompactionContextWindow(64000,session.id);
   const provider=services.resolveProvider('mock')!, models=vi.spyOn(provider,'getPublishedModels'), stream=vi.spyOn(provider,'streamChat');
   await services.extensionRegistry.load('http-context',api=>api.registerCommand('context-reader',{description:'Cached context',handler:async(_args,ctx)=>{
     const before=models.mock.calls.length,result=await ctx.hostControl!.context!.read();expect(models.mock.calls.length).toBe(before);return JSON.stringify(result);
   }}));
   try {
     const response=await post(`agent/sessions/${session.id}/commands/context-reader`,{args:''});expect(response.status).toBe(200);
-    expect(JSON.parse((await response.json()).output)).toEqual({status:'accepted',state:{catalogue:expect.objectContaining({commands:expect.arrayContaining([{name:'context-reader',description:'Cached context',extensionId:'http-context',source:'extension'}]),options:[],modelPatterns:[]}),systemPrompt:'HTTP_CACHED_CONTEXT',tokens:services.sessionManager.estimateContextTokens(session.id),contextWindow:64000}});
+    expect(JSON.parse((await response.json()).output)).toEqual({status:'accepted',state:{catalogue:expect.objectContaining({commands:expect.arrayContaining([{name:'context-reader',description:'Cached context',extensionId:'http-context',source:'extension'}]),options:[],modelPatterns:[]}),systemPrompt:'HTTP_CACHED_CONTEXT',tokens:services.sessionManager.estimateContextTokens(session.id),contextWindow:64000,
+      settings:{toolPreset:'read-only',autoCompaction:false,codemodeMode:'only',showCacheMissNotices:true}}});
     expect(stream).not.toHaveBeenCalled();expect(services.agentRuntime.getSessionRun(session.id)).toBeUndefined();
     const active=await fetch(`${base}/api/models`,{headers});expect(active.status).toBe(200);const before=models.mock.calls.length;
     const cached=await post(`agent/sessions/${session.id}/commands/context-reader`,{args:''});expect(cached.status).toBe(200);const state=JSON.parse((await cached.json()).output).state;
     expect(state.catalogue.models.length).toBeGreaterThan(0);expect(models.mock.calls.length).toBe(before);expect(stream).not.toHaveBeenCalled();
+    expect(services.configurationStore.get('session',session.id)).toMatchObject({toolPreset:'read-only',codemodeMode:'only'});
     services.modelCatalog.invalidateProvider('mock');const invalidated=await post(`agent/sessions/${session.id}/commands/context-reader`,{args:''});expect(invalidated.status).toBe(200);expect(JSON.parse((await invalidated.json()).output).state.catalogue.models).toBeNull();expect(models.mock.calls.length).toBe(before);
   } finally {await services.extensionRegistry.unload('http-context');models.mockRestore();stream.mockRestore();}
 });
