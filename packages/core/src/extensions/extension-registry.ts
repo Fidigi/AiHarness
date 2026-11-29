@@ -401,6 +401,7 @@ const LIFECYCLE_EVENTS: Record<keyof EventMap, true> = {
   'session:activate': true, 'session:deactivate': true, 'session:create': true, 'session:delete': true, 'session:update': true, 'session:switch': true, 'session:tree': true,
   'message:add': true, 'message:clear': true, 'compaction:start': true, 'compaction:end': true, 'compaction:error': true,
   'agent:start': true, 'agent:end': true, 'agent:error': true,
+  'selection:model': true, 'selection:thinking': true,
   'provider:call:start': true, 'provider:call:end': true, 'provider:call:error': true,
   'provider:transport:response': true, 'provider:transport:event': true,
   'tool:call': true, 'tool:result': true, 'tool:error': true, 'system:ready': true, 'system:shutdown': true,
@@ -414,8 +415,9 @@ const BEFORE_EVENTS: Record<keyof BeforeHookMap, true> = {
   'before:message': true, 'before:tool:result': true, 'before:turn:end': true, 'before:agent:settle': true,
 };
 
+type SelectionObservation = 'selection:model' | 'selection:thinking';
 type ExecutionObservation = Extract<keyof EventMap, `tool:${string}` | `provider:call:${string}`>;
-type ObservationScope = HookWorkspace & { requireAuthorization?: boolean; authorize(): boolean | Promise<boolean> };
+type ObservationScope = HookWorkspace & { requireAuthorization?: boolean; selectionAudience?: number; authorize(): boolean | Promise<boolean> };
 type SessionLifecycleTarget = { registry: ExtensionRegistry; authorize(): Promise<boolean>; retire(): Promise<void> };
 const EXECUTION_OBSERVATIONS: Record<ExecutionObservation,true> = {
   'tool:call':true,'tool:result':true,'tool:error':true,
@@ -1022,12 +1024,20 @@ export class ExtensionRegistry {
     return this.lifecycle.emit(event, ...args);
   }
 
+  private selectionObserverSequence = 0;
+
+  /** Capture the audience at mutation admission; replacement listeners do not inherit pending receipts. */
+  captureSelectionObservers(scope: ObservationScope) {
+    const captured = { ...scope, selectionAudience: this.selectionObserverSequence };
+    return <K extends SelectionObservation>(event: K, data: EventMap[K]) => this.emitScoped(event, captured, data);
+  }
+
   /** Native observation scope is not supplied by (or included in) the public event payload. */
-  async emitScoped<K extends ExecutionObservation | SessionLifecycleEvent>(event:K,scope:ObservationScope,data:EventMap[K]):Promise<void> {
-    const payload={...data}, {cwd,current,requireAuthorization,authorize}=scope;
-    if (event==='session:activate'||event==='session:deactivate'||event==='session:tree') Object.freeze(payload);
+  async emitScoped<K extends ExecutionObservation | SessionLifecycleEvent | SelectionObservation>(event:K,scope:ObservationScope,data:EventMap[K]):Promise<void> {
+    const payload={...data}, {cwd,current,requireAuthorization,selectionAudience,authorize}=scope;
+    if (event==='session:activate'||event==='session:deactivate'||event==='session:tree'||event==='selection:model'||event==='selection:thinking') Object.freeze(payload);
     let admitted:Promise<boolean>|undefined;
-    this.observationScopes.set(payload,{cwd,current,requireAuthorization,authorize:()=>admitted??=Promise.resolve().then(authorize).catch(()=>false)});
+    this.observationScopes.set(payload,{cwd,current,requireAuthorization,selectionAudience,authorize:()=>admitted??=Promise.resolve().then(authorize).catch(()=>false)});
     try {await this.lifecycle.emit(event,payload);}
     finally {this.observationScopes.delete(payload);}
   }
@@ -1871,11 +1881,13 @@ export class ExtensionRegistry {
         }
         const projectCwd=extension.source?.project?extension.source.cwd:undefined;
         let registered=true;
-        const hostSessionEvent=event==='session:activate'||event==='session:deactivate';
+        const selectionObserver=event==='selection:model'||event==='selection:thinking' ? ++this.selectionObserverSequence : undefined;
+        const hostSessionEvent=event==='session:activate'||event==='session:deactivate'||selectionObserver!==undefined;
         const scoped=hostSessionEvent||Object.hasOwn(EXECUTION_OBSERVATIONS,event)||SESSION_EVENTS.some(key=>key===event);
         const listener:EventHandler<EventMap[typeof event]>=scoped
           ? async data=>{
             const scope=data&&this.observationScopes.get(data);
+            if (selectionObserver!==undefined && selectionObserver>(scope?.selectionAudience ?? 0)) return;
             if (projectCwd===undefined && !scope?.requireAuthorization && !hostSessionEvent) return handler(data);
             const current=()=>registered&&!extension.componentLifetime.signal.aborted&&this.loaded.get(extension.id)===extension&&scope?.current();
             if(scope&&(projectCwd===undefined||scope.cwd===projectCwd)&&current()&&await scope.authorize()===true&&current())await handler(data);

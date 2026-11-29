@@ -415,6 +415,7 @@ export class RpcController {
   private selectionDynamicTools: string[] = [];
   private selectionLoadout?: RpcDynamicTools;
   private selectionRevision = 0;
+  private selectionObservation = Symbol();
   private readonly nextTurnMessages = new AgentMessageQueue<PreparedPrompt>();
   private hostControlLifetime = new AbortController();
   private readonly sessionCommandLifetime = new AbortController();
@@ -869,9 +870,7 @@ export class RpcController {
           if (levels.length <= 1) return success(id, command, null);
           const current = levels.indexOf(this.thinking);
           const next = levels[(current + 1 + levels.length) % levels.length]!;
-          this.thinking = next;
-          await this.context.sessionManager.update(this.currentSessionId, { thinking: coreThinkingLevel(next) });
-          await this.emit({ type: 'thinking_level_changed', level: next });
+          await this.commitThinking(next);
           return success(id, command, { level: next });
         }
         case 'get_available_thinking_levels':
@@ -2404,15 +2403,50 @@ export class RpcController {
     ));
   }
 
+  private captureSelectionObservation() {
+    const sessionId = this.currentSessionId;
+    const { sessionManager, extensionRegistry, resolveHostControlCwd, toolContext } = this.context;
+    const source = sessionManager.get(sessionId), cwd = source?.cwd, trust = toolContext.isProjectTrusted;
+    const { workspaceId, activeLeafId } = source ?? {};
+    const epoch = this.hostControlLifetime.signal, revision = this.selectionObservation = Symbol();
+    const current = () => !!source && !epoch.aborted && !this.navigationRetired && this.currentSessionId === sessionId
+      && this.selectionObservation === revision && this.context.sessionManager === sessionManager
+      && this.context.extensionRegistry === extensionRegistry && sessionManager.get(sessionId) === source
+      && source.cwd === cwd && source.workspaceId === workspaceId && source.activeLeafId === activeLeafId;
+    if (!cwd || !trust || !resolveHostControlCwd || !current()) return;
+    const emit = extensionRegistry.captureSelectionObservers({ cwd, current,
+      authorize: async () => current() && await resolveHostControlCwd(cwd) === cwd && await trust(cwd) && current() });
+    const redact = this.context.redactText ?? ((value: string) => value);
+    return async (model?: { provider: string; model: string; previousProvider: string; previousModel: string | null },
+      thinking?: { level: RpcThinkingLevel; previousLevel: RpcThinkingLevel }): Promise<void> => {
+      if (!current()) return;
+      if (model) await emit('selection:model', {
+        sessionId, provider: redact(model.provider), model: redact(model.model),
+        previousProvider: redact(model.previousProvider), previousModel: model.previousModel === null ? null : redact(model.previousModel),
+      });
+      if (thinking && current()) await emit('selection:thinking', { sessionId, ...thinking });
+    };
+  }
+
   private async selectThinking(requested: RpcThinkingLevel): Promise<void> {
-    const level = clampThinkingLevel(requested, this.availableThinkingLevels());
-    const changed = level !== this.thinking;
+    await this.commitThinking(clampThinkingLevel(requested, this.availableThinkingLevels()));
+  }
+
+  private async commitThinking(level: RpcThinkingLevel): Promise<void> {
+    const previousLevel = this.thinking;
+    const changed = level !== previousLevel;
+    const observe = changed ? this.captureSelectionObservation() : undefined;
     this.thinking = level;
     await this.context.sessionManager.update(this.currentSessionId, { thinking: coreThinkingLevel(level) });
-    if (changed) await this.emit({ type: 'thinking_level_changed', level });
+    if (changed) {
+      await this.emit({ type: 'thinking_level_changed', level });
+      await observe?.(undefined, { level, previousLevel });
+    }
   }
 
   private async selectModel(providerName: string, modelId: string, provider: AiProvider): Promise<void> {
+    const previousProvider = this.context.providerName, previousModel = this.model ?? null;
+    const previousThinking = this.thinking;
     provider.setConfiguredModel(modelId);
     this.context.provider = provider;
     this.context.providerName = providerName;
@@ -2420,19 +2454,19 @@ export class RpcController {
     this.context.toolContext.providerName = providerName;
     this.model = modelId;
     this.refreshCompactionSettings(true);
-    const previousThinking = this.thinking;
-    this.thinking = clampThinkingLevel(
-      this.thinking,
-      supportedThinkingLevels(providerName, modelId, this.context.extensionRegistry, provider),
-    );
+    const level = clampThinkingLevel(previousThinking, supportedThinkingLevels(providerName, modelId, this.context.extensionRegistry, provider));
+    const changedModel = previousProvider !== providerName || previousModel !== modelId;
+    const changedThinking = previousThinking !== level;
+    const observe = changedModel || changedThinking ? this.captureSelectionObservation() : undefined;
+    this.thinking = level;
     await this.context.sessionManager.update(this.currentSessionId, {
       model: modelId,
       thinking: coreThinkingLevel(this.thinking),
       providerConfig: { type: providerName, model: modelId },
     });
-    if (this.thinking !== previousThinking) {
-      await this.emit({ type: 'thinking_level_changed', level: this.thinking });
-    }
+    if (changedThinking) await this.emit({ type: 'thinking_level_changed', level });
+    await observe?.(changedModel ? { provider: providerName, model: modelId, previousProvider, previousModel } : undefined,
+      changedThinking ? { level, previousLevel: previousThinking } : undefined);
   }
 
   private refreshCompactionSettings(resetSessionWindow = false): void {

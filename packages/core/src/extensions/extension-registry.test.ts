@@ -370,6 +370,23 @@ describe('ExtensionRegistry', () => {
     const old=registry.getUIComponents()[0];dispose();api.registerUI({name:'slot',placement:'footer',render});dispose();
     expect(()=>old.render({})).toThrow('UI component retired.');expect(render).not.toHaveBeenCalled();expect(registry.getUIComponents()[0].render({})).toBe('footer');await registry.unloadAll();
   });
+  it('does not deliver captured selection receipts to replacement observers', async () => {
+    const registry = new ExtensionRegistry(), original = vi.fn(), replacement = vi.fn(), peer = vi.fn(), foreign = vi.fn();
+    try {
+      await registry.load('owner', api => api.on('selection:model', original));
+      await registry.load('peer', api => api.on('selection:model', peer), {project:true,cwd:'/workspace'});
+      await registry.load('foreign', api => api.on('selection:model', foreign), {project:true,cwd:'/other'});
+      const publish = registry.captureSelectionObservers({cwd:'/workspace',current:()=>true,authorize:()=>true});
+      await registry.unload('owner');
+      await registry.load('owner', api => api.on('selection:model', replacement));
+      await publish('selection:model', {sessionId:'session',provider:'mock',model:'next',previousProvider:'mock',previousModel:'old'});
+      expect(original).not.toHaveBeenCalled();
+      expect(replacement).not.toHaveBeenCalled();
+      expect(foreign).not.toHaveBeenCalled();
+      expect(peer).toHaveBeenCalledOnce();
+    } finally { await registry.shutdown(); }
+  });
+
   it('bridges SessionManager lifecycle events', async () => {
     const registry = new ExtensionRegistry();
     const manager = new SessionManager();

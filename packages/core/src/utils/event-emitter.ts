@@ -28,6 +28,8 @@ export interface EventMap {
     tokensSaved?: number;
   };
   'compaction:error': { sessionId: string; error: string; automatic?: boolean; cancelled?: boolean };
+  'selection:model': Readonly<{ sessionId: string; provider: string; model: string; previousProvider: string; previousModel: string | null }>;
+  'selection:thinking': Readonly<{ sessionId: string; level: string; previousLevel: string }>;
   'agent:start': { sessionId: string; provider: string };
   'agent:end': { sessionId: string; contentLength: number };
   'agent:error': { sessionId: string; error: string };

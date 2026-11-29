@@ -286,6 +286,27 @@ it('keeps idle deferred availability distinct from active declarations without p
   expect(result).toMatchObject({status:'accepted',state:{availableTools:['admitted_deferred'],activeTools:[]}});expect(f.calls).toEqual([]);expect(f.session.messages).toEqual([]);
 });
 
+it('does not notify on an unchanged or withdrawn native RPC model selection', async () => {
+  const f = await setup(), entered = gate(), held = gate(), observe = vi.fn();
+  const next = new MockProvider({type:'mock',model:'o3'});
+  f.context.providers = new Map([['mock', f.provider], ['openai', next]]);
+  vi.spyOn(next,'getPublishedModels').mockReturnValue([getPublishedModelMetadata('openai','o3')!]);
+  await f.registry.load('selection-observer', api => api.on('selection:model', observe));
+  const target = await f.manager.create({cwd:'/workspace'});
+  expect(await f.controller.handle({type:'set_model',provider:'mock',modelId:'mock-model'})).toMatchObject({success:true});
+  expect(observe).not.toHaveBeenCalled();
+  f.trust.mockImplementationOnce(async () => { entered.release(); await held.promise; return true; });
+  const pending = f.controller.handle({type:'set_model',provider:'openai',modelId:'o3'});
+  try {
+    await Promise.race([entered.promise, pending.then(() => { throw Error('Selection did not reach observation admission.'); })]);
+    expect(f.session.model).toBe('o3');
+    expect(await f.controller.handle({type:'switch_session',sessionPath:target.id})).toMatchObject({success:true});
+  } finally { held.release(); await pending; }
+  expect(await pending).toMatchObject({success:true});
+  expect(observe).not.toHaveBeenCalled();
+  expect(f.calls).toEqual([]);
+});
+
 it('applies owned model/thinking/tool selection to the next physical turn without changing defaults',async()=>{
   const f=await setup(),next=new MockProvider({type:'mock',model:'o3'});let retained!:ExtensionHostSelection;
   f.context.providers=new Map([['mock',f.provider],['openai',next]]);
@@ -295,7 +316,11 @@ it('applies owned model/thinking/tool selection to the next physical turn withou
   const entered=gate(),hold=gate(),widths:number[][]=[];
   const images=(size:number)=>[{type:'image',mimeType:'image/png',data:modelImagePng(size,size/2).toString('base64')}];
   const width=(message:Message)=>{const block=message.blocks!.find(block=>block.type==='image')!;return block.type==='image'?Buffer.from(block.url.split(',')[1],'base64').readUInt32BE(16):0;};
+  const modelChanged = vi.fn(event => { expect(Object.isFrozen(event)).toBe(true); expect(f.session.model).toBe(event.model); });
+  const thinkingChanged = vi.fn(event => { expect(Object.isFrozen(event)).toBe(true); expect(f.session.thinking).toBe(event.level); });
   await f.registry.load('selection-tools',api=>{
+    api.on('selection:model',modelChanged);
+    api.on('selection:thinking',thinkingChanged);
     api.registerTool({name:'kept',description:'Kept declaration',execute:()=>({content:'kept'})});
     api.registerTool({name:'hidden',description:'Not admitted by host',execute:()=>({content:'hidden'})});
     api.registerTool({name:'select_tool',description:'Select next request',execute:async(_args,ctx)=>{
@@ -317,6 +342,13 @@ it('applies owned model/thinking/tool selection to the next physical turn withou
   await f.controller.drain();expect(physical,JSON.stringify(f.records)).toHaveBeenCalledTimes(2);expect(widths).toEqual([[64],[64,16]]);
   const users=f.session.messages.filter(message=>message.role==='user');expect(users.map(width)).toEqual([64,16]);
   expect(f.session.model).toBe('o3');expect(f.session.thinking).toBe('high');expect(f.context.model).toBe('mock-model');
+  expect(modelChanged).toHaveBeenCalledExactlyOnceWith({sessionId:f.session.id,provider:'openai',model:'o3',previousProvider:'mock',previousModel:'mock-model'});
+  expect(thinkingChanged.mock.calls.map(([event])=>event)).toEqual([
+    {sessionId:f.session.id,level:'low',previousLevel:'off'},
+    {sessionId:f.session.id,level:'high',previousLevel:'low'},
+  ]);
+  expect(f.records.filter(record=>record.type==='thinking_level_changed').map(record=>record.level)).toEqual(['low','high']);
+  expect(f.records.some(record=>record.type==='selection:model'||record.type==='selection:thinking')).toBe(false);
   expect(await retained.apply({kind:'tools',names:[]})).toEqual({status:'cancelled'});
 });
 it('denies unconfigured model selection and retires command selection handles',async()=>{
