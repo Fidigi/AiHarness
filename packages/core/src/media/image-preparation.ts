@@ -40,6 +40,23 @@ async function process(input: ImageProcessingInput, signal: AbortSignal): Promis
   } finally { if (worker) void worker.terminate().catch(() => undefined).finally(release); else release(); }
 }
 
+export interface RasterPreview { data: string; width: number; height: number }
+
+/** Bounded, re-encoded PNG for an explicit host presentation. Never mutates model media or reads URLs/files. */
+export async function prepareRasterPreview(image: ImageBlock, signal: AbortSignal): Promise<RasterPreview | undefined> {
+  if (signal.aborted || image.url.length > 4 * 1024 * 1024) return undefined;
+  const match = /^data:(image\/(?:png|jpeg|gif|webp));base64,([A-Za-z0-9+/]+={0,2})$/u.exec(image.url);
+  if (!match || match[2]!.length % 4 !== 0) return undefined;
+  const bytes = Buffer.from(match[2]!, 'base64');
+  if (bytes.toString('base64') !== match[2]) return undefined;
+  try {
+    const result = await process({ bytes, mimeType: match[1]!, preview: true, autoResize: true,
+      limits: { maxWidth: 480, maxHeight: 480, maxBytes: 256 * 1024, jpegQuality: 80 } }, AbortSignal.any([signal, AbortSignal.timeout(3_000)]));
+    if (!signal.aborted && result?.width && result.height) return { data: result.data, width: result.width, height: result.height };
+  } catch { /* Missing, malformed, cancelled and oversized images keep the textual presentation. */ }
+  return undefined;
+}
+
 /** Explicit model-owned inline preparation. No source URLs/files/network, journal mutation or history rewrite. */
 export async function prepareModelImage(
   provider: AiProvider, model: string, image: ImageBlock,

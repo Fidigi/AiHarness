@@ -10,6 +10,6 @@ export const UNSUPPORTED_CLI_SETTINGS = [
 
 export function unsupportedCliSettings(settings: AgentSettings): string[] {
   return [...UNSUPPORTED_CLI_SETTINGS.filter(field => settings[field] !== undefined),
-    ...(['showImages', 'imageWidthCells', 'clearOnShrink', 'images', 'trueColor'] as const)
+    ...(['clearOnShrink', 'trueColor'] as const)
       .filter(field => settings.terminal?.[field] !== undefined).map(field => `terminal.${field}`)];
 }

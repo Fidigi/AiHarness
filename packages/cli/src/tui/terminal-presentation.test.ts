@@ -4,7 +4,11 @@ import { TerminalUI } from './terminal-ui.js';
 
 describe('physical terminal presentation', () => {
   it('uses explicit or recognized direct-terminal capabilities, refusing multiplexer passthrough', () => {
-    expect(terminalPresentation({ TERM: 'xterm-256color' }).links).toBe(false);
+    expect(terminalPresentation({ TERM: 'xterm-256color' })).toEqual({ links: false, images: false });
+    expect(terminalPresentation({ TERM: 'xterm-kitty' }).images).toBe('kitty');
+    expect(terminalPresentation({ TERM_PROGRAM: 'iTerm.app' }).images).toBe('iterm2');
+    expect(terminalPresentation({ TERM_PROGRAM: 'iTerm.app' }, { showImages: false }).images).toBe(false);
+    expect(terminalPresentation({ TERM: 'screen', KITTY_WINDOW_ID: 'fixture' }, { images: 'kitty' }).images).toBe(false);
     expect(terminalPresentation({ TERM: 'xterm-256color' }, { hyperlinks: true }).links).toBe(true);
     expect(terminalPresentation({ TERM: 'xterm-kitty', TERM_PROGRAM: 'kitty' }, { hyperlinks: false }).links).toBe(false);
     expect(terminalPresentation({ TERM: 'tmux-256color', TERM_PROGRAM: 'kitty', TMUX: 'fixture' }, { hyperlinks: true }).links).toBe(false);

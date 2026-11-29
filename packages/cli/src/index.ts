@@ -42,6 +42,7 @@ import {
   JsonlSessionStore,
   loadAgentSettings,
   prepareMessageImages,
+  prepareRasterPreview,
   ownMessageBlocks,
   resolveRoutedImageTarget,
   loadPromptFiles,
@@ -648,6 +649,11 @@ async function main(): Promise<void> {
   const startupDisplay = resolveStartupDisplay(settingsResolution.settings.quietStartup, cliArguments.verbose);
   const terminalTitleEnabled=applicationMode==='interactive' && process.stdin.isTTY===true && process.stdout.isTTY===true;
   const terminalProgress = new TerminalProgress(sequence => process.stdout.write(sequence));
+  const terminalImage = () => {
+    const settings = settingsResolution.settings.terminal;
+    const protocol = terminalTitleEnabled && terminalPresentation(process.env, settings).images;
+    return protocol ? { protocol, cells: settings?.imageWidthCells ?? 60 } : undefined;
+  };
   const terminalOptions = {
     title: `AiHarness CLI v${cliVersion()}`,
     startupDetails: startupDisplay.details,
@@ -655,6 +661,7 @@ async function main(): Promise<void> {
     redactText: (value: string) => outputCredentialRedactor.redact(value),
     createTextRedactor: () => outputCredentialRedactor.createStream(),
     terminalLinks: () => terminalTitleEnabled && terminalPresentation(process.env, settingsResolution.settings.terminal).links,
+    terminalImage,
   };
   let publishedTitle:string|undefined;
   const publishTerminalTitle=(title?:string):void=>{
@@ -2697,6 +2704,17 @@ async function main(): Promise<void> {
             const view = await prepareMarkdownDisplay(result.content,'tool',result.call.name,{stage:'result',id:result.call.id});
             await refreshToolOutputView(operationController.signal);
             terminal.displayCommand(result.call.name,result.content,view.current()?view.display:undefined,true);
+            const image = result.blocks?.[0];
+            if (image && !result.isError && terminalTitleEnabled && !terminal.toolOutputCollapsed()) {
+              const id = currentSessionId, source = sessionManager.get(id), epoch = hostControlLifetime.signal;
+              const scope = () => !epoch.aborted && !shuttingDown && currentSessionId === id && sessionManager.get(id) === source;
+              const admitted = () => scope() && !operationController.signal.aborted && !externalEditorOpen
+                && conversationRun === ownedRun && !terminal.toolOutputCollapsed();
+              if (admitted()) {
+                const preview = terminalImage() ? await prepareRasterPreview(image, operationController.signal) : undefined;
+                if (admitted()) terminal.displayToolImage(preview, scope);
+              }
+            }
           }
           return event;
         },

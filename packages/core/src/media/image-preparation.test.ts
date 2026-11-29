@@ -1,6 +1,6 @@
 import { modelImagePng as png } from '../../../../tests/fixtures/model-image.mjs';
 import { expect, it, vi } from 'vitest';
-import { MockProvider, MiniMaxProvider, prepareModelImage, getProviderPublishedModel, type PublishedModelMetadata, type ImageResizeLimits, type MessageContentBlock } from '../../dist/index.js';
+import { MockProvider, MiniMaxProvider, prepareModelImage, prepareRasterPreview, getProviderPublishedModel, type PublishedModelMetadata, type ImageResizeLimits, type MessageContentBlock } from '../../dist/index.js';
 type Image = Extract<MessageContentBlock, { type: 'image' }>;
 const block = (bytes: Buffer, mediaType = 'image/png'): Image => ({ type: 'image', name: 'synthetic.png', mediaType, url: `data:${mediaType};base64,${bytes.toString('base64')}` });
 class ImageProvider extends MockProvider {
@@ -8,6 +8,20 @@ class ImageProvider extends MockProvider {
   override getPublishedModels(): PublishedModelMetadata[] { return [{ id: 'image-model', name: 'Synthetic image model', capabilities: { imageInput: true, reasoning: false, toolCalls: true }, ...(this.limits ? { inputLimits: { images: { resize: this.limits } } } : {}) }]; }
 }
 const policy = (maxWidth = 64, maxHeight = 64, maxBytes = 4718592): ImageResizeLimits => ({ maxWidth, maxHeight, maxBytes, jpegQuality: 80 });
+it('produces a bounded PNG preview without preserving image metadata or touching the source', async () => {
+  const sharp = (await import('sharp')).default;
+  const image = block(await sharp(png(960, 480)).withMetadata({ orientation: 1 }).png().toBuffer());
+  const before = structuredClone(image), signal = new AbortController().signal;
+  const projected = await prepareRasterPreview(image, signal);
+  expect(projected).toMatchObject({ width: 480, height: 240 });
+  const decoded = await sharp(Buffer.from(projected!.data, 'base64')).metadata();
+  expect(decoded).toMatchObject({ format: 'png', width: 480, height: 240 }); expect(decoded.exif).toBeUndefined();
+  expect(image).toEqual(before);
+  expect(await prepareRasterPreview({ ...image, url: 'https://never-fetch.invalid/preview' }, signal)).toBeUndefined();
+  expect(await prepareRasterPreview(block(Buffer.from('<svg/>'), 'image/svg+xml'), signal)).toBeUndefined();
+  expect(await prepareRasterPreview(image, AbortSignal.abort())).toBeUndefined();
+});
+
 it('publishes owned MiniMax image limits defensively and rejects its text model before decoding or provider I/O', async () => {
   const provider = new MiniMaxProvider({ type: 'minimax', apiKey: 'synthetic-key' }), image = block(png(1, 1)); const metadata = getProviderPublishedModel('minimax', 'MiniMax-M3', provider)!; expect(metadata.inputLimits?.images?.resize).toEqual(policy(2000, 2000)); metadata.inputLimits!.images!.resize!.maxWidth = 1; expect(getProviderPublishedModel('minimax', 'MiniMax-M3', provider)?.inputLimits?.images?.resize?.maxWidth).toBe(2000); const fetcher = vi.spyOn(globalThis, 'fetch'); try { expect(await prepareModelImage(provider, 'MiniMax-M2.7', image)).toMatchObject({ ok: false, message: expect.stringContaining('does not support') }); expect(fetcher).not.toHaveBeenCalled(); } finally { fetcher.mockRestore(); }
 });

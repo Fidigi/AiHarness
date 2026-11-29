@@ -5,11 +5,14 @@
 // ============================================================
 
 import chalk from 'chalk';
+import { randomInt } from 'node:crypto';
+import type { RasterPreview } from '@ai-harness/core';
 import type { Interface, Key } from 'readline';
 import { ThemeManager, type TerminalTheme } from './theme-manager.js';
 import { statusLines, type TerminalStatus } from './status.js';
 import { clipTerminalText, TerminalTextFilter, terminalText, wrapTerminalText } from './terminal-text.js';
 import { terminalLink } from './terminal-presentation.js';
+import { graphicsSequence, sizePreview, type TerminalImageOptions } from './terminal-graphics.js';
 
 interface TerminalTextRedactor {
   push(chunk: string): string;
@@ -24,6 +27,7 @@ export interface TerminalOptions {
   redactText?: (value: string) => string;
   createTextRedactor?: () => TerminalTextRedactor;
   terminalLinks?: () => boolean;
+  terminalImage?: () => TerminalImageOptions | undefined;
 }
 
 export interface TranscriptEntry {
@@ -71,6 +75,8 @@ export class TerminalUI {
   private readonly redact: (value: string) => string;
   private readonly createTextRedactor?: () => TerminalTextRedactor;
   private readonly terminalLinks?: () => boolean;
+  protected readonly terminalImage?: () => TerminalImageOptions | undefined;
+  protected nextImageId(): number { return randomInt(1, 2 ** 32); }
   protected terminalStatus?: TerminalStatus;
 
   /** Composition owns snapshots; rendering never reads journals or contacts providers. */
@@ -102,9 +108,10 @@ export class TerminalUI {
   setDisplayRevisionSource(read:()=>number):void{this.displayRevision=read;}
   private toolOutputView?: () => boolean | undefined;
   setToolOutputView(read?: () => boolean | undefined): void { this.toolOutputView = read; }
+  toolOutputCollapsed(): boolean { return this.toolOutputView?.() === false; }
   protected displayText(entry:Pick<TranscriptEntry,'content'|'display'|'hiddenThinking'|'toolResult'>):string {
     const text = entry.display && entry.display.revision === this.displayRevision?.() ? entry.display.text : entry.content;
-    if (entry.toolResult !== undefined && this.toolOutputView?.() === false) {
+    if (entry.toolResult !== undefined && this.toolOutputCollapsed()) {
       return `${entry.toolResult ? `[${entry.toolResult}] ` : ''}[Tool output collapsed]`;
     }
     const label = entry.hiddenThinking?.();
@@ -130,6 +137,7 @@ export class TerminalUI {
     this.redact = options.redactText ?? (value => value);
     this.createTextRedactor = options.createTextRedactor;
     this.terminalLinks = options.terminalLinks;
+    this.terminalImage = options.terminalImage;
     const mode = typeof options.theme === 'string' ? options.theme : options.theme?.mode || 'dark';
     this.theme = typeof options.theme === 'object'
       ? options.theme
@@ -301,6 +309,15 @@ export class TerminalUI {
         this.isStreaming = false;
       },
     };
+  }
+
+  /** Physical tool-result presentation; never included in the model or transcript data. */
+  displayToolImage(image?: RasterPreview, current = () => true): void {
+    if (!current()) return;
+    const options = this.terminalImage?.();
+    const placement = image && options && sizePreview(image, (process.stdout.columns ?? 80) - 1, Math.min(16, (process.stdout.rows ?? 24) - 2), options.cells);
+    this.writeOutput('[Image d’outil]');
+    if (image && options && placement) process.stdout.write(`${graphicsSequence(options.protocol, image, placement, this.nextImageId())}\n`);
   }
 
   /** Write unframed command output. Fullscreen backends override this sink. */

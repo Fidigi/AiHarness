@@ -92,6 +92,24 @@ describe('FullscreenUI', () => {
     } finally { ui.leave(); vi.useRealTimers(); }
   });
 
+  it.each(['kitty', 'iterm2'] as const)('paints one owned %s preview, preserves it across repaints and retires it before exit', protocol => {
+    const { screen, chunks } = createScreen(80, 24);
+    const ui = new FullscreenUI({ output: screen, terminalImage: () => ({ protocol, cells: 8 }) });
+    const image = { data: Buffer.alloc(5_000, 11).toString('base64'), width: 80, height: 48 };
+    let current = true;
+    ui.enter(); ui.displayToolImage(image, () => current);
+    const packet = protocol === 'kitty' ? '\x1b_Ga=T' : '\x1b]1337;File=';
+    expect(chunks.join('').split(packet)).toHaveLength(2);
+    ui.setInput('not copied'); ui.render();
+    expect(chunks.join('').split(packet)).toHaveLength(2);
+    current = false; chunks.length = 0; ui.render();
+    expect(chunks.join('')).not.toContain(packet);
+    if (protocol === 'kitty') expect(chunks.join('')).toContain('\x1b_Ga=d,d=I');
+    ui.exitMessage('Goodbye');
+    expect(chunks.join('').split('\x1b[?1049l')[1]).toContain('[Image d’outil]');
+    expect(chunks.join('').split('\x1b[?1049l')[1]).not.toContain(packet);
+  });
+
   it('renders transcript and input in separate regions', () => {
     const { screen, chunks } = createScreen();
     const ui = new FullscreenUI({ output: screen });

@@ -1,4 +1,6 @@
 import chalk from 'chalk';
+import type { RasterPreview } from '@ai-harness/core';
+import { graphicsSequence, removeKittyImage, sizePreview, type TerminalImageOptions, type TerminalImagePlacement } from './terminal-graphics.js';
 import {
   TerminalUI,
   type ShellCommandWriter,
@@ -27,6 +29,8 @@ export interface FullscreenOptions extends TerminalOptions {
 }
 
 type ScreenEntry=Omit<TranscriptEntry,'timestamp'>;
+interface InlinePreview { image: RasterPreview; id: number; start: number; placement: TerminalImagePlacement; protocol: TerminalImageOptions['protocol'] }
+interface PaintedPreview { key: string; row: number; preview: InlinePreview }
 
 const MAX_SCREEN_BYTES = 16 * 1024 * 1024;
 const MAX_SCREEN_ENTRY_BYTES = 1024 * 1024;
@@ -44,6 +48,8 @@ export class FullscreenUI extends TerminalUI {
   private readonly configuredRows?: number;
   private readonly screenEntries: ScreenEntry[] = [];
   private screenBytes = 0;
+  private toolImage?: { entry: ScreenEntry; image: RasterPreview; id: number; current: () => boolean };
+  private paintedImage?: PaintedPreview;
   private active = false;
   private screenEpoch = 0;
   private promptLabel = '> ';
@@ -113,6 +119,7 @@ export class FullscreenUI extends TerminalUI {
     this.screenEpoch++;
     this.stopWorkingAnimation();
     this.viewport.stop();
+    this.clearPaintedImage();
     this.output.write(`${this.mouseMode ? `\x1b[?${this.mouseMode}l\x1b[?1006l` : ''}\x1b[?25h\x1b[?1049l`);
   }
 
@@ -182,6 +189,14 @@ export class FullscreenUI extends TerminalUI {
     this.render();
   }
 
+  override displayToolImage(image?: RasterPreview, current = () => true): void {
+    if (!current()) return;
+    const entry: ScreenEntry = { type: 'command', content: '[Image d’outil]' };
+    this.addScreenEntry(entry);
+    this.toolImage = image ? { entry, image, id: this.nextImageId(), current } : undefined;
+    this.render();
+  }
+
   writeOutput(output: string): void {
     if (!output) return;
     this.addScreenEntry({ type: 'command', content: this.stripAnsi(this.safeText(output)) });
@@ -228,7 +243,7 @@ export class FullscreenUI extends TerminalUI {
       'Ctrl+Z / Alt+Z : annuler/rétablir le brouillon (historique borné, pas les messages envoyés)',
       'Collage bracketed paste : inerte avant Entrée, maximum 64 Kio ; sinon saisie ordinaire.',
       'Molette et barre : défiler · glisser : sélectionner · Ctrl+X : copier si la copie automatique est désactivée.',
-      'Le plein écran ne négocie pas les images inline ou les protocoles clavier avancés.',
+      'Clavier enrichi, liens et images d’outil : disponibles selon le terminal, sinon repli natif ou texte.',
       '/settings distingue les préférences stockées non prises en charge du comportement actif.',
     ].join('\n'));
   }
@@ -414,17 +429,19 @@ export class FullscreenUI extends TerminalUI {
     const status = working ?? (chrome?.header ? '' : this.status);
     const title = this.fit(` ${this.safeText(status ? `${heading} · ${status}` : heading).replace(/\s+/g, ' ')} `, width);
     const transcript = view
-      ? view.map(line => this.safeText(line)) : this.getRenderedTranscriptLines();
+      ? { lines: view.map(line => this.safeText(line)) } : this.getRenderedTranscriptLines(viewportHeight);
     const streaming = !view && this.streamingContent
       ? this.wrap(`Assistant: ${this.streamingContent}`, innerWidth)
           .map(line => chalk.hex(this.theme.colors.text)(line))
       : [];
     const thinking = !view && this.isStreaming ? this.hiddenThinkingFrame?.() : undefined;
-    const allLines = [...transcript, ...(thinking ? [this.safeText(thinking)] : []), ...streaming];
+    const allLines = [...transcript.lines, ...(thinking ? [this.safeText(thinking)] : []), ...streaming];
     const start = this.viewport.layout(width, panels.length + 2, viewportHeight, allLines, Boolean(view));
     const visible = allLines.slice(view ? 0 : start, (view ? 0 : start) + viewportHeight);
     while (visible.length < viewportHeight) visible.unshift('');
     const bar = this.viewport.scrollbar();
+    const gutter = (row: number): string => bar
+      ? chalk.hex(this.theme.colors.muted)(row >= bar.head && row < bar.head + bar.size ? '┃' : '│') : ' ';
 
     const lineStart = inputValue.slice(0, inputCursor).lastIndexOf('\n') + 1;
     const caret = inputCursor - lineStart;
@@ -440,21 +457,45 @@ export class FullscreenUI extends TerminalUI {
     const cursorFromEnd = Math.max(0, terminalWidth(input.at(-1)!) - terminalWidth(windowBefore));
     const cursorMove = below > 0 ? `\x1b[${below}A\x1b[${terminalWidth(windowBefore) + 1}G`
       : cursorFromEnd > 0 ? `\x1b[${cursorFromEnd}D` : '';
-    const frame = [
+    const rows = [
       chalk.bold.hex(this.theme.colors.accent)(title),
       ...panels.map(panel => this.fit(panel, width)),
       separator,
       ...visible.map((line, row) => {
         const content = this.viewport.highlight(line, row);
         const fitted = this.fit(content, bar ? width - 1 : width);
-        return (view ? fitted : this.presentLinks(fitted)) + (bar ? chalk.hex(this.theme.colors.muted)(row >= bar.head && row < bar.head + bar.size ? '┃' : '│') : '');
+        return (view ? fitted : this.presentLinks(fitted)) + (bar ? gutter(row) : '');
       }),
       separator,
       ...footer.map(line => this.fit(line, width)),
       ...input,
-    ].slice(-(height)).join('\n');
+    ].slice(-height);
+    const preview = transcript.preview;
+    let painted: PaintedPreview | undefined;
+    if (preview && preview.start >= start && preview.start + preview.placement.rows <= start + viewportHeight && rows.length === height) {
+      const row = panels.length + 2 + Math.max(0, viewportHeight - allLines.length) + preview.start - start;
+      painted = { key: `${preview.id}:${preview.protocol}:${row}:${preview.placement.columns}:${preview.placement.rows}:${width}:${height}`, row, preview };
+    }
+    if (painted && this.paintedImage?.key === painted.key) {
+      // Preserve the existing graphics placement instead of uploading pixels on every stream repaint.
+      const last = painted.row + painted.preview.placement.rows;
+      this.output.write(rows.map((line, index) => index >= painted!.row && index < last
+        ? `\x1b[${index + 1};${width}H${gutter(index - panels.length - 2)}`
+        : `\x1b[${index + 1};1H${line}`).join('') + cursorMove);
+    } else {
+      this.clearPaintedImage();
+      this.output.write(`\x1b[2J\x1b[H${rows.join('\n')}${cursorMove}`);
+      if (painted) {
+        const { image, protocol, id, placement } = painted.preview;
+        this.output.write(`\x1b7\x1b[${painted.row + 1};1H${graphicsSequence(protocol, image, placement, id, true)}\x1b8`);
+      }
+    }
+    this.paintedImage = painted;
+  }
 
-    this.output.write(`\u001b[2J\u001b[H${frame}${cursorMove}`);
+  private clearPaintedImage(): void {
+    if (this.paintedImage?.preview.protocol === 'kitty') this.output.write(removeKittyImage(this.paintedImage.preview.id));
+    this.paintedImage = undefined;
   }
 
   private addScreenEntry(entry: ScreenEntry): void {
@@ -487,9 +528,12 @@ export class FullscreenUI extends TerminalUI {
     return type === 'user' ? 'Vous: ' : type === 'assistant' ? 'Assistant: ' : type === 'system' ? 'Système: ' : 'Commande: ';
   }
 
-  private getRenderedTranscriptLines(): string[] {
+  private getRenderedTranscriptLines(height: number): { lines: string[]; preview?: InlinePreview } {
     const width = Math.max(1, (this.configuredColumns ?? this.output.columns ?? 80) - 2);
-    return this.screenEntries.flatMap(entry => {
+    if (this.toolImage && (!this.toolImage.current() || !this.screenEntries.includes(this.toolImage.entry))) this.toolImage = undefined;
+    const lines: string[] = [], options = this.toolOutputCollapsed() ? undefined : this.terminalImage?.(), tool = this.toolImage;
+    let preview: InlinePreview | undefined;
+    for (const entry of this.screenEntries) {
       const prefix = this.transcriptLabel(entry.type);
       const color = entry.type === 'user'
         ? this.theme.colors.userMessageText
@@ -498,9 +542,16 @@ export class FullscreenUI extends TerminalUI {
           : entry.type === 'command'
             ? this.theme.colors.toolOutput
             : this.theme.colors.muted;
-      return this.wrap(`${prefix}${this.stripAnsi(this.displayText(entry))}`, width)
-        .map(line => chalk.hex(color)(line));
-    });
+      for (const line of this.wrap(`${prefix}${this.stripAnsi(this.displayText(entry))}`, width)) lines.push(chalk.hex(color)(line));
+      if (options && tool?.entry === entry) {
+        const placement = sizePreview(tool.image, width, Math.min(12, height - 2), options.cells);
+        if (placement) {
+          preview = { image: tool.image, id: tool.id, protocol: options.protocol, placement, start: lines.length };
+          for (let row = 0; row < placement.rows; row++) lines.push('');
+        }
+      }
+    }
+    return { lines, preview };
   }
 
   private wrap(value: string, width: number): string[] {
