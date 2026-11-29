@@ -74,7 +74,7 @@ interface TransportContext {
   closed: boolean;
 }
 const responseSignals = new WeakMap<Response, AbortSignal>();
-export function providerResponseSignal(response: Response): AbortSignal | undefined { return responseSignals.get(response); }
+function providerResponseSignal(response: Response): AbortSignal | undefined { return responseSignals.get(response); }
 export function bindProviderResponseSignal(response: Response, signal: AbortSignal): void { responseSignals.set(response, signal); }
 const contexts = new AsyncLocalStorage<TransportContext | undefined>();
 export function hasExtensionProviderTransport(): boolean { return contexts.getStore() !== undefined; }
