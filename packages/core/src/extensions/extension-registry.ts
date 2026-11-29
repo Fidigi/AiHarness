@@ -260,6 +260,13 @@ export interface ExtensionTurnEvent {
   continuation?: ExtensionCustomTrigger | null;
 }
 
+export interface SessionSelectionEvent {
+  readonly sessionId: string;
+  readonly reason: 'new' | 'switch';
+  readonly targetSessionId?: string;
+  readonly signal: AbortSignal;
+}
+
 export interface BeforeHookMap {
   'before:input': ExtensionInputEvent;
   /** Actual assembled authentication headers, privileged Node only. */
@@ -280,6 +287,8 @@ export interface BeforeHookMap {
   'before:tool': BeforeToolData;
   /** Ordered cancel-only admission; private journal data and destination rewrites are excluded. */
   'before:session:branch': SessionBranchEvent;
+  /** Cancel-only admission for selecting a new or existing host session. */
+  'before:session:select': SessionSelectionEvent;
   /** Explicit summary work only: cancel or replace output, never rewrite its source/target. */
   'before:session:summary': BranchSummaryEvent;
   /** Output-only final compaction replacement/veto; no cut/accounting/provider authority. */
@@ -301,7 +310,7 @@ export type BeforeHookResult<T> = void | false | HookCancellation
     : T extends ExtensionTurnEvent ? { continuation: ExtensionCustomTrigger | null }
     : T extends BeforeHookMap['before:message'] ? { content: string }
     : T extends BeforeHookMap['before:tool:result'] ? { result: Partial<ExtensionToolResult> }
-    : T extends SessionBranchEvent ? never : T extends BranchSummaryEvent ? BranchSummaryOutput
+    : T extends SessionBranchEvent | SessionSelectionEvent ? never : T extends BranchSummaryEvent ? BranchSummaryOutput
     : T extends SessionCompactionEvent ? { summary: string } : Partial<T>);
 export type BeforeHookHandler<T> = (data: Readonly<T>) => BeforeHookResult<T> | Promise<BeforeHookResult<T>>;
 
@@ -393,7 +402,7 @@ const BEFORE_EVENTS: Record<keyof BeforeHookMap, true> = {
   'before:provider:request': true, 'before:provider:headers': true,
   'before:shell': true,
   'before:agent': true, 'before:provider': true, 'before:tool': true, 'before:model': true, 'before:cache:warm': true,
-  'before:session:branch': true, 'before:session:summary': true, 'before:session:compaction': true,
+  'before:session:branch': true, 'before:session:select': true, 'before:session:summary': true, 'before:session:compaction': true,
   'before:message': true, 'before:tool:result': true, 'before:turn:end': true, 'before:agent:settle': true,
 };
 
@@ -1012,6 +1021,7 @@ export class ExtensionRegistry {
     if (isExecutionHook(event)) {
       return this.runExecutionBefore(event, data as BeforeHookMap[ExecutionHookName], workspace) as unknown as Promise<BeforeHookExecution<BeforeHookMap[K]>>;
     }
+    if (event === 'before:session:select') throw new Error('Session selection requires native host admission.');
     if (event === 'before:session:branch') {
       return this.runBranchBefore(data as SessionBranchEvent, workspace) as unknown as Promise<BeforeHookExecution<BeforeHookMap[K]>>;
     }
@@ -1269,6 +1279,33 @@ export class ExtensionRegistry {
       }
     }
     return { data: transformed, cancelled: withdrawn() };
+  }
+
+  /** Capture eligible registrations before lookup; an entered hook's withdrawal invalidates publication. */
+  captureSessionSelection(scope:ObservationScope, signal:AbortSignal) {
+    const hooks=this.captureWorkspaceHooks('before:session:select',scope.cwd);
+    const entered:AbortSignal[]=[];
+    const current=()=>!signal.aborted&&scope.current()&&!entered.some(owner=>owner.aborted);
+    return {current,signal,authorize:async(data:Omit<SessionSelectionEvent,'signal'>,targetCurrent=()=>true):Promise<boolean>=>{
+      const valid=()=>current()&&targetCurrent();
+      if (!valid()) return false;
+      if (!hooks.length) return true;
+      try {
+        // An untrusted workspace is not allowed to enter guest code; native selection remains available.
+        if (!await awaitAgentAdmission(scope.authorize,signal)) return valid();
+        for (const entry of hooks) {
+          if (!valid()) return false;
+          if (entry.ownerSignal.aborted) continue;
+          entered.push(entry.ownerSignal);
+          const invocation=AbortSignal.any([signal,...entered]);
+          const handler=entry.value as unknown as BeforeHookHandler<SessionSelectionEvent>;
+          const result=await awaitAgentAdmission(()=>handler(Object.freeze({...data,signal:invocation})),invocation);
+          // This boundary is cancel-only; any other non-void result fails closed.
+          if (result!==undefined || !valid() || !await awaitAgentAdmission(scope.authorize,invocation)) return false;
+        }
+        return valid();
+      } catch { return false; }
+    }};
   }
 
   private captureJournalHooks(event: 'before:session:branch' | 'before:session:summary' | 'before:session:compaction', workspace?: HookWorkspace) {
@@ -1731,7 +1768,7 @@ export class ExtensionRegistry {
         active();
         if (!Object.hasOwn(BEFORE_EVENTS, event)) throw new Error('Unsupported native execution hook.');
         const hooks = this.beforeHooks.get(event) ?? [];
-        if ((sessionEvent || isExecutionHook(event) || event === 'before:provider:request' || event === 'before:provider:headers') && hooks.length >= 256) throw new Error('Session branch extension hook limit reached.');
+        if ((sessionEvent || event === 'before:session:select' || isExecutionHook(event) || event === 'before:provider:request' || event === 'before:provider:headers') && hooks.length >= 256) throw new Error('Session branch extension hook limit reached.');
         const componentLifetime = new AbortController();
         const entry: OwnedBeforeHook = {
           owner: extension.id,

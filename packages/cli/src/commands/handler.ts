@@ -34,7 +34,7 @@ import {
   bindExtensionProviderHost,
   getProviderPublication,
   getProviderPublishedModels,
-  SessionBranchCancelledError,
+  SessionBranchCancelledError, AgentAbortError,
   serializeSessionForExport,
   readBoundedResourceText,
   WorkspaceManager
@@ -155,6 +155,7 @@ export interface CommandContext {
   requestPrivateInput?(title:string,signal:AbortSignal):Promise<string|undefined>;
   requestTerminalComponent?: ExtensionRuntimeContext['requestTerminalComponent'];
   createHostControl?(signal?: AbortSignal, command?: boolean): ExtensionRuntimeContext['hostControl'];
+  captureSessionSelection?(signal?:AbortSignal): ReturnType<ExtensionRegistry['captureSessionSelection']>|undefined;
   captureCommandDraft?(ownsCommand:()=>boolean,projectCwd?:string): {
     replace(text:string):void;
     paste(text:string):void;
@@ -347,14 +348,23 @@ interface CommandSessionAdmission {
 }
 async function createCommandSession(ctx: CommandContext, title: string, admission?: CommandSessionAdmission): Promise<Session> {
   admission?.check();
-  const session = await ctx.sessionManager.create({title,cwd:ctx.cwd,workspaceId:ctx.workspaceId});
+  const sourceId=ctx.currentSessionId, guard=ctx.captureSessionSelection?.(admission?.signal);
+  const session = await ctx.sessionManager.create({title,cwd:ctx.cwd,workspaceId:ctx.workspaceId},guard&&sourceId?{
+    signal:guard.signal,current:guard.current,authorize:()=>guard.authorize({sessionId:sourceId,reason:'new'}),
+  }:undefined).catch(error=>{
+    if (guard && error instanceof DOMException && error.name==='AbortError') throw new AgentAbortError();
+    throw error;
+  });
+  if (guard && !guard.current()) throw new AgentAbortError();
   await admission?.target(session);
+  if (guard && !guard.current()) throw new AgentAbortError();
   admission?.commit();
   ctx.currentSessionId = session.id;
   return session;
 }
-async function switchCommandSession(ctx: CommandContext, target: string, admission?: CommandSessionAdmission) {
+async function switchCommandSession(ctx: CommandContext, target: string, admission?: CommandSessionAdmission, checkSelection=true) {
   admission?.check();
+  const sourceId=ctx.currentSessionId, guard=checkSelection?ctx.captureSessionSelection?.(admission?.signal):undefined;
   let session: Session | null | undefined = ctx.sessionManager.get(target);
   if (!session) session = await ctx.sessionManager.loadFromStore(target);
   admission?.check();
@@ -366,12 +376,17 @@ async function switchCommandSession(ctx: CommandContext, target: string, admissi
     if (persistedId) session = await ctx.sessionManager.loadFromStore(persistedId);
   }
   if (!session) return undefined;
+  const selected=session, {cwd,workspaceId,activeLeafId}=selected;
+  const sameTarget=()=>ctx.sessionManager.get(selected.id)===selected&&selected.cwd===cwd&&selected.workspaceId===workspaceId&&selected.activeLeafId===activeLeafId;
   await admission?.target(session);
   const fallback = ctx.extensionRegistry ? await resolveVirtualModelFallback(ctx.sessionManager, session.id,
     ctx.extensionRegistry.virtualModels, name => ctx.providers.get(name), undefined, admission?.signal ?? ctx.signal) : undefined;
   admission?.check();
+  if (guard && sourceId && session.id!==sourceId && !await guard.authorize({sessionId:sourceId,reason:'switch',targetSessionId:session.id},sameTarget)) throw new AgentAbortError();
+  if (guard && (!guard.current() || !sameTarget())) throw new AgentAbortError();
   if (fallback) await ctx.sessionManager.update(session.id, { model: fallback.selection.id, providerConfig: { type: fallback.selection.provider } });
   await admission?.target(session);
+  if (guard && (!guard.current() || !sameTarget())) throw new AgentAbortError();
   admission?.commit();
   if (fallback) {
     ctx.providerKey = fallback.selection.provider; ctx.provider = fallback.provider; ctx.provider.setConfiguredModel(fallback.selection.id);
@@ -397,7 +412,7 @@ export async function applyCommandSessionAction(ctx: CommandContext, action: Ext
     const selected=(await ctx.sessionManager.getRawEntries(source.id)).find(entry=>entry.type==='message'&&entry.role==='user'&&entry.id===action.entryId);
     admission.check();if(!selected||selected.type!=='message'||Buffer.byteLength(selected.content)>4*1024*1024||admission.canRestoreDraft?.(selected.content)===false)return undefined;
     let copy:Session|null;try{copy=await ctx.sessionManager.forkSessionAtEntry(source.id,action.entryId,undefined,{before:true,signal:admission.signal});}catch(error){if(error instanceof SessionBranchCancelledError)return undefined;throw error;}
-    admission.check();if(!copy||!await switchCommandSession(ctx,copy.id,admission))return undefined;
+    admission.check();if(!copy||!await switchCommandSession(ctx,copy.id,admission,false))return undefined;
     admission.restoreDraft?.(selected.content);return {sessionId:copy.id,text:selected.content};
   }
   if(action.kind==='forkBefore'){
@@ -425,7 +440,7 @@ export async function applyCommandSessionAction(ctx: CommandContext, action: Ext
     try { cloned = await ctx.sessionManager.cloneSession(source.id,undefined,undefined,{signal:admission.signal}); }
     catch(error) { if(error instanceof SessionBranchCancelledError)return undefined;throw error; }
     admission.check();
-    return cloned ? (await switchCommandSession(ctx,cloned.id,admission))?.session.id : undefined;
+    return cloned ? (await switchCommandSession(ctx,cloned.id,admission,false))?.session.id : undefined;
   }
   if (action.kind === 'navigate') {
     admission.check();
@@ -598,8 +613,13 @@ const commands: CommandEntry[] = [
     usage: '/new [title]',
     handler: async (args, ctx) => {
       const title = args.length > 0 ? args.join(' ') : `Conversation ${ctx.sessionManager.list().length + 1}`;
-      const session = await createCommandSession(ctx, title);
-      return `Created: ${chalk.cyan(session.id)} - ${chalk.dim(title)}`;
+      try {
+        const session = await createCommandSession(ctx, title);
+        return `Created: ${chalk.cyan(session.id)} - ${chalk.dim(title)}`;
+      } catch (error) {
+        if (error instanceof AgentAbortError) return chalk.yellow('Session creation cancelled.');
+        throw error;
+      }
     },
   },
   {
@@ -656,7 +676,11 @@ const commands: CommandEntry[] = [
     handler: async (args, ctx) => {
       if (!args[0]) return chalk.red('Usage: /switch <id>');
 
-      const selected = await switchCommandSession(ctx, args[0]);
+      const selected = await switchCommandSession(ctx, args[0]).catch(error=>{
+        if (error instanceof AgentAbortError) return null;
+        throw error;
+      });
+      if (selected===null) return chalk.yellow('Session switch cancelled.');
       if (!selected) return chalk.red(`Session not found: ${chalk.yellow(args[0])}. Use /list to see available sessions.`);
       const { session, fallback } = selected;
       return `${fallback ? 'Saved virtual router unavailable; resuming its last physical model.\n' : ''}Switched to session: ${chalk.cyan(session.id)} - ${chalk.dim(session.title || 'Untitled')} (${session.messages.length} msgs)`;

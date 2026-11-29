@@ -1454,6 +1454,18 @@ async function main(): Promise<void> {
   const detachMarkdown=extensionRegistry.onMarkdownChange(()=>fullscreenTerminal?.render());
   providerHost.signal.addEventListener('abort',detachMarkdown,{once:true});
   ctx.createHostControl = (signal,command) => createHostControl(signal,command);
+  if (!printMode) ctx.captureSessionSelection = caller => {
+    const id=currentSessionId, source=sessionManager.get(id), cwd=workspaceCwd;
+    if (!source || source.cwd!==cwd) return;
+    const {workspaceId,activeLeafId}=source, context=ctx;
+    const action=caller??context.signal;
+    const signal=AbortSignal.any([hostControlLifetime.signal,providerHost.signal,...(action?[action]:[])]);
+    const current=()=>!shuttingDown&&ctx===context&&currentSessionId===id&&context.currentSessionId===id
+      &&workspaceCwd===cwd&&sessionManager.get(id)===source&&source.cwd===cwd
+      &&source.workspaceId===workspaceId&&source.activeLeafId===activeLeafId;
+    return extensionRegistry.captureSessionSelection({cwd,current,authorize:async()=>
+      await workspaceManager.resolve(cwd,{kind:'directory'})===cwd&&await checkProjectTrust(cwd)},signal);
+  };
   if(applicationMode==='interactive'&&process.stdin.isTTY&&process.stdout.isTTY)ctx.captureCommandDraft=(ownsCommand,projectCwd)=>{
     const driver=inputDriver,revision=driver.getRevision?.(),id=currentSessionId,source=sessionManager.get(id),cwd=workspaceCwd;
     const epoch=hostControlLifetime.signal,caller=ctx.signal,workspace=source?.workspaceId;
@@ -2059,7 +2071,7 @@ async function main(): Promise<void> {
           takeOwnedSelection();
           const outgoing=sessionManager.get(currentSessionId);
           if (trimmed === '/help') terminal.showHelp();
-          else if (resourceCommand === 'compact' || resourceCommand === 'navigate' || resourceCommand === 'fork' || resourceCommand === 'clone' || resourceCommand === 'mcp'
+          else if (resourceCommand === 'new' || resourceCommand === 'switch' || resourceCommand === 'compact' || resourceCommand === 'navigate' || resourceCommand === 'fork' || resourceCommand === 'clone' || resourceCommand === 'mcp'
             || resourceCommand === 'login' || resourceCommand === 'tool' || extensionRegistry.getCommand(resourceCommand)) {
             const controller = new AbortController();
             const commandContext = commandHandler.getContext();

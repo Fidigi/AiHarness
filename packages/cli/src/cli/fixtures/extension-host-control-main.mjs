@@ -136,9 +136,14 @@ export default async api=>{
   api.registerProvider('markdown-host',{defaultConfig:{model:'mock-model-v1'},create:config=>{const provider=new MockProvider(config);provider.streamChat=async(messages,chunk,complete)=>{const last=messages.filter(message=>message.role==='user').at(-1)?.content,tool=messages.some(message=>message.role==='tool'&&String(message.content).includes('TOOL_RAW_MARKDOWN'));if(last==='NATIVE_DISPLAY_FIRST'&&!tool)complete({content:'',toolCalls:[{id:'markdown-call',name:'markdown_tool',input:{native:'args'}}],usage:{promptTokens:1,completionTokens:1,totalTokens:2}});else{await chunk('[Mock AI Response]');complete({content:'[Mock AI Response]',usage:{promptTokens:1,completionTokens:1,totalTokens:2}});}};return provider;}});
  }
  api.registerOption('catalogue-fixture',{type:'string',description:'Catalogue fixture',default:'native',completions:['native']});
- let providerProbe,providerSession;
+ let providerProbe,providerSession,selectionVeto=false;
  api.before('before:provider',data=>{const last=data.messages.filter(message=>message.role==='user').at(-1)?.content;if(last?.startsWith('NATIVE_DISPLAY_')){treeInput=last;assert.ok(JSON.stringify(data.messages).includes('NATIVE_CUSTOM_SOURCE'));assert.ok(!JSON.stringify(data.messages).includes('CUSTOM_DISPLAY_ONLY'));assert.ok(!JSON.stringify(data.messages).includes('STAGE_VIEW_'));assert.ok(!JSON.stringify(data.messages).includes('DISPLAY_MARKDOWN'));assert.ok(!JSON.stringify(data.messages).includes('DISPLAY_TOOL_MARKDOWN'));if(last==='NATIVE_DISPLAY_NEXT'){assert.ok(JSON.stringify(data.messages).includes('TOOL_RAW_MARKDOWN'));if(customCount===2)assert.ok(JSON.stringify(data.messages).includes('NATIVE_CONTINUATION_SOURCE'));}}if(last==='NATIVE_RELOAD_AFTER')treeInput=last;if(${JSON.stringify(reloadScenario)})return trace({event:'reload-physical',content:last,factory});if((last?.startsWith('NATIVE_TREE_')||last==='NATIVE_CLONE_AFTER'))treeInput=last;if(last==='NATIVE_TREE_AFTER_FORK')assert.ok(!data.messages.some(message=>message.content==='NATIVE_TREE_AFTER'));if(last==='NATIVE_TREE_AFTER_FORK_COPY'){assert.ok(!data.messages.some(message=>message.content==='NATIVE_TREE_AFTER_FORK'));assert.ok(JSON.stringify(data.messages).includes('NATIVE_NAV_NEW_PROMPT'));assert.ok(!JSON.stringify(data.messages).includes('NATIVE_TREE_ABANDONED'));}if(last==='NATIVE_TREE_AFTER'||last==='NATIVE_TREE_AFTER_FORK'||last==='NATIVE_CLONE_AFTER'){assert.ok(JSON.stringify(data.messages).includes('NATIVE_NAV_NEW_PROMPT'));assert.ok(!JSON.stringify(data.messages).includes('NATIVE_TREE_ABANDONED'));}});
  if(${JSON.stringify(forkScenario)}){
+  api.before('before:session:select',async receipt=>{
+   assert.ok(Object.isFrozen(receipt));
+   await trace({event:'session-before-select',sessionId:receipt.sessionId,reason:receipt.reason,targetSessionId:receipt.targetSessionId});
+   if(selectionVeto)return false;
+  });
   api.on('session:activate',receipt=>trace({event:'session-activated',...receipt}));
   api.on('session:deactivate',receipt=>trace({event:'session-deactivated',...receipt}));
   api.on('system:shutdown',()=>trace({event:'host-shutdown'}));
@@ -204,6 +209,15 @@ export default async api=>{
   else if(operation==='editor-verify'){const value=await control.editor.read();assert.equal(value.status,'accepted');assert.equal(value.state.text,'');assert.equal((await oldEditor.read()).status,'cancelled');assert.equal(requests,0);}
   else if(operation==='editor-disable'){removeKey();removeHold();removeModal();}
   else if(operation==='editor-disabled'){assert.equal(editorPhase,0);}
+  else if(operation==='nav-veto-on'){await ctx.sessionManager.create({id:'veto-target',cwd:ctx.cwd,workspaceId:ctx.workspaceId});selectionVeto=true;}
+  else if(operation==='nav-veto-new'||operation==='nav-veto-switch'){
+   const action=operation==='nav-veto-new'?{kind:'new'}:{kind:'switch',sessionId:'veto-target'};
+   status=(await control.session.apply(action)).status;
+  }
+  else if(operation==='nav-veto-off'){
+   assert.equal(ctx.currentSessionId,'host-main');assert.deepEqual(ctx.sessionManager.list().map(session=>session.id).sort(),['host-main','veto-target']);
+   selectionVeto=false;
+  }
   else if(operation==='nav-new'){originalSession=ctx.currentSessionId;retainedSession=control.session;assert.ok(retainedSession);const result=await retainedSession.apply({kind:'new'});assert.equal(result.status,'accepted');navigatedSession=result.sessionId;assert.notEqual(originalSession,navigatedSession);assert.equal(ctx.currentSessionId,originalSession);assert.notEqual((await retainedSession.apply({kind:'new'})).status,'accepted');await trace({event:'navigation-created',sessionId:navigatedSession});}
   else if(operation==='nav-context'){assert.equal(ctx.currentSessionId,navigatedSession);assert.equal((await retainedSession.apply({kind:'new'})).status,'cancelled');}
   else if(operation==='nav-tree'){const target=ctx.sessionManager.get(ctx.currentSessionId).messages.find(message=>message.content==='NATIVE_NAV_NEW_PROMPT').id;assert.equal((await control.session.apply({kind:'navigate',entryId:target})).status,'accepted');assert.equal((await control.session.apply({kind:'new'})).status,'cancelled');}
@@ -385,10 +399,21 @@ try{
    assert.deepEqual(await transitions(),second);
    await writeFile(entry,"export default ()=>{throw Error('Rejected reload factory');};");
    const rollbackAt=output.length;terminal.write('/reload\r');await reloadReady(rollbackAt);
-   assert.ok(stripVTControlCharacters(output.slice(rollbackAt)).includes('Rejected reload factory'));
+   assert.notEqual((await traces()).filter(row=>row.event==='factory').at(-1).factory,newest);
    assert.deepEqual(await transitions(),second);
    assert.equal(await readFile(path.join(agent,'settings.json'),'utf8'),settingsBytes);
   }else if(!completionScenario){
+  if(forkScenario){
+   await host('nav-veto-on');await host('nav-veto-new','refused');await host('nav-veto-switch','refused');
+   for(const [command,label] of [['/new Must not be stored','Session creation cancelled.'],['/switch veto-target','Session switch cancelled.']]){
+    const at=output.length;terminal.write(command+'\r');await waitFor(()=>{const text=stripVTControlCharacters(output.slice(at)),marker=text.lastIndexOf(label);return marker>=0&&text.indexOf('editor ready',marker)>=0;});
+   }
+   await host('nav-veto-off');
+   const rows=(await traces()).filter(row=>row.event==='session-before-select');
+   assert.deepEqual(rows.map(row=>[row.sessionId,row.reason,row.targetSessionId]),[
+    ['host-main','new',undefined],['host-main','switch','veto-target'],['host-main','new',undefined],['host-main','switch','veto-target'],
+   ]);
+  }
   await host('nav-new');await host('nav-context');const navigationAt=output.length;terminal.write('NATIVE_NAV_NEW_PROMPT\r');await waitFor(async()=>(await traces()).some(row=>row.event==='navigation-settled')&&stripVTControlCharacters(output.slice(navigationAt)).includes('editor ready'));terminal.write('NATIVE_TREE_ABANDONED\r');await waitFor(async()=>(await traces()).some(row=>row.event==='navigation-settled'&&row.phase==='NATIVE_TREE_ABANDONED'));await host('nav-tree');terminal.write('NATIVE_TREE_AFTER\r');await waitFor(async()=>(await traces()).some(row=>row.event==='navigation-settled'&&row.phase==='NATIVE_TREE_AFTER'));if(forkScenario){await host('nav-fork');terminal.write('_FORK\r');await waitFor(async()=>(await traces()).some(row=>row.event==='navigation-settled'&&row.phase==='NATIVE_TREE_AFTER_FORK'));await host('nav-fork-copy');terminal.write('_COPY\r');await waitFor(async()=>(await traces()).some(row=>row.event==='navigation-settled'&&row.phase==='NATIVE_TREE_AFTER_FORK_COPY'));}await host('nav-clone');await host('nav-clone-context');terminal.write('NATIVE_CLONE_AFTER\r');await waitFor(async()=>(await traces()).some(row=>row.event==='navigation-settled'&&row.phase==='NATIVE_CLONE_AFTER'));await host('nav-return');await host('nav-verify');
   if(forkScenario){
    const [startup,...events]=(await traces()).filter(row=>row.event==='session-activated');

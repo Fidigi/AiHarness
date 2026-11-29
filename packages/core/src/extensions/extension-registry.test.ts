@@ -12,6 +12,26 @@ function context(sessionManager = new SessionManager()): ExtensionRuntimeContext
 }
 
 describe('ExtensionRegistry', () => {
+  it('withdraws an entered selection veto hook without handing admission to a replacement',async()=>{
+    const registry=new ExtensionRegistry(), foreign=vi.fn(),replacement=vi.fn();
+    let entered!:(signal:AbortSignal)=>void, release!:()=>void;
+    const started=new Promise<AbortSignal>(done=>entered=done), held=new Promise<void>(done=>release=done);
+    const cwd='/source';
+    await registry.load('foreign',api=>{api.before('before:session:select',foreign);},{cwd:'/peer',project:true});
+    await registry.load('owner',api=>{api.before('before:session:select',async ({signal})=>{entered(signal);await held;});},{cwd,project:true});
+    const gate=registry.captureSessionSelection({cwd,current:()=>true,authorize:()=>true},new AbortController().signal);
+    const pending=gate.authorize({sessionId:'source',reason:'new'});
+    try {
+      const signal=await Promise.race([started,pending.then(()=>{throw Error('Selection hook did not enter.');})]);
+      await registry.unload('owner');
+      await registry.load('owner',api=>{api.before('before:session:select',replacement);},{cwd,project:true});
+      expect(signal.aborted).toBe(true);
+      expect(await pending).toBe(false);
+      expect(gate.current()).toBe(false);
+      expect(foreign).not.toHaveBeenCalled();expect(replacement).not.toHaveBeenCalled();
+    } finally {release();await pending;await registry.shutdown();}
+  });
+
   it('co-loads opted-in package contributions with kind-specific precedence and owned withdrawal', async () => {
     const registry = new ExtensionRegistry();
     const type = 'package-coexistence-test';

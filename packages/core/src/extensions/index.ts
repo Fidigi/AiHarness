@@ -45,6 +45,7 @@ export type {
   BeforeHookHandler,
   BeforeHookMap,
   BeforeHookResult,
+  SessionSelectionEvent,
   BeforeProviderData,
   BeforeToolData,
   ExtensionAPI,
