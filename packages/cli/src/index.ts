@@ -1527,6 +1527,7 @@ async function main(): Promise<void> {
     else publishTerminalTitle();
   }
   await extensionRegistry.emit('system:ready');
+  if (!printMode && activeSession) await observeSessionActivation(activeSession, {reason:'startup'});
   await refreshPanels();
 
   // Seed the TUI viewport with the active persisted conversation and shell history.
@@ -1703,6 +1704,17 @@ async function main(): Promise<void> {
     if (hotkeyView) { closeHotkeys(); return; }
     cancelActiveOperation();
   };
+
+  async function observeSessionActivation(source:Session, selection:{reason:'startup'} |
+    {reason:'new'|'switch'|'fork'|'clone';previousSessionId:string}):Promise<void> {
+    const {id,workspaceId,activeLeafId}=source, cwd=workspaceCwd, epoch=hostControlLifetime.signal;
+    const current=()=>!shuttingDown&&!epoch.aborted&&currentSessionId===id&&ctx.currentSessionId===id
+      &&sessionManager.get(id)===source&&workspaceCwd===cwd&&source.cwd===cwd
+      &&source.workspaceId===workspaceId&&source.activeLeafId===activeLeafId;
+    if (current()) await extensionRegistry.emitScoped('session:activate',{
+      cwd,current,authorize:async()=>await workspaceManager.resolve(cwd,{kind:'directory'})===cwd&&await checkProjectTrust(cwd),
+    },{sessionId:id,...selection});
+  }
 
   function retireHostControls(resetSelection = false): void {
     cancelEditorPaste();
@@ -2052,17 +2064,10 @@ async function main(): Promise<void> {
           currentSessionId = ctx.currentSessionId ?? currentSessionId;
           const ownedSelection=takeOwnedSelection();
           if (currentSessionId !== previousSession) {
-            const id=currentSessionId, source=sessionManager.get(id), cwd=workspaceCwd;
-            const workspaceId=source?.workspaceId, leaf=source?.activeLeafId;
+            const source=sessionManager.get(currentSessionId);
             const reason=ownedSelection && ownedSelection.destination===source ? ownedSelection.reason : resourceCommand==='new' ? 'new' : 'switch';
             retireHostControls(true);
-            const epoch=hostControlLifetime.signal;
-            const current=()=>!!source&&!shuttingDown&&!epoch.aborted&&currentSessionId===id&&ctx.currentSessionId===id
-              &&sessionManager.get(id)===source&&workspaceCwd===cwd&&source.cwd===cwd
-              &&source.workspaceId===workspaceId&&source.activeLeafId===leaf;
-            if(current()) await extensionRegistry.emitScoped('session:activate',{
-              cwd,current,authorize:async()=>await workspaceManager.resolve(cwd,{kind:'directory'})===cwd&&await checkProjectTrust(cwd),
-            },{sessionId:id,previousSessionId:previousSession,reason});
+            if (source) await observeSessionActivation(source,{previousSessionId:previousSession,reason});
           }
           if (resourceCommand==='trust' && extensionTheme && !await checkProjectTrust()) clearExtensionTheme();
 

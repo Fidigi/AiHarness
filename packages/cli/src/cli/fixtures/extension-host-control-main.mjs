@@ -372,7 +372,8 @@ try{
   }else if(!completionScenario){
   await host('nav-new');await host('nav-context');const navigationAt=output.length;terminal.write('NATIVE_NAV_NEW_PROMPT\r');await waitFor(async()=>(await traces()).some(row=>row.event==='navigation-settled')&&stripVTControlCharacters(output.slice(navigationAt)).includes('editor ready'));terminal.write('NATIVE_TREE_ABANDONED\r');await waitFor(async()=>(await traces()).some(row=>row.event==='navigation-settled'&&row.phase==='NATIVE_TREE_ABANDONED'));await host('nav-tree');terminal.write('NATIVE_TREE_AFTER\r');await waitFor(async()=>(await traces()).some(row=>row.event==='navigation-settled'&&row.phase==='NATIVE_TREE_AFTER'));if(forkScenario){await host('nav-fork');terminal.write('_FORK\r');await waitFor(async()=>(await traces()).some(row=>row.event==='navigation-settled'&&row.phase==='NATIVE_TREE_AFTER_FORK'));await host('nav-fork-copy');terminal.write('_COPY\r');await waitFor(async()=>(await traces()).some(row=>row.event==='navigation-settled'&&row.phase==='NATIVE_TREE_AFTER_FORK_COPY'));}await host('nav-clone');await host('nav-clone-context');terminal.write('NATIVE_CLONE_AFTER\r');await waitFor(async()=>(await traces()).some(row=>row.event==='navigation-settled'&&row.phase==='NATIVE_CLONE_AFTER'));await host('nav-return');await host('nav-verify');
   if(forkScenario){
-   const events=(await traces()).filter(row=>row.event==='session-activated');
+   const [startup,...events]=(await traces()).filter(row=>row.event==='session-activated');
+   assert.deepEqual(startup,{event:'session-activated',reason:'startup',sessionId:'host-main'});
    const created=(await traces()).find(row=>row.event==='navigation-created').sessionId;
    assert.deepEqual(events.map(row=>row.reason),['new','fork','clone','switch']);
    assert.equal(events[0].sessionId,created);assert.equal(events[0].previousSessionId,'host-main');

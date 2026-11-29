@@ -7,7 +7,7 @@ import type { ExtensionProviderResponseEvent, ExtensionProviderStreamEvent } fro
 export type EventHandler<T = void> = (data: T) => void | Promise<void>;
 
 export interface EventMap {
-  'session:activate': { sessionId: string; reason: 'reload' }
+  'session:activate': { sessionId: string; reason: 'startup' | 'reload' }
     | { sessionId: string; reason: 'new' | 'switch' | 'fork' | 'clone'; previousSessionId: string };
   'session:create': { sessionId: string; title?: string };
   'session:delete': { sessionId: string };

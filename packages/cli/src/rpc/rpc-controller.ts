@@ -576,6 +576,7 @@ export class RpcController {
         await this.events.compactionEnd('threshold', { aborted: event.cancelled, error: event.error });
       }
     });
+    await this.observeSessionActivation(this.session(),{reason:'startup'});
   }
 
   /** Let accepted work finish on clean JSONL EOF without turning EOF into cancellation. */
@@ -1084,7 +1085,7 @@ export class RpcController {
             if (!clone) throw new Error(`Session not found: ${sourceSessionId}`);
             this.currentSessionId = clone.id;
             this.resetQueues();
-            const activation=this.observeSessionActivation(clone,sourceSessionId,'clone');
+            const activation=this.observeSessionActivation(clone,{previousSessionId:sourceSessionId,reason:'clone'});
             await this.emit({ type: 'session_info_changed', name: clone.title });
             await activation;
           });
@@ -1213,17 +1214,18 @@ export class RpcController {
     this.messageQueue.enqueue(kind, prompt);
   }
 
-  private async observeSessionActivation(session:Session,previousSessionId:string,reason:'new'|'switch'|'fork'|'clone'):Promise<void> {
+  private async observeSessionActivation(session:Session,selection:{reason:'startup'} |
+    {reason:'new'|'switch'|'fork'|'clone';previousSessionId:string}):Promise<void> {
     const {id,cwd,workspaceId,activeLeafId}=session;
     const {extensionRegistry,sessionManager,resolveHostControlCwd,toolContext}=this.context;
     const trust=toolContext.isProjectTrusted, epoch=this.hostControlLifetime.signal;
     const current=()=>!epoch.aborted&&!this.navigationRetired&&this.currentSessionId===id
       &&this.context.sessionManager===sessionManager&&this.context.extensionRegistry===extensionRegistry
       &&sessionManager.get(id)===session&&session.cwd===cwd&&session.workspaceId===workspaceId&&session.activeLeafId===activeLeafId;
-    if (id!==previousSessionId && cwd && resolveHostControlCwd && trust && current()) {
+    if ((selection.reason==='startup'||id!==selection.previousSessionId) && cwd && resolveHostControlCwd && trust && current()) {
       await extensionRegistry.emitScoped('session:activate',{cwd,current,
         authorize:async()=>await resolveHostControlCwd(cwd)===cwd&&await trust(cwd)===true,
-      },{sessionId:id,previousSessionId,reason});
+      },{sessionId:id,...selection});
     }
   }
 
@@ -1236,7 +1238,7 @@ export class RpcController {
     const previousSessionId=this.currentSessionId;
     this.currentSessionId = session.id;
     this.resetQueues();
-    const activation=this.observeSessionActivation(session,previousSessionId,'new');
+    const activation=this.observeSessionActivation(session,{previousSessionId,reason:'new'});
     await this.emit({ type: 'session_info_changed', name: session.title });
     await activation;
     return session.id;
@@ -1266,7 +1268,7 @@ export class RpcController {
     this.refreshCompactionSettings(true);
     this.thinking = clampThinkingLevel(rpcThinkingLevel(fallback?.selection.thinkingLevel ?? session.thinking ?? this.thinking), this.availableThinkingLevels());
     this.resetQueues();
-    const activation=this.observeSessionActivation(session,previousSessionId,reason);
+    const activation=this.observeSessionActivation(session,{previousSessionId,reason});
     await this.emit({ type: 'session_info_changed', name: session.title });
     await this.emit({ type: 'thinking_level_changed', level: this.thinking });
     await activation;
