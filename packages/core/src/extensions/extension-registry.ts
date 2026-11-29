@@ -564,6 +564,8 @@ export class ExtensionRegistry {
   renderCustomMessage(type:string,text:string,host:Omit<ExtensionMarkdownHost,'kind'|'name'>):Promise<ExtensionMarkdownDisplay|undefined>{return this.markdownRenderers.renderMessage(type,text,host);}
   renderMarkdown(text:string,host:ExtensionMarkdownHost):Promise<ExtensionMarkdownDisplay|undefined>{return this.markdownRenderers.render(text,host);}
   private executionHookLifetime = new AbortController();
+  private unscopedExecutionLifetime = new AbortController();
+  private readonly projectExecutionLifetimes = new Map<string, AbortController>();
 
   async load(id: string, factory: ExtensionFactory, source?: ExtensionMcpSource,
     options: { packageContributions?: boolean } = {}): Promise<void> {
@@ -574,6 +576,9 @@ export class ExtensionRegistry {
     const extension: LoadedExtension = { id: normalizedId, factory, cleanups: [], source, componentLifetime: new AbortController(),
       packageContributions: options.packageContributions === true, optionNames: new Set() };
     this.loaded.set(normalizedId, extension);
+    if (source?.project && !this.projectExecutionLifetimes.has(source.cwd)) {
+      this.projectExecutionLifetimes.set(source.cwd, new AbortController());
+    }
     const api = this.createApi(extension);
 
     try {
@@ -592,8 +597,9 @@ export class ExtensionRegistry {
     extension.componentLifetime.abort();
     this.mcpServers.removeOwner(extension);
     for (const warmer of this.providerCaches) warmer.cancel('extension generation changed');
-    this.refreshBranchBindings(extension.source?.project ? extension.source.cwd : undefined);
-    this.retireExecutionHooks();
+    const projectCwd = extension.source?.project ? extension.source.cwd : undefined;
+    this.refreshBranchBindings(projectCwd);
+    this.retireExecutionHooks(projectCwd);
 
     for (const cleanup of [...extension.cleanups].reverse()) {
       try {
@@ -939,14 +945,18 @@ export class ExtensionRegistry {
   }
 
   on<K extends keyof EventMap>(event: K, handler: EventHandler<EventMap[K]>): () => void {
+    return this.attachLifecycleListener(event, handler);
+  }
+
+  private attachLifecycleListener<K extends keyof EventMap>(event: K, handler: EventHandler<EventMap[K]>, projectCwd?: string): () => void {
     const transport = event === 'provider:transport:response' || event === 'provider:transport:event';
-    if (transport) this.retireExecutionHooks();
+    if (transport) this.retireExecutionHooks(projectCwd);
     const attached: EventHandler<EventMap[K]> = transport ? data => {
       if (!(data as EventMap['provider:transport:response'] | EventMap['provider:transport:event']).signal.aborted) return handler(data);
     } : handler;
     this.lifecycle.on(event, attached);
     let subscribed = true;
-    return () => { if (!subscribed) return; subscribed = false; this.lifecycle.off(event, attached); if (transport) this.retireExecutionHooks(); };
+    return () => { if (!subscribed) return; subscribed = false; this.lifecycle.off(event, attached); if (transport) this.retireExecutionHooks(projectCwd); };
   }
 
   emit<K extends keyof EventMap>(
@@ -1034,11 +1044,12 @@ export class ExtensionRegistry {
     readonly observeResponse: (data: EventMap['provider:transport:response']) => Promise<void>;
     readonly observeEvent: (data: EventMap['provider:transport:event']) => Promise<void>;
     readonly run: (data: ExtensionProviderHeadersEvent, enroll?: (headers: Readonly<Record<string,string>>) => void) => Promise<BeforeHookExecution<ExtensionProviderHeadersEvent>> } {
-    const signal = this.executionHookLifetime.signal;
+    const projectLifetime = cwd === undefined ? undefined : this.projectExecutionLifetimes.get(cwd);
+    const signal = this.executionSignal(cwd);
     const hasResponses = this.lifecycle.hasListeners('provider:transport:response'), hasEvents = this.lifecycle.hasListeners('provider:transport:event');
     const requests=this.captureWorkspaceHooks('before:provider:request',cwd),headers=this.captureWorkspaceHooks('before:provider:headers',cwd);
     const hasRequests=requests.length>0;
-    const matches=(root:string)=>cwd===undefined||cwd===root;
+    const matches=(root:string)=>!signal.aborted&&(cwd===undefined || cwd===root && this.projectExecutionLifetimes.get(cwd)===projectLifetime);
     return Object.freeze({ signal, hasHandlers: headers.length>0 || hasRequests || hasResponses || hasEvents,
       hasRequests, hasResponses, hasEvents,
       runRequest: (data: ExtensionProviderRequestEvent) => matches(data.cwd)
@@ -1051,7 +1062,7 @@ export class ExtensionRegistry {
 
   private async runProviderRequestBefore(data: ExtensionProviderRequestEvent,
     entries=this.captureWorkspaceHooks('before:provider:request',data.cwd)): Promise<BeforeHookExecution<ExtensionProviderRequestEvent>> {
-    const signal = AbortSignal.any([data.signal, this.executionHookLifetime.signal]);
+    const signal = AbortSignal.any([data.signal, this.executionSignal(data.cwd)]);
     let transformed = { ...data, signal, payload: copyProviderPayload(data.payload) };
     for (const entry of entries) {
       if (signal.aborted) return { data: transformed, cancelled: true };
@@ -1076,7 +1087,7 @@ export class ExtensionRegistry {
 
   private async runProviderHeadersBefore(data: ExtensionProviderHeadersEvent, enroll?: (headers: Readonly<Record<string,string>>) => void,
     entries=this.captureWorkspaceHooks('before:provider:headers',data.cwd)): Promise<BeforeHookExecution<ExtensionProviderHeadersEvent>> {
-    const signal = AbortSignal.any([data.signal, this.executionHookLifetime.signal]);
+    const signal = AbortSignal.any([data.signal, this.executionSignal(data.cwd)]);
     let transformed = { ...data, signal, headers: Object.freeze(copyProviderHeaders(data.headers)) };
     for (const entry of entries) {
       if (signal.aborted) return { data: transformed, cancelled: true };
@@ -1101,7 +1112,7 @@ export class ExtensionRegistry {
   }
 
   captureInputAdmission(cwd?: string): {readonly signal:AbortSignal;readonly hasHandlers:boolean;readonly run:(data:ExtensionInputEvent)=>Promise<BeforeHookExecution<ExtensionInputEvent>>} {
-    const signal=this.executionHookLifetime.signal;
+    const signal=this.executionSignal(cwd);
     const entries=this.captureWorkspaceHooks('before:input',cwd);
     return Object.freeze({signal,hasHandlers:entries.length>0,
       run:(data:ExtensionInputEvent)=>cwd!==undefined&&cwd!==data.cwd?Promise.resolve({data,cancelled:true})
@@ -1109,7 +1120,7 @@ export class ExtensionRegistry {
   }
 
   private async runInputBefore(data:ExtensionInputEvent,entries=[...this.beforeHooks.get('before:input')??[]]):Promise<BeforeHookExecution<ExtensionInputEvent>> {
-    const signal=AbortSignal.any([data.signal,this.executionHookLifetime.signal]);
+    const signal=AbortSignal.any([data.signal,this.executionSignal(data.cwd)]);
     let transformed={...data,signal,input:copyExtensionInput(data.input)};
     for(const entry of entries) {
       if(signal.aborted)return{data:transformed,cancelled:true};
@@ -1144,14 +1155,14 @@ export class ExtensionRegistry {
 
   /** Native admission captures generation and applicable registrations before trust/root checks. */
   captureShellAdmission(cwd?: string): {readonly signal: AbortSignal; readonly run: (data: ExtensionShellEvent) => Promise<BeforeHookExecution<ExtensionShellEvent>>} {
-    const signal = this.executionHookLifetime.signal;
+    const signal = this.executionSignal(cwd);
     const entries=this.captureWorkspaceHooks('before:shell',cwd);
     return Object.freeze({signal, run: (data: ExtensionShellEvent) => cwd!==undefined&&cwd!==data.cwd?Promise.resolve({data,cancelled:true})
       :this.runShellBefore({...data, signal: AbortSignal.any([data.signal, signal])},entries)});
   }
 
   private async runShellBefore(data: ExtensionShellEvent, entries=this.captureWorkspaceHooks('before:shell',data.cwd)): Promise<BeforeHookExecution<ExtensionShellEvent>> {
-    const signal = AbortSignal.any([data.signal, this.executionHookLifetime.signal]);
+    const signal = AbortSignal.any([data.signal, this.executionSignal(data.cwd)]);
     const captured = Object.freeze({...data, signal});
     for (const entry of entries) {
       if (signal.aborted) return {data: captured, cancelled: true};
@@ -1179,15 +1190,31 @@ export class ExtensionRegistry {
     return {data: captured, cancelled: signal.aborted};
   }
 
-  private retireExecutionHooks(): void {
-    const previous = this.executionHookLifetime;
-    this.executionHookLifetime = new AbortController();
-    previous.abort();
+  private executionSignal(cwd?: string): AbortSignal {
+    const project = cwd === undefined ? this.unscopedExecutionLifetime : this.projectExecutionLifetimes.get(cwd);
+    return project ? AbortSignal.any([this.executionHookLifetime.signal, project.signal]) : this.executionHookLifetime.signal;
+  }
+
+  private retireExecutionHooks(projectCwd?: string): void {
+    if (projectCwd === undefined) {
+      const previous = this.executionHookLifetime;
+      this.executionHookLifetime = new AbortController();
+      previous.abort();
+      return;
+    }
+    const previous = this.projectExecutionLifetimes.get(projectCwd);
+    const unscoped = this.unscopedExecutionLifetime;
+    this.unscopedExecutionLifetime = new AbortController();
+    if ([...this.loaded.values()].some(({source}) => source?.project && source.cwd === projectCwd)) {
+      this.projectExecutionLifetimes.set(projectCwd, new AbortController());
+    } else this.projectExecutionLifetimes.delete(projectCwd);
+    previous?.abort();
+    unscoped.abort();
   }
 
   private async runExecutionBefore(event: ExecutionHookName, data: BeforeHookMap[ExecutionHookName], workspace?: HookWorkspace): Promise<BeforeHookExecution<BeforeHookMap[ExecutionHookName]>> {
-    const signal = AbortSignal.any([data.signal, this.executionHookLifetime.signal]);
     const cwd=workspace?.cwd, current=workspace?.current;
+    const signal = AbortSignal.any([data.signal, this.executionSignal(cwd)]);
     let scoped=false;
     const withdrawn=()=>signal.aborted || scoped && current?.()!==true;
     let transformed = { ...data };
@@ -1630,11 +1657,11 @@ export class ExtensionRegistry {
         if (!Object.hasOwn(LIFECYCLE_EVENTS, event)) throw new Error('Unsupported native lifecycle event.');
         if (event === 'provider:transport:response' || event === 'provider:transport:event') {
           const projectCwd=extension.source?.project?extension.source.cwd:undefined;
-          const unsubscribe = this.on(event, data => {
+          const unsubscribe = this.attachLifecycleListener(event, data => {
             const receipt=data as EventMap['provider:transport:response']|EventMap['provider:transport:event'];
             if (this.loaded.get(extension.id) !== extension || receipt.signal.aborted || projectCwd!==undefined&&projectCwd!==receipt.cwd) return;
             return handler(data);
-          });
+          }, projectCwd);
           extension.cleanups.push(unsubscribe); return unsubscribe;
         }
         const projectCwd=extension.source?.project?extension.source.cwd:undefined;
@@ -1678,10 +1705,10 @@ export class ExtensionRegistry {
           if (current.length) this.beforeHooks.set(event, current);
           else this.beforeHooks.delete(event);
           if (sessionEvent) this.refreshBranchBindings(entry.projectCwd);
-          if (isExecutionHook(event) || event === 'before:shell' || event === 'before:input' || event === 'before:provider:request' || event === 'before:provider:headers') this.retireExecutionHooks();
+          if (isExecutionHook(event) || event === 'before:shell' || event === 'before:input' || event === 'before:provider:request' || event === 'before:provider:headers') this.retireExecutionHooks(entry.projectCwd);
         };
         extension.cleanups.push(unsubscribe);
-        if (isExecutionHook(event) || event === 'before:shell' || event === 'before:input' || event === 'before:provider:request' || event === 'before:provider:headers') this.retireExecutionHooks();
+        if (isExecutionHook(event) || event === 'before:shell' || event === 'before:input' || event === 'before:provider:request' || event === 'before:provider:headers') this.retireExecutionHooks(entry.projectCwd);
         return unsubscribe;
       },
       events: this.events,

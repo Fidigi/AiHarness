@@ -3,7 +3,7 @@ import { createServer, type Server } from 'node:http';
 import { AsyncResource } from 'node:async_hooks';
 import { createHash } from 'node:crypto';
 import { ExtensionRegistry, type ExtensionAPI } from './extension-registry.js';
-import { withExtensionProviderTransport, copyProviderHeaders, interceptProviderHeaders } from './provider-transport-hooks.js';
+import { withExtensionProviderTransport, copyProviderHeaders, interceptProviderHeaders, type ExtensionProviderHeadersEvent } from './provider-transport-hooks.js';
 import { fetchProviderResponse, acquireProviderWebSocket, createProviderNetworkScope, closeProviderNetworkDispatchers } from '../providers/provider-network.js';
 import { resolveAgentProviderNetworkSettings } from '../config/agent-settings.js';
 import { CredentialRedactor } from '../providers/credentials.js';
@@ -248,6 +248,36 @@ it('captures registration before authorization and withdraws an ignored callback
   f.api.before('before:provider:headers', async () => { started(); await new Promise(() => {}); });
   const ignored = withExtensionProviderTransport(f.options, f.request); await active; f.owner.abort();
   await expect(ignored).rejects.toMatchObject({ name: 'AbortError' }); expect(f.received).toEqual([]);
+});
+
+it('retires local transport admission without withdrawing a pending peer request', async () => {
+  const f = await fixture();
+  const local = f.options.scope.cwd;
+  const projectHeaders = vi.fn((event: ExtensionProviderHeadersEvent) => ({ headers: { ...event.headers, 'x-project': 'local' } }));
+  const projectResponse = vi.fn();
+  await f.registry.load('local-wire', api => {
+    api.before('before:provider:headers', projectHeaders);
+    api.on('provider:transport:response', projectResponse);
+  },
+    { cwd: local, project: true, isTrusted: () => true });
+  f.api.before('before:provider:headers', event => ({ headers: { ...event.headers, 'x-global': 'both' } }));
+  let entered!: () => void, release!: () => void, calls = 0;
+  const ready = new Promise<void>(resolve => { entered = resolve; });
+  const gate = new Promise<void>(resolve => { release = resolve; });
+  const authorize = async () => { if (++calls === 2) entered(); await gate; return true; };
+  const start = (cwd: string) => withExtensionProviderTransport({ ...f.options, scope: { ...f.options.scope, cwd }, authorize }, f.request);
+  const pending = start(local).catch(error => error);
+  const peer = start('/peer-workspace').catch(error => error);
+  try {
+    await ready;
+    await f.registry.unload('local-wire');
+    release();
+    expect(await pending).toMatchObject({name:'AbortError'});
+    expect(await peer).toBeInstanceOf(Response);
+    expect(projectHeaders).not.toHaveBeenCalled();
+    expect(projectResponse).not.toHaveBeenCalled();
+    expect(f.received.map(({headers}) => [headers['x-global'],headers['x-project']])).toEqual([['both',undefined]]);
+  } finally { release(); }
 });
 
 it('rechecks fresh authorization and rejects private errors, getters, conflicting names and target patches without fallback', async () => {
