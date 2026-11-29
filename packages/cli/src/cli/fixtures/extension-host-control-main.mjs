@@ -40,7 +40,7 @@ class Provider extends MockProvider {
   const text=JSON.stringify(messages),last=messages.filter(m=>m.role==='user').at(-1)?.content;
   for(const message of messages)if(message.role==='user'&&/QUIET|NEXT|CUSTOM|STEER|FOLLOW|USER/u.test(message.content))assert.ok(message.blocks?.some(block=>block.type==='image'),'Missing actual rich model input: '+message.content);
   assert.ok(!text.includes('LIMIT_MARKER'));assert.ok(!text.includes('NEVER_RESTORE'));
-  if(last==='SECOND')assert.ok(text.includes('NEXT_TOOL'));
+  if(last==='SECOND')assert.ok(text.includes('NEXT_TOOL'));assert.ok(!text.includes('MAIN_JOURNAL_DETAILS'));
   if(last==='USER')await waitGate;
   await trace({event:'model',last,request:++requests});
   if(last==='INITIAL')assert.ok(messages.filter(message=>message.role==='user').at(-1).blocks?.some(block=>block.type==='image'),'Input image did not reach selected provider');
@@ -197,7 +197,7 @@ export default async api=>{
  const projectionSecrets=new CredentialRedactor();const accountProjection=api.registerOAuthProvider('tool-selection',{name:'Synthetic tool profile',login:()=>{throw Error('Unexpected login');},refreshToken:()=>{throw Error('Unexpected refresh');},getApiKey:()=>{throw Error('Unexpected key');},modifyModels:(rows,credential)=>{assert.equal(credential.accessToken,'SYNTHETIC_TOOL_ACCOUNT');return rows.filter(row=>row.id==='selected');}});
  api.registerTool({name:'host_tool',description:'Use actual session controls',execute:async(_args,ctx,signal)=>{
   assert.equal(ctx.hostControl.session,undefined);if(!${JSON.stringify(['regular','fullscreen'].includes(mode))})assert.equal(ctx.hostControl.editor,undefined);assert.equal((await ctx.hostControl.refreshMcp()).status,'accepted');
-  for(const message of [{kind:'custom',type:'proof:quiettool',content:'QUIET_TOOL',triggerTurn:false},{kind:'user',content:'STEER',delivery:'steer'},{kind:'custom',type:'proof:follow',content:'FOLLOW',delivery:'followUp'},{kind:'custom',type:'proof:nexttool',content:'NEXT_TOOL',delivery:'nextTurn'}])assert.equal((await ctx.hostControl.send({...message,blocks:[media]})).status,'accepted');
+  for(const message of [{kind:'custom',type:'proof:quiettool',content:'QUIET_TOOL',triggerTurn:false},{kind:'user',content:'STEER',delivery:'steer'},{kind:'custom',type:'proof:follow',content:'FOLLOW',delivery:'followUp'},{kind:'custom',type:'proof:nexttool',content:'NEXT_TOOL',delivery:'nextTurn',display:false,details:{note:'MAIN_JOURNAL_DETAILS'}}])assert.equal((await ctx.hostControl.send({...message,blocks:[media]})).status,'accepted');
   assert.deepEqual((await ctx.hostControl.activity.read()).state,{idle:false,steering:1,followUp:2,nextTurn:1});await checkContext(ctx);
   const oauth=accountProjection.createSession({scope:ctx.hostControl.scope,signal,authorize:async()=>(await ctx.hostControl.activity.read()).status==='accepted',enroll:value=>projectionSecrets.add(value)});
   const rows=await oauth.projectModels(['fixture','selected'].map(id=>({id,name:id,capabilities:{imageInput:true,toolCalls:true,reasoning:true}})),{version:1,type:'oauth',accessToken:'SYNTHETIC_TOOL_ACCOUNT'});assert.equal(rows.length,1);
@@ -490,7 +490,7 @@ try{
   ]);
  }else{
   assert.deepEqual(await headless(['MAIN_INPUT_HANDLE','INPUT_INITIAL','SECOND']),{code:0,signal:null},stderr);assert.equal(stderr,'');
-  if(mode==='print')assert.equal(output.trim(),'MAIN_HOST_ANSWER');else{const records=output.trim().split('\n').map(line=>JSON.parse(line));assert.equal(records.filter(row=>row.type==='agent_settled').length,2);assert.equal(records.filter(row=>row.type==='message_end'&&row.message.role==='user').length,3);assert.equal(records.filter(row=>row.type==='message_end'&&row.message.role==='custom').length,3);assert.ok(records.filter(row=>row.type==='message_end'&&row.message.role==='custom').every(row=>row.message.blocks?.some(block=>block.type==='image')));}
+  if(mode==='print')assert.equal(output.trim(),'MAIN_HOST_ANSWER');else{const records=output.trim().split('\n').map(line=>JSON.parse(line));assert.equal(records.filter(row=>row.type==='agent_settled').length,2);assert.equal(records.filter(row=>row.type==='message_end'&&row.message.role==='user').length,3);assert.equal(records.filter(row=>row.type==='message_end'&&row.message.role==='custom').length,2);assert.doesNotMatch(output,/NEXT_TOOL|MAIN_JOURNAL_DETAILS/);assert.ok(records.filter(row=>row.type==='message_end'&&row.message.role==='custom').every(row=>row.message.blocks?.some(block=>block.type==='image')));}
   assert.deepEqual(await headless(['STOP']),{code:1,signal:null},stderr);assert.match(stderr,/interromp|interrupt/i);
   const providerArgs=args.map((value,index)=>args[index-1]==='--model'?'mock/mock-model-v1':args[index-1]==='--session-id'?'provider-main':value);
   assert.deepEqual(await headless(['PROVIDER_PROBE'],providerArgs),{code:0,signal:null},stderr);assert.equal(stderr,'');
@@ -500,6 +500,7 @@ try{
  if(!focused){
  if(tty){assert.equal(session.commands.length,1);assert.equal(session.commands[0].output,'MAIN_NATIVE_SHELL');assert.equal(session.commands[0].command,'native-shell-probe');}
  assert.deepEqual(entries.filter(row=>row.type==='message'&&row.role==='user').map(row=>row.content),tty?['USER','INITIAL','STEER','SECOND','STOP','AFTER_STOP','PROVIDER_PROBE']:['INITIAL','STEER','SECOND','STOP']);
+ const hidden=entries.find(row=>row.type==='custom_message'&&row.customType==='proof:nexttool');assert.equal(hidden.display,false);assert.deepEqual(hidden.details,{note:'MAIN_JOURNAL_DETAILS'});assert.doesNotMatch(output,/NEXT_TOOL|MAIN_JOURNAL_DETAILS/);
  assert.ok(entries.filter(row=>row.type==='custom_message').every(row=>row.blocks?.some(block=>block.type==='image')));assert.equal(entries.filter(row=>row.type==='custom_message').length,tty?6:3);assert.equal(session.usage.totalTokens,tty?18:10);assert.ok(entries.some(row=>row.type==='message'&&row.role==='tool'&&row.name===(tty?'deferred_stop':'stop_tool')&&row.isError));
  assert.ok((await traces()).some(row=>row.event==='input-handled'&&row.source===(tty?'terminal':mode)));assert.ok((await traces()).some(row=>row.event==='input-replaced'&&row.source===(tty?'terminal':mode)));
  assert.equal((await traces()).filter(row=>row.event==='model').length,tty?8:5);assert.ok(!JSON.stringify(entries).includes('LIMIT_MARKER'));assert.ok(!JSON.stringify(entries).includes('HELD_ADMISSION'));assert.ok(!JSON.stringify(entries).includes('NEVER_RESTORE'));

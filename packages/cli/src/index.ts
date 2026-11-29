@@ -174,6 +174,7 @@ interface InteractiveQueuedInput {
   content: string;
   imageBlocks?: MessageContentBlock[];
   customType?: string;
+  customPresentation?: { display?: boolean; details?: unknown };
   triggerTurn?: boolean;
 }
 interface CliInputOptions {
@@ -181,6 +182,7 @@ interface CliInputOptions {
   allowCommands?: boolean;
   imageBlocks?: MessageContentBlock[];
   customType?: string;
+  customPresentation?: InteractiveQueuedInput['customPresentation'];
   admissionSignal?: AbortSignal;
   onAdmission?(accepted: boolean): void;
   validateAdmission?(): Promise<boolean>;
@@ -1838,9 +1840,11 @@ async function main(): Promise<void> {
       prepared=await prepareMessageImages(routed?.provider??provider,routed?.model??model,input.content,input.imageBlocks,'prompt',settingsResolution.settings.images,signal);
     }
     if(await workspaceManager.resolve(cwd,{kind:'directory'})!==cwd||!await checkProjectTrust(cwd)||currentSessionId!==sessionId||ctx.currentSessionId!==sessionId||ctx.cwd!==cwd||sessionManager.get(sessionId)!==session||session?.cwd!==cwd)throw new Error('Extension admission withdrawn.');signal.throwIfAborted();
-    const written=await sessionManager.appendCustomMessage(sessionId,input.customType!,prepared.content,{display:true,...(prepared.blocks?{blocks:ownMessageBlocks(prepared.blocks)}:{})},{signal});
-    await jsonOutput?.events.customMessage(prepared.content,input.customType!,prepared.blocks);
-    if(written?.display)await display?.(written);
+    const written=await sessionManager.appendCustomMessage(sessionId,input.customType!,prepared.content,{...input.customPresentation,...(prepared.blocks?{blocks:ownMessageBlocks(prepared.blocks)}:{})},{signal});
+    if (written?.display) {
+      await jsonOutput?.events.customMessage(prepared.content,input.customType!,prepared.blocks);
+      await display?.(written);
+    }
   }
 
   function captureCustomDisplay(caller:AbortSignal){
@@ -1903,7 +1907,7 @@ async function main(): Promise<void> {
             if(!available())return false;
             content=processed.input.content;blocks=processed.input.blocks?[...processed.input.blocks]:undefined;
           }
-          const queued: InteractiveQueuedInput = {content:redactOutput(content),...(blocks?{imageBlocks:outputCredentialRedactor.redactJson(structuredClone(blocks))}:{}),...(value.kind==='custom'?{customType:value.type,triggerTurn:value.triggerTurn}:{})};
+          const queued: InteractiveQueuedInput = {content:redactOutput(content),...(blocks?{imageBlocks:outputCredentialRedactor.redactJson(structuredClone(blocks))}:{}),...(value.kind==='custom'?{customType:value.type,triggerTurn:value.triggerTurn,customPresentation:{display:value.display,details:value.details}}:{})};
           if (value.kind==='custom' && value.delivery==='nextTurn') {
             if (interactiveQueue.size()+nextTurnMessages.size() >= 100) return false;
             nextTurnScope={session,cwd};nextTurnMessages.enqueue('follow-up',queued);return true;
@@ -1914,7 +1918,7 @@ async function main(): Promise<void> {
           }
           if (value.kind==='custom' && !value.triggerTurn) {await publishCustomInput(queued,actionSignal);return true;}
           let resolve!: (accepted:boolean)=>void;const admitted = new Promise<boolean>(done=>{resolve=done;});
-          void processInput(queued.content,{allowCommands:false,inputProcessed:true,imageBlocks:queued.imageBlocks,customType:queued.customType,admissionSignal:actionSignal,onAdmission:resolve,
+          void processInput(queued.content,{allowCommands:false,inputProcessed:true,imageBlocks:queued.imageBlocks,customType:queued.customType,customPresentation:queued.customPresentation,admissionSignal:actionSignal,onAdmission:resolve,
             validateAdmission:async()=>current() && !actionSignal.aborted && await workspaceManager.resolve(cwd,{kind:'directory'})===cwd && await checkProjectTrust(cwd) && current() && !actionSignal.aborted})
             .catch(error=>{reportError(error instanceof Error?error.message:String(error));process.exitCode=1;});
           return admitted;
@@ -2287,9 +2291,11 @@ async function main(): Promise<void> {
           operationController.signal.throwIfAborted();
           if (queued.customType) {
             const descriptor = {content:prepared.content,blocks:prepared.blocks,customType:queued.customType};
-            if (announceJson) await jsonOutput?.events.startAgent(prepared.content,prepared.blocks,[descriptor]);
-            const written=await sessionManager.appendCustomMessage(currentSessionId,queued.customType,prepared.content,{display:true,...(prepared.blocks?{blocks:ownMessageBlocks(prepared.blocks)}:{})},{signal:operationController.signal});
-            inputs?.push(descriptor);if(written?.display)await display?.(written);return true;
+            const visible = queued.customPresentation?.display !== false;
+            if (announceJson) await jsonOutput?.events.startAgent(prepared.content,prepared.blocks,visible?[descriptor]:[]);
+            const written=await sessionManager.appendCustomMessage(currentSessionId,queued.customType,prepared.content,{...queued.customPresentation,...(prepared.blocks?{blocks:ownMessageBlocks(prepared.blocks)}:{})},{signal:operationController.signal});
+            if (written?.display) { inputs?.push(descriptor); await display?.(written); }
+            return true;
           }
           if (announceJson) await jsonOutput?.events.startAgent(prepared.content, prepared.blocks);
           await sessionManager.addMessage(currentSessionId, {
@@ -2339,7 +2345,7 @@ async function main(): Promise<void> {
       const future = nextTurnMessages.clear().ordered, futureScope = nextTurnScope; nextTurnScope = undefined;
       if (futureScope?.session === sessionManager.get(currentSessionId) && futureScope?.cwd === workspaceCwd && futureScope.session.cwd === workspaceCwd)
         for (const pending of future) await publishCustomInput(pending, operationController.signal);
-      await persistUserInput({ content: trimmed, imageBlocks: options.imageBlocks, ...(options.customType ? {customType:options.customType} : {}) }, undefined, true);
+      await persistUserInput({ content: trimmed, imageBlocks: options.imageBlocks, ...(options.customType ? {customType:options.customType,customPresentation:options.customPresentation} : {}) }, undefined, true);
       if (operationController.signal.aborted) throw new Error('Request interrupted.');
       detachAdmission(); options.onAdmission?.(true);
       await extensionRegistry.emit('agent:start', { sessionId: currentSessionId, provider: providerName });

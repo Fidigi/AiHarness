@@ -190,6 +190,7 @@ interface RpcImage {
 
 interface PreparedPrompt {
   customType?: string;
+  customPresentation?: { display?: boolean; details?: unknown };
   triggerTurn?: boolean;
   parts?: PreparedPrompt[];
   content: string;
@@ -1431,7 +1432,7 @@ export class RpcController {
           if (!available()) return false;
           const blocks=this.context.redactJson?.(structuredClone(value.blocks??[]))??structuredClone(value.blocks??[]);
           const raw: PreparedPrompt = {content:this.context.redactText?.(value.content) ?? value.content,images:[],blocks,
-            ...(value.kind === 'custom' ? {customType:value.type,triggerTurn:value.triggerTurn} : {})};
+            ...(value.kind === 'custom' ? {customType:value.type,triggerTurn:value.triggerTurn,customPresentation:{display:value.display,details:value.details}} : {})};
           if (value.kind === 'custom' && value.delivery === 'nextTurn') {
             if (this.messageQueue.size() + this.nextTurnMessages.size() >= 100) return false;
             this.nextTurnScope = {session,cwd}; this.nextTurnMessages.enqueue('follow-up',raw); return true;
@@ -1445,6 +1446,7 @@ export class RpcController {
           const provider = this.context.provider, model = this.model, thinking = this.thinking;
           const prepared = await this.preparePrompt(value.content, undefined, actionSignal, true, value.kind === 'custom' ? value.type : undefined, blocks,value.kind==='user'?value.delivery:undefined);
           if (!prepared) return true;
+          prepared.customPresentation = raw.customPresentation;
           if (!available() || await resolveCwd(cwd) !== cwd || !await trust(cwd)) return false;
           if (!available() || this.context.provider !== provider || this.model !== model || this.thinking !== thinking) return false;
           if (captured) { this.enqueueMessage(value.delivery === 'followUp' ? 'follow-up' : 'steer',prepared); await this.emitQueueUpdate(); }
@@ -1520,7 +1522,8 @@ export class RpcController {
       if (part.customType) {
         const resolve=this.context.resolveHostControlCwd,trust=this.context.toolContext.isProjectTrusted;
         if(!cwd||!resolve||!trust||await resolve(cwd)!==cwd||!await trust(cwd)||this.currentSessionId!==sessionId||this.context.sessionManager.get(sessionId)!==session||session.cwd!==cwd)throw new Error('Extension admission withdrawn.');signal.throwIfAborted();
-        await this.context.sessionManager.appendCustomMessage(sessionId,part.customType,prepared.content,{display:true,...(prepared.blocks?{blocks:ownMessageBlocks(prepared.blocks)}:{})},{signal});
+        const entry = await this.context.sessionManager.appendCustomMessage(sessionId,part.customType,prepared.content,{...part.customPresentation,...(prepared.blocks?{blocks:ownMessageBlocks(prepared.blocks)}:{})},{signal});
+        if (!entry?.display) continue;
         if (publish) await this.events.customMessage(prepared.content,part.customType,prepared.blocks);
       } else await this.context.sessionManager.addMessage(sessionId,{role:'user',content:prepared.content,blocks:prepared.blocks},{signal});
       inputs.push({...part,content:prepared.content,blocks:prepared.blocks});
@@ -1701,7 +1704,7 @@ export class RpcController {
             ...dynamicDefinitions.filter(tool => !staticNames.has(tool.name.toLowerCase())),
           ].filter(tool=>!this.selectedToolNames||this.selectedToolNames.has(tool.name));
         };
-        await this.events.startAgent(nextAgentPrompt.content, nextAgentPrompt.blocks);
+        await this.events.startAgent(nextAgentPrompt.content, nextAgentPrompt.blocks, []); // Only persisted visible inputs are published by continueAgent.
         await this.context.extensionRegistry.emit('agent:start', {
           sessionId: this.currentSessionId,
           provider: this.context.providerName,
@@ -2134,8 +2137,8 @@ export class RpcController {
     const queued = this.messageQueue.snapshot();
     return this.emit({
       type: 'queue_update',
-      steering: queued.steering.map(prompt => prompt.content),
-      followUp: queued.followUp.map(prompt => prompt.content),
+      steering: queued.steering.filter(prompt=>prompt.customPresentation?.display !== false).map(prompt => prompt.content),
+      followUp: queued.followUp.filter(prompt=>prompt.customPresentation?.display !== false).map(prompt => prompt.content),
     });
   }
 
