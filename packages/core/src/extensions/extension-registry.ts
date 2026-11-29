@@ -417,6 +417,13 @@ const SESSION_EVENTS: readonly SessionLifecycleEvent[] = [
 
 /** Runtime registry for extension commands, tools, providers and lifecycle hooks. */
 export class ExtensionRegistry {
+  private readonly localProviderFactories: boolean;
+
+  /** Isolated hosts can avoid installing or resolving process-wide dynamic factories. */
+  constructor(options: { providerFactories?: 'local' } = {}) {
+    this.localProviderFactories = options.providerFactories === 'local';
+  }
+
   readonly mcpServers = new RegisteredMcpServers();
   readonly virtualModels = new VirtualModelRegistry();
   private readonly providerCaches = new Set<CacheWarmer>();
@@ -481,15 +488,19 @@ export class ExtensionRegistry {
   /** Scoped host construction. A builtin overlay never replaces a process-wide factory. */
   createProvider(config: ProviderConfig, original?: AiProvider, signal?: AbortSignal): AiProvider {
     if (signal?.aborted) throw new Error('Extension provider host is no longer active.');
-    const entry = this.providers.get(String(config.type).trim().toLowerCase());
-    if (!entry) return ProviderFactory.create(config);
+    const type = String(config.type).trim().toLowerCase();
+    const entry = this.providers.get(type);
+    if (!entry) {
+      if (this.localProviderFactories && !ProviderFactory.isBuiltin(type)) throw new Error(`Unsupported provider type: ${config.type}`);
+      return ProviderFactory.create(config);
+    }
     const owner = this.loaded.get(entry.owner);
     if (!owner || owner.componentLifetime.signal.aborted) throw new Error('Extension provider is no longer active.');
     const provider = entry.value.create(config, original);
-    if (owner.componentLifetime.signal.aborted || this.loaded.get(entry.owner) !== owner || this.providers.get(String(config.type).trim().toLowerCase()) !== entry) throw new Error('Extension provider generation changed.');
+    if (owner.componentLifetime.signal.aborted || this.loaded.get(entry.owner) !== owner || this.providers.get(type) !== entry) throw new Error('Extension provider generation changed.');
     if (provider !== original && !this.providerBases.has(provider)) {
       const owners = this.providerOwners.get(provider) ?? [];
-      owners.push({ type: String(config.type).trim().toLowerCase(), definition: entry.value, signal });
+      owners.push({ type, definition: entry.value, signal });
       this.providerOwners.set(provider, owners);
     }
     return provider;
@@ -1572,7 +1583,7 @@ export class ExtensionRegistry {
           this.publishProviderChange(normalized);
         };
         try {
-          if (!builtin && !this.providerRouters.has(normalized)) this.providerRouters.set(normalized, ProviderFactory.register(normalized,
+          if (!this.localProviderFactories && !builtin && !this.providerRouters.has(normalized)) this.providerRouters.set(normalized, ProviderFactory.register(normalized,
             config => { const create = this.providers.get(normalized)!.value.create; return create(config); }));
           this.publishProviderChange(normalized);
           active();

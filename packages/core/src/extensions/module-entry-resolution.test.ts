@@ -4,6 +4,7 @@ import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { ExtensionModuleLoader } from './module-loader.js';
 import { ExtensionRegistry } from './extension-registry.js';
+import { MockProvider, ProviderFactory } from '../providers/index.js';
 const roots:string[]=[];afterEach(async()=>{await Promise.all(roots.splice(0).map(root=>rm(root,{recursive:true,force:true})));});
 async function fixture(){
   const root=await mkdtemp(path.join(os.tmpdir(),'aih-entry-resolution-'));roots.push(root);const cwd=path.join(root,'project');const pkg=path.join(root,'package [literal]');await mkdir(cwd);await mkdir(pkg);const registry=new ExtensionRegistry();
@@ -15,6 +16,37 @@ async function fixture(){
 }
 const diagnostic='Extension manifest is invalid or exceeds its limits.';
 describe('bounded literal module-entry resolution',()=>{
+  it('keeps provider construction and leases local to independently loaded generations',async()=>{
+    const test=await fixture(), type='isolated-generation-provider';
+    const first=new ExtensionRegistry({providerFactories:'local'}),peer=new ExtensionRegistry({providerFactories:'local'});
+    const config={type,model:'synthetic'};
+    const global=ProviderFactory.register(type,()=>new MockProvider({type:'mock',model:'global'}));
+    const module=(model:string,fail=false)=>`import {MockProvider} from '@ai-harness/core';
+      export default api=>{api.registerProvider(${JSON.stringify(type)},{create:config=>new MockProvider({...config,type:'mock',model:${JSON.stringify(model)}})});${fail?'throw Error("candidate failed");':''}};`;
+    const entry=await test.file(path.join(test.cwd,'isolated.mjs'),module('initial'));
+    const loader=(registry:ExtensionRegistry)=>new ExtensionModuleLoader(registry,{cwd:test.cwd,paths:[entry],includeGlobalLocation:false,includeProjectLocation:false,includeEnvironmentPaths:false});
+    const a=loader(first),b=loader(peer);
+    try{
+      expect(()=>first.createProvider(config)).toThrow('Unsupported provider type');
+      expect(first.createProvider({type:'mock',model:'native'}).getConfiguredModel()).toBe('native');
+      expect(await a.loadAll()).toMatchObject({committed:true,errors:[]});
+      expect(await b.loadAll()).toMatchObject({committed:true,errors:[]});
+      const old=first.createProvider(config),other=peer.createProvider(config);
+      expect(old.getConfiguredModel()).toBe('initial');expect(other.getConfiguredModel()).toBe('initial');
+      const oldLease=first.captureProviderLease(old),peerLease=peer.captureProviderLease(other);
+      await test.file(entry,module('replacement'));
+      expect(await a.reload()).toMatchObject({committed:true,errors:[]});
+      expect(first.createProvider(config).getConfiguredModel()).toBe('replacement');
+      expect(oldLease).toThrow('Extension provider is no longer active.');
+      await test.file(entry,module('failed',true));
+      expect(await a.reload()).toMatchObject({committed:false,errors:[{error:{message:'candidate failed'}}]});
+      expect(first.createProvider(config).getConfiguredModel()).toBe('replacement');
+      await a.clear();
+      expect(()=>first.createProvider(config)).toThrow('Unsupported provider type');
+      expect(peerLease).not.toThrow();expect(peer.createProvider(config).getConfiguredModel()).toBe('initial');
+      expect(ProviderFactory.create(config).getConfiguredModel()).toBe('global');
+    }finally{await a.clear();await b.clear();global();}
+  });
   it.each(['.mjs','.js','.cjs','.ts','.mts','.cts','.tsx'])('resolves an explicit suffixless path to %s',async suffix=>{
     const test=await fixture();const requested=path.join(test.pkg,'entry');const entry=await test.file(requested+suffix,test.factory('chosen',suffix));
     expect(await test.loader([requested]).loadAll()).toMatchObject({committed:true,loaded:[entry],errors:[]});expect(test.registry.getCommand('chosen')).toBeDefined();
