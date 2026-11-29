@@ -27,7 +27,7 @@ export default function(api) {
       // Core deliberately omits the optional generic sink for code-mode nested
       // calls. Ordinary host-issued invocations must still report through it.
       const report = update => context.toolCallId === undefined ? Promise.resolve() : context.onProgress(update);
-      const wait = async name => { while (!signal?.aborted) { try { await access(file(name)); return; } catch {} await new Promise(r => setTimeout(r, 25)); } };
+      const wait = async (name, lifetime = signal) => { while (!lifetime?.aborted) { try { await access(file(name)); return; } catch {} await new Promise(r => setTimeout(r, 25)); } };
       if (input.mode === 'legacy') return { content: 'Legacy custom result without progress' };
       if (input.mode === 'truncation') {
         await writeFile(file('executed'), String(input.value));
@@ -49,6 +49,7 @@ export default function(api) {
       }
       await report({ version: 2, content: 'UNKNOWN VERSION MUST NOT APPEAR' });
       await report({ version: 1, content: 'Preparing custom work', details: { phase: 'prepare' } });
+      if (input.mode === 'held-stop') await wait('release-stop', AbortSignal.timeout(20_000));
       await wait('latest');
       if (!signal?.aborted) {
         await report({ version: 1, details: { oversized: 'x'.repeat(100000), many: Array(1000).fill(true) } });
@@ -343,6 +344,51 @@ test('stop durably cancels, ignores real late extension updates/results and relo
   await page.reload(); await expect(card).toHaveAttribute('data-status', 'cancelled');
   await expect(page.locator('.message.tool')).toHaveCount(1);
   await expect(page.getByRole('button', { name: 'Stop tool', exact: true })).toHaveCount(0);
+});
+
+test('Stop stays nonterminal through slow cleanup and does not send recalled or abandoned queue entries', async ({ page }) => {
+  const probe = await begin(page, 'held-stop');
+  const runPath = `/api/agent/runs/${probe.runId}`;
+  const runStart = (input: string) => page.request.post('/api/agent/runs', { data: { sessionId: probe.sessionId,
+    cwd: root, provider, model: 'progress-model', input, toolPreset: 'full', autoCompaction: false, maxRetries: 0 } });
+  const composer = page.getByRole('textbox', { name: 'Message composer', exact: true });
+  const queue = page.getByRole('region', { name: 'Pending agent messages', exact: true });
+  const card = page.getByRole('region', { name: 'Tool progress: arbitrary_custom', exact: true });
+  try {
+    await expect(card).toContainText('Preparing custom work');
+    for (const [kind, content] of [['steer', 'local recalled draft'], ['follow-up', 'abandoned follow-up']]) {
+      expect((await page.request.post(`${runPath}/queue`, { data: { kind, content } })).status()).toBe(202);
+    }
+    await queue.getByRole('button', { name: 'local recalled draft', exact: true }).click();
+    await expect(composer).toHaveValue('local recalled draft');
+    const response = page.waitForResponse(reply => reply.url().endsWith(`${runPath}/stop`) && reply.request().method() === 'POST');
+    await page.getByRole('button', { name: 'Stop tool', exact: true }).click();
+    await expect(queue).toHaveCount(0);
+    const first = await response;
+    expect(first.status()).toBe(202);
+    const ack = await first.json();
+    expect(ack).toMatchObject({ id: probe.runId, phase: 'tool', steerQueue: [], followUpQueue: [] });
+    expect(ack.completedAt).toBeUndefined();
+    const repeated = await page.request.post(`${runPath}/stop`);
+    expect(repeated.status()).toBe(202);
+    expect(await repeated.json()).toMatchObject({ id: probe.runId, phase: 'tool', steerQueue: [], followUpQueue: [] });
+    expect((await runStart('must not start while cleaning')).ok()).toBe(false);
+    const pending = await state(page.request, probe.sessionId);
+    expect(pending.run).toMatchObject({ id: probe.runId, phase: 'tool' });
+    expect(pending.session.messages.some(message => message.role === 'tool')).toBe(false);
+    await expect(composer).toHaveValue('local recalled draft');
+    await probe.gate('release-stop');
+    await expect.poll(async () => (await state(page.request, probe.sessionId)).run.phase).toBe('stopped');
+    await expect(card).toHaveAttribute('data-status', 'cancelled');
+    const replacement = await runStart(`after-stop:${probe.token}`);
+    expect(replacement.status()).toBe(202);
+    const { run } = await replacement.json();
+    await expect.poll(async () => (await state(page.request, probe.sessionId)).run).toMatchObject({ id: run.id, phase: 'completed' });
+    const seen = modelRequests.filter(request => request.messages.some(message => message.content === `held-stop:${probe.token}`));
+    expect(seen).toHaveLength(2);
+    expect(JSON.stringify(seen)).not.toMatch(/local recalled draft|abandoned follow-up|must not start while cleaning|LATE RESULT/);
+    await expect(composer).toHaveValue('local recalled draft');
+  } finally { await probe.gate('release-stop'); }
 });
 
 test('siblings keep host IDs independent, clear content/details are authoritative, and legacy tools load no progress card', async ({ page }) => {

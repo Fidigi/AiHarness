@@ -1095,6 +1095,7 @@ export class AgentRuntime {
     const run = this.requireActive(runId);
     this.hostControlSessions.get(run.snapshot.sessionId)?.next.clear();
     run.controller.abort();
+    if (run.queue.clear().ordered.length) this.publishQueue(run);
     this.cancelInteractions(run);
     run.snapshot.retry = undefined;
     for(const tool of run.snapshot.activeTools??[run.snapshot.activeTool])this.dropActiveDisplay(run.snapshot.sessionId,tool);

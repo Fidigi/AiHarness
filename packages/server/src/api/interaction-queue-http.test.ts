@@ -45,6 +45,7 @@ describe('ordered interaction queue HTTP', () => {
     vi.spyOn(provider, 'streamChat').mockImplementation(async (messages, _chunk, complete) => {
       complete?.(messages.some(message => message.role === 'tool') ? { content: 'done' } : {
         content: '', toolCalls: [{ id: 'http-outer', name: 'http_ask', input: {} }],
+        usage: { promptTokens: 3, completionTokens: 2, totalTokens: 5 },
       });
     });
   });
@@ -95,19 +96,32 @@ describe('ordered interaction queue HTTP', () => {
 
   it('stops through HTTP, clears every request exactly once and publishes terminal state after durable interruption', async () => {
     const { run } = await begin();
+    const queue = `agent/runs/${run.id}/queue`;
+    expect((await post(queue, { kind: 'steer', content: 'Unsent steer' })).status).toBe(202);
+    expect((await post(queue, { kind: 'follow-up', content: 'Unsent follow-up' })).status).toBe(202);
     const before = await state(run.sessionId);
+    expect(before.run.steerQueue).toHaveLength(1);
+    expect(before.run.followUpQueue).toHaveLength(1);
     const response = await post(`agent/runs/${run.id}/stop`, {});
-    expect(response.status).toBe(202); expect((await response.json()).phase).toBe('stopped');
+    expect(response.status).toBe(202);
+    expect(await response.json()).toMatchObject({ phase: 'stopped', completedAt: expect.any(String), steerQueue: [], followUpQueue: [] });
     await services.agentRuntime.wait(run.id);
     const final = await state(run.sessionId);
     expect(final.run.extensionRequests).toEqual([]); expect(final.run.extensionRequest).toBeUndefined();
     expect(final.session.messages.filter((message: { role: string }) => message.role === 'tool')).toHaveLength(1);
     const disk = await readFile(path.join(data, 'sessions', `${run.sessionId}.jsonl`), 'utf8');
     expect(disk).toContain('interrupted');
+    expect(disk).not.toMatch(/Unsent steer|Unsent follow-up/);
+    expect(final.session.usage).toMatchObject({ totalTokens: 5 });
     const events = services.agentRuntime.journal.replay(run.sessionId).events;
-    const terminal = events.find(event => event.type === 'run.stopped')!;
+    const terminalEvents = events.filter(event => /^run\.(stopped|completed|failed)$/.test(event.type));
+    expect(terminalEvents.map(event => event.type)).toEqual(['run.stopped']);
+    const [terminal] = terminalEvents;
+    const queueCleared = events.filter(event => event.type === 'queue.updated').at(-1)!;
+    expect(queueCleared.data).toEqual({ steer: [], followUp: [] });
+    expect(queueCleared.sequence).toBeLessThan(terminal!.sequence);
     expect(events.filter(event => event.type === 'extension.ui' && (event.data as { action: string }).action === 'resolved')).toHaveLength(2);
-    expect(events.find(event => event.type === 'tool.failed')!.sequence).toBeLessThan(terminal.sequence);
+    expect(events.find(event => event.type === 'tool.failed')!.sequence).toBeLessThan(terminal!.sequence);
     for (const request of before.run.extensionRequests) expect((await respond(run.sessionId, request.id, { cancelled: true })).status).toBe(404);
   });
 
