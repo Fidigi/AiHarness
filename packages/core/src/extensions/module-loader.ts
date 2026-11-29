@@ -239,6 +239,16 @@ export class ExtensionModuleLoader {
     this.isolatedPackageFiles = options.isolatedPackageFiles;
   }
 
+  /** Capture only this loader's old generation, for delivery after a successful in-place reload. */
+  captureReloadDeparture(): ReturnType<ExtensionRegistry['captureReloadDeparture']> {
+    const generation=this.generation, cwd=this.cwd, notify=this.registry.captureReloadDeparture(this.managedIds);
+    return async (scope,sessionId)=>{
+      if (this.generation===generation+1 && this.cwd===cwd) await notify({
+        ...scope,current:()=>this.generation===generation+1&&this.cwd===cwd&&scope.current(),
+      },sessionId);
+    };
+  }
+
   loadAll(): Promise<ExtensionModuleLoadResult> {
     return this.reload();
   }

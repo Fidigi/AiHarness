@@ -1026,6 +1026,7 @@ async function main(): Promise<void> {
     const resources = await resourceManager.loadAll();
     resourceDiagnosticCount = resources.errors.length;
     for (const error of resources.errors) reportError(`Ressource : ${error.message}`);
+    const departure=extensionLoader.captureReloadDeparture();
     const result = await extensionLoader.reload();
     extensionDiagnosticCount = result.errors.length;
     const activate = result.committed && !previousEpoch.aborted && sameSource();
@@ -1042,14 +1043,16 @@ async function main(): Promise<void> {
     await registerSkillTool();
     if (activate && sessionId && identity?.isDirectory()) {
       // A physical reload that committed owns activation, not the now-retired command handle.
-      await extensionRegistry.emitScoped('session:activate', {
+      const scope={
         cwd, current: () => !epoch.aborted && sameSource(),
         authorize: async () => {
           if (await workspaceManager.resolve(cwd, {kind:'directory'}) !== cwd || !await checkProjectTrust(cwd)) return false;
           const root = await lstat(cwd);
           return root.isDirectory() && root.dev === identity.dev && root.ino === identity.ino;
         },
-      }, {sessionId, reason:'reload'});
+      };
+      await departure(scope,sessionId);
+      if(scope.current()) await extensionRegistry.emitScoped('session:activate',scope,{sessionId,reason:'reload'});
     }
   });
   const extensionLoadResult = extensionStartup

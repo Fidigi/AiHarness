@@ -371,6 +371,7 @@ interface LoadedExtension {
   id: string;
   factory: ExtensionFactory;
   cleanups: Array<() => void | Promise<void>>;
+  reloadObservers?: Set<EventHandler<EventMap['session:deactivate']>>;
 }
 
 type HostBeforeHook<K extends keyof BeforeHookMap> = (data: Readonly<BeforeHookMap[K]>, hostSignal?: AbortSignal) => ReturnType<BeforeHookHandler<BeforeHookMap[K]>>;
@@ -673,6 +674,24 @@ export class ExtensionRegistry {
       }
       throw error;
     }
+  }
+
+  /** Host-only snapshot for an in-place loader. Retired observers receive only a committed reload receipt. */
+  captureReloadDeparture(ids:ReadonlySet<string>) {
+    const observations=[...this.loaded.values()].filter(owner=>ids.has(owner.id)).flatMap(owner=>
+      [...(owner.reloadObservers??[])].map(handler=>({owner,handler})));
+    return async (scope:ObservationScope,sessionId:string):Promise<void> => {
+      const captured=observations.splice(0).filter(({owner,handler})=>
+        owner.componentLifetime.signal.aborted&&owner.reloadObservers?.has(handler)
+        &&(!owner.source?.project||owner.source.cwd===scope.cwd));
+      if (!captured.length || !scope.current() || !await Promise.resolve().then(scope.authorize).catch(()=>false)) return;
+      const receipt=Object.freeze({sessionId,reason:'reload' as const});
+      await Promise.all(captured.map(async ({owner,handler})=>{
+        if (!scope.current() || !owner.reloadObservers?.has(handler)) return;
+        try { await handler(receipt); }
+        catch { console.error('[EventEmitter] listener failed.'); }
+      }));
+    };
   }
 
   getOptions(): ExtensionOptionDescriptor[] {
@@ -1694,9 +1713,15 @@ export class ExtensionRegistry {
             if(scope&&(projectCwd===undefined||scope.cwd===projectCwd)&&current()&&await scope.authorize()===true&&current())await handler(data);
           } : handler;
         this.lifecycle.on(event,listener);
-        const unsubscribe = () => {registered=false;this.lifecycle.off(event,listener);};
-        extension.cleanups.push(unsubscribe);
-        return unsubscribe;
+        const detach = () => {registered=false;this.lifecycle.off(event,listener);};
+        extension.cleanups.push(detach);
+        if (event==='session:deactivate') {
+          const observers=extension.reloadObservers??=new Set();
+          const observe=(data:EventMap['session:deactivate'])=>handler(data as EventMap[typeof event]);
+          observers.add(observe);
+          return ()=>{observers.delete(observe);detach();};
+        }
+        return detach;
       },
       before: (event, handler) => {
         const sessionEvent = event === 'before:session:branch' || event === 'before:session:summary' || event === 'before:session:compaction';

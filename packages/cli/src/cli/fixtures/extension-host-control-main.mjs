@@ -222,7 +222,16 @@ export default async api=>{
   else {retained=control;const messages={quiet:{kind:'custom',type:'proof:quiet',content:'QUIET'},next:{kind:'custom',type:'proof:next',content:'NEXT_IDLE',delivery:'nextTurn'},user:{kind:'user',content:'USER'},custom:{kind:'custom',type:'proof:idle',content:'CUSTOM',triggerTurn:true},held:{kind:'user',content:'HELD_ADMISSION'}};status=(await control.send({...messages[operation],blocks:[media]})).status;if(operation==='user'&&status==='accepted'){const waiting=control.session.waitForIdle();releaseWait();assert.equal((await waiting).status,'accepted');assert.equal((await control.activity.read()).state.idle,true);}}
   await trace({event:'command',operation,status});return 'HOST_COMMAND '+operation+' '+status;
  }});
- if(${JSON.stringify(reloadScenario)}){api.on('session:activate',({sessionId,reason})=>trace({event:'reload-activated',factory,sessionId,reason}));const rows=(await readFile(${JSON.stringify(trace)},'utf8')).trim().split('\\n').map(line=>JSON.parse(line));if(rows.filter(row=>row.event==='factory').length>1){await trace({event:'reload-held',factory});while(!await readFile(${JSON.stringify(path.join(root,'reload-release'))},'utf8').catch(()=>''))await new Promise(resolve=>setTimeout(resolve,10));}}
+ if(${JSON.stringify(reloadScenario)}){
+  api.on('session:activate',({sessionId,reason})=>{if(reason==='reload')return trace({event:'reload-activated',factory,sessionId,reason});});
+  api.on('session:deactivate',async ({sessionId,reason})=>{
+   if(reason!=='reload')return;
+   assert.throws(()=>api.registerOption('retired-reload',{type:'boolean',description:'Must not register'}));
+   if(retainedSession)assert.equal((await retainedSession.apply({kind:'new'})).status,'cancelled');
+   await trace({event:'reload-deactivated',factory,sessionId,reason});
+  });
+  api.on('session:deactivate',()=>trace({event:'unsubscribed-reload'}))();
+  const rows=(await readFile(${JSON.stringify(trace)},'utf8')).trim().split('\\n').map(line=>JSON.parse(line));if(rows.filter(row=>row.event==='factory').length>1){await trace({event:'reload-held',factory});while(!await readFile(${JSON.stringify(path.join(root,'reload-release'))},'utf8').catch(()=>''))await new Promise(resolve=>setTimeout(resolve,10));}}
 };`);
 const command=process.env.AIH_EXT_COMMAND,tty=['regular','fullscreen'].includes(mode),env={PATH:process.env.PATH,HOME:path.join(root,'home'),AI_HARNESS_AGENT_DIR:agent,TERM:'xterm-256color',NO_COLOR:'1'};
 const args=[...(command?[]:[fileURLToPath(new URL('../../../dist/index.js',import.meta.url))]),'--offline','--no-context-files','--no-extensions','-e','builtin:mcp','-e',entry,'--no-builtin-tools','--model',markdownScenario?'markdown-host/mock-model-v1':focused?'mock/mock-model-v1':'hostmain/fixture','--session-dir',sessions,'--session-id','host-main',...(reloadScenario?['--theme-source',themeFile]:[]),...(tty?['--models',markdownScenario?'markdown-host/mock-model-v1':focused?'mock/mock-model-v1':'hostmain/fixture','--tui-mode',mode,'--verbose','--theme','dark']:mode==='print'?['--print']:['--mode','json'])];
@@ -358,20 +367,26 @@ try{
    await waitFor(()=>/\x1b\]2;AiHarness CLI v[^\x1b]+\x1b\\/.test(output.slice(titleAt)));
   }else if(reloadScenario){
    await host('reload-before');const before=(await traces()).find(row=>row.event==='reload-before');
-   const activations=async()=>(await traces()).filter(row=>row.event==='reload-activated');
+   const transitions=async()=>(await traces()).filter(row=>['reload-activated','reload-deactivated','unsubscribed-reload'].includes(row.event));
    for(const [choice,label] of [['refuse','Refus enregistré'],['allow','Projet approuvé']]){const at=output.length;terminal.write('/trust '+choice+'\r');await waitFor(()=>{const text=stripVTControlCharacters(output.slice(at)),marker=text.lastIndexOf(label);return marker>=0&&text.indexOf('editor ready',marker)>=0;});if(choice==='refuse')await host('reload-now','refused');}
-   const originalEntry=await readFile(entry,'utf8');await writeFile(entry,'export default invalid syntax');const rejectedAt=output.length;terminal.write('/host reload-now\r');await commandDone('reload-now','accepted',rejectedAt);await waitFor(()=>stripVTControlCharacters(output.slice(rejectedAt)).includes('Reloaded '));assert.equal((await traces()).filter(row=>row.event==='factory').length,1);assert.deepEqual(await activations(),[]);await writeFile(entry,originalEntry);
+   const originalEntry=await readFile(entry,'utf8');await writeFile(entry,'export default invalid syntax');const rejectedAt=output.length;terminal.write('/host reload-now\r');await commandDone('reload-now','accepted',rejectedAt);await waitFor(()=>stripVTControlCharacters(output.slice(rejectedAt)).includes('Reloaded '));assert.equal((await traces()).filter(row=>row.event==='factory').length,1);assert.deepEqual(await transitions(),[]);await writeFile(entry,originalEntry);
    const activeTheme=async name=>{const at=output.length;terminal.write('/settings\r');await waitFor(()=>{const text=stripVTControlCharacters(output.slice(at)),marker=text.lastIndexOf('Active theme: '+name);return marker>=0&&text.indexOf('editor ready',marker)>=0;});};
    await host('theme-apply');await activeTheme('owned-palette');await host('theme-stale');
    const at=output.length;terminal.write('/host reload-now\r');await waitFor(async()=>(await traces()).some(row=>row.event==='reload-held'));terminal.write('MUST_NOT_RUN\r');await waitFor(()=>stripVTControlCharacters(output.slice(at)).includes('Session navigation is processing.'));assert.equal((await traces()).filter(row=>row.event==='reload-physical').length,0);terminal.write('\x03');await writeFile(path.join(root,'reload-release'),'release');
    const reloadReady=since=>waitFor(()=>{const text=stripVTControlCharacters(output.slice(since)),marker=text.lastIndexOf('Reloaded '),ready=text.lastIndexOf('editor ready');return marker>=0&&ready>marker&&ready>text.lastIndexOf('editor busy')&&ready>text.lastIndexOf('editor streaming');});
    await reloadReady(at);await host('reload-after');const after=(await traces()).find(row=>row.event==='reload-after');assert.notEqual(after.factory,before.factory);assert.ok((await traces()).some(row=>row.event==='command'&&row.operation==='reload-now'&&row.status==='cancelled'));
-   const expected=factory=>({event:'reload-activated',factory,sessionId:before.sessionId,reason:'reload'});
-   assert.equal(after.sessionId,before.sessionId);assert.deepEqual(await activations(),[expected(after.factory)]);await activeTheme('dark');
+   const expected=(event,factory)=>({event,factory,sessionId:before.sessionId,reason:'reload'});
+   const first=[expected('reload-deactivated',before.factory),expected('reload-activated',after.factory)];
+   assert.equal(after.sessionId,before.sessionId);assert.deepEqual(await transitions(),first);await activeTheme('dark');
    terminal.write('NATIVE_RELOAD_AFTER\r');await waitFor(async()=>(await traces()).some(row=>row.event==='navigation-settled'&&row.phase==='NATIVE_RELOAD_AFTER'));const physical=(await traces()).filter(row=>row.event==='reload-physical');assert.equal(physical.length,1);assert.equal(physical[0].content,'NATIVE_RELOAD_AFTER');assert.equal(physical[0].factory,after.factory);
    const ordinaryAt=output.length;terminal.write('/reload\r');await reloadReady(ordinaryAt);
    const newest=(await traces()).filter(row=>row.event==='factory').at(-1).factory;assert.notEqual(newest,after.factory);
-   assert.deepEqual(await activations(),[expected(after.factory),expected(newest)]);
+   const second=[...first,expected('reload-deactivated',after.factory),expected('reload-activated',newest)];
+   assert.deepEqual(await transitions(),second);
+   await writeFile(entry,"export default ()=>{throw Error('Rejected reload factory');};");
+   const rollbackAt=output.length;terminal.write('/reload\r');await reloadReady(rollbackAt);
+   assert.ok(stripVTControlCharacters(output.slice(rollbackAt)).includes('Rejected reload factory'));
+   assert.deepEqual(await transitions(),second);
    assert.equal(await readFile(path.join(agent,'settings.json'),'utf8'),settingsBytes);
   }else if(!completionScenario){
   await host('nav-new');await host('nav-context');const navigationAt=output.length;terminal.write('NATIVE_NAV_NEW_PROMPT\r');await waitFor(async()=>(await traces()).some(row=>row.event==='navigation-settled')&&stripVTControlCharacters(output.slice(navigationAt)).includes('editor ready'));terminal.write('NATIVE_TREE_ABANDONED\r');await waitFor(async()=>(await traces()).some(row=>row.event==='navigation-settled'&&row.phase==='NATIVE_TREE_ABANDONED'));await host('nav-tree');terminal.write('NATIVE_TREE_AFTER\r');await waitFor(async()=>(await traces()).some(row=>row.event==='navigation-settled'&&row.phase==='NATIVE_TREE_AFTER'));if(forkScenario){await host('nav-fork');terminal.write('_FORK\r');await waitFor(async()=>(await traces()).some(row=>row.event==='navigation-settled'&&row.phase==='NATIVE_TREE_AFTER_FORK'));await host('nav-fork-copy');terminal.write('_COPY\r');await waitFor(async()=>(await traces()).some(row=>row.event==='navigation-settled'&&row.phase==='NATIVE_TREE_AFTER_FORK_COPY'));}await host('nav-clone');await host('nav-clone-context');terminal.write('NATIVE_CLONE_AFTER\r');await waitFor(async()=>(await traces()).some(row=>row.event==='navigation-settled'&&row.phase==='NATIVE_CLONE_AFTER'));await host('nav-return');await host('nav-verify');
