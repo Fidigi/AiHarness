@@ -46,7 +46,7 @@ The [native extension/SDK support map](./native-extension-contract.md) specifies
 | `registerTool` | Model/manual tool with JSON schema, AbortSignal and structured result |
 | `registerProvider` | Runtime `AiProvider` factory and optional defaults |
 | `registerMcpServer` / `unregisterMcpServer` | Owned process-local native MCP configuration, exact-generation disposer and owner-only removal |
-| `registerUI` | Plain-text terminal presentation. Main accepts `working` for a single bounded line at streamed response start; the cached frame is not re-executed on repaint or sent to RPC/Web. |
+| `registerUI` | Plain-text terminal presentation. Main accepts `working` for a single bounded line at streamed response start. Return exactly `''` to hide the working status without hiding the response or changing editor behavior. The cached frame is not re-executed on repaint or sent to RPC/Web. |
 | `before` | Agent/provider/tool/model transforms; bounded message/result replacement, actionable turn/settlement continuations; ordered branch/summary/compaction admission |
 | `on` | Session/message/compaction lifecycle listener |
 

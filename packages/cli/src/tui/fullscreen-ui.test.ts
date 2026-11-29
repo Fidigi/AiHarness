@@ -76,6 +76,25 @@ describe('FullscreenUI', () => {
     expect(chunks.at(-1)).not.toContain('Assistant: Bonjour');
   });
 
+  it('hides only the working line and restores the default after withdrawal', () => {
+    const { screen, chunks } = createScreen(100, 20);
+    const ui = new FullscreenUI({ output: screen });
+    ui.enter();
+    let current = true;
+    const stream = ui.startStreaming(() => current ? '' : undefined);
+    stream.write('Visible assistant text');
+    expect(chunks.at(-1)).not.toContain('Réponse en cours');
+    expect(chunks.at(-1)).toContain('Assistant: Visible assistant text');
+    expect(ui.isCurrentlyStreaming()).toBe(true);
+    current = false;
+    ui.render();
+    expect(chunks.at(-1)).toContain('Réponse en cours');
+    stream.cancel();
+    expect(chunks.at(-1)).toContain('Réponse interrompue');
+    expect(ui.isCurrentlyStreaming()).toBe(false);
+    ui.leave();
+  });
+
   it('renders native MCP defaults and retained authorization in help', () => {
     const { screen, chunks } = createScreen(200, 40);
     const ui = new FullscreenUI({ output: screen });

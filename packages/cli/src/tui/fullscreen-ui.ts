@@ -363,8 +363,9 @@ export class FullscreenUI extends TerminalUI {
     const viewportHeight = Math.max(0, height - 3 - editorHeight - panels.length - footer.length);
     const separator = chalk.hex(this.theme.colors.borderMuted)('─'.repeat(width));
     const working = !view && this.isStreaming ? this.workingFrame?.() : undefined;
-    const heading = chrome?.header || `${this.title} · ${working || this.status}`;
-    const title = this.fit(` ${this.safeText(working && chrome?.header ? `${heading} · ${working}` : heading).replace(/\s+/g, ' ')} `, width);
+    const heading = chrome?.header ?? this.title;
+    const status = working ?? (chrome?.header ? '' : this.status);
+    const title = this.fit(` ${this.safeText(status ? `${heading} · ${status}` : heading).replace(/\s+/g, ' ')} `, width);
     const transcript = view
       ? view.map(line => this.safeText(line)) : this.getRenderedTranscriptLines();
     const streaming = !view && this.streamingContent

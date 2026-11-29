@@ -1558,8 +1558,9 @@ async function main(): Promise<void> {
     for (const panel of panels) {
       if (!current()) return;
       try {
-        const text = redactOutput(terminalText(redactOutput(panel.render({ currentSessionId:id, provider:providerKey }))));
-        if (!text.trim() || Buffer.byteLength(text) > 256 || /[\x00-\x1f\x7f-\x9f\u2028-\u202e\u2066-\u2069]/.test(text)) continue;
+        const raw = panel.render({ currentSessionId:id, provider:providerKey });
+        const text = redactOutput(terminalText(redactOutput(raw)));
+        if (raw !== '' && (!text.trim() || Buffer.byteLength(text) > 256 || /[\x00-\x1f\x7f-\x9f\u2028-\u202e\u2066-\u2069]/.test(text))) continue;
         if (await authorize()) return () => current() ? text : undefined;
         return;
       } catch { /* Keep the native status when a panel fails. */ }
