@@ -951,7 +951,7 @@ export class ExtensionRegistry {
     return { data: transformed, cancelled: false };
   }
 
-  captureProviderHeadersAdmission(): { readonly signal: AbortSignal; readonly hasHandlers: boolean;
+  captureProviderHeadersAdmission(cwd?: string): { readonly signal: AbortSignal; readonly hasHandlers: boolean;
     readonly hasRequests: boolean; readonly hasResponses: boolean; readonly hasEvents: boolean;
     readonly runRequest: (data: ExtensionProviderRequestEvent) => Promise<BeforeHookExecution<ExtensionProviderRequestEvent>>;
     readonly observeResponse: (data: EventMap['provider:transport:response']) => Promise<void>;
@@ -959,20 +959,26 @@ export class ExtensionRegistry {
     readonly run: (data: ExtensionProviderHeadersEvent, enroll?: (headers: Readonly<Record<string,string>>) => void) => Promise<BeforeHookExecution<ExtensionProviderHeadersEvent>> } {
     const signal = this.executionHookLifetime.signal;
     const hasResponses = this.lifecycle.hasListeners('provider:transport:response'), hasEvents = this.lifecycle.hasListeners('provider:transport:event');
-    const hasRequests = !!this.beforeHooks.get('before:provider:request')?.length;
-    return Object.freeze({ signal, hasHandlers: !!this.beforeHooks.get('before:provider:headers')?.length || hasRequests || hasResponses || hasEvents,
+    const requests=this.captureWorkspaceHooks('before:provider:request',cwd),headers=this.captureWorkspaceHooks('before:provider:headers',cwd);
+    const hasRequests=requests.length>0;
+    const matches=(root:string)=>cwd===undefined||cwd===root;
+    return Object.freeze({ signal, hasHandlers: headers.length>0 || hasRequests || hasResponses || hasEvents,
       hasRequests, hasResponses, hasEvents,
-      runRequest: (data: ExtensionProviderRequestEvent) => this.runProviderRequestBefore({ ...data, signal: AbortSignal.any([data.signal, signal]) }),
-      observeResponse: (data: EventMap['provider:transport:response']) => this.emit('provider:transport:response', data),
-      observeEvent: (data: EventMap['provider:transport:event']) => this.emit('provider:transport:event', data),
-      run: (data: ExtensionProviderHeadersEvent, enroll?: (headers: Readonly<Record<string,string>>) => void) => this.runProviderHeadersBefore({ ...data, signal: AbortSignal.any([data.signal, signal]) }, enroll) });
+      runRequest: (data: ExtensionProviderRequestEvent) => matches(data.cwd)
+        ?this.runProviderRequestBefore({ ...data, signal: AbortSignal.any([data.signal, signal]) },requests):Promise.resolve({data,cancelled:true}),
+      observeResponse: async (data: EventMap['provider:transport:response']) => {if(matches(data.cwd))await this.emit('provider:transport:response', data);},
+      observeEvent: async (data: EventMap['provider:transport:event']) => {if(matches(data.cwd))await this.emit('provider:transport:event', data);},
+      run: (data: ExtensionProviderHeadersEvent, enroll?: (headers: Readonly<Record<string,string>>) => void) => matches(data.cwd)
+        ?this.runProviderHeadersBefore({ ...data, signal: AbortSignal.any([data.signal, signal]) },enroll,headers):Promise.resolve({data,cancelled:true}) });
   }
 
-  private async runProviderRequestBefore(data: ExtensionProviderRequestEvent): Promise<BeforeHookExecution<ExtensionProviderRequestEvent>> {
+  private async runProviderRequestBefore(data: ExtensionProviderRequestEvent,
+    entries=this.captureWorkspaceHooks('before:provider:request',data.cwd)): Promise<BeforeHookExecution<ExtensionProviderRequestEvent>> {
     const signal = AbortSignal.any([data.signal, this.executionHookLifetime.signal]);
     let transformed = { ...data, signal, payload: copyProviderPayload(data.payload) };
-    for (const entry of [...this.beforeHooks.get('before:provider:request') ?? []]) {
+    for (const entry of entries) {
       if (signal.aborted) return { data: transformed, cancelled: true };
+      if(!this.workspaceHookApplies(entry,data.cwd))continue;
       try {
         const view = Object.freeze({ ...transformed, payload: freezeProviderJson(copyProviderPayload(transformed.payload)) as Readonly<Record<string,unknown>> });
         const result = await awaitAgentAdmission(() => (entry.value as unknown as BeforeHookHandler<ExtensionProviderRequestEvent>)(view), signal);
@@ -991,11 +997,13 @@ export class ExtensionRegistry {
     return { data: transformed, cancelled: signal.aborted };
   }
 
-  private async runProviderHeadersBefore(data: ExtensionProviderHeadersEvent, enroll?: (headers: Readonly<Record<string,string>>) => void): Promise<BeforeHookExecution<ExtensionProviderHeadersEvent>> {
+  private async runProviderHeadersBefore(data: ExtensionProviderHeadersEvent, enroll?: (headers: Readonly<Record<string,string>>) => void,
+    entries=this.captureWorkspaceHooks('before:provider:headers',data.cwd)): Promise<BeforeHookExecution<ExtensionProviderHeadersEvent>> {
     const signal = AbortSignal.any([data.signal, this.executionHookLifetime.signal]);
     let transformed = { ...data, signal, headers: Object.freeze(copyProviderHeaders(data.headers)) };
-    for (const entry of [...this.beforeHooks.get('before:provider:headers') ?? []]) {
+    for (const entry of entries) {
       if (signal.aborted) return { data: transformed, cancelled: true };
+      if(!this.workspaceHookApplies(entry,data.cwd))continue;
       try {
         const view = Object.freeze({ ...transformed, headers: Object.freeze(copyProviderHeaders(transformed.headers)) });
         const result = await awaitAgentAdmission(() => (entry.value as unknown as BeforeHookHandler<ExtensionProviderHeadersEvent>)(view), signal);
@@ -1049,9 +1057,12 @@ export class ExtensionRegistry {
     return{data:transformed,cancelled:signal.aborted};
   }
 
-  private captureWorkspaceHooks(event: 'before:input' | 'before:shell', cwd?: string): OwnedBeforeHook[] {
-    return (this.beforeHooks.get(event)??[]).filter(entry=>!entry.ownerSignal.aborted
-      && (cwd===undefined||entry.projectCwd===undefined||entry.projectCwd===cwd));
+  private workspaceHookApplies(entry:OwnedBeforeHook,cwd?:string):boolean {
+    return !entry.ownerSignal.aborted && (cwd===undefined||entry.projectCwd===undefined||entry.projectCwd===cwd);
+  }
+
+  private captureWorkspaceHooks(event: keyof BeforeHookMap, cwd?: string): OwnedBeforeHook[] {
+    return (this.beforeHooks.get(event)??[]).filter(entry=>this.workspaceHookApplies(entry,cwd));
   }
 
   /** Native admission captures generation and applicable registrations before trust/root checks. */
@@ -1488,8 +1499,10 @@ export class ExtensionRegistry {
         active();
         if (!Object.hasOwn(LIFECYCLE_EVENTS, event)) throw new Error('Unsupported native lifecycle event.');
         if (event === 'provider:transport:response' || event === 'provider:transport:event') {
+          const projectCwd=extension.source?.project?extension.source.cwd:undefined;
           const unsubscribe = this.on(event, data => {
-            if (this.loaded.get(extension.id) !== extension || (data as EventMap['provider:transport:response'] | EventMap['provider:transport:event']).signal.aborted) return;
+            const receipt=data as EventMap['provider:transport:response']|EventMap['provider:transport:event'];
+            if (this.loaded.get(extension.id) !== extension || receipt.signal.aborted || projectCwd!==undefined&&projectCwd!==receipt.cwd) return;
             return handler(data);
           });
           extension.cleanups.push(unsubscribe); return unsubscribe;

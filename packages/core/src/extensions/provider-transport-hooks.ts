@@ -106,7 +106,7 @@ export async function withExtensionProviderTransport<T>(options: {
   /** Preserve the tool policy of a host-admitted tool-free auxiliary request. */
   toolFree?: boolean;
 }, action: () => Promise<T>): Promise<T> {
-  const admission = options.registry.captureProviderHeadersAdmission();
+  const admission = options.registry.captureProviderHeadersAdmission(options.scope.cwd);
   if (!admission.hasHandlers) return contexts.run(undefined, action);
   const scope = Object.freeze(copySessionCustomValue(options.scope, 8192)) as TransportContext['scope'];
   const text = (value: unknown, maximum: number) => typeof value === 'string' && value.length > 0 && value.length <= maximum && !/[\u0000-\u001f\u007f]/u.test(value);

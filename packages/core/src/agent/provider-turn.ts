@@ -493,7 +493,7 @@ async function streamPhysicalProviderTurn(options: StreamProviderTurnOptions & {
           if (ttl && pricing && knownPrices && replayable) {
             const ids = sourceSession.messages.map(message => message.id);
             const selectedModel = sourceSession.model;
-            const registry = options.extensionRegistry, wire = registry.captureProviderHeadersAdmission();
+            const registry = options.extensionRegistry, wire = registry.captureProviderHeadersAdmission(sourceCwd);
             const validate = options.validateDispatch, model = requestOptions.model!, name = prepared.data.provider;
             warmer.start({ provider, providerName: prepared.data.provider, model: requestOptions.model!,
               messages: requestMessages, options: requestOptions, ttlSeconds: ttl,
@@ -522,7 +522,7 @@ async function streamPhysicalProviderTurn(options: StreamProviderTurnOptions & {
           requestOptions,
         );
         if (authorizeTransport && signal && sessionManager && sourceSession && sessionId && sourceCwd) {
-          const transportModel = requestOptions.model ?? (options.extensionRegistry.captureProviderHeadersAdmission().hasHandlers ? provider.getConfiguredModel() : undefined);
+          const transportModel = requestOptions.model ?? (options.extensionRegistry.captureProviderHeadersAdmission(sourceCwd).hasHandlers ? provider.getConfiguredModel() : undefined);
           await withExtensionProviderTransport({ registry: options.extensionRegistry, signal,
             scope: { sessionId, cwd: sourceCwd, provider: options.providerName, ...(transportModel ? { model: transportModel } : {}) },
             authorize: async () => { await options.validateDispatch?.(requestOptions.model); return authorizeTransport(); },

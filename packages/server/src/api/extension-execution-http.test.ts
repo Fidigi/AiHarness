@@ -559,9 +559,9 @@ it('binds authenticated HTTP runs to actual assembled native headers and masks n
       return provider;
     } });
   let warmDecisions=0;api.before('before:cache:warm',decision=>{expect(decision.phase).toBe('streaming');return {action:++warmDecisions===1?'warm':'stop'};});
-  let direct=false;
+  let direct=false,expectedCwd=cwd;
   const hook = vi.fn((event: import('@ai-harness/core').ExtensionProviderHeadersEvent) => {
-    expect(event.provider).toBe(direct?'openai':'mock'); expect(event.cwd).toBe(cwd); expect(event.model).toBe('gpt-4o');
+    expect(event.provider).toBe(direct?'openai':'mock'); expect(event.cwd).toBe(expectedCwd); expect(event.model).toBe('gpt-4o');
     expect(event.headers.authorization).toBe('Bearer HTTP_ORIGINAL_PRIVATE');
     return { headers: { ...event.headers, authorization: 'Bearer HTTP_NEW_PRIVATE' } };
   });
@@ -638,7 +638,30 @@ it('binds authenticated HTTP runs to actual assembled native headers and masks n
       expect(billed).toHaveBeenCalledExactlyOnceWith('mock','gpt-4o',expect.objectContaining({totalTokens:3}));
       expect(JSON.stringify(rows)).not.toMatch(/HTTP_ORIGINAL_PRIVATE|HTTP_NEW_PRIVATE/);
     }finally{billed.mockRestore();}
+
+    const projectCalls:string[]=[];
+    await services.extensionRegistry.load('project-wire-scope',project=>{
+      project.before('before:provider:request',event=>{projectCalls.push('payload');return{payload:{...event.payload,metadata:{projectWire:true}}};});
+      project.before('before:provider:headers',event=>{projectCalls.push('headers');return{headers:{...event.headers,authorization:'Bearer SYNTHETIC_PROJECT_WIRE'}};});
+      project.on('provider:transport:response',()=>{projectCalls.push('response');});
+      project.on('provider:transport:event',()=>{projectCalls.push('event');});
+    },{cwd,project:true,isTrusted:()=>services.trustManager.isTrusted(cwd)});
+    const submit=async(root:string)=>{
+      expectedCwd=root;
+      const reply=await post('agent/runs',{cwd:root,provider:'mock',model:'gpt-4o',input:'WIRE_SCOPE',toolPreset:'chat-only',autoCompaction:false,maxRetries:0});
+      expect(reply.status).toBe(202);
+      expect((await services.agentRuntime.wait((await reply.json()).run.id))?.phase).toBe('completed');
+      return received.at(-1)!;
+    };
+    const peer=path.join(root,'wire-peer');await mkdir(peer);await services.trustManager.trust(peer);
+    const local=await submit(cwd);
+    expect(local.authorization).toBe('Bearer SYNTHETIC_PROJECT_WIRE');expect(JSON.parse(local.body).metadata).toEqual({projectWire:true});
+    expect(projectCalls).toEqual(['payload','headers','response','event']);
+    const foreign=await submit(peer);
+    expect(foreign.authorization).toBe('Bearer HTTP_NEW_PRIVATE');expect(JSON.parse(foreign.body).metadata).toEqual({nativeWire:'HTTP_WIRE_PAYLOAD'});
+    expect(projectCalls).toEqual(['payload','headers','response','event']);
   } finally {
+    await services.extensionRegistry.unload('project-wire-scope');
     finishForeground();remove(); await services.extensionRegistry.unload('http-native-headers'); expect(services.resolveProvider('mock')).toBe(original);
     await new Promise<void>(resolve => { wire.close(() => resolve()); wire.closeAllConnections(); });
   }
