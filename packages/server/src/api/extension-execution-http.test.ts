@@ -66,6 +66,59 @@ beforeAll(async () => {
 });
 afterAll(async () => { await stop(); vi.restoreAllMocks(); vi.unstubAllEnvs(); await rm(root, { recursive: true, force: true }); });
 
+it('distinguishes configured, resolved and historical post-hook prompts without running hooks on reads', async () => {
+  const file = path.join(cwd, 'AGENTS.md'), previous = await readFile(file).catch(() => undefined);
+  enrollOAuthSecret('PROMPT_INSPECTION_SECRET');
+  await writeFile(file, 'PROJECT_PROMPT_INSPECTION PROMPT_INSPECTION_SECRET');
+  const session = await (await post('sessions', { cwd })).json();
+  await services.configurationStore.patch('session', { systemPrompt: '', model: 'mock-model' }, session.id);
+  let hooks = 0;
+  await services.extensionRegistry.load('prompt-inspection', api => api.before('before:provider', event => {
+    hooks++;
+    return { options: { ...event.options, systemPrompt: 'POST_HOOK_PROMPT PROMPT_INSPECTION_SECRET' } };
+  }));
+  const provider = services.resolveProvider('mock')!;
+  const physical: string[] = [];
+  const stream = vi.spyOn(provider, 'streamChat').mockImplementation(async (_messages, _delta, complete, _error, options) => {
+    physical.push(options?.systemPrompt ?? ''); complete?.({ content: 'Prompt inspected' });
+  });
+  const inspect = async () => {
+    const response = await fetch(`${base}/api/agent/sessions/${session.id}/capabilities`, { headers });
+    expect(response.status).toBe(200); return await response.json();
+  };
+  try {
+    const before = await inspect();
+    expect(before.systemPrompt).toBe('');
+    expect(before.promptInspection).toMatchObject({ sessionId: session.id, configured: '', resolvedPreview: expect.stringContaining('PROJECT_PROMPT_INSPECTION [REDACTED]') });
+    expect(before.promptInspection.historical).toBeUndefined(); expect(hooks).toBe(0); expect(physical).toEqual([]);
+    const run = async () => {
+      const response = await post('agent/runs', { sessionId: session.id, cwd, provider: 'mock', input: 'Inspect prompt', maxRetries: 0 });
+      expect(response.status).toBe(202); const { run } = await response.json();
+      expect((await services.agentRuntime.wait(run.id))?.phase).toBe('completed');
+    };
+    await run();
+    const after = await inspect(), count = hooks;
+    expect(after.promptInspection.historical).toMatchObject({ stage: 'post-hook-pre-dispatch', provider: 'mock', model: 'mock-model',
+      branchLeafId: services.sessionManager.get(session.id)!.activeLeafId, systemPrompt: 'POST_HOOK_PROMPT [REDACTED]' });
+    expect(physical.every(text => text === 'POST_HOOK_PROMPT [REDACTED]')).toBe(true);
+    expect(after.promptInspection.resolvedPreview).not.toContain('POST_HOOK_PROMPT');
+    await services.configurationStore.patch('session', { model: 'next-model', systemPrompt: 'NEXT_CONFIG' }, session.id);
+    const switched = await inspect();
+    expect(switched.promptInspection.configured).toBe('NEXT_CONFIG');
+    expect(switched.promptInspection.historical).toEqual(after.promptInspection.historical);
+    expect(hooks).toBe(count);
+    await services.extensionRegistry.unload('prompt-inspection');
+    await run();
+    const next = await inspect();
+    expect(next.promptInspection.historical.model).toBe('next-model');
+    expect(next.promptInspection.historical.systemPrompt).toContain('NEXT_CONFIG');
+    expect(JSON.stringify([before, after, switched, next])).not.toContain('PROMPT_INSPECTION_SECRET');
+  } finally {
+    stream.mockRestore(); await services.extensionRegistry.unload('prompt-inspection');
+    if (previous) await writeFile(file, previous); else await rm(file, { force: true });
+  }
+});
+
 it('publishes inert accepted Markdown over authenticated state, preserves raw journal/context and withdraws without executing reads',async()=>{
  const provider=services.resolveProvider('mock')!,seen:string[]=[],rendered:Array<{kind:string;text:string}>=[],toolResults:string[]=[];let calls=0;
  const stream=vi.spyOn(provider,'streamChat').mockImplementation(async(messages,_chunk,complete)=>{seen.push(JSON.stringify(messages));calls++;complete?.(calls===1?{content:'',toolCalls:[{id:'http-markdown-tool',name:'review_probe',input:{}}]}:{content:'HTTP_RAW_MARKDOWN',usage:{promptTokens:1,completionTokens:1,totalTokens:2}});});

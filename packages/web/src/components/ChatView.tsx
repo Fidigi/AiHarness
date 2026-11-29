@@ -86,6 +86,10 @@ function SubagentUnavailable() {
 }
 const SubagentPanel = lazy(() => import('./SubagentPanel').then(module => ({ default: module.SubagentPanel }))
   .catch(() => ({ default: SubagentUnavailable })));
+const PromptInspection = lazy(() => import('./PromptInspection').catch(() => ({ default: () => {
+  const { t } = useI18n();
+  return <p>{t('chat.capabilitiesFailed')}</p>;
+} })));
 const CacheNotices = lazy(() => import('./CacheNotices'));
 const MessageUsage = lazy(() => import('./CacheNotices').then(module => ({ default: module.MessageUsage })));
 const CodemodeCard = lazy(() => import('./CodemodeCard').then(module => ({ default: module.CodemodeCard })));
@@ -1822,7 +1826,10 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
     const next = !capabilitiesOpen;
     setCapabilitiesOpen(next);
     if (!next || !currentSession || currentSession.draft) return;
+    const view = interactionView;
+    setCapabilities(undefined);
     const result = await getAgentCapabilities(currentSession.id);
+    if (interactionAddressRef.current !== view) return;
     if (result.success && result.data) setCapabilities(result.data);
     else setNotice(result.error || t('chat.capabilitiesFailed'));
   };
@@ -2142,23 +2149,8 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
         </nav>
       )}
 
-      {capabilitiesOpen && capabilities && (
-        <section className="capabilities-panel">
-          <details open>
-            <summary>{t('chat.systemPrompt')}</summary>
-            <pre>{capabilities.systemPrompt || t('chat.systemPromptEmpty')}</pre>
-          </details>
-          <details open>
-            <summary>{t('chat.activeTools', { count: capabilities.tools.length })}</summary>
-            {capabilities.tools.map(tool => (
-              <details key={tool.name} className="tool-definition">
-                <summary>{displayToolName(tool.name)}</summary>
-                <p>{tool.description}</p>
-                <pre>{JSON.stringify(tool.parameters, null, 2)}</pre>
-              </details>
-            ))}
-          </details>
-        </section>
+      {capabilitiesOpen && capabilities && (!capabilities.promptInspection || capabilities.promptInspection.sessionId === currentSession.id) && (
+        <Suspense fallback={null}><PromptInspection capabilities={capabilities} displayToolName={displayToolName} /></Suspense>
       )}
 
       {infoOpen && info && (

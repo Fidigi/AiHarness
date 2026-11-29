@@ -276,7 +276,7 @@ export const frLocale: LocalePlugin = {
     'chat.paletteResourceLoaded': 'Ressource chargée depuis {source} ; vérifiez-la puis envoyez.',
     'chat.context': 'Contexte',
     'chat.mobileActions': 'Actions de conversation',
-    'chat.systemPrompt': 'Prompt système effectif',
+    'chat.systemPrompt': 'Inspection du prompt système',
     'chat.systemPromptEmpty': 'Aucun prompt système personnalisé.',
     'chat.activeTools': '{count} outils actifs',
     'chat.capabilitiesFailed': 'Impossible de charger les capacités de l’agent.',

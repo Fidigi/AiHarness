@@ -1,8 +1,8 @@
 # Audit Report — Pi and Pi Web / AiHarness Functional Arbitration
 
-> **Status: IN PROGRESS** (2026-11-27)
+> **Status: IN PROGRESS** (2026-11-29)
 >
-> Both comparison passes and focused plugin verification consolidated: 56 criteria, 21 bounded findings closed and 35 open. Native extension impact is verified within the approved scope in §§12, 45 and 60; see the host-by-host EXT-02 closure audit in §204. The wider report remains open.
+> Both comparison passes and focused verification consolidated: 56 criteria, 23 bounded findings closed and 33 open. Native extension impact is verified within the approved scope in §§12, 45 and 60; see the host-by-host EXT-02 closure audit in §204. CHAT-03 prompt provenance is closed in §205; its existing evidence also closes the parent CHAT-02 finding in §206. The wider report remains open.
 
 ## 1. Audit Reference
 
@@ -36,18 +36,18 @@
 
 | Status | Count | Details |
 |---|---:|---|
-| `DONE` | 21 | Six shared capabilities, two narrow non-gaps, eleven native plugin-package criteria, executable terminal/headless UI and bounded native extension impact verified |
-| `PARTIAL` | 19 | Native foundations exist; specific semantic or verification gaps remain |
+| `DONE` | 23 | Six shared capabilities, two narrow non-gaps, eleven native plugin-package criteria, executable terminal/headless UI, bounded native extension impact and both parent/refined prompt-inspection findings verified |
+| `PARTIAL` | 17 | Native foundations exist; specific semantic or verification gaps remain |
 | `ABSENT` | 4 | Dedicated capability not found in inspected native owners |
 | `TO BE DEFINED` | 12 | Product/security/capability scope arbitration required |
 | `BLOCKED` | 0 | No audit-wide external blocker |
 | `IN PROGRESS` | 0 | No criterion separately classified IN PROGRESS |
 | `GAP ACCEPTED` | 0 | No final exclusion approved |
-| **Total** | **56** | **37.5% closed: (21 + 0) / 56 × 100** |
+| **Total** | **56** | **41.1% closed: (23 + 0) / 56 × 100** |
 
 This percentage is **not a functional parity score**. It measures closure of this report's deliberately bounded criteria, including unresolved decisions.
 
-**Latest closure checkpoint — §204:** EXT-02 is DONE for the approved native extension effects. The final model/thinking observations in §§200–202 complete the scoped lifecycle evidence. All PLG-01–11 and EXT-01 remain DONE (§§42–44). Global: IN PROGRESS, 21/56 closed (37.5%), 35 open (19 PARTIAL, four ABSENT, 12 TO BE DEFINED).
+**Latest closure checkpoint — §206:** CHAT-02 is DONE after mapping its original closure criterion to the existing CHAT-03 evidence (§205), not a second implementation or independent test campaign. EXT-02 remains DONE for the approved native extension effects (§204); all PLG-01–11 and EXT-01 remain DONE (§§42–44). Global: IN PROGRESS, 23/56 closed (41.1%), 33 open (17 PARTIAL, four ABSENT, 12 TO BE DEFINED).
 
 **Historical implementation checkpoint — §44:** Private optional package-state watermarks use existing locks/atomic writes, never note bodies or catalogue fields. Passive status GET is distinct from silent initialization and receipt-bound acknowledgement. Both CLI hosts acknowledge only after filtered/redacted output and flush; resumed/forked/print/JSON/RPC paths stay silent. Web literal pre/details content has unread counts, cold reconstruction, explicit Mark as read and workspace/trust/lifetime guards. No AiHarness changelog authoring/generation/human review, automatic assets, telemetry or plugin browser code is introduced.
 
@@ -120,7 +120,7 @@ Each row states observed behavior, the bounded delta and evidence needed to clos
 |---|---|---|
 | CHAT-01 | ABSENT | Pi Web provides PlantUML fences with per-source opt-in rendering via plantuml.com. AiHarness Markdown renderer handles Mermaid and ordinary code fences, with no PlantUML renderer found. Sources W7/A7. Close with local rendering or explicit external-disclosure consent, bounded input, sanitizer/CSP and stale-source browser tests; never silently upload diagram content. |
 | PREF-01 | TO BE DEFINED | Pi Web offers English, Simplified and Traditional Chinese; AiHarness has English/French UI. Sources W1/A7. This is a locale-set difference, not absent internationalization. Decide from user demand; closure requires locale inventory, translations, fallback and layout/browser tests, or acceptance of EN/FR scope. |
-| CHAT-02 | PARTIAL | Both expose context/system-prompt/tool information. AiHarness capabilities endpoint returns effective configured prompt, while run startup separately composes instructions; Pi Web has transcript-context inspection and an exact-prompt adapter. Sources W8/A4/A5. Do not claim either panel is a complete final wire capture. Close by defining configured versus composed versus post-hook/physical payload provenance, then verifying the promised snapshot without exposing secrets. |
+| CHAT-02 | DONE | Both expose context/system-prompt/tool information. The original native prompt-provenance gap is resolved by CHAT-03 (§205); §206 maps that evidence to this parent criterion. Capabilities/Web distinguish redacted configured text, current resolved pre-hook instructions and retained post-hook/pre-dispatch history with explicit temporal/provider/model/branch identity. The promised snapshot is verified in Core, authenticated HTTP and emitted Server/static-Web Chromium. Sources W8/A4/A5 remain the historical comparison. Neither panel is claimed to be a complete final wire capture; current tool information is not reclassified as a historical physical tool payload. |
 | SEC-01 | TO BE DEFINED | Pi Web uses optional password/Basic Auth and shared Pi credential/config stores; AiHarness uses token/cookie access, capability gates, project trust and explicit encrypted credential persistence. Sources W1/W9/A10. Preserve native security requirements; no finding here establishes either product globally safer. Decide interoperability requirements without weakening encryption or accepting browser paths as authority. Close with a threat-modelled boundary decision and targeted negative controls. |
 
 ### Shared baseline — already present, not new integration proposals
@@ -182,7 +182,7 @@ Each row states observed behavior, the bounded delta and evidence needed to clos
 
 | ID | Status | Observed difference and consequence | Completion evidence required |
 |---|---|---|---|
-| CHAT-03 | PARTIAL | **Before-first-run and post-hook prompt views differ.** W `get_state` uses exact-prompt override, else transcript-backed `agent.state.systemPrompt`, else the current session getter before a first persisted prompt. A capabilities emits `effective.values.systemPrompt ?? ''`, while actual admission later resolves instruction sources before sending `instructions.systemPrompt`. E17. A blank configured panel need not mean no system instructions were sent, and W's post-run panel can retain handler changes that a freshly rendered getter would omit. Neither is proven to be a full final serialized physical request. | Label the inspected stage and temporal identity; synthetic test configured-empty plus project instructions, per-run hook edit, first-run versus later read, model switch and redaction. Prefer truthful provenance over a generic debug panel. |
+| CHAT-03 | DONE | **Explicit native prompt provenance (§205).** Capabilities retains redacted configured text and separately returns current resolved pre-hook instructions and the last retained post-hook/pre-dispatch loadout on active ancestry, with read-time session/date and historical provider/model/observed branch identity. Web labels each stage and absence before first admission; history never claims successful dispatch or a final serialized physical request. E17 remains the historical source comparison. | Configured-empty/project instructions, per-run hook modification, first/later reads, model switch, passive reads and redaction verified by owning Core/HTTP tests; emitted Server/static-Web Chromium verifies actual panel, upstream request and reload. No foreign wire or account equivalence claimed. |
 
 ### Side-session policy — refining SES-02
 
@@ -273,7 +273,7 @@ Earlier recommendations below remain proposals and safety cautions, not decision
 
 | Order | IDs | Recommendation, benefit and risk | Relative effort / dependency |
 |---|---|---|---|
-| 1 | CHAT-02 | Define the inspected prompt/context precisely before expanding diagnostics; avoids misleading debugging and accidental secret exposure | Medium; explicit snapshot provenance first |
+| 1 | CHAT-02 | Delivered through CHAT-03 (§205); parent finding closed by evidence review (§206). Preserve configured/resolved/historical distinctions before expanding diagnostics | Closed; no new wire-capture requirement |
 | 2 | SES-02 | Consider native side chats for human detours during long runs. Reuse safe fork infrastructure, but define its own relation and policy. Upstream's `read-mostly` list includes bash/PowerShell and is **not read-only**; copying it verbatim would preserve mutation authority | Large; session/accounting/tool policy plus separate browser evidence |
 | 3 | MOD-02 | Consider on-demand account quota/balance panels for the providers actually used. Keep token-cost estimates visibly separate from account entitlement | Medium to large; provider-specific authenticated read contracts and secret handling |
 | 4 | MOD-01 | Add router management only if local GGUF operation is a real use case; compatible inference already works conceptually through LocalProvider | Large; trusted model-control endpoints, resource/download/cancellation budgets |
@@ -527,7 +527,7 @@ This maps only APIs material to the findings, not endpoint compatibility. AiHarn
 |---|---|---|
 | User-driven detour | `POST /api/sessions/[id]/fork` with `side: true` | Native copy/fork facilities exist; no side relation/flag contract established (SES-02) |
 | Account quota/balance | `POST /api/provider-usage/query` | No equivalent found in inspected native provider API (MOD-02) |
-| Prompt/context | `GET /api/sessions/[id]/context`, agent debug route | Native `GET /api/agent/sessions/:sessionId/capabilities` and session context APIs; snapshot semantics require CHAT-02 review |
+| Prompt/context | `GET /api/sessions/[id]/context`, agent debug route | Native `GET /api/agent/sessions/:sessionId/capabilities` and session context APIs; explicit prompt snapshot semantics verified in §§205–206, without complete final-wire equivalence |
 | Worktrees | `GET/POST/DELETE /api/worktrees` | Native `/api/workspaces/worktrees` GET/POST/DELETE with capability/trust controls; BASE-03 |
 | MCP | `/api/mcp`, `/api/mcp/test`, `/api/mcp/sign-in` | Native MCP status/Test/OAuth/preview/actions; different payloads, not wire compatibility |
 | Subagents | `/api/subagents/profiles`, `/settings`, `/[id]` | Native subagent profiles/settings/runs and stop/acknowledge; different run contract |
@@ -4084,3 +4084,40 @@ The ten §45 starting families also include actual executable tools and command/
 Final Docker regression on `ext02-server-selection-qualified`: **283 tests in 13 complete owners** (Core registry, host ownership/selection/context, transport and journal hooks, explicit SDK, MCP, RPC controller/control, authenticated compaction/MCP HTTP), plus the **61 tests, architecture, types and zero-retry Chromium proof** in §202. The closing PATH-bin regression packed and installed outside the checkout and passed **five Main cases**; §200 separately proves genuine installed RPC. `/tmp/ext02-final-audit-{owners,installed}.log`. No installed Web distribution, live-account support certification or upstream runtime pass is inferred. Predictive documentation and independent baseline-to-current inventory checks confirm that only the EXT-02 criterion moved (`/tmp/ext02-final-audit-docs.log`).
 
 **EXT-02: DONE. Audit: IN PROGRESS — 21/56 closed (37.5%), 35 open (19 PARTIAL, four ABSENT, 12 TO BE DEFINED).**
+
+## 205. CHAT-03 — Truthful prompt inspection (2026-11-29)
+
+User-approved implementation from clean `8c429372`. No new prompt journal, provider codec or execution subsystem: the normal authenticated capabilities read reuses Core instruction resolution and the existing active-ancestry session loadout. Legacy `systemPrompt` stays configured text, now redacted. Additive `promptInspection` separates configured text, current resolved instructions **before hooks**, and optional historical **post-hook/pre-dispatch** loadout. It labels the read-time session/date, historical provider/model and branch leaf at observation. Absence means no retained loadout on this branch, not absence of instructions. Historical state may survive model reselection or compaction; it is not a prediction of the next run, a success receipt, or the final serialized physical request.
+
+Workspace eligibility/current trust gates the preview; session/cwd/workspace/leaf or trust changes during preparation refuse publication. Reads execute no extension hook, MCP preparation or provider work. All prompt views use the current credential redactor, including old historical state. Web checks view identity after the explicit open request and session identity at presentation. Reopening refreshes the snapshot. The existing prompt/tool panel is lazy-loaded with native EN/FR detail copy and a translated import-failure fallback; no guest renderer or new bundle-budget allowance.
+
+| CHAT-03 requirement | Concrete evidence |
+|---|---|
+| Configured-empty plus project instructions, before first run | Added owning `extension-execution-http.test.ts` scenario creates a disposable session with empty configuration and project AGENTS instructions; API returns empty configured text, resolved project text and no history, with zero hook/provider calls. |
+| Per-run hook modification and later read | Same HTTP scenario captures actual mock-provider options and verifies historical post-hook text separately from the fresh pre-hook preview. Existing Core `provider-loadout.test.ts` verifies final start-observer mutation, retry deduplication, switch deltas and cancelled-start non-publication. |
+| Model switch and temporal identity | HTTP reselects a new model/configuration: current text changes without relabelling historical model/prompt; a subsequent real run replaces the loadout. Session/date and observed active branch leaf are explicit. |
+| Redaction and passive reads | Enrolled synthetic secret in project instructions and hook output is absent from every HTTP inspection; repeated reads do not rerun hooks. No personal credentials or live-account mode. |
+| Real Web presentation and reload | New `conversation-live.spec.ts` scenario uses emitted Express/static Web and a loopback upstream. Actual Context panel shows pre-first-run project instructions, later post-hook history/provider/model and truthful limits; captured upstream body contains the redacted hook prompt; browser reload retains historical state. |
+
+Docker qualification on image `a6d21bd0499e`: `make test TEST_ARGS='packages/core/src/agent/provider-loadout.test.ts packages/core/src/prompts/instruction-context.test.ts packages/server/src/api/extension-execution-http.test.ts packages/web/src/components/settings-locale.test.ts packages/web/src/services/api.test.ts'` passes **five complete files/78 tests**; `make typecheck` passes workspace and parity types. `make test-e2e E2E_ARGS='e2e/conversation-live.spec.ts -g "prompt inspection" --retries=0'` passes **one Chromium case/zero retries**. The subsequent complete `make test-e2e E2E_ARGS='e2e/conversation-live.spec.ts --retries=0'` passes **16/16 Chromium cases**, zero retries, on the identical product image. Architecture, predictive documentation lint and `git diff --check` also pass; independent criterion inventory confirms56 rows/22 DONE/18 PARTIAL/4 ABSENT/12 TO BE DEFINED. Logs: `/tmp/chat03-{tests,types,browser}-3.log`, `/tmp/chat03-browser-full.log`, `/tmp/chat03-{architecture,docs}.log`.
+
+Retained initial failures: first eager candidate fails Web bundle build at184900 B gzip versus184320 B; detail-only lazy candidate still fails at184416 B. Early standard validation attempts stop at that build gate without executing tests. Moving the inspected prompt/tool panel together into its own chunk resolves the budget without changing the ceiling. `/tmp/chat03-build.log`, `/tmp/chat03-build-2.log`, `/tmp/chat03-{tests,types,browser}.log` retain those failures. No full repository, upstream, all-browser, vendor/account or serialized-request certification is inferred.
+
+**CHAT-03: DONE. Audit: IN PROGRESS — 22/56 closed (39.3%), 34 open (18 PARTIAL, four ABSENT, 12 TO BE DEFINED).**
+
+## 206. CHAT-02 — Parent finding re-evaluated against CHAT-03 evidence (2026-11-29)
+
+Documentation-only re-evaluation requested by the user. The original closure criterion was to define configured/composed/post-hook versus physical payload provenance and verify the promised snapshot without exposing secrets. It did **not** require implementing a complete serialized request inspector or cloning Pi Web's context adapter. CHAT-03 explicitly refines CHAT-02 (§3); its implementation and source-bound §205 results satisfy that parent criterion.
+
+| Original CHAT-02 requirement | Existing evidence and limit |
+|---|---|
+| Define the inspected stage | `agent-routes.ts` returns distinct configured, resolved pre-hook preview and retained post-hook/pre-dispatch history. `PromptInspection.tsx` labels all three and explicitly excludes final serialized-request and successful-dispatch claims. |
+| Verify the promised snapshot | Core `provider-loadout.test.ts` checks captured prompt/tools against dispatch options, start-observer edits, retries, switches and cancellation. The HTTP scenario checks empty configuration with project instructions, first/later reads, hook output and historical versus newly selected model/configuration. The emitted Server/static-Web browser scenario checks the actual panel, a loopback upstream body and retained history after page reload. These verify the scoped prompt snapshot, not every physical request field or a historical physical tool panel. |
+| Avoid secret exposure | HTTP enrolls a synthetic secret in project instructions/hook output and checks all inspection responses. Chromium checks its synthetic provider key is absent from the panel and that the upstream body carries the redacted hook text. Source applies the current redactor separately to all prompt stages. |
+| State temporal/provenance limits | Read-time session/date, historical provider/model and active branch leaf at observation are explicit. History is retained active-ancestry state, not the next run's prompt, a run timestamp, wire capture or success receipt. Reads do not invoke hooks/model work; reopen refreshes the snapshot. |
+
+Re-read the owning Core/HTTP/browser tests, panel and §205 receipt, rechecked the retained Docker logs (**78 tests**, **16 Chromium cases/zero retries**, workspace/parity types and architecture), and confirmed the current route/panel/browser fixture hashes still match the §205 host/image hash records. These are **reused results**, not new runtime executions or additional independent coverage. The existing context/tool facilities remain native; no claim of whole Pi context-API equivalence, full tool-loadout inspection, account qualification or wire equality is added. No product/test edits are needed for this reclassification. Earlier build failures remain recorded in §205.
+
+**Decision: CHAT-02 PARTIAL → DONE.** Only this parent row changes status; CHAT-03 remains DONE. The fixed56-row inventory counts both IDs as defined by the original report, but the shared implementation/tests are not counted twice as delivered work. Documentation lint, `git diff --check` and the independent status inventory validate this documentation-only update.
+
+**Audit: IN PROGRESS — 23/56 closed (41.1%), 33 open (17 PARTIAL, four ABSENT, 12 TO BE DEFINED).**

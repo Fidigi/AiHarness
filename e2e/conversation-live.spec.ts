@@ -21,6 +21,7 @@ let root: string, cwd: string, base: string;
 let host: Awaited<ReturnType<typeof start>>;
 let upstream: ReturnType<typeof createServer>;
 const calls = new Map<string, number>();
+const promptBodies = new Map<string, string>();
 const envNames = ['AI_HARNESS_AUTH_TOKEN', 'AI_HARNESS_ADMIN_TOKEN', 'AI_HARNESS_MASTER_KEY', 'AI_HARNESS_AGENT_DIR'] as const;
 const previous = envNames.map(name => process.env[name]);
 const png = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j1ioAAAAASUVORK5CYII=';
@@ -41,7 +42,9 @@ test.beforeAll(async ({ request }) => {
   await mkdir(path.join(cwd, '.ai-harness', 'extensions'), { recursive: true });
   await writeFile(path.join(cwd, '.ai-harness', 'extensions', 'reading.js'), `import { access } from 'node:fs/promises';
 import path from 'node:path';
-export default api => api.registerTool({ name: 'reading_probe', description: 'Native reading probe',
+export default api => { api.before('before:provider', event => event.messages.some(message => message.content === 'plain:prompt-provenance')
+  ? { options: { ...event.options, systemPrompt: 'BROWSER_POST_HOOK web02-model-disposable' } } : undefined);
+api.registerTool({ name: 'reading_probe', description: 'Native reading probe',
   parameters: { type: 'object', properties: { key: { type: 'string' }, dialog: { type: 'boolean' } }, required: ['key'] },
   execute: async (input, context, signal) => {
     await context.onProgress({ version: 1, content: 'Native tool in progress' });
@@ -50,7 +53,7 @@ export default api => api.registerTool({ name: 'reading_probe', description: 'Na
     return { content: 'Native structured result', structuredContent: { verified: true, count: 2 },
       blocks: [{ type: 'image', mediaType: 'image/png', name: 'reading.png', url: '${png}' }] };
   }
-});`);
+}); };`);
   process.env.AI_HARNESS_AUTH_TOKEN = 'web02-disposable'; process.env.AI_HARNESS_ADMIN_TOKEN = 'web02-disposable';
   process.env.AI_HARNESS_MASTER_KEY = '22'.repeat(32); process.env.AI_HARNESS_AGENT_DIR = path.join(root, 'agent');
   upstream = createServer(async (request, response) => {
@@ -59,7 +62,7 @@ export default api => api.registerTool({ name: 'reading_probe', description: 'Na
     const chunks: Buffer[] = []; for await (const chunk of request) chunks.push(Buffer.from(chunk));
     const body = JSON.parse(Buffer.concat(chunks).toString()) as { messages: Array<{ role: string; content: unknown }> };
     const prompt = body.messages.filter(message => message.role === 'user' && typeof message.content === 'string' && /^\w+:[\w-]+$/.test(message.content)).at(-1)!.content as string;
-    const [mode, key] = prompt.split(':'); const attempt = (calls.get(key) ?? 0) + 1; calls.set(key, attempt);
+    const [mode, key] = prompt.split(':'); promptBodies.set(key, JSON.stringify(body)); const attempt = (calls.get(key) ?? 0) + 1; calls.set(key, attempt);
     if (mode === 'retry' && attempt === 1) {
       await wait(key + '-fail', response);
       response.writeHead(503, { 'Content-Type': 'application/json' }); response.end(JSON.stringify({ error: { message: 'Temporary reading outage' } })); return;
@@ -109,6 +112,40 @@ test.afterAll(async () => {
   envNames.forEach((name, index) => { if (previous[index] === undefined) delete process.env[name]; else process.env[name] = previous[index]; });
   if (root) await rm(root, { recursive: true, force: true });
 });
+test('prompt inspection separates current instructions from retained post-hook history', async ({ page }) => {
+  const instructions = path.join(cwd, 'AGENTS.md');
+  await writeFile(instructions, 'BROWSER_PROJECT_INSTRUCTIONS web02-model-disposable');
+  try {
+    const session = await create(page, 'Prompt provenance');
+    await page.goto(`${base}/chat/${session.id}`);
+    const context = page.getByRole('button', { name: 'Context', exact: true });
+    await context.click();
+    const panel = page.locator('.capabilities-panel');
+    await expect(panel.getByText('System prompt inspection', { exact: true })).toBeVisible();
+    await expect(panel).toContainText('Current resolved instructions (before hooks)');
+    await expect(panel).toContainText('BROWSER_PROJECT_INSTRUCTIONS [REDACTED]');
+    await expect(panel).toContainText('No historical prompt recorded on this branch.');
+    await expect(panel).not.toContainText('web02-model-disposable');
+    await context.click();
+    await gate('prompt-provenance-finish');
+    const response = await page.request.post(`${base}/api/agent/runs`, { data: { sessionId: session.id, cwd,
+      provider: 'reading-upstream', model: 'reading-model', input: 'plain:prompt-provenance', maxRetries: 0 } });
+    expect(response.status()).toBe(202);
+    await expect.poll(async () => (await state(page, session.id)).run?.phase).toBe('completed');
+    await context.click();
+    await expect(panel).toContainText('Historical prompt (after hooks, before dispatch)');
+    await expect(panel).toContainText('BROWSER_POST_HOOK [REDACTED]');
+    await expect(panel).toContainText('reading-upstream / reading-model');
+    await expect(panel).toContainText('not proof of a sent or successful request');
+    await expect(panel).not.toContainText('web02-model-disposable');
+    expect(promptBodies.get('prompt-provenance')).toContain('BROWSER_POST_HOOK [REDACTED]');
+    await page.reload();
+    await page.getByRole('button', { name: 'Context', exact: true }).click();
+
+    await expect(page.locator('.capabilities-panel')).toContainText('BROWSER_POST_HOOK [REDACTED]');
+  } finally { await rm(instructions, { force: true }); }
+});
+
 async function state(page: Page, id: string) {
   const response = await page.request.get(`${base}/api/agent/sessions/${id}/state`); expect(response.status(), await response.text()).toBe(200);
   return await response.json() as { run: AgentRunSnapshot; session: { messages: Message[] }; lastSequence: number };

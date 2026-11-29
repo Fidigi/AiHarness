@@ -276,7 +276,7 @@ export const enLocale: LocalePlugin = {
     'chat.paletteResourceLoaded': 'Resource loaded from {source}; review it, then send.',
     'chat.context': 'Context',
     'chat.mobileActions': 'Conversation actions',
-    'chat.systemPrompt': 'Effective system prompt',
+    'chat.systemPrompt': 'System prompt inspection',
     'chat.systemPromptEmpty': 'No custom system prompt.',
     'chat.activeTools': '{count} active tools',
     'chat.capabilitiesFailed': 'Could not load agent capabilities.',

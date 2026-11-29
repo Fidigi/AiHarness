@@ -358,6 +358,13 @@ export async function getPaletteResource(
 
 export interface AgentCapabilities {
   systemPrompt: string;
+  promptInspection?: {
+    sessionId: string;
+    observedAt: string;
+    configured: string;
+    resolvedPreview: string;
+    historical?: { stage: 'post-hook-pre-dispatch'; branchLeafId: string | null; provider: string; model: string | null; systemPrompt: string };
+  };
   toolPreset: string;
   tools: Array<{ name: string; description: string; parameters: Record<string, unknown>; extensionId: string }>;
 }

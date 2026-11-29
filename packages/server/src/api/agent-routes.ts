@@ -3,6 +3,7 @@ import {
   createExtensionHostSession,
   createProviderBranchSummarizer,
   processExtensionInput,
+  resolveInstructionPrompt,
   type InputMessageBlock,
   copyCompactionResponse,
   type AgentEvent,
@@ -485,8 +486,32 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>): Ro
         sessionId: session.id,
         session,
       });
+      const cwd = session.cwd, leafId = session.activeLeafId, workspaceId = session.workspaceId;
+      if (cwd && await services.workspaceManager.resolve(cwd, { kind: 'directory' }).catch(() => undefined) !== cwd) {
+        response.status(403).json({ error: 'Workspace unavailable for prompt inspection.' });
+        return;
+      }
+      const projectTrusted = !!cwd && await services.trustManager.isTrusted(cwd);
+      const instructions = cwd ? await resolveInstructionPrompt({ cwd, agentDir: services.agentSettings.agentDir,
+        agentDirTrusted: true, projectTrusted, systemPromptText: effective.values.systemPrompt }) : undefined;
+      if (services.sessionManager.get(session.id) !== session || session.cwd !== cwd
+        || session.workspaceId !== workspaceId || session.activeLeafId !== leafId
+        || (!!cwd && await services.trustManager.isTrusted(cwd)) !== projectTrusted) {
+        response.status(409).json({ error: 'Prompt inspection changed; read again.' });
+        return;
+      }
+      const loadout = services.sessionManager.getSessionLoadout(session.id);
       response.json({
-        systemPrompt: effective.values.systemPrompt ?? '',
+        systemPrompt: services.redactText(effective.values.systemPrompt ?? ''),
+        promptInspection: {
+          sessionId: session.id,
+          observedAt: new Date().toISOString(),
+          configured: services.redactText(effective.values.systemPrompt ?? ''),
+          resolvedPreview: services.redactText(instructions?.systemPrompt ?? ''),
+          ...(loadout ? { historical: { stage: 'post-hook-pre-dispatch', branchLeafId: leafId ?? null,
+            provider: services.redactText(loadout.provider), model: loadout.model === null ? null : services.redactText(loadout.model),
+            systemPrompt: services.redactText(loadout.systemPrompt) } } : {}),
+        },
         toolPreset: effective.values.toolPreset ?? 'default',
         tools: services.agentRuntime.getTools(
           effective.values.toolPreset,
