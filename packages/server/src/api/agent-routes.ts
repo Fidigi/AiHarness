@@ -117,7 +117,6 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>): Ro
   router.get('/palette', async (request, response, next) => {
     try {
       const services = await servicesPromise;
-      const { extensionRegistry } = services;
       const builtins = [
         ['auto-compact', 'Set automatic compaction: auto, on, or off'],
         ['compact', 'Compact conversation context'],
@@ -128,16 +127,13 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>): Ro
         ['reload', 'Reload resources'],
         ['stats', 'Open session statistics'],
       ].map(([name, description]) => ({ name, description, source: 'builtin' }));
-      const extensions = extensionRegistry.getCommands().map(command => ({
-        ...command,
-        source: 'extension',
-      }));
       const cwd = typeof request.query.cwd === 'string' ? request.query.cwd : undefined;
       const projectId = typeof request.query.projectId === 'string' ? request.query.projectId : undefined;
       const [skillCatalog, pluginCatalog] = await Promise.all([
         services.skillCatalog.getCatalog({ cwd, projectId }).catch(() => undefined),
         services.pluginService.getCatalog({ cwd, projectId }).catch(() => undefined),
       ]);
+      const extensions = (await services.readWorkspaceCommands(cwd,projectId)).map(command=>({...command,source:'extension'}));
       const skills = (skillCatalog?.skills ?? []).filter(skill => skill.modelInvocable).map(skill => ({
         name: skill.name,
         description: skill.description,

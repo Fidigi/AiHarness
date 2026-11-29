@@ -3,13 +3,15 @@ import { ExtensionRegistry, readExtensionCatalogue, createExtensionHostContext }
 
 it('reads cached contribution metadata without executing mutated package getters or publishing argv values',async()=>{
   const registry=new ExtensionRegistry();let descriptions=0,options=0;
+  const command={get description(){descriptions++;return 'Captured description';},usage:'/owned value',handler:()=>''};
   await registry.load('owner',api=>{
-    api.registerCommand('owned',{get description(){descriptions++;return 'Captured description';},usage:'/owned value',handler:()=>''});
+    api.registerCommand('owned',command);
     api.registerOption('owned-value',{type:'string',get description(){options++;return 'Option description';},default:'public-default',completions:['one']});
   });
   registry.setOptionValues({'owned-value':'PRIVATE_ARGV_VALUE'});
   const before=[descriptions,options],getter=vi.fn(()=>{throw Error('Must not read package getter');});
-  Object.defineProperty(registry.getCommand('owned')!,'description',{get:getter});
+  Object.defineProperty(command,'description',{get:getter});
+  expect(Object.isFrozen(registry.getCommand('owned'))).toBe(true);
   const result=readExtensionCatalogue(registry);
   expect(result.commands).toEqual([{name:'owned',description:'Captured description',usage:'/owned value',extensionId:'owner',source:'extension'}]);
   expect(result.options[0]).toMatchObject({name:'owned-value',default:'public-default'});expect(result.models).toBeNull();expect(result.modelPatterns).toEqual([]);

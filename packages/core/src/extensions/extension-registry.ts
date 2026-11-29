@@ -651,8 +651,13 @@ export class ExtensionRegistry {
   getShortcut(chord:string):ExtensionShortcut|undefined {return this.shortcuts.get(normalizeExtensionShortcut(chord))?.value;}
   getShortcuts():Array<{chord:string;description:string;extensionId:string}>{return [...this.shortcuts].map(([chord,entry])=>({chord,description:entry.value.description,extensionId:entry.owner}));}
 
-  getCommands(): Array<{ name: string; description: string; usage?: string; extensionId: string }> {
-    return this.resolvedCommands().map(({name, entry}) => ({ name, ...this.commandMetadata.get(entry.value)!, extensionId: entry.owner }));
+  /** A supplied scope exposes only global commands and commands from its admitted project root. */
+  getCommands(scope?: { projectCwd?: string }): Array<{ name: string; description: string; usage?: string; extensionId: string }> {
+    return this.resolvedCommands().flatMap(({name, entry}) => {
+      const source=this.loaded.get(entry.owner)?.source;
+      if(scope && source?.project && source.cwd!==scope.projectCwd)return [];
+      return [{name,...this.commandMetadata.get(entry.value)!,extensionId:entry.owner}];
+    });
   }
 
   /** Host lookup only; no guest execution or passive discovery. */

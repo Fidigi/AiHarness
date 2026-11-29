@@ -100,7 +100,7 @@ it('refuses overlapping workspace reloads without redirecting admitted extension
  await mkdir(projectExtensions(cwd),{recursive:true});await mkdir(projectExtensions(peer),{recursive:true});
  const entry=(dir:string)=>path.join(projectExtensions(dir),'reload-proof.mjs');
  for(const [dir,command] of [[cwd,'source-reload-proof'],[peer,'peer-reload-proof']]){
-   await writeFile(entry(dir),`export default api=>api.registerCommand(${JSON.stringify(command)},{description:'Workspace proof',handler:()=> 'loaded'});`);
+   await writeFile(entry(dir),`export default api=>{api.registerCommand(${JSON.stringify(command)},{description:'Workspace proof',handler:()=> 'loaded'});${dir===cwd?"api.registerCommand('mcp',{description:'Project MCP command',handler:()=> 'owned'});":''}};`);
  }
  await services.trustManager.trust(peer);
  const registry=services.extensionRegistry,discover=services.pluginService.getEnabledExtensionFiles.bind(services.pluginService);
@@ -120,11 +120,39 @@ it('refuses overlapping workspace reloads without redirecting admitted extension
    const command=(id:string)=>post(`agent/sessions/${id}/commands/source-reload-proof`,{});
    expect(await(await command(local.id)).json()).toEqual({output:'loaded'});
    expect((await command(foreign.id)).status).toBe(409);
+   const names=async(workspace?:string,projectId?:string)=>{
+     const query=new URLSearchParams();
+     if(workspace)query.set('cwd',workspace);
+     if(projectId)query.set('projectId',projectId);
+     const response=await fetch(`${base}/api/agent/palette?${query}`,{headers});
+     expect(response.status).toBe(200);return (await response.json()).map(({name}:{name:string})=>name);
+   };
+   const catalogue=async(id:string)=>{
+     const snapshot=await services.agentRuntime.createHostControl(id)?.context?.read();
+     expect(snapshot?.status).toBe('accepted');return snapshot?.status==='accepted'?snapshot.state.catalogue.commands.map(row=>row.name):[];
+   };
+   expect(await names(cwd)).toContain('source-reload-proof');
+   expect(await names(peer)).not.toContain('source-reload-proof');
+   expect(await names()).not.toContain('source-reload-proof');
+   expect(await names(cwd,'mismatched-workspace')).not.toContain('source-reload-proof');
+   const mcpOwner=async(workspace:string)=>{
+     const response=await fetch(`${base}/api/mcp?cwd=${encodeURIComponent(workspace)}`,{headers});
+     expect(response.status).toBe(200);return (await response.json()).command.owner;
+   };
+   expect(await mcpOwner(cwd)).toBe('extension');
+   expect(await mcpOwner(peer)).toBe('builtin');
+   expect(await catalogue(local.id)).toContain('source-reload-proof');
+   expect(await catalogue(foreign.id)).not.toContain('source-reload-proof');
    await services.trustManager.untrust(cwd);
-   try{expect((await command(local.id)).status).toBe(409);}finally{await services.trustManager.trust(cwd);}
+   try{
+     expect((await command(local.id)).status).toBe(409);
+     expect(await names(cwd)).not.toContain('source-reload-proof');
+   }finally{await services.trustManager.trust(cwd);}
    const successor=await post('agent/reload',{cwd:peer});expect(successor.status).toBe(200);expect(await successor.json()).toMatchObject({committed:true,errors:[]});
    expect(source.aborted).toBe(true);expect(registry.getCommand('source-reload-proof')).toBeUndefined();expect(registry.getCommand('peer-reload-proof')).toBeDefined();
    expect(services.captureExtensionWorkspace(peer)?.aborted).toBe(false);
+   expect(await names(peer)).toContain('peer-reload-proof');
+   expect(await names(cwd)).not.toContain('peer-reload-proof');
  }finally{
    release();await pending;discovery.mockRestore();await rm(entry(cwd),{force:true});await services.reloadResources({cwd});
  }

@@ -70,6 +70,7 @@ export interface RuntimeServiceOptions {
 export interface RuntimeServices {
   createDirectChatHost?(provider: AiProvider, name: string, sessionId: string): ExtensionDirectChatHost | undefined;
   captureExtensionWorkspace(cwd:string, projectId?:string):AbortSignal|undefined;
+  readWorkspaceCommands(cwd?:string,projectId?:string):Promise<ReturnType<ExtensionRegistry['getCommands']>>;
   sessionManager: SessionManager;
   sessionStore: JsonlSessionStore;
   workspaceManager: WorkspaceManager;
@@ -285,7 +286,10 @@ export async function createRuntimeServices(
     ...(exclusiveHost ? {} : {
       enableMarkdownDisplay:true,
       resolveHostControlCwd: (cwd: string) => workspaceManager.resolve(cwd, { kind: 'directory' }),
-      readHostCatalogue:()=>readExtensionCatalogue(extensionRegistry,modelCatalog.readCached()?.flatMap(group=>group.models.map(model=>({provider:model.provider,id:model.id,name:model.name})))??null),
+      readHostCatalogue:session=>readExtensionCatalogue(extensionRegistry,
+        modelCatalog.readCached()?.flatMap(group=>group.models.map(model=>({provider:model.provider,id:model.id,name:model.name})))??null,[],
+        extensionRegistry.getCommands({projectCwd:session.cwd && captureExtensionWorkspace(session.cwd,session.workspaceId)?session.cwd:undefined})
+          .map(command=>({...command,source:'extension'}))),
       resolveHostSelection: async (session,_signal,current) => readAgentSelection(selectionServices,session,current),
       applyHostSelection: (session,change,signal,current,isCurrent) => applyAgentSelection(selectionServices,session,change,signal,current,isCurrent),
       resolveHostControlRequest: async (session: Session) => resolveAgentRunPolicy(
@@ -431,6 +435,12 @@ export async function createRuntimeServices(
     const admitted=admittedExtensionWorkspace;
     if(!admitted || admitted.scope.cwd!==cwd || projectId!==undefined && projectId!==admitted.scope.projectId)return;
     return admitted.controller.signal;
+  };
+  const readWorkspaceCommands:RuntimeServices['readWorkspaceCommands']=async(cwd,projectId)=>{
+    const lease=cwd?captureExtensionWorkspace(cwd,projectId):undefined;
+    const canonical=lease && cwd?await workspaceManager.resolve(cwd,{kind:'directory'}).catch(()=>undefined):undefined;
+    const projectCwd=canonical && canonical===cwd && await trustManager.isTrusted(canonical) && !lease?.aborted?canonical:undefined;
+    return extensionRegistry.getCommands({projectCwd});
   };
   let rejectInvalidPackageExtensions = false;
   let packageFiles: string[] = [];
@@ -650,6 +660,7 @@ export async function createRuntimeServices(
     resolvePackages,
     createDirectChatHost,
     captureExtensionWorkspace,
+    readWorkspaceCommands,
     resolveProvider: provider => proxy.getAgentProvider(provider) ?? extensionRegistry.getVirtualProvider(provider),
     recordUsage: (provider, model, usage) => proxy.recordUsage(provider, model, usage),
     redactText: value => proxy.redactText(value),
