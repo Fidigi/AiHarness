@@ -373,7 +373,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
     await test.info().attach('file-upload-policy', { body: await page.screenshot(), contentType: 'image/png' });
     let releaseUpload!: () => void;
     const uploadGate = new Promise<void>(resolve => { releaseUpload = resolve; });
-    await page.route('**/api/files/upload', async route => { await uploadGate; await route.fallback(); });
+    await page.route(/\/api\/files\/upload(?:\?|$)/, async route => { await uploadGate; await route.fallback(); });
     const posting = page.waitForRequest(request => new URL(request.url()).pathname === '/api/files/upload');
     try {
       const choosing = page.waitForEvent('filechooser');

@@ -728,7 +728,7 @@ describe('Web API service', () => {
   });
 
   it('reports preparation and real transport progress for file uploads', async () => {
-    const requests: Array<{ body: string; headers: Record<string, string> }> = [];
+    const requests: Array<{ url: string; body: FormData; headers: Record<string, string> }> = [];
     class MockXMLHttpRequest {
       status = 201;
       responseText = JSON.stringify({ files: ['progress.txt'], collision: 'reject' });
@@ -740,12 +740,13 @@ describe('Web API service', () => {
         },
       };
       private uploadProgress?: (event: ProgressEvent) => void;
-      open(): void { /* Captured by send. */ }
+      private url = '';
+      open(_method: string, url: string): void { this.url = url; }
       setRequestHeader(name: string, value: string): void { this.headers[name] = value; }
       addEventListener(type: string, listener: () => void): void { this.listeners.set(type, listener); }
-      send(body: string): void {
-        requests.push({ body, headers: this.headers });
-        this.uploadProgress?.({ loaded: body.length, total: body.length, lengthComputable: true } as ProgressEvent);
+      send(body: FormData): void {
+        requests.push({ url: this.url, body, headers: this.headers });
+        this.uploadProgress?.({ loaded: 512, total: 512, lengthComputable: true } as ProgressEvent);
         this.listeners.get('load')?.();
       }
       abort(): void { this.listeners.get('abort')?.(); }
@@ -754,10 +755,8 @@ describe('Web API service', () => {
     vi.stubGlobal('XMLHttpRequest', MockXMLHttpRequest);
     setAuthToken('upload-token');
     const progress: string[] = [];
-    const file = {
-      name: 'progress.txt', size: 8,
-      arrayBuffer: async () => new TextEncoder().encode('progress').buffer,
-    } as File;
+    const file = new File(['progress'], 'progress.txt');
+    const read = vi.spyOn(file, 'arrayBuffer');
 
     const result = await uploadFiles('/workspace', '.', [file], {
       onProgress: value => progress.push(value.phase),
@@ -766,7 +765,14 @@ describe('Web API service', () => {
     expect(result).toMatchObject({ success: true, data: { files: ['progress.txt'] } });
     expect(progress).toEqual(['preparing', 'preparing', 'uploading', 'complete']);
     expect(requests[0]?.headers.Authorization).toBe('Bearer upload-token');
-    expect(JSON.parse(requests[0]!.body)).toMatchObject({ cwd: '/workspace', path: '.', collision: 'reject' });
+    const { body, url, headers } = requests[0]!;
+    expect(headers).not.toHaveProperty('Content-Type');
+    expect(Object.fromEntries(new URL(url, 'http://localhost').searchParams)).toEqual({ cwd: '/workspace', path: '.', collision: 'reject' });
+    expect(body.getAll('files')).toEqual([file]);
+    expect(read).not.toHaveBeenCalled();
+    const cancelled = await uploadFiles('/workspace', '.', [file], { signal: AbortSignal.abort() });
+    expect(cancelled.success).toBe(false);
+    expect(requests).toHaveLength(1);
   });
 
 });

@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, stat, truncate, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
 import { start, stop } from '../packages/server/dist/index.js';
@@ -117,13 +117,13 @@ for (const scenario of [
     await uploadButton.click();
     await expect(explorer.locator('.upload-options')).toContainText(cwd);
     await expect(explorer.locator('.upload-options select')).toHaveValue('reject');
-    const rejected = page.waitForResponse(response => response.url().endsWith('/api/files/upload'));
+    const rejected = page.waitForResponse(response => new URL(response.url()).pathname === '/api/files/upload');
     await upload.setInputFiles({ name: 'data.csv', mimeType: 'text/csv', buffer: Buffer.from('new,value\n') });
     expect((await rejected).status()).toBe(409); expect(await readFile(path.join(cwd, 'data.csv'), 'utf8')).toBe(fresh);
     await expect(upload).toBeEnabled();
     await uploadButton.click();
     await explorer.locator('.upload-options select').selectOption('rename');
-    const renamed = page.waitForResponse(response => response.url().endsWith('/api/files/upload'));
+    const renamed = page.waitForResponse(response => new URL(response.url()).pathname === '/api/files/upload');
     await upload.setInputFiles({ name: 'data.csv', mimeType: 'text/csv', buffer: Buffer.from('new,value\n') });
     expect((await renamed).status()).toBe(201);
     expect(await readFile(path.join(cwd, 'data (1).csv'), 'utf8')).toBe('new,value\n');
@@ -227,6 +227,27 @@ for (const scenario of [
       const originalDocx = page.waitForEvent('download');
       await panel.getByRole('link', { name: copy.download, exact: true }).click();
       expect(await readFile((await (await originalDocx).path())!)).toEqual(richDocxDocument());
+
+      const largeUpload = path.join(root, 'browser-upload.bin');
+      const largeUploadSize = 65 * 1024 * 1024;
+      await writeFile(largeUpload, 'browser multipart payload');
+      await truncate(largeUpload, largeUploadSize);
+      await expect(uploadButton).toBeEnabled();
+      await uploadButton.click();
+      const transferred = page.waitForResponse(response => new URL(response.url()).pathname === '/api/files/upload');
+      await upload.setInputFiles(largeUpload);
+      const transfer = await transferred;
+      expect(transfer.status()).toBe(201);
+      expect(transfer.request().headers()['content-type']).toMatch(/^multipart\/form-data; boundary=/);
+      expect((await stat(path.join(cwd, 'browser-upload.bin'))).size).toBe(largeUploadSize);
+      const sourceRequests: string[] = [];
+      page.on('request', request => { if (new URL(request.url()).pathname === '/api/files/source') sourceRequests.push(request.url()); });
+      await explorer.locator('.file-name').filter({ hasText: 'browser-upload.bin' }).click();
+      await expect(panel.locator('.viewer-content')).toContainText('too large to preview');
+      expect(sourceRequests).toEqual([]);
+      const largeAttachment = page.waitForEvent('download');
+      await panel.getByRole('link', { name: copy.download, exact: true }).click();
+      expect((await stat((await (await largeAttachment).path())!)).size).toBe(largeUploadSize);
 
       // Genuine Sidebar -> Git worktree -> fresh trust -> rekeyed files, not mocked DTOs.
       const checkout = path.join(root, 'checkout');

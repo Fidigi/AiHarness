@@ -136,7 +136,7 @@ describe('native authenticated document reads', () => {
     expect((await read(other, wide.cursor, chunk)).content.startsWith('😀B')).toBe(true);
     await truncate(path.join(cwd, other), 1);
     expect((await source(other, { cursor: wide.cursor, after: String(2 * chunk) })).status).toBe(409);
-    const oversized = path.join(cwd, 'past-download-limit.log');
+    const oversized = path.join(cwd, 'past-source-limit.log');
     await writeFile(oversized, '');
     await truncate(oversized, 64 * 1024 * 1024 + 1);
     expect((await source(path.basename(oversized))).status).toBe(413);

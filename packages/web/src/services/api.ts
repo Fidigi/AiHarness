@@ -1150,6 +1150,7 @@ export interface WorkspaceFileContent {
   language: string;
   binary: boolean;
   tooLarge?: boolean;
+  sourcePageable?: boolean;
   lineCount?: number;
   content?: string;
 }
@@ -1258,14 +1259,15 @@ export async function uploadFiles(
   } = {},
 ): Promise<ApiResponse<{ files: string[]; collision?: string }>> {
   try {
+    const maxBytes = 100 * 1024 * 1024;
     if (!Array.isArray(files) || files.length < 1 || files.length > 20
       || files.some(file => !file || !Number.isSafeInteger(file.size) || file.size < 0
-        || file.size > 6 * 1024 * 1024 || typeof file.name !== 'string' || file.name.length > 255)) {
+        || file.size > maxBytes || typeof file.name !== 'string' || file.name.length > 255)) {
       throw new Error('Invalid upload selection.');
     }
     const totalSourceBytes = files.reduce((total, file) => total + file.size, 0);
-    if (totalSourceBytes > 9 * 1024 * 1024) throw new Error('Upload selection is too large.');
-    const encoded: Array<{ name: string; content: string }> = [];
+    if (totalSourceBytes > maxBytes) throw new Error('Upload selection is too large.');
+    const body = new FormData();
     let preparedBytes = 0;
     options.onProgress?.({
       phase: 'preparing', loadedBytes: 0, totalBytes: totalSourceBytes,
@@ -1273,35 +1275,27 @@ export async function uploadFiles(
     });
     for (const [fileIndex, file] of files.entries()) {
       if (options.signal?.aborted) throw new DOMException('Upload cancelled.', 'AbortError');
-      const bytes = new Uint8Array(await file.arrayBuffer());
-      if (bytes.byteLength > 6 * 1024 * 1024 || preparedBytes + bytes.byteLength > 9 * 1024 * 1024) {
-        throw new Error('Upload selection is too large.');
-      }
-      let binary = '';
-      for (let index = 0; index < bytes.length; index += 0x8000) {
-        binary += String.fromCharCode(...bytes.subarray(index, index + 0x8000));
-      }
-      encoded.push({ name: file.name, content: btoa(binary) });
-      preparedBytes += bytes.byteLength;
+      body.append('files', file);
+      preparedBytes += file.size;
       options.onProgress?.({
         phase: 'preparing', loadedBytes: preparedBytes, totalBytes: totalSourceBytes,
         completedFiles: fileIndex + 1, totalFiles: files.length,
       });
     }
 
-    const body = JSON.stringify({ cwd, path, files: encoded, collision: options.collision ?? 'reject' });
+    if (options.signal?.aborted) throw new DOMException('Upload cancelled.', 'AbortError');
+    const query = new URLSearchParams({ cwd, path, collision: options.collision ?? 'reject' });
     const data = await new Promise<{ files: string[]; collision?: string; error?: string }>((resolve, reject) => {
       const request = new XMLHttpRequest();
       const abort = () => request.abort();
-      request.open('POST', `${API_BASE}/files/upload`);
+      request.open('POST', `${API_BASE}/files/upload?${query}`);
       request.timeout = 120_000;
       request.withCredentials = true;
-      request.setRequestHeader('Content-Type', 'application/json');
       authenticateXhr(request);
       request.upload.addEventListener('progress', event => {
         options.onProgress?.({
           phase: 'uploading', loadedBytes: event.loaded,
-          totalBytes: event.lengthComputable ? event.total : body.length,
+          totalBytes: event.lengthComputable ? event.total : Math.max(totalSourceBytes, event.loaded),
           completedFiles: 0, totalFiles: files.length,
         });
       });

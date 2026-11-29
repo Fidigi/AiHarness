@@ -667,7 +667,7 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost }: { isOpe
           </nav>
           <div className="viewer-content">
             {viewerTab === 'diff' ? diffBinary ? <p className="panel-empty">{t('files.binaryDiff')}</p> : <DiffView diff={diff} />
-              : selected.tooLarge ? viewerTab === 'source' ? <Suspense fallback={<p role="status">{copy.loading}</p>}>
+              : selected.tooLarge ? viewerTab === 'source' && selected.sourcePageable !== false ? <Suspense fallback={<p role="status">{copy.loading}</p>}>
                 <PagedSource key={JSON.stringify([workspace.cwd, selected.path, selected.modifiedAt, selected.size])}
                   cwd={workspace.cwd} path={selected.path} size={selected.size} modifiedAt={selected.modifiedAt}
                   french={locale === 'fr'} reopen={() => void openFile(selected.path, 'source')} />

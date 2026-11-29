@@ -19,14 +19,16 @@ import type { RuntimeServices } from '../runtime/services.js';
 import { requireCapability } from '../security/request-security.js';
 import { SseChannel } from './sse-channel.js';
 import { docxPreview, DocumentPreviewError } from './docx-preview.js';
+import { FILE_TRANSFER_BYTES, MAX_UPLOAD_FILES, readMultipartUpload } from './file-upload.js';
+import { sessionCopyRequest } from './session-copy-request.js';
 
 const execFileAsync = promisify(execFile);
 const MAX_SOURCE_BYTES = 2 * 1024 * 1024;
 const SOURCE_PAGE_BYTES = 256 * 1024;
 const MAX_SOURCE_READS = 32;
 const SOURCE_READ_TTL_MS = 5 * 60_000;
-const MAX_UPLOAD_BYTES = 6 * 1024 * 1024;
-const MAX_DOWNLOAD_BYTES = 64 * 1024 * 1024;
+const MAX_PAGED_SOURCE_BYTES = 64 * 1024 * 1024;
+const MAX_LEGACY_UPLOAD_BYTES = 6 * 1024 * 1024;
 const MAX_INDEX_ENTRIES = 100_000;
 const MAX_DIRECTORY_ENTRIES = 10_000;
 const MAX_FILE_WATCHERS = 128;
@@ -177,8 +179,8 @@ async function gitStatus(cwd: string): Promise<{
   }
 }
 
-async function readStableDownload(target: string, maxBytes = MAX_DOWNLOAD_BYTES,
-  range?: { offset: number; count: number; revision?: string }): Promise<{
+async function readStableDownload(target: string, maxBytes = FILE_TRANSFER_BYTES,
+  range?: { offset: number; count: number; revision?: string }, signal?: AbortSignal): Promise<{
   bytes: Buffer;
   size: number;
   modifiedAt: string;
@@ -224,9 +226,11 @@ async function readStableDownload(target: string, maxBytes = MAX_DOWNLOAD_BYTES,
     if ((range?.revision && range.revision !== revision) || start > opened.size) {
       throw Object.assign(new Error('Le fichier a changé depuis la lecture précédente.'), { status: 409, code: 'FILE_SOURCE_CHANGED' });
     }
+    signal?.throwIfAborted();
     const bytes = Buffer.allocUnsafe(Math.min(opened.size - start, range?.count ?? opened.size));
     let offset = 0;
     while (offset < bytes.length) {
+      signal?.throwIfAborted();
       const result = await handle.read(bytes, offset, bytes.length - offset, start + offset);
       if (result.bytesRead === 0) break;
       offset += result.bytesRead;
@@ -270,6 +274,7 @@ function containsKnownCredential(services: RuntimeServices, bytes: Buffer): bool
   const chunkBytes = 64 * 1024;
   for (let offset = 0; offset < bytes.length; offset += chunkBytes) {
     redactor.push(decoder.decode(bytes.subarray(offset, offset + chunkBytes), { stream: true }));
+    if (redactor.redacted) return true;
   }
   redactor.push(decoder.decode());
   redactor.flush();
@@ -286,12 +291,35 @@ function availableUploadPath(directory: string, name: string, occupied: Set<stri
   throw Object.assign(new Error('Impossible de choisir un nom de fichier libre.'), { status: 409 });
 }
 
-async function writeStableUpload(destination: string, bytes: Buffer, overwrite: boolean): Promise<void> {
+function readLegacyUpload(input: unknown): Array<{ name: unknown; bytes: Buffer }> {
+  if (!Array.isArray(input) || input.length < 1 || input.length > MAX_UPLOAD_FILES) {
+    throw Object.assign(new Error('Entre 1 et 20 fichiers sont requis.'), { status: 400 });
+  }
+  let total = 0;
+  return input.map(file => {
+    const content: unknown = file?.content;
+    if (typeof content !== 'string' || content.length > 12 * 1024 * 1024
+      || content.length % 4 || !/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/u.test(content)) {
+      throw Object.assign(new Error('Upload invalide.'), { status: 400 });
+    }
+    const bytes = Buffer.from(content, 'base64');
+    if (bytes.toString('base64') !== content) throw Object.assign(new Error('Upload invalide.'), { status: 400 });
+    total += bytes.length;
+    if (bytes.length > MAX_LEGACY_UPLOAD_BYTES || total > 9 * 1024 * 1024) {
+      throw Object.assign(new Error('Fichier ou lot uploadé trop volumineux.'), { status: 413 });
+    }
+    return { name: file.name, bytes };
+  });
+}
+
+async function writeStableUpload(destination: string, bytes: Buffer, overwrite: boolean, signal: AbortSignal, beforeCommit: () => Promise<void>): Promise<void> {
   try {
     await atomicWriteStableFile(destination, bytes, {
       overwrite,
-      maxBytes: MAX_UPLOAD_BYTES,
+      maxBytes: FILE_TRANSFER_BYTES,
       mode: 0o600,
+      signal,
+      beforeCommit,
     });
   } catch (error) {
     if (!(error instanceof StableFileError)) throw error;
@@ -311,6 +339,7 @@ export function createFileRouter(servicesPromise: Promise<RuntimeServices>): Rou
   });
   let activeWatchers = 0;
   let activeDownloads = 0;
+  let uploading = false;
   const sourceReads = new Map<string, SourceRead>();
 
   router.get('/', async (request, response, next) => {
@@ -373,7 +402,8 @@ export function createFileRouter(servicesPromise: Promise<RuntimeServices>): Rou
           language: languageFor(target),
           binary: false,
           tooLarge: true,
-          downloadable: boundedError.stableSize <= MAX_DOWNLOAD_BYTES,
+          downloadable: boundedError.stableSize <= FILE_TRANSFER_BYTES,
+          sourcePageable: boundedError.stableSize <= MAX_PAGED_SOURCE_BYTES,
         });
         return;
       }
@@ -416,7 +446,7 @@ export function createFileRouter(servicesPromise: Promise<RuntimeServices>): Rou
         read.busy = true;
       }
       const repeat = read && offset === read.offset;
-      const stable = await readStableDownload(target, MAX_DOWNLOAD_BYTES, {
+      const stable = await readStableDownload(target, MAX_PAGED_SOURCE_BYTES, {
         offset, count: repeat ? 0 : SOURCE_PAGE_BYTES, revision: read?.revision,
       });
       if (response.destroyed) return;
@@ -501,6 +531,8 @@ export function createFileRouter(servicesPromise: Promise<RuntimeServices>): Rou
   });
 
   router.get('/download', async (request, response, next) => {
+    const lifetime = sessionCopyRequest(request, response);
+    let buffering = true, releaseSlot: (() => void) | undefined;
     try {
       const services = await servicesPromise;
       const { target } = await workspaceRequest(services, request, 'file');
@@ -514,9 +546,11 @@ export function createFileRouter(servicesPromise: Promise<RuntimeServices>): Rou
         released = true;
         activeDownloads--;
       };
+      releaseSlot = release;
       response.once('finish', release);
-      response.once('close', release);
-      const { bytes } = await readStableDownload(target);
+      response.once('close', () => { if (!buffering) release(); });
+      const { bytes } = await readStableDownload(target, FILE_TRANSFER_BYTES, undefined, lifetime.signal);
+      lifetime.signal.throwIfAborted();
       if (containsKnownCredential(services, bytes)) {
         response.status(409).json({
           error: 'Le téléchargement a été bloqué car le fichier contient une valeur sensible active.',
@@ -528,7 +562,12 @@ export function createFileRouter(servicesPromise: Promise<RuntimeServices>): Rou
         .replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2060-\u206f]/gu, '_');
       response.attachment(downloadName || 'download.bin');
       response.type('application/octet-stream').send(bytes);
-    } catch (error) { next(error); }
+    } catch (error) { if (!lifetime.signal.aborted) next(error); }
+    finally {
+      buffering = false;
+      if (response.destroyed) releaseSlot?.();
+      lifetime.dispose();
+    }
   });
 
   router.get('/index', async (request, response, next) => {
@@ -662,37 +701,43 @@ export function createFileRouter(servicesPromise: Promise<RuntimeServices>): Rou
   });
 
   router.post('/upload', requireCapability('files:write'), async (request, response, next) => {
+    const lifetime = sessionCopyRequest(request, response);
+    const multipart = Boolean(request.is('multipart/form-data'));
+    let owned = false, parent: Awaited<ReturnType<typeof openStableDirectoryHandle>> | undefined;
     try {
       const services = await servicesPromise;
       const { cwd, target: directory } = await workspaceRequest(services, request, 'directory');
-      const files = Array.isArray(request.body?.files) ? request.body.files : [];
-      if (files.length < 1 || files.length > 20) {
-        response.status(400).json({ error: 'Entre 1 et 20 fichiers sont requis.' });
-        return;
-      }
-      const collision = request.body?.collision === 'overwrite' || request.body?.collision === 'rename'
-        ? request.body.collision : 'reject';
+      lifetime.signal.throwIfAborted();
+      if (uploading) throw Object.assign(new Error('Un téléversement est déjà actif.'), { status: 429 });
+      uploading = owned = true;
+      parent = await openStableDirectoryHandle(directory);
+      const identity = await parent.stat({ bigint: true });
+      const checkDestination = async () => {
+        lifetime.signal.throwIfAborted();
+        const current = await workspaceRequest(services, request, 'directory');
+        const fresh = await lstat(current.target, { bigint: true });
+        lifetime.signal.throwIfAborted();
+        if (current.cwd !== cwd || current.target !== directory || !fresh.isDirectory() || fresh.isSymbolicLink()
+          || fresh.dev !== identity.dev || fresh.ino !== identity.ino) {
+          throw Object.assign(new Error('La destination d’upload a changé.'), { status: 409 });
+        }
+      };
+      const policy = multipart ? request.query.collision : request.body?.collision;
+      const collision = policy === 'overwrite' || policy === 'rename' ? policy : 'reject';
+      const files = multipart ? (await readMultipartUpload(request, lifetime.signal)).map(part => {
+        const bytes = Buffer.concat(part.buffers, part.size);
+        part.buffers.length = 0;
+        return { name: part.name, bytes };
+      }) : readLegacyUpload(request.body?.files);
+      await checkDestination();
       const prepared: Array<{ destination: string; bytes: Buffer }> = [];
       const occupied = new Set<string>();
-      let totalBytes = 0;
-      for (const file of files as Array<{ name?: unknown; content?: unknown }>) {
-        if (!file || typeof file !== 'object' || typeof file.name !== 'string'
-          || !file.name || file.name !== path.basename(file.name) || file.name === '.' || file.name === '..'
-          || /[. ]$/u.test(file.name)
-          || /^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/iu.test(file.name)
-          || Buffer.byteLength(file.name) > 255
-          || /[\\/<>:"|?*\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2060-\u206f]/u.test(file.name)
-          || typeof file.content !== 'string' || file.content.length > 12 * 1024 * 1024
-          || file.content.length % 4 !== 0 || !/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/u.test(file.content)) {
+      for (const { name, bytes } of files) {
+        lifetime.signal.throwIfAborted();
+        if (typeof name !== 'string' || !name || name !== path.basename(name) || name === '.' || name === '..'
+          || /[. ]$/u.test(name) || /^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/iu.test(name)
+          || Buffer.byteLength(name) > 255 || /[\\/<>:"|?*\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2060-\u206f]/u.test(name)) {
           throw Object.assign(new Error('Upload invalide.'), { status: 400 });
-        }
-        const bytes = Buffer.from(file.content, 'base64');
-        if (bytes.toString('base64') !== file.content) {
-          throw Object.assign(new Error('Upload invalide.'), { status: 400 });
-        }
-        totalBytes += bytes.length;
-        if (bytes.length > MAX_UPLOAD_BYTES || totalBytes > 9 * 1024 * 1024) {
-          throw Object.assign(new Error('Fichier ou lot uploadé trop volumineux.'), { status: 413 });
         }
         if (containsKnownCredential(services, bytes)) {
           throw Object.assign(new Error('L’upload contient une valeur sensible active.'), {
@@ -701,7 +746,7 @@ export function createFileRouter(servicesPromise: Promise<RuntimeServices>): Rou
           });
         }
         let destination = await services.workspaceManager.resolveDestination(
-          path.join(directory, file.name),
+          path.join(directory, name),
           { base: cwd, kind: 'file' },
         );
         if (!isWithin(cwd, destination)) throw Object.assign(new Error('Destination hors workspace.'), { status: 403 });
@@ -714,27 +759,36 @@ export function createFileRouter(servicesPromise: Promise<RuntimeServices>): Rou
           try { await access(destination); exists = true; } catch { /* Available. */ }
         }
         if (exists && collision === 'rename') {
-          destination = availableUploadPath(directory, file.name, occupied);
+          destination = availableUploadPath(directory, name, occupied);
           while (true) {
-            try {
-              await access(destination);
-              occupied.add(destination);
-              destination = availableUploadPath(directory, file.name, occupied);
-            } catch { break; }
+            lifetime.signal.throwIfAborted();
+            try { await access(destination); } catch { break; }
+            occupied.add(destination);
+            destination = availableUploadPath(directory, name, occupied);
           }
         } else if (exists && collision === 'reject') {
-          throw Object.assign(new Error(`Le fichier existe déjà : ${file.name}`), { status: 409, code: 'FILE_EXISTS' });
+          throw Object.assign(new Error(`Le fichier existe déjà : ${name}`), { status: 409, code: 'FILE_EXISTS' });
         }
         occupied.add(destination);
         prepared.push({ destination, bytes });
       }
       const written: string[] = [];
       for (const file of prepared) {
-        await writeStableUpload(file.destination, file.bytes, collision === 'overwrite');
+        await checkDestination();
+        await writeStableUpload(file.destination, file.bytes, collision === 'overwrite', lifetime.signal, checkDestination);
         written.push(path.relative(cwd, file.destination).split(path.sep).join('/'));
       }
-      response.status(201).json({ files: written, collision });
-    } catch (error) { next(error); }
+      if (!lifetime.signal.aborted) response.status(201).json({ files: written, collision });
+    } catch (error) {
+      if (!lifetime.signal.aborted) {
+        if (multipart && !request.complete) response.set('Connection', 'close');
+        next(error);
+      }
+    } finally {
+      lifetime.dispose();
+      if (owned) uploading = false;
+      await parent?.close().catch(() => undefined);
+    }
   });
 
   router.get('/watch', async (request, response, next) => {

@@ -638,7 +638,14 @@ export async function installMockApi(page: Page, options: MockApiOptions = {}): 
     const request = route.request();
     const url = new URL(request.url());
     const method = request.method();
-    const body = readRequestBody(route);
+    const type = request.headers()['content-type'];
+    let body: unknown;
+    if (url.pathname === '/api/files/upload' && type?.startsWith('multipart/form-data')) {
+      const form = await new Response(new Uint8Array(request.postDataBuffer() ?? []), { headers: { 'Content-Type': type } }).formData();
+      const files = await Promise.all(form.getAll('files').filter((value): value is File => typeof value !== 'string')
+        .map(async file => ({ name: file.name, content: Buffer.from(await file.arrayBuffer()).toString('base64') })));
+      body = { ...Object.fromEntries(url.searchParams), files };
+    } else body = readRequestBody(route);
     controller.requests.push({ method, path: url.pathname, headers: request.headers(), ...(body === undefined ? {} : { body }) });
 
     if (options.unavailable) {
