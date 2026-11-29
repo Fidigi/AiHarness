@@ -1541,7 +1541,8 @@ async function main(): Promise<void> {
     if(await authorized()&&current()){panelCache={current,lines,header,footer};publishTerminalTitle(title);}
     else publishTerminalTitle();
   }
-  async function captureStreamFrame(placement: 'working' | 'hidden-thinking', signal: AbortSignal): Promise<(() => string | undefined) | undefined> {
+  async function captureStreamFrame(placement: 'working' | 'hidden-thinking', signal: AbortSignal):
+    Promise<{ read: (step?: number) => string | undefined; animated: boolean } | undefined> {
     if (applicationMode !== 'interactive' || !process.stdin.isTTY || !process.stdout.isTTY || signal.aborted) return;
     const revision = extensionRegistry.getUIRevision(), id = currentSessionId, cwd = workspaceCwd;
     const source = sessionManager.get(id), workspaceId = source?.workspaceId, epoch = hostControlLifetime.signal;
@@ -1562,7 +1563,11 @@ async function main(): Promise<void> {
         const text = redactOutput(terminalText(redactOutput(raw)));
         if (!(placement === 'working' && raw === '') && (!text.trim() || Buffer.byteLength(text) > 256
           || /[\x00-\x1f\x7f-\x9f\u2028-\u202e\u2066-\u2069]/.test(text))) continue;
-        if (await authorize()) return () => current() ? text : undefined;
+        const frames = text ? panel.frames?.map(frame => redactOutput(`${frame} ${text}`)) : undefined;
+        if (await authorize()) return {
+          read: (step = 0) => current() ? (frames?.length ? frames[step % frames.length] : text) : undefined,
+          animated: (frames?.length ?? 0) > 1,
+        };
         return;
       } catch { /* Keep the native status when a panel fails. */ }
     }
@@ -2478,7 +2483,7 @@ async function main(): Promise<void> {
             if (shuttingDown || operationController.signal.aborted) return;
             const workingFrame = printMode ? undefined : await captureStreamFrame('working', operationController.signal);
             if (shuttingDown || operationController.signal.aborted) return;
-            streamWriter = printMode ? null : terminal.startStreaming(workingFrame);
+            streamWriter = printMode ? null : terminal.startStreaming(workingFrame?.read, workingFrame?.animated);
             isStreaming = true;
             keyBindings.setStreaming(true);
             return jsonOutput?.events.startAssistant(effectiveProvider, effectiveModel);
@@ -2495,7 +2500,7 @@ async function main(): Promise<void> {
             partialReasoning += delta;
             if (writer) {
               const frame = await captureStreamFrame('hidden-thinking', operationController.signal);
-              if (frame && isStreaming && writer === streamWriter) writer.showHiddenThinking(frame);
+              if (frame && isStreaming && writer === streamWriter) writer.showHiddenThinking(frame.read);
             }
             if (isStreaming) await jsonOutput?.events.reasoningDelta(delta);
           },
@@ -2507,6 +2512,7 @@ async function main(): Promise<void> {
           onError: async error => {
             isStreaming = false;
             keyBindings.setStreaming(false);
+            if (fullscreenTerminal?.isCurrentlyStreaming()) streamWriter?.cancel();
             // The shared loop cannot save a response from a rejected turn. Retain
             // only delivered, already-redacted output; never pending tool calls,
             // invented usage, cancelled work or an automatic compaction request.

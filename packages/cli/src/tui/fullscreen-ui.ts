@@ -54,7 +54,9 @@ export class FullscreenUI extends TerminalUI {
   private inputBusy = false;
   private status = 'Prêt';
   private streamingContent = '';
-  private workingFrame?: () => string | undefined;
+  private workingFrame?: (step?: number) => string | undefined;
+  private workingStep = 0;
+  private workingTimer?: NodeJS.Timeout;
   private hiddenThinkingFrame?: () => string | undefined;
   private scrollOffset = 0;
   private panelProvider?: () => {lines:string[];header?:string;footer?:string} | undefined;
@@ -88,6 +90,7 @@ export class FullscreenUI extends TerminalUI {
   leave(): void {
     if (!this.active) return;
     this.active = false;
+    this.stopWorkingAnimation();
     this.output.write('\u001b[?25h\u001b[?1049l');
   }
 
@@ -292,8 +295,20 @@ export class FullscreenUI extends TerminalUI {
     };
   }
 
-  startStreaming(workingFrame?: () => string | undefined): ReturnType<TerminalUI['startStreaming']> {
+  private stopWorkingAnimation(): void {
+    clearInterval(this.workingTimer);
+    this.workingTimer = undefined;
+  }
+
+  startStreaming(workingFrame?: (step?: number) => string | undefined, animated = false): ReturnType<TerminalUI['startStreaming']> {
+    this.stopWorkingAnimation();
     this.workingFrame = workingFrame;
+    this.workingStep = 0;
+    if (animated && this.active) this.workingTimer = setInterval(() => {
+      this.workingStep++;
+      if (this.workingFrame?.(this.workingStep) === undefined) this.stopWorkingAnimation();
+      this.render();
+    }, 120).unref();
     this.hiddenThinkingFrame = undefined;
     this.isStreaming = true;
     this.streamingContent = '';
@@ -312,6 +327,7 @@ export class FullscreenUI extends TerminalUI {
       append(redactor.flush());
       this.isStreaming = false;
       this.streamingContent = '';
+      this.stopWorkingAnimation();
       this.workingFrame = undefined;
       this.hiddenThinkingFrame = undefined;
       this.status = status;
@@ -370,7 +386,7 @@ export class FullscreenUI extends TerminalUI {
     const editorLines = logicalLines.slice(editorStart, editorStart + editorHeight);
     const viewportHeight = Math.max(0, height - 3 - editorHeight - panels.length - footer.length);
     const separator = chalk.hex(this.theme.colors.borderMuted)('─'.repeat(width));
-    const working = !view && this.isStreaming ? this.workingFrame?.() : undefined;
+    const working = !view && this.isStreaming ? this.workingFrame?.(this.workingStep) : undefined;
     const heading = chrome?.header ?? this.title;
     const status = working ?? (chrome?.header ? '' : this.status);
     const title = this.fit(` ${this.safeText(status ? `${heading} · ${status}` : heading).replace(/\s+/g, ' ')} `, width);

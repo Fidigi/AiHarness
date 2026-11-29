@@ -222,6 +222,8 @@ export type ExtensionEditorInput = (event:Readonly<{text:string;cursor:number;se
 export interface ExtensionUIComponent {
   name: string;
   placement?: 'header' | 'status' | 'footer' | 'title' | 'working' | 'hidden-thinking';
+  /** Optional plain-text working indicator frames; only valid for the working placement. */
+  frames?: readonly string[];
   /** Plain text only. Browser clients must never interpret this value as markup. */
   render(context: ExtensionUIContext): string;
 }
@@ -1802,7 +1804,24 @@ export class ExtensionRegistry {
         const {name,placement,render}=component, normalized=this.normalizeName(name);
         active();this.assertAvailable(this.uiComponents, normalized, 'UI component');
         if(this.uiComponents.size>=64 || typeof render!=='function' || placement!==undefined && placement!=='header' && placement!=='status' && placement!=='footer' && placement!=='title' && placement!=='working' && placement!=='hidden-thinking')throw Error('Invalid UI component.');
-        const entry={owner:extension.id,value:{name:normalized,placement,render:(context:ExtensionUIContext)=>{
+        const frameProperty = Object.getOwnPropertyDescriptor(component, 'frames');
+        let frames: readonly string[] | undefined;
+        if (frameProperty && (!('value' in frameProperty) || frameProperty.value !== undefined)) {
+          const value: unknown = frameProperty.value;
+          if (placement !== 'working' || !Array.isArray(value)) throw Error('Invalid working indicator.');
+          const count: unknown = Object.getOwnPropertyDescriptor(value, 'length')?.value;
+          if (typeof count !== 'number' || !Number.isInteger(count) || count < 0 || count > 16) throw Error('Invalid working indicator.');
+          const copied: string[] = [];
+          for (let index = 0; index < count; index++) {
+            const frame: unknown = Object.getOwnPropertyDescriptor(value, String(index))?.value;
+            if (typeof frame !== 'string' || !frame.trim() || Buffer.byteLength(frame) > 64
+              || /[\x00-\x1f\x7f-\x9f\u061c\u200b-\u200f\u2028-\u202e\u2060-\u206f]/u.test(frame)) throw Error('Invalid working indicator.');
+            copied.push(frame);
+          }
+          frames = Object.freeze(copied);
+        }
+        active();
+        const entry={owner:extension.id,value:{name:normalized,placement,...(frames ? {frames} : {}),render:(context:ExtensionUIContext)=>{
           const current=()=>{active();if(this.uiComponents.get(normalized)!==entry)throw Error('UI component retired.');};
           current();const text=render(context);current();
           if(typeof text!=='string'||Buffer.byteLength(text)>65536)throw Error('Invalid UI frame.');return text;

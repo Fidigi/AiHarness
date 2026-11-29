@@ -316,6 +316,22 @@ describe('ExtensionRegistry', () => {
     expect(registry.getUIComponents()).toEqual([]);
   });
 
+  it('copies working indicator frames without invoking array accessors', async () => {
+    const registry = new ExtensionRegistry(), render = vi.fn(() => 'Working');
+    const frames = ['a', 'b'], get = vi.fn(() => 'unsafe');
+    const accessor = Object.defineProperty(['a'], '0', { get });
+    try {
+      await registry.load('indicator', api => {
+        expect(() => api.registerUI({ name: 'invalid', placement: 'working', frames: accessor, render })).toThrow('Invalid working indicator.');
+        api.registerUI({ name: 'indicator', placement: 'working', frames, render });
+      });
+      frames[0] = 'changed';
+      expect(registry.getUIComponents()[0].frames).toEqual(['a', 'b']);
+      expect(get).not.toHaveBeenCalled();
+      expect(render).not.toHaveBeenCalled();
+    } finally { await registry.shutdown(); }
+  });
+
   it('rejects a UI registration retired during capture and never enters a retired panel callback',async()=>{
     const registry=new ExtensionRegistry(),render=vi.fn(()=> 'frame');let api!:ExtensionAPI;
     await registry.load('panel',value=>{api=value;api.registerUI({name:'first',render});});

@@ -10,7 +10,7 @@ const forkScenario=process.argv[3]==='fork',reloadScenario=process.argv[3]==='re
 const root=await mkdtemp(path.join(os.tmpdir(),'aih-host-main-')),cwd=path.join(root,'work'),agent=path.join(root,'agent'),sessions=path.join(root,'sessions'),trace=path.join(root,'trace.jsonl'),entry=path.join(agent,'host.mjs');
 console.log(JSON.stringify({root,mode,node:process.versions.node}));await mkdir(cwd);await mkdir(agent);
 const peer=path.join(cwd,'peer.mjs'),peerLog=path.join(root,'peer.jsonl');await writeFile(peer,await readFile(process.env.AIH_TEST_MCP_PEER??new URL('../../../../core/src/mcp/fixtures/resource-server.mjs',import.meta.url)));
-const themeFile=path.join(root,'fixture-theme.json');
+const themeFile=path.join(root,'fixture-theme.json'), workingGate=path.join(root,'working-ready');
 if(reloadScenario)await writeFile(themeFile,JSON.stringify({name:'owned-palette',appearance:'light',colors:{accent:'#654321'}}));
 const settingsBytes=JSON.stringify({quietStartup:true,compaction:{enabled:false},...(markdownScenario?{showCacheMissNotices:false}:{})});await writeFile(path.join(agent,'settings.json'),settingsBytes);
 const trust=new ProjectTrustManager(path.join(agent,'trust.json'));await trust.load();await trust.trust(cwd);
@@ -124,7 +124,7 @@ export default async api=>{
  if(${JSON.stringify(markdownScenario)}){
   api.before('before:agent:settle',event=>event.round===0&&treeInput==='NATIVE_DISPLAY_NEXT'?{continuation:{type:'fixture:view',content:'NATIVE_CONTINUATION_SOURCE'}}:undefined);
   let panelCalls=0;api.registerUI({name:'fixture-panel',render:ctx=>'PANEL_FRAME_'+(++panelCalls)+' '+ctx.currentSessionId});
-  removeWorking=api.registerUI({name:'fixture-working',placement:'working',render:ctx=>{
+  removeWorking=api.registerUI({name:'fixture-working',placement:'working',frames:['WORK_A','WORK_B'],render:ctx=>{
     assert.equal(ctx.currentSessionId,'host-main');return 'WORKING_FRAME_ONLY';
   }});
   api.registerUI({name:'fixture-hidden-thinking',placement:'hidden-thinking',render:ctx=>{
@@ -139,7 +139,10 @@ export default async api=>{
   api.registerCommand('chrome-off',{description:'Withdraw owned terminal chrome',handler:()=>{for(const remove of removeChrome)remove();}});
   for(const stage of ['call','progress','result'])removeStages.push(api.registerToolRenderer('markdown_tool',stage,event=>{assert.equal(event.name,'markdown_tool');assert.equal(event.stage,stage);assert.equal(event.callId,'markdown-call');toolStages.push(stage);return 'STAGE_VIEW_'+stage+' '+event.text;}));
   api.registerTool({name:'markdown_tool',description:'Display-only tool fixture',execute:async(input,ctx)=>{assert.deepEqual(input,{native:'args'});await ctx.onProgress({version:1,content:'ORIGINAL_PROGRESS'});return {content:'TOOL_RAW_MARKDOWN'};}});
-  api.registerProvider('markdown-host',{defaultConfig:{model:'mock-model-v1'},create:config=>{const provider=new MockProvider(config);provider.streamChat=async(messages,chunk,complete)=>{const last=messages.filter(message=>message.role==='user').at(-1)?.content,tool=messages.some(message=>message.role==='tool'&&String(message.content).includes('TOOL_RAW_MARKDOWN'));if(last==='NATIVE_DISPLAY_FIRST'&&!tool)complete({content:'',toolCalls:[{id:'markdown-call',name:'markdown_tool',input:{native:'args'}}],usage:{promptTokens:1,completionTokens:1,totalTokens:2}});else{if(last==='NATIVE_DISPLAY_FIRST'){
+  api.registerProvider('markdown-host',{defaultConfig:{model:'mock-model-v1'},create:config=>{const provider=new MockProvider(config);provider.streamChat=async(messages,chunk,complete)=>{const last=messages.filter(message=>message.role==='user').at(-1)?.content,tool=messages.some(message=>message.role==='tool'&&String(message.content).includes('TOOL_RAW_MARKDOWN'));if(last==='NATIVE_DISPLAY_FIRST'&&!tool){
+    while(!await readFile(${JSON.stringify(workingGate)},'utf8').catch(()=>''))await new Promise(done=>setTimeout(done,20));
+    complete({content:'',toolCalls:[{id:'markdown-call',name:'markdown_tool',input:{native:'args'}}],usage:{promptTokens:1,completionTokens:1,totalTokens:2}});
+  }else{if(last==='NATIVE_DISPLAY_FIRST'){
     await chunk('',{type:'reasoning_delta',data:{content:'PRIVATE_REASONING_FIXTURE'}});
     await chunk('',{type:'reasoning_delta',data:{content:' more private text'}});
   }await chunk('[Mock AI Response]');complete({content:'[Mock AI Response]',usage:{promptTokens:1,completionTokens:1,totalTokens:2}});}};return provider;}});
@@ -387,7 +390,11 @@ try{
    }
    if(mode==='regular')terminal.write('\x1b[5~');await waitFor(()=>stripVTControlCharacters(output).includes('COLD_VISIBLE_RAW'));assert.ok(!/COLD_(PRIVATE|HIDDEN|ABANDONED)_NOT_DISPLAYED|CUSTOM_DISPLAY_ONLY COLD_VISIBLE_RAW/.test(output));if(mode==='regular')terminal.write('\x1b[6~');
    assert.ok(!/WORKING_FRAME_ONLY|HIDDEN_THINKING_FRAME/.test(stripVTControlCharacters(output)));
-   await host('display-start');assert.ok(stripVTControlCharacters(output).includes('CUSTOM_DISPLAY_ONLY NATIVE_CUSTOM_SOURCE'));const customAt=output.length;terminal.write(mode==='fullscreen'?'\x0c':'\x1b[5~');await waitFor(()=>stripVTControlCharacters(output.slice(customAt)).includes('CUSTOM_DISPLAY_ONLY NATIVE_CUSTOM_SOURCE'));if(mode!=='fullscreen')terminal.write('\x1b[6~');terminal.write('NATIVE_DISPLAY_FIRST\r');await waitFor(async()=>(await traces()).some(row=>row.event==='navigation-settled'&&row.phase==='NATIVE_DISPLAY_FIRST')&&stripVTControlCharacters(output).includes('DISPLAY_MARKDOWN')&&stripVTControlCharacters(output).includes('DISPLAY_TOOL_MARKDOWN'));
+   await host('display-start');assert.ok(stripVTControlCharacters(output).includes('CUSTOM_DISPLAY_ONLY NATIVE_CUSTOM_SOURCE'));const customAt=output.length;terminal.write(mode==='fullscreen'?'\x0c':'\x1b[5~');await waitFor(()=>stripVTControlCharacters(output.slice(customAt)).includes('CUSTOM_DISPLAY_ONLY NATIVE_CUSTOM_SOURCE'));if(mode!=='fullscreen')terminal.write('\x1b[6~');terminal.write('NATIVE_DISPLAY_FIRST\r');
+   await waitFor(()=>stripVTControlCharacters(output).includes('WORK_A WORKING_FRAME_ONLY'));
+   if(mode==='fullscreen')await waitFor(()=>stripVTControlCharacters(output).includes('WORK_B WORKING_FRAME_ONLY'));
+   else assert.ok(!stripVTControlCharacters(output).includes('WORK_B WORKING_FRAME_ONLY'));
+   await writeFile(workingGate,'go');await waitFor(async()=>(await traces()).some(row=>row.event==='navigation-settled'&&row.phase==='NATIVE_DISPLAY_FIRST')&&stripVTControlCharacters(output).includes('DISPLAY_MARKDOWN')&&stripVTControlCharacters(output).includes('DISPLAY_TOOL_MARKDOWN'));
    assert.ok(stripVTControlCharacters(output).includes('WORKING_FRAME_ONLY'));
    assert.ok(stripVTControlCharacters(output).includes('HIDDEN_THINKING_FRAME'));
    assert.ok(!stripVTControlCharacters(output).includes('PRIVATE_REASONING_FIXTURE'));

@@ -232,7 +232,7 @@ export class TerminalUI {
   }
 
   /** Start a streaming response and return control for adding chunks */
-  startStreaming(workingFrame?: () => string | undefined): {
+  startStreaming(workingFrame?: (step?: number) => string | undefined, _animated?: boolean): {
     write: (text: string) => void;
     showHiddenThinking: (frame: () => string | undefined) => void;
     finish: () => void;

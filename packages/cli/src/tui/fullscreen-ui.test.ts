@@ -95,6 +95,29 @@ describe('FullscreenUI', () => {
     ui.leave();
   });
 
+  it('animates owned working frames during a quiet stream and stops after withdrawal or cancellation', () => {
+    vi.useFakeTimers();
+    const { screen, chunks } = createScreen(100, 20);
+    const ui = new FullscreenUI({ output: screen });
+    try {
+      ui.enter();
+      let current = true;
+      const frame = (step = 0) => current ? ['First status', 'Second status'][step % 2] : undefined;
+      ui.startStreaming(frame, true);
+      expect(chunks.at(-1)).toContain('First status');
+      vi.advanceTimersByTime(120);
+      expect(chunks.at(-1)).toContain('Second status');
+      current = false;
+      vi.advanceTimersByTime(120);
+      expect(chunks.at(-1)).toContain('Réponse en cours');
+      expect(vi.getTimerCount()).toBe(0);
+      current = true;
+      const stream = ui.startStreaming(frame, true);
+      stream.cancel();
+      expect(vi.getTimerCount()).toBe(0);
+    } finally { ui.leave(); vi.useRealTimers(); }
+  });
+
   it('shows an admitted hidden-thinking label only on the live frame', () => {
     const { screen, chunks } = createScreen(100, 20);
     const ui = new FullscreenUI({ output: screen });
