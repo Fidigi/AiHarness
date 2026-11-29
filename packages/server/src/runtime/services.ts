@@ -425,7 +425,8 @@ export async function createRuntimeServices(
   };
   let extensionContext: { cwd?: string; projectId?: string; trusted: boolean } = { cwd: defaultCwd, trusted: false };
   let extensionLoader: ExtensionModuleLoader | undefined;
-  let admittedExtensionWorkspace:{scope:typeof extensionContext;controller:AbortController}|undefined, reloadEpoch=0, pendingReloads=0;
+  let admittedExtensionWorkspace:{scope:typeof extensionContext;controller:AbortController}|undefined;
+  let reloadingResources=false;
   const captureExtensionWorkspace:RuntimeServices['captureExtensionWorkspace']=(cwd,projectId)=>{
     const admitted=admittedExtensionWorkspace;
     if(!admitted || admitted.scope.cwd!==cwd || projectId!==undefined && projectId!==admitted.scope.projectId)return;
@@ -433,12 +434,16 @@ export async function createRuntimeServices(
   };
   let rejectInvalidPackageExtensions = false;
   let packageFiles: string[] = [];
-  const reloadResources: RuntimeServices['reloadResources'] = (input = {}) => {
-    const epoch=++reloadEpoch,previous=admittedExtensionWorkspace;pendingReloads++;admittedExtensionWorkspace=undefined;
-    previous?.controller.abort();
-    return reloadResourcesOperation(input,epoch).finally(()=>{pendingReloads--;});
+  const reloadResources: RuntimeServices['reloadResources'] = async (input = {}) => {
+    if(reloadingResources)throw Object.assign(new Error('Extension reload already in progress.'),{status:409,code:'EXTENSION_RELOAD_BUSY'});
+    // Reserve before provider administration or discovery can yield. A refused request must not rebind the loader.
+    reloadingResources=true;
+    try{return await reloadResourcesOperation(input);}
+    finally{reloadingResources=false;}
   };
-  const reloadResourcesOperation = (input:NonNullable<Parameters<RuntimeServices['reloadResources']>[0]>,epoch:number) => providerAdministration.withOperation(async () => {
+  const reloadResourcesOperation = (input:NonNullable<Parameters<RuntimeServices['reloadResources']>[0]>) => providerAdministration.withOperation(async () => {
+    const previous=admittedExtensionWorkspace;admittedExtensionWorkspace=undefined;
+    previous?.controller.abort();
     const cwd = await workspaceManager.resolve(input.cwd ?? extensionContext.cwd ?? await workspaceManager.getDefaultCwd(), { kind: 'directory' });
     const trusted = await trustManager.isTrusted(cwd);
     const descriptor = await workspaceManager.describe(cwd, trusted);
@@ -477,8 +482,7 @@ export async function createRuntimeServices(
     if (result.committed) {
       agentRuntime.clearExtensionInteractions();
       skillCatalog.invalidate(cwd);
-      // A concurrent load may share discovery state. Never confer new scoped authority from an overlapping load.
-      if(epoch===reloadEpoch && pendingReloads===1 && extensionContext===scope)admittedExtensionWorkspace={scope,controller:new AbortController()};
+      admittedExtensionWorkspace={scope,controller:new AbortController()};
     }
     return {
       generation: result.generation,

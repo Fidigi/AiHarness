@@ -95,6 +95,35 @@ it('returns a redacted draft only to the opting-in command request, not state or
  }finally{release();await services.extensionRegistry.unload('draft-owner');}
 });
 
+it('refuses overlapping workspace reloads without redirecting admitted extension discovery',async()=>{
+ const peer=path.join(root,'reload-peer'),projectExtensions=(dir:string)=>path.join(dir,'.ai-harness','extensions');
+ await mkdir(projectExtensions(cwd),{recursive:true});await mkdir(projectExtensions(peer),{recursive:true});
+ const entry=(dir:string)=>path.join(projectExtensions(dir),'reload-proof.mjs');
+ for(const [dir,command] of [[cwd,'source-reload-proof'],[peer,'peer-reload-proof']]){
+   await writeFile(entry(dir),`export default api=>api.registerCommand(${JSON.stringify(command)},{description:'Workspace proof',handler:()=> 'loaded'});`);
+ }
+ await services.trustManager.trust(peer);
+ const registry=services.extensionRegistry,discover=services.pluginService.getEnabledExtensionFiles.bind(services.pluginService);
+ let entered!:()=>void,release!:()=>void;
+ const ready=new Promise<void>(r=>entered=r),held=new Promise<void>(r=>release=r);
+ const discovery=vi.spyOn(services.pluginService,'getEnabledExtensionFiles').mockImplementationOnce(async(...args)=>{entered();await held;return discover(...args);});
+ const pending=post('agent/reload',{cwd});
+ try{
+   await ready;
+   expect(services.captureExtensionWorkspace(cwd)).toBeUndefined();
+   const competing=await post('agent/reload',{cwd:peer});
+   release();const response=await pending;expect(response.status).toBe(200);expect(await response.json()).toMatchObject({committed:true,errors:[]});
+   expect(registry.getCommand('source-reload-proof')).toBeDefined();expect(registry.getCommand('peer-reload-proof')).toBeUndefined();
+   expect(competing.status).toBe(409);expect(await competing.json()).toMatchObject({code:'EXTENSION_RELOAD_BUSY'});
+   const source=services.captureExtensionWorkspace(cwd)!;expect(source.aborted).toBe(false);
+   const successor=await post('agent/reload',{cwd:peer});expect(successor.status).toBe(200);expect(await successor.json()).toMatchObject({committed:true,errors:[]});
+   expect(source.aborted).toBe(true);expect(registry.getCommand('source-reload-proof')).toBeUndefined();expect(registry.getCommand('peer-reload-proof')).toBeDefined();
+   expect(services.captureExtensionWorkspace(peer)?.aborted).toBe(false);
+ }finally{
+   release();await pending;discovery.mockRestore();await rm(entry(cwd),{force:true});await services.reloadResources({cwd});
+ }
+});
+
 it('does not enter a retired command or its replacement after a held trust lookup',async()=>{
  const {id}=await(await post('sessions',{cwd})).json(),route=`agent/sessions/${id}/commands/preflight-owner`;
  const old=vi.fn(()=> 'old'),replacement=vi.fn(()=> 'new');
