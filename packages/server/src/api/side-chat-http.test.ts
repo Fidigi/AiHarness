@@ -13,13 +13,16 @@ const post = (route: string, body: unknown = {}) => fetch(`${base}${route}`, { m
 const remove = (route: string) => fetch(`${base}${route}`, { method: 'DELETE', headers });
 const sides = (id: string) => `/api/sessions/${id}/side-chats`;
 
+async function boot(): Promise<void> {
+  const result = await start({ port: 0, host: '127.0.0.1', dataDir: path.join(root, '.data'), allowedRoots: [root], defaultCwd: root,
+    enableMockProvider: true, runtimeServicesFactory: async (proxy, options) => { services = await createRuntimeServices(proxy, options); return services; } });
+  base = `http://127.0.0.1:${result.port}`;
+}
 beforeAll(async () => {
   vi.stubEnv('AI_HARNESS_ADMIN_TOKEN', 'side-chat-admin-fixture');
   vi.stubEnv('AI_HARNESS_AUTH_TOKEN', 'side-chat-user-fixture');
   root = await mkdtemp(path.join(os.tmpdir(), 'aih-side-http-'));
-  const result = await start({ port: 0, host: '127.0.0.1', dataDir: path.join(root, '.data'), allowedRoots: [root], defaultCwd: root,
-    enableMockProvider: true, runtimeServicesFactory: async (proxy, options) => { services = await createRuntimeServices(proxy, options); return services; } });
-  base = `http://127.0.0.1:${result.port}`;
+  await boot();
   expect((await post('/api/workspaces/trust', { cwd: root, confirm: true })).status).toBe(200);
 });
 afterAll(async () => { await stop(); vi.unstubAllEnvs(); await rm(root, { recursive: true, force: true }); });
@@ -98,12 +101,15 @@ it('opens a durable side chat during a parent run and executes only its inherite
   }
 });
 
-it('never widens the saved ceiling when the parent later switches out of read-only', async () => {
+it('restarts with the saved read-only ceiling and refuses malformed authority instead of falling back', async () => {
   const manager = services.sessionManager, parent = await manager.create({ cwd: root, toolPreset: 'read-only' });
   await manager.addMessage(parent.id, { role: 'user', content: 'Read-only source' });
   const created = await post(sides(parent.id)); expect(created.status).toBe(201);
   const side = await created.json();
   await manager.update(parent.id, { toolPreset: 'full' });
+  await stop(); await boot();
+  expect(readSideChat(services.sessionManager.get(side.id)!)).toMatchObject({ tools: expect.arrayContaining(['read']) });
+  expect(await (await get(sides(parent.id))).json()).toEqual([expect.objectContaining({ id: side.id })]);
   const stream = vi.spyOn(MockProvider.prototype, 'streamChat').mockImplementation(async (_messages, _chunk, done, _error, options) => {
     const names = options?.tools?.map(tool => tool.name) ?? [];
     expect(names).toContain('read'); expect(names).not.toContain('bash');
@@ -116,6 +122,11 @@ it('never widens the saved ceiling when the parent later switches out of read-on
     const id = (await response.json()).run.id;
     await services.agentRuntime.wait(id);
     expect(services.agentRuntime.getRun(id)?.phase).toBe('completed'); expect(stream).toHaveBeenCalledOnce();
+    const owned = services.sessionManager.get(side.id)!;
+    owned.metadata!.aiHarnessSideChat = { version: 1 };
+    const malformed = await post('/api/agent/runs', { sessionId: side.id, input: 'Must not call provider' });
+    expect(malformed.status).toBe(409); expect(await malformed.json()).toMatchObject({ code: 'SIDE_CHAT_UNAVAILABLE' });
+    expect(stream).toHaveBeenCalledOnce();
     expect((await remove(`/api/sessions/${parent.id}?cascade=true`)).status).toBe(200);
     expect((await get(`/api/sessions/${side.id}`)).status).toBe(404);
   } finally { stream.mockRestore(); }
