@@ -54,6 +54,7 @@ export interface StoredMessagePage extends SessionMessagePageInfo {
 
 export interface StoredSession extends Session, CacheNoticeProjection {
   activeNavigationLabel?: string;
+  sideChat?: ApiSession['sideChat'];
   draft?: boolean;
   unread?: boolean;
   unreadCheckpoint?: Pick<SidebarReadReceipt, 'epoch' | 'sequence'>;

@@ -3367,11 +3367,12 @@ export class SessionManager {
   }
 
   /** Freeze the parent's committed model context without borrowing its live run or private state. */
-  async createSideChat(sessionId: string, tools: readonly string[], host: SessionCreationHost): Promise<Session | null> {
+  async createSideChat(sessionId: string, tools: readonly string[], host: SessionCreationHost,
+    selection?: { provider: string; model?: string; thinking?: Session['thinking']; systemPrompt?: string }): Promise<Session | null> {
     const store = this.store, source = this.sessions.get(sessionId), guard = captureCreationHost(host)!;
     if (!store || !this.usesSessionStore() || !source?.cwd) return null;
     const { cwd, workspaceId } = source;
-    const ceiling = [...tools];
+    const ceiling = [...tools], inheritedSelection = selection && { ...selection };
     const boundaryEntryId = `side-boundary-${crypto.randomUUID()}`;
     const current = () => this.store === store && this.sessions.get(sessionId) === source && source.cwd === cwd
       && source.workspaceId === workspaceId && readSideChat(source) === undefined
@@ -3394,15 +3395,18 @@ export class SessionManager {
           providerConfig: sanitizeProviderConfig(source.providerConfig), toolPreset: source.toolPreset, branchId: source.branchId };
       }));
       if (!snapshot) return null;
-      const metadata = { hasBranchedHistory: true, [SIDE_CHAT_KEY]: { version: 1, sourceEntryId: snapshot.leaf,
+      const metadata = { hasBranchedHistory: true, ...(inheritedSelection?.systemPrompt !== undefined ? { systemPrompt: inheritedSelection.systemPrompt } : {}),
+        [SIDE_CHAT_KEY]: { version: 1, sourceEntryId: snapshot.leaf,
         boundaryEntryId, tools: ceiling } };
       if (!readSideChat({ id: boundaryEntryId, parentId: sessionId, metadata })) throw new Error('Invalid side chat tool ceiling.');
       const check = () => { ticket.check(); if (!current()) throw new SessionBranchCancelledError(); };
       check();
       return ticket.waitFor(this.createWithEntries({
         cwd, workspaceId, parentId: sessionId, branchId: snapshot.branchId ?? sessionId,
-        messages: snapshot.messages, metadata, activeLeafId: boundaryEntryId, model: snapshot.model,
-        thinking: snapshot.thinking, providerConfig: snapshot.providerConfig, toolPreset: snapshot.toolPreset, autoCompaction: false,
+        messages: snapshot.messages, metadata, activeLeafId: boundaryEntryId, model: inheritedSelection?.model ?? snapshot.model,
+        thinking: inheritedSelection?.thinking ?? snapshot.thinking,
+        providerConfig: inheritedSelection ? { type: inheritedSelection.provider, model: inheritedSelection.model } : snapshot.providerConfig,
+        toolPreset: snapshot.toolPreset, autoCompaction: false,
       }, [{ type: 'custom_message', version: SESSION_SCHEMA_VERSION, id: boundaryEntryId,
         parentEntryId: snapshot.messages.at(-1)!.id, timestamp: Date.now(), customType: SIDE_CHAT_BOUNDARY,
         display: false, content: SIDE_CHAT_CONTEXT }], { store }, { check, admit: () => { check(); ticket.admit(); } },

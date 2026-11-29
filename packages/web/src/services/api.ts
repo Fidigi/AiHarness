@@ -137,7 +137,8 @@ export interface CacheNoticeProjection {
   cacheNotices?: import('@ai-harness/core').CacheTranscriptNotice[];
   showCacheMissNotices?: boolean;
 }
-export type ApiSession = SerializedSession & CacheNoticeProjection & { messagePage?: SessionMessagePageInfo; activeNavigationLabel?: string };
+export type ApiSession = SerializedSession & CacheNoticeProjection & { messagePage?: SessionMessagePageInfo; activeNavigationLabel?: string;
+  sideChat?: { parentSessionId: string; boundaryEntryId: string } };
 
 export interface SessionMessagePage extends SessionMessagePageInfo, CacheNoticeProjection {
   messages: SerializedSession['messages'];
@@ -200,8 +201,8 @@ export async function getEffectiveConfiguration(
 
 export async function startAgentRun(input: {
   sessionId?: string;
-  cwd: string;
-  provider: string;
+  cwd?: string;
+  provider?: string;
   input: string;
   blocks?: Message['blocks'];
   model?: string;
@@ -209,10 +210,10 @@ export async function startAgentRun(input: {
   toolPreset?: string;
   autoCompaction?: boolean;
   settingOverrides?: Array<'model' | 'thinking' | 'toolPreset' | 'autoCompaction'>;
-}): Promise<ApiResponse<AgentStartResponse>> {
+}, signal?: AbortSignal): Promise<ApiResponse<AgentStartResponse>> {
   try {
     const response = await apiFetch(`${API_BASE}/agent/runs`, {
-      method: 'POST',
+      method: 'POST', signal,
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(input),
     });
@@ -224,10 +225,10 @@ export async function startAgentRun(input: {
   }
 }
 
-export async function getAgentState(sessionId: string, messageLimit = 80, visibleCustom = false): Promise<ApiResponse<AgentStateResponse>> {
+export async function getAgentState(sessionId: string, messageLimit = 80, visibleCustom = false, signal?: AbortSignal): Promise<ApiResponse<AgentStateResponse>> {
   try {
     const params = new URLSearchParams({ messageLimit: String(messageLimit), ...(visibleCustom?{visibleCustom:'true',widgets:'true'}:{}) });
-    const response = await apiFetch(`${API_BASE}/agent/sessions/${encodeURIComponent(sessionId)}/state?${params}`);
+    const response = await apiFetch(`${API_BASE}/agent/sessions/${encodeURIComponent(sessionId)}/state?${params}`, { signal });
     const data = await response.json().catch(() => ({})) as AgentStateResponse & { error?: string };
     if (!response.ok) throw new Error(data.error || `HTTP ${response.status}`);
     return { success: true, data };
@@ -705,6 +706,7 @@ export async function createSession(title?: string, cwd?: string): Promise<ApiRe
 
 export interface SessionSearchResult {
   sessionId: string;
+  parentSessionId?: string;
   messageId?: string;
   title?: string;
   cwd?: string;

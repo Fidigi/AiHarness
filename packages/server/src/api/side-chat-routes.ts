@@ -3,6 +3,7 @@ import { lstat } from 'node:fs/promises';
 import { readSideChat, SessionBranchCancelledError, type Session } from '@ai-harness/core';
 import { providerOperation } from '../runtime/provider-administration.js';
 import { resolveAgentRunPolicy } from '../runtime/agent-run-policy.js';
+import { resolveEffectiveConfiguration } from '../config/effective-configuration.js';
 import type { RuntimeServices } from '../runtime/services.js';
 import { sessionCopyRequest } from './session-copy-request.js';
 import { serializeSessionPage } from './session-pagination.js';
@@ -51,13 +52,22 @@ export function createSideChatRouter(servicesPromise: Promise<RuntimeServices>, 
       if (!await authorize()) { res.status(409).json({ code: 'SIDE_CHAT_SOURCE', error: 'The source workspace is unavailable.' }); return; }
       const fallback = await resolveAgentRunPolicy(services, parent, { cwd, workspaceId, projectTrusted: true, registry });
       const tools = services.agentRuntime.captureSideChatTools(parent, fallback);
+      const run = services.agentRuntime.getSessionRun(id);
+      const active = run && !['completed', 'failed', 'stopped'].includes(run.phase) ? run : undefined;
+      const selection = { provider: active?.provider ?? fallback.provider, model: active?.model ?? fallback.model,
+        thinking: fallback.thinking, systemPrompt: resolveEffectiveConfiguration(services, { projectId: workspaceId, session: parent }).values.systemPrompt };
+      const provider = services.resolveProvider(selection.provider, registry);
+      if (!provider || services.resolveProvider(selection.provider) !== provider) {
+        res.status(409).json({ code: 'SIDE_CHAT_SOURCE', error: 'The parent provider is not available to the side chat.' }); return;
+      }
       const side = await manager.createSideChat(id, tools, { signal: lifetime.signal, current, authorize: async () => {
         if (!await authorize()) return false;
         const fresh = await resolveAgentRunPolicy(services, parent, { cwd, workspaceId, projectTrusted: true, registry });
         if (!await authorize()) return false;
         const admitted = new Set(services.agentRuntime.captureSideChatTools(parent, fresh));
-        return tools.every(name => admitted.has(name));
-      } });
+        return services.resolveProvider(selection.provider, registry) === provider
+          && services.resolveProvider(selection.provider) === provider && tools.every(name => admitted.has(name));
+      } }, selection);
       if (res.destroyed) return;
       if (!side) { res.status(409).json({ code: 'SIDE_CHAT_EMPTY', error: 'A saved parent conversation is required.' }); return; }
       res.status(201).json(serializeSessionPage(side, { limit: 80 }));

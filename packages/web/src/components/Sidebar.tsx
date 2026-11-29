@@ -481,8 +481,9 @@ function Sidebar({ isOpen, modal = false, inactive = false, onRequestClose, onSe
           <ul>
             {searchResults.map((result, index) => (
               <li key={`${result.sessionId}:${result.messageId ?? 'title'}:${index}`}>
-                <SessionLink className="session-search-link" sessionId={result.sessionId} cwd={result.cwd || workspace?.cwd}
-                  messageId={result.messageId} onClick={closeOnPlainLink} onSessionContextMenu={onSessionContextMenu}>
+                <SessionLink className="session-search-link" sessionId={result.parentSessionId ?? result.sessionId} cwd={result.cwd || workspace?.cwd}
+                  messageId={result.messageId} sideChatId={result.parentSessionId ? result.sessionId : undefined}
+                  onClick={closeOnPlainLink} onSessionContextMenu={result.parentSessionId ? undefined : onSessionContextMenu}>
                   <strong>{result.title || t('sidebar.untitled')}</strong>
                   <span>{highlightExcerpt(result, search.trim())}</span>
                   <small>

@@ -70,8 +70,8 @@ import {
 
 // Presentation-only copy uses the accepted synchronous bounded fill-only registry.
 registerFeatureLocaleMessages({
-  en: { 'chat.extensionInteraction.waiting': '{count} waiting' },
-  fr: { 'chat.extensionInteraction.waiting': '{count} en attente' },
+  en: { 'chat.extensionInteraction.waiting': '{count} waiting', 'side.title': 'Side chats', 'side.unavailable': 'Use a saved chat without attachments.' },
+  fr: { 'chat.extensionInteraction.waiting': '{count} en attente', 'side.title': 'Chats latéraux', 'side.unavailable': 'Utilisez un chat enregistré sans pièce jointe.' },
 });
 
 interface ChatViewProps {
@@ -90,6 +90,8 @@ const PromptInspection = lazy(() => import('./PromptInspection').catch(() => ({ 
   return <p>{t('chat.capabilitiesFailed')}</p>;
 } })));
 const SessionRead = lazy(() => import('./SessionRead').catch(() => ({ default: () => null })));
+const SideChatPanel = lazy(() => import('./SideChatPanel'));
+const SessionInfoPanel = lazy(() => import('./SessionInfoPanel'));
 const CacheNotices = lazy(() => import('./CacheNotices'));
 const MessageUsage = lazy(() => import('./CacheNotices').then(module => ({ default: module.MessageUsage })));
 const CodemodeCard = lazy(() => import('./CodemodeCard').then(module => ({ default: module.CodemodeCard })));
@@ -297,6 +299,8 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
   const [branches, setBranches] = useState<Array<{ id: string; title?: string; parentId?: string; depth: number }>>([]);
   const [info, setInfo] = useState<SessionInfo>();
   const [infoOpen, setInfoOpen] = useState(false);
+  const [sidePanel, setSidePanel] = useState<{ view: string; open: boolean; id?: string; seed?: string }>();
+  const openingSide = useRef<AbortController | undefined>(undefined);
   const [commandRun, setCommandRun] = useState<CommandSnapshot>();
   const [paletteFrame, setPaletteFrame] = useState<{view:string;items:PaletteItem[]}>();
   const paletteRequest=useRef(0);
@@ -1208,7 +1212,16 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
   const busyCompacting = compacting || automaticCompacting || currentRun?.phase === 'compacting';
   const workspaceOperationTrusted = Boolean(workspace
     && (workspace.operationTrusted ?? workspace.trusted));
-  const canSend = Boolean((input.trim() || attachments.length) && currentSession && workspaceOperationTrusted
+  const sideQuery = new URLSearchParams(location.search);
+  const sideTarget = sideQuery.get('side') ?? undefined;
+  const openedSide = sidePanel?.view === interactionView ? sidePanel : sideTarget ? { open: true, id: sideTarget } : undefined;
+  const canOpenSide = !!currentSession && !currentSession.draft && !currentSession.sideChat && currentSession.metadata?.subagent !== true && workspaceOperationTrusted;
+  useEffect(() => () => { openingSide.current?.abort(); openingSide.current = undefined; }, [interactionView]);
+  useEffect(() => {
+    const side = currentSession?.sideChat;
+    if (side && id === currentSession.id) navigate(`/chat/${encodeURIComponent(side.parentSessionId)}?side=${encodeURIComponent(id)}`, { replace: true });
+  }, [id, currentSession, navigate]);
+  const canSend = Boolean((input.trim() || attachments.length) && currentSession && !currentSession.sideChat && workspaceOperationTrusted
     && !starting && !busyCompacting && (!currentSession.draft || configurationReadyFor === configurationKey));
   const status = busyCompacting
     ? t('chat.status.compacting')
@@ -1541,6 +1554,22 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
   const sendMessage = async () => {
     if (!canSend || !currentSession || !workspace) return;
     const content = input.trim() || (attachments.length ? '[Image attachment]' : '');
+    const sideCommand = !stagedEdit ? /^\/side(?:\s+([\s\S]*))?$/u.exec(content) : null;
+    if (sideCommand) {
+      if (!canOpenSide || attachments.length) { setNotice(t('side.unavailable')); return; }
+      if (openingSide.current) return;
+      const controller = new AbortController(); openingSide.current = controller; setNotice(undefined);
+      try {
+        const { createSideChat } = await import('../services/side-chat');
+        const side = await createSideChat(currentSession.id, controller.signal);
+        const state = useSessionStore.getState();
+        if (controller.signal.aborted || interactionAddressRef.current !== interactionView || state.activeSessionId !== currentSession.id) return;
+        setSidePanel({ view: interactionView, open: true, id: side.id, seed: sideCommand[1] });
+        if (state.drafts[currentSession.id] === input) setDraft(currentSession.id, '');
+      } catch (error) { if (!controller.signal.aborted) setNotice(error instanceof Error ? error.message : t('side.unavailable')); }
+      finally { if (openingSide.current === controller) openingSide.current = undefined; }
+      return;
+    }
     setDraft(currentSession.id, '');
     setHistory(previous => [content, ...previous.filter(item => item !== content)].slice(0, 100));
     setHistoryIndex(-1);
@@ -2033,7 +2062,7 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
     </div>
   );
 
-  return (
+  return (<>
     <div className="chat-view" data-mobile-keyboard={mobileKeyboard.keyboardOpen}
       style={mobileKeyboard.keyboardOpen ? {
         '--mobile-keyboard-height': `${mobileKeyboard.viewportHeight}px`,
@@ -2058,6 +2087,8 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
               ? currentSession.parentId
               : currentSession.id}
             parentLinkId={currentSession.metadata?.subagent === true ? currentSession.parentId : undefined} /></Suspense>}
+          {canOpenSide && <button className="toolbar-button" aria-expanded={openedSide?.open === true}
+            onClick={() => setSidePanel({ view: interactionView, open: !openedSide?.open })}>{t('side.title')}</button>}
           {!currentSession.draft && <button className="toolbar-button" onClick={() => void toggleBranches()}>{t('session.branches')}</button>}
           {!currentSession.draft && <button className="toolbar-button" onClick={() => void toggleCapabilities()}>{t('chat.context')}</button>}
           {!currentSession.draft && <button className="toolbar-button" onClick={() => void toggleInfo()}>{t('session.info')}</button>}
@@ -2127,6 +2158,8 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
               <span>{t('session.next')}</span>
             </button>
           </>}
+          {canOpenSide && <button aria-expanded={openedSide?.open === true}
+            onClick={() => setSidePanel({ view: interactionView, open: !openedSide?.open })}><span>{t('side.title')}</span></button>}
           <button onClick={() => void toggleBranches()}><span>{t('session.branches')}</span></button>
           <button onClick={() => void toggleCapabilities()}><span>{t('chat.context')}</span></button>
           <button onClick={() => void toggleInfo()}><span>{t('session.info')}</span></button>
@@ -2152,26 +2185,8 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
         <Suspense fallback={null}><PromptInspection capabilities={capabilities} displayToolName={displayToolName} /></Suspense>
       )}
 
-      {infoOpen && info && (
-        <aside className="session-info" aria-label={t('session.info')}>
-          <button className="info-close" onClick={() => setInfoOpen(false)} aria-label={t('common.close')}><Icon name="close" /></button>
-          <dl>
-            <dt>ID</dt><dd>{info.id} <button onClick={() => void navigator.clipboard?.writeText(info.id)}>{t('chat.copy')}</button></dd>
-            <dt>{t('session.file')}</dt><dd>{info.file} <button onClick={() => void navigator.clipboard?.writeText(info.file)}>{t('chat.copy')}</button></dd>
-            <dt>{t('workspace.label')}</dt><dd>{info.cwd || '—'} {info.cwd && <button onClick={() => void navigator.clipboard?.writeText(info.cwd!)}>{t('chat.copy')}</button>}</dd>
-            <dt>{t('session.gitBranch')}</dt><dd>{info.gitBranch || workspace?.git?.branch || '—'}</dd>
-            <dt>{t('session.model')}</dt><dd>{[info.provider, info.model].filter(Boolean).join(' / ') || '—'}</dd>
-            <dt>{t('session.duration')}</dt><dd>{formatDuration(info.durationMs)}</dd>
-            <dt>{t('session.messages')}</dt><dd>{info.counts.total} ({info.counts.user} {t('session.users')} / {info.counts.assistant} {t('session.assistants')})</dd>
-            <dt>{t('session.tools')}</dt><dd>{info.counts.toolCalls} / {info.counts.toolResults} {t('session.callsAndResults')}</dd>
-            <dt>{t('session.tokens')}</dt><dd>{info.usage?.totalTokens ?? '—'} ({info.usage?.inputTokens ?? 0} / {info.usage?.outputTokens ?? 0})</dd>
-            <dt>{t('session.contextWindow')}</dt><dd>{info.contextUsedTokens ?? '—'} / {info.contextWindowTokens ?? '—'}{info.contextUtilization === undefined ? '' : ` (${(info.contextUtilization * 100).toFixed(1)}%)`}</dd>
-            <dt>{t('session.cache')}</dt><dd>{info.usage?.cacheReadTokens ?? 0} / {info.usage?.cacheWriteTokens ?? 0}{info.cacheHitRate === undefined ? '' : ` · ${(info.cacheHitRate * 100).toFixed(1)}%`}</dd>
-            <dt>{t('session.cost')}</dt><dd>{info.usage?.costUsd === undefined ? '—' : `$${info.usage.costUsd.toFixed(6)}`}</dd>
-          </dl>
-          <a href={`/api/sessions/${encodeURIComponent(info.id)}/export?format=json`} download>{t('session.export')}</a>
-        </aside>
-      )}
+      {infoOpen && info && <Suspense fallback={null}><SessionInfoPanel info={info} branch={workspace?.git?.branch}
+        close={() => setInfoOpen(false)} t={t} /></Suspense>}
 
       <div className="messages-region">
       {minimapOpen && (
@@ -2513,7 +2528,11 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
         </div>
       </form>
     </div>
-  );
+    {canOpenSide && openedSide?.open && <Suspense fallback={null}><SideChatPanel key={interactionView} parentId={currentSession.id}
+      targetId={openedSide.id} targetMessageId={openedSide.id === sideTarget ? sideQuery.get('sideMessage') ?? undefined : undefined}
+      seed={'seed' in openedSide ? openedSide.seed : undefined}
+      close={() => { openingSide.current?.abort(); setSidePanel({ view: interactionView, open: false }); }} /></Suspense>}
+  </>);
 }
 
 function runTools(run?: AgentRunSnapshot) {
@@ -2610,11 +2629,5 @@ function playCompletionSound(volume = 0.25, attention = false): void {
   } catch { /* Audio is best effort and may require a user gesture. */ }
 }
 
-function formatDuration(durationMs: number): string {
-  const seconds = Math.max(0, Math.round(durationMs / 1_000));
-  const hours = Math.floor(seconds / 3_600);
-  const minutes = Math.floor((seconds % 3_600) / 60);
-  return `${hours ? `${hours}h ` : ''}${minutes}m ${seconds % 60}s`;
-}
 
 export default ChatView;

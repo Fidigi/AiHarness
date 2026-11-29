@@ -700,7 +700,7 @@ Formatting is defined by `.editorconfig` and `.prettierrc.json`. Avoid broad for
 | `docs/ai/topics/subscription-providers.md` | English | Agents | Versioned | Bounded Copilot issuer/credential/routing, guarded Server/Settings device login, distinct emitted/installed CLI/HTTP/browser evidence and incomplete full-profile/account/Codex scope |
 | `docs/ai/topics/provider-matrix.md` | English | Agents | Versioned | Pinned factory/API/auth inventory, installed catalogue provenance, native configuration map and detached numeric host composition |
 | `docs/ai/topics/model-dispatch-policies.md` | English | Agents | Versioned | Virtual selection/physical dispatch, direct summary routing, branch state, billable cache policy/usage, page/branch-owned historical notices and independent global Web visibility |
-| `docs/ai/topics/sessions.md` | English | Agents | Versioned | JSONL v2, serialization, compaction, pagination and branches |
+| `docs/ai/topics/sessions.md` | English | Agents | Versioned | JSONL v2, serialization, compaction, pagination, branches and [Web side chats](./topics/sessions.md#web-side-chats) |
 | `docs/ai/topics/session-context-state.md` | English | Agents | Versioned | Branch-relative context edits, private post-hook loadout deltas/checkpoints, final-output compaction hooks and native SES scenario map |
 | `docs/ai/topics/session-sdk.md` | English | Agents | Versioned | High-level Core SDK ownership, lifecycle, safe copies and genuine public package/declaration proof |
 | `docs/ai/topics/run-lifecycle.md` | English | Agents | Versioned | Native RUN-01 admission, cancellation acknowledgement, durable settlement and physical limits across hosts |

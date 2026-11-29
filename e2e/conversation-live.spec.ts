@@ -79,7 +79,8 @@ api.registerTool({ name: 'reading_probe', description: 'Native reading probe',
       response.end(`data: ${JSON.stringify({ choices: [{ index: 0, delta: { tool_calls: [{ index: 0, id: 'reading-call', type: 'function',
         function: { name: 'reading_probe', arguments: JSON.stringify({ key, dialog: mode === 'dialog' || mode === 'reconnect', capture: mode === 'reconnect' }) } }] }, finish_reason: 'tool_calls' }] })}\n\ndata: [DONE]\n\n`); return;
     }
-    delta(response, mode === 'error' ? 'Durable partial answer.' : mode === 'source' ? 'New run prefix. ' : 'Live reading prefix. ');
+    delta(response, mode === 'error' ? 'Durable partial answer.' : mode === 'source' ? 'New run prefix. '
+      : mode === 'side' ? 'Live side prefix. ' : 'Live reading prefix. ');
     if (mode === 'reconnect') {
       for (let index = 0; index < 2_050; index++) delta(response, 'replayed-word ');
       delta(response, 'Held reconnect checkpoint. ');
@@ -91,7 +92,7 @@ api.registerTool({ name: 'reading_probe', description: 'Native reading probe',
     if (response.destroyed) return;
     if (mode === 'error') { response.end('data: INVALID_PROVIDER_JSON\n\n'); return; }
     if (mode === 'large') for (let index = 0; index < 2_000; index++) delta(response, `Stream ${index}: ` + 'bounded '.repeat(20) + '\n');
-    delta(response, mode === 'rich' ? '\n\n' + rich : 'Canonical reading complete.', 'stop');
+    delta(response, mode === 'rich' ? '\n\n' + rich : mode === 'side' ? 'Canonical side reply.' : 'Canonical reading complete.', 'stop');
     if (mode === 'retrydefault') response.write(`data: ${JSON.stringify({ choices: [], usage: { prompt_tokens: 4, completion_tokens: 2, total_tokens: 6 } })}\n\n`);
     response.end('data: [DONE]\n\n');
   });
@@ -186,6 +187,52 @@ async function begin(page: Page, mode: string) {
   expect(response.status(), await response.text()).toBe(202);
   return { id: session.id, key, connections };
 }
+
+test('native /side stays beside a live parent, resumes after reconnect and opens a side search hit', async ({ page }) => {
+  const { id, key } = await begin(page, 'sideparent');
+  const parent = page.locator('.chat-view'), composer = parent.getByRole('textbox', { name: 'Message composer', exact: true });
+  const sideKey = `side-${key}`, stopKey = `stop-side-${key}`;
+  const panel = page.getByRole('complementary', { name: 'Side chats' });
+  try {
+    await expect(parent.getByRole('log')).toContainText('Live reading prefix.');
+    const address = page.url();
+    const admitted = page.waitForResponse(response => response.request().method() === 'POST'
+      && new URL(response.url()).pathname === `/api/sessions/${id}/side-chats`);
+    await composer.fill(`/side side:${sideKey}`);
+    await parent.getByRole('button', { name: 'Queue', exact: true }).click();
+    const created = await admitted; expect(created.status(), await created.text()).toBe(201); const side = await created.json();
+    await expect(page).toHaveURL(address);
+    const sideComposer = panel.getByRole('textbox', { name: 'Side chat message' });
+    await expect(sideComposer).toHaveValue(`side:${sideKey}`); expect(calls.has(sideKey)).toBe(false);
+    await composer.fill('A separate main draft');
+    await panel.getByRole('button', { name: 'Send', exact: true }).click();
+    await expect(panel.getByRole('log')).toContainText('Live side prefix.');
+    await expect(panel.getByText('Side chat starts here')).toBeVisible();
+    expect(promptBodies.get(sideKey)).toContain('This side chat starts here.');
+    expect(promptBodies.get(sideKey)).toContain(`sideparent:${key}`);
+    await page.context().setOffline(true);
+    try { await gate(sideKey + '-finish'); } finally { await page.context().setOffline(false); }
+    await expect(panel.getByRole('log')).toContainText('Canonical side reply.');
+    await expect(composer).toHaveValue('A separate main draft');
+    expect((await state(page, id)).run.phase).toBe('streaming');
+    await sideComposer.fill(`side:${stopKey}`); await panel.getByRole('button', { name: 'Send', exact: true }).click();
+    await expect(panel.getByRole('log')).toContainText('Live side prefix.');
+    await panel.getByRole('button', { name: 'Stop side chat', exact: true }).click();
+    await expect(panel.getByRole('button', { name: 'Stop side chat', exact: true })).not.toBeVisible();
+    expect((await state(page, side.id)).run.phase).toBe('stopped');
+    expect((await state(page, id)).run.phase).toBe('streaming');
+    await gate(key + '-finish'); await expect(parent.getByRole('log')).toContainText('Canonical reading complete.');
+    await page.reload();
+    await parent.getByRole('button', { name: 'Side chats', exact: true }).click();
+    await expect(panel.getByRole('log')).toContainText('Canonical side reply.');
+    await panel.getByRole('button', { name: 'Close side chat panel', exact: true }).click();
+    await openNavigation(page);
+    await page.getByRole('searchbox', { name: 'Search conversations', exact: true }).fill('Canonical side reply');
+    await page.locator('.search-results .session-search-link').click();
+    await expect(page).toHaveURL(new RegExp(`/chat/${id}\\?[^#]*side=${side.id}`));
+    await expect(panel.getByRole('log')).toContainText('Canonical side reply.');
+  } finally { await Promise.all([key, sideKey, stopKey].map(value => gate(value + '-finish'))); }
+});
 
 for (const phase of ['model', 'tool', 'dialog', 'retry']) test(`native offline/reconnect during ${phase} preserves draft, focus and exactly-once history`, async ({ page }) => {
   const { id, key, connections } = await begin(page, phase);

@@ -1167,7 +1167,7 @@ export class AgentRuntime {
     this.publish(run, 'run.started', { cwd: run.snapshot.cwd, provider: run.snapshot.provider });
 
     try {
-      await this.renderRunWidgets(run,widgetRevision,widgetEpoch);
+      if (!run.sideChat) await this.renderRunWidgets(run,widgetRevision,widgetEpoch);
       let hasPrompt = true;
       let initial = true;
       let queued: NativeQueuedMessage[] = [];
@@ -1236,7 +1236,7 @@ export class AgentRuntime {
     this.publish(run, `run.${phase}`, phase === 'failed'
       ? { message: run.snapshot.error } : { completedAt: run.snapshot.completedAt });
     // Notifications are isolated observers, not work extending the run lifetime.
-    if (phase !== 'stopped') void Promise.resolve().then(() => this.onNotification?.(
+    if (!run.sideChat && phase !== 'stopped') void Promise.resolve().then(() => this.onNotification?.(
       phase === 'completed' ? 'completion' : 'attention', this.redactJson(cloneSnapshot(run.snapshot)),
     )).catch(() => undefined);
   }
@@ -1751,9 +1751,9 @@ export class AgentRuntime {
       projectTrusted: await this.isProjectTrusted(run.snapshot.cwd),
       isProjectTrusted: cwd => this.isProjectTrusted(cwd),
       notify: (message, level = 'info') => this.publish(run, 'notice', { message, level }),
-      requestInteraction: request => this.requestInteraction(run, request, interactionEpoch),
-      ...(bindControl ? { hostControl: bindControl(run.snapshot.sessionId) } : {}),
-      ...(this.componentHost ? { requestTerminalComponent: this.componentHost.bind(run.snapshot.sessionId, AbortSignal.any([run.controller.signal, run.componentLifetime!.signal])) } : {}),
+      ...(!run.sideChat ? { requestInteraction: (request: ExtensionInteractionRequest) => this.requestInteraction(run, request, interactionEpoch) } : {}),
+      ...(bindControl && !run.sideChat ? { hostControl: bindControl(run.snapshot.sessionId) } : {}),
+      ...(this.componentHost && !run.sideChat ? { requestTerminalComponent: this.componentHost.bind(run.snapshot.sessionId, AbortSignal.any([run.controller.signal, run.componentLifetime!.signal])) } : {}),
     };
   }
 
