@@ -1369,9 +1369,10 @@ export class ExtensionRegistry {
     return reason;
   }
 
-  private async runSummaryBefore(data: BranchSummaryEvent, workspace?: HookWorkspace): Promise<BeforeHookExecution<BranchSummaryEvent>> {
+  private async runSummaryBefore(data: BranchSummaryEvent, workspace?: HookWorkspace,
+    requireAuthorization?: (authorize: () => Promise<boolean>) => void): Promise<BeforeHookExecution<BranchSummaryEvent>> {
     const captured = copyBranchSummaryEvent(data);
-    const {entries,withdrawn,run}=this.captureJournalHooks('before:session:summary',workspace);
+    const {entries,withdrawn,run,authorizeResult}=this.captureJournalHooks('before:session:summary',workspace);
     let summary: BranchSummaryOutput | undefined;
     for (const entry of entries) {
       if (captured.signal.aborted || withdrawn()) return { data: captured, cancelled: true };
@@ -1384,6 +1385,7 @@ export class ExtensionRegistry {
         return { data: captured, cancelled: true, reason: this.copyBranchCancellation(result) };
       }
       summary = copyBranchSummaryOutput(result, captured.maxOutputBytes);
+      requireAuthorization?.(authorizeResult(entry));
     }
     return { data: captured, cancelled: false, ...(summary ? { summary } : {}) };
   }
@@ -1441,9 +1443,9 @@ export class ExtensionRegistry {
       return result.cancelled ? false : undefined;
     }, source);
     try {
-      const detachSummary = manager.onBeforeBranchSummary(async event => {
+      const detachSummary = manager.onBeforeBranchSummary(async (event, requireAuthorization) => {
         if(!owns(event.sourceSessionId))return;
-        const result = await this.runBefore('before:session:summary', event, undefined, workspace(event.sourceSessionId));
+        const result = await this.runSummaryBefore(event, workspace(event.sourceSessionId), requireAuthorization);
         return result.cancelled ? false : result.summary;
       }, source);
       try {

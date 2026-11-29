@@ -93,6 +93,39 @@ describe('extension branch cancellation bridge', () => {
     } finally {await registry.shutdown();}
   });
 
+  it.each([true, false])('reauthorizes a supplied tree summary at publication (trusted=%s)', async allow => {
+    const manager = new SessionManager(), registry = new ExtensionRegistry();
+    const source = await manager.create({ cwd: '/project' });
+    let trusted = true, supplied = false;
+    registry.attachSessionManager(manager, async () => trusted);
+    await manager.addMessage(source.id, { role: 'user', content: 'Keep this context' });
+    await manager.addMessage(source.id, { role: 'assistant', content: 'Abandoned context' });
+    await registry.load('tree-summary', api => {
+      api.before('before:session:summary', () => {
+        supplied = true;
+        return { summary: 'Owned tree summary' };
+      });
+    }, { project: true, cwd: '/project' });
+    try {
+      const before = await manager.getRawEntries(source.id), leaf = source.activeLeafId;
+      const summarize = vi.fn(async () => ({ summary: 'Fallback' })), commit = vi.fn();
+      const result = await manager.navigateTree(source.id, source.messages[0].id, { summarize: true, summarizer: summarize }, {
+        authorize: async () => { if (supplied) trusted = allow; return true; }, commit,
+      });
+      expect(supplied).toBe(true);
+      expect(summarize).not.toHaveBeenCalled();
+      if (allow) {
+        expect(result).toMatchObject({ status: 'navigated', summary: { summary: 'Owned tree summary' } });
+        expect(commit).toHaveBeenCalledOnce();
+      } else {
+        expect(result).toEqual({ status: 'cancelled' });
+        expect(commit).not.toHaveBeenCalled();
+        expect(source.activeLeafId).toBe(leaf);
+        expect(await manager.getRawEntries(source.id)).toEqual(before);
+      }
+    } finally { await registry.shutdown(); }
+  });
+
   it('withdraws a held manual compaction preparation hook before any summary is generated',async()=>{
     const {manager,registry,source}=await fixture(),entered=latch(),held=latch();
     const owner=vi.fn(async ()=>{entered.release();await held.promise;}),later=vi.fn();

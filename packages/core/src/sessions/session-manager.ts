@@ -1519,7 +1519,9 @@ export type SessionCompactionHook = (event: Readonly<SessionCompactionEvent>) =>
 export type SessionCompactionPreparation = Readonly<Pick<SessionCompactionEvent,'sessionId'|'firstKeptEntryId'|'signal'> & {reason:'manual'|'threshold'|'overflow'}>;
 type CompactionPreparationResult = void | false | {summary:string};
 export type SessionCompactionPreparationHook = (event:SessionCompactionPreparation)=>CompactionPreparationResult|Promise<CompactionPreparationResult>;
-type CompactionPreparationBinding = (event:SessionCompactionPreparation, requireAuthorization:(authorize:()=>Promise<boolean>)=>void)=>ReturnType<SessionCompactionPreparationHook>;
+type RequireJournalAuthorization = (authorize: () => Promise<boolean>) => void;
+type BranchSummaryBinding = (event: Readonly<BranchSummaryEvent>, requireAuthorization: RequireJournalAuthorization) => ReturnType<BranchSummaryHook>;
+type CompactionPreparationBinding = (event:SessionCompactionPreparation, requireAuthorization:RequireJournalAuthorization)=>ReturnType<SessionCompactionPreparationHook>;
 type PreparedCompaction = {summary:string;check():void;authorize?:()=>Promise<boolean>};
 
 /** Read only the single supported data field; never consume guest accessors or accounting. */
@@ -1620,7 +1622,7 @@ export class SessionManager {
     finally {this.lifecycleSources.delete(data);}
   }
   private readonly branchAdmissions = new SessionBranchAdmissions();
-  private readonly branchSummaryHooks = new Map<symbol, {hook:BranchSummaryHook;source?:Session}>();
+  private readonly branchSummaryHooks = new Map<symbol, {hook:BranchSummaryBinding;source?:Session}>();
   private readonly compactionHooks = new Map<symbol, SessionCompactionHook>();
   private readonly compactionPreparationHooks = new Map<symbol,{hook:CompactionPreparationBinding;source?:Session}>();
   private compactionHookGeneration = 0;
@@ -1838,7 +1840,7 @@ export class SessionManager {
   }
 
   /** Explicit summary overrides run in order; the last defined owned output wins. */
-  onBeforeBranchSummary(hook: BranchSummaryHook, source?: Session): () => void {
+  onBeforeBranchSummary(hook: BranchSummaryBinding, source?: Session): () => void {
     if (typeof hook !== 'function') throw new Error('Branch summary hook is invalid.');
     if (this.branchSummaryHooks.size >= 128) throw new Error('Branch summary hook limit reached.');
     const retire = () => source ? this.branchAdmissions.retireSource(source) : this.branchAdmissions.retire();
@@ -1848,19 +1850,20 @@ export class SessionManager {
     return () => { if (this.branchSummaryHooks.delete(key)) retire(); };
   }
 
-  private async runBranchSummaryHooks(event: BranchSummaryEvent, ticket: SessionBranchTicket): Promise<BranchSummaryOutput | undefined> {
+  private async runBranchSummaryHooks(event: BranchSummaryEvent, ticket: SessionBranchTicket) {
     const captured = copyBranchSummaryEvent(event);
-    let output: BranchSummaryOutput | undefined;
+    let supplied: { output: BranchSummaryOutput; authorize?: () => Promise<boolean> } | undefined;
     for (const {hook,source} of [...this.branchSummaryHooks.values()]) {
       if (source && (source !== ticket.source || this.sessions.get(captured.sourceSessionId) !== source)) continue;
       ticket.check(); let result: unknown;
-      try { result = await ticket.waitFor(Promise.resolve().then(() => hook(captured))); }
+      let authorize: (() => Promise<boolean>) | undefined;
+      try { result = await ticket.waitFor(Promise.resolve().then(() => hook(captured, check => { authorize = check; }))); }
       catch { ticket.check(); throw new Error('Branch summary hook failed.'); }
       ticket.check();
       if (result === false) { ticket.cancel(); ticket.check(); }
-      if (result !== undefined) output = copyBranchSummaryOutput(result, captured.maxOutputBytes);
+      if (result !== undefined) supplied = { output: copyBranchSummaryOutput(result, captured.maxOutputBytes), authorize };
     }
-    return output;
+    return supplied;
   }
 
   /** Host generation withdrawal; future operations use the current registrations. */
@@ -3120,15 +3123,18 @@ export class SessionManager {
     const request = settings.summarize && snapshot.from && abandoned.length
       ? prepareBranchSummary(abandoned, snapshot.from, entryId, { ...settings, signal: callerSignal }) : undefined;
     let generated: { summary: string } & BranchSummaryAccounting | undefined;
+    let authorizeSummary: (() => Promise<boolean>) | undefined;
     if (request) {
       if (host && await ticket.waitFor(Promise.resolve().then(host.authorize)) !== true) return {status:'cancelled'};
       if (!currentSource()) return {status:'stale'};
       const maxOutputBytes = Math.min(1024 * 1024, settings.reserveTokens ?? 16_384, request.maxOutputTokens * 4);
-      let output: unknown = await this.runBranchSummaryHooks({ sourceSessionId: sessionId,
+      const supplied = await this.runBranchSummaryHooks({ sourceSessionId: sessionId,
         fromEntryId: request.fromEntryId, targetEntryId: request.targetEntryId,
         transcript: request.messages.map(message => message.content).join('\n'), signal: ticket.signal,
         tokenBudget: request.tokenBudget, maxOutputTokens: request.maxOutputTokens, maxOutputBytes }, ticket);
       if (!currentSource()) return {status:'stale'};
+      authorizeSummary = supplied?.authorize;
+      let output: unknown = supplied?.output;
       if (output === undefined) {
         if (!settings.summarizer) throw new Error('No branch summarizer configured.');
         output = await ticket.waitFor(Promise.resolve().then(() => settings.summarizer!(request)));
@@ -3185,7 +3191,14 @@ export class SessionManager {
       const next: Session = { ...current, activeLeafId: summary?.id ?? entryId, metadata,
         messages, commands: commands.length ? commands : undefined, updatedAt: new Date() };
       boundedSessionJson(next, MAX_SESSION_FILE_BYTES, 'Session file exceeds its size limit.');
-      await this.persistSession(next, summary ? [summary] : [], {}, () => { host?.commit(); ticket.admit(); });
+      await this.persistSession(next, summary ? [summary] : [], {}, () => {
+        ticket.check();
+        if (!currentSource()) throw new SessionBranchCancelledError();
+        host?.commit(); ticket.admit();
+      }, authorizeSummary && (async () => {
+        ticket.check();
+        if (await ticket.waitFor(authorizeSummary()) !== true) throw new SessionBranchCancelledError();
+      }));
       Object.assign(current, next);
       if (!this.usesSessionStore() && summary) this.volatileEntries.get(sessionId)?.push(summary);
       return { status: 'navigated', entryId: next.activeLeafId, ...(summary ? { summary: structuredClone(summary) } : {}) };
