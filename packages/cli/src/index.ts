@@ -1716,14 +1716,20 @@ async function main(): Promise<void> {
   };
 
   async function observeSessionActivation(source:Session, selection:{reason:'startup'} |
-    {reason:'new'|'switch'|'fork'|'clone';previousSessionId:string}):Promise<void> {
+    {reason:'new'|'switch'|'fork'|'clone';previousSessionId:string}, previous?:Session):Promise<void> {
     const {id,workspaceId,activeLeafId}=source, cwd=workspaceCwd, epoch=hostControlLifetime.signal;
     const current=()=>!shuttingDown&&!epoch.aborted&&currentSessionId===id&&ctx.currentSessionId===id
       &&sessionManager.get(id)===source&&workspaceCwd===cwd&&source.cwd===cwd
       &&source.workspaceId===workspaceId&&source.activeLeafId===activeLeafId;
-    if (current()) await extensionRegistry.emitScoped('session:activate',{
-      cwd,current,authorize:async()=>await workspaceManager.resolve(cwd,{kind:'directory'})===cwd&&await checkProjectTrust(cwd),
-    },{sessionId:id,...selection});
+    const authorize=async()=>await workspaceManager.resolve(cwd,{kind:'directory'})===cwd&&await checkProjectTrust(cwd);
+    if (previous && selection.reason!=='startup') {
+      const oldWorkspace=previous.workspaceId, oldLeaf=previous.activeLeafId;
+      const stillDeparting=()=>current()&&sessionManager.get(previous.id)===previous&&previous.cwd===cwd
+        &&previous.workspaceId===oldWorkspace&&previous.activeLeafId===oldLeaf;
+      if(stillDeparting()) await extensionRegistry.emitScoped('session:deactivate',{cwd,current:stillDeparting,authorize},
+        {sessionId:previous.id,nextSessionId:id,reason:selection.reason});
+    }
+    if (current()) await extensionRegistry.emitScoped('session:activate',{cwd,current,authorize},{sessionId:id,...selection});
   }
 
   function retireHostControls(resetSelection = false): void {
@@ -2048,6 +2054,7 @@ async function main(): Promise<void> {
         const prompt = resourceManager.getPrompt(resourceCommand);
         if (!prompt || commandHandler.hasCommand(resourceCommand)) {
           takeOwnedSelection();
+          const outgoing=sessionManager.get(currentSessionId);
           if (trimmed === '/help') terminal.showHelp();
           else if (resourceCommand === 'compact' || resourceCommand === 'navigate' || resourceCommand === 'fork' || resourceCommand === 'clone' || resourceCommand === 'mcp'
             || resourceCommand === 'login' || resourceCommand === 'tool' || extensionRegistry.getCommand(resourceCommand)) {
@@ -2077,7 +2084,7 @@ async function main(): Promise<void> {
             const source=sessionManager.get(currentSessionId);
             const reason=ownedSelection && ownedSelection.destination===source ? ownedSelection.reason : resourceCommand==='new' ? 'new' : 'switch';
             retireHostControls(true);
-            if (source) await observeSessionActivation(source,{previousSessionId:previousSession,reason});
+            if (source) await observeSessionActivation(source,{previousSessionId:previousSession,reason},outgoing?.id===previousSession?outgoing:undefined);
           }
           if (resourceCommand==='trust' && extensionTheme && !await checkProjectTrust()) clearExtensionTheme();
 

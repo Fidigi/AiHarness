@@ -131,7 +131,7 @@ try{
  if(forkScenario){
   const [startup,...events]=(await traces()).filter(row=>row.event==='session-activated');
   assert.deepEqual(startup,{event:'session-activated',reason:'startup',sessionId:'owned-rpc-navigation'});
-  assert.deepEqual((await traces()).filter(row=>row.event==='session-deactivated'||row.event==='host-shutdown'),[
+  assert.deepEqual((await traces()).filter(row=>row.reason==='quit'||row.event==='host-shutdown'),[
    {event:'session-deactivated',reason:'quit',sessionId:'owned-rpc-navigation'},{event:'host-shutdown'},
   ]);
   const created=(await traces()).find(row=>row.event==='session-created').sessionId;
@@ -139,6 +139,9 @@ try{
    ['new','owned-rpc-navigation',created],['fork',created,independent.sessionId],
    ['clone',independent.sessionId,clonedId],['switch',clonedId,'owned-rpc-navigation'],
   ]);
+  assert.deepEqual((await traces()).filter(row=>(row.event==='session-deactivated'||row.event==='session-activated')&&!['startup','quit'].includes(row.reason)),events.flatMap(row=>[
+   {event:'session-deactivated',sessionId:row.previousSessionId,reason:row.reason,nextSessionId:row.sessionId},row,
+  ]));
  }
  if(mode==='durable'){if(forkScenario){const restoredSource=open(independent.sourceId);assert.ok(JSON.stringify((await restoredSource.request('get_messages')).data).includes('"content":"NATIVE_TREE_AFTER_FORK"'));await restoredSource.close();}const restoredNavigation=open(createdId);const restored=JSON.stringify((await restoredNavigation.request('get_messages')).data);assert.ok(restored.includes('NATIVE_NAV_NEW_PROMPT'));assert.ok(!restored.includes('NATIVE_NAV_OLD_PROMPT'));assert.ok(restored.includes('NATIVE_TREE_AFTER'));assert.ok(!restored.includes('NATIVE_TREE_ABANDONED'));await restoredNavigation.close();const restoredClone=open(clonedId),copy=JSON.stringify((await restoredClone.request('get_messages')).data);assert.ok(copy.includes('NATIVE_CLONE_AFTER'));assert.ok(copy.includes('NATIVE_TREE_AFTER'));assert.ok(!copy.includes('NATIVE_TREE_ABANDONED'));await restoredClone.close();}
  if(forkScenario&&mode==='durable')assert.deepEqual((await traces()).filter(row=>row.event==='session-activated'&&row.reason==='startup').map(row=>row.sessionId),['owned-rpc-navigation',independent.sourceId,createdId,clonedId]);

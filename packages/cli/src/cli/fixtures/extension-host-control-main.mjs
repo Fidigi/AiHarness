@@ -383,10 +383,14 @@ try{
    assert.equal(events[0].sessionId,created);assert.equal(events[0].previousSessionId,'host-main');
    for(let i=1;i<events.length;i++){assert.equal(events[i].previousSessionId,events[i-1].sessionId);assert.notEqual(events[i].sessionId,events[i].previousSessionId);}
    assert.equal(events.at(-1).sessionId,'host-main');
+   const transitions=(await traces()).filter(row=>(row.event==='session-deactivated'||row.event==='session-activated')&&row.reason!=='startup');
+   assert.deepEqual(transitions,events.flatMap(row=>[
+    {event:'session-deactivated',sessionId:row.previousSessionId,reason:row.reason,nextSessionId:row.sessionId},row,
+   ]));
   }
   }
   terminal.write(forkScenario?'/quit\r':'\x04');await waitFor(()=>Boolean(exit));assert.equal(exit.exitCode,0,output);
-  if(forkScenario)assert.deepEqual((await traces()).filter(row=>row.event==='session-deactivated'||row.event==='host-shutdown'),[
+  if(forkScenario)assert.deepEqual((await traces()).filter(row=>row.reason==='quit'||row.event==='host-shutdown'),[
    {event:'session-deactivated',reason:'quit',sessionId:'host-main'},{event:'host-shutdown'},
   ]);
  }else{

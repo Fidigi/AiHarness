@@ -1098,7 +1098,7 @@ export class RpcController {
             if (!clone) throw new Error(`Session not found: ${sourceSessionId}`);
             this.currentSessionId = clone.id;
             this.resetQueues();
-            const activation=this.observeSessionActivation(clone,{previousSessionId:sourceSessionId,reason:'clone'});
+            const activation=this.observeSessionActivation(clone,{previousSessionId:sourceSessionId,reason:'clone'},source);
             await this.emit({ type: 'session_info_changed', name: clone.title });
             await activation;
           });
@@ -1228,18 +1228,23 @@ export class RpcController {
   }
 
   private async observeSessionActivation(session:Session,selection:{reason:'startup'} |
-    {reason:'new'|'switch'|'fork'|'clone';previousSessionId:string}):Promise<void> {
+    {reason:'new'|'switch'|'fork'|'clone';previousSessionId:string},previous?:Session):Promise<void> {
     const {id,cwd,workspaceId,activeLeafId}=session;
     const {extensionRegistry,sessionManager,resolveHostControlCwd,toolContext}=this.context;
     const trust=toolContext.isProjectTrusted, epoch=this.hostControlLifetime.signal;
     const current=()=>!epoch.aborted&&!this.navigationRetired&&this.currentSessionId===id
       &&this.context.sessionManager===sessionManager&&this.context.extensionRegistry===extensionRegistry
       &&sessionManager.get(id)===session&&session.cwd===cwd&&session.workspaceId===workspaceId&&session.activeLeafId===activeLeafId;
-    if ((selection.reason==='startup'||id!==selection.previousSessionId) && cwd && resolveHostControlCwd && trust && current()) {
-      await extensionRegistry.emitScoped('session:activate',{cwd,current,
-        authorize:async()=>await resolveHostControlCwd(cwd)===cwd&&await trust(cwd)===true,
-      },{sessionId:id,...selection});
+    if ((selection.reason!=='startup'&&id===selection.previousSessionId) || !cwd || !resolveHostControlCwd || !trust || !current()) return;
+    const authorize=async(root:string)=>await resolveHostControlCwd(root)===root&&await trust(root)===true;
+    if (previous?.cwd===cwd && selection.reason!=='startup') {
+      const {id:oldId,workspaceId:oldWorkspace,activeLeafId:oldLeaf}=previous;
+      const stillDeparting=()=>current()&&sessionManager.get(oldId)===previous&&previous.cwd===cwd
+        &&previous.workspaceId===oldWorkspace&&previous.activeLeafId===oldLeaf;
+      if(stillDeparting()) await extensionRegistry.emitScoped('session:deactivate',{cwd,current:stillDeparting,authorize:()=>authorize(cwd)},
+        {sessionId:oldId,nextSessionId:id,reason:selection.reason});
     }
+    if(current()) await extensionRegistry.emitScoped('session:activate',{cwd,current,authorize:()=>authorize(cwd)},{sessionId:id,...selection});
   }
 
   private async newSession(parentSession?: string, admission?: { check(): void; commit(): void; target?(session: Session): Promise<void> }): Promise<string> {
@@ -1248,10 +1253,10 @@ export class RpcController {
       model: this.model, thinking: coreThinkingLevel(this.thinking) });
     await admission?.target?.(session);
     admission?.commit();
-    const previousSessionId=this.currentSessionId;
+    const previousSessionId=this.currentSessionId, outgoing=this.context.sessionManager.get(previousSessionId);
     this.currentSessionId = session.id;
     this.resetQueues();
-    const activation=this.observeSessionActivation(session,{previousSessionId,reason:'new'});
+    const activation=this.observeSessionActivation(session,{previousSessionId,reason:'new'},outgoing);
     await this.emit({ type: 'session_info_changed', name: session.title });
     await activation;
     return session.id;
@@ -1270,7 +1275,7 @@ export class RpcController {
     if (fallback) await this.context.sessionManager.update(session.id, { model: fallback.selection.id, providerConfig: { type: fallback.selection.provider } });
     await admission?.target(session);
     admission?.commit();
-    const previousSessionId=this.currentSessionId;
+    const previousSessionId=this.currentSessionId, outgoing=this.context.sessionManager.get(previousSessionId);
     this.currentSessionId = session.id;
     const savedProviderName = fallback?.selection.provider ?? (typeof session.providerConfig?.type === 'string' ? session.providerConfig.type : this.context.providerName);
     const savedProvider = fallback?.provider ?? this.configuredProvider(savedProviderName);
@@ -1281,7 +1286,7 @@ export class RpcController {
     this.refreshCompactionSettings(true);
     this.thinking = clampThinkingLevel(rpcThinkingLevel(fallback?.selection.thinkingLevel ?? session.thinking ?? this.thinking), this.availableThinkingLevels());
     this.resetQueues();
-    const activation=this.observeSessionActivation(session,{previousSessionId,reason});
+    const activation=this.observeSessionActivation(session,{previousSessionId,reason},outgoing);
     await this.emit({ type: 'session_info_changed', name: session.title });
     await this.emit({ type: 'thinking_level_changed', level: this.thinking });
     await activation;

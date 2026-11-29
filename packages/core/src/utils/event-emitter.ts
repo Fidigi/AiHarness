@@ -9,7 +9,8 @@ export type EventHandler<T = void> = (data: T) => void | Promise<void>;
 export interface EventMap {
   'session:activate': { sessionId: string; reason: 'startup' | 'reload' }
     | { sessionId: string; reason: 'new' | 'switch' | 'fork' | 'clone'; previousSessionId: string };
-  'session:deactivate': { sessionId: string; reason: 'quit' };
+  'session:deactivate': { sessionId: string; reason: 'quit' }
+    | { sessionId: string; reason: 'new' | 'switch' | 'fork' | 'clone'; nextSessionId: string };
   'session:create': { sessionId: string; title?: string };
   'session:delete': { sessionId: string };
   'session:update': { sessionId: string; messageCount: number };
