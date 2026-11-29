@@ -37,7 +37,7 @@ import type { SessionContextEdit, SessionLoadout, SessionCompactionCheckpoint } 
 import { selectCompactionCut } from './compaction-cut.js';
 import { assertCompactionTranscript, copyAutomaticCompactionResult, readCompactionSummary } from './compaction-generation.js';
 import {
-  captureSessionBranchSignal, copySessionBranchOptions, SessionBranchAdmissions, SessionBranchCancelledError,
+  captureSessionBranchSignal, copyNavigationLabel, copySessionBranchOptions, SessionBranchAdmissions, SessionBranchCancelledError,
 } from './session-branch-admission.js';
 import type { SessionBranchHook, SessionBranchOptions, SessionBranchTicket } from './session-branch-admission.js';
 
@@ -366,6 +366,18 @@ export function isValidSessionId(value: unknown): value is string {
   return typeof value === 'string'
     && Buffer.byteLength(value) <= MAX_SESSION_ID_BYTES
     && /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/u.test(value);
+}
+
+function readNavigationLabels(session: Session | undefined): { entryId: string; label: string }[] {
+  const rows: unknown = Object.getOwnPropertyDescriptor(session?.metadata ?? {}, 'aiHarnessNavigationLabels')?.value;
+  if (!Array.isArray(rows) || rows.length > 128) return [];
+  return rows.flatMap(row => {
+    if (!row || typeof row !== 'object') return [];
+    const entryId: unknown = Object.getOwnPropertyDescriptor(row, 'entryId')?.value;
+    if (!isValidEntryId(entryId)) return [];
+    try { return [{ entryId, ...copyNavigationLabel({ label: Object.getOwnPropertyDescriptor(row, 'label')?.value }) }]; }
+    catch { return []; }
+  });
 }
 
 function isBoundedSessionString(value: unknown, maxBytes: number): value is string {
@@ -1520,6 +1532,7 @@ export type SessionCompactionPreparation = Readonly<Pick<SessionCompactionEvent,
 type CompactionPreparationResult = void | false | {summary:string};
 export type SessionCompactionPreparationHook = (event:SessionCompactionPreparation)=>CompactionPreparationResult|Promise<CompactionPreparationResult>;
 type RequireJournalAuthorization = (authorize: () => Promise<boolean>) => void;
+type NavigationLabelBinding = (event: Parameters<SessionBranchHook>[0], requireAuthorization: RequireJournalAuthorization) => ReturnType<SessionBranchHook>;
 type BranchSummaryBinding = (event: Readonly<BranchSummaryEvent>, requireAuthorization: RequireJournalAuthorization) => ReturnType<BranchSummaryHook>;
 type CompactionPreparationBinding = (event:SessionCompactionPreparation, requireAuthorization:RequireJournalAuthorization)=>ReturnType<SessionCompactionPreparationHook>;
 type PreparedCompaction = {summary:string;check():void;authorize?:()=>Promise<boolean>};
@@ -1831,12 +1844,12 @@ export class SessionManager {
   // Event System - Lifecycle hooks and extension integration
   // ===================================================================
 
-  /** Ordered cancellation admission, separate from concurrent lifecycle observers. */
-  onBeforeBranch(hook: SessionBranchHook, source?: Session): () => void {
+  /** Ordered branch admission, separate from concurrent lifecycle observers. */
+  onBeforeBranch(hook: NavigationLabelBinding, source?: Session): () => void {
     if (!source) return this.branchAdmissions.onBefore(hook);
     if (typeof hook !== 'function') throw new Error('Session branch hook is invalid.');
-    return this.branchAdmissions.onBefore(event => !event.externalSource && event.sourceSessionId === source.id
-      && this.sessions.get(source.id) === source ? hook(event) : undefined, source);
+    return this.branchAdmissions.onBefore((event, requireAuthorization) => !event.externalSource && event.sourceSessionId === source.id
+      && this.sessions.get(source.id) === source ? hook(event, requireAuthorization) : undefined, source);
   }
 
   /** Explicit summary overrides run in order; the last defined owned output wins. */
@@ -3120,7 +3133,7 @@ export class SessionManager {
     if (!currentSource()) return {status:'stale'};
     if (host && await ticket.waitFor(Promise.resolve().then(host.authorize)) !== true) return {status:'cancelled'};
     if (!currentSource()) return {status:'stale'};
-    await this.branchAdmissions.run(ticket,{operation:'navigate',entryId,position:'at',externalSource:false});
+    const navigation = await this.branchAdmissions.run(ticket,{operation:'navigate',entryId,position:'at',externalSource:false});
     if (!currentSource()) return {status:'stale'};
     const abandoned = collectAbandonedEntries(snapshot.raw, snapshot.from, entryId);
     let request = settings.summarize && snapshot.from && abandoned.length
@@ -3202,20 +3215,29 @@ export class SessionManager {
         if (previous.length >= 10_000) throw new Error('Session branch summary limit reached.');
         Object.assign(metadata, { branchSummaries: [...previous, summary] });
       }
-      const next: Session = { ...current, activeLeafId: summary?.id ?? entryId, metadata,
+      const resultEntryId = summary?.id ?? entryId;
+      const label = navigation && copyNavigationLabel({ label: this.redactText(navigation.label) }).label;
+      if (label) {
+        const labels = readNavigationLabels(current).filter(row => row.entryId !== resultEntryId);
+        if (labels.length >= 128) throw new Error('Session navigation label limit reached.');
+        metadata.aiHarnessNavigationLabels = [...labels, { entryId: resultEntryId, label }];
+      }
+      const next: Session = { ...current, activeLeafId: resultEntryId, metadata,
         messages, commands: commands.length ? commands : undefined, updatedAt: new Date() };
       boundedSessionJson(next, MAX_SESSION_FILE_BYTES, 'Session file exceeds its size limit.');
       await this.persistSession(next, summary ? [summary] : [], {}, () => {
         ticket.check();
         if (!currentSource()) throw new SessionBranchCancelledError();
         host?.commit(); ticket.admit();
-      }, authorizeSummary && (async () => {
-        ticket.check();
-        if (await ticket.waitFor(authorizeSummary()) !== true) throw new SessionBranchCancelledError();
-      }));
+      }, (authorizeSummary || navigation?.authorize) ? async () => {
+        for (const authorize of [authorizeSummary, navigation?.authorize]) {
+          ticket.check();
+          if (authorize && await ticket.waitFor(authorize()) !== true) throw new SessionBranchCancelledError();
+        }
+      } : undefined);
       Object.assign(current, next);
       if (!this.usesSessionStore() && summary) this.volatileEntries.get(sessionId)?.push(summary);
-      return { status: 'navigated', entryId: next.activeLeafId, ...(summary ? { summary: structuredClone(summary) } : {}) };
+      return { status: 'navigated', entryId: next.activeLeafId, ...(label ? { label } : {}), ...(summary ? { summary: structuredClone(summary) } : {}) };
     }));
     if (result.status === 'navigated' && result.entryId) {
       this.onSessionUpdate?.(sessionId);
@@ -3227,6 +3249,11 @@ export class SessionManager {
       }),{...source,current});
     }
     return result;
+  }
+
+  /** Read an inert, journal-local label without executing extension code. */
+  getNavigationLabel(sessionId: string, entryId: string): string | undefined {
+    return readNavigationLabels(this.sessions.get(sessionId)).find(row => row.entryId === entryId)?.label;
   }
 
   /** Owned active ancestry, including private state before compaction; never summary-source history. */
@@ -3763,6 +3790,12 @@ export class SessionManager {
     };
     const legacyPrefix = captureLegacyCompactionPrefix(original, rawEntries);
     const legacyAnchor = legacyPrefix ? copiedId(legacyPrefix.anchorEntryId) : undefined;
+    delete metadata.aiHarnessNavigationLabels;
+    const labels = readNavigationLabels(original).flatMap(row => {
+      const entryId = copiedId(row.entryId);
+      return entryId ? [{ entryId, label: row.label }] : [];
+    });
+    if (labels.length) metadata.aiHarnessNavigationLabels = labels;
     if (legacyPrefix && legacyAnchor) metadata.aiHarnessLegacyCompactionPrefix = { ...legacyPrefix, anchorEntryId: legacyAnchor };
     else delete metadata.aiHarnessLegacyCompactionPrefix;
     if (sourceSummaries.length > 0) {

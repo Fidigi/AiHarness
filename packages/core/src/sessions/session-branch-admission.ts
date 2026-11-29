@@ -9,7 +9,19 @@ export interface SessionBranchEvent {
 }
 
 export interface SessionBranchOptions { signal?: AbortSignal }
-export type SessionBranchHook = (event: Readonly<SessionBranchEvent>) => void | false | Promise<void | false>;
+export interface SessionNavigationLabel { label: string }
+export type SessionBranchHook = (event: Readonly<SessionBranchEvent>) => void | false | SessionNavigationLabel | Promise<void | false | SessionNavigationLabel>;
+type BranchBinding = (event: Readonly<SessionBranchEvent>, requireAuthorization: (authorize: () => Promise<boolean>) => void) => ReturnType<SessionBranchHook>;
+
+export function copyNavigationLabel(value: unknown): SessionNavigationLabel {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('Session navigation label is invalid.');
+  const property = Object.getOwnPropertyDescriptor(value, 'label');
+  if (!property || Reflect.ownKeys(value).length !== 1 || typeof property.value !== 'string'
+    || !property.value.trim() || Buffer.byteLength(property.value) > 256 || /[\u0000-\u001f\u007f-\u009f\u061c\u200b-\u200f\u2028-\u202e\u2060-\u206f]/u.test(property.value)) {
+    throw new Error('Session navigation label is invalid.');
+  }
+  return { label: property.value };
+}
 
 /** Cancellation withdraws unpublished work, never an already-admitted durable write. */
 export class SessionBranchCancelledError extends Error {
@@ -132,10 +144,10 @@ export class SessionBranchTicket {
 
 /** Separate from ordinary lifecycle events: ordered, fail-closed and revocable. */
 export class SessionBranchAdmissions {
-  private readonly hooks = new Map<symbol, {hook:SessionBranchHook;source?:object}>();
+  private readonly hooks = new Map<symbol, {hook:BranchBinding;source?:object}>();
   private readonly pending = new Set<SessionBranchTicket>();
 
-  onBefore(hook: SessionBranchHook, source?: object): () => void {
+  onBefore(hook: BranchBinding, source?: object): () => void {
     if (typeof hook !== 'function') throw new Error('Session branch hook is invalid.');
     if (this.hooks.size >= 128) throw new Error('Session branch hook limit reached.');
     const key = Symbol();
@@ -180,14 +192,15 @@ export class SessionBranchAdmissions {
     return ticket;
   }
 
-  async run(ticket: SessionBranchTicket, selection: Omit<SessionBranchEvent, 'sourceSessionId' | 'signal'>): Promise<void> {
+  async run(ticket: SessionBranchTicket, selection: Omit<SessionBranchEvent, 'sourceSessionId' | 'signal'>) {
     ticket.check();
+    let label: (SessionNavigationLabel & { authorize?: () => Promise<boolean> }) | undefined;
     const event = copySessionBranchEvent({ ...selection, sourceSessionId: ticket.sourceSessionId, signal: ticket.signal });
     for (const {hook,source} of [...this.hooks.values()]) {
       if (source && (selection.externalSource || ticket.source !== source)) continue;
       ticket.check();
-      let result: unknown;
-      try { result = await ticket.waitFor(Promise.resolve().then(() => hook(event))); }
+      let result: unknown, authorize: (() => Promise<boolean>) | undefined;
+      try { result = await ticket.waitFor(Promise.resolve().then(() => hook(event, check => { authorize = check; }))); }
       catch {
         ticket.check();
         ticket.cancel();
@@ -199,9 +212,13 @@ export class SessionBranchAdmissions {
         throw new SessionBranchCancelledError();
       }
       if (result !== undefined) {
-        ticket.cancel();
-        throw new Error('Session branch hook result is invalid.');
+        if (event.operation === 'navigate' && !event.externalSource) label = { ...copyNavigationLabel(result), authorize };
+        else {
+          ticket.cancel();
+          throw new Error('Session branch hook result is invalid.');
+        }
       }
     }
+    return label;
   }
 }

@@ -1172,7 +1172,8 @@ const commands: CommandEntry[] = [
         const listed = entries.slice(-128).map(entry => {
           const safeId = entry.id.slice(0, 256).replace(/[^\x20-\x7e]/gu,
             char => `\\u{${char.codePointAt(0)!.toString(16)}}`);
-          return `${entry.id === session.activeLeafId ? '●' : '○'} ${safeId} [${entry.type}]`;
+          const label = ctx.sessionManager.getNavigationLabel(session.id, entry.id);
+          return `${entry.id === session.activeLeafId ? '●' : '○'} ${safeId} [${entry.type}]${label ? ` — ${label}` : ''}`;
         });
         return ['Session entries (latest 128):', ...listed,
           'Use /navigate <entry-id> --summarize or --no-summary.'].join('\n');

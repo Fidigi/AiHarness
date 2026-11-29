@@ -133,6 +133,32 @@ describe('extension branch cancellation bridge', () => {
     } finally { await registry.shutdown(); }
   });
 
+  it('rejects a navigation label after trust withdrawal without calling host commit', async () => {
+    const manager = new SessionManager(), registry = new ExtensionRegistry();
+    const source = await manager.create({ cwd: '/project' });
+    let trusted = true, produced = false;
+    registry.attachSessionManager(manager, async () => trusted);
+    await manager.addMessage(source.id, { role: 'user', content: 'Target' });
+    await manager.addMessage(source.id, { role: 'assistant', content: 'Original leaf' });
+    await registry.load('navigation-label', api => { api.before('before:session:branch', event => {
+      if (event.operation !== 'navigate') return;
+      produced = true;
+      return { label: 'Unpublished' };
+    }); }, { project: true, cwd: '/project' });
+    try {
+      const before = await manager.getRawEntries(source.id), leaf = source.activeLeafId, commit = vi.fn();
+      const target = source.messages[0].id;
+      await expect(manager.navigateTree(source.id, target, {}, {
+        authorize: async () => { if (produced) trusted = false; return true; }, commit,
+      })).resolves.toEqual({ status: 'cancelled' });
+      expect(produced).toBe(true);
+      expect(commit).not.toHaveBeenCalled();
+      expect(source.activeLeafId).toBe(leaf);
+      expect(manager.getNavigationLabel(source.id, target)).toBeUndefined();
+      expect(await manager.getRawEntries(source.id)).toEqual(before);
+    } finally { await registry.shutdown(); }
+  });
+
   it('allows only opted-in, bounded instruction changes and keeps supplied output precedence', async () => {
     const { manager, registry, source } = await fixture();
     const target = source.messages[0].id;

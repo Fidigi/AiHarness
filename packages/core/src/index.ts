@@ -309,7 +309,7 @@ export type {
 
 // Sessions
 export { SessionBranchCancelledError } from './sessions/session-branch-admission.js';
-export type { SessionBranchEvent, SessionBranchHook, SessionBranchOptions } from './sessions/session-branch-admission.js';
+export type { SessionBranchEvent, SessionBranchHook, SessionBranchOptions, SessionNavigationLabel } from './sessions/session-branch-admission.js';
 export {
   SessionManager,
   JsonlSessionStore,

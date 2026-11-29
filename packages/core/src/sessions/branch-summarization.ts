@@ -49,6 +49,7 @@ export interface BranchNavigationOptions {
 export interface BranchNavigationResult {
   status: 'navigated' | 'not-found' | 'cancelled' | 'stale';
   entryId?: string;
+  label?: string;
   summary?: BranchSummaryEntry;
 }
 

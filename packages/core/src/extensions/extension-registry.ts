@@ -20,8 +20,8 @@ import { AI_HARNESS_EXTENSION_API_VERSION } from '../public-api-version.js';
 import type { CodemodeProgress, Message, MessageContentBlock, ProviderConfig, Session, TokenUsage } from '../types/index.js';
 import { SessionManager, readPreparedCompactionSummary, type SessionCompactionEvent, type SessionCompactionPreparation } from '../sessions/session-manager.js';
 import { copySessionCustomValue } from '../sessions/session-custom-data.js';
-import { copySessionBranchEvent } from '../sessions/session-branch-admission.js';
-import type { SessionBranchEvent } from '../sessions/session-branch-admission.js';
+import { copyNavigationLabel, copySessionBranchEvent } from '../sessions/session-branch-admission.js';
+import type { SessionBranchEvent, SessionNavigationLabel } from '../sessions/session-branch-admission.js';
 import type { BranchSummaryEvent, BranchSummaryInstructions, BranchSummaryOutput } from '../sessions/branch-summarization.js';
 import { copyBranchSummaryEvent, copyBranchSummaryOverride } from '../sessions/session-branch-summary.js';
 import type { AgentToolExposure, AgentToolNamespace } from '../tools/tool-selection.js';
@@ -312,7 +312,7 @@ export type BeforeHookResult<T> = void | false | HookCancellation
     : T extends BeforeHookMap['before:message'] ? { content: string }
     : T extends BeforeHookMap['before:tool:result'] ? { result: Partial<ExtensionToolResult> }
     : T extends SessionCompactionPreparation ? {summary:string}
-    : T extends SessionBranchEvent | SessionSelectionEvent ? never : T extends BranchSummaryEvent ? BranchSummaryOutput | BranchSummaryInstructions
+    : T extends SessionSelectionEvent ? never : T extends SessionBranchEvent ? SessionNavigationLabel : T extends BranchSummaryEvent ? BranchSummaryOutput | BranchSummaryInstructions
     : T extends SessionCompactionEvent ? { summary: string } : Partial<T>);
 export type BeforeHookHandler<T> = (data: Readonly<T>) => BeforeHookResult<T> | Promise<BeforeHookResult<T>>;
 
@@ -323,6 +323,7 @@ export interface BeforeHookExecution<T> {
   /** Present only for before:session:summary; a detached validated override. */
   summary?: BranchSummaryOutput;
   summaryInstructions?: BranchSummaryInstructions;
+  navigationLabel?: SessionNavigationLabel;
   compactionSummary?: string;
   shellResult?: ShellCommandReplacement;
   inputHandled?: boolean;
@@ -1340,9 +1341,11 @@ export class ExtensionRegistry {
     return {entries,withdrawn,run,authorizeResult};
   }
 
-  private async runBranchBefore(data: SessionBranchEvent, workspace?: HookWorkspace): Promise<BeforeHookExecution<SessionBranchEvent>> {
+  private async runBranchBefore(data: SessionBranchEvent, workspace?: HookWorkspace,
+    requireAuthorization?: (authorize: () => Promise<boolean>) => void): Promise<BeforeHookExecution<SessionBranchEvent>> {
     const captured = copySessionBranchEvent(data);
-    const {entries,withdrawn,run}=this.captureJournalHooks('before:session:branch',captured.externalSource?undefined:workspace);
+    const {entries,withdrawn,run,authorizeResult}=this.captureJournalHooks('before:session:branch',captured.externalSource?undefined:workspace);
+    let navigationLabel: SessionNavigationLabel | undefined;
     for (const entry of entries) {
       if (captured.signal.aborted || withdrawn()) return { data: captured, cancelled: true };
       if(entry.ownerSignal.aborted)continue;
@@ -1350,9 +1353,12 @@ export class ExtensionRegistry {
       const result = run ? await run(entry,captured.signal,()=>handler(captured)) : await handler(captured);
       if (captured.signal.aborted || withdrawn() || result === false) return { data: captured, cancelled: true };
       if (result === undefined) continue;
-      return { data: captured, cancelled: true, reason: this.copyBranchCancellation(result) };
+      if (captured.operation === 'navigate' && !captured.externalSource && typeof result === 'object' && result && Object.hasOwn(result, 'label')) {
+        navigationLabel = copyNavigationLabel(result);
+        requireAuthorization?.(authorizeResult(entry));
+      } else return { data: captured, cancelled: true, reason: this.copyBranchCancellation(result) };
     }
-    return { data: captured, cancelled: false };
+    return { data: captured, cancelled: false, ...(navigationLabel ? { navigationLabel } : {}) };
   }
 
   private copyBranchCancellation(result: unknown): string | undefined {
@@ -1442,10 +1448,10 @@ export class ExtensionRegistry {
         current:()=>!!session && manager.get(id)===session && session.cwd===cwd && session.workspaceId===workspaceId
           && (!!authorize || !authorizeWorkspace || this.sessionJournalRoute===route)};
     };
-    const detachBranch = manager.onBeforeBranch(async event => {
+    const detachBranch = manager.onBeforeBranch(async (event, requireAuthorization) => {
       if(!event.externalSource&&!owns(event.sourceSessionId))return;
-      const result = await this.runBefore('before:session:branch', event, undefined, workspace(event.sourceSessionId));
-      return result.cancelled ? false : undefined;
+      const result = await this.runBranchBefore(event, workspace(event.sourceSessionId), requireAuthorization);
+      return result.cancelled ? false : result.navigationLabel;
     }, source);
     try {
       const detachSummary = manager.onBeforeBranchSummary(async (event, requireAuthorization) => {

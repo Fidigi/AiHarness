@@ -11,7 +11,10 @@ const [mode,kind]=process.argv.slice(2);
 const modes=['core-branch','sdk-auto','print-auto','json-auto','rpc-manual','rpc-auto','rpc-branch','regular','fullscreen','server-agent','server-auto','server-branch'];
 assert.ok(modes.includes(mode));assert.ok(['private','ordinary','supplied','instructions'].includes(kind)||kind==='veto'&&mode.endsWith('-auto'));
 const veto=kind==='veto', supplied=kind==='supplied', local=veto||supplied, instructions=kind==='instructions';
-const instructionHook=api=>{api.before('before:session:summary',()=>({customInstructions:'PROBE_BRANCH_FOCUS',replaceInstructions:true}));};
+const instructionHook=api=>{
+  api.before('before:session:summary',()=>({customInstructions:'PROBE_BRANCH_FOCUS',replaceInstructions:true}));
+  api.before('before:session:branch',event=>{if(event.operation==='navigate')return {label:'PROBE_NAVIGATION_LABEL'};});
+};
 const suppliedSummary='Prepared extension summary';
 const root=await mkdtemp(path.join(os.tmpdir(),'aih-summary-wire-')),cwd=path.join(root,'work'),agent=path.join(root,'agent'),sessions=path.join(agent,'sessions');
 await mkdir(cwd);await mkdir(agent);
@@ -131,7 +134,10 @@ try{
         output='';terminal.write('/compact\r');await failedWith('Compaction failed: no summary generated.');
       }
       rejectManual=false;output='';
-      if(instructions){terminal.write(`/navigate ${first} --summarize --instructions CALLER_FOCUS\r`);await wait(()=>visible().includes('Branch summary saved'));}
+      if(instructions){
+        terminal.write(`/navigate ${first} --summarize --instructions CALLER_FOCUS\r`);await wait(()=>visible().includes('Branch summary saved'));
+        terminal.write('/navigate\r');await wait(()=>/\[branch_summary\] — PROBE_NAVIGATION_LABEL/.test(visible()));
+      }
       else{terminal.write('/compact\r');await wait(()=>visible().includes('Compacted'));}
       terminal.write('/quit\r');await wait(()=>terminalExit);assert.equal(terminalExit.exitCode,0,JSON.stringify({terminalExit,output}));assert.equal(terminalExit.signal??0,0);
     }else{
@@ -169,7 +175,7 @@ try{
     assert.ok(rows.length>0);assert.ok(rows.every(row=>row.sessionId===session.id&&row.reason===(automatic?'threshold':'manual')));
   } else {
   const transcript=JSON.stringify(summaries.at(-1));
-  if(instructions){assert.ok(transcript.includes('PROBE_BRANCH_FOCUS'));assert.doesNotMatch(transcript,/Summarize this abandoned conversation|CALLER_FOCUS/);}
+  if(instructions){assert.ok(transcript.includes('PROBE_BRANCH_FOCUS'));assert.doesNotMatch(transcript,/Summarize this abandoned conversation|CALLER_FOCUS|PROBE_NAVIGATION_LABEL/);}
   for(const marker of ['PUBLIC_ANSWER','PUBLIC_PATH','PUBLIC_TOOL_REASONING','PUBLIC_TOOL_SIGNATURE','PUBLIC_RESULT',...(!branch?['PUBLIC_USER']:[]),...(kind==='private'?['PUBLIC_RICH_BLOCK']:[])])assert.ok(transcript.includes(marker),marker);
   for(const marker of ['PRIVATE_THINKING','PRIVATE_SIGNATURE','PRIVATE_SIGNED_PAYLOAD','PRIVATE_FULL_RESULT','PRIVATE_DOWNLOAD',...(!branch?['RETAINED_USER','RETAINED_ANSWER']:[])])assert.ok(!transcript.includes(marker),marker);
   assert.deepEqual(summaries[0].tools??[],[]);
@@ -180,8 +186,11 @@ try{
   }
   const restored=new Core.SessionManager({store:new Core.JsonlSessionStore(sessions)});await restored.loadFromStore(session.id);const after=await restored.getRawEntries(session.id);
   assert.ok(before.every(entry=>after.some(value=>value.id===entry.id&&JSON.stringify(value)===JSON.stringify(entry))));
-  if(branch)assert.ok(after.some(entry=>entry.type==='branch_summary'&&entry.summary==='PUBLIC_SUMMARY'
-    && (!instructions||entry.parentEntryId===first&&entry.usage?.totalTokens===26)));
+  if(branch){
+    const summary=after.find(entry=>entry.type==='branch_summary'&&entry.summary==='PUBLIC_SUMMARY');assert.ok(summary);
+    if(instructions){assert.equal(summary.parentEntryId,first);assert.equal(summary.usage?.totalTokens,26);
+      assert.equal(restored.getNavigationLabel(session.id,summary.id),'PROBE_NAVIGATION_LABEL');assert.equal(restored.getNavigationLabel(session.id,first),undefined);}
+  }
   else {
     const entries=after.filter(entry=>entry.type==='compaction');assert.equal(entries.length,veto?0:1);
     if(supplied){const [entry]=entries;assert.equal(entry.summary,suppliedSummary);assert.equal(entry.provider,undefined);assert.equal(entry.model,undefined);assert.equal(entry.usage,undefined);}
