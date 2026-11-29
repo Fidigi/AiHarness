@@ -111,5 +111,28 @@ it('rejects retired routes, retains direct embedding/isolated children and resum
     expect(savedWidth(users[0])).toBe(64);expect(savedWidth(users[1])).toBe(16);expect(savedWidth(users[2])).toBe(16);expect(sent.at(-1)?.find(message=>message.id===users[0].id)?.blocks).toEqual(users[0].blocks);expect(selectedSession.usage.totalTokens).toBe(12);
     const custom=(await services.sessionManager.getRawEntries(selectedSession.id)).find(entry=>entry.type==='custom_message'&&entry.customType==='media:http');expect(custom?.type).toBe('custom_message');if(custom?.type!=='custom_message')throw Error('Missing custom media');expect(savedWidth(custom)).toBe(16);expect(sent.at(-1)?.some(message=>message.content.includes('[Custom Message: media:http]')&&savedWidth(message)===16)).toBe(true);
     initial.mockRestore();
+
+    // A virtual model can belong to a logical name backed by an existing physical adapter.
+    hostProxy.setCustomProvider('aux-alias', services.resolveProvider('mock')!);
+    await services.extensionRegistry.load('aux-router', api => api.registerVirtualModel({ provider:'aux-alias', id:'auto', route(request) {
+      expect(request.reason).toBe('direct');expect(request.state).toBeUndefined();
+      expect(request.model).toEqual({provider:'aux-alias',id:'auto'});
+      requests.push(request);return { provider:'physical',id:'native',state:{private:'must not persist from a direct call'} };
+    } }));
+    const auxiliary=await services.sessionManager.create({cwd:root,autoCompaction:false});
+    for(let i=0;i<6;i++)await services.sessionManager.addMessage(auxiliary.id,{role:i%2?'assistant':'user',content:`Auxiliary input ${i}`},{skipAutoCompaction:true});
+    services.sessionManager.setCompactionContextWindow(12_345,auxiliary.id);
+    const priorEntries=await services.sessionManager.getRawEntries(auxiliary.id);
+    const call=vi.mocked(destination.streamChat);
+    const compacted=await post(`/api/agent/sessions/${auxiliary.id}/compact`,{provider:'aux-alias',model:'auto'});
+    expect(compacted.status).toBe(200);
+    expect(await compacted.json()).toMatchObject({summary:'physical reply'});
+    expect(requests).toHaveLength(4);expect(calls).toEqual(Array(9).fill('native'));
+    expect(call.mock.lastCall?.[4]).toMatchObject({sessionId:auxiliary.id,tools:[],model:'native'});
+    const entries=await services.sessionManager.getRawEntries(auxiliary.id);
+    expect(entries.slice(0,-1)).toEqual(priorEntries);
+    expect(services.sessionManager.getCompactionContextWindow(auxiliary.id)).toBe(12_345);
+    expect(entries.at(-1)).toMatchObject({type:'compaction',provider:'physical',model:'native',usage:{totalTokens:3}});
+    expect(hostProxy.getUsage('physical')).toMatchObject({requests:9});expect(hostProxy.getUsage('aux-alias')).toBeUndefined();
   } finally { await stop(); vi.restoreAllMocks(); vi.unstubAllEnvs(); await rm(root, { recursive: true, force: true }); }
 }, 30_000);

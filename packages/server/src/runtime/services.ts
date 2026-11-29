@@ -569,7 +569,7 @@ export async function createRuntimeServices(
     const source=sessionManager.get(sessionId),cwd=source?.cwd;
     if(!source||!cwd)return undefined;
     const current=()=>sessionManager.get(sessionId)===source&&source.cwd===cwd&&(proxy.getAgentProvider(name)??extensionRegistry.getVirtualProvider(name))===provider;
-    return{sessionManager,authorize:async()=>current()&&await workspaceManager.resolve(cwd,{kind:'directory'})===cwd&&await trustManager.isTrusted(cwd)&&current(),enroll:value=>proxy.getCredentialRedactor().add(value)};
+    return{sessionManager,selectionProvider:name,authorize:async()=>current()&&await workspaceManager.resolve(cwd,{kind:'directory'})===cwd&&await trustManager.isTrusted(cwd)&&current(),enroll:value=>proxy.getCredentialRedactor().add(value)};
   };
   sessionManager.setAutoCompactionCallback(async (sessionId, toCompact, _keptEntries, signal) => {
     const session = sessionManager.get(sessionId);

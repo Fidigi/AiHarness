@@ -1424,8 +1424,10 @@ async function main(): Promise<void> {
     if(!sessionId)return undefined;
     const source=sessionManager.get(sessionId),cwd=source?.cwd,epoch=hostControlLifetime.signal;
     if(!source||cwd!==workspaceCwd)return undefined;
-    const current=()=>!epoch.aborted&&!shuttingDown&&currentSessionId===sessionId&&ctx.currentSessionId===sessionId&&ctx.provider===provider&&sessionManager.get(sessionId)===source&&source.cwd===cwd;
-    return{sessionManager,authorize:async()=>current()&&await workspaceManager.resolve(cwd,{kind:'directory'})===cwd&&await checkProjectTrust(cwd)&&current(),enroll:value=>outputCredentialRedactor.add(value)};
+    const selectionProvider=selectedName(provider,source.providerConfig?.type);
+    const current=()=>!epoch.aborted&&!shuttingDown&&currentSessionId===sessionId&&ctx.currentSessionId===sessionId&&ctx.provider===provider
+      &&sessionManager.get(sessionId)===source&&source.cwd===cwd&&selectedName(provider,source.providerConfig?.type)===selectionProvider;
+    return{sessionManager,selectionProvider,authorize:async()=>current()&&await workspaceManager.resolve(cwd,{kind:'directory'})===cwd&&await checkProjectTrust(cwd)&&current(),enroll:value=>outputCredentialRedactor.add(value)};
   };
   const activeSession = sessionManager.get(currentSessionId);
   if (!activeSession) throw new Error('Aucune session active.');

@@ -1893,7 +1893,7 @@ export class RpcController {
     return (messages, options) => {
       const sessionId=options?.sessionId,epoch=this.hostControlLifetime.signal,name=this.context.providerName;
       return this.context.extensionRegistry.chat(provider,messages,options,name=>this.context.providers?.get(name),sessionId&&options?.signal?{
-        sessionManager:this.context.sessionManager,authorize:async()=>!epoch.aborted&&await this.authorizeProviderTransport(provider,name,sessionId)&&!epoch.aborted,
+        sessionManager:this.context.sessionManager,selectionProvider:name,authorize:async()=>!epoch.aborted&&await this.authorizeProviderTransport(provider,name,sessionId)&&!epoch.aborted,
         enroll:this.context.enrollProviderCredential,
       }:undefined);
     };

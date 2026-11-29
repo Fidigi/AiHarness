@@ -127,14 +127,15 @@ export async function streamProviderTurn(options: StreamProviderTurnOptions): Pr
   const selectionLease = options.extensionRegistry.captureProviderLease(options.provider);
   if (options.blockImages) options = { ...options, messages: blockMessageImages(options.messages) };
   const models = options.extensionRegistry.virtualModels;
+  const direct = options.routeReason === 'direct';
   const hasVirtual = models.list().some(model => model.provider === options.providerName);
   if (hasVirtual && !options.model) captureNativeOutputBudget(options.provider);
   const definition = hasVirtual ? models.get(options.providerName, options.model ?? options.provider.getConfiguredModel()) : undefined;
-  const resumed = !definition && options.sessionManager && options.sessionId && options.resolveProvider
+  const resumed = !direct && !definition && options.sessionManager && options.sessionId && options.resolveProvider
     ? await resolveVirtualModelFallback(options.sessionManager, options.sessionId, models, options.resolveProvider,
       { provider: options.providerName, id: options.model }, options.signal) : undefined;
   if (!definition && !resumed) {
-    if (options.sessionManager && options.sessionId && options.sessionManager.get(options.sessionId)) {
+    if (!direct && options.sessionManager && options.sessionId && options.sessionManager.get(options.sessionId)) {
       options.sessionManager.setCompactionContextWindow(options.sessionManager.getCompactionContextWindow(), options.sessionId);
     }
     return streamPhysicalProviderTurn(options, selectionLease);
@@ -145,6 +146,7 @@ export async function streamProviderTurn(options: StreamProviderTurnOptions): Pr
   if (!Number.isSafeInteger(maxRetries) || maxRetries < 0 || maxRetries > 10) throw new VirtualModelRoutingError();
   for (let attempt = 0; ; attempt++) {
     let producedOutput = false;
+    if (direct && options.authorizeProviderTransport && !await options.authorizeProviderTransport()) throw new AgentAbortError();
     const resolved = resumed ?? await models.resolve({ definition: definition!, messages: options.messages, thinking: options.thinking,
       reason: attempt ? 'retry' : options.routeReason ?? (options.sessionManager ? (options.messages.at(-1)?.role === 'user' ? 'user' : 'continuation') : 'direct'),
       failed, signal: options.signal, sessionId: options.sessionId, sessionManager: options.sessionManager,
@@ -186,18 +188,18 @@ export async function streamProviderTurn(options: StreamProviderTurnOptions): Pr
     const physicalWindow = metadata?.contextWindow ?? definition?.contextWindow;
     if (physicalWindow) {
       const window = Math.min(physicalWindow, definition?.contextWindow ?? Infinity, options.contextBudget?.contextWindow ?? Infinity);
-      if (manager && options.sessionId) manager.setCompactionContextWindow(window, options.sessionId);
+      if (!direct && manager && options.sessionId) manager.setCompactionContextWindow(window, options.sessionId);
       contextBudget = { contextWindow: window,
         reserveTokens: manager?.getCompactionSettings().reserveTokens ?? options.contextBudget?.reserveTokens ?? 0 };
       try { assertProviderRequestBudget(messages, { systemPrompt: options.systemPrompt,
         tools: metadata?.capabilities.toolCalls === false ? [] : options.tools }, contextBudget); }
       catch (error) {
-        if (!(error instanceof ProviderRequestContextError) || error.kind !== 'overflow' || !manager || !options.sessionId
+        if (direct || !(error instanceof ProviderRequestContextError) || error.kind !== 'overflow' || !manager || !options.sessionId
           || !await manager.checkAndTriggerCompaction(options.sessionId, options.signal, 'overflow')) throw error;
         messages = manager.getEffectiveContext(options.sessionId).flatMap(entry => entry.type === 'message'
           ? [{ ...entry, timestamp: new Date(entry.timestamp) }] : []);
       }
-    } else if (manager && options.sessionId) {
+    } else if (!direct && manager && options.sessionId) {
       manager.setCompactionContextWindow(options.contextBudget?.contextWindow, options.sessionId);
     }
     messages = project(messages);
@@ -438,7 +440,7 @@ async function streamPhysicalProviderTurn(options: StreamProviderTurnOptions & {
         if (contextBudget) assertProviderRequestBudget(requestMessages, requestOptions, contextBudget,
           Math.max(prepared.requestedMaxTokens ?? 0, nativeOutput?.maxTokens ?? 0));
         let historyLeaf: string | undefined;
-        if (sessionManager && sessionId) {
+        if (options.routeReason !== 'direct' && sessionManager && sessionId) {
           if (!sourceSession || sessionManager.get(sessionId) !== sourceSession) throw new Error('Request session changed.');
           await sessionManager.recordSessionLoadout(sessionId, {
             provider: prepared.data.provider, model: requestOptions.model ?? null,
@@ -463,10 +465,11 @@ async function streamPhysicalProviderTurn(options: StreamProviderTurnOptions & {
               Math.max(prepared.requestedMaxTokens ?? 0, nativeOutput?.maxTokens ?? 0));
           }
         }
+        if (options.routeReason === 'direct' && authorizeTransport && !await authorizeTransport()) throw new AgentAbortError();
         await options.validateDispatch?.(requestOptions.model);
         current();
         if (historyLeaf !== undefined && sourceSession?.activeLeafId !== historyLeaf) throw new ProviderRequestContextError('stale');
-        if (sessionManager && sessionId && sourceSession) {
+        if (options.routeReason !== 'direct' && sessionManager && sessionId && sourceSession) {
           const warmer = getSessionCacheWarmer(sessionManager, sessionId, async (decision, warmSignal) => {
             const result = await options.extensionRegistry.runBefore('before:cache:warm', { ...decision, signal: warmSignal }, warmSignal);
             return result.cancelled ? 'stop' : result.data.action === 'warm' ? 'warm' : 'stop';

@@ -37,6 +37,8 @@ export type { ExtensionOption, ExtensionOptionDescriptor, ExtensionOptionValue }
 /** Explicit native authority for direct/summary model calls, never inferred from ChatOptions. */
 export interface ExtensionDirectChatHost {
   sessionManager: SessionManager;
+  /** Exact native selection key for virtual lookup, not a wire transport identity. */
+  selectionProvider?: string;
   authorize(): boolean | Promise<boolean>;
   enroll?(value: string): void;
 }
@@ -411,11 +413,12 @@ export class ExtensionRegistry {
   async chat(provider: AiProvider, messages: Message[], options: ChatOptions = {},
     resolveProvider?: (name: string) => AiProvider | undefined | Promise<AiProvider | undefined>, host?: ExtensionDirectChatHost): Promise<ChatResponse> {
     const providerName = provider.getProviderType(), model = options.model ?? provider.getConfiguredModel();
+    const selectionProvider = host?.selectionProvider ?? providerName;
     const manager=host?.sessionManager,authorize=host?.authorize,enroll=host?.enroll,signal=options.signal,sessionId=options.sessionId;
     const source=sessionId?manager?.get(sessionId):undefined,cwd=source?.cwd,lease=host?this.captureProviderLease(provider):()=>{};
     const current=()=>{lease();if(signal?.aborted||manager?.get(sessionId!)!==source||source?.cwd!==cwd)throw new AgentAbortError();};
     if(host&&(!signal||!source||!sessionId||!cwd))throw new AgentAbortError();
-    if (this.virtualModels.get(providerName, model)) return streamProviderTurn({ ...options, provider, providerName, model, messages, tools: options.tools ?? [],
+    if (this.virtualModels.get(selectionProvider, model)) return streamProviderTurn({ ...options, provider, providerName: selectionProvider, model, messages, tools: options.tools ?? [],
       extensionRegistry: this, resolveProvider, routeReason: 'direct', maxRetries: 0,
       ...(host?{sessionManager:manager,authorizeProviderTransport:async()=>{current();return authorize!();},enrollProviderCredential:enroll}:{}) });
     if(!host)return provider.chat(messages, options);
