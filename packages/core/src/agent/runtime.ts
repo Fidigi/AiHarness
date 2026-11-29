@@ -20,7 +20,7 @@ import type { Message, MessageContentBlock, Session } from '../types/index.js';
 import type { SessionManager } from '../sessions/session-manager.js';
 import type { AgentQueueMode } from '../config/agent-settings.js';
 import type { McpSessionHost, PreparedMcpTools } from '../mcp/session-host.js';
-import { toChatToolDefinitions } from '../tools/tool-selection.js';
+import { toChatToolDefinitions, type RegisteredAgentTool } from '../tools/tool-selection.js';
 import {
   collectToolSearchLoadedNames,
   createAgentToolLoadout,
@@ -51,7 +51,7 @@ import {
 import { createExtensionHostActivity } from '../extensions/host-activity.js';
 import { readExtensionCatalogue, type ExtensionHostCatalogueState } from '../extensions/extension-catalogue.js';
 import { createExtensionHostContext } from '../extensions/host-context.js';
-import { createExtensionHostSelection, type ExtensionHostSelectionState, type ExtensionHostSelectionChange } from '../extensions/host-selection.js';
+import { createExtensionHostSelection, readExtensionToolMetadata, type ExtensionHostSelectionState, type ExtensionHostSelectionChange } from '../extensions/host-selection.js';
 import { createExtensionHostControl, type ExtensionHostControl, type ExtensionHostMessage, type ExtensionHostScope } from '../extensions/host-control.js';
 import { copyAgentRunTrigger, type AgentRunTrigger } from '../extensions/execution-hooks.js';
 import type { CodemodeSettings } from '../tools/codemode.js';
@@ -154,6 +154,7 @@ interface PendingInteraction {
 interface PreparedRunTools {
   definitions(selected?: Iterable<string>): ChatToolDefinition[];
   availableTools(): string[];
+  toolCatalogue(): { admitted: RegisteredAgentTool[]; declared: string[] };
   canExecuteInParallel(name: string): boolean;
   execute(
     name: string,
@@ -794,12 +795,17 @@ export class AgentRuntime {
     const selection=resolveSelection&&applySelection?createExtensionHostSelection({scope,signal,
       authorize:async(_scope,actionSignal)=>current()&&!actionSignal.aborted&&await resolveCwd(cwd)===cwd&&await this.isProjectTrusted(cwd)&&current()&&!actionSignal.aborted,
       read:async(_scope,actionSignal)=>{
-        const {supportsTools,...snapshot}=await resolveSelection(session,actionSignal,selectionBase());if(!current()||actionSignal.aborted)return undefined;
-        const run=active(),prepared=run?.preparedTools;
-        const available=supportsTools===false?[]:prepared?.availableTools()??owned.availableTools??[...snapshot.availableTools];
-        const declared=prepared?.definitions().map(tool=>tool.name)??(owned.tools?available:snapshot.activeTools);
+        const run=active(), modelSelection=owned.model, toolSelection=owned.tools, prepared=run?.preparedTools;
+        const {supportsTools,...snapshot}=await resolveSelection(session,actionSignal,selectionBase());
+        if(!current()||actionSignal.aborted||active()!==run||run?.preparedTools!==prepared||owned.model!==modelSelection||owned.tools!==toolSelection)return undefined;
+        const catalogue = supportsTools===false ? undefined : prepared?.toolCatalogue();
+        const available=supportsTools===false?[]:catalogue?.admitted.map(tool=>tool.name)??owned.availableTools??[...snapshot.availableTools];
+        const declared=catalogue?.declared??(owned.tools?available:snapshot.activeTools);
+        const toolMetadata=supportsTools===false?[]:catalogue
+          ? readExtensionToolMetadata(catalogue.admitted,available,row=>this.redactJson(row))
+          : snapshot.toolMetadata?.filter(row=>available.includes(row.name)).map(row=>this.redactJson(row));
         const model=owned.model?.model??run?.snapshot.model??snapshot.model;
-        return{...snapshot,...(run?{provider:owned.model?.provider??run.snapshot.provider}:{}),...(model===undefined?{}:{model}),availableTools:available,activeTools:declared.filter(name=>available.includes(name)&&(!owned.tools||owned.tools.has(name)))};
+        return{...snapshot,...(run?{provider:owned.model?.provider??run.snapshot.provider}:{}),...(model===undefined?{}:{model}),availableTools:available,...(toolMetadata ? {toolMetadata} : {}),activeTools:declared.filter(name=>available.includes(name)&&(!owned.tools||owned.tools.has(name)))};
       },
       apply:async(change,_scope,actionSignal)=>{
         const captured=active(),capturedId=this.sessionRuns.get(sessionId);const valid=()=>current()&&!actionSignal.aborted&&active()===captured&&this.sessionRuns.get(sessionId)===capturedId&&!this.starting.has(sessionId)
@@ -1641,6 +1647,7 @@ export class AgentRuntime {
     return {
       definitions: selected => {if(selected)loadout.activateTools(selected);return toChatToolDefinitions(loadout.getTools());},
       availableTools: () => loadout.getAvailableTools().map(tool=>tool.name),
+      toolCatalogue: () => ({admitted:loadout.getAvailableTools(), declared:loadout.getTools(false).map(tool=>tool.name)}),
       canExecuteInParallel: name => !loadout.isDynamicTool(name) && run.registry.getTools({ projectCwd: run.snapshot.cwd })
         .some(tool => tool.name.toLowerCase() === name.toLowerCase() && tool.readOnly === true),
       execute,

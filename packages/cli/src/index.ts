@@ -20,6 +20,7 @@ import {
   createExtensionHostSession,
   AgentAbortError,
   agentToolExposure,
+  readExtensionToolMetadata,
   isDeclaredToolExposure,
   retainAgentWork,
   assertCompactionTranscript,
@@ -1920,11 +1921,18 @@ async function main(): Promise<void> {
       });
       return refresh?control.refreshMcp!(options):message===undefined?control.stop(options):control.send(message,options);
     };
-    const toolNames=()=>selectionToolLoadout?.getAvailableTools().map(tool=>tool.name)??selectionAvailableTools??selectedTools().filter(tool=>agentToolExposure(tool)!=='hidden').map(tool=>tool.name);
+    const admittedTools=()=>selectionToolLoadout?.getAvailableTools()??selectedTools().filter(tool=>agentToolExposure(tool)!=='hidden');
+    const toolNames=()=>selectionToolLoadout?admittedTools().map(tool=>tool.name):selectionAvailableTools??admittedTools().map(tool=>tool.name);
     const selection=createExtensionHostSelection({scope,signal,
       authorize:async(_scope,actionSignal)=>current()&&!actionSignal.aborted&&await workspaceManager.resolve(cwd,{kind:'directory'})===cwd&&await checkProjectTrust(cwd)&&current()&&!actionSignal.aborted,
-      read:()=>current()&&ctx.provider?{provider:selectedName(ctx.provider,session.providerConfig?.type),model:ctx.provider.getConfiguredModel(),thinking:ctx.thinkingLevel,
-        availableTools:toolNames(),activeTools:(selectionToolLoadout?.getTools().map(tool=>tool.name)??selectedTools().filter(tool=>isDeclaredToolExposure(agentToolExposure(tool))||selectedToolNames?.has(tool.name)).map(tool=>tool.name)).filter(name=>!selectedToolNames||selectedToolNames.has(name))}:undefined,
+      read:()=>{
+        if (!current() || !ctx.provider) return undefined;
+        const tools=admittedTools(), availableTools=tools.map(tool=>tool.name);
+        const declared=selectionToolLoadout?.getTools(false)??tools.filter(tool=>isDeclaredToolExposure(agentToolExposure(tool))||selectedToolNames?.has(tool.name));
+        return {provider:selectedName(ctx.provider,session.providerConfig?.type),model:ctx.provider.getConfiguredModel(),thinking:ctx.thinkingLevel,
+          availableTools,activeTools:declared.map(tool=>tool.name).filter(name=>!selectedToolNames||selectedToolNames.has(name)),
+          toolMetadata:readExtensionToolMetadata(tools,availableTools,row=>outputCredentialRedactor.redactJson(row))};
+      },
       apply:async(change,_scope,actionSignal)=>{
         const run=conversationRun,revision=selectionRevision;
         const valid=()=>current()&&!actionSignal.aborted&&conversationRun===run&&revision===selectionRevision&&(!run||run.accepting&&!run.controller.signal.aborted);

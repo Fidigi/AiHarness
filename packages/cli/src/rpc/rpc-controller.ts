@@ -14,6 +14,8 @@ import {
   createExtensionHostSession,
   ExtensionProviderTransportError,
   agentToolExposure,
+  readExtensionToolMetadata,
+  type RegisteredAgentTool,
   isDeclaredToolExposure,
   retainAgentWork,
   AgentAbortError,
@@ -88,6 +90,7 @@ export interface RpcDynamicTools {
   resolveTools?(): ChatToolDefinition[];
   /** Passive complete native loadout; presence makes its declarations authoritative. */
   availableTools?(): string[];
+  toolCatalogue?(): { admitted: RegisteredAgentTool[]; declared: string[] };
   activateTools?(names: Iterable<string>): void;
   execute(
     name: string,
@@ -124,6 +127,7 @@ export interface RpcControllerContext {
   tools?: ChatToolDefinition[];
   /** Passive admitted static names, including deferred declarations; never connects MCP. */
   availableToolNames?(sessionId: string): string[];
+  admittedToolDeclarations?(sessionId: string): readonly RegisteredAgentTool[];
   /** Resolve session-scoped tools (for example persistent MCP tools) before each prompt. */
   prepareDynamicTools?(sessionId: string, signal: AbortSignal): Promise<RpcDynamicTools>;
   /** Explicit operator read of a process-local, session-owned MCP binary reference. */
@@ -1451,8 +1455,16 @@ export class RpcController {
     };
     const selection = createExtensionHostSelection({scope,signal,
       authorize:async(_scope,actionSignal)=>current() && !actionSignal.aborted && await resolveCwd(cwd)===cwd && await trust(cwd) && current() && !actionSignal.aborted,
-      read:()=>current()?{provider:this.context.providerName,model:this.model,thinking:coreThinkingLevel(this.thinking),
-        activeTools:(this.selectionLoadout?.resolveTools?.().map(tool=>tool.name)??(this.selectedToolNames?this.selectionTools():(this.context.tools??this.context.extensionRegistry.getTools().filter(tool=>isDeclaredToolExposure(agentToolExposure(tool)))).map(tool=>tool.name))).filter(name=>!this.selectedToolNames||this.selectedToolNames.has(name)),availableTools:this.selectionTools()}:undefined,
+      read:()=>{
+        if (!current()) return undefined;
+        const catalogue=this.selectionLoadout?.toolCatalogue?.(), availableTools=catalogue?.admitted.map(tool=>tool.name)??this.selectionTools();
+        const activeTools=catalogue?.declared??(this.selectedToolNames?availableTools:(this.context.tools??this.context.extensionRegistry.getTools({projectCwd:cwd}).filter(tool=>isDeclaredToolExposure(agentToolExposure(tool)))).map(tool=>tool.name));
+        const declarations=catalogue?.admitted??this.context.admittedToolDeclarations?.(sessionId)
+          ??(this.context.tools ? [] : this.context.extensionRegistry.getTools({projectCwd:cwd}));
+        return {provider:this.context.providerName,model:this.model,thinking:coreThinkingLevel(this.thinking),availableTools,
+          activeTools:activeTools.filter(name=>!this.selectedToolNames||this.selectedToolNames.has(name)),
+          toolMetadata:readExtensionToolMetadata(declarations,availableTools,row=>this.context.redactJson?.(row)??row)};
+      },
       apply:async(change,_scope,actionSignal)=>{
         const capturedRun=this.activeRun,revision=this.selectionRevision;
         const valid=()=>current()&&!actionSignal.aborted&&this.activeRun===capturedRun&&revision===this.selectionRevision

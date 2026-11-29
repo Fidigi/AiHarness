@@ -1,4 +1,6 @@
 import path from 'node:path';
+import { types } from 'node:util';
+import type { AgentToolExposure, RegisteredAgentTool } from '../tools/tool-selection.js';
 import { awaitAgentAdmission } from '../agent/prestart-admission.js';
 import { copySessionCustomValue } from '../sessions/session-custom-data.js';
 import type { ThinkingLevel } from '../providers/index.js';
@@ -8,12 +10,21 @@ export type ExtensionHostSelectionChange =
   | {kind:'model'; provider:string; model:string}
   | {kind:'thinking'; level:ThinkingLevel}
   | {kind:'tools'; names:readonly string[]};
+export interface ExtensionHostToolMetadata {
+  readonly name: string;
+  readonly description: string;
+  readonly exposure: Exclude<AgentToolExposure, 'hidden'>;
+  readonly extensionId: string;
+  readonly parameters?: Readonly<Record<string, unknown>>;
+}
 export interface ExtensionHostSelectionState {
   readonly provider:string;
   readonly model?:string;
   readonly thinking:ThinkingLevel;
   readonly activeTools:readonly string[];
   readonly availableTools:readonly string[];
+  /** Passive metadata for already-admitted declarations; bounded independently of the name list. */
+  readonly toolMetadata?: readonly ExtensionHostToolMetadata[];
 }
 export type ExtensionHostSelectionReadResult =
   | {readonly status:'accepted'; readonly state:ExtensionHostSelectionState}
@@ -43,11 +54,59 @@ function changeCopy(value:ExtensionHostSelectionChange):ExtensionHostSelectionCh
     ||data.kind==='thinking'&&levels.includes(data.level)||data.kind==='tools'&&names(data.names)))throw Error('Invalid selection');
   return Object.freeze(data.kind==='tools'?{...data,names:Object.freeze([...data.names])}:{...data});
 }
+const metadataLimit = 256 * 1024;
+const exposures = ['direct','model-only','codemode','deferred'];
+/** Project only inert metadata. A malformed, oversized or unavailable declaration does not widen admission. */
+export function readExtensionToolMetadata(tools: readonly RegisteredAgentTool[], available: readonly string[],
+  redact?: (value: ExtensionHostToolMetadata) => ExtensionHostToolMetadata): ExtensionHostToolMetadata[] {
+  const remaining = new Set(available), rows: ExtensionHostToolMetadata[] = [];
+  let bytes = 0;
+  for (const tool of tools) {
+    if (!tool || types.isProxy(tool)) continue;
+    const own = (key: keyof RegisteredAgentTool): unknown => Object.getOwnPropertyDescriptor(tool,key)?.value;
+    const exposureProperty = Object.getOwnPropertyDescriptor(tool,'exposure');
+    if (exposureProperty && !('value' in exposureProperty)) continue;
+    const name = own('name'), description = own('description'), extensionId = own('extensionId'), exposure = exposureProperty?.value ?? 'direct';
+    if (!text(name) || !remaining.has(name) || typeof description !== 'string' || !text(extensionId)
+      || typeof exposure !== 'string' || !exposures.includes(exposure)
+      || Buffer.byteLength(description) > 16_384) continue;
+    const schema = Object.getOwnPropertyDescriptor(tool, 'parameters');
+    if (schema && !('value' in schema)) continue;
+    try {
+      const parameters = copySessionCustomValue(schema?.value, 32_768, true);
+      if (parameters !== undefined && (!parameters || typeof parameters !== 'object' || Array.isArray(parameters))) continue;
+      const item: ExtensionHostToolMetadata = { name, description, extensionId, exposure: exposure as ExtensionHostToolMetadata['exposure'],
+        ...(parameters === undefined ? {} : {parameters:parameters as Record<string,unknown>}) };
+      const row = redact?.(item) ?? item;
+      if (row.name !== name) continue;
+      const size = Buffer.byteLength(JSON.stringify(row)) + 16;
+      if (bytes + size > metadataLimit) continue;
+      bytes += size;
+      remaining.delete(name);
+      rows.push(row);
+    } catch { /* Do not run schema accessors or expose an invalid declaration. */ }
+  }
+  return rows;
+}
+function freezeData<T>(value:T):T {
+  if (value && typeof value === 'object') { for (const child of Object.values(value)) freezeData(child); Object.freeze(value); }
+  return value;
+}
 function stateCopy(value:ExtensionHostSelectionState):ExtensionHostSelectionState {
-  const data=copySessionCustomValue(value,64*1024) as ExtensionHostSelectionState;
-  if(!data||typeof data!=='object'||Array.isArray(data)||Object.keys(data).some(key=>!['provider','model','thinking','activeTools','availableTools'].includes(key))
+  if (types.isProxy(value)) throw Error('Invalid selection state');
+  const metadata = Object.getOwnPropertyDescriptor(value,'toolMetadata');
+  if (metadata && !('value' in metadata)) throw Error('Invalid selection state');
+  const data=copySessionCustomValue(value,metadata ? 384 * 1024 : 64 * 1024,true) as ExtensionHostSelectionState;
+  if(!data||typeof data!=='object'||Array.isArray(data)||Object.keys(data).some(key=>!['provider','model','thinking','activeTools','availableTools','toolMetadata'].includes(key))
     ||!text(data.provider)||data.model!==undefined&&!text(data.model)||!levels.includes(data.thinking)||!names(data.activeTools)||!names(data.availableTools))throw Error('Invalid selection state');
-  return Object.freeze({...data,activeTools:Object.freeze([...data.activeTools]),availableTools:Object.freeze([...data.availableTools])});
+  if (data.toolMetadata !== undefined) {
+    const available = new Set(data.availableTools);
+    if (!Array.isArray(data.toolMetadata) || data.toolMetadata.some(row => !row || typeof row !== 'object'
+      || Object.keys(row).some(key => !['name','description','exposure','extensionId','parameters'].includes(key))
+      || !available.delete(row.name) || typeof row.description !== 'string' || !text(row.extensionId) || !exposures.includes(row.exposure)
+      || row.parameters !== undefined && (!row.parameters || typeof row.parameters !== 'object' || Array.isArray(row.parameters)))) throw Error('Invalid tool metadata');
+  }
+  return freezeData(data);
 }
 export function createExtensionHostSelection(options:ExtensionHostSelectionOptions):ExtensionHostSelection {
   const scope=Object.freeze({sessionId:options.scope.sessionId,cwd:options.scope.cwd});

@@ -96,7 +96,7 @@ export type HostedToolSearchTool = ExtensionTool<Record<string, unknown>, ToolSe
 
 export interface ToolSearchLoadout<T extends RegisteredAgentTool> {
   /** Direct/model-only tools, the discovery tool, and branch-loaded matches. */
-  getTools(): Array<T | HostedToolSearchTool | HostedCodemodeTool>;
+  getTools(renderCodemode?: boolean): Array<T | HostedToolSearchTool | HostedCodemodeTool>;
   /** Passive admitted declarations, including cached deferred candidates; never connects sources. */
   getAvailableTools(): Array<T | HostedToolSearchTool | HostedCodemodeTool>;
   /** Explicit host selection may activate deferred/codemode declarations within the existing cap. */
@@ -542,9 +542,11 @@ export function createAgentToolLoadout<
   };
   return {
     ...loadout,
-    getTools() {
+    getTools(renderCodemode = true) {
       const tools = loadout.getTools();
       if (!codemodeEnabled) return tools;
+      const visible = options.codemode?.mode === 'only' ? tools.filter(tool => !isNestedCallable(tool)) : tools;
+      if (!renderCodemode) return [...visible, codemodeTool];
       const budget = Math.min(12_000, Math.max(0, (options.codemode?.inlineBudget ?? 3_000) * 4));
       let inline = '';
       for (const tool of nestedTools()) {
@@ -554,7 +556,7 @@ export function createAgentToolLoadout<
         inline += `${tool.name}: ${tool.description.slice(0, 200)} ${schema}\n`.slice(0, budget - inline.length);
       }
       codemodeTool.description = `${CODEMODE_REGISTRATION.description}\nEffective host limits: ${JSON.stringify(limits)}. Scripts cannot override them.\n${inline}`;
-      return [...(options.codemode?.mode === 'only' ? tools.filter(tool => !isNestedCallable(tool)) : tools), codemodeTool];
+      return [...visible, codemodeTool];
     },
     getAvailableTools() {
       const tools=loadout.getAvailableTools();

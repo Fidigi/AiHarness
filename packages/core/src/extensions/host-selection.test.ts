@@ -1,5 +1,5 @@
 import {expect,it,vi} from 'vitest';
-import {createExtensionHostSelection,createExtensionHostControl,ExtensionRegistry,SessionManager,type ExtensionHostSelection,type ExtensionHostSelectionChange} from '../index.js';
+import {createExtensionHostSelection,createExtensionHostControl,readExtensionToolMetadata,ExtensionRegistry,SessionManager,type ExtensionHostSelection,type ExtensionHostSelectionChange} from '../index.js';
 function fixture(){
  const owner=new AbortController(),scope={sessionId:'s',cwd:'/workspace'},state={provider:'mock',model:'mock-model',thinking:'off' as const,activeTools:['read'],availableTools:['read','write']};
  const authorize=vi.fn(async()=>true),read=vi.fn(async()=>state),apply=vi.fn(async()=>true);
@@ -11,6 +11,27 @@ it('copies bounded actions before awaits and returns frozen passive state withou
  expect(await pending).toEqual({status:'accepted'});expect(f.apply.mock.calls[0]?.[0]).toEqual({kind:'tools',names:['read']});expect(Object.isFrozen(f.apply.mock.calls[0]?.[0])).toBe(true);
  const result=await f.selection.read();expect(result.status).toBe('accepted');if(result.status==='accepted'){expect(result.state.availableTools).toEqual(['read','write']);expect(Object.isFrozen(result.state.availableTools)).toBe(true);f.state.availableTools.push('later');expect(result.state.availableTools).not.toContain('later');}
  expect(f.selection.scope.sessionId).toBe('s');
+});
+it('publishes only admitted immutable metadata without reading schema accessors or proxies',async()=>{
+ const f=fixture(), get=vi.fn(()=>({type:'string'})), trap=vi.fn(()=>['type']);
+ const schema={type:'object',properties:{path:{type:'string'}}};
+ const declarations=[
+   {name:'read',description:'Read data',extensionId:'owner',parameters:schema},
+   {name:'write',description:'Write data',extensionId:'owner',parameters:Object.defineProperty({},'type',{enumerable:true,get})},
+   {name:'write',description:'Write data',extensionId:'owner',parameters:new Proxy({},{ownKeys:trap})},
+   {name:'write',description:'Hidden',extensionId:'owner',exposure:'hidden' as const},
+   {name:'outside',description:'Outside admission',extensionId:'owner'},
+ ];
+ const toolMetadata=readExtensionToolMetadata(declarations,f.state.availableTools);
+ const state={...f.state,toolMetadata};f.read.mockResolvedValueOnce(state);
+ schema.properties.path.type='changed';
+ const result=await f.selection.read();expect(result.status).toBe('accepted');
+ if(result.status==='accepted'){
+   expect(result.state.toolMetadata).toEqual([{name:'read',description:'Read data',extensionId:'owner',exposure:'direct',parameters:{type:'object',properties:{path:{type:'string'}}}}]);
+   const properties=result.state.toolMetadata?.[0].parameters?.properties as typeof schema.properties;
+   expect(Object.isFrozen(properties.path)).toBe(true);
+ }
+ expect(get).not.toHaveBeenCalled();expect(trap).not.toHaveBeenCalled();expect(f.apply).not.toHaveBeenCalled();
 });
 it('refuses unknown authorities/accessors/invalid bounds before authorization',async()=>{
  const f=fixture();let accessed=false;

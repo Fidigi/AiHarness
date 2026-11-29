@@ -19,7 +19,7 @@ beforeAll(async () => {
   await writeFile(path.join(data, 'extensions', 'review.mjs'), `export default api => {
     api.registerTool({name:'host_deferred',description:'Owned deferred effect',exposure:'deferred',execute:async()=>({content:'HTTP_DEFERRED_EXECUTED'})});
     api.registerTool({name:'host_hidden',description:'Never declared',exposure:'hidden',execute:async()=>{throw Error('Hidden promoted');}});
-    api.registerTool({name:'host_script',description:'Script only',exposure:'codemode',execute:async()=>({content:'HTTP_CODEMODE_EXECUTED'})});
+    api.registerTool({name:'host_script',description:'Script only',exposure:'codemode',parameters:{type:'object',properties:{topic:{type:'string'}}},execute:async()=>({content:'HTTP_CODEMODE_EXECUTED'})});
     let retained,retainedSelection;
     api.registerCommand('host_select',{description:'Apply owned selection',handler:async(args,ctx)=>JSON.stringify(await ctx.hostControl.selection.apply(JSON.parse(args)))});
     api.registerCommand('host_selection',{description:'Read owned selection',handler:async(_args,ctx)=>JSON.stringify(await ctx.hostControl.selection.read())});
@@ -1241,7 +1241,15 @@ it('applies owned selection to the next physical Server turn without rewriting c
   const selectedEvents=services.agentRuntime.journal.replay(run.sessionId).events.filter(event=>event.type==='extension.selection');expect(selectedEvents).toHaveLength(3);expect(selectedEvents.every(event=>event.runId===run.id&&JSON.stringify(event.data)==='{}')).toBe(true);
   const command=async(name:string,args='')=>{const response=await post(`agent/sessions/${run.sessionId}/commands/${name}`,{args});expect(response.status).toBe(200);return JSON.parse((await response.json()).output);};
   expect(await command('host_selection_late')).toEqual({status:'cancelled'});
-  const selected=await command('host_selection');expect(selected.status).toBe('accepted');expect(selected.state.model).toBe('mock-model');expect(selected.state.activeTools).toEqual(['review_probe','host_deferred','host_script']);expect(services.sessionManager.get(run.sessionId)?.messages.find(message=>message.name==='host_script')?.content).toContain('HTTP_CODEMODE_EXECUTED');expect(services.sessionManager.get(run.sessionId)?.messages.find(message=>message.name==='host_deferred')?.content).toContain('HTTP_DEFERRED_EXECUTED');expect(thinkings).toEqual([selected.state.thinking,selected.state.thinking]);
+  const selected=await command('host_selection');expect(selected.status).toBe('accepted');
+  const checkTools=(state:typeof selected.state)=>{
+    expect(state.toolMetadata.find((row:{name:string})=>row.name==='host_script')).toEqual({name:'host_script',description:'Script only',exposure:'codemode',extensionId:expect.any(String),parameters:{type:'object',properties:{topic:{type:'string'}}}});
+    expect(state.toolMetadata.map((row:{name:string})=>row.name)).not.toContain('host_hidden');
+  };
+  checkTools(selected.state);
+  const toolReceipt=services.sessionManager.get(run.sessionId)?.messages.find(message=>message.role==='tool'&&message.name==='host_select_tool');
+  expect(toolReceipt).toBeDefined();checkTools(JSON.parse(toolReceipt!.content).state);
+  expect(selected.state.model).toBe('mock-model');expect(selected.state.activeTools).toEqual(['review_probe','host_deferred','host_script']);expect(services.sessionManager.get(run.sessionId)?.messages.find(message=>message.name==='host_script')?.content).toContain('HTTP_CODEMODE_EXECUTED');expect(services.sessionManager.get(run.sessionId)?.messages.find(message=>message.name==='host_deferred')?.content).toContain('HTTP_DEFERRED_EXECUTED');expect(thinkings).toEqual([selected.state.thinking,selected.state.thinking]);
   expect(await command('host_select',JSON.stringify({kind:'model',provider:'unconfigured',model:'missing'}))).toEqual({status:'refused'});expect(calls).toBe(3);
   expect(await readFile(path.join(data,'config.json')).catch(()=>Buffer.alloc(0))).toEqual(configured);
   const catalogue=services.modelCatalog.getCatalog.bind(services.modelCatalog);let resume!:()=>void,reached=false;
@@ -1263,7 +1271,7 @@ it('removes declarations when owned selection changes to a model without tool su
       else{expect(options?.model).toBe('mock-model');expect(options?.tools??[]).toEqual([]);complete?.({content:'NO_TOOLS_REPLY'});}
     });
     const response=await post('agent/runs',{cwd,provider:'mock',model:'starting-model',input:'Select no-tools model',toolPreset:'full',autoCompaction:false,maxRetries:0});expect(response.status).toBe(202);const{run}=await response.json();expect((await services.agentRuntime.wait(run.id))?.phase).toBe('completed');expect(calls).toBe(3);
-    const result=services.sessionManager.get(run.sessionId)?.messages.find(message=>message.name==='host_select_tool');expect(JSON.parse(String(result?.content))).toMatchObject({status:'accepted',state:{availableTools:[],activeTools:[]}});
+    const result=services.sessionManager.get(run.sessionId)?.messages.find(message=>message.name==='host_select_tool');expect(JSON.parse(String(result?.content))).toMatchObject({status:'accepted',state:{availableTools:[],activeTools:[],toolMetadata:[]}});
   }finally{policy.mockRestore();}
 });
 

@@ -466,6 +466,12 @@ export async function runRpcMode(options: RpcStartupOptions = {}): Promise<'SIGI
     const selectedStaticTools = selectRegisteredTools(registeredTools,
       cliToolSelectionOptions(() => extensionRegistry.getTools(), toolSelectionOptions));
     const selectedTools = selectedStaticTools.filter(tool => isDeclaredToolExposure(agentToolExposure(tool)));
+    const admittedToolDeclarations = (sessionId: string) => {
+      const session = sessionManager.get(sessionId);
+      const tools = () => extensionRegistry.getTools({projectCwd:session?.cwd});
+      return selectRegisteredTools(tools(),cliToolSelectionOptions(tools,{...toolSelectionOptions,preset:session?.toolPreset}))
+        .filter(tool=>agentToolExposure(tool)!=='hidden');
+    };
 
     controller = new RpcController({
       resolveHostControlCwd: cwd => workspaceManager.resolve(cwd, {kind:'directory'}),
@@ -505,7 +511,8 @@ export async function runRpcMode(options: RpcStartupOptions = {}): Promise<'SIGI
         return () => { contextSettings = next; };
       },
       tools: toChatToolDefinitions(selectedTools),
-      availableToolNames: sessionId => selectRegisteredTools(extensionRegistry.getTools(),cliToolSelectionOptions(()=>extensionRegistry.getTools(),{...toolSelectionOptions,preset:sessionManager.get(sessionId)?.toolPreset})).filter(tool=>agentToolExposure(tool)!=='hidden').map(tool=>tool.name),
+      availableToolNames: sessionId => admittedToolDeclarations(sessionId).map(tool=>tool.name),
+      admittedToolDeclarations,
       readMcpContent: (sessionId, reference) => mcpHost!.readRetainedContent(sessionId, reference),
       ...(builtinExtensions.mcp?{refreshMcp:async(sessionId:string,signal:AbortSignal)=>{
         const session=sessionManager.get(sessionId);if(!session?.cwd||cliToolsDisabled(options)||session.toolPreset==='chat-only')return false;
@@ -566,6 +573,7 @@ export async function runRpcMode(options: RpcStartupOptions = {}): Promise<'SIGI
             tools: toChatToolDefinitions(loadout.getTools()),
             resolveTools: () => toChatToolDefinitions(loadout.getTools()),
             availableTools: () => loadout.getAvailableTools().map(tool=>tool.name),
+            toolCatalogue: () => ({admitted:loadout.getAvailableTools(), declared:loadout.getTools(false).map(tool=>tool.name)}),
             activateTools: names => loadout.activateTools(names),
             execute,
             isHosted: name => loadout.isCodemode(name) || loadout.isToolSearch(name) || loadout.isDynamicTool(name),
