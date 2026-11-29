@@ -138,6 +138,7 @@ export default async api=>{
  api.registerOption('catalogue-fixture',{type:'string',description:'Catalogue fixture',default:'native',completions:['native']});
  let providerProbe,providerSession;
  api.before('before:provider',data=>{const last=data.messages.filter(message=>message.role==='user').at(-1)?.content;if(last?.startsWith('NATIVE_DISPLAY_')){treeInput=last;assert.ok(JSON.stringify(data.messages).includes('NATIVE_CUSTOM_SOURCE'));assert.ok(!JSON.stringify(data.messages).includes('CUSTOM_DISPLAY_ONLY'));assert.ok(!JSON.stringify(data.messages).includes('STAGE_VIEW_'));assert.ok(!JSON.stringify(data.messages).includes('DISPLAY_MARKDOWN'));assert.ok(!JSON.stringify(data.messages).includes('DISPLAY_TOOL_MARKDOWN'));if(last==='NATIVE_DISPLAY_NEXT'){assert.ok(JSON.stringify(data.messages).includes('TOOL_RAW_MARKDOWN'));if(customCount===2)assert.ok(JSON.stringify(data.messages).includes('NATIVE_CONTINUATION_SOURCE'));}}if(last==='NATIVE_RELOAD_AFTER')treeInput=last;if(${JSON.stringify(reloadScenario)})return trace({event:'reload-physical',content:last,factory});if((last?.startsWith('NATIVE_TREE_')||last==='NATIVE_CLONE_AFTER'))treeInput=last;if(last==='NATIVE_TREE_AFTER_FORK')assert.ok(!data.messages.some(message=>message.content==='NATIVE_TREE_AFTER'));if(last==='NATIVE_TREE_AFTER_FORK_COPY'){assert.ok(!data.messages.some(message=>message.content==='NATIVE_TREE_AFTER_FORK'));assert.ok(JSON.stringify(data.messages).includes('NATIVE_NAV_NEW_PROMPT'));assert.ok(!JSON.stringify(data.messages).includes('NATIVE_TREE_ABANDONED'));}if(last==='NATIVE_TREE_AFTER'||last==='NATIVE_TREE_AFTER_FORK'||last==='NATIVE_CLONE_AFTER'){assert.ok(JSON.stringify(data.messages).includes('NATIVE_NAV_NEW_PROMPT'));assert.ok(!JSON.stringify(data.messages).includes('NATIVE_TREE_ABANDONED'));}});
+ if(${JSON.stringify(forkScenario)})api.on('session:activate',receipt=>trace({event:'session-activated',...receipt}));
  api.on('agent:end',async()=>{if(providerProbe){const remove=providerProbe;providerProbe=undefined;remove();await trace({event:'provider-restored',sessionId:providerSession});}});
  api.before('before:input',async event=>{
   if(event.input.content==='PROVIDER_PROBE'){
@@ -370,6 +371,14 @@ try{
    assert.equal(await readFile(path.join(agent,'settings.json'),'utf8'),settingsBytes);
   }else if(!completionScenario){
   await host('nav-new');await host('nav-context');const navigationAt=output.length;terminal.write('NATIVE_NAV_NEW_PROMPT\r');await waitFor(async()=>(await traces()).some(row=>row.event==='navigation-settled')&&stripVTControlCharacters(output.slice(navigationAt)).includes('editor ready'));terminal.write('NATIVE_TREE_ABANDONED\r');await waitFor(async()=>(await traces()).some(row=>row.event==='navigation-settled'&&row.phase==='NATIVE_TREE_ABANDONED'));await host('nav-tree');terminal.write('NATIVE_TREE_AFTER\r');await waitFor(async()=>(await traces()).some(row=>row.event==='navigation-settled'&&row.phase==='NATIVE_TREE_AFTER'));if(forkScenario){await host('nav-fork');terminal.write('_FORK\r');await waitFor(async()=>(await traces()).some(row=>row.event==='navigation-settled'&&row.phase==='NATIVE_TREE_AFTER_FORK'));await host('nav-fork-copy');terminal.write('_COPY\r');await waitFor(async()=>(await traces()).some(row=>row.event==='navigation-settled'&&row.phase==='NATIVE_TREE_AFTER_FORK_COPY'));}await host('nav-clone');await host('nav-clone-context');terminal.write('NATIVE_CLONE_AFTER\r');await waitFor(async()=>(await traces()).some(row=>row.event==='navigation-settled'&&row.phase==='NATIVE_CLONE_AFTER'));await host('nav-return');await host('nav-verify');
+  if(forkScenario){
+   const events=(await traces()).filter(row=>row.event==='session-activated');
+   const created=(await traces()).find(row=>row.event==='navigation-created').sessionId;
+   assert.deepEqual(events.map(row=>row.reason),['new','fork','clone','switch']);
+   assert.equal(events[0].sessionId,created);assert.equal(events[0].previousSessionId,'host-main');
+   for(let i=1;i<events.length;i++){assert.equal(events[i].previousSessionId,events[i-1].sessionId);assert.notEqual(events[i].sessionId,events[i].previousSessionId);}
+   assert.equal(events.at(-1).sessionId,'host-main');
+  }
   }
   terminal.write('\x04');await waitFor(()=>Boolean(exit));assert.equal(exit.exitCode,0,output);
  }else{

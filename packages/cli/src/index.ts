@@ -1346,6 +1346,8 @@ async function main(): Promise<void> {
     return;
   }
   let currentSessionId = startupSession.id;
+  let selectedByExtension: {destination:Session; reason:'new'|'switch'|'fork'|'clone'} | undefined;
+  const takeOwnedSelection = () => { const selected=selectedByExtension;selectedByExtension=undefined;return selected; };
   const selectedName = (provider:AiProvider,saved?:string):string => {
     const key=ctx.providerKey;
     if (key && ctx.providers.get(key)===provider) return key;
@@ -1876,7 +1878,7 @@ async function main(): Promise<void> {
       authorize:async(_scope,actionSignal)=>current()&&!actionSignal.aborted&&await workspaceManager.resolve(cwd,{kind:'directory'})===cwd&&await checkProjectTrust(cwd)&&current()&&!actionSignal.aborted,
       apply:async(action,_scope,actionSignal,accept)=>{
         if (!current() || actionSignal.aborted || conversationRunning || conversationRun) return undefined;
-        const owner = {}, commandContext = commandHandler.getContext(), draftRevision=driver.getRevision?.();let destination: typeof session;let forkDraft:string|undefined;
+        const owner = {}, commandContext = commandHandler.getContext(), draftRevision=driver.getRevision?.();let destination: Session|undefined;let forkDraft:string|undefined;
         const canRestoreDraft=(text:string)=>draftRevision!==undefined&&!actionSignal.aborted&&driver===inputDriver&&driver.getRevision?.()===draftRevision&&!externalEditorOpen&&!hotkeyView&&!terminalInteractions?.active&&Buffer.byteLength(text)<=65536&&!/[\x00-\x08\x0b-\x1f\x7f-\x9f]/.test(text);
         const check=()=>{if(actionSignal.aborted||activeSessionNavigation!==owner||!scopeCurrent()||conversationRunning||conversationRun
           ||commandHandler.getContext()!==commandContext||destination&&(sessionManager.get(destination.id)!==destination||destination.cwd!==cwd))throw new AgentAbortError();};
@@ -1890,7 +1892,13 @@ async function main(): Promise<void> {
             finishReload=()=>{executableReloadRunning=false;fullscreenTerminal?.setInputBusy(foregroundInputRunning);inputWork.delete(done);finish();releaseWork();};
           }},target:async target=>{
           destination=target;check();if(target.cwd!==cwd||await workspaceManager.resolve(cwd,{kind:'directory'})!==cwd||!await checkProjectTrust(cwd))throw new AgentAbortError();check();
-        }});if(targetId && (action.kind==='navigate'||action.kind==='forkBefore') && currentSessionId===sessionId && ctx.currentSessionId===sessionId)retireHostControls(true);return targetId;
+        }});
+          if (targetId && (action.kind==='navigate'||action.kind==='forkBefore') && currentSessionId===sessionId && ctx.currentSessionId===sessionId) retireHostControls(true);
+          if (targetId && destination && destination.id===ctx.currentSessionId && destination.id!==sessionId
+            && (action.kind==='new'||action.kind==='switch'||action.kind==='fork'||action.kind==='clone')) {
+            selectedByExtension={destination,reason:action.kind};
+          }
+          return targetId;
         } catch(error) {if(error instanceof AgentAbortError)return undefined;throw error;}
         finally {actionSignal.removeEventListener('abort',release);release();if(finishReload){finishReload();refreshPrompt();}}
       },
@@ -2017,6 +2025,7 @@ async function main(): Promise<void> {
       if (!resourceCommand.startsWith('skill:')) {
         const prompt = resourceManager.getPrompt(resourceCommand);
         if (!prompt || commandHandler.hasCommand(resourceCommand)) {
+          takeOwnedSelection();
           if (trimmed === '/help') terminal.showHelp();
           else if (resourceCommand === 'compact' || resourceCommand === 'navigate' || resourceCommand === 'fork' || resourceCommand === 'clone' || resourceCommand === 'mcp'
             || resourceCommand === 'login' || resourceCommand === 'tool' || extensionRegistry.getCommand(resourceCommand)) {
@@ -2041,7 +2050,20 @@ async function main(): Promise<void> {
           ctx = commandHandler.getContext();
           const previousSession = currentSessionId;
           currentSessionId = ctx.currentSessionId ?? currentSessionId;
-          if (currentSessionId !== previousSession) retireHostControls(true);
+          const ownedSelection=takeOwnedSelection();
+          if (currentSessionId !== previousSession) {
+            const id=currentSessionId, source=sessionManager.get(id), cwd=workspaceCwd;
+            const workspaceId=source?.workspaceId, leaf=source?.activeLeafId;
+            const reason=ownedSelection && ownedSelection.destination===source ? ownedSelection.reason : resourceCommand==='new' ? 'new' : 'switch';
+            retireHostControls(true);
+            const epoch=hostControlLifetime.signal;
+            const current=()=>!!source&&!shuttingDown&&!epoch.aborted&&currentSessionId===id&&ctx.currentSessionId===id
+              &&sessionManager.get(id)===source&&workspaceCwd===cwd&&source.cwd===cwd
+              &&source.workspaceId===workspaceId&&source.activeLeafId===leaf;
+            if(current()) await extensionRegistry.emitScoped('session:activate',{
+              cwd,current,authorize:async()=>await workspaceManager.resolve(cwd,{kind:'directory'})===cwd&&await checkProjectTrust(cwd),
+            },{sessionId:id,previousSessionId:previousSession,reason});
+          }
           if (resourceCommand==='trust' && extensionTheme && !await checkProjectTrust()) clearExtensionTheme();
 
           if (commandHandler.isExiting()) shutdown('Au revoir ! 👋');

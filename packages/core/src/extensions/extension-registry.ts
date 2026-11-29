@@ -972,6 +972,7 @@ export class ExtensionRegistry {
   /** Native observation scope is not supplied by (or included in) the public event payload. */
   async emitScoped<K extends ExecutionObservation | SessionLifecycleEvent>(event:K,scope:ObservationScope,data:EventMap[K]):Promise<void> {
     const payload={...data}, {cwd,current,requireAuthorization,authorize}=scope;
+    if (event==='session:activate') Object.freeze(payload);
     let admitted:Promise<boolean>|undefined;
     this.observationScopes.set(payload,{cwd,current,requireAuthorization,authorize:()=>admitted??=Promise.resolve().then(authorize).catch(()=>false)});
     try {await this.lifecycle.emit(event,payload);}
