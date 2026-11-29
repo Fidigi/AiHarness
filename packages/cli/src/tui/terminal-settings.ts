@@ -3,8 +3,7 @@ import type { AgentSettings } from '@ai-harness/core';
 /** Accepted storage fields without a CLI consumer. Never present them as effective behavior. */
 export const UNSUPPORTED_CLI_SETTINGS = [
   'lastChangelogVersion', 'hideThinkingBlock',
-  'fullscreenScrollbar',
-  'fullscreenCopyOnSelect', 'fullscreenWheelScrollLines', 'editorPaddingX', 'outputPad',
+  'fullscreenCopyOnSelect', 'editorPaddingX', 'outputPad',
   'autocompleteMaxVisible', 'showHardwareCursor', 'terminal', 'markdown',
   'enableInstallTelemetry', 'enableAnalytics', 'trackingId', 'deviceId', 'warnings',
 ] as const satisfies readonly (keyof AgentSettings)[];

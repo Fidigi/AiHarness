@@ -6,6 +6,8 @@ import {
   type TranscriptEntry,
 } from './terminal-ui.js';
 import { statusLines } from './status.js';
+import { FullscreenViewport } from './fullscreen-viewport.js';
+import type { TerminalMouseEvent } from '../utils/keypress-gate.js';
 import { clipTerminalText, plainTerminalText, tailTerminalText, terminalWidth, wrapTerminalText } from './terminal-text.js';
 
 interface ScreenWriter {
@@ -19,6 +21,8 @@ export interface FullscreenOptions extends TerminalOptions {
   output?: ScreenWriter;
   columns?: number;
   rows?: number;
+  mouse?: boolean;
+  viewportSettings?: ConstructorParameters<typeof FullscreenViewport>[0];
 }
 
 type ScreenEntry=Omit<TranscriptEntry,'timestamp'>;
@@ -58,7 +62,8 @@ export class FullscreenUI extends TerminalUI {
   private workingStep = 0;
   private workingTimer?: NodeJS.Timeout;
   private hiddenThinkingFrame?: () => string | undefined;
-  private scrollOffset = 0;
+  private readonly viewport: FullscreenViewport;
+  private readonly mouseMode?: 1002 | 1003;
   private panelProvider?: () => {lines:string[];header?:string;footer?:string} | undefined;
   private viewProvider?: () => string[] | undefined;
 
@@ -67,7 +72,14 @@ export class FullscreenUI extends TerminalUI {
     this.output = options.output ?? process.stdout;
     this.configuredColumns = options.columns;
     this.configuredRows = options.rows;
+    this.viewport = new FullscreenViewport(options.viewportSettings ?? (() => ({})), () => this.render());
+    if (options.mouse) {
+      const term = process.env.TERM ?? '';
+      if (term && term !== 'dumb') this.mouseMode = /^(?:screen|tmux)/u.test(term) || ['TMUX', 'STY', 'ZELLIJ'].some(key => process.env[key] !== undefined) ? 1002 : 1003;
+    }
   }
+
+  mouse(event: TerminalMouseEvent): void { if (this.active && this.mouseMode) this.viewport.mouse(event); }
 
   static isSupported(
     input: Pick<NodeJS.ReadStream, 'isTTY' | 'setRawMode'> = process.stdin,
@@ -83,7 +95,7 @@ export class FullscreenUI extends TerminalUI {
   enter(): void {
     if (this.active) return;
     this.active = true;
-    this.output.write('\u001b[?1049h\u001b[?25h');
+    this.output.write(`\x1b[?1049h\x1b[?25h${this.mouseMode ? `\x1b[?${this.mouseMode}h\x1b[?1006h` : ''}`);
     this.render();
   }
 
@@ -91,7 +103,8 @@ export class FullscreenUI extends TerminalUI {
     if (!this.active) return;
     this.active = false;
     this.stopWorkingAnimation();
-    this.output.write('\u001b[?25h\u001b[?1049l');
+    this.viewport.stop();
+    this.output.write(`${this.mouseMode ? `\x1b[?${this.mouseMode}l\x1b[?1006l` : ''}\x1b[?25h\x1b[?1049l`);
   }
 
   welcome(): void {
@@ -157,14 +170,12 @@ export class FullscreenUI extends TerminalUI {
     const safeEntry = this.ownTranscriptEntry(entry);
     super.addTranscriptEntry(safeEntry);
     this.addScreenEntry(safeEntry);
-    this.scrollOffset = 0;
     this.render();
   }
 
   writeOutput(output: string): void {
     if (!output) return;
     this.addScreenEntry({ type: 'command', content: this.stripAnsi(this.safeText(output)) });
-    this.scrollOffset = 0;
     this.render();
   }
 
@@ -357,15 +368,9 @@ export class FullscreenUI extends TerminalUI {
     };
   }
 
-  scrollUp(lines = 3): void {
-    this.scrollOffset = Math.min(this.getRenderedTranscriptLines().length, this.scrollOffset + lines);
-    this.render();
-  }
+  scrollUp(lines = 3): void { this.viewport.scroll(-lines); }
 
-  scrollDown(lines = 3): void {
-    this.scrollOffset = Math.max(0, this.scrollOffset - lines);
-    this.render();
-  }
+  scrollDown(lines = 3): void { this.viewport.scroll(lines); }
 
   render(): void {
     if (!this.active) return;
@@ -406,11 +411,10 @@ export class FullscreenUI extends TerminalUI {
       : [];
     const thinking = !view && this.isStreaming ? this.hiddenThinkingFrame?.() : undefined;
     const allLines = [...transcript, ...(thinking ? [this.safeText(thinking)] : []), ...streaming];
-    const end = Math.max(0, allLines.length - this.scrollOffset);
-    const start = Math.max(0, end - viewportHeight);
-    const visible = view ? allLines.slice(0, viewportHeight) : allLines.slice(start, end);
-
+    const start = this.viewport.layout(width, panels.length + 2, viewportHeight, allLines.length, Boolean(view));
+    const visible = allLines.slice(view ? 0 : start, (view ? 0 : start) + viewportHeight);
     while (visible.length < viewportHeight) visible.unshift('');
+    const bar = this.viewport.scrollbar();
 
     const lineStart = inputValue.slice(0, inputCursor).lastIndexOf('\n') + 1;
     const caret = inputCursor - lineStart;
@@ -430,7 +434,9 @@ export class FullscreenUI extends TerminalUI {
       chalk.bold.hex(this.theme.colors.accent)(title),
       ...panels.map(panel => this.fit(panel, width)),
       separator,
-      ...visible.map(line => this.fit(line, width)),
+      ...visible.map((line, row) => bar
+        ? this.fit(line, width - 1) + chalk.hex(this.theme.colors.muted)(row >= bar.head && row < bar.head + bar.size ? '┃' : '│')
+        : this.fit(line, width)),
       separator,
       ...footer.map(line => this.fit(line, width)),
       ...input,

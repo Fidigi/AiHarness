@@ -15,9 +15,11 @@ it.each([undefined, 'resume-hint'] as const)('prints the configured fullscreen e
   let exited: number | undefined, output = '';
   try {
     await mkdir(cwd); await mkdir(agent);
-    await writeFile(path.join(agent, 'settings.json'), JSON.stringify({ quietStartup: true, fullscreenExitOutput }));
+    await writeFile(path.join(agent, 'settings.json'), JSON.stringify({ quietStartup: true, fullscreenExitOutput,
+      fullscreenScrollbar: 'auto', fullscreenWheelScrollLines: 2 }));
     const store = new JsonlSessionStore(sessions), manager = new SessionManager({ store });
     const session = await manager.create({ cwd, title: 'Exit fixture' });
+    await manager.addMessage(session.id, { role: 'user', content: 'EARLIEST_WHEEL_MARKER\n' + Array.from({ length: 30 }, (_, row) => `SCROLL_MARKER_${row}`).join('\n') });
     await manager.addMessage(session.id, { role: 'user', content: 'VISIBLE_EXIT_QUESTION' });
     await manager.appendCustomMessage(session.id, 'private', 'PRIVATE_EXIT_CONTEXT', { display: false });
     await manager.addMessage(session.id, { role: 'assistant', content: 'VISIBLE_EXIT_ANSWER' });
@@ -31,10 +33,27 @@ it.each([undefined, 'resume-hint'] as const)('prints the configured fullscreen e
     await wait('editor ready · Enter send');
     await wait('VISIBLE_EXIT_ANSWER');
     terminal.write('UNSENT_EXIT_DRAFT'); await wait('UNSENT_EXIT_DRAFT');
+    const visible = () => output.slice(output.lastIndexOf('\x1b[2J\x1b[H'));
+    expect(visible()).not.toContain('EARLIEST_WHEEL_MARKER');
+    expect(visible()).not.toContain('┃');
+    const top = () => Number(/SCROLL_MARKER_(\d+)/u.exec(visible())?.[1]);
+    const tailTop = top(); expect(tailTop).toBeGreaterThan(10);
+    terminal.write('\x1b[<72;5;');
+    terminal.write('4M'); // Alt+wheel: fixed two lines × five, framed even when split.
+    await vi.waitFor(() => expect(top()).toBe(tailTop - 10));
+    expect(visible()).toContain('┃');
+    expect(visible()).toContain('UNSENT_EXIT_DRAFT');
+    expect(visible()).not.toContain('72;5');
+    terminal.write('\x1b[<0;120;3M\x1b[<32;120;3M\x1b[<0;120;3m');
+    await vi.waitFor(() => expect(visible()).toContain('EARLIEST_WHEEL_MARKER'));
+    terminal.write('\x1b[<73;5;4M\x1b[<73;5;4M\x1b[<73;5;4M\x1b[<73;5;4M');
+    await vi.waitFor(() => expect(visible()).toContain('VISIBLE_EXIT_ANSWER'));
     terminal.kill('SIGTERM');
     await vi.waitFor(() => expect(exited, output.slice(-1000)).toBe(0), { timeout: 2_000 });
     const leave = '\x1b[?1049l';
     expect(output.split(leave)).toHaveLength(2);
+    expect(output).toContain('\x1b[?1006h');
+    expect(output.slice(0, output.indexOf(leave))).toContain('\x1b[?1006l');
     const primary = output.split(leave)[1]!;
     expect(primary).toContain(`--session-id ${session.id}`);
     expect(primary).not.toMatch(/PRIVATE_EXIT_CONTEXT|UNSENT_EXIT_DRAFT|editor ready/u);

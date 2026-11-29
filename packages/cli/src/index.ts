@@ -661,7 +661,7 @@ async function main(): Promise<void> {
     process.stdout.write(`\x1b]2;${title??terminalOptions.title}\x1b\\`);
   };
   const fullscreenTerminal = !printMode && terminalMode === 'fullscreen'
-    ? new FullscreenUI(terminalOptions)
+    ? new FullscreenUI({ ...terminalOptions, mouse: true, viewportSettings: () => settingsResolution.settings })
     : null;
   const terminal: TerminalUI = fullscreenTerminal ?? new TerminalUI(terminalOptions);
   let streamWriter: ReturnType<TerminalUI['startStreaming']> | null = null;
@@ -3310,6 +3310,7 @@ async function main(): Promise<void> {
       if (value === undefined) reportError('Paste exceeds 65536 bytes; discarded.');
       else if(!editPhysicalPaste(value))fullscreenInput.insertText(value);
     }));
+    keyInput.setMouseHandler(event => { if (ownsEditorFocus()) fullscreenTerminal.mouse(event); });
     const releaseGate = keyInput.setKeypressGate((text, key) => {
       if (key.name !== 'escape' || key.ctrl || key.shift || terminalInteractions?.active || hotkeyView) lastIdleEscape = undefined;
       if(deferEditorKey(text,key))return true;

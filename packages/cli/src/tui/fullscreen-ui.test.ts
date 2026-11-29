@@ -75,6 +75,23 @@ describe('FullscreenUI', () => {
     expect(chunks.join('')).toBe(`\x1b[?25h\x1b[?1049l${mode === 'transcript' ? 'Assistant: SAFE_REPLY\n' : ''}Goodbye\nPour reprendre cette session :\nresume fixture\n`);
   });
 
+  it('renders always, hidden and transient scrollbars without widening the frame', () => {
+    vi.useFakeTimers();
+    const { screen, chunks } = createScreen(), settings = { fullscreenScrollbar: 'always' as 'always' | 'hidden' | 'auto' };
+    const ui = new FullscreenUI({ output: screen, viewportSettings: () => settings });
+    try {
+      ui.enter(); expect(chunks.at(-1)).toContain('┃');
+      ui.writeOutput(Array.from({ length: 30 }, (_, index) => `line ${index}`).join('\n'));
+      settings.fullscreenScrollbar = 'hidden'; ui.render();
+      ui.scrollUp(); expect(chunks.at(-1)).not.toMatch(/[┃│]/u);
+      settings.fullscreenScrollbar = 'auto'; ui.scrollUp();
+      expect(chunks.at(-1)).toMatch(/[┃│]/u);
+      expect(Math.max(...stripVTControlCharacters(chunks.at(-1)!).split('\n').map(terminalWidth))).toBe(screen.columns);
+      vi.advanceTimersByTime(1_000);
+      expect(chunks.at(-1)).not.toMatch(/[┃│]/u);
+    } finally { ui.leave(); vi.useRealTimers(); }
+  });
+
   it('renders transcript and input in separate regions', () => {
     const { screen, chunks } = createScreen();
     const ui = new FullscreenUI({ output: screen });
