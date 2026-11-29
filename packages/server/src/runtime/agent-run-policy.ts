@@ -15,11 +15,13 @@ export async function resolveAgentRunPolicy(
   const instructions = await resolveInstructionPrompt({ cwd: input.cwd, agentDir: services.agentSettings.agentDir,
     agentDirTrusted: true, projectTrusted: input.projectTrusted, systemPromptText: input.systemPrompt ?? effective.values.systemPrompt });
   const supportsTools = services.modelCatalog.getCapabilities(provider, model,input.registry)?.toolCalls !== false;
-  const settings = (await loadAgentSettings({ cwd: input.cwd, projectTrusted: input.projectTrusted })).settings;
+  const { settings } = await loadAgentSettings({ cwd: input.cwd, agentDir: services.agentSettings.agentDir,
+    agentDirTrusted: services.agentSettings.agentDirTrusted, projectTrusted: input.projectTrusted });
   return { workspaceId: input.workspaceId, provider, model, thinking: effective.values.thinking,
     thinkingBudgets: effective.values.thinkingBudgets ?? settings.thinkingBudgets, cacheWarming: settings.cacheWarming,
     toolPreset: effective.values.toolPreset, persistSettings: false, systemPrompt: instructions.systemPrompt,
-    maxRetries: input.maxRetries ?? 2, maxToolRounds: input.maxToolRounds ?? 8,
+    maxRetries: settings.retry?.enabled === false ? 0 : input.maxRetries ?? settings.retry?.maxRetries ?? 3,
+    maxToolRounds: input.maxToolRounds ?? 8,
     allowedTools: supportsTools ? effective.values.enabledTools : [],
     codemode: { enabled: services.codemodeSelfTest?.state === 'passed' ? undefined : false,
       activation: effective.values.codemodeEnabled ? 'on' : 'automatic', mode: effective.values.codemodeMode ?? settings.codemode?.mode,

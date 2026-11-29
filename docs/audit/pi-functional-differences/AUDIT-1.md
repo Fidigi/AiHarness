@@ -2,7 +2,7 @@
 
 > **Status: IN PROGRESS** (2026-11-29)
 >
-> Both comparison passes and focused verification consolidated: 56 criteria, 25 bounded findings closed and 31 open. See §204 for native extension effects, §§205–206 for prompt inspection, §210 for Stop settlement, and §212 for native SSE reconnect. The wider report remains open.
+> Both comparison passes and focused verification consolidated: 56 criteria, 26 bounded findings closed and 30 open. See §204 for native extension effects, §§205–206 for prompt inspection, §210 for Stop settlement, §212 for native SSE reconnect, and §213 for agent retry policy. The wider report remains open.
 
 ## 1. Audit Reference
 
@@ -36,18 +36,18 @@
 
 | Status | Count | Details |
 |---|---:|---|
-| `DONE` | 25 | Six shared capabilities, two narrow non-gaps, eleven native plugin-package criteria, executable terminal/headless UI, native extension impact, both prompt-inspection findings, Stop settlement and native SSE reconnect verified |
-| `PARTIAL` | 15 | Native foundations exist; specific semantic or verification gaps remain |
+| `DONE` | 26 | Six shared capabilities, two narrow non-gaps, eleven native plugin-package criteria, executable terminal/headless UI, native extension impact, both prompt-inspection findings, Stop settlement, native SSE reconnect and agent retry policy verified |
+| `PARTIAL` | 14 | Native foundations exist; specific semantic or verification gaps remain |
 | `ABSENT` | 4 | Dedicated capability not found in inspected native owners |
 | `TO BE DEFINED` | 12 | Product/security/capability scope arbitration required |
 | `BLOCKED` | 0 | No audit-wide external blocker |
 | `IN PROGRESS` | 0 | No criterion separately classified IN PROGRESS |
 | `GAP ACCEPTED` | 0 | No final exclusion approved |
-| **Total** | **56** | **44.6% closed: (25 + 0) / 56 × 100** |
+| **Total** | **56** | **46.4% closed: (26 + 0) / 56 × 100** |
 
 This percentage is **not a functional parity score**. It measures closure of this report's deliberately bounded criteria, including unresolved decisions.
 
-**Latest closure checkpoint — §212:** DATA-03 is DONE for bounded native reconnect and current state reconstruction. RUN-05, CHAT-02/03, EXT-01/02 and PLG-01–11 remain DONE. Global: IN PROGRESS, 25/56 closed (44.6%), 31 open (15 PARTIAL, four ABSENT, 12 TO BE DEFINED).
+**Latest closure checkpoint — §213:** RUN-06 is DONE for the approved Server/Web agent retry policy. DATA-03, RUN-05, CHAT-02/03, EXT-01/02 and PLG-01–11 remain DONE. Global: IN PROGRESS, 26/56 closed (46.4%), 30 open (14 PARTIAL, four ABSENT, 12 TO BE DEFINED).
 
 **Historical implementation checkpoint — §44:** Private optional package-state watermarks use existing locks/atomic writes, never note bodies or catalogue fields. Passive status GET is distinct from silent initialization and receipt-bound acknowledgement. Both CLI hosts acknowledge only after filtered/redacted output and flush; resumed/forked/print/JSON/RPC paths stay silent. Web literal pre/details content has unread counts, cold reconstruction, explicit Mark as read and workspace/trust/lifetime guards. No AiHarness changelog authoring/generation/human review, automatic assets, telemetry or plugin browser code is introduced.
 
@@ -61,7 +61,7 @@ This percentage is **not a functional parity score**. It measures closure of thi
 | Models and economics | 1 | 2 | 1 | 2 | 0 | 0 | 0 | 6 |
 | Sessions | 0 | 2 | 1 | 1 | 0 | 0 | 0 | 4 |
 | Extensions | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 2 |
-| Operations and SDK | 1 | 3 | 0 | 2 | 0 | 0 | 0 | 6 |
+| Operations and SDK | 2 | 2 | 0 | 2 | 0 | 0 | 0 | 6 |
 | Web presentation and diagnostics | 2 | 0 | 1 | 2 | 0 | 0 | 0 | 5 |
 | Shared baseline | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 6 |
 | Files and previews | 0 | 5 | 0 | 1 | 0 | 0 | 0 | 6 |
@@ -169,7 +169,7 @@ Each row states observed behavior, the bounded delta and evidence needed to clos
 |---|---|---|---|
 | RUN-04 | TO BE DEFINED | **Idle session lifetime is a product policy.** W has a default 10-minute idle timeout, permits zero to disable it, and selected-page leases renew the timer. It can evict an idle wrapper if another Pi process appended unseen disk entries. A owns detached runs and server runtime services, rather than exposing that Pi wrapper/lease/shared-Pi-file contract. E12. Do not interpret this as no cleanup in A or assume W kills an active run after ten minutes: busy/stop rules are separate. | Choose session-resource retention and external-writer policy explicitly. Test selected-tab lease expiry, closed tabs, busy run, idle eviction, fresh extension state and resource release. No shared writable foreign journal should be introduced incidentally. |
 | RUN-05 | DONE | **Native Stop acknowledgement is separate from durable settlement.** Core acknowledges cancellation; HTTP returns authoritative terminal state only after settlement, or a nonterminal snapshot if its wait expires. Stop retires unsent queues and dialogs; Web recall to draft is explicit. Same-session start returns `409 SESSION_BUSY` until the existing run settles. E13 documents the historical Pi Web comparison; native draft, shutdown and wire policies are not copied. | §§207–210 verify provider/tool/dialog/MCP cancellation, recalled draft and unprocessed queues, repeated Stop during cleanup, a single durable terminal event, preserved interrupted usage and admission after release. Core, authenticated HTTP/real stdio, built-host controls and Chromium are distinct. |
-| RUN-06 | PARTIAL | **Retry defaults differ even within A's hosts.** P shared settings default to three agent retries; A CLI explicitly resolves three unless disabled/configured, whereas A HTTP run admission defaults `body.maxRetries` to two (bounded 0–5), and Core runtime also has a fallback of two. E14. The inspected HTTP construction does not select that count from `agentSettings.settings.retry.maxRetries`. Thus equal-looking settings do not imply equal retry counts across hosts. Actual failure reproduction has not been executed. | First decide whether host-specific override is intentional. Test synthetic transient failures under omitted/explicit request count and disabled/configured retry settings, with physical request counts and billable usage. Do not conflate agent retries with provider transport retries. |
+| RUN-06 | DONE | **Align the Server/Web agent retry count with native terminal settings.** The approved default is three retries (four attempts). Effective `retry.enabled: false` wins; otherwise an explicit HTTP count wins over trusted configured settings. E14 records the historical split. The native request-specific override and provider transport policies remain separate. | §213 verifies omitted, explicit and disabled/configured policies through actual HTTP, loopback physical counts and retained usage through emitted Server/Web Chromium, and terminal/SDK regression controls. |
 
 ### Detailed model policies — refining MOD-04
 
@@ -4176,3 +4176,20 @@ Rechecked pinned Pi Web `432366bd510c72ce7b678a6cb1220f9cac1ed56c`: its `lib/age
 Docker `data03-wire`, same product image as §211 with the final browser fixture copied in: **77 tests in six additional Web/API/process owners**. **17/17 Chromium cases with zero retries** in the complete emitted-Server/static-Web conversation suite, including the new expired-cursor case and four ordinary reconnect cases. The host command timed out while the already-started container kept running; its recovered logs and exit status confirm the completed suite, with an exact fixture hash match. A separate focused run passed all **five reconnect cases** (not counted again as independent coverage). The initial browser assertion matched the article's speaker label as well as the text; selecting its content child tightened the exact-text check without changing product behavior. Logs: `/tmp/data03-browser-{first,checkpoint,source}.log`, `/tmp/data03-final-{owners,reconnect,conversation,conversation-complete,docs}.log`, `/tmp/data03-full-{container,test-source-hashes}.log`. Types, architecture and six wire-owner files passed in §211. The doc and independent inventory checks confirm only DATA-03 changed status.
 
 **DATA-03: DONE. Audit: IN PROGRESS — 25/56 closed (44.6%), 31 open (15 PARTIAL, four ABSENT, 12 TO BE DEFINED).**
+
+## 213. RUN-06 — Align the Server agent retry budget with the approved policy (2026-11-29)
+
+**Decision B:** after reviewing pinned Pi `69a6993486acee850d14a4a1547daa4a167228ad` (`settings-defaults.ts:18–25`, `settings-manager.ts:906–925`, `agent-session.ts:3936–3978`) and Pi Web `432366bd510c72ce7b678a6cb1220f9cac1ed56c` (`rpc-manager.ts` dispatches ordinary prompts to the inner session), the user selected three default agent retries rather than retaining the Server-only default of two. Effective `retry.enabled: false` disables agent retry. Otherwise the native explicit request count (still 0–5) takes precedence over the configured count (existing trusted settings range 0–10), then the default. There is no corresponding per-prompt override in the pinned Pi RPC prompt contract. Native delay/eligibility, provider-network retries, and bare Core/SDK fallback are unchanged.
+
+`agent-routes.ts` now leaves an omitted count unset. The shared `agent-run-policy.ts` reads the Server-owned settings directory and the admitted trusted project overlay and resolves the effective budget, including the existing owned-idle Server admission path. No new settings field, transport retry, billing rule, browser authority or credential policy.
+
+| Completion requirement | Verified evidence |
+|---|---|
+| Omission and explicit request precedence | `run-admission-http.test.ts` exercises real HTTP/config admission into the actual Core runtime. With omission and no configured limits, the fourth dispatch succeeds after three synthetic failures. Explicit positive and zero counts override configured counts; zero never retries. |
+| Configured scopes and disabled policy | The same seven-case matrix reads the actual Server-owned global file, uses a trusted project ceiling, preserves configured zero and blocks a positive explicit request when effective retry is disabled. Exhaustion, retry events and counts are checked, not inferred from the submitted DTO. |
+| Real physical attempts and accounting | The emitted Express/static-Web Chromium fixture submits the ordinary composer request with no `maxRetries`, receives three local upstream HTTP503 failures and then one success, and retains exactly one user/assistant pair with the six upstream-reported tokens. HTTP controls also assert six once on success and zero on exhaustion without usage. Separate existing live reconnect-during-retry control passes. No service-account entitlement or external billing claim. |
+| Keep other hosts and layers separate | Source recheck confirms existing Main/RPC defaults of three and enablement gates. Core provider-turn, settings, runtime, HTTP extension, native RPC and built CLI/SDK subprocess owners pass; this is not new provider-transport or installed-distribution evidence. |
+
+Docker `run06-final` (`sha256:4e8840341e29e6af8865f741196294aef142af574394847642eefd0fa6faa75f`): **148 tests in seven complete owners**, architecture and workspace/parity types. **Two Chromium cases, zero retries** against the same product image with the final fixture. The predecessor fails five corrected HTTP cases and exhausts before the fourth physical browser attempt; the two explicit-override HTTP controls pass there. Initial oracle failures are retained: the HTTP retry event's existing `max` counts total attempts, not retries; the initial browser fixture inspected an auto-model placeholder as a selected value and later admitted the ordinary Mock provider. The final test seeds actual journal provider selection before Server loads it and asserts the physical provider identity and omitted request field. `/tmp/run06-{policy-red,policy-red-corrected,build,owners,types,browser,browser-qualified,browser-red,browser-qualified-final,browser-red-final,docs}.log`.
+
+**RUN-06: DONE. Audit: IN PROGRESS — 26/56 closed (46.4%), 30 open (14 PARTIAL, four ABSENT, 12 TO BE DEFINED).**

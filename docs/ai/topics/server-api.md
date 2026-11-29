@@ -94,6 +94,8 @@ The run applies/removes only declared session overrides. Provider/tool turns, MC
 
 The HTTP Stop endpoint waits at most five seconds for durable settlement. If cleanup is still running, it returns a nonterminal snapshot so clients can continue consuming events. Pending dialogs are already cancelled and new queue entries are refused. Starting another run in that session returns `409 SESSION_BUSY` until cleanup settles. Repeated Stop during cleanup joins the same run. Core's immediate `stop()` cancellation acknowledgement is distinct from `wait()` and the authoritative state/replay snapshot.
 
+Server resolves the agent retry count on admission from its settings directory and the trusted project's overlay. Effective `retry.enabled: false` disables agent retries even when a request supplies `maxRetries`. Otherwise explicit `maxRetries` (0–5) wins, followed by configured `retry.maxRetries` (0–10), then three retries (four total attempts). The normal Web composer omits the field. Admitted extension-originated idle runs use the same Server policy. This does not change backoff, retry eligibility, or the separate provider transport retry settings.
+
 `PATCH /api/sessions/:id` can change `thinking` while an agent is active. Immediately before each provider/tool-loop turn and queued prompt, Core calls the host's `resolveThinking` policy on the latest session; Server reapplies the same session/project/global/environment precedence as startup. `thinking: null` restores inheritance, invalid levels fail without mutation, and `max` maps to the supported provider level `xhigh`. A request already in flight keeps its captured options; changing reasoning neither restarts nor stops the run and does not change its provider/model.
 
 ### New-session defaults

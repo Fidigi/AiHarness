@@ -654,7 +654,8 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>): Ro
         registry:registry===services.extensionRegistry?undefined:registry,
         provider: requestedProvider, model: requestedModel,
         systemPrompt: stringValue(body.systemPrompt, 'systemPrompt', { optional: true, max: 200_000 }),
-        maxRetries: integerValue(body.maxRetries, 2, 0, 5), maxToolRounds: integerValue(body.maxToolRounds, 8, 1, 32) });
+        maxRetries: body.maxRetries === undefined ? undefined : integerValue(body.maxRetries, 0, 0, 5),
+        maxToolRounds: integerValue(body.maxToolRounds, 8, 1, 32) });
       current();checkInput();checkSessionReload(services,session.id);
       const run = await runtime.start({ ...policy, signal: lifetime.signal, sessionId: session.id, cwd, input, blocks });
       // Ownership transfers to the detached runtime at admission. Closing the

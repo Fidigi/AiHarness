@@ -70,8 +70,8 @@ api.registerTool({ name: 'reading_probe', description: 'Native reading probe',
     const body = JSON.parse(Buffer.concat(chunks).toString()) as { messages: Array<{ role: string; content: unknown }> };
     const prompt = body.messages.filter(message => message.role === 'user' && typeof message.content === 'string' && /^\w+:[\w-]+$/.test(message.content)).at(-1)!.content as string;
     const [mode, key] = prompt.split(':'); promptBodies.set(key, JSON.stringify(body)); const attempt = (calls.get(key) ?? 0) + 1; calls.set(key, attempt);
-    if (mode === 'retry' && attempt === 1) {
-      await wait(key + '-fail', response);
+    if ((mode === 'retry' && attempt === 1) || (mode === 'retrydefault' && attempt <= 3)) {
+      if (mode === 'retry') await wait(key + '-fail', response);
       response.writeHead(503, { 'Content-Type': 'application/json' }); response.end(JSON.stringify({ error: { message: 'Temporary reading outage' } })); return;
     }
     response.writeHead(200, { 'Content-Type': 'text/event-stream' });
@@ -91,7 +91,9 @@ api.registerTool({ name: 'reading_probe', description: 'Native reading probe',
     if (response.destroyed) return;
     if (mode === 'error') { response.end('data: INVALID_PROVIDER_JSON\n\n'); return; }
     if (mode === 'large') for (let index = 0; index < 2_000; index++) delta(response, `Stream ${index}: ` + 'bounded '.repeat(20) + '\n');
-    delta(response, mode === 'rich' ? '\n\n' + rich : 'Canonical reading complete.', 'stop'); response.end('data: [DONE]\n\n');
+    delta(response, mode === 'rich' ? '\n\n' + rich : 'Canonical reading complete.', 'stop');
+    if (mode === 'retrydefault') response.write(`data: ${JSON.stringify({ choices: [], usage: { prompt_tokens: 4, completion_tokens: 2, total_tokens: 6 } })}\n\n`);
+    response.end('data: [DONE]\n\n');
   });
   await new Promise<void>(resolve => upstream.listen(0, '127.0.0.1', resolve));
   host = await start({ port: 0, host: '127.0.0.1', dataDir: path.join(root, 'data'), defaultCwd: cwd,
@@ -222,6 +224,32 @@ for (const phase of ['model', 'tool', 'dialog', 'retry']) test(`native offline/r
   expect(calls.get(key)).toBe(phase === 'model' ? 1 : 2);
   await page.reload(); await expect(page.getByRole('log')).toContainText('Canonical reading complete.');
   await expect(page.locator('.message.assistant').filter({ hasText: 'Canonical reading complete.' })).toHaveCount(1);
+});
+
+test('native composer uses the Server default of three agent retries and accounts only the successful reply', async ({ page }) => {
+  // Seed a real journal with a prior provider choice before Server loads it.
+  const manager = new SessionManager({ store: new JsonlSessionStore(path.join(root, 'data', 'sessions')) });
+  const { id } = await manager.create({ cwd, title: 'Default retry policy',
+    providerConfig: { type: 'reading-upstream', model: 'reading-model' }, model: 'reading-model', autoCompaction: false });
+  await gate(id + '-finish');
+  await page.goto(`${base}/chat/${id}`);
+  const composer = page.getByRole('textbox', { name: 'Message composer', exact: true });
+  await expect(composer).toBeEnabled();
+  await expect(page.getByLabel('Select the model', { exact: true })).toHaveValue('reading-model');
+  const admission = page.waitForResponse(reply => new URL(reply.url()).pathname === '/api/agent/runs' && reply.request().method() === 'POST');
+  await composer.fill(`retrydefault:${id}`);
+  await page.getByRole('button', { name: 'Send', exact: true }).click();
+  const reply = await admission;
+  expect(reply.status()).toBe(202);
+  const submitted = reply.request().postDataJSON();
+  expect(submitted).toMatchObject({ provider: 'reading-upstream' });
+  expect(submitted).not.toHaveProperty('maxRetries');
+  await expect.poll(async () => (await state(page, id)).run.phase).toBe('completed');
+  expect(calls.get(id)).toBe(4);
+  await expect(page.locator('.message.assistant').filter({ hasText: 'Canonical reading complete.' })).toHaveCount(1);
+  const messages = (await state(page, id)).session.messages;
+  expect(messages.map(message => message.role)).toEqual(['user', 'assistant']);
+  expect(messages[1]?.usage?.totalTokens).toBe(6);
 });
 
 test('native expired SSE cursor restores one partial, closes the old dialog and retires the replaced view', async ({ page }) => {
