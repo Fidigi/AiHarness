@@ -40,7 +40,10 @@ for (const scenario of [
       large.write('First large page\n');
       large.write('Second large page\n', 256 * 1024);
       large.write('Third large page\n', 512 * 1024);
-      await writeFile(path.join(cwd, 'large-source.log'), Buffer.concat([large, Buffer.from('End of large source.\n')]));
+      await writeFile(path.join(cwd, 'large-source.ts'), Buffer.concat([large, Buffer.from('End of large source.\n')]));
+      await writeFile(path.join(cwd, 'highlight.yaml'), 'message: "a string"\n# note');
+      await writeFile(path.join(cwd, 'highlight.cpp'), '/* first line\nsecond line */\nint value = 42;');
+      await writeFile(path.join(cwd, 'fallback.cpp'), '/* unformatted comment */\nint no_worker = 42;');
     }
     await writeFile(path.join(cwd, 'tracked.txt'), 'before\n');
     await exec('git', ['init', '-q', cwd]);
@@ -62,7 +65,12 @@ for (const scenario of [
       localStorage.setItem('ai-harness-preferences-v4', JSON.stringify({ version: 4, theme, filesOpen: true, sound: false }));
     }, { locale, theme });
     const external: string[] = [];
-    page.on('request', request => { if (request.url().startsWith('https://external.invalid/')) external.push(request.url()); });
+    const workerAsset = /\/assets\/source-highlight\.worker-[\w-]+\.js$/u;
+    const sourceWorkers: string[] = [];
+    page.on('request', request => {
+      if (request.url().startsWith('https://external.invalid/')) external.push(request.url());
+      if (workerAsset.test(new URL(request.url()).pathname)) sourceWorkers.push(request.url());
+    });
     await page.goto(`${base}/chat/${session.id}?cwd=${encodeURIComponent(cwd)}`);
     await expect(page.getByRole('textbox', { name: locale === 'fr' ? 'Zone de rédaction' : 'Message composer', exact: true })).toBeVisible();
     const explorer = page.getByRole('region', { name: copy.explorer });
@@ -124,6 +132,17 @@ for (const scenario of [
 
     if (locale === 'en' && width === 1280) {
       await explorer.getByRole('button', { name: 'Files', exact: true }).click();
+      expect(sourceWorkers).toEqual([]);
+      let refusedWorker = false;
+      await page.context().route(workerAsset, async route => { refusedWorker = true; await route.abort(); });
+      try {
+        await explorer.getByRole('button', { name: 'fallback.cpp', exact: true }).click();
+        await expect.poll(() => refusedWorker).toBe(true);
+        await expect(panel.locator('#source-line-1 code')).toHaveText('/* unformatted comment */');
+        await expect(panel.locator('#source-line-2 code')).toHaveText('int no_worker = 42;');
+        await expect(panel.locator('.source-view .syntax-comment')).toHaveCount(0);
+        await panel.getByRole('button', { name: 'Close file fallback.cpp', exact: true }).click();
+      } finally { await page.context().unroute(workerAsset); }
       await open('windows.html');
       await expect(panel.locator('.text-preview')).toContainText('Journal Windows 😀');
       await expect(panel.locator('.text-preview')).toContainText(unicodeHtml);
@@ -131,13 +150,21 @@ for (const scenario of [
       expect(await page.evaluate(() => 'fileEncodingExecuted' in globalThis)).toBe(false);
       await panel.getByRole('button', { name: 'Source', exact: true }).click();
       await expect(panel.locator('#source-line-1 code')).toHaveText('Journal Windows 😀');
+      await expect(panel.locator('#source-line-2 .syntax-keyword').first()).toBeVisible();
+      expect(sourceWorkers.length).toBeGreaterThan(0);
+      await expect(panel.locator('.source-view script')).toHaveCount(0);
+      await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin: base });
+      await panel.getByRole('button', { name: 'Copy', exact: true }).click();
+      expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(`Journal Windows 😀\n${unicodeHtml}`);
       const unicodeDownload = page.waitForEvent('download');
       await panel.getByRole('link', { name: copy.download, exact: true }).click();
       expect(await readFile((await (await unicodeDownload).path())!)).toEqual(unicodeBytes);
+      await panel.getByRole('button', { name: 'Close file windows.html', exact: true }).click();
       await open('broken-encoding.txt');
       await expect(panel.locator('.text-preview')).toHaveText('damaged text �');
       await panel.getByRole('button', { name: 'Close file broken-encoding.txt', exact: true }).click();
-      await explorer.locator('.file-name').filter({ hasText: 'large-source.log' }).click();
+      const workersBeforeLarge = sourceWorkers.length;
+      await explorer.locator('.file-name').filter({ hasText: 'large-source.ts' }).click();
       const large = panel.locator('.paged-source');
       const pages = large.getByRole('combobox', { name: 'Loaded source page' });
       await expect(large.locator('.source-view')).toContainText('First large page');
@@ -168,11 +195,21 @@ for (const scenario of [
       await expect(large.locator('.source-view')).toContainText('Third large page');
       await pages.selectOption('8');
       await expect(large.locator('.source-view')).toContainText('End of large source.');
+      await expect(large.locator('[class^="syntax-"]')).toHaveCount(0);
       await panel.locator('.file-viewer nav').getByRole('button', { name: copy.preview, exact: true }).click();
       await expect(large).toHaveCount(0);
       const largeDownload = page.waitForEvent('download');
       await panel.getByRole('link', { name: copy.download, exact: true }).click();
-      expect(await readFile((await (await largeDownload).path())!)).toEqual(await readFile(path.join(cwd, 'large-source.log')));
+      expect(await readFile((await (await largeDownload).path())!)).toEqual(await readFile(path.join(cwd, 'large-source.ts')));
+      expect(sourceWorkers).toHaveLength(workersBeforeLarge);
+      await panel.getByRole('button', { name: 'Close file large-source.ts', exact: true }).click();
+      await explorer.getByRole('button', { name: 'highlight.yaml', exact: true }).click();
+      await expect(panel.locator('#source-line-1 .syntax-string')).toHaveText('"a string"');
+      await expect(panel.locator('#source-line-2 .syntax-comment')).toHaveText('# note');
+      await panel.getByRole('button', { name: 'Close file highlight.yaml', exact: true }).click();
+      await explorer.getByRole('button', { name: 'highlight.cpp', exact: true }).click();
+      await expect(panel.locator('#source-line-2 .syntax-comment')).toHaveText('second line */');
+      await panel.getByRole('button', { name: 'Close file highlight.cpp', exact: true }).click();
 
       // Genuine Sidebar -> Git worktree -> fresh trust -> rekeyed files, not mocked DTOs.
       const checkout = path.join(root, 'checkout');
