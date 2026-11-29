@@ -127,7 +127,8 @@ export { AgentAbortError } from './agent-errors.js';
 export async function runToolLoop(options: ToolLoopOptions): Promise<string> {
   const maxToolRounds = options.maxToolRounds ?? 8;
   const maxToolResultLength = options.maxToolResultLength ?? 50_000;
-  const defaultTools = options.tools ?? options.extensionRegistry.getTools()
+  const source=options.sessionManager.get(options.sessionId), cwd=source?.cwd, workspaceId=source?.workspaceId;
+  const defaultTools = options.tools ?? options.extensionRegistry.getTools({projectCwd:cwd})
     .filter(tool => isDeclaredToolExposure(agentToolExposure(tool)))
     .map(tool => ({
       name: tool.name,
@@ -159,7 +160,6 @@ export async function runToolLoop(options: ToolLoopOptions): Promise<string> {
   let trigger = copyAgentRunTrigger(options.trigger);
   const displayContinuation=options.onContinuationDisplay;
   const hookSignal = options.signal ?? new AbortController().signal;
-  const source=options.sessionManager.get(options.sessionId), cwd=source?.cwd, workspaceId=source?.workspaceId;
   const hookWorkspace={cwd,current:()=>!!source&&options.sessionManager.get(options.sessionId)===source
     &&source.cwd===cwd&&source.workspaceId===workspaceId};
   const endTurn = async (round: number, toolCount: number, settle: boolean): Promise<ExtensionCustomTrigger | null | undefined> => {
@@ -465,7 +465,7 @@ export async function runToolLoop(options: ToolLoopOptions): Promise<string> {
       await options.onToolResult?.(result,messageId);
     };
     const readOnly = (call: ToolCall): boolean => !['codemode', 'tool_search', 'spawn_subagent'].includes(call.name.toLowerCase())
-      && (options.canExecuteInParallel?.(call.name) ?? (!options.executeTool && options.extensionRegistry.getTools()
+      && (options.canExecuteInParallel?.(call.name) ?? (!options.executeTool && options.extensionRegistry.getTools({projectCwd:cwd})
         .some(tool => tool.name.toLowerCase() === call.name.toLowerCase() && tool.readOnly === true)));
     for (let index = 0; index < toolCalls.length;) {
       throwIfAborted();

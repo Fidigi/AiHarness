@@ -717,8 +717,22 @@ export class ExtensionRegistry {
     return result;
   }
 
-  getTools(): Array<ExtensionTool & { extensionId: string }> {
-    return [...this.tools.values()].map(entry => ({ ...entry.value, extensionId: entry.owner }));
+  private toolEntry(name: string, scope?: { projectCwd?: string }): Owned<ExtensionTool> | undefined {
+    if (!scope) return this.tools.get(name);
+    const layers = this.contributionLayers.get(this.tools)?.get(name) as Owned<ExtensionTool>[] | undefined;
+    return layers?.find(entry => {
+      const owner = this.loaded.get(entry.owner);
+      return owner && !owner.componentLifetime.signal.aborted
+        && (!owner.source?.project || owner.source.cwd === scope.projectCwd);
+    });
+  }
+
+  /** Inventory without scope; callers selecting for a session must supply its workspace. */
+  getTools(scope?: { projectCwd?: string }): Array<ExtensionTool & { extensionId: string }> {
+    return [...this.tools.keys()].flatMap(name => {
+      const entry = this.toolEntry(name, scope);
+      return entry ? [{ ...entry.value, extensionId: entry.owner }] : [];
+    });
   }
 
   private readonly operatorShellContexts = new WeakMap<ExtensionRuntimeContext, AbortSignal | undefined>();
@@ -741,15 +755,20 @@ export class ExtensionRegistry {
     context: ExtensionRuntimeContext,
     signal?: AbortSignal,
   ): Promise<ExtensionToolResult> {
-    const tool = this.tools.get(this.normalizeName(name))?.value;
-    if (!tool) throw new Error(`Unknown extension tool: ${name}`);
+    const scope = { projectCwd: context.cwd };
+    const entry = this.toolEntry(this.normalizeName(name), scope);
+    if (!entry) throw new Error(`Unknown extension tool: ${name}`);
+    const tool = entry.value, project = this.loaded.get(entry.owner)?.source?.project;
+    const manager = context.sessionManager, sessionId = context.currentSessionId;
     return this.executeHostedTool(
       tool.name,
       input,
       context,
-      (hostInput, hostContext, hostSignal) => tool.execute(
-        hostInput as Record<string, unknown>, hostContext, hostSignal,
-      ),
+      (hostInput, hostContext, hostSignal) => {
+        if (project && (this.toolEntry(tool.name, scope) !== entry || hostContext.cwd !== scope.projectCwd
+          || hostContext.sessionManager !== manager || hostContext.currentSessionId !== sessionId)) throw new AgentAbortError();
+        return tool.execute(hostInput as Record<string, unknown>, hostContext, hostSignal);
+      },
       signal,
     );
   }
@@ -1467,8 +1486,23 @@ export class ExtensionRegistry {
       registerTool: tool => {
         active();
         const normalized = this.normalizeName(tool.name);
+        const source = extension.source;
+        const execute: ExtensionTool['execute'] = (input, context, signal) =>
+          this.withHostCapabilities(extension, context, bound => tool.execute(input, bound, signal), signal);
         extension.cleanups.push(this.registerContribution(this.tools, normalized, { ...tool, name: normalized,
-          execute: (input, context, signal) => this.withHostCapabilities(extension, context, bound => tool.execute(input, bound, signal), signal) }, extension, 'tool'));
+          execute: source?.project ? async (input, context, signal) => {
+            const {cwd, currentSessionId, sessionManager, isProjectTrusted} = context;
+            const session = currentSessionId ? sessionManager.get(currentSessionId) : undefined;
+            const workspaceId = session?.workspaceId;
+            const current = () => !signal?.aborted && this.loaded.get(extension.id) === extension && cwd === source.cwd
+              && context.cwd === cwd && context.sessionManager === sessionManager && context.currentSessionId === currentSessionId
+              && (!currentSessionId || !!session && sessionManager.get(currentSessionId) === session && session.cwd === cwd && session.workspaceId === workspaceId);
+            if (!current()) throw new AgentAbortError();
+            const authorize = () => isProjectTrusted ? isProjectTrusted(cwd!) : source.isTrusted();
+            const trusted = signal ? await awaitAgentAdmission(authorize, signal) : await authorize();
+            if (trusted !== true || !current()) throw new AgentAbortError();
+            return execute(input, context, signal);
+          } : execute }, extension, 'tool'));
       },
       registerProvider: (type, provider) => {
         active();

@@ -1451,13 +1451,14 @@ export class AgentRuntime {
     },
     mcp?: PreparedMcpTools,
     initialLoadedTools?: Iterable<string>,
+    projectCwd = sessionId ? this.sessionManager.get(sessionId)?.cwd : undefined,
   ) {
     const loaded = initialLoadedTools ?? (sessionId
       ? collectToolSearchLoadedNames(this.sessionManager.getEffectiveContext(sessionId))
       : []);
     return createAgentToolLoadout({
-      staticTools: this.extensionRegistry.getTools(),
-      currentStaticTools: () => this.extensionRegistry.getTools(),
+      staticTools: this.extensionRegistry.getTools({ projectCwd }),
+      currentStaticTools: () => this.extensionRegistry.getTools({ projectCwd }),
       codemode: selection.codemode,
       redactText: this.redactText,
       selection,
@@ -1497,7 +1498,7 @@ export class AgentRuntime {
       excludedTools: request.excludedTools,
       allowedExtensions: request.allowedExtensions,
       codemode: request.codemode,
-    }, mcp, loadedTools);
+    }, mcp, loadedTools, run.snapshot.cwd);
     const execute: PreparedRunTools['execute'] = (name, input, context, signal) => {
         if (loadout.isCodemode(name)) {
           return this.extensionRegistry.executeHostedTool(name, input, context,
@@ -1530,7 +1531,7 @@ export class AgentRuntime {
     return {
       definitions: selected => {if(selected)loadout.activateTools(selected);return toChatToolDefinitions(loadout.getTools());},
       availableTools: () => loadout.getAvailableTools().map(tool=>tool.name),
-      canExecuteInParallel: name => !loadout.isDynamicTool(name) && this.extensionRegistry.getTools()
+      canExecuteInParallel: name => !loadout.isDynamicTool(name) && this.extensionRegistry.getTools({ projectCwd: run.snapshot.cwd })
         .some(tool => tool.name.toLowerCase() === name.toLowerCase() && tool.readOnly === true),
       execute,
       resultMetadata: (name, result) => loadout.resultMetadata(name, result),

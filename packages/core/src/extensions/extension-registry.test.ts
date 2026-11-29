@@ -51,6 +51,27 @@ describe('ExtensionRegistry', () => {
     } finally { await registry.unloadAll(); }
   });
 
+  it('selects the same workspace tool for declarations and dispatch without masking a global peer', async () => {
+    const registry = new ExtensionRegistry(), run = context();
+    const local = await run.sessionManager.create({cwd:'/project'}), peer = await run.sessionManager.create({cwd:'/peer'});
+    let trusted = true;
+    const register = (label: string) => (api: ExtensionAPI) => {
+      api.registerTool({name:'scoped-tool',description:label,execute:()=>({content:label})});
+    };
+    try {
+      await registry.load('project',register('project'),{cwd:'/project',project:true,isTrusted:()=>trusted},{packageContributions:true});
+      await registry.load('global',register('global'),undefined,{packageContributions:true});
+      const invoke = (session: typeof local) => registry.executeTool('scoped-tool',{}, {...run,currentSessionId:session.id,cwd:session.cwd});
+      expect(registry.getTools({projectCwd:local.cwd}).map(tool=>tool.extensionId)).toEqual(['project']);
+      expect(registry.getTools({projectCwd:peer.cwd}).map(tool=>tool.extensionId)).toEqual(['global']);
+      expect(await invoke(local)).toEqual({content:'project'});
+      expect(await invoke(peer)).toEqual({content:'global'});
+      trusted=false;
+      await expect(invoke(local)).rejects.toThrow();
+      expect(await invoke(peer)).toEqual({content:'global'});
+    } finally {await registry.unloadAll();}
+  });
+
   it('supplies the versioned public API to extension factories', async () => {
     const registry = new ExtensionRegistry();
     let observedVersion: number | undefined;
