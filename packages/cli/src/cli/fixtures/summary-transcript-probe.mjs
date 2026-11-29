@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { stripVTControlCharacters } from 'node:util';
 import * as Core from '@ai-harness/core';
 const [mode,kind]=process.argv.slice(2);
-const modes=['core-branch','sdk-auto','print-auto','json-auto','rpc-manual','rpc-auto','rpc-branch','regular','fullscreen','server-agent','server-auto'];
+const modes=['core-branch','sdk-auto','print-auto','json-auto','rpc-manual','rpc-auto','rpc-branch','regular','fullscreen','server-agent','server-auto','server-branch'];
 assert.ok(modes.includes(mode));assert.ok(['private','ordinary','supplied','instructions'].includes(kind)||kind==='veto'&&mode.endsWith('-auto'));
 const veto=kind==='veto', supplied=kind==='supplied', local=veto||supplied, instructions=kind==='instructions';
 const instructionHook=api=>{api.before('before:session:summary',()=>({customInstructions:'PROBE_BRANCH_FOCUS',replaceInstructions:true}));};
@@ -78,13 +78,26 @@ try{
   }else if(mode.startsWith('server-')){
     process.env.AI_HARNESS_AGENT_DIR=agent;process.env.LOCAL_BASE_URL=baseUrl;process.env.LOCAL_MODEL='fixture-model';
     if(local){await mkdir(path.join(agent,'extensions'));await writeFile(path.join(agent,'extensions','prepare.mjs'),localModule);}
+    if(instructions){
+      await mkdir(path.join(agent,'extensions'));
+      await writeFile(path.join(agent,'extensions','focus.ts'),`import type {ExtensionAPI} from '@ai-harness/core';
+        export default (api:ExtensionAPI)=>{
+          (${instructionHook.toString()})(api);
+          api.registerCommand('branch-focus',{description:'Summarize with native focus',handler:async(args,ctx)=>
+            (await ctx.hostControl!.session!.apply({kind:'navigate',entryId:args,summarize:true,instructions:'CALLER_FOCUS'})).status});
+        };`);
+    }
     serverApi=await import(process.env.AIH_SUMMARY_SERVER_ENTRY??new URL('../../../../server/dist/index.js',import.meta.url).href);
     const server=await serverApi.start({port:0,host:'127.0.0.1',dataDir:agent,allowedRoots:[cwd],defaultCwd:cwd});
     const request=async(route,body)=>{const response=await fetch(`http://127.0.0.1:${server.port}${route}`,{...(body?{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)}:{})});const text=await response.text();assert.ok(response.ok,JSON.stringify({route,status:response.status,text}));return JSON.parse(text);};
     await request('/api/sessions');
     await request('/api/config',{type:'local',baseUrl,model:'fixture-model'});
     if(mode==='server-agent')await request(`/api/agent/sessions/${session.id}/compact`,{provider:'local',model:'fixture-model'});
-    else{
+    else if(instructions){
+      await request('/api/workspaces/trust',{cwd,confirm:true});
+      const reply=await request(`/api/agent/sessions/${session.id}/commands/branch-focus`,{args:first,acceptTreeNavigation:true,acceptTreeSummary:true});
+      assert.deepEqual(reply,{output:'accepted'});
+    } else{
       await request('/api/workspaces/trust',{cwd,confirm:true});
       const {run}=await request('/api/agent/runs',{sessionId:session.id,cwd,provider:'local',model:'fixture-model',input:'Next',toolPreset:'chat-only',autoCompaction:true});
       const settled=await wait(async()=>{const value=await request(`/api/agent/runs/${run.id}`);return ['completed','failed','stopped'].includes(value.phase)&&value;});
