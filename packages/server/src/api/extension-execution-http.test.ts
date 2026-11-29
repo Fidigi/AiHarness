@@ -480,6 +480,14 @@ it('reloads only the addressed session from an owned command and retains the pri
      const id=i===0?source:peer;
      return [...Array(6).fill(`${tag} message:add ${id}`),`${tag} compaction:end ${id}`];
    })]);
+   const beforeClone=await readFile(journalLog,'utf8');
+   await services.trustManager.untrust(cwd);
+   try {
+     const cloned=await post(`sessions/${source}/clone`,{});expect(cloned.status).toBe(201);
+     const {id}=await cloned.json();expect(id).not.toBe(source);
+     expect((await fetch(`${base}/api/sessions/${id}`,{method:'DELETE',headers})).ok).toBe(true);
+     expect(await readFile(journalLog,'utf8')).toBe(beforeClone);
+   } finally {await services.trustManager.trust(cwd);}
    const beforeReplacement=await lifecycle();
    await writeFile(file,module('third'));
    const replaced=await post(route(source),args('reload'));

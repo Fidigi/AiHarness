@@ -100,6 +100,24 @@ describe('extension branch cancellation bridge', () => {
     } finally {gate.release();await registry.shutdown();}
   });
 
+  it('withdraws an isolated branch hook result when host authorization changes',async()=>{
+    const manager=new SessionManager(),registry=new ExtensionRegistry(),source=await manager.create({cwd:'/workspace'});
+    const entered=latch(),held=latch(),later=vi.fn();
+    let trusted=true;
+    const detach=registry.attachSessionBranchHooks(manager,source,async()=>trusted);
+    await registry.load('held-branch',api=>{
+      api.before('before:session:branch',async()=>{entered.release();await held.promise;});
+      api.before('before:session:branch',later);
+    });
+    const pending=manager.cloneSession(source.id).catch(error=>error);
+    try {
+      expect(await Promise.race([entered.promise.then(()=>true),pending])).toBe(true);
+      trusted=false;held.release();
+      expect(await pending).toBeInstanceOf(SessionBranchCancelledError);
+      expect(later).not.toHaveBeenCalled();expect(manager.list()).toEqual([source]);
+    } finally {held.release();await pending;detach();await registry.shutdown();}
+  });
+
   it('keeps a held isolated journal operation alive when the shared hook is withdrawn',async()=>{
     const manager=new SessionManager(),shared=new ExtensionRegistry(),isolated=new ExtensionRegistry();
     const source=await manager.create({cwd:'/workspace'}),peer=await manager.create({cwd:'/workspace'});

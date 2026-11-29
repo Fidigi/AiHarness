@@ -717,10 +717,6 @@ export async function createRuntimeServices(
         await check();
         proxy.bindSessionProviders(candidate);
         await check();
-        detachJournal=candidate.attachSessionBranchHooks(sessionManager,source);
-        commit();
-        if (!reservation.publish(candidate)) return false;
-        published=true;
         const matchesWorkspace=()=>source.cwd===cwd&&source.workspaceId===workspaceId;
         const currentGeneration=()=>!closing.signal.aborted&&matchesWorkspace()
           &&(!sessionManager.get(id)||agentRuntime.getSessionExtensionRegistry(id)===candidate);
@@ -729,6 +725,11 @@ export async function createRuntimeServices(
           const actual=await lstat(cwd);
           return actual.isDirectory()&&actual.dev===identity.dev&&actual.ino===identity.ino;
         };
+        detachJournal=candidate.attachSessionBranchHooks(sessionManager,source,async()=>
+          published&&sessionManager.get(id)===source&&currentGeneration()&&await authorizeRoot()&&currentGeneration());
+        commit();
+        if (!reservation.publish(candidate)) return false;
+        published=true;
         const generation={registry:candidate,detachJournal,authorizeRoot,
           authorize:async()=>currentGeneration()&&await authorizeRoot()&&currentGeneration(),retire:async()=>{
           if (sessionGenerations.get(source)!==generation) return;

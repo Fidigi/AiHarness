@@ -386,7 +386,7 @@ interface LoadedExtension {
 type HostBeforeHook<K extends keyof BeforeHookMap> = (data: Readonly<BeforeHookMap[K]>, hostSignal?: AbortSignal) => ReturnType<BeforeHookHandler<BeforeHookMap[K]>>;
 type StoredBeforeHook = HostBeforeHook<keyof BeforeHookMap>;
 type OwnedBeforeHook = Owned<StoredBeforeHook> & { projectCwd?: string; ownerSignal: AbortSignal };
-type HookWorkspace = { cwd?: string; current(): boolean };
+type HookWorkspace = { cwd?: string; current(): boolean; authorizeJournal?: () => Promise<boolean> };
 
 
 const LIFECYCLE_EVENTS: Record<keyof EventMap, true> = {
@@ -560,7 +560,7 @@ export class ExtensionRegistry {
   private detachSessionEvents?: () => void;
   private sessionBindingGeneration = Symbol();
   private shuttingDown = false;
-  private readonly branchManagers = new Map<SessionManager, { references: number; detach: () => void; source?: Session }>();
+  private readonly branchManagers = new Map<SessionManager, { references: number; detach: () => void; source?: Session; authorize?: () => Promise<boolean> }>();
   private sessionJournalRoute?: {manager:SessionManager; isolated(session:Session):boolean};
   private reloadHandler?: () => Promise<void>;
   private readonly oauthProviders=new ExtensionOAuthProviders();
@@ -1313,18 +1313,29 @@ export class ExtensionRegistry {
   private captureJournalHooks(event: 'before:session:branch' | 'before:session:summary' | 'before:session:compaction', workspace?: HookWorkspace) {
     const entries=(this.beforeHooks.get(event)??[]).filter(entry=>!entry.ownerSignal.aborted
       && (entry.projectCwd===undefined||entry.projectCwd===workspace?.cwd));
-    const scoped=entries.some(entry=>entry.projectCwd!==undefined), current=workspace?.current;
-    return {entries,withdrawn:()=>scoped&&current?.()!==true};
+    const authorize=workspace?.authorizeJournal;
+    const scoped=!!authorize||entries.some(entry=>entry.projectCwd!==undefined), current=workspace?.current;
+    const withdrawn=()=>scoped&&current?.()!==true;
+    let entered=false;
+    const run=authorize && (async <T>(entry:OwnedBeforeHook,signal:AbortSignal,handler:()=>T|Promise<T>):Promise<T|false|undefined>=>{
+      if(!await authorize().catch(()=>false))return entered?false:undefined;
+      const current=()=>!signal.aborted&&!withdrawn()&&!entry.ownerSignal.aborted;
+      if(!current())return false;
+      entered=true;
+      const result=await handler();
+      return current()&&await authorize().catch(()=>false)&&current()?result:false;
+    });
+    return {entries,withdrawn,run};
   }
 
   private async runBranchBefore(data: SessionBranchEvent, workspace?: HookWorkspace): Promise<BeforeHookExecution<SessionBranchEvent>> {
     const captured = copySessionBranchEvent(data);
-    const {entries,withdrawn}=this.captureJournalHooks('before:session:branch',captured.externalSource?undefined:workspace);
+    const {entries,withdrawn,run}=this.captureJournalHooks('before:session:branch',captured.externalSource?undefined:workspace);
     for (const entry of entries) {
       if (captured.signal.aborted || withdrawn()) return { data: captured, cancelled: true };
       if(entry.ownerSignal.aborted)continue;
       const handler = entry.value as unknown as BeforeHookHandler<SessionBranchEvent>;
-      const result = await handler(captured);
+      const result = run ? await run(entry,captured.signal,()=>handler(captured)) : await handler(captured);
       if (captured.signal.aborted || withdrawn() || result === false) return { data: captured, cancelled: true };
       if (result === undefined) continue;
       return { data: captured, cancelled: true, reason: this.copyBranchCancellation(result) };
@@ -1349,13 +1360,13 @@ export class ExtensionRegistry {
 
   private async runSummaryBefore(data: BranchSummaryEvent, workspace?: HookWorkspace): Promise<BeforeHookExecution<BranchSummaryEvent>> {
     const captured = copyBranchSummaryEvent(data);
-    const {entries,withdrawn}=this.captureJournalHooks('before:session:summary',workspace);
+    const {entries,withdrawn,run}=this.captureJournalHooks('before:session:summary',workspace);
     let summary: BranchSummaryOutput | undefined;
     for (const entry of entries) {
       if (captured.signal.aborted || withdrawn()) return { data: captured, cancelled: true };
       if(entry.ownerSignal.aborted)continue;
       const handler = entry.value as unknown as BeforeHookHandler<BranchSummaryEvent>;
-      const result = await handler(captured);
+      const result = run ? await run(entry,captured.signal,()=>handler(captured)) : await handler(captured);
       if (captured.signal.aborted || withdrawn() || result === false) return { data: captured, cancelled: true };
       if (result === undefined) continue;
       if (result && typeof result === 'object' && Object.hasOwn(result, 'cancel')) {
@@ -1378,12 +1389,13 @@ export class ExtensionRegistry {
       || !Number.isSafeInteger(values.maxOutputBytes) || values.maxOutputBytes < 1 || values.maxOutputBytes > 1024 * 1024
       || !(values.signal instanceof AbortSignal)) throw new Error('Compaction hook event is invalid.');
     const captured = Object.freeze(values) as unknown as SessionCompactionEvent;
-    const {entries,withdrawn}=this.captureJournalHooks('before:session:compaction',workspace);
+    const {entries,withdrawn,run}=this.captureJournalHooks('before:session:compaction',workspace);
     let compactionSummary: string | undefined;
     for (const entry of entries) {
       if (captured.signal.aborted || withdrawn()) return { data: captured, cancelled: true };
       if(entry.ownerSignal.aborted)continue;
-      const result = await (entry.value as unknown as BeforeHookHandler<SessionCompactionEvent>)(captured);
+      const handler = entry.value as unknown as BeforeHookHandler<SessionCompactionEvent>;
+      const result = run ? await run(entry,captured.signal,()=>handler(captured)) : await handler(captured);
       if (captured.signal.aborted || withdrawn() || result === false) return { data: captured, cancelled: true };
       if (result === undefined) continue;
       if (result && typeof result === 'object' && Object.hasOwn(result, 'cancel')) {
@@ -1397,7 +1409,7 @@ export class ExtensionRegistry {
     return { data: captured, cancelled: false, compactionSummary };
   }
 
-  private connectBranchManager(manager: SessionManager, source?: Session): () => void {
+  private connectBranchManager(manager: SessionManager, source?: Session, authorize?: () => Promise<boolean>): () => void {
     const owns=(id:string)=>{
       if(source || this.sessionJournalRoute?.manager!==manager)return true;
       const session=manager.get(id);
@@ -1405,7 +1417,7 @@ export class ExtensionRegistry {
     };
     const workspace=(id:string):HookWorkspace=>{
       const session=manager.get(id), cwd=session?.cwd, workspaceId=session?.workspaceId;
-      return {cwd,current:()=>!!session && manager.get(id)===session && session.cwd===cwd && session.workspaceId===workspaceId};
+      return {cwd,authorizeJournal:authorize,current:()=>!!session && manager.get(id)===session && session.cwd===cwd && session.workspaceId===workspaceId};
     };
     const detachBranch = manager.onBeforeBranch(async event => {
       if(!event.externalSource&&!owns(event.sourceSessionId))return;
@@ -1440,17 +1452,17 @@ export class ExtensionRegistry {
   }
 
   /** Independent owned lease: SDK borrowing must not steal a host's lifecycle binding. */
-  attachSessionBranchHooks(manager: SessionManager, source?: Session): () => void {
+  attachSessionBranchHooks(manager: SessionManager, source?: Session, authorize?: () => Promise<boolean>): () => void {
     if (this.shuttingDown) throw new Error('Extension registry is shutting down.');
     if (!(manager instanceof SessionManager)) throw new Error('Session branch manager is invalid.');
     if (source && manager.get(source.id) !== source) throw new Error('Session branch source is not active.');
     let binding = this.branchManagers.get(manager);
     if (!binding) {
       if (this.branchManagers.size >= 128) throw new Error('Session branch manager limit reached.');
-      binding = { references: 1, detach: () => undefined, source };
+      binding = { references: 1, detach: () => undefined, source, authorize };
       this.branchManagers.set(manager, binding);
       try {
-        const detach = this.connectBranchManager(manager, source);
+        const detach = this.connectBranchManager(manager, source, authorize);
         if (this.branchManagers.get(manager) !== binding) {
           detach(); throw new Error('Session branch binding was retired.');
         }
@@ -1461,6 +1473,7 @@ export class ExtensionRegistry {
       }
     } else {
       if (binding.source !== source) throw new Error('Session branch binding has a different source.');
+      if (binding.authorize !== authorize) throw new Error('Session branch binding has a different authorization.');
       if (binding.references >= 256) throw new Error('Session branch binding lease limit reached.');
       binding.references++;
     }
