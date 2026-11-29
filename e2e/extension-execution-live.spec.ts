@@ -67,6 +67,7 @@ for (const lifecycle of ['disable','update-remove','configured','scope-mask','bu
     api.before('before:provider:request',event=>{record('wire-payload');return{payload:{...event.payload,metadata:{nativeWire:'BROWSER_PAYLOAD'}}};});
     api.on('provider:transport:response',event=>{if(event.status!==200)throw Error('Wrong actual response');record('wire-response');});
     api.on('provider:transport:event',event=>{if(event.data.vendorField!=='BROWSER_RAW_EVENT')throw Error('Missing raw vendor data');record('wire-event');if(event.data.warm)releaseForeground();});
+    api.on('compaction:end',event=>{if(event.automatic===false)record('manual-compaction:'+event.sessionId);});
     api.before('before:provider:headers',event=>{
       if(event.headers.authorization!=='Bearer BROWSER_ORIGINAL_PRIVATE'||event.model!=='gpt-4o')throw Error('Wrong native headers');
       record('wire-headers');return{headers:{...event.headers,authorization:'Bearer BROWSER_NEW_PRIVATE'}};
@@ -338,6 +339,7 @@ for (const lifecycle of ['disable','update-remove','configured','scope-mask','bu
       const compactReply=page.waitForResponse(response=>response.url().endsWith(`/sessions/${saved.id}/${compactPath}`)&&response.request().method()==='POST');
       await page.getByRole('button',{name:'Send',exact:true}).click();const compact=await compactReply;
       expect(compact.status()).toBe(200);
+      expect((await effects()).filter(value=>value.startsWith('manual-compaction:'))).toEqual([`manual-compaction:${saved.id}`]);
       if(owned){expect(compact.request().postDataJSON()).toMatchObject({acceptCommandCompaction:true});await expect(page.getByText('accepted',{exact:true})).toBeVisible();}
       expect(clientModelPosts).toBe(2);for(const kind of ['wire-payload','wire-headers','wire-response','wire-transmitted'])expect((await effects()).filter(value=>value===kind)).toHaveLength(4);expect((await effects()).filter(value=>value==='wire-event')).toHaveLength(3);
       const compacted=await page.request.get(`/api/sessions/${saved.id}`);expect(compacted.status()).toBe(200);const stored=await compacted.text();expect(stored).toContain('BROWSER_AUX_SUMMARY [REDACTED]');expect(stored).not.toMatch(/BROWSER_ORIGINAL_PRIVATE|BROWSER_NEW_PRIVATE/);expect(await page.locator('body').textContent()).not.toMatch(/BROWSER_ORIGINAL_PRIVATE|BROWSER_NEW_PRIVATE/);

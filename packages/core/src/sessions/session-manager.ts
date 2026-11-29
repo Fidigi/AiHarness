@@ -2595,6 +2595,7 @@ export class SessionManager {
     // Legacy four-slot invalid boundaries remain no-ops. A captured publication must
     // report refusal, never let a generation owner publish a false completion event.
     if (!applied && source) throw new Error('Compaction boundary is not an active model entry.');
+    if (applied) await this.emitLifecycle('compaction:end', {...applied.receipt,automatic:false},applied.source);
   }
 
   private async applyCompactionResult(
@@ -2608,7 +2609,7 @@ export class SessionManager {
     preparedSummary = false,
     signal?: AbortSignal,
     host?: { authorize(): boolean | Promise<boolean>; commit(): void },
-  ): Promise<boolean> {
+  ) {
     if (!preparedSummary) summary = this.redactText(summary);
     const originalSummaryTokens = TokenEstimator.estimateTokens(summary);
     const hookGeneration = this.compactionHookGeneration;
@@ -2722,7 +2723,9 @@ export class SessionManager {
       await this.persistSession(next, [compactionEntry], {}, () => { checkHooks(); host?.commit(); admit?.(); });
       Object.assign(session, next);
       if (!this.usesSessionStore()) this.volatileEntries.get(sessionId)?.push(compactionEntry);
-      return true;
+      const {tokensBefore,tokensAfter}=details;
+      return {source:this.lifecycleSource(session),receipt:{sessionId,summaryLength:compactionEntry.summary.length,
+        tokensBefore,tokensAfter,...(tokensBefore!==undefined&&tokensAfter!==undefined?{tokensSaved:Math.max(0,tokensBefore-tokensAfter)}:{})}};
     });
     if (compacted) this.onSessionUpdate?.(sessionId);
     return compacted;

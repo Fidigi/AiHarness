@@ -114,7 +114,7 @@ export async function createAgentSession(options: CreateAgentSessionOptions): Pr
   });
   // Reuse Core's existing compaction lifecycle and event protocol.
   manager.on('compaction:start', event => { runtime.publishSessionEvent(event.sessionId, 'compaction.started', event); });
-  manager.on('compaction:end', event => { runtime.publishSessionEvent(event.sessionId, 'compaction.completed', event); });
+  manager.on('compaction:end', event => { if (event.automatic) runtime.publishSessionEvent(event.sessionId, 'compaction.completed', event); });
   manager.on('compaction:error', event => { runtime.publishSessionEvent(event.sessionId, 'compaction.failed', event); });
   const defaults = structuredClone(options.runDefaults ?? {});
   const capabilities: Readonly<AgentSessionCapabilities> = Object.freeze({

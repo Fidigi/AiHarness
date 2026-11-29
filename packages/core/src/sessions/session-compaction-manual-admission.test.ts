@@ -53,6 +53,20 @@ async function expectApplied(f: Awaited<ReturnType<typeof fixture>>, mode: Mode)
 }
 
 for (const mode of ['memory', 'native', 'structural'] as const) describe(`explicit compaction lifetime (${mode})`, () => {
+  it('observes only committed manual compaction and reports the stored summary',async()=>{
+    const f=await fixture(mode),receipts:unknown[]=[];
+    f.manager.onBeforeCompaction(()=>({summary:'Rewritten manual summary'}));
+    f.manager.on('compaction:end',async event=>{
+      const raw=await f.manager.getRawEntries(event.sessionId);
+      receipts.push({event,leaf:raw.at(-1)?.id,session:f.manager.captureLifecycleSource(event)?.session});
+    });
+    const boundary=f.session.messages[4]!.id;
+    await expect(f.manager.applyCompaction(f.session.id,'Refused summary',boundary,{}, {},{authorize:()=>false,commit:vi.fn()})).rejects.toMatchObject({name:'AbortError'});
+    expect(receipts).toEqual([]);
+    await f.manager.applyCompaction(f.session.id,'Original summary',boundary);
+    expect(receipts).toEqual([{event:{sessionId:f.session.id,automatic:false,summaryLength:'Rewritten manual summary'.length},leaf:f.session.activeLeafId,session:f.session}]);
+    expect(f.session.metadata?.compactionSummary).toBe('Rewritten manual summary');
+  });
   it('refuses final native-host authorization without storage or commit',async()=>{
     const f=await fixture(mode),before=structuredClone(f.session),commit=vi.fn(),source=f.manager.captureCompactionSource(f.session.id)!;
     await expect(f.manager.applyCompaction(f.session.id,'Refused host summary',f.session.messages[4].id,{}, {source}, {authorize:()=>false,commit})).rejects.toMatchObject({name:'AbortError'});

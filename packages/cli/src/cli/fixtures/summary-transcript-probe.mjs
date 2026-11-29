@@ -74,6 +74,12 @@ try{
     const env={PATH:process.env.PATH,HOME:path.join(root,'home'),AI_HARNESS_AGENT_DIR:agent,LOCAL_BASE_URL:baseUrl,LOCAL_MODEL:'fixture-model',NO_COLOR:'1'};
     const executable=process.env.AIH_SUMMARY_COMMAND??process.execPath;
     const args=['--offline','--no-approve','--no-extensions','--no-context-files','--no-tools','--model','local/fixture-model','--session-id',session.id];
+    const observe=['regular','fullscreen','rpc-manual'].includes(mode), observation=path.join(root,'compaction-receipt.jsonl');
+    if(observe){
+      const fixture=path.join(agent,'observe-compaction.mjs');
+      await writeFile(fixture,`import {appendFile} from 'node:fs/promises';export default api=>{api.on('compaction:end',receipt=>appendFile(${JSON.stringify(observation)},JSON.stringify(receipt)+'\\n'));};`);
+      args.push('-e',fixture);
+    }
     const cli=process.env.AIH_SUMMARY_COMMAND?[]:[fileURLToPath(new URL('../../../dist/index.js',import.meta.url))];
     if(['regular','fullscreen'].includes(mode)){
       const {spawn:spawnPty}=await import(process.env.AIH_TEST_PTY_MODULE??'node-pty');let output='';
@@ -99,6 +105,12 @@ try{
       const exit=await new Promise((resolve,reject)=>{child.once('error',reject);child.once('close',(code,signal)=>resolve({code,signal}));}).finally(()=>clearTimeout(timer));
       assert.deepEqual(exit,{code:0,signal:null},JSON.stringify({exit,stdout,stderr}));assert.equal(problem,undefined);assert.equal(stderr,'');
       if(mode==='print-auto')assert.equal(stdout,'Done\n');else{const lines=stdout.trim().split('\n').map(line=>JSON.parse(line));assert.ok(lines.every(record=>typeof record.type==='string'));if(mode==='json-auto')assert.equal(lines[0].version,3);}
+    }
+    if(observe){
+      const receipts=(await readFile(observation,'utf8')).trim().split('\n').map(line=>JSON.parse(line));
+      assert.equal(receipts.length,1);
+      assert.equal(receipts[0].sessionId,session.id);assert.equal(receipts[0].automatic,false);
+      assert.equal(receipts[0].summaryLength,'PUBLIC_SUMMARY'.length);
     }
   }
   assert.equal(fixtureError,undefined);const summaries=requests.filter(request=>!request.stream);

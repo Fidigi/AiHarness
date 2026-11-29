@@ -154,17 +154,18 @@ it('withdraws an owned clone during an ignored branch hook without late storage 
 });
 
 it('runs owned summary-bearing tree navigation and manual compaction through the native model and persistence paths',async()=>{
-  const f=await setup(),results:string[]=[];
+  const f=await setup(),results:string[]=[],observed=vi.fn();
   for(const message of ['SUMMARY_ROOT','SUMMARY_ABANDONED']){await f.controller.handle({type:'prompt',message});await f.controller.drain();}
   const root=f.session.messages.find(message=>message.content==='SUMMARY_ROOT')!.id;
   const chat=vi.spyOn(f.provider,'chat').mockResolvedValue({content:'OWNED_BRANCH_SUMMARY',usage:{promptTokens:2,completionTokens:1,totalTokens:3}});
-  await f.registry.load('summaries',api=>{api.registerCommand('summaries',{description:'Owned native summaries',handler:async(args,ctx)=>{const action=args==='compact'?{kind:'compact' as const,instructions:'Preserve facts'}:{kind:'navigate' as const,entryId:root,summarize:true,instructions:'Preserve decisions'};results.push((await ctx.hostControl!.session!.apply(action)).status);}});});
+  await f.registry.load('summaries',api=>{api.on('compaction:end',observed);api.registerCommand('summaries',{description:'Owned native summaries',handler:async(args,ctx)=>{const action=args==='compact'?{kind:'compact' as const,instructions:'Preserve facts'}:{kind:'navigate' as const,entryId:root,summarize:true,instructions:'Preserve decisions'};results.push((await ctx.hostControl!.session!.apply(action)).status);}});});
   await f.controller.handle({type:'prompt',message:'/summaries tree'});expect(results).toEqual(['accepted']);expect(chat).toHaveBeenCalledTimes(1);expect(chat.mock.calls[0][1]).toMatchObject({tools:[],sessionId:f.session.id,signal:expect.any(AbortSignal)});
   expect((await f.manager.getRawEntries(f.session.id)).some(entry=>entry.type==='branch_summary'&&entry.summary==='OWNED_BRANCH_SUMMARY')).toBe(true);
   await f.controller.handle({type:'prompt',message:'SUMMARY_AFTER'});await f.controller.drain();expect(f.calls.at(-1)).toContain('OWNED_BRANCH_SUMMARY');expect(f.calls.at(-1)).not.toContain('SUMMARY_ABANDONED');
   chat.mockResolvedValue({content:'OWNED_COMPACTION_SUMMARY',usage:{promptTokens:2,completionTokens:1,totalTokens:3}});
   await f.controller.handle({type:'prompt',message:'/summaries compact'});expect(results).toEqual(['accepted','accepted']);expect(f.session.metadata?.compactionSummary).toBe('OWNED_COMPACTION_SUMMARY');
-  expect(f.records.some(record=>record.type==='compaction_end'&&!record.error)).toBe(true);
+  expect(f.records.filter(record=>record.type==='compaction_end'&&!record.error)).toHaveLength(1);
+  expect(observed).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({sessionId:f.session.id,automatic:false,summaryLength:'OWNED_COMPACTION_SUMMARY'.length}));
   await f.controller.handle({type:'prompt',message:'COMPACTION_AFTER'});await f.controller.drain();expect(f.calls.at(-1)).toContain('OWNED_COMPACTION_SUMMARY');
   await f.manager.addMessage(f.session.id,{role:'user',content:'More compactable context'});await f.manager.addMessage(f.session.id,{role:'assistant',content:'More answer'});
   const before=chat.mock.calls.length;chat.mockRejectedValue(new ExtensionProviderTransportError());await f.controller.handle({type:'prompt',message:'/summaries compact'});expect(results.at(-1)).toBe('failed');expect(chat.mock.calls.length).toBe(before+1);expect(f.session.metadata?.compactionSummary).toBe('OWNED_COMPACTION_SUMMARY');
