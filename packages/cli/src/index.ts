@@ -682,6 +682,7 @@ async function main(): Promise<void> {
   let executableReloadRunning=false;
   let activeSessionNavigation: object | undefined;
   let selectionRevision = 0;
+  let selectionObservation = Symbol();
   let selectedToolNames: Set<string> | undefined;
   let selectionAvailableTools: string[] | undefined;
   let selectionToolLoadout: Pick<ReturnType<typeof createAgentToolLoadout>,'getTools'|'getAvailableTools'|'activateTools'> | undefined;
@@ -1459,6 +1460,7 @@ async function main(): Promise<void> {
   const detachMarkdown=extensionRegistry.onMarkdownChange(()=>fullscreenTerminal?.render());
   providerHost.signal.addEventListener('abort',detachMarkdown,{once:true});
   ctx.createHostControl = (signal,command) => createHostControl(signal,command);
+  if (!printMode) ctx.captureSelectionChange = captureSelectionChange;
   if (!printMode) ctx.captureSessionSelection = caller => {
     const id=currentSessionId, source=sessionManager.get(id), cwd=workspaceCwd;
     if (!source || source.cwd!==cwd) return;
@@ -1803,6 +1805,35 @@ async function main(): Promise<void> {
     if (current()) await extensionRegistry.emitScoped('session:activate',{cwd,current,authorize},{sessionId:id,...selection});
   }
 
+  function captureSelectionChange(caller?: AbortSignal): (() => Promise<void>) | undefined {
+    const id = currentSessionId, source = sessionManager.get(id), cwd = workspaceCwd, context = ctx;
+    if (!source || source.cwd !== cwd || !context.provider || caller?.aborted) return;
+    const {workspaceId, activeLeafId} = source, epoch = hostControlLifetime.signal;
+    const revision = selectionObservation = Symbol();
+    const previousProvider = selectedName(context.provider,source.providerConfig?.type);
+    const previousModel = context.provider.getConfiguredModel() ?? null, previousLevel = context.thinkingLevel;
+    const valid = () => !shuttingDown && !epoch.aborted && !caller?.aborted && selectionObservation === revision
+      && ctx === context && ctx.currentSessionId === id && currentSessionId === id && workspaceCwd === cwd
+      && sessionManager.get(id) === source && source.cwd === cwd && source.workspaceId === workspaceId && source.activeLeafId === activeLeafId;
+    let published: { provider: AiProvider; name: string; model: string | undefined; level: ThinkingLevel } | undefined;
+    const current = () => valid() && !!published && context.provider === published.provider
+      && selectedName(published.provider,source.providerConfig?.type) === published.name
+      && published.provider.getConfiguredModel() === published.model && context.thinkingLevel === published.level;
+    const emit = extensionRegistry.captureSelectionObservers({cwd,current,authorize:async()=>current()
+      && await workspaceManager.resolve(cwd,{kind:'directory'}) === cwd && await checkProjectTrust(cwd) && current()});
+    return async () => {
+      if (!valid() || !context.provider) return;
+      const provider = context.provider, name = selectedName(provider,source.providerConfig?.type);
+      const model = provider.getConfiguredModel(), level = context.thinkingLevel;
+      published = {provider,name,model,level};
+      if (model && (name !== previousProvider || model !== previousModel)) await emit('selection:model',{
+        sessionId:id,provider:redactOutput(name),model:redactOutput(model),previousProvider:redactOutput(previousProvider),
+        previousModel:previousModel === null ? null : redactOutput(previousModel),
+      });
+      if (level !== previousLevel && current()) await emit('selection:thinking',{sessionId:id,level,previousLevel});
+    };
+  }
+
   function retireHostControls(resetSelection = false): void {
     cancelEditorPaste();
     cancelDraftCompletion();
@@ -1946,11 +1977,17 @@ async function main(): Promise<void> {
           const sources=new Map(ctx.providers),models=await availableCommandModels(ctx),model=models.find(model=>model.provider===change.provider&&model.id===change.model);
           if(!valid()||sources.size!==ctx.providers.size||[...sources].some(([name,provider])=>ctx.providers.get(name)!==provider)||!model||!ctx.providers.get(change.provider)?.validateConfig())return false;
           if(await workspaceManager.resolve(cwd,{kind:'directory'})!==cwd||!await checkProjectTrust(cwd)||!valid())return false;
+          const observe = captureSelectionChange(actionSignal);
           selectionRevision++;await selectCommandModel(ctx,model);
-          await sessionManager.update(sessionId,{model:change.model,providerConfig:{type:change.provider,model:change.model},thinking:ctx.thinkingLevel});
+          const committed = ctx.provider, level = ctx.thinkingLevel;
+          await sessionManager.update(sessionId,{model:change.model,providerConfig:{type:change.provider,model:change.model},thinking:level});
+          if (ctx.provider === committed && ctx.thinkingLevel === level && committed?.getConfiguredModel() === change.model) await observe?.();
         }else if(change.kind==='thinking'){
+          const observe = captureSelectionChange(actionSignal);
           selectionRevision++;ctx.thinkingLevel=clampPublishedThinkingLevel(change.level,getSupportedThinkingLevels(selectedName(ctx.provider,session.providerConfig?.type),ctx.provider.getConfiguredModel(),extensionRegistry.virtualModels,ctx.provider));
-          await sessionManager.update(sessionId,{thinking:ctx.thinkingLevel});
+          const level = ctx.thinkingLevel;
+          await sessionManager.update(sessionId,{thinking:level});
+          if (ctx.thinkingLevel === level) await observe?.();
         }else{selectionRevision++;const allowed=new Set(toolNames());selectedToolNames=new Set(change.names.filter(name=>allowed.has(name)));selectionToolLoadout?.activateTools(selectedToolNames);}
         return true;
       },

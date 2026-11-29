@@ -156,6 +156,7 @@ export interface CommandContext {
   requestTerminalComponent?: ExtensionRuntimeContext['requestTerminalComponent'];
   createHostControl?(signal?: AbortSignal, command?: boolean): ExtensionRuntimeContext['hostControl'];
   captureSessionSelection?(signal?:AbortSignal): ReturnType<ExtensionRegistry['captureSessionSelection']>|undefined;
+  captureSelectionChange?(signal?: AbortSignal): (() => Promise<void>) | undefined;
   captureCommandDraft?(ownsCommand:()=>boolean,projectCwd?:string): {
     replace(text:string):void;
     paste(text:string):void;
@@ -1997,11 +1998,14 @@ export class CommandHandler {
         : this.ctx;
       const previousProvider = this.ctx.provider, previousModel = previousProvider?.getConfiguredModel();
       const previousSession = this.ctx.currentSessionId;
+      const observe = ['provider', 'model', 'thinking'].includes(selectedCommand.name)
+        ? this.ctx.captureSelectionChange?.(this.ctx.signal) : undefined;
       this.refreshCompactionSettings();
       const output = await selectedCommand.handler(args, commandContext);
       syncExtensionProviders(this.ctx);
       this.refreshCompactionSettings(previousProvider !== this.ctx.provider
         || previousModel !== this.ctx.provider?.getConfiguredModel() || previousSession !== this.ctx.currentSessionId);
+      await observe?.();
       if (typeof output === 'string') {
         if (output) this.writeOutput(output);
       } else if (output.text) {

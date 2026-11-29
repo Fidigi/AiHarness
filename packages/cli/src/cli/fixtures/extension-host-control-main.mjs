@@ -190,6 +190,8 @@ export default async api=>{
  });
  api.on('agent:end',event=>{if(event.sessionId===navigatedSession||event.sessionId===clonedSession)setImmediate(()=>{void trace({event:'navigation-settled',sessionId:event.sessionId,phase:treeInput});});const count=requests;setImmediate(()=>{void trace({event:'settled',count});});});
  api.on('agent:error',()=>{const count=requests;setImmediate(()=>{void trace({event:'stopped',count});});});
+ api.on('selection:model',receipt=>{assert.ok(Object.isFrozen(receipt));return trace({event:'selection-model',...receipt});});
+ api.on('selection:thinking',receipt=>{assert.ok(Object.isFrozen(receipt));return trace({event:'selection-thinking',...receipt});});
  api.registerProvider('hostmain',{defaultConfig:{model:'fixture'},create:config=>new Provider(config)});
  api.registerProvider('hostmain-selected',{defaultConfig:{model:'selected'},create:config=>new Provider(config)});
  api.before('before:agent',async data=>{if(data.input!=='HELD_ADMISSION')return;const signal=data.signal;if(signal.aborted)throw Error('withdrawn');let finish;const pending=new Promise(resolve=>{finish=resolve;});signal.addEventListener('abort',finish,{once:true});try{await trace({event:'held'});await pending;}finally{signal.removeEventListener('abort',finish);}throw Error('withdrawn');});
@@ -434,6 +436,14 @@ try{
     terminal.write('\x15/chrome-off\r');
    }
    await waitFor(()=>/\x1b\]2;AiHarness CLI v[^\x1b]+\x1b\\/.test(output.slice(titleAt)));
+   await waitFor(readyFrame);
+   for(let attempt=0;attempt<2;attempt++){
+    const at=output.length;terminal.write('/model mock/mock-model-v1\r');
+    await waitFor(()=>{const text=stripVTControlCharacters(output.slice(at)),set=text.lastIndexOf('Set model to mock/mock-model-v1');return set>=0&&text.indexOf('editor ready',set)>=0;});
+   }
+   assert.deepEqual((await traces()).filter(row=>row.event==='selection-model'),[
+    {event:'selection-model',sessionId:'host-main',provider:'mock',model:'mock-model-v1',previousProvider:'markdown-host',previousModel:'mock-model-v1'},
+   ]);
   }else if(reloadScenario){
    await host('reload-before');const before=(await traces()).find(row=>row.event==='reload-before');
    const transitions=async()=>(await traces()).filter(row=>['reload-activated','reload-deactivated','unsubscribed-reload'].includes(row.event));
@@ -498,6 +508,11 @@ try{
  }
  const manager=new SessionManager({store:new JsonlSessionStore(sessions)});await manager.loadAllSessions();const entries=await manager.getRawEntries('host-main'),session=manager.get('host-main');
  if(!focused){
+ const observations=await traces();
+ assert.deepEqual(observations.filter(row=>row.event==='selection-model'&&row.provider==='hostmain-selected'&&row.model==='selected'),[
+   {event:'selection-model',sessionId:'host-main',provider:'hostmain-selected',model:'selected',previousProvider:'hostmain',previousModel:'fixture'},
+ ]);
+ assert.ok(observations.some(row=>row.event==='selection-thinking'&&row.sessionId==='host-main'&&row.level!==row.previousLevel));
  if(tty){assert.equal(session.commands.length,1);assert.equal(session.commands[0].output,'MAIN_NATIVE_SHELL');assert.equal(session.commands[0].command,'native-shell-probe');}
  assert.deepEqual(entries.filter(row=>row.type==='message'&&row.role==='user').map(row=>row.content),tty?['USER','INITIAL','STEER','SECOND','STOP','AFTER_STOP','PROVIDER_PROBE']:['INITIAL','STEER','SECOND','STOP']);
  const hidden=entries.find(row=>row.type==='custom_message'&&row.customType==='proof:nexttool');assert.equal(hidden.display,false);assert.deepEqual(hidden.details,{note:'MAIN_JOURNAL_DETAILS'});assert.doesNotMatch(output,/NEXT_TOOL|MAIN_JOURNAL_DETAILS/);
