@@ -90,6 +90,16 @@ describe('bounded literal module-entry resolution',()=>{
     await test.file(path.join(home,'.ai-harness/extensions.ts'),body);await test.file(path.join(test.cwd,'.ai-harness/extensions.ts'),body);const project=await test.file(path.join(test.cwd,'entry.ts'),body);
     const automatic=new ExtensionModuleLoader(test.registry,{cwd:test.cwd,homeDir:home,includeEnvironmentPaths:false});expect((await automatic.loadAll()).loaded).toEqual([]);expect((await test.loader([project.replace(/\.ts$/u,'.js')],[],false).loadAll()).loaded).toEqual([]);await expect(readFile(marker)).rejects.toMatchObject({code:'ENOENT'});
   });
+  it('does not import an external project package while its owning workspace is untrusted',async()=>{
+    const test=await fixture(), marker=path.join(test.root,'package-import');
+    const entry=await test.file(path.join(test.pkg,'project.mjs'),`import{writeFileSync}from'node:fs';
+      writeFileSync(${JSON.stringify(marker)},'loaded'); export default ()=>{};`);
+    const loader=new ExtensionModuleLoader(test.registry,{cwd:test.cwd,paths:[entry],isProjectTrusted:()=>false,
+      includeGlobalLocation:false,includeProjectLocation:false,includeEnvironmentPaths:false,
+      isolatedPackageFiles:()=>[{path:entry,scope:'project'}]});
+    expect(await loader.loadAll()).toMatchObject({committed:true,loaded:[],errors:[]});
+    await expect(readFile(marker)).rejects.toMatchObject({code:'ENOENT'});
+  });
   for(const via of ['path','selector'] as const)for(const requested of ['entry','entry.ts'])it(`preserves trailing directory intent for ${via} ${requested}`,async()=>{
     const test=await fixture();await test.file(path.join(test.pkg,'entry.ts'),'throw new Error("A directory request must not evaluate a file");');const target=path.join(test.pkg,requested)+path.sep;
     const result=await test.loader(via==='path'?[target]:[],via==='selector'?['+'+target]:[]).loadAll();expect(result).toMatchObject({committed:true,loaded:[],errors:[]});

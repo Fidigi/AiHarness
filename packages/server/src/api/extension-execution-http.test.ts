@@ -103,7 +103,7 @@ it('refuses overlapping workspace reloads without redirecting admitted extension
    await writeFile(entry(dir),`export default api=>{api.registerCommand(${JSON.stringify(command)},{description:'Workspace proof',handler:()=> 'loaded'});${dir===cwd?"api.registerCommand('mcp',{description:'Project MCP command',handler:()=> 'owned'});api.registerTool({name:'project_scope_probe',description:'Local tool',execute:()=>({content:'PROJECT_TOOL_EXECUTED'})});api.before('before:agent',event=>event.input==='PROJECT_AGENT_SCOPE'?{input:'PROJECT_AGENT_REPLACEMENT'}:undefined);api.before('before:tool',event=>event.tool==='review_probe'?{cancel:true,reason:'PROJECT_TOOL_VETO'}:undefined);api.before('before:input',event=>event.input.content==='PROJECT_INPUT_SCOPE'?{handled:true}:undefined);api.before('before:shell',event=>event.command==='printf PROJECT_SHELL_NATIVE'?{result:{exitCode:0,output:'PROJECT_SHELL_REPLACEMENT'}}:undefined);":''}};`);
  }
  await services.trustManager.trust(peer);
- const registry=services.extensionRegistry,discover=services.pluginService.getEnabledExtensionFiles.bind(services.pluginService);
+ const registry=services.extensionRegistry,discover=services.pluginService.getEnabledResourceLocations.bind(services.pluginService);
  let entered!:()=>void,release!:()=>void;
  const ready=new Promise<void>(r=>entered=r),held=new Promise<void>(r=>release=r);
  const localJournal:string[]=[],globalJournal:string[]=[];
@@ -113,7 +113,7 @@ it('refuses overlapping workspace reloads without redirecting admitted extension
  };
  await registry.load('local-journal-observer',observe(localJournal),{cwd,project:true,isTrusted:()=>true});
  await registry.load('global-journal-observer',observe(globalJournal));
- const discovery=vi.spyOn(services.pluginService,'getEnabledExtensionFiles').mockImplementationOnce(async(...args)=>{entered();await held;return discover(...args);});
+ const discovery=vi.spyOn(services.pluginService,'getEnabledResourceLocations').mockImplementationOnce(async(...args)=>{entered();await held;return discover(...args);});
  const pending=post('agent/reload',{cwd});
  try{
    await ready;

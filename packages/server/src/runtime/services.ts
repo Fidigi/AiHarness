@@ -445,7 +445,7 @@ export async function createRuntimeServices(
     return extensionRegistry.getCommands({projectCwd});
   };
   let rejectInvalidPackageExtensions = false;
-  let packageFiles: string[] = [];
+  let packageFiles: Awaited<ReturnType<PluginService['getEnabledResourceLocations']>> = [];
   const reloadResources: RuntimeServices['reloadResources'] = async (input = {}) => {
     if(reloadingResources)throw Object.assign(new Error('Extension reload already in progress.'),{status:409,code:'EXTENSION_RELOAD_BUSY'});
     // Reserve before provider administration or discovery can yield. A refused request must not rebind the loader.
@@ -474,10 +474,10 @@ export async function createRuntimeServices(
       includeProjectLocation: false,
       // Restricted hosts never execute an arbitrary Node generation.
       paths: async () => {
-        packageFiles = exclusiveHost || !extensionContext.cwd ? [] : await pluginService.getEnabledExtensionFiles(
+        packageFiles = exclusiveHost || !extensionContext.cwd ? [] : await pluginService.getEnabledResourceLocations('extension',
           {cwd:extensionContext.cwd,projectId:extensionContext.projectId},{rejectInvalid:rejectInvalidPackageExtensions});
         return exclusiveHost || !extensionContext.cwd ? [] : [
-          ...packageFiles,
+          ...packageFiles.map(file=>file.path),
           path.join(dataDir, 'extensions') + path.sep,
           ...(extensionContext.trusted ? [path.join(extensionContext.cwd, '.ai-harness', 'extensions') + path.sep] : []),
         ];

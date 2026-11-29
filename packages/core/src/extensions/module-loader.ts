@@ -21,6 +21,8 @@ const RUNNING_UNDER_VITEST = Reflect.has(globalThis, '__vitest_worker__');
 
 class ExtensionDiscoveryLimitError extends Error {}
 
+type ExtensionPackageFile = string | Readonly<{path:string;scope:'global'|'project'}>;
+
 export interface ExtensionModuleLoaderOptions {
   cwd?: string;
   homeDir?: string;
@@ -32,8 +34,9 @@ export interface ExtensionModuleLoaderOptions {
   includeGlobalLocation?: boolean;
   includeProjectLocation?: boolean;
   includeEnvironmentPaths?: boolean;
-  /** Host-selected package files whose import/factory errors isolate only that file. */
-  isolatedPackageFiles?: () => readonly string[] | Promise<readonly string[]>;
+  /** Host-selected package files whose import/factory errors isolate only that file.
+   * A project record retains its workspace scope even outside the workspace tree. */
+  isolatedPackageFiles?: () => readonly ExtensionPackageFile[] | Promise<readonly ExtensionPackageFile[]>;
 }
 
 export interface ExtensionModuleLoadError {
@@ -369,13 +372,22 @@ export class ExtensionModuleLoader {
     const candidates: Array<{ id: string; factory: ExtensionFactory; source: ExtensionMcpSource; packageContributions: boolean }> = [];
     let files: string[];
     let isolated: Set<string>;
+    const projectPackages = new Set<string>();
     try {
       files = await this.discover();
-      const packageFiles = (await this.isolatedPackageFiles?.() ?? []).map(file => path.resolve(file));
+      const packageFiles = (await this.isolatedPackageFiles?.() ?? []).map(file => {
+        if (typeof file === 'string') return path.resolve(file);
+        const resolved = path.resolve(file.path);
+        if (file.scope === 'project') projectPackages.add(resolved);
+        return resolved;
+      });
       isolated = new Set(packageFiles);
+      if (projectPackages.size && await this.isProjectTrusted() !== true) {
+        files = files.filter(file => !projectPackages.has(path.resolve(file)));
+      }
       // Shared selector discovery sorts paths; package resolution order must
       // survive that sort for first/last contribution precedence.
-      const order = new Map(packageFiles.map((file,index)=>[file,index]));
+      const order = new Map([...isolated].map((file,index)=>[file,index]));
       files.sort((a,b)=>(order.get(path.resolve(a))??Number.MAX_SAFE_INTEGER)-(order.get(path.resolve(b))??Number.MAX_SAFE_INTEGER));
     }
     catch (error) {
@@ -391,7 +403,7 @@ export class ExtensionModuleLoader {
           const imported = await importExtensionFactory(filePath, `${this.importIdentity}-${importAttempt}`);
           releases.push(imported.release);
           candidates.push({ id: filePath, factory: imported.factory, packageContributions: isolated.has(path.resolve(filePath)), source: {
-            cwd: this.cwd, project: isExtensionPathWithin(filePath, this.cwd), isTrusted: this.isProjectTrusted,
+            cwd: this.cwd, project: projectPackages.has(path.resolve(filePath)) || isExtensionPathWithin(filePath, this.cwd), isTrusted: this.isProjectTrusted,
           } });
         } catch (error) {
           errors.push({ path: filePath, error: error instanceof Error ? error : new Error(String(error)) });
