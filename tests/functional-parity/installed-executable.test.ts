@@ -1515,13 +1515,14 @@ describe('CLI-RUN-01 genuine locally packed installed executable', () => {
     const prepare = path.join(root, 'prepare.mjs');
     await mkdir(cwd); await mkdir(data);
     await writeFile(path.join(data, 'settings.json'), JSON.stringify({ quietStartup: true, treeFilterMode: 'user-only',
-      doubleEscapeAction: mode === 'regular' ? 'tree' : 'fork', branchSummary: { skipPrompt: true }, fullscreenExitOutput: 'resume-hint' }));
+      doubleEscapeAction: mode === 'regular' ? 'tree' : 'fork', branchSummary: { skipPrompt: true }, fullscreenExitOutput: 'resume-hint',
+      terminal: { hyperlinks: true } }));
     await writeFile(prepare, `import { JsonlSessionStore, SessionManager } from '@ai-harness/core';
       const manager = new SessionManager({store: new JsonlSessionStore(${JSON.stringify(sessions)})});
       const source = await manager.create({title:'Installed selector',cwd:${JSON.stringify(cwd)}});
       await manager.addMessage(source.id,{role:'user',content:'Installed user draft'});
       const target = source.activeLeafId;
-      await manager.addMessage(source.id,{role:'assistant',content:'Installed assistant leaf'});
+      await manager.addMessage(source.id,{role:'assistant',content:'Installed assistant leaf\\n[Reference](https://example.invalid/installed)'});
       console.log(JSON.stringify({id:source.id,target}));`);
     const { id, target } = JSON.parse((await succeed(process.execPath, [prepare], root, environment)).stdout);
     const base = ['--offline', '--no-approve', '--no-extensions', '--no-context-files', '--model', 'mock/mock-model'];
@@ -1535,6 +1536,9 @@ describe('CLI-RUN-01 genuine locally packed installed executable', () => {
     try {
       await wait('editor ready · Enter send');
       if (mode === 'fullscreen') {
+        await vi.waitFor(() => expect(output).toContain('\x1b[>7u\x1b[?u\x1b[c'), { timeout: 2_000 });
+        terminal.write('\x1b[?7u');
+        await vi.waitFor(() => expect(output).toContain('\x1b]8;;https://example.invalid/installed\x1b\\'), { timeout: 2_000 });
         const selected = 'Installed assistant leaf';
         await wait(selected);
         const frame = output.slice(output.lastIndexOf('\x1b[2J\x1b[H'));
@@ -1544,7 +1548,7 @@ describe('CLI-RUN-01 genuine locally packed installed executable', () => {
         terminal.write(`\x1b[<0;12;${row}M\x1b[<32;${end};${row}M\x1b[<0;${end};${row}m`);
         await vi.waitFor(() => expect(output).toContain(`\x1b]52;c;${Buffer.from(selected).toString('base64')}\x07`), { timeout: 2_000 });
       }
-      output = ''; terminal.write('\x1b\x1b');
+      output = ''; terminal.write(mode === 'regular' ? '\x1b\x1b' : '\x1b[27;1u\x1b[27;1u');
       await wait(mode === 'regular' ? 'Session tree [user-only]' : 'Fork before user message');
       await wait('[user] Installed user draft');
       expect(stripVTControlCharacters(output)).not.toContain('[assistant] Installed assistant leaf');
@@ -1554,6 +1558,7 @@ describe('CLI-RUN-01 genuine locally packed installed executable', () => {
       await wait('editor ready · Enter send'); terminal.write('\u0015/quit\r');
       await vi.waitFor(() => expect(exited).toMatchObject({ exitCode: 0 }), { timeout: 5_000 });
       if (mode === 'fullscreen') {
+        expect(output).toContain('\x1b[<1u');
         expect(output).toContain('\x1b[?1006l\x1b[?25h\x1b[?1049l');
         expect(output.split('\x1b[?1049l')[1]).not.toContain('Installed user draft');
         expect(output.split('\x1b[?1049l')[1]).toContain('--session-id');
