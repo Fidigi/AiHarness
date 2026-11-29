@@ -1,6 +1,6 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { request as httpRequest } from 'node:http';
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { JsonlSessionStore, MockProvider, SessionManager, type Message, type ChatResponse } from '@ai-harness/core';
@@ -11,7 +11,7 @@ function latch() { let release!: () => void; return { promise: new Promise<void>
 async function host(exclusive = false) {
   const root = await mkdtemp(path.join(os.tmpdir(), 'aih-http-compaction-'));
   const cwd = path.join(root, 'workspace');
-  const { mkdir } = await import('node:fs/promises'); await mkdir(cwd);
+  await mkdir(cwd);
   let services!: RuntimeServices;
   const server = await start({ port: 0, host: '127.0.0.1', dataDir: path.join(root, 'data'), allowedRoots: [cwd], defaultCwd: cwd,
     enableMockProvider: true, providerRenameExclusiveHost: exclusive,
@@ -21,13 +21,17 @@ async function host(exclusive = false) {
   return { root, cwd, base, services };
 }
 type Host = Awaited<ReturnType<typeof host>>;
-async function fixture(h: Host) {
-  const manager = h.services.sessionManager, store = h.services.sessionStore;
+async function seedSession(h: Host, cwd = h.cwd) {
+  const manager = h.services.sessionManager;
   manager.setCompactionSettings({ enabled: false, keepRecentTokens: 20000 });
-  const session = await manager.create({ cwd: h.cwd, autoCompaction: false });
+  const session = await manager.create({ cwd, autoCompaction: false });
   for (let index = 0; index < 6; index++) await manager.addMessage(session.id,
     { role: index % 2 ? 'assistant' : 'user', content: `Seed ${index}` }, { skipAutoCompaction: true });
   await manager.appendCustomEntry(session.id, 'private', { revision: 1 });
+  return session;
+}
+async function fixture(h: Host) {
+  const manager=h.services.sessionManager,store=h.services.sessionStore,session=await seedSession(h);
   const id = session.id, events: string[] = [], terminal = latch();
   const publish = h.services.agentRuntime.publishSessionEvent.bind(h.services.agentRuntime);
   vi.spyOn(h.services.agentRuntime, 'publishSessionEvent').mockImplementation((...args) => {
@@ -35,7 +39,7 @@ async function fixture(h: Host) {
     if (args[0] === id) { events.push(args[1]); if (args[1] === 'compaction.completed' || args[1] === 'compaction.failed') terminal.release(); }
     return event;
   });
-  const request = () => fetch(`${h.base}/api/agent/sessions/${id}/compact`, { method: 'POST',
+  const request = (targetId=id) => fetch(`${h.base}/api/agent/sessions/${targetId}/compact`, { method: 'POST',
     headers: { 'content-type': 'application/json' }, body: JSON.stringify({ provider: 'mock' }) });
   const rawRequest = () => {
     const ended = latch(); let status: number | undefined;
@@ -94,6 +98,26 @@ for (const exclusive of [false, true]) describe(`real HTTP compaction, exclusive
       finish.release();expect((await pending).status).toBe(200);await settlement;
       expect(runtime.capturePendingAgentWork(f.id)).toBeUndefined();expect(f.events.filter(type=>type.startsWith('compaction.'))).toEqual(['compaction.started','compaction.completed']);
     }finally{finish.release();await pending;await h.services.trustManager.untrust(h.cwd);}
+  });
+
+  if(!exclusive)it('uses a project compaction hook only for sessions at its own root',async()=>{
+    const peer=path.join(h.cwd,'peer');await mkdir(peer);
+    await h.services.trustManager.trust(h.cwd);await h.services.trustManager.trust(peer);
+    const local=await fixture(h),foreign=await seedSession(h,peer),registry=h.services.extensionRegistry;
+    const chat=vi.spyOn(MockProvider.prototype,'chat').mockImplementation(async()=>answer());
+    const hook=vi.fn(()=>({summary:'PROJECT_COMPACTION'}));
+    await registry.load('compaction-project',api=>{api.before('before:session:compaction',hook);},
+      {cwd:h.cwd,project:true,isTrusted:()=>h.services.trustManager.isTrusted(h.cwd)});
+    try{
+      const first=await local.request(),second=await local.request(foreign.id);
+      expect(first.status,await first.clone().text()).toBe(200);expect(second.status,await second.clone().text()).toBe(200);
+      expect(await first.json()).toMatchObject({summary:'PROJECT_COMPACTION'});
+      expect(await second.json()).toMatchObject({summary:'HTTP_LIFETIME_SUMMARY'});
+      expect(hook).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({sessionId:local.id}));
+      expect(chat).toHaveBeenCalledTimes(2);
+      expect((await local.store.loadSession(local.id))?.metadata?.compactionSummary).toBe('PROJECT_COMPACTION');
+      expect((await local.store.loadSession(foreign.id))?.metadata?.compactionSummary).toBe('HTTP_LIFETIME_SUMMARY');
+    }finally{await registry.unload('compaction-project');await h.services.trustManager.untrust(peer);await h.services.trustManager.untrust(h.cwd);}
   });
 
   if(!exclusive)it('admits only opted-in command compaction and retains busy/accounting after command withdrawal',async()=>{

@@ -918,13 +918,13 @@ export class ExtensionRegistry {
       return this.runExecutionBefore(event, data as BeforeHookMap[ExecutionHookName], workspace) as unknown as Promise<BeforeHookExecution<BeforeHookMap[K]>>;
     }
     if (event === 'before:session:branch') {
-      return this.runBranchBefore(data as SessionBranchEvent) as unknown as Promise<BeforeHookExecution<BeforeHookMap[K]>>;
+      return this.runBranchBefore(data as SessionBranchEvent, workspace) as unknown as Promise<BeforeHookExecution<BeforeHookMap[K]>>;
     }
     if (event === 'before:session:summary') {
-      return this.runSummaryBefore(data as BranchSummaryEvent) as unknown as Promise<BeforeHookExecution<BeforeHookMap[K]>>;
+      return this.runSummaryBefore(data as BranchSummaryEvent, workspace) as unknown as Promise<BeforeHookExecution<BeforeHookMap[K]>>;
     }
     if (event === 'before:session:compaction') {
-      return this.runCompactionBefore(data as SessionCompactionEvent) as unknown as Promise<BeforeHookExecution<BeforeHookMap[K]>>;
+      return this.runCompactionBefore(data as SessionCompactionEvent, workspace) as unknown as Promise<BeforeHookExecution<BeforeHookMap[K]>>;
     }
     let transformed = { ...data } as BeforeHookMap[K];
     const agentSignal = event === 'before:agent' ? (data as BeforeHookMap['before:agent']).signal : undefined;
@@ -1159,13 +1159,22 @@ export class ExtensionRegistry {
     return { data: transformed, cancelled: withdrawn() };
   }
 
-  private async runBranchBefore(data: SessionBranchEvent): Promise<BeforeHookExecution<SessionBranchEvent>> {
+  private captureJournalHooks(event: 'before:session:branch' | 'before:session:summary' | 'before:session:compaction', workspace?: HookWorkspace) {
+    const entries=(this.beforeHooks.get(event)??[]).filter(entry=>!entry.ownerSignal.aborted
+      && (entry.projectCwd===undefined||entry.projectCwd===workspace?.cwd));
+    const scoped=entries.some(entry=>entry.projectCwd!==undefined), current=workspace?.current;
+    return {entries,withdrawn:()=>scoped&&current?.()!==true};
+  }
+
+  private async runBranchBefore(data: SessionBranchEvent, workspace?: HookWorkspace): Promise<BeforeHookExecution<SessionBranchEvent>> {
     const captured = copySessionBranchEvent(data);
-    for (const entry of [...this.beforeHooks.get('before:session:branch') ?? []]) {
-      if (captured.signal.aborted) return { data: captured, cancelled: true };
+    const {entries,withdrawn}=this.captureJournalHooks('before:session:branch',captured.externalSource?undefined:workspace);
+    for (const entry of entries) {
+      if (captured.signal.aborted || withdrawn()) return { data: captured, cancelled: true };
+      if(entry.ownerSignal.aborted)continue;
       const handler = entry.value as unknown as BeforeHookHandler<SessionBranchEvent>;
       const result = await handler(captured);
-      if (captured.signal.aborted || result === false) return { data: captured, cancelled: true };
+      if (captured.signal.aborted || withdrawn() || result === false) return { data: captured, cancelled: true };
       if (result === undefined) continue;
       return { data: captured, cancelled: true, reason: this.copyBranchCancellation(result) };
     }
@@ -1187,14 +1196,16 @@ export class ExtensionRegistry {
     return reason;
   }
 
-  private async runSummaryBefore(data: BranchSummaryEvent): Promise<BeforeHookExecution<BranchSummaryEvent>> {
+  private async runSummaryBefore(data: BranchSummaryEvent, workspace?: HookWorkspace): Promise<BeforeHookExecution<BranchSummaryEvent>> {
     const captured = copyBranchSummaryEvent(data);
+    const {entries,withdrawn}=this.captureJournalHooks('before:session:summary',workspace);
     let summary: BranchSummaryOutput | undefined;
-    for (const entry of [...this.beforeHooks.get('before:session:summary') ?? []]) {
-      if (captured.signal.aborted) return { data: captured, cancelled: true };
+    for (const entry of entries) {
+      if (captured.signal.aborted || withdrawn()) return { data: captured, cancelled: true };
+      if(entry.ownerSignal.aborted)continue;
       const handler = entry.value as unknown as BeforeHookHandler<BranchSummaryEvent>;
       const result = await handler(captured);
-      if (captured.signal.aborted || result === false) return { data: captured, cancelled: true };
+      if (captured.signal.aborted || withdrawn() || result === false) return { data: captured, cancelled: true };
       if (result === undefined) continue;
       if (result && typeof result === 'object' && Object.hasOwn(result, 'cancel')) {
         return { data: captured, cancelled: true, reason: this.copyBranchCancellation(result) };
@@ -1204,7 +1215,7 @@ export class ExtensionRegistry {
     return { data: captured, cancelled: false, ...(summary ? { summary } : {}) };
   }
 
-  private async runCompactionBefore(data: SessionCompactionEvent): Promise<BeforeHookExecution<SessionCompactionEvent>> {
+  private async runCompactionBefore(data: SessionCompactionEvent, workspace?: HookWorkspace): Promise<BeforeHookExecution<SessionCompactionEvent>> {
     const values: Record<string, unknown> = {};
     for (const key of ['sessionId', 'firstKeptEntryId', 'summary', 'maxOutputBytes', 'signal']) {
       const property = Object.getOwnPropertyDescriptor(data, key);
@@ -1216,11 +1227,13 @@ export class ExtensionRegistry {
       || !Number.isSafeInteger(values.maxOutputBytes) || values.maxOutputBytes < 1 || values.maxOutputBytes > 1024 * 1024
       || !(values.signal instanceof AbortSignal)) throw new Error('Compaction hook event is invalid.');
     const captured = Object.freeze(values) as unknown as SessionCompactionEvent;
+    const {entries,withdrawn}=this.captureJournalHooks('before:session:compaction',workspace);
     let compactionSummary: string | undefined;
-    for (const entry of [...this.beforeHooks.get('before:session:compaction') ?? []]) {
-      if (captured.signal.aborted) return { data: captured, cancelled: true };
+    for (const entry of entries) {
+      if (captured.signal.aborted || withdrawn()) return { data: captured, cancelled: true };
+      if(entry.ownerSignal.aborted)continue;
       const result = await (entry.value as unknown as BeforeHookHandler<SessionCompactionEvent>)(captured);
-      if (captured.signal.aborted || result === false) return { data: captured, cancelled: true };
+      if (captured.signal.aborted || withdrawn() || result === false) return { data: captured, cancelled: true };
       if (result === undefined) continue;
       if (result && typeof result === 'object' && Object.hasOwn(result, 'cancel')) {
         return { data: captured, cancelled: true, reason: this.copyBranchCancellation(result) };
@@ -1234,18 +1247,22 @@ export class ExtensionRegistry {
   }
 
   private connectBranchManager(manager: SessionManager): () => void {
+    const workspace=(id:string):HookWorkspace=>{
+      const session=manager.get(id), cwd=session?.cwd, workspaceId=session?.workspaceId;
+      return {cwd,current:()=>!!session && manager.get(id)===session && session.cwd===cwd && session.workspaceId===workspaceId};
+    };
     const detachBranch = manager.onBeforeBranch(async event => {
-      const result = await this.runBefore('before:session:branch', event);
+      const result = await this.runBefore('before:session:branch', event, undefined, workspace(event.sourceSessionId));
       return result.cancelled ? false : undefined;
     });
     try {
       const detachSummary = manager.onBeforeBranchSummary(async event => {
-        const result = await this.runBefore('before:session:summary', event);
+        const result = await this.runBefore('before:session:summary', event, undefined, workspace(event.sourceSessionId));
         return result.cancelled ? false : result.summary;
       });
       try {
         const detachCompaction = manager.onBeforeCompaction(async event => {
-          const result = await this.runBefore('before:session:compaction', event);
+          const result = await this.runBefore('before:session:compaction', event, undefined, workspace(event.sessionId));
           return result.cancelled ? false : result.compactionSummary !== undefined ? { summary: result.compactionSummary } : undefined;
         });
         return () => { detachBranch(); detachSummary(); detachCompaction(); };
