@@ -1509,6 +1509,54 @@ describe('CLI-RUN-01 genuine locally packed installed executable', () => {
     } finally { if (!exited) terminal.kill(); }
   }, 60_000);
 
+  it.each(['regular', 'fullscreen'] as const)('uses the installed PATH-bin session selector (%s)', async mode => {
+    const root = await mkdtemp(path.join(consumer, `installed-selector-${mode}-`));
+    const cwd = path.join(root, 'work'), data = path.join(root, 'agent'), sessions = path.join(root, 'sessions');
+    const prepare = path.join(root, 'prepare.mjs');
+    await mkdir(cwd); await mkdir(data);
+    await writeFile(path.join(data, 'settings.json'), JSON.stringify({ quietStartup: true, treeFilterMode: 'user-only',
+      doubleEscapeAction: mode === 'regular' ? 'tree' : 'fork', branchSummary: { skipPrompt: true } }));
+    await writeFile(prepare, `import { JsonlSessionStore, SessionManager } from '@ai-harness/core';
+      const manager = new SessionManager({store: new JsonlSessionStore(${JSON.stringify(sessions)})});
+      const source = await manager.create({title:'Installed selector',cwd:${JSON.stringify(cwd)}});
+      await manager.addMessage(source.id,{role:'user',content:'Installed user draft'});
+      const target = source.activeLeafId;
+      await manager.addMessage(source.id,{role:'assistant',content:'Installed assistant leaf'});
+      console.log(JSON.stringify({id:source.id,target}));`);
+    const { id, target } = JSON.parse((await succeed(process.execPath, [prepare], root, environment)).stdout);
+    const base = ['--offline', '--no-approve', '--no-extensions', '--no-context-files', '--model', 'mock/mock-model'];
+    const env = { ...environment, AI_HARNESS_AGENT_DIR: data, TERM: 'xterm-256color' };
+    const terminal = spawnPty('ai-harness', [...base, '--session-dir', sessions, '--session-id', id, '--verbose', '--theme', 'dark', '--tui-mode', mode], {
+      cwd, cols: 160, rows: 35, env,
+    });
+    let output = '', exited: { exitCode: number; signal?: number } | undefined;
+    terminal.onData(chunk => { output += chunk; }); terminal.onExit(value => { exited = value; });
+    const wait = (text: string) => vi.waitFor(() => expect(stripVTControlCharacters(output), JSON.stringify(exited)).toContain(text), { timeout: 2_000 });
+    try {
+      await wait('editor ready · Enter send'); output = ''; terminal.write('\x1b\x1b');
+      await wait(mode === 'regular' ? 'Session tree [user-only]' : 'Fork before user message');
+      await wait('[user] Installed user draft');
+      expect(stripVTControlCharacters(output)).not.toContain('[assistant] Installed assistant leaf');
+      output = ''; terminal.write('\r');
+      await wait(mode === 'regular' ? `Navigated to ${target}.` : 'Forked to new session.');
+      if (mode === 'fullscreen') await wait('Installed user draft');
+      await wait('editor ready · Enter send'); terminal.write('\u0015/quit\r');
+      await vi.waitFor(() => expect(exited).toMatchObject({ exitCode: 0 }), { timeout: 5_000 });
+      if (mode === 'regular') {
+        const print = await run('ai-harness', [...base, '--no-session', '--print', '/tree'], cwd, env);
+        expect(print).toEqual({ code: 0, stdout: '[Mock AI Response]\n', stderr: '' });
+        const json = await run('ai-harness', [...base, '--no-session', '--mode', 'json', '/tree'], cwd, env);
+        expect(json.code).toBe(0); expect(json.stderr).toBe('');
+        expect(json.stdout.trim().split('\n').map(line => JSON.parse(line))).toEqual(expect.arrayContaining([
+          expect.objectContaining({ message: expect.objectContaining({ role: 'user', content: '/tree' }) }),
+        ]));
+      }
+    } finally {
+      if (!exited) { terminal.kill(); await vi.waitFor(() => expect(exited).toBeDefined(), { timeout: 5_000 }); }
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
   it.each(['regular', 'fullscreen'] as const)('loads, browses and freshly reloads installed PATH-bin keyboard actions with its packaged schema (%s)', async mode => {
     const installed = path.join(consumer, 'node_modules', '@ai-harness', 'cli');
     const schemaPath = 'dist/schemas/keybindings.schema.json';
