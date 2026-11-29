@@ -132,6 +132,7 @@ type AgentDelegationPolicy = Pick<StartAgentRunRequest,
 
 type WidgetFrame={name:string;placement:'header'|'status';content:string;extensionId:string};
 interface ActiveRun {
+  registry: ExtensionRegistry;
   componentLifetime?: AbortController;
   snapshot: AgentRunSnapshot;
   delegationPolicy: AgentDelegationPolicy;
@@ -289,6 +290,7 @@ export class AgentRuntime {
   private detachComponentEvents?: () => void;
   private readonly sessionManager: SessionManager;
   private readonly extensionRegistry: ExtensionRegistry;
+  private readonly sessionRegistries = new Map<Session, {registry:ExtensionRegistry;cwd:string;workspaceId?:string;detach():void}>();
   private readonly resolveProvider: AgentRuntimeOptions['resolveProvider'];
   private readonly specializedProviders?: SpecializedProviderSource;
   private readonly resolveThinking: NonNullable<AgentRuntimeOptions['resolveThinking']>;
@@ -307,8 +309,8 @@ export class AgentRuntime {
     this.hostControlOptions = {readHostCatalogue:options.readHostCatalogue, resolveHostControlRequest: options.resolveHostControlRequest, resolveHostControlCwd: options.resolveHostControlCwd, resolveHostSelection: options.resolveHostSelection, applyHostSelection: options.applyHostSelection };
     this.extensionRegistry = options.extensionRegistry;
     this.markdownEnabled=options.enableMarkdownDisplay===true;
-    if(this.markdownEnabled)this.detachWidgets=this.extensionRegistry.onUIChange(()=>this.clearWidgets());
-    if(this.markdownEnabled)this.detachMarkdown=this.extensionRegistry.onMarkdownChange(()=>this.clearMarkdown());
+    if(this.markdownEnabled)this.detachWidgets=this.extensionRegistry.onUIChange(()=>this.clearWidgets(this.extensionRegistry));
+    if(this.markdownEnabled)this.detachMarkdown=this.extensionRegistry.onMarkdownChange(()=>this.clearMarkdown(this.extensionRegistry));
     this.resolveProvider = options.resolveProvider;
     this.specializedProviders = options.specializedProviders;
     this.resolveImageOptions = options.resolveImageOptions;
@@ -338,8 +340,11 @@ export class AgentRuntime {
       publish: (sessionId, event) => { this.journal.publish(sessionId, 'extension.component', event); },
       redact: this.redactText,
     });
-    if (this.componentHost || options.resolveHostControlRequest) {
+    {
       const deleted = ({ sessionId }: { sessionId: string }) => {
+        for(const [source,binding] of this.sessionRegistries) if(source.id===sessionId && this.sessionManager.get(sessionId)!==source){
+          binding.detach();this.sessionRegistries.delete(source);
+        }
         this.componentHost?.cancel(sessionId);
         this.hostControlSessions.get(sessionId)?.lifetime.abort(); this.hostControlSessions.delete(sessionId);
       };
@@ -379,6 +384,10 @@ export class AgentRuntime {
     if (effectiveRequest.trigger?.kind === 'custom' && effectiveRequest.blocks) {
       effectiveRequest.blocks = ownMessageBlocks(effectiveRequest.blocks);
     }
+    const registry = this.registryFor(session);
+    if(registry!==this.extensionRegistry && (session.cwd!==request.cwd || request.workspaceId!==undefined && session.workspaceId!==request.workspaceId)) {
+      throw new Error('Session extension workspace changed.');
+    }
     const controller = new AbortController();
     const callerSignal = request.signal;
     const abort = (): void => controller.abort();
@@ -386,10 +395,11 @@ export class AgentRuntime {
     const current = (): void => {
       if (controller.signal.aborted) throw new AgentAbortError();
       if (this.sessionManager.get(session.id) !== session) throw new Error('Session introuvable.');
+      if (registry!==this.registryFor(session)) throw new AgentAbortError();
     };
     let settleAdmission!:(completion?:Promise<void>)=>void;
     this.starting.set(session.id,new Promise<void>(resolve=>{settleAdmission=resolve;}));
-    const widgetRevision=this.extensionRegistry.getUIRevision(),widgetEpoch=this.captureSessionExtensionSignal(session);
+    const widgetRevision=registry.getUIRevision(),widgetEpoch=this.captureSessionExtensionSignal(session);
     const sourceCwd=session.cwd, sourceWorkspace=session.workspaceId;
     const hookWorkspace={cwd:sourceCwd===effectiveRequest.cwd?sourceCwd:undefined,
       current:()=>this.sessionManager.get(session.id)===session && session.cwd===sourceCwd && session.workspaceId===sourceWorkspace};
@@ -406,7 +416,7 @@ export class AgentRuntime {
           code: 'PROJECT_TRUST_REQUIRED', status: 409,
         });
       }
-      const hook = await awaitAgentAdmission(() => this.extensionRegistry.runBefore('before:agent', {
+      const hook = await awaitAgentAdmission(() => registry.runBefore('before:agent', {
         sessionId: effectiveRequest.sessionId,
         provider: effectiveRequest.provider,
         input: effectiveRequest.input,
@@ -420,8 +430,8 @@ export class AgentRuntime {
       const providerName = hook.data.provider;
       effectiveRequest.model ??= session.model;
       const provider = await awaitAgentAdmission(async () => await this.resolveProvider(providerName)
-        ?? this.extensionRegistry.getVirtualProvider(providerName)
-        ?? (await resolveVirtualModelFallback(this.sessionManager, session.id, this.extensionRegistry.virtualModels,
+        ?? registry.getVirtualProvider(providerName)
+        ?? (await resolveVirtualModelFallback(this.sessionManager, session.id, registry.virtualModels,
           this.resolveProvider, { provider: providerName, id: effectiveRequest.model }, controller.signal))?.provider, controller.signal);
       current();
       if (!provider?.validateConfig()) throw new Error(`Provider indisponible : ${providerName}`);
@@ -444,7 +454,7 @@ export class AgentRuntime {
         lastSequence: this.journal.lastSequence(session.id),
       };
       const active: ActiveRun = {
-        snapshot, controller, completion, resolveCompletion, settled: false,
+        snapshot, controller, completion, resolveCompletion, settled: false, registry,
         delegationPolicy: structuredClone({
           model: snapshot.model, thinking: effectiveRequest.thinking, thinkingBudgets: effectiveRequest.thinkingBudgets,
           toolPreset: effectiveRequest.toolPreset, allowedTools: effectiveRequest.allowedTools,
@@ -486,6 +496,7 @@ export class AgentRuntime {
         this.setPhase(active, 'failed');
         this.publish(active, 'run.failed', { message: active.snapshot.error });
       }).finally(() => {
+        active.registry=this.extensionRegistry;
         detach();
         active.settled = true;
         active.resolveCompletion();
@@ -561,8 +572,10 @@ export class AgentRuntime {
       : interactionHandle(crypto.randomUUID(), Promise.resolve({ cancelled: true }), () => false, () => false);
   }
 
-  private clearWidgets(){
-    const sessions=[...this.widgetFrames.keys()];this.widgetFrames.clear();for(const id of sessions)this.journal.publish(id,'extension.widgets',{});
+  private clearWidgets(registry?:ExtensionRegistry){
+    for(const id of [...this.widgetFrames.keys()]) if(!registry || this.registryFor(this.sessionManager.get(id))===registry){
+      this.widgetFrames.delete(id);this.journal.publish(id,'extension.widgets',{});
+    }
   }
   /** Capture inert rows; HTTP must admit canonical cwd and fresh trust before publishing them. */
   captureWidgetRead(id:string):(()=>WidgetFrame[])|undefined{
@@ -570,15 +583,16 @@ export class AgentRuntime {
     return ()=> this.widgetFrames.get(id)===frames && frames.current()?this.redactJson(structuredClone(frames.rows)):[];
   }
   private async renderRunWidgets(run:ActiveRun,revision:number,epoch:AbortSignal){
-    if(!this.markdownEnabled || epoch.aborted || revision!==this.extensionRegistry.getUIRevision())return;
+    const registry=run.registry;
+    if(!this.markdownEnabled || epoch.aborted || revision!==registry.getUIRevision())return;
     const {sessionId:id,cwd,provider,id:runId}=run.snapshot,session=this.sessionManager.get(id),resolve=this.hostControlOptions.resolveHostControlCwd;
     if(!session || !resolve)return;
     const tree=this.captureTreeEpoch(session),workspace=session.workspaceId,selection=session.providerConfig?.type;
-    const current=()=>!epoch.aborted && tree() && this.sessionManager.get(id)===session && session.cwd===cwd && session.workspaceId===workspace && session.providerConfig?.type===selection && this.sessionRuns.get(id)===runId && this.extensionRegistry.getUIRevision()===revision;
+    const current=()=>!epoch.aborted && tree() && this.sessionManager.get(id)===session && session.cwd===cwd && session.workspaceId===workspace && session.providerConfig?.type===selection && this.sessionRuns.get(id)===runId && this.registryFor(session)===registry && registry.getUIRevision()===revision;
     const allowed=async()=>!run.controller.signal.aborted && current() && await resolve(cwd)===cwd && await this.isProjectTrusted(cwd) && current();
     const rows:WidgetFrame[]=[];let bytes=0;
     try{
-      for(const panel of this.extensionRegistry.getUIComponents().filter(panel=>panel.placement!=='footer' && panel.placement!=='title').slice(0,32)){
+      for(const panel of registry.getUIComponents().filter(panel=>panel.placement!=='footer' && panel.placement!=='title').slice(0,32)){
         if(!await allowed() || !current() || run.controller.signal.aborted)return;
         try{const row:WidgetFrame={name:this.redactText(panel.name),extensionId:this.redactText(panel.extensionId),placement:panel.placement==='header'?'header':'status',content:this.redactText(panel.render({currentSessionId:id,provider}))};
           const size=Buffer.byteLength(JSON.stringify(row));if(bytes+size<=65536){bytes+=size;rows.push(row);}
@@ -590,13 +604,17 @@ export class AgentRuntime {
       // The owning run's normal canonical resync carries the new frame; no extra GET.
     }catch{/* Unavailable presentation is not an agent failure. */}
   }
-  private clearMarkdown():void{
-    const sessions=new Set([...this.markdownCache.values()].map(entry=>entry.session.id));this.markdownCache.clear();this.markdownBytes=0;
+  private clearMarkdown(registry?:ExtensionRegistry):void{
+    const sessions=new Set<string>();
+    for(const [key,entry] of this.markdownCache) if(!registry || this.registryFor(entry.session)===registry){
+      this.markdownCache.delete(key);this.markdownBytes-=entry.bytes;sessions.add(entry.session.id);
+    }
     for(const sessionId of sessions)this.journal.publish(sessionId,'extension.presentation',{revision:this.markdownRevision(sessionId)});
   }
   private markdownRevision(sessionId:string):string {
     const source=this.sessionManager.get(sessionId);
-    return `${this.markdownInstance}:${this.extensionRegistry.getMarkdownRevision()}:${source ? this.sessionExtensionEpochs.get(source)?.revision ?? 0 : 0}`;
+    const registry=this.registryFor(source);
+    return `${this.markdownInstance}:${registry===this.extensionRegistry?'shared':'isolated'}:${registry.getMarkdownRevision()}:${source ? this.sessionExtensionEpochs.get(source)?.revision ?? 0 : 0}`;
   }
   private markdownSnapshot(sessionId:string):NonNullable<AgentStateSnapshot['markdown']>{
     const revision=this.markdownRevision(sessionId),session=this.sessionManager.get(sessionId),messages=new Map(session?.messages.map(message=>[message.id,message])??[]),items:Array<{messageId:string;text:string}>=[];let bytes=0;
@@ -625,14 +643,14 @@ export class AgentRuntime {
     const resolve=this.hostControlOptions.resolveHostControlCwd;if(!this.markdownEnabled||!resolve||!messageId)return;
     const sessionId=run.snapshot.sessionId,cwd=run.snapshot.cwd,session=this.sessionManager.get(sessionId),epoch=this.hostControlLifetime.signal,signal=AbortSignal.any([run.controller.signal,epoch]);
     const message=session?.messages.find(message=>message.id===messageId);if(!message||message.content!==content||message.role!==kind||message.name!==name||message.toolCallId!==expectedCallId)return;
-    const callId=message.toolCallId,rendererRevision=this.extensionRegistry.getMarkdownRevision();
+    const registry=run.registry,callId=message.toolCallId,rendererRevision=registry.getMarkdownRevision();
     const current=()=>session?.messages.includes(message)===true&&message.toolCallId===callId&&message.content===content&&message.role===kind&&message.name===name&&!signal.aborted&&!this.hostControlsClosed&&this.runs.get(run.snapshot.id)===run&&this.sessionManager.get(sessionId)===session&&session?.cwd===cwd;
     const host={scope:{sessionId,cwd},signal,authorize:async()=>current()&&await resolve(cwd)===cwd&&await this.isProjectTrusted(cwd)&&current()};
     const raw=this.redactText(content);
     const display=kind==='tool'&&name&&callId
-      ? await this.extensionRegistry.renderToolResult(this.redactText(name),this.redactText(callId),raw,host,this.redactText)
-      : await this.extensionRegistry.renderMarkdown(raw,{...host,kind,name});
-    if(!display||!current()||display.revision!==this.extensionRegistry.getMarkdownRevision()||display.revision!==rendererRevision)return;
+      ? await registry.renderToolResult(this.redactText(name),this.redactText(callId),raw,host,this.redactText)
+      : await registry.renderMarkdown(raw,{...host,kind,name});
+    if(!display||!current()||this.registryFor(session)!==registry||display.revision!==registry.getMarkdownRevision()||display.revision!==rendererRevision)return;
     this.cacheDisplay(session!,messageId,content,this.redactText(display.text),kind,name,callId);
   }
   /** Read only after the transcript host has admitted a visible active-ancestry row. */
@@ -643,11 +661,11 @@ export class AgentRuntime {
   private captureCustomDisplay(sessionId:string,caller:AbortSignal){
     const resolve=this.hostControlOptions.resolveHostControlCwd,source=this.sessionManager.get(sessionId),cwd=source?.cwd;
     if(!this.markdownEnabled || !resolve || !source || !cwd)return;
-    const revision=this.extensionRegistry.getMarkdownRevision(),signal=AbortSignal.any([caller,this.captureSessionExtensionSignal(source)]),sameTree=this.captureTreeEpoch(source);
+    const registry=this.registryFor(source),revision=registry.getMarkdownRevision(),signal=AbortSignal.any([caller,this.captureSessionExtensionSignal(source)]),sameTree=this.captureTreeEpoch(source);
     return async(row:{id:string;customType:string;content:string})=>{
-      const current=()=>!signal.aborted && sameTree() && this.sessionManager.get(sessionId)===source && source.cwd===cwd && source.activeLeafId===row.id && revision===this.extensionRegistry.getMarkdownRevision();
+      const current=()=>!signal.aborted && sameTree() && this.sessionManager.get(sessionId)===source && source.cwd===cwd && source.activeLeafId===row.id && this.registryFor(source)===registry && revision===registry.getMarkdownRevision();
       if(current()){
-        const display=await this.extensionRegistry.renderCustomMessage(row.customType,this.redactText(row.content),{scope:{sessionId,cwd},signal,
+        const display=await registry.renderCustomMessage(row.customType,this.redactText(row.content),{scope:{sessionId,cwd},signal,
           authorize:async()=>current() && await resolve(cwd)===cwd && await this.isProjectTrusted(cwd) && current()});
         if(display && current()){this.cacheDisplay(source,row.id,row.content,this.redactText(display.text),'custom',row.customType);return;}
       }
@@ -695,9 +713,9 @@ export class AgentRuntime {
       state = { session, cwd, lifetime: new AbortController(), next: new AgentMessageQueue() };
       this.hostControlSessions.set(sessionId, state);
     }
-    const owned = state;
+    const owned = state, registry=this.registryFor(session);
     const signal = AbortSignal.any([this.captureSessionExtensionSignal(session), owned.lifetime.signal, ...(caller ? [caller] : [])]);
-    const current = () => !signal.aborted && this.sessionManager.get(sessionId) === session && session.cwd === cwd;
+    const current = () => !signal.aborted && this.sessionManager.get(sessionId) === session && session.cwd === cwd && this.registryFor(session)===registry;
     const active = () => { const id = this.sessionRuns.get(sessionId), run = id ? this.runs.get(id) : undefined; return run && !run.settled ? run : undefined; };
     const scope = Object.freeze({ sessionId, cwd });
     const invoke = (message: ExtensionHostMessage | undefined, options?: {signal?: AbortSignal}, refresh = false) => {
@@ -725,7 +743,7 @@ export class AgentRuntime {
           let content=value.content,blocks=value.blocks;
           if(value.kind==='user'){
             const hostControl=this.createHostControl(sessionId,actionSignal);
-            const processed=await processExtensionInput(this.extensionRegistry,{sessionId,cwd,source:'extension',signal:actionSignal,...(value.delivery?{delivery:value.delivery}:{}),
+            const processed=await processExtensionInput(registry,{sessionId,cwd,source:'extension',signal:actionSignal,...(value.delivery?{delivery:value.delivery}:{}),
               input:{content,...(blocks?{blocks:blocks as InputMessageBlock[]}:{})},
               context:{sessionManager:this.sessionManager,currentSessionId:sessionId,cwd,notify:(message,level='info')=>this.publishSessionEvent(sessionId,'notice',{message,level}),...(hostControl?{hostControl}:{})}},
               async()=>current()&&!actionSignal.aborted&&active()===captured&&this.sessionRuns.get(sessionId)===capturedId&&!this.starting.has(sessionId)
@@ -752,7 +770,7 @@ export class AgentRuntime {
             if(queued.blocks?.some(block=>block.type==='image')){
               const policy=await resolveRequest(session,actionSignal);
               if(!current()||actionSignal.aborted||active()!==captured||this.starting.has(sessionId)||await resolveCwd(cwd)!==cwd||!await this.isProjectTrusted(cwd))return false;
-              prepared=await this.prepareSessionImages(sessionId,cwd,policy.provider,policy.model,queued.content,queued.blocks,actionSignal);
+              prepared=await this.prepareSessionImages(sessionId,cwd,policy.provider,policy.model,queued.content,queued.blocks,actionSignal,registry);
             }
             if(await resolveCwd(cwd)!==cwd||!await this.isProjectTrusted(cwd)||!current()||actionSignal.aborted||active()!==captured||this.sessionRuns.get(sessionId)!==capturedId||this.starting.has(sessionId))return false;
             const entry=await this.sessionManager.appendCustomMessage(sessionId, value.type, prepared.content, { display: true,...(prepared.blocks?{blocks:ownMessageBlocks(prepared.blocks)}:{}) }, { signal: actionSignal });
@@ -804,7 +822,7 @@ export class AgentRuntime {
     const context=createExtensionHostContext({scope,signal,
       authorize:async(_scope,readSignal)=>current()&&!readSignal.aborted&&await resolveCwd(cwd)===cwd&&await this.isProjectTrusted(cwd)&&current()&&!readSignal.aborted,
       read:()=>{if(!current())return undefined;const prompt=session.metadata&&Object.getOwnPropertyDescriptor(session.metadata,'systemPrompt')?.value;
-        return{catalogue:this.hostControlOptions.readHostCatalogue?.(session)??readExtensionCatalogue(this.extensionRegistry),...(typeof prompt==='string'?{systemPrompt:prompt}:{}),tokens:this.sessionManager.estimateContextTokens(sessionId),contextWindow:this.sessionManager.getCompactionContextWindow(sessionId)??null};},
+        return{catalogue:this.hostControlOptions.readHostCatalogue?.(session)??readExtensionCatalogue(registry),...(typeof prompt==='string'?{systemPrompt:prompt}:{}),tokens:this.sessionManager.estimateContextTokens(sessionId),contextWindow:this.sessionManager.getCompactionContextWindow(sessionId)??null};},
     });
     return Object.freeze({ scope, activity, context, ...(this.mcpHost?{refreshMcp:(options?:{signal?:AbortSignal})=>invoke(undefined,options,true)}:{}), ...(selection?{selection}:{}), send: (message: ExtensionHostMessage, options?: {signal?: AbortSignal}) => {
       if (message === undefined) return Promise.resolve({ status: 'refused' as const });
@@ -829,6 +847,8 @@ export class AgentRuntime {
   cancelTerminalComponents(sessionId?: string): void { this.componentHost?.cancel(sessionId); }
   closeTerminalComponentHost(): void {
     this.componentHost?.shutdown(); this.detachComponentEvents?.(); this.detachComponentEvents = undefined;
+    for(const binding of this.sessionRegistries.values())binding.detach();
+    this.sessionRegistries.clear();
     this.hostControlsClosed = true;this.detachWidgets?.();this.detachWidgets=undefined;this.detachMarkdown?.();this.detachMarkdown=undefined; this.retireHostControls();
   }
 
@@ -838,6 +858,26 @@ export class AgentRuntime {
     this.retireHostControls();
     this.componentHost?.cancel();
     for (const run of this.runs.values()) this.cancelInteractions(run);
+  }
+
+  private registryFor(source?:Session):ExtensionRegistry {
+    const binding=source && this.sessionRegistries.get(source);
+    return binding && source?.cwd===binding.cwd && source.workspaceId===binding.workspaceId ? binding.registry : this.extensionRegistry;
+  }
+
+  /** Publish an already prepared registry to one idle source; the caller owns loading and disposal. */
+  bindSessionExtensionRegistry(source:Session, registry:ExtensionRegistry):boolean {
+    const cwd=source.cwd, previous=this.sessionRegistries.get(source);
+    if(!cwd || this.hostControlsClosed || this.sessionManager.get(source.id)!==source || this.starting.has(source.id)
+      || this.capturePendingAgentWork(source.id) || registry===this.extensionRegistry
+      || [...this.sessionRegistries].some(([session,binding])=>session!==source && binding.registry===registry))return false;
+    if(previous?.registry===registry)return this.registryFor(source)===registry;
+    const workspaceId=source.workspaceId;
+    const detachUI=this.markdownEnabled?registry.onUIChange(()=>this.clearWidgets(registry)):undefined;
+    const detachMarkdown=this.markdownEnabled?registry.onMarkdownChange(()=>this.clearMarkdown(registry)):undefined;
+    previous?.detach();
+    this.sessionRegistries.set(source,{registry,cwd,workspaceId,detach:()=>{detachUI?.();detachMarkdown?.();}});
+    return this.retireSessionExtensionInteractions(source);
   }
 
   /** After an isolated generation commits, retire the addressed idle source only. */
@@ -1114,6 +1154,7 @@ export class AgentRuntime {
     provider: AiProvider,
     preparedTools: PreparedRunTools,
   ): Promise<void> {
+    const registry=run.registry;
     let latestMessageId: string | undefined;
     const liveDisplays=new WeakMap<ActiveToolSnapshot,(stage:'call'|'progress',text:string,sequence?:number)=>Promise<void>>();
     const selectedDefinitions=()=>{
@@ -1124,7 +1165,7 @@ export class AgentRuntime {
     await runToolLoop({
       sessionManager: this.sessionManager,
       sessionId: run.snapshot.sessionId,
-      extensionRegistry: this.extensionRegistry,
+      extensionRegistry: registry,
       toolContext: await this.toolContext(run, provider, request),
       provider: run.snapshot.provider,
       resolveImageProvider: name => this.resolveProvider(name),
@@ -1151,11 +1192,11 @@ export class AgentRuntime {
       },
       onToolCall: async call => {
         const name=this.redactText(call.name),resolve=this.hostControlOptions.resolveHostControlCwd;
-        const callDisplay=this.markdownEnabled&&this.extensionRegistry.hasToolRenderer(name,'call');
-        const progressDisplay=this.markdownEnabled&&this.extensionRegistry.hasToolRenderer(name,'progress');
+        const callDisplay=this.markdownEnabled&&registry.hasToolRenderer(name,'call');
+        const progressDisplay=this.markdownEnabled&&registry.hasToolRenderer(name,'progress');
         const present=resolve&&(callDisplay||progressDisplay);
         const sessionId=run.snapshot.sessionId,cwd=run.snapshot.cwd,source=present?this.sessionManager.get(sessionId):undefined;
-        const revision=this.extensionRegistry.getMarkdownRevision(),epoch=this.hostControlLifetime.signal;
+        const revision=registry.getMarkdownRevision(),epoch=this.captureSessionExtensionSignal(source);
         const tool:ActiveToolSnapshot = { ...(present?{presentationId:crypto.randomUUID()}:{}),id: call.id, name: call.name, input: structuredClone(call.input), startedAt: new Date().toISOString() };
         if (run.snapshot.activeTool) run.snapshot.activeTools = [...(run.snapshot.activeTools ?? [run.snapshot.activeTool]), tool];
         run.snapshot.activeTool = run.snapshot.activeTools?.[0] ?? tool;
@@ -1163,14 +1204,14 @@ export class AgentRuntime {
         this.publish(run, 'tool.started', call);
         if(present && tool.presentationId){
           const signal=AbortSignal.any([run.controller.signal,epoch]);
-          const current=()=>!signal.aborted && revision===this.extensionRegistry.getMarkdownRevision() && !this.hostControlsClosed && source?.cwd===cwd && this.sessionManager.get(sessionId)===source
+          const current=()=>!signal.aborted && revision===registry.getMarkdownRevision() && this.registryFor(source)===registry && !this.hostControlsClosed && source?.cwd===cwd && this.sessionManager.get(sessionId)===source
             && (run.snapshot.activeTool===tool||run.snapshot.activeTools?.includes(tool)===true);
           if(!current())return;
           const token=tool.presentationId;
           const render=async(stage:'call'|'progress',text:string,sequence?:number)=>{
             const valid=()=>current()&&(sequence===undefined||tool.progress?.sequence===sequence);
             if(!valid())return;
-            const display=await this.extensionRegistry.renderToolDisplay(name,stage,this.redactText(tool.id),this.redactText(text),{scope:{sessionId,cwd},signal,authorize:async()=>valid()&&await resolve(cwd)===cwd&&await this.isProjectTrusted(cwd)&&valid()});
+            const display=await registry.renderToolDisplay(name,stage,this.redactText(tool.id),this.redactText(text),{scope:{sessionId,cwd},signal,authorize:async()=>valid()&&await resolve(cwd)===cwd&&await this.isProjectTrusted(cwd)&&valid()});
             if(display && valid() && display.revision===revision)this.cacheDisplay(source!,token,'',this.redactText(display.text),'call',tool.name,tool.id,sequence);
           };
           if(progressDisplay)liveDisplays.set(tool,render);
@@ -1238,7 +1279,7 @@ export class AgentRuntime {
         const resolveSelection=this.hostControlOptions.resolveHostSelection;
         const selection=resolveSelection?await awaitAgentAdmission(()=>resolveSelection(session,run.controller.signal,selected??{provider:run.snapshot.provider,model:request.model}),run.controller.signal):undefined;
         const selectedName=selected?.provider??run.snapshot.provider,selectedModel=selected?.model??request.model;
-        const selectedProvider=selected?await awaitAgentAdmission(async()=>await this.resolveProvider(selectedName)??this.extensionRegistry.getVirtualProvider(selectedName),run.controller.signal):provider;
+        const selectedProvider=selected?await awaitAgentAdmission(async()=>await this.resolveProvider(selectedName)??registry.getVirtualProvider(selectedName),run.controller.signal):provider;
         if(!selectedProvider)throw new Error('Selected provider unavailable.');
         const level = this.resolveThinking(session, request.thinking);
         const thinking = selection ? level : level === 'max' ? 'xhigh' : level;
@@ -1264,7 +1305,7 @@ export class AgentRuntime {
           resolveProvider: name => this.resolveProvider(name),
           routeReason: recovery ? 'retry' : currentMessages.at(-1)?.role === 'user' ? 'user' : 'continuation',
           signal: run.controller.signal,
-          extensionRegistry: this.extensionRegistry,
+          extensionRegistry: registry,
           maxRetries: request.maxRetries ?? 2,
           retryDelayMs: 500,
           retryMaxDelayMs: 5_000,
@@ -1272,7 +1313,7 @@ export class AgentRuntime {
           redactJson: this.redactJson,
           createTextRedactor: this.createTextRedactor,
           enrollProviderCredential: this.enrollProviderCredential,
-          authorizeProviderTransport: async () => (await this.resolveProvider?.(selectedName) ?? this.extensionRegistry.getVirtualProvider(selectedName)) === selectedProvider
+          authorizeProviderTransport: async () => (await this.resolveProvider?.(selectedName) ?? registry.getVirtualProvider(selectedName)) === selectedProvider
             && await this.isProjectTrusted(request.cwd),
           onStart: (providerName, model) => {
             physicalProvider = providerName; providerModel = model;
@@ -1400,18 +1441,18 @@ export class AgentRuntime {
   }
 
   private async prepareUserImages(run: ActiveRun, request: StartAgentRunRequest, content: string, blocks?: MessageContentBlock[]) {
-    return this.prepareSessionImages(run.snapshot.sessionId,run.snapshot.cwd,run.snapshot.provider,request.model,content,blocks,run.controller.signal);
+    return this.prepareSessionImages(run.snapshot.sessionId,run.snapshot.cwd,run.snapshot.provider,request.model,content,blocks,run.controller.signal,run.registry);
   }
 
-  private async prepareSessionImages(sessionId:string,cwd:string,initialProvider:string,initialModel:string|undefined,content:string,blocks:MessageContentBlock[]|undefined,signal:AbortSignal) {
+  private async prepareSessionImages(sessionId:string,cwd:string,initialProvider:string,initialModel:string|undefined,content:string,blocks:MessageContentBlock[]|undefined,signal:AbortSignal,registry:ExtensionRegistry) {
     if (!blocks?.some(block => block.type === 'image')) return { content, blocks };
     const selected=this.hostControlSessions.get(sessionId)?.model,name=selected?.provider??initialProvider;
     const provider = await awaitAgentAdmission(async () => await this.resolveProvider(name)
-      ?? this.extensionRegistry.getVirtualProvider(name), signal);
+      ?? registry.getVirtualProvider(name), signal);
     const model = selected?.model??initialModel ?? provider?.getConfiguredModel();
     if (!provider) return { content, blocks };
-    const routed = this.extensionRegistry.virtualModels.get(name, model)
-      ? await resolveRoutedImageTarget(this.sessionManager, sessionId, this.extensionRegistry.virtualModels,
+    const routed = registry.virtualModels.get(name, model)
+      ? await resolveRoutedImageTarget(this.sessionManager, sessionId, registry.virtualModels,
         name => this.resolveProvider(name), signal) : undefined;
     const options = await awaitAgentAdmission(() => Promise.resolve(this.resolveImageOptions?.(cwd)), signal);
     return prepareMessageImages(routed?.provider ?? provider, routed?.model ?? model, content, blocks, 'prompt', options, signal);
@@ -1490,13 +1531,14 @@ export class AgentRuntime {
     mcp?: PreparedMcpTools,
     initialLoadedTools?: Iterable<string>,
     projectCwd = sessionId ? this.sessionManager.get(sessionId)?.cwd : undefined,
+    registry = this.registryFor(sessionId ? this.sessionManager.get(sessionId) : undefined),
   ) {
     const loaded = initialLoadedTools ?? (sessionId
       ? collectToolSearchLoadedNames(this.sessionManager.getEffectiveContext(sessionId))
       : []);
     return createAgentToolLoadout({
-      staticTools: this.extensionRegistry.getTools({ projectCwd }),
-      currentStaticTools: () => this.extensionRegistry.getTools({ projectCwd }),
+      staticTools: registry.getTools({ projectCwd }),
+      currentStaticTools: () => registry.getTools({ projectCwd }),
       codemode: selection.codemode,
       redactText: this.redactText,
       selection,
@@ -1536,14 +1578,14 @@ export class AgentRuntime {
       excludedTools: request.excludedTools,
       allowedExtensions: request.allowedExtensions,
       codemode: request.codemode,
-    }, mcp, loadedTools, run.snapshot.cwd);
+    }, mcp, loadedTools, run.snapshot.cwd,run.registry);
     const execute: PreparedRunTools['execute'] = (name, input, context, signal) => {
         if (loadout.isCodemode(name)) {
-          return this.extensionRegistry.executeHostedTool(name, input, context,
+          return run.registry.executeHostedTool(name, input, context,
             (hostInput, hostContext, hostSignal) => loadout.executeCodemode(hostInput, hostContext, execute, hostSignal), signal);
         }
         if (loadout.isToolSearch(name)) {
-          return this.extensionRegistry.executeHostedTool(
+          return run.registry.executeHostedTool(
             name,
             input,
             context,
@@ -1554,7 +1596,7 @@ export class AgentRuntime {
           );
         }
         if (mcp && loadout.isDynamicTool(name)) {
-          return this.extensionRegistry.executeHostedTool(
+          return run.registry.executeHostedTool(
             name,
             input,
             context,
@@ -1564,12 +1606,12 @@ export class AgentRuntime {
             signal,
           );
         }
-        return this.extensionRegistry.executeTool(name, input, context, signal);
+        return run.registry.executeTool(name, input, context, signal);
     };
     return {
       definitions: selected => {if(selected)loadout.activateTools(selected);return toChatToolDefinitions(loadout.getTools());},
       availableTools: () => loadout.getAvailableTools().map(tool=>tool.name),
-      canExecuteInParallel: name => !loadout.isDynamicTool(name) && this.extensionRegistry.getTools({ projectCwd: run.snapshot.cwd })
+      canExecuteInParallel: name => !loadout.isDynamicTool(name) && run.registry.getTools({ projectCwd: run.snapshot.cwd })
         .some(tool => tool.name.toLowerCase() === name.toLowerCase() && tool.readOnly === true),
       execute,
       resultMetadata: (name, result) => loadout.resultMetadata(name, result),

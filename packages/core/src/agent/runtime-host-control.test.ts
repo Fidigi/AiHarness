@@ -51,6 +51,48 @@ it('retires only the addressed session controls, queued work and display on exec
  f.runtime.cancelTerminalComponents(peer.id);
  expect(await peerComponent).toEqual({status:'cancelled'});
 });
+it('runs each session against its own registry and replaces only the addressed generation',async()=>{
+ const f=await setup(true),peer=await f.sessionManager.create({cwd:'/workspace'});
+ const isolated=new ExtensionRegistry({providerFactories:'local'}),replacement=new ExtensionRegistry({providerFactories:'local'});
+ const inFlight=gate(),finish=gate();
+ const contribute=(registry:ExtensionRegistry,tag:string)=>registry.load('same-extension',api=>{
+   api.before('before:agent',event=>({input:`${tag}:${event.input}`}));
+   api.registerTool({name:'proof',description:'Registry proof',execute:()=>({content:`tool:${tag}`})});
+   api.registerMarkdownRenderer(event=>`${tag} display:${event.text}`);
+ });
+ await contribute(f.extensionRegistry,'shared');await contribute(isolated,'first');await contribute(replacement,'second');
+ f.stream.mockImplementation(async(messages,_chunk,complete,_error,options)=>{
+   if (messages.at(-1)?.content==='first:ask') { inFlight.release();await finish.promise; }
+   expect(options?.tools?.some(tool=>tool.name==='proof')).toBe(true);
+   complete?.(messages.at(-1)?.role==='tool'?{content:'answer'}:{content:'',toolCalls:[{id:crypto.randomUUID(),name:'proof',input:{}}]});
+ });
+ const prompt=async(session:typeof f.session,tag:string)=>{
+   const run=await f.runtime.start({sessionId:session.id,cwd:'/workspace',provider:'mock',toolPreset:'full',input:'ask'});
+   expect((await f.runtime.wait(run.id))?.phase).toBe('completed');
+   expect(session.messages.findLast(row=>row.role==='user')?.content).toBe(`${tag}:ask`);
+   expect(session.messages.findLast(row=>row.role==='tool')?.content).toBe(`tool:${tag}`);
+   expect(f.runtime.snapshot(session.id).markdown?.items.find(item=>item.messageId===session.messages.at(-1)?.id)?.text).toBe(`${tag} display:answer`);
+ };
+ try {
+   expect(f.runtime.bindSessionExtensionRegistry(f.session,isolated)).toBe(true);
+   expect(f.runtime.bindSessionExtensionRegistry(peer,isolated)).toBe(false);
+   const pending=prompt(f.session,'first');
+   await Promise.race([inFlight.promise,pending]);
+   expect(f.runtime.bindSessionExtensionRegistry(f.session,replacement)).toBe(false);
+   finish.release();await pending;await prompt(peer,'shared');
+   const peerSnapshot=f.runtime.snapshot(peer.id);
+   expect(f.runtime.bindSessionExtensionRegistry(f.session,replacement)).toBe(true);
+   await isolated.unloadAll();
+   expect(f.runtime.snapshot(f.session.id).markdown?.items).toEqual([]);
+   expect(f.runtime.snapshot(peer.id)).toEqual(peerSnapshot);
+   await prompt(f.session,'second');
+   expect(f.runtime.snapshot(peer.id)).toEqual(peerSnapshot);
+   const localSnapshot=f.runtime.snapshot(f.session.id);
+   await f.extensionRegistry.unload('same-extension');
+   expect(f.runtime.snapshot(peer.id).markdown?.items).toEqual([]);
+   expect(f.runtime.snapshot(f.session.id)).toEqual(localSnapshot);
+ } finally {finish.release();await isolated.unloadAll();await replacement.unloadAll();await f.extensionRegistry.unloadAll();}
+});
 it('decorates only accepted runtime custom rows without changing the next physical request',async()=>{
  const f=await setup(true),render=vi.fn((e:{text:string})=>'DISPLAY '+e.text);await f.extensionRegistry.load('custom',api=>{api.registerMessageRenderer('note',render);});
  for(const message of [{content:'quiet',triggerTurn:false},{content:'next',delivery:'nextTurn' as const},{content:'initial',triggerTurn:true}])expect(await f.control.send({kind:'custom',type:'note',...message})).toEqual({status:'accepted'});
