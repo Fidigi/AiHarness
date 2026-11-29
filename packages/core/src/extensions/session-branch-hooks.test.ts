@@ -51,6 +51,29 @@ describe('extension branch cancellation bridge', () => {
     } finally {await registry.shutdown();}
   });
 
+  it.each(['manual','threshold'] as const)('does not commit a supplied %s summary after its owner unloads',async reason=>{
+    const {manager,registry,source}=await fixture(), summarize=vi.fn(async()=> 'fallback');
+    for(const role of ['assistant','user','assistant'] as const)await manager.addMessage(source.id,{role,content:'Context '.repeat(100)});
+    manager.setCompactionSettings({enabled:true,keepRecentTokens:1,reserveTokens:100});
+    manager.setCompactionContextWindow(128,source.id);
+    manager.setAutoCompactionCallback(summarize);
+    await registry.load('prepared',api=>{api.before('before:session:compaction:prepare',()=>({summary:'Retired summary'}));});
+    try {
+      const before=await manager.getRawEntries(source.id);
+      if (reason==='manual') {
+        const captured=manager.captureCompactionSource(source.id)!,cut=source.messages[2].id;
+        expect(await manager.checkManualCompaction(captured,cut)).toBe('Retired summary');
+        await registry.unload('prepared');
+        await expect(manager.applyCompaction(source.id,'Retired summary',cut,{}, {source:captured})).rejects.toThrow('Compaction context or policy changed.');
+      } else {
+        manager.on('compaction:start',async()=>{await registry.unload('prepared');});
+        expect(await manager.checkAndTriggerCompaction(source.id)).toBe(false);
+      }
+      expect(summarize).not.toHaveBeenCalled();
+      expect(await manager.getRawEntries(source.id)).toEqual(before);
+    } finally {await registry.shutdown();}
+  });
+
   it('withdraws a held manual compaction preparation hook before any summary is generated',async()=>{
     const {manager,registry,source}=await fixture(),entered=latch(),held=latch();
     const owner=vi.fn(async ()=>{entered.release();await held.promise;}),later=vi.fn();

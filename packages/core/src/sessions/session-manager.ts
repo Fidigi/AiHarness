@@ -1590,7 +1590,7 @@ export class SessionManager {
   private onSessionUpdate?: (sessionId: string) => void;
   private store: JsonlSessionStore | null = null;
   private storeGeneration = 0;
-  private readonly compactionSources = new WeakMap<SessionCompactionSource, SessionPublicationAdmission & { sourceSessionId: string }>();
+  private readonly compactionSources = new WeakMap<SessionCompactionSource, SessionPublicationAdmission & { sourceSessionId: string; checkPreparation?: () => void }>();
   private compactionSettings: CompactionSettings = DEFAULT_COMPACTION_SETTINGS;
   private compactionContextWindow?: number;
   private readonly sessionCompactionWindows = new Map<string, number | undefined>();
@@ -1766,19 +1766,21 @@ export class SessionManager {
         ...result.keptEntries,
       ]);
 
+      let supplied: {summary:string;check():void}|undefined;
       const validateAdmission = (): void => {
         if (isCompactionAborted(signal)) throw new DOMException('Compaction cancelled', 'AbortError');
+        supplied?.check();
         admission.check();
         if (!isCurrent()) throw new Error('Compaction context or policy changed.');
       };
       validateAdmission();
-      const supplied=await this.checkCompactionPreparation(sessionId,firstKeptEntryId,reason,validateAdmission,signal);
+      supplied=await this.checkCompactionPreparation(sessionId,firstKeptEntryId,reason,validateAdmission,signal);
       validateAdmission();
       started = true;
       await this.emitLifecycle('compaction:start', { sessionId, automatic: true, tokensBefore }, source);
       validateAdmission();
       assertCompactionTranscript(result.toCompact);
-      const generated = supplied ?? await summarize(
+      const generated = supplied?.summary ?? await summarize(
         sessionId,
         result.toCompact,
         result.keptEntries,
@@ -2625,29 +2627,40 @@ export class SessionManager {
   async checkManualCompaction(source:SessionCompactionSource, firstKeptEntryId:string, signal?:AbortSignal):Promise<string|undefined> {
     const admission=this.compactionSources.get(source);
     if (!admission||!isValidEntryId(firstKeptEntryId))throw new Error('Compaction source is invalid.');
-    return this.checkCompactionPreparation(admission.sourceSessionId,firstKeptEntryId,'manual',()=>{
+    const prepared=await this.checkCompactionPreparation(admission.sourceSessionId,firstKeptEntryId,'manual',()=>{
       if(isCompactionAborted(signal))throw new DOMException('Compaction cancelled','AbortError');
       admission.check();
     },signal);
+    if (prepared) admission.checkPreparation=prepared.check;
+    return prepared?.summary;
   }
 
   private async checkCompactionPreparation(sessionId:string, firstKeptEntryId:string, reason:SessionCompactionPreparation['reason'],
-    validate:()=>void, signal?:AbortSignal):Promise<string|undefined> {
+    validate:()=>void, signal?:AbortSignal):Promise<{summary:string;check():void}|undefined> {
     validate();
     if (!this.compactionPreparationHooks.size) return;
+    const session=this.sessions.get(sessionId), cwd=session?.cwd, workspaceId=session?.workspaceId;
+    const globalGeneration=this.compactionHookGeneration;
+    const localGeneration=session && this.projectCompactionHookGenerations.get(session);
     return this.withBranchTicket(sessionId,signal,async ticket=>{
       const event=Object.freeze({sessionId,firstKeptEntryId,reason,signal:ticket.signal});
-      let summary:string|undefined;
+      let prepared:{summary:string;check():void}|undefined;
       for(const [key,{hook,source}] of [...this.compactionPreparationHooks]){
         if(source&&source!==ticket.source)continue;
         ticket.check();validate();
         if(!this.compactionPreparationHooks.has(key))throw new SessionBranchCancelledError();
         const result=await ticket.waitFor(Promise.resolve().then(()=>hook(event)));
         if(result===false||!this.compactionPreparationHooks.has(key))throw new SessionBranchCancelledError();
-        if(result!==undefined)summary=readPreparedCompactionSummary(result);
+        if(result!==undefined)prepared={summary:readPreparedCompactionSummary(result),check:()=>{
+          if (!this.compactionPreparationHooks.has(key)||globalGeneration!==this.compactionHookGeneration
+            || !session||this.sessions.get(sessionId)!==session||session.cwd!==cwd||session.workspaceId!==workspaceId
+            || this.projectCompactionHookGenerations.get(session)!==localGeneration) {
+            throw new Error('Compaction context or policy changed.');
+          }
+        }};
       }
-      ticket.check();validate();
-      return summary;
+      ticket.check();validate();prepared?.check();
+      return prepared;
     }).catch(error=>{
       if(error instanceof SessionBranchCancelledError)throw new DOMException('Compaction cancelled','AbortError');
       throw error;
@@ -2666,10 +2679,12 @@ export class SessionManager {
     const host=hostAdmission?{authorize:hostAdmission.authorize,commit:hostAdmission.commit}:undefined;
     const { signal, source } = copyCompactionOptions(options);
     if (isCompactionAborted(signal)) throw new DOMException('Compaction cancelled', 'AbortError');
-    const admission = source ? this.compactionSources.get(source) : this.compactionAdmission(sessionId);
+    const captured = source && this.compactionSources.get(source);
+    const admission = source ? captured : this.compactionAdmission(sessionId);
     if (!admission || admission.sourceSessionId !== sessionId) throw new Error('Compaction source is invalid.');
     const validate = (): void => {
       if (isCompactionAborted(signal)) throw new DOMException('Compaction cancelled', 'AbortError');
+      captured?.checkPreparation?.();
       admission.check();
     };
     validate();
