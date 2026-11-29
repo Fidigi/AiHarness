@@ -43,6 +43,23 @@ it('couples owned command new/switch actions to the actual RPC current session a
   expect(f.session.messages.some(message=>message.role==='user'&&message.content==='AFTER_NAVIGATION')).toBe(true);
   expect(f.manager.get(created.sessionId!)!.messages).toEqual([]);expect(f.records.some(record=>record.type==='session_info_changed')).toBe(true);
 });
+it('refuses held RPC switch admission when the exact destination is replaced',async()=>{
+  const f=await setup(),target=await f.manager.create({cwd:'/workspace'}),entered=gate(),held=gate(),observe=vi.fn();
+  await f.registry.load('selection-veto',api=>{
+    api.before('before:session:select',async event=>{if(event.reason==='switch'){entered.release();await held.promise;}});
+    api.on('session:activate',observe);
+  });
+  const pending=f.controller.handle({type:'switch_session',sessionPath:target.id});
+  try {
+    await Promise.race([entered.promise,pending.then(()=>{throw Error('Switch did not enter admission.');})]);
+    await f.manager.delete(target.id);
+    await f.manager.create({id:target.id,cwd:'/workspace'});
+  } finally {held.release();await pending;}
+  expect(await pending).toMatchObject({success:true,data:{cancelled:true}});
+  expect(await f.controller.handle({type:'get_state'})).toMatchObject({data:{sessionId:f.session.id}});
+  expect(observe).not.toHaveBeenCalled();
+});
+
 it.each(['session:activate','session:deactivate'] as const)('does not deliver held RPC %s to a replacement session or emit it on the wire',async event=>{
   const f=await setup(),observe=vi.fn(),entered=gate(),held=gate();
   await f.registry.load('activation',api=>api.on(event,observe));

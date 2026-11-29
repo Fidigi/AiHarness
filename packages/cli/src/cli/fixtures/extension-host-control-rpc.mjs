@@ -12,7 +12,7 @@ await writeFile(path.join(agent,'settings.json'),JSON.stringify({quietStartup:tr
 await writeFile(entry,`import assert from 'node:assert/strict';
 import {appendFile} from 'node:fs/promises';
 import {MockProvider,AgentAbortError,executeShellCommand,CredentialRedactor} from '@ai-harness/core';
-let metadataReads=0;let release,retained,entered=0,selection,shellWrite,shellContextWrite,unsubscribeShell,originalSession,navigatedSession,retainedSession,clonedSession,forkSourceSession;
+let metadataReads=0,selectionVeto=false;let release,retained,entered=0,selection,shellWrite,shellContextWrite,unsubscribeShell,originalSession,navigatedSession,retainedSession,clonedSession,forkSourceSession;
 const media={type:'image',name:'owned-input.png',mediaType:'image/png',url:'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAECAYAAACzzX7wAAAAEklEQVR4nGN4JqLRgA8z0F4BAIunNEEAnTvfAAAAAElFTkSuQmCC'};
 const trace=value=>appendFile(${JSON.stringify(trace)},JSON.stringify(value)+'\\n');
 class OwnedProvider extends MockProvider {
@@ -60,6 +60,11 @@ export default api=>{
   await trace({event:'shell',exitCode:result.exitCode});return{result:{exitCode:result.exitCode}};
  });
  if(${JSON.stringify(forkScenario)}){
+  api.before('before:session:select',async event=>{
+   assert.ok(Object.isFrozen(event));
+   await trace({event:'before-select',sessionId:event.sessionId,reason:event.reason,targetSessionId:event.targetSessionId});
+   if(selectionVeto)return false;
+  });
   api.on('session:activate',receipt=>trace({event:'session-activated',...receipt}));
   api.on('session:deactivate',receipt=>trace({event:'session-deactivated',...receipt}));
   api.on('system:shutdown',()=>trace({event:'host-shutdown'}));
@@ -68,6 +73,16 @@ export default api=>{
  api.registerProvider('selection-proof',{defaultConfig:{model:'second'},create:()=>new OwnedProvider({type:'mock',model:'second'})});
  api.registerCommand('owned',{description:'Owned session effects',handler:async(operation,ctx)=>{
   if(operation==='wait-idle'){assert.equal((await ctx.hostControl.activity.read()).state.idle,false);const waiting=ctx.hostControl.session.waitForIdle();await trace({event:'waiting'});assert.equal((await waiting).status,'accepted');assert.equal((await ctx.hostControl.activity.read()).state.idle,true);return;}
+  if(operation==='session-veto-on'){await ctx.sessionManager.create({id:'veto-target',cwd:ctx.cwd});selectionVeto=true;return;}
+  if(operation==='session-veto-new'||operation==='session-veto-switch'){
+   const action=operation==='session-veto-new'?{kind:'new'}:{kind:'switch',sessionId:'veto-target'};
+   const result=await ctx.hostControl.session.apply(action);await trace({event:operation,status:result.status});return;
+  }
+  if(operation==='session-veto-off'){
+   assert.equal(ctx.currentSessionId,'owned-rpc-navigation');
+   assert.deepEqual(ctx.sessionManager.list().map(session=>session.id).sort(),['owned-rpc-navigation','veto-target']);
+   selectionVeto=false;return;
+  }
   if(operation==='session-new'){originalSession=ctx.currentSessionId;retainedSession=ctx.hostControl.session;assert.ok(retainedSession);const result=await retainedSession.apply({kind:'new'});assert.equal(result.status,'accepted');navigatedSession=result.sessionId;assert.notEqual(navigatedSession,originalSession);assert.equal(ctx.currentSessionId,originalSession);assert.equal((await retainedSession.apply({kind:'new'})).status,'cancelled');await trace({event:'session-created',sessionId:navigatedSession});return;}
   if(operation==='session-tree'){const target=ctx.sessionManager.get(ctx.currentSessionId).messages.find(message=>message.content==='NATIVE_NAV_NEW_PROMPT').id;assert.equal((await ctx.hostControl.session.apply({kind:'navigate',entryId:target})).status,'accepted');assert.equal((await ctx.hostControl.session.apply({kind:'new'})).status,'cancelled');return;}
   if(operation==='session-fork'){const target=ctx.sessionManager.get(ctx.currentSessionId).messages.find(message=>message.content==='NATIVE_TREE_AFTER').id;const result=await ctx.hostControl.session.apply({kind:'forkBefore',entryId:target});assert.deepEqual(result,{status:'accepted',sessionId:ctx.currentSessionId,text:'NATIVE_TREE_AFTER'});assert.equal((await ctx.hostControl.session.apply({kind:'new'})).status,'cancelled');assert.ok(!ctx.sessionManager.get(ctx.currentSessionId).messages.some(message=>message.content==='NATIVE_TREE_AFTER'));await trace({event:'session-forked',text:result.text});return;}
@@ -127,7 +142,20 @@ try{
  const providerRows=await traces();assert.ok(providerRows.some(row=>row.event==='provider-admitted'&&row.source==='rpc'&&row.sessionId==='owned-rpc-provider'));assert.ok(providerRows.some(row=>row.event==='provider-physical'&&row.sessionId==='owned-rpc-provider'));assert.ok(providerRows.some(row=>row.event==='provider-restored'&&row.sessionId==='owned-rpc-provider'));
  }
  let independent;
- const navigation=open('owned-rpc-navigation');await navigation.command('session-new');let createdId=(await traces()).find(row=>row.event==='session-created').sessionId;assert.equal((await navigation.request('get_state')).data.sessionId,createdId);await navigation.command('session-stale');await navigation.request('prompt',{message:'NATIVE_NAV_NEW_PROMPT'});await navigation.waitSettled(1);await navigation.request('prompt',{message:'NATIVE_TREE_ABANDONED'});await navigation.waitSettled(2);await navigation.command('session-tree');await navigation.request('prompt',{message:'NATIVE_TREE_AFTER'});await navigation.waitSettled(3);if(forkScenario){await navigation.command('session-fork');assert.equal((await traces()).find(row=>row.event==='session-forked').text,'NATIVE_TREE_AFTER');await navigation.request('prompt',{message:'NATIVE_TREE_AFTER_FORK'});await navigation.waitSettled(4);await navigation.command('session-copy-fork');independent=(await traces()).find(row=>row.event==='session-copy-forked');createdId=independent.sessionId;assert.equal((await navigation.request('get_state')).data.sessionId,createdId);await navigation.request('prompt',{message:independent.text+'_COPY'});await navigation.waitSettled(5);}await navigation.command('session-clone');const clonedId=(await traces()).find(row=>row.event==='session-cloned').sessionId;assert.equal((await navigation.request('get_state')).data.sessionId,clonedId);await navigation.command('session-clone-context');await navigation.request('prompt',{message:'NATIVE_CLONE_AFTER'});await navigation.waitSettled(forkScenario?6:4);await navigation.command('session-return');assert.equal((await navigation.request('get_state')).data.sessionId,'owned-rpc-navigation');await navigation.request('prompt',{message:'NATIVE_NAV_OLD_PROMPT'});await navigation.waitSettled(forkScenario?7:5);await navigation.command('session-verify');await navigation.close();
+ const navigation=open('owned-rpc-navigation');
+ if(forkScenario){
+  await navigation.command('session-veto-on');
+  await navigation.command('session-veto-new');await navigation.command('session-veto-switch');
+  assert.deepEqual((await traces()).filter(row=>row.event.startsWith('session-veto-')).map(row=>row.status),['refused','refused']);
+  assert.deepEqual((await navigation.request('new_session')).data,{cancelled:true});
+  assert.deepEqual((await navigation.request('switch_session',{sessionPath:'veto-target'})).data,{cancelled:true});
+  await navigation.command('session-veto-off');
+  assert.deepEqual((await traces()).filter(row=>row.event==='before-select').map(row=>[row.sessionId,row.reason,row.targetSessionId]),[
+   ['owned-rpc-navigation','new',undefined],['owned-rpc-navigation','switch','veto-target'],
+   ['owned-rpc-navigation','new',undefined],['owned-rpc-navigation','switch','veto-target'],
+  ]);
+ }
+ await navigation.command('session-new');let createdId=(await traces()).find(row=>row.event==='session-created').sessionId;assert.equal((await navigation.request('get_state')).data.sessionId,createdId);await navigation.command('session-stale');await navigation.request('prompt',{message:'NATIVE_NAV_NEW_PROMPT'});await navigation.waitSettled(1);await navigation.request('prompt',{message:'NATIVE_TREE_ABANDONED'});await navigation.waitSettled(2);await navigation.command('session-tree');await navigation.request('prompt',{message:'NATIVE_TREE_AFTER'});await navigation.waitSettled(3);if(forkScenario){await navigation.command('session-fork');assert.equal((await traces()).find(row=>row.event==='session-forked').text,'NATIVE_TREE_AFTER');await navigation.request('prompt',{message:'NATIVE_TREE_AFTER_FORK'});await navigation.waitSettled(4);await navigation.command('session-copy-fork');independent=(await traces()).find(row=>row.event==='session-copy-forked');createdId=independent.sessionId;assert.equal((await navigation.request('get_state')).data.sessionId,createdId);await navigation.request('prompt',{message:independent.text+'_COPY'});await navigation.waitSettled(5);}await navigation.command('session-clone');const clonedId=(await traces()).find(row=>row.event==='session-cloned').sessionId;assert.equal((await navigation.request('get_state')).data.sessionId,clonedId);await navigation.command('session-clone-context');await navigation.request('prompt',{message:'NATIVE_CLONE_AFTER'});await navigation.waitSettled(forkScenario?6:4);await navigation.command('session-return');assert.equal((await navigation.request('get_state')).data.sessionId,'owned-rpc-navigation');await navigation.request('prompt',{message:'NATIVE_NAV_OLD_PROMPT'});await navigation.waitSettled(forkScenario?7:5);await navigation.command('session-verify');await navigation.close();
  if(forkScenario){
   const [startup,...events]=(await traces()).filter(row=>row.event==='session-activated');
   assert.deepEqual(startup,{event:'session-activated',reason:'startup',sessionId:'owned-rpc-navigation'});

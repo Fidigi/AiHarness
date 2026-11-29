@@ -748,8 +748,8 @@ export class RpcController {
         }
         case 'new_session': {
           await this.ensureIdle(command);
-          await this.newSession(typeof request.parentSession === 'string' ? request.parentSession : undefined);
-          return success(id, command, { cancelled: false });
+          const selected=await this.newSession(typeof request.parentSession === 'string' ? request.parentSession : undefined);
+          return success(id, command, { cancelled: selected===undefined });
         }
         case 'get_state':
           return success(id, command, this.state());
@@ -1027,8 +1027,8 @@ export class RpcController {
         }
         case 'switch_session': {
           await this.ensureIdle(command);
-          await this.switchSession(requiredString(request.sessionPath, 'sessionPath'));
-          return success(id, command, { cancelled: false });
+          const selected=await this.switchSession(requiredString(request.sessionPath, 'sessionPath'));
+          return success(id, command, { cancelled: selected===undefined });
         }
         case 'navigate_tree': {
           await this.ensureIdle(command);
@@ -1247,11 +1247,31 @@ export class RpcController {
     if(current()) await extensionRegistry.emitScoped('session:activate',{cwd,current,authorize:()=>authorize(cwd)},{sessionId:id,...selection});
   }
 
-  private async newSession(parentSession?: string, admission?: { check(): void; commit(): void; target?(session: Session): Promise<void> }): Promise<string> {
+  private captureSessionSelection(caller?:AbortSignal) {
+    const id=this.currentSessionId, {sessionManager,extensionRegistry,resolveHostControlCwd,toolContext}=this.context;
+    const source=sessionManager.get(id), cwd=source?.cwd, trust=toolContext.isProjectTrusted;
+    if (!source || !cwd || !resolveHostControlCwd || !trust) return;
+    const {workspaceId,activeLeafId}=source, navigation=this.activeNavigation;
+    const signal=AbortSignal.any([this.hostControlLifetime.signal,this.sessionCommandLifetime.signal,...(caller?[caller]:[])]);
+    const current=()=>!this.navigationRetired&&this.currentSessionId===id&&this.context.sessionManager===sessionManager
+      &&this.context.extensionRegistry===extensionRegistry&&this.activeNavigation===navigation&&!this.activeRun&&!this.promptAdmission
+      &&sessionManager.get(id)===source&&source.cwd===cwd&&source.workspaceId===workspaceId&&source.activeLeafId===activeLeafId;
+    return extensionRegistry.captureSessionSelection({cwd,current,authorize:async()=>await resolveHostControlCwd(cwd)===cwd&&await trust(cwd)===true},signal);
+  }
+
+  private async newSession(parentSession?: string, admission?: { signal:AbortSignal; check(): void; commit(): void; target?(session: Session): Promise<void> }): Promise<string|undefined> {
     admission?.check();
+    const sourceId=this.currentSessionId, guard=this.captureSessionSelection(admission?.signal);
     const session = await this.context.sessionManager.create({ parentId: parentSession, cwd: this.context.toolContext.cwd,
-      model: this.model, thinking: coreThinkingLevel(this.thinking) });
+      model: this.model, thinking: coreThinkingLevel(this.thinking) },guard?{
+      signal:guard.signal,current:guard.current,authorize:()=>guard.authorize({sessionId:sourceId,reason:'new'}),
+    }:undefined).catch(error=>{
+      if (guard && error instanceof DOMException && error.name==='AbortError') return undefined;
+      throw error;
+    });
+    if (!session || guard && !guard.current()) return;
     await admission?.target?.(session);
+    if (guard && !guard.current()) return;
     admission?.commit();
     const previousSessionId=this.currentSessionId, outgoing=this.context.sessionManager.get(previousSessionId);
     this.currentSessionId = session.id;
@@ -1262,18 +1282,25 @@ export class RpcController {
     return session.id;
   }
 
-  private async switchSession(requested: string, admission?: { check(): void; commit(): void; target(session: Session): Promise<void> }, reason:'switch'|'fork'|'clone'='switch'): Promise<string> {
+  private async switchSession(requested: string, admission?: { signal:AbortSignal; check(): void; commit(): void; target(session: Session): Promise<void> }, reason:'switch'|'fork'|'clone'='switch'): Promise<string|undefined> {
     admission?.check();
+    const sourceId=this.currentSessionId, guard=reason==='switch'?this.captureSessionSelection(admission?.signal):undefined;
     const sessionId = admission ? requested : path.basename(requested).replace(/\.jsonl$/i, '');
     const session = this.context.sessionManager.get(sessionId) ?? await this.context.sessionManager.loadFromStore(sessionId);
     admission?.check();
     if (!session) throw new Error(`Session not found: ${requested}`);
+    const {cwd,workspaceId,activeLeafId}=session, manager=this.context.sessionManager;
+    const sameTarget=()=>this.context.sessionManager===manager&&manager.get(session.id)===session
+      &&session.cwd===cwd&&session.workspaceId===workspaceId&&session.activeLeafId===activeLeafId;
     await admission?.target(session);
-    const fallback = await resolveVirtualModelFallback(this.context.sessionManager, session.id,
+    const fallback = await resolveVirtualModelFallback(manager, session.id,
       this.context.extensionRegistry.virtualModels, name => this.configuredProvider(name));
     admission?.check();
-    if (fallback) await this.context.sessionManager.update(session.id, { model: fallback.selection.id, providerConfig: { type: fallback.selection.provider } });
+    if (guard && session.id!==sourceId && !await guard.authorize({sessionId:sourceId,reason:'switch',targetSessionId:session.id},sameTarget)) return;
+    if (guard && (!guard.current()||!sameTarget())) return;
+    if (fallback) await manager.update(session.id, { model: fallback.selection.id, providerConfig: { type: fallback.selection.provider } });
     await admission?.target(session);
+    if (guard && (!guard.current()||!sameTarget())) return;
     admission?.commit();
     const previousSessionId=this.currentSessionId, outgoing=this.context.sessionManager.get(previousSessionId);
     this.currentSessionId = session.id;
@@ -1317,7 +1344,7 @@ export class RpcController {
         this.pendingSessionCommands.add(controller); this.activeNavigation = navigation;
         signal.addEventListener('abort',release,{once:true});
         try {
-          const admission = { check, commit: () => { check(); accept(); this.pendingSessionCommands.delete(controller); }, target: async (session: Session) => {
+          const admission = { signal, check, commit: () => { check(); accept(); this.pendingSessionCommands.delete(controller); }, target: async (session: Session) => {
             destination = session; check(); if (session.cwd !== cwd || await resolve(cwd) !== cwd || !await trust(cwd)) throw new AgentAbortError(); check();
           } };
           // This host has settings/context reload, not a native executable loader.
