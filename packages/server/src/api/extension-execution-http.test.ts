@@ -314,6 +314,8 @@ it('reloads only the addressed session from an owned command and retains the pri
  const mcpLog=path.join(root,'session-reload-second-mcp.jsonl');
  const mcpPeer=path.resolve('packages/core/src/mcp/fixtures/resource-server.mjs');
  const providerLog=path.join(root,'session-provider.jsonl'), declarationsLog=path.join(root,'session-model-declarations.txt');
+ const lifecycleLog=path.join(root,'session-generation-lifecycle.jsonl');
+ const lifecycle=async()=> (await readFile(lifecycleLog,'utf8').catch(()=> '')).trim().split('\n').filter(Boolean);
  const module=(tag:string)=>`import {MockProvider} from '@ai-harness/core';import {appendFileSync} from 'node:fs';
  export default api=>{
    api.registerProvider('mock',{overlay:true,create:(config,original)=>{
@@ -338,6 +340,9 @@ it('reloads only the addressed session from an owned command and retains the pri
      : args==='mcp' ? (await ctx.hostControl.refreshMcp()).status
      : args==='select' ? (await ctx.hostControl.selection.apply({kind:'model',provider:'mock',model:'model-second'})).status : '${tag}'});
    api.registerCommand('reload-${tag}',{description:'Palette ${tag}',handler:()=> '${tag}'});
+   for(const event of ['session:activate','session:create','session:delete','message:add']){
+     api.on(event,({sessionId,reason})=>appendFileSync(${JSON.stringify(lifecycleLog)},['${tag}',event,sessionId,reason].filter(Boolean).join(' ')+'\\n'));
+   }
    api.before('before:input',event=>({input:{...event.input,content:'${tag}:'+event.input.content}}));
  };`;
  const create=async()=>{const reply=await post('sessions',{cwd});expect(reply.status).toBe(201);return (await reply.json()).id as string;};
@@ -377,10 +382,13 @@ it('reloads only the addressed session from an owned command and retains the pri
      await Promise.race([ready,reload.then(value=>{throw Error(`Reload did not start: ${value}`);})]);
      expect(await invoke(source,'reload')).toBe('refused');
      expect(await invoke(peer,'read')).toBe('first');
+     expect(await lifecycle()).toEqual([]);
      const competing=await post('agent/runs',{sessionId:source,cwd,provider:'mock',input:'competing',toolPreset:'chat-only'});
      expect(competing.status).toBe(409);expect(await competing.json()).toMatchObject({code:'SESSION_EXTENSION_RELOAD_BUSY'});
      release();expect(await reload).toBe('accepted');
    }finally{release();held.mockRestore();await reload;}
+   const activated=`second session:activate ${source} reload`;
+   expect(await lifecycle()).toEqual([activated]);
    expect(shared?.aborted).toBe(false);
    expect(await invoke(source,'read')).toBe('second');expect(await invoke(peer,'read')).toBe('first');
    const palette=async(id:string,root=cwd)=>{
@@ -431,7 +439,9 @@ it('reloads only the addressed session from an owned command and retains the pri
      expect((await models(source)).status).toBe(409);
      expect(await choices(source)).toEqual([]);
      expect((await enroll(source,true)).status).toBe(409);
+     await services.sessionManager.addMessage(source,{role:'assistant',content:'untrusted event'},{skipAutoCompaction:true});
    } finally {await services.trustManager.trust(cwd);}
+   expect(await lifecycle()).toEqual([activated]);
    expect((await enroll(source,true)).status).toBe(201);
    const store=new EncryptedCredentialStore(path.join(data,'credentials.enc'),'synthetic-http-chooser-master');await store.load();
    const credentials=new ProviderCredentialService({store});
@@ -458,6 +468,19 @@ it('reloads only the addressed session from an owned command and retains the pri
    await writeFile(file,`export default api=>{api.registerProvider('mock',{overlay:true,create:()=>{throw Error('candidate provider failed');}});};`);
    expect(await invoke(source,'reload')).toBe('refused');
    expect(await invoke(source,'read')).toBe('second');expect(await invoke(peer,'read')).toBe('first');
+   expect(await lifecycle()).toEqual([activated,...(['second','first'] as const).flatMap((tag,i)=>{
+     const id=i===0?source:peer;
+     return Array(6).fill(`${tag} message:add ${id}`);
+   })]);
+   const beforeReplacement=await lifecycle();
+   await writeFile(file,module('third'));
+   const replaced=await post(route(source),args('reload'));
+   expect(replaced.status).toBe(200);
+   expect(await replaced.json()).toEqual({output:'cancelled',extensionsReloaded:true});
+   expect(await invoke(source,'read')).toBe('third');expect(await invoke(peer,'read')).toBe('first');
+   for(const id of [source,peer])expect((await fetch(`${base}/api/sessions/${id}`,{method:'DELETE',headers})).ok).toBe(true);
+   expect(await lifecycle()).toEqual([...beforeReplacement,`third session:activate ${source} reload`,
+     `third session:delete ${source}`,`first session:delete ${peer}`]);
  }finally{await rm(file,{force:true});await services.sessionManager.delete(source);await services.sessionManager.delete(peer);await services.mcpHost.releaseSession(peer);await services.reloadResources({cwd});}
 });
 

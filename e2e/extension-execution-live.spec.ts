@@ -506,9 +506,12 @@ test('owned Web command reloads only the addressed session executable',async({pa
       provider.getPublishedModels=()=>[{id:'${tag}-MODEL',name:'Native session model',capabilities:{toolCalls:true,imageInput:false,reasoning:false}}];
       return provider;
     }});
+    let activation;
+    api.on('session:activate',event=>{activation=event;});
     api.registerCommand('browser-session-reload',{description:'Verify isolated reload',handler:async(args,ctx)=>args==='apply'
-      ? 'RELOAD_'+(await ctx.hostControl.session.apply({kind:'reload'})).status : '${tag}'});
-    api.registerCommand('generation-${tag.endsWith('FIRST')?'first':'second'}',{description:'Generation command',handler:()=> '${tag}'});
+      ? 'RELOAD_'+(await ctx.hostControl.session.apply({kind:'reload'})).status : args==='activation'
+      ? (activation?.reason==='reload' ? 'ACTIVATED_${tag}_'+activation.sessionId : 'NOT_ACTIVATED') : '${tag}'});
+    api.registerCommand('generation-${tag.split('_').at(-1)!.toLowerCase()}',{description:'Generation command',handler:()=> '${tag}'});
   };`;
   const reload=()=>page.request.post('/api/plugins/reload',{data:{cwd:workspace.cwd,projectId:workspace.id}});
   const sessions:string[]=[];
@@ -550,12 +553,22 @@ test('owned Web command reloads only the addressed session executable',async({pa
     await expect(palette).toContainText('/generation-second');
     await expect(palette).not.toContainText('/generation-first');
     await command('read','BROWSER_RELOAD_SECOND');
+    await command('activation',`ACTIVATED_BROWSER_RELOAD_SECOND_${sessions[0]}`);
     await checkModel('BROWSER_RELOAD_SECOND','BROWSER_RELOAD_FIRST');
+    await writeFile(file,module('BROWSER_RELOAD_THIRD'));
+    await command('apply','RELOAD_cancelled');
+    await composer.fill('/generation-');
+    await expect(palette).toContainText('/generation-third');
+    await expect(palette).not.toContainText('/generation-second');
+    await command('read','BROWSER_RELOAD_THIRD');
+    await command('activation',`ACTIVATED_BROWSER_RELOAD_THIRD_${sessions[0]}`);
+    await checkModel('BROWSER_RELOAD_THIRD','BROWSER_RELOAD_SECOND');
     await visit(sessions[1]);
     await composer.fill('/generation-');
     await expect(palette).toContainText('/generation-first');
     await expect(palette).not.toContainText('/generation-second');
     await command('read','BROWSER_RELOAD_FIRST');
+    await command('activation','NOT_ACTIVATED');
     await checkModel('BROWSER_RELOAD_FIRST','BROWSER_RELOAD_SECOND');
     expect(modelPosts).toBe(0);
   }finally{

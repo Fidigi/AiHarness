@@ -1587,14 +1587,14 @@ export class SessionManager {
   
   // Event system for lifecycle hooks and extensions
   private emitter = new EventEmitter<EventMap>();
-  private readonly lifecycleSources = new WeakMap<object,{cwd?:string;current():boolean}>();
+  private readonly lifecycleSources = new WeakMap<object,{session:Session;cwd?:string;current():boolean}>();
 
   /** Native source for an exact event receipt; not part of the public event data. */
   captureLifecycleSource(data:object) { return this.lifecycleSources.get(data); }
 
   private lifecycleSource(session:Session, deleted=false) {
     const {id,cwd,workspaceId}=session;
-    return {cwd,current:()=>session.cwd===cwd&&session.workspaceId===workspaceId
+    return {session,cwd,current:()=>session.cwd===cwd&&session.workspaceId===workspaceId
       &&(deleted?!this.sessions.has(id):this.sessions.get(id)===session)};
   }
 

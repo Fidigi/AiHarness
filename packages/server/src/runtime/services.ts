@@ -238,8 +238,12 @@ export async function createRuntimeServices(
     skillCatalog,
     dataDir,
   );
+  const sessionGenerations = new Map<Session, {
+    registry: ExtensionRegistry; authorize(): Promise<boolean>; retire(): Promise<void>;
+  }>();
   extensionRegistry.attachSessionManager(sessionManager, async cwd =>
-    await workspaceManager.resolve(cwd,{kind:'directory'})===cwd&&await trustManager.isTrusted(cwd));
+    await workspaceManager.resolve(cwd,{kind:'directory'})===cwd&&await trustManager.isTrusted(cwd),
+    session => sessionGenerations.get(session));
   await registerWorkspaceTools(extensionRegistry, workspaceManager);
   if (exclusiveHost) await extensionRegistry.load('builtin:provider-administration-policy', api => {
     // Shell tools bypass the file-path boundary. Git-backed search tools can
@@ -665,21 +669,12 @@ export async function createRuntimeServices(
   const terminalRuntime = new TerminalRuntime({
     createRedactionStream: () => proxy.getCredentialRedactor().createStream(),
   });
-  const sessionGenerations = new Map<Session, ExtensionRegistry>();
   const disposeSessionRegistry=(registry:ExtensionRegistry)=>{
     proxy.releaseSessionProviders(registry);
     return registry.shutdown();
   };
   const pendingSessionReloads = new Map<string, Promise<boolean>>();
   const closing = new AbortController();
-  const deleteSessionGeneration = async ({sessionId}:{sessionId:string}) => {
-    for (const [source,registry] of [...sessionGenerations]) {
-      if (source.id!==sessionId || sessionManager.get(sessionId)===source) continue;
-      sessionGenerations.delete(source);
-      await Promise.all([disposeSessionRegistry(registry),...(!sessionManager.get(sessionId)?[mcpHost.releaseSession(sessionId)]:[])]);
-    }
-  };
-  sessionManager.on('session:delete',deleteSessionGeneration);
   const reloadSessionExtensions: NonNullable<RuntimeServices['reloadSessionExtensions']> = (source,caller,current,commit) => {
     const {id,cwd,workspaceId,activeLeafId}=source;
     if (exclusiveHost || closing.signal.aborted || caller.aborted || !cwd || !workspaceId || !current()
@@ -726,8 +721,27 @@ export async function createRuntimeServices(
         if (!reservation.publish(candidate)) return false;
         published=true;
         const previous=sessionGenerations.get(source);
-        sessionGenerations.set(source,candidate);
-        await Promise.all([mcpHost.releaseSession(id),previous && disposeSessionRegistry(previous)]);
+        const matchesWorkspace=()=>source.cwd===cwd&&source.workspaceId===workspaceId;
+        const currentGeneration=()=>!closing.signal.aborted&&matchesWorkspace()
+          &&(!sessionManager.get(id)||agentRuntime.getSessionExtensionRegistry(id)===candidate);
+        const generation={registry:candidate,authorize:async()=>{
+          if (!currentGeneration() || !await trusted()) return false;
+          const actual=await lstat(cwd);
+          return actual.isDirectory()&&actual.dev===identity.dev&&actual.ino===identity.ino&&currentGeneration();
+        },retire:async()=>{
+          if (sessionGenerations.get(source)!==generation) return;
+          sessionGenerations.delete(source);
+          await Promise.all([disposeSessionRegistry(candidate),...(!sessionManager.get(id)?[mcpHost.releaseSession(id)]:[])]);
+        }};
+        sessionGenerations.set(source,generation);
+        const lease=agentRuntime.captureSessionExtensionLease(source,candidate);
+        const sameTree=agentRuntime.captureTreeEpoch(source);
+        await Promise.allSettled([mcpHost.releaseSession(id),previous && disposeSessionRegistry(previous.registry)]);
+        await candidate.emitScoped('session:activate',{
+          cwd,requireAuthorization:true,authorize:generation.authorize,
+          current:()=>!!lease&&!lease.aborted&&sameTree()&&sessionGenerations.get(source)===generation
+            &&sessionManager.get(id)===source&&currentGeneration()&&source.activeLeafId===activeLeafId,
+        },{sessionId:id,reason:'reload'});
         return true;
       } catch { return false; }
       finally {
@@ -743,9 +757,9 @@ export async function createRuntimeServices(
     subagents: subagentRuntime,
     mcp: mcpInventory,
     extensions: { shutdown:async()=>{
-      closing.abort();sessionManager.off('session:delete',deleteSessionGeneration);
+      closing.abort();
       await Promise.allSettled(pendingSessionReloads.values());
-      await Promise.allSettled([...sessionGenerations.values()].map(disposeSessionRegistry));
+      await Promise.allSettled([...sessionGenerations.values()].map(({registry})=>disposeSessionRegistry(registry)));
       sessionGenerations.clear();await extensionRegistry.shutdown();
     } },
     agents: agentRuntime,

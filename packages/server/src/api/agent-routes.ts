@@ -308,7 +308,7 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>): Ro
         // A view switch is a request-local intent, never a Server-wide active session.
         let target: Session | undefined, forkText:string|undefined;
         const safeDraft=(text:string)=>Buffer.byteLength(text)<=65_536 && !/[\x00-\x08\x0b-\x1f\x7f-\x9f]/.test(text);
-        let creationAttempted=false, reloaded=false;
+        let creationAttempted=false, pendingReload:Promise<boolean>|undefined;
         const creationCurrent=()=>current() && session.metadata?.subagent!==true && session.activeLeafId===sourceLeaf
           && services.agentRuntime.getSessionRun(session.id)?.id===sourceRun
           && !session.commands?.some(row=>row.status==='running'||row.status==='queued');
@@ -329,8 +329,8 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>): Ro
                 if(action.kind==='reload'){
                   if(!reload || !reloadCaller?.current() || !creationCurrent())return undefined;
                   creationAttempted=true;
-                  reloaded=await reload(session,signal,()=>reloadCaller.current()&&creationCurrent(),commit);
-                  return reloaded?session.id:undefined;
+                  pendingReload=reload(session,signal,()=>reloadCaller.current()&&creationCurrent(),commit);
+                  return await pendingReload?session.id:undefined;
                 }
                 if(action.kind==='compact'){
                   if(!compactHost || !provider || !lease || !creationCurrent())return undefined;
@@ -423,6 +423,8 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>): Ro
           if(draftText===undefined)insert=true;
           draftText=combined;
         } : undefined);
+        // A self-reload retires the command owner; its cancelled handle is not the host's commit receipt.
+        const reloaded=await pendingReload;
         const destination:Session|undefined=target;
         const canSwitch=destination && targetCurrent(destination) && await idle(controller.signal) && targetCurrent(destination);
         const restore=canSwitch && forkText!==undefined ? services.redactText(forkText) : undefined;

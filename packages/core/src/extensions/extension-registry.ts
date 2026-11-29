@@ -380,7 +380,7 @@ type HookWorkspace = { cwd?: string; current(): boolean };
 
 
 const LIFECYCLE_EVENTS: Record<keyof EventMap, true> = {
-  'session:create': true, 'session:delete': true, 'session:update': true, 'session:switch': true,
+  'session:activate': true, 'session:create': true, 'session:delete': true, 'session:update': true, 'session:switch': true,
   'message:add': true, 'message:clear': true, 'compaction:start': true, 'compaction:end': true, 'compaction:error': true,
   'agent:start': true, 'agent:end': true, 'agent:error': true,
   'provider:call:start': true, 'provider:call:end': true, 'provider:call:error': true,
@@ -397,7 +397,8 @@ const BEFORE_EVENTS: Record<keyof BeforeHookMap, true> = {
 };
 
 type ExecutionObservation = Extract<keyof EventMap, `tool:${string}` | `provider:call:${string}`>;
-type ObservationScope = HookWorkspace & { authorize(): boolean | Promise<boolean> };
+type ObservationScope = HookWorkspace & { requireAuthorization?: boolean; authorize(): boolean | Promise<boolean> };
+type SessionLifecycleTarget = { registry: ExtensionRegistry; authorize(): Promise<boolean>; retire(): Promise<void> };
 const EXECUTION_OBSERVATIONS: Record<ExecutionObservation,true> = {
   'tool:call':true,'tool:result':true,'tool:error':true,
   'provider:call:start':true,'provider:call:end':true,'provider:call:error':true,
@@ -970,9 +971,9 @@ export class ExtensionRegistry {
 
   /** Native observation scope is not supplied by (or included in) the public event payload. */
   async emitScoped<K extends ExecutionObservation | SessionLifecycleEvent>(event:K,scope:ObservationScope,data:EventMap[K]):Promise<void> {
-    const payload={...data}, {cwd,current,authorize}=scope;
+    const payload={...data}, {cwd,current,requireAuthorization,authorize}=scope;
     let admitted:Promise<boolean>|undefined;
-    this.observationScopes.set(payload,{cwd,current,authorize:()=>admitted??=Promise.resolve().then(authorize).catch(()=>false)});
+    this.observationScopes.set(payload,{cwd,current,requireAuthorization,authorize:()=>admitted??=Promise.resolve().then(authorize).catch(()=>false)});
     try {await this.lifecycle.emit(event,payload);}
     finally {this.observationScopes.delete(payload);}
   }
@@ -1404,7 +1405,9 @@ export class ExtensionRegistry {
     };
   }
 
-  attachSessionManager(sessionManager: SessionManager, authorizeWorkspace?: (cwd:string)=>boolean|Promise<boolean>): void {
+  /** Isolated lifecycle targets replace observation for an exact source, not its peers or shared branch bindings. */
+  attachSessionManager(sessionManager: SessionManager, authorizeWorkspace?: (cwd:string)=>boolean|Promise<boolean>,
+    resolveLifecycleTarget?: (session:Session)=>SessionLifecycleTarget|undefined): void {
     const generation = this.sessionBindingGeneration = Symbol();
     const detachBranch = this.attachSessionBranchHooks(sessionManager);
     if (generation !== this.sessionBindingGeneration) { detachBranch(); throw new Error('Session branch binding was retired.'); }
@@ -1415,10 +1418,17 @@ export class ExtensionRegistry {
     const detach: Array<() => void> = [detachBranch];
 
     const attach = <K extends SessionLifecycleEvent>(event: K): void => {
-      const handler: EventHandler<EventMap[K]> = data => {
+      const handler: EventHandler<EventMap[K]> = async data => {
         const source=sessionManager.captureLifecycleSource(data),cwd=source?.cwd;
-        if(!source||!cwd||!authorizeWorkspace)return this.lifecycle.emit(event,data);
-        return this.emitScoped(event,{cwd,current:()=>generation===this.sessionBindingGeneration&&source.current(),
+        const target=source && resolveLifecycleTarget?.(source.session);
+        if (target) {
+          try {
+            await target.registry.emitScoped(event,{cwd,requireAuthorization:true,
+              current:()=>generation===this.sessionBindingGeneration&&source.current()&&resolveLifecycleTarget?.(source.session)===target,
+              authorize:target.authorize},data);
+          } finally { if(event==='session:delete')await target.retire(); }
+        } else if (!source||!cwd||!authorizeWorkspace) await this.lifecycle.emit(event,data);
+        else await this.emitScoped(event,{cwd,current:()=>generation===this.sessionBindingGeneration&&source.current()&&!resolveLifecycleTarget?.(source.session),
           authorize:()=>authorizeWorkspace(cwd)},data);
       };
       sessionManager.on(event, handler);
@@ -1673,12 +1683,13 @@ export class ExtensionRegistry {
         }
         const projectCwd=extension.source?.project?extension.source.cwd:undefined;
         let registered=true;
-        const scoped=Object.hasOwn(EXECUTION_OBSERVATIONS,event)||SESSION_EVENTS.some(key=>key===event);
-        const listener:EventHandler<EventMap[typeof event]>=projectCwd!==undefined&&scoped
+        const scoped=event==='session:activate'||Object.hasOwn(EXECUTION_OBSERVATIONS,event)||SESSION_EVENTS.some(key=>key===event);
+        const listener:EventHandler<EventMap[typeof event]>=scoped
           ? async data=>{
             const scope=data&&this.observationScopes.get(data);
+            if (projectCwd===undefined && !scope?.requireAuthorization && event!=='session:activate') return handler(data);
             const current=()=>registered&&!extension.componentLifetime.signal.aborted&&this.loaded.get(extension.id)===extension&&scope?.current();
-            if(scope?.cwd===projectCwd&&current()&&await scope.authorize()===true&&current())await handler(data);
+            if(scope&&(projectCwd===undefined||scope.cwd===projectCwd)&&current()&&await scope.authorize()===true&&current())await handler(data);
           } : handler;
         this.lifecycle.on(event,listener);
         const unsubscribe = () => {registered=false;this.lifecycle.off(event,listener);};
