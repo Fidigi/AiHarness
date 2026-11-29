@@ -23,10 +23,23 @@ it.each([
 ])('preserves native message provenance/delivery without starting a model itself: %j',async message=>{
   const f=fixture();expect(await f.control.send(message as ExtensionHostMessage)).toEqual({status:'accepted'});expect(f.send.mock.calls[0]![0]).toEqual(message);
 });
+it('detaches custom journal details before waiting for authorization', async () => {
+  const f = fixture(), details = { note: { text: 'original' } };
+  let release!: (allowed: boolean) => void;
+  f.authorize.mockImplementationOnce(() => new Promise(resolve => { release = resolve; }));
+  const pending = f.control.send({ kind:'custom', type:'review:note', content:'model text', display:false, details });
+  details.note.text = 'changed';
+  release(true);
+  expect(await pending).toEqual({status:'accepted'});
+  expect(f.send.mock.calls[0]?.[0]).toMatchObject({display:false,details:{note:{text:'original'}}});
+});
 it('refuses invalid/accessor/oversized messages without invoking authorization, send or stop',async()=>{
   const f=fixture();let accessed=false;
   const invalid=[undefined,null,{}, {kind:'user',content:'x',delivery:'nextTurn'}, {kind:'user',content:'x',sessionId:'foreign'},
     {kind:'custom',type:'bad type',content:'x'}, {kind:'custom',type:'ok',content:'x',triggerTurn:'yes'},
+    {kind:'user',content:'x',display:false}, {kind:'custom',type:'ok',content:'x',display:'false'},
+    {kind:'custom',type:'ok',content:'x',details:'x'.repeat(65536)},
+    {kind:'custom',type:'ok',content:'x',details:{get note(){accessed=true;return 'no';}}},
     {kind:'user',content:' '},{kind:'user',content:'x\0y'},{kind:'user',content:'x'.repeat(65536)},
     {kind:'user',get content(){accessed=true;return 'no';}}];
   for(const message of invalid)expect(await f.control.send(message as ExtensionHostMessage)).toEqual({status:'refused'});
