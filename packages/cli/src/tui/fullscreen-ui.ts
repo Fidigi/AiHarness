@@ -43,6 +43,14 @@ export class FullscreenUI extends TerminalUI {
   private promptLabel = '> ';
   private inputValue = '';
   private inputCursor = 0;
+  private editorFrame?:{value:string;cursor:number};
+  onDraftChange?: (text:string,cursor:number)=>void;
+
+  setEditorFrame(frame?:{value:string;cursor:number}):void {
+    if(!frame&&!this.editorFrame)return;
+    this.editorFrame=frame;
+    this.render();
+  }
   private inputBusy = false;
   private status = 'Prêt';
   private streamingContent = '';
@@ -126,6 +134,8 @@ export class FullscreenUI extends TerminalUI {
     this.inputValue = this.safeText(value);
     this.inputCursor = Math.min(this.inputValue.length,
       this.safeText(value.slice(0, Math.max(0, Math.min(value.length, cursor)))).length);
+    this.editorFrame=undefined;
+    this.onDraftChange?.(value,cursor);
     this.render();
   }
 
@@ -340,8 +350,10 @@ export class FullscreenUI extends TerminalUI {
       : this.statusVisible && this.terminalStatus
       ? statusLines(this.terminalStatus, this.editorStatus(), width, footerBudget)
         .map(line => chalk.hex(this.theme.colors.muted)(this.safeText(line))) : [];
-    const logicalLines = this.inputValue.split('\n');
-    const activeLine = this.inputValue.slice(0, this.inputCursor).split('\n').length - 1;
+    const editorFrame=view?undefined:this.editorFrame;
+    const inputValue=editorFrame?.value??this.inputValue,inputCursor=editorFrame?.cursor??this.inputCursor;
+    const logicalLines = inputValue.split('\n');
+    const activeLine = inputValue.slice(0, inputCursor).split('\n').length - 1;
     const editorHeight = Math.min(3, logicalLines.length, Math.max(1, height - 4 - panels.length - footer.length));
     const editorStart = Math.max(0, Math.min(activeLine - Math.floor(editorHeight / 2), logicalLines.length - editorHeight));
     const editorLines = logicalLines.slice(editorStart, editorStart + editorHeight);
@@ -361,14 +373,14 @@ export class FullscreenUI extends TerminalUI {
 
     while (visible.length < viewportHeight) visible.unshift('');
 
-    const lineStart = this.inputValue.slice(0, this.inputCursor).lastIndexOf('\n') + 1;
-    const caret = this.inputCursor - lineStart;
-    const label = activeLine === 0 ? this.promptLabel : '… ';
+    const lineStart = inputValue.slice(0, inputCursor).lastIndexOf('\n') + 1;
+    const caret = inputCursor - lineStart;
+    const label = editorFrame?'':activeLine === 0 ? this.promptLabel : '… ';
     const windowBefore = tailTerminalText((label + logicalLines[activeLine]!.slice(0, caret)).replace(/\t/g, ' '), width - 1);
     const input = editorLines.map((line, index) => {
       const absolute = editorStart + index;
       const text = absolute === activeLine
-        ? windowBefore + line.slice(caret) : (absolute === 0 ? this.promptLabel : '… ') + line;
+        ? windowBefore + line.slice(caret) : (editorFrame?'':absolute === 0 ? this.promptLabel : '… ') + line;
       return chalk.hex(this.theme.colors.accent)(clipTerminalText(text.replace(/\t/g, ' '), width));
     });
     const below = editorStart + editorHeight - 1 - activeLine;

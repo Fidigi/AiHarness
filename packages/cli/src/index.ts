@@ -2565,7 +2565,10 @@ async function main(): Promise<void> {
     fullscreenTerminal?.setInputBusy(true);
     try {
       await handleLine(input, submission);
-      if(input.trim())await refreshPanels();
+      if(input.trim()){
+        await refreshPanels();
+        fullscreenTerminal?.onDraftChange?.(inputDriver.getValue(),inputDriver.getCursor?.()??0);
+      }
     } finally {
       foregroundInputRunning = false;
       fullscreenTerminal?.setInputBusy(executableReloadRunning);
@@ -2834,6 +2837,37 @@ async function main(): Promise<void> {
       suspendDraft: () => fullscreenInput.suspendDraft(),
       replaceValue: (value, cursor) => fullscreenInput.replaceValue(value, cursor),
       performAction: action => fullscreenInput.performAction(action),
+    };
+    let editorFrameOperation:AbortController|undefined;
+    fullscreenTerminal.onDraftChange=(draft,cursor)=>{
+      editorFrameOperation?.abort();
+      editorFrameOperation=undefined;
+      fullscreenTerminal.setEditorFrame();
+      const entry=extensionRegistry.captureEditorRenderer();
+      const id=currentSessionId,cwd=workspaceCwd,source=sessionManager.get(id),workspace=source?.workspaceId;
+      if(!entry||entry.signal.aborted||source?.cwd!==cwd||entry.projectCwd&&entry.projectCwd!==cwd
+        ||Buffer.byteLength(draft)>65_536||/^[!/]/.test(draft.trimStart()))return;
+      const operation=new AbortController();editorFrameOperation=operation;
+      const signal=AbortSignal.any([entry.signal,operation.signal,hostControlLifetime.signal,providerHost.signal]);
+      const aborted=Object.getOwnPropertyDescriptor(AbortSignal.prototype,'aborted')!.get!.bind(signal);
+      const current=()=>!aborted()&&!shuttingDown&&!externalEditorOpen&&!hotkeyView&&!terminalInteractions?.active&&!activeSessionNavigation
+        &&currentSessionId===id&&ctx.currentSessionId===id&&sessionManager.get(id)===source&&source.cwd===cwd&&source.workspaceId===workspace
+        &&fullscreenInput.getValue()===draft&&fullscreenInput.getCursor()===cursor;
+      const authorized=async()=>current()&&await workspaceManager.resolve(cwd,{kind:'directory'})===cwd&&await checkProjectTrust(cwd)&&current();
+      const {render}=entry;
+      queueMicrotask(()=>{void (async()=>{
+        if(!await authorized())return;
+        const text=redactOutput(draft),visibleCursor=redactOutput(draft.slice(0,cursor)).length;
+        const frame=render(Object.freeze({text,cursor:Math.min(visibleCursor,text.length),cwd,sessionId:id,signal}));
+        if(!frame||typeof frame!=='object'||Reflect.ownKeys(frame).length!==2)return;
+        const before=Object.getOwnPropertyDescriptor(frame,'before')?.value,after=Object.getOwnPropertyDescriptor(frame,'after')?.value;
+        if(typeof before!=='string'||typeof after!=='string'||Buffer.byteLength(before)+Buffer.byteLength(after)>16_384)return;
+        const left=redactOutput(before),value=left+redactOutput(after);
+        if(!value||Buffer.byteLength(value)>16_384||redactOutput(value)!==value||/[\x00-\x08\x0b-\x1f\x7f-\x9f\u202a-\u202e\u2066-\u2069]/u.test(value))return;
+        if(!await authorized())return;
+        signal.addEventListener('abort',()=>fullscreenTerminal.setEditorFrame(),{once:true,signal:operation.signal});
+        fullscreenTerminal.setEditorFrame({value,cursor:left.length});
+      })().catch(()=>{/* Failed or withdrawn presentations leave the native input frame. */});});
     };
     // The operational screen must exist even when the welcome is suppressed.
     fullscreenTerminal.enter();
