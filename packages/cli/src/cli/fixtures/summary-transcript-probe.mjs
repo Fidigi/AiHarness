@@ -9,8 +9,9 @@ import { stripVTControlCharacters } from 'node:util';
 import * as Core from '@ai-harness/core';
 const [mode,kind]=process.argv.slice(2);
 const modes=['core-branch','sdk-auto','print-auto','json-auto','rpc-manual','rpc-auto','rpc-branch','regular','fullscreen','server-agent','server-auto'];
-assert.ok(modes.includes(mode));assert.ok(['private','ordinary','supplied'].includes(kind)||kind==='veto'&&mode.endsWith('-auto'));
-const veto=kind==='veto', supplied=kind==='supplied', local=veto||supplied;
+assert.ok(modes.includes(mode));assert.ok(['private','ordinary','supplied','instructions'].includes(kind)||kind==='veto'&&mode.endsWith('-auto'));
+const veto=kind==='veto', supplied=kind==='supplied', local=veto||supplied, instructions=kind==='instructions';
+const instructionHook=api=>{api.before('before:session:summary',()=>({customInstructions:'PROBE_BRANCH_FOCUS',replaceInstructions:true}));};
 const suppliedSummary='Prepared extension summary';
 const root=await mkdtemp(path.join(os.tmpdir(),'aih-summary-wire-')),cwd=path.join(root,'work'),agent=path.join(root,'agent'),sessions=path.join(agent,'sessions');
 await mkdir(cwd);await mkdir(agent);
@@ -32,8 +33,8 @@ try{
   await writeFile(path.join(agent,'settings.json'),JSON.stringify(settings));
   const store=new Core.JsonlSessionStore(sessions),manager=new Core.SessionManager({store});
   const session=await manager.create({cwd,title:'summary-source',autoCompaction:true,model:'fixture-model',providerConfig:{type:'local',model:'fixture-model',baseUrl}});
-  const automatic=mode.endsWith('-auto'),branch=mode.endsWith('-branch'),bulk=branch?1000:120000;
-  const observe=['regular','fullscreen','rpc-manual'].includes(mode);
+  const automatic=mode.endsWith('-auto'),branch=mode.endsWith('-branch')||instructions,bulk=branch?1000:120000;
+  const observe=!instructions&&['regular','fullscreen','rpc-manual'].includes(mode);
   const answer='PUBLIC_ANSWER '+ 'a'.repeat(branch?1000:110000), source=[
     {role:'user',content:'PUBLIC_USER '+ 'u'.repeat(bulk)},
     {role:'assistant',content:answer,blocks:[{type:'text',text:kind==='private'?'PUBLIC_RICH_BLOCK':answer},...(kind==='private'?[{type:'reasoning',text:'PRIVATE_THINKING'}]:[])],toolCalls:[{id:'lookup',name:'lookup',input:{path:'PUBLIC_PATH',reasoning:'PUBLIC_TOOL_REASONING',signature:'PUBLIC_TOOL_SIGNATURE'}}],...(kind==='private'?{metadata:{signature:'PRIVATE_SIGNATURE',replayPayload:{thought:'PRIVATE_SIGNED_PAYLOAD'}}}:{})},
@@ -55,7 +56,9 @@ try{
   if(!branch){const expected=Core.prepareCompactionContext(manager,session.id,'manual');assert.ok(expected);const kept=JSON.stringify(expected.keptMessages);assert.ok(kept.includes('RETAINED_USER'));assert.ok(kept.includes('RETAINED_ANSWER'));}
   if(mode==='core-branch'){
     const adapter=Core.createProviderBranchSummarizer(provider);
-    await manager.navigateTree(session.id,first,{summarize:true,...adapter});
+    const registry=instructions?new Core.ExtensionRegistry():undefined;
+    if(registry){registry.attachSessionManager(manager);await registry.load('instructions',instructionHook);}
+    try{await manager.navigateTree(session.id,first,{summarize:true,...adapter});}finally{await registry?.shutdown();}
   }else if(mode==='sdk-auto'){
     const {createAgentSession}=Core;let callbacks=0;
     const extensionRegistry=local?new Core.ExtensionRegistry():undefined;
@@ -101,7 +104,7 @@ try{
       };`);
       args.push('-e',fixture);rejectManual=true;
     }
-    if(local){const fixture=path.join(agent,'prepare.mjs');await writeFile(fixture,localModule);args.push('-e',fixture);}
+    if(local||instructions){const fixture=path.join(agent,'prepare.mjs');await writeFile(fixture,instructions?`export default ${instructionHook.toString()};`:localModule);args.push('-e',fixture);}
     const cli=process.env.AIH_SUMMARY_COMMAND?[]:[fileURLToPath(new URL('../../../dist/index.js',import.meta.url))];
     if(['regular','fullscreen'].includes(mode)){
       const {spawn:spawnPty}=await import(process.env.AIH_TEST_PTY_MODULE??'node-pty');let output='';
@@ -109,12 +112,14 @@ try{
       const visible=()=>stripVTControlCharacters(output);
       await wait(()=>visible().includes(mode==='regular'?'summary-source: ':'editor ready · Enter send'));
       const failedWith=label=>wait(()=>{const rendered=visible(),failed=rendered.lastIndexOf(label);return failed>=0&&rendered.indexOf('editor ready',failed)>=0;});
-      if(!local){
+      if(observe&&!local){
         output='';terminal.write('/compact\r');await failedWith('Compaction failed: Compaction cancelled');
         assert.equal(requests.length,0);
         output='';terminal.write('/compact\r');await failedWith('Compaction failed: no summary generated.');
       }
-      rejectManual=false;output='';terminal.write('/compact\r');await wait(()=>visible().includes('Compacted'));
+      rejectManual=false;output='';
+      if(instructions){terminal.write(`/navigate ${first} --summarize --instructions CALLER_FOCUS\r`);await wait(()=>visible().includes('Branch summary saved'));}
+      else{terminal.write('/compact\r');await wait(()=>visible().includes('Compacted'));}
       terminal.write('/quit\r');await wait(()=>terminalExit);assert.equal(terminalExit.exitCode,0,JSON.stringify({terminalExit,output}));assert.equal(terminalExit.signal??0,0);
     }else{
       const rpc=mode.startsWith('rpc-'),records=[];let stdout='',stderr='',buffer='',problem;
@@ -151,6 +156,7 @@ try{
     assert.ok(rows.length>0);assert.ok(rows.every(row=>row.sessionId===session.id&&row.reason===(automatic?'threshold':'manual')));
   } else {
   const transcript=JSON.stringify(summaries.at(-1));
+  if(instructions){assert.ok(transcript.includes('PROBE_BRANCH_FOCUS'));assert.doesNotMatch(transcript,/Summarize this abandoned conversation|CALLER_FOCUS/);}
   for(const marker of ['PUBLIC_ANSWER','PUBLIC_PATH','PUBLIC_TOOL_REASONING','PUBLIC_TOOL_SIGNATURE','PUBLIC_RESULT',...(!branch?['PUBLIC_USER']:[]),...(kind==='private'?['PUBLIC_RICH_BLOCK']:[])])assert.ok(transcript.includes(marker),marker);
   for(const marker of ['PRIVATE_THINKING','PRIVATE_SIGNATURE','PRIVATE_SIGNED_PAYLOAD','PRIVATE_FULL_RESULT','PRIVATE_DOWNLOAD',...(!branch?['RETAINED_USER','RETAINED_ANSWER']:[])])assert.ok(!transcript.includes(marker),marker);
   assert.deepEqual(summaries[0].tools??[],[]);
@@ -161,7 +167,8 @@ try{
   }
   const restored=new Core.SessionManager({store:new Core.JsonlSessionStore(sessions)});await restored.loadFromStore(session.id);const after=await restored.getRawEntries(session.id);
   assert.ok(before.every(entry=>after.some(value=>value.id===entry.id&&JSON.stringify(value)===JSON.stringify(entry))));
-  if(branch)assert.ok(after.some(entry=>entry.type==='branch_summary'&&entry.summary==='PUBLIC_SUMMARY'));
+  if(branch)assert.ok(after.some(entry=>entry.type==='branch_summary'&&entry.summary==='PUBLIC_SUMMARY'
+    && (!instructions||entry.parentEntryId===first&&entry.usage?.totalTokens===26)));
   else {
     const entries=after.filter(entry=>entry.type==='compaction');assert.equal(entries.length,veto?0:1);
     if(supplied){const [entry]=entries;assert.equal(entry.summary,suppliedSummary);assert.equal(entry.provider,undefined);assert.equal(entry.model,undefined);assert.equal(entry.usage,undefined);}

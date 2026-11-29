@@ -27,8 +27,12 @@ export interface BranchSummaryEvent {
   readonly maxOutputTokens: number;
   readonly maxOutputBytes: number;
 }
-export type BranchSummaryHook = (event: Readonly<BranchSummaryEvent>) => void | false | BranchSummaryOutput
-  | Promise<void | false | BranchSummaryOutput>;
+export interface BranchSummaryInstructions {
+  customInstructions: string;
+  replaceInstructions?: boolean;
+}
+export type BranchSummaryHook = (event: Readonly<BranchSummaryEvent>) => void | false | BranchSummaryOutput | BranchSummaryInstructions
+  | Promise<void | false | BranchSummaryOutput | BranchSummaryInstructions>;
 export type BranchSummarizer = (request: BranchSummaryRequest) => Promise<BranchSummaryOutput>;
 
 export interface BranchNavigationOptions {

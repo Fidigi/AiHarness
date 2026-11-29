@@ -93,7 +93,9 @@ describe('extension branch cancellation bridge', () => {
     } finally {await registry.shutdown();}
   });
 
-  it.each([true, false])('reauthorizes a supplied tree summary at publication (trusted=%s)', async allow => {
+  it.each(['trusted-output', 'withdrawn-output', 'withdrawn-instructions'])('reauthorizes the tree summary at publication (%s)', async scenario => {
+    const fromInstructions = scenario === 'withdrawn-instructions';
+    const allow = scenario === 'trusted-output';
     const manager = new SessionManager(), registry = new ExtensionRegistry();
     const source = await manager.create({ cwd: '/project' });
     let trusted = true, supplied = false;
@@ -103,17 +105,22 @@ describe('extension branch cancellation bridge', () => {
     await registry.load('tree-summary', api => {
       api.before('before:session:summary', () => {
         supplied = true;
-        return { summary: 'Owned tree summary' };
+        return fromInstructions ? { customInstructions: 'Focus on verified evidence' } : { summary: 'Owned tree summary' };
       });
     }, { project: true, cwd: '/project' });
     try {
       const before = await manager.getRawEntries(source.id), leaf = source.activeLeafId;
-      const summarize = vi.fn(async () => ({ summary: 'Fallback' })), commit = vi.fn();
+      const summarize = vi.fn(async ({ messages }: import('../sessions/branch-summarization.js').BranchSummaryRequest) => {
+        expect(messages[0].content).toContain('Additional focus: Focus on verified evidence');
+        trusted = false;
+        return { summary: 'Provider result' };
+      });
+      const commit = vi.fn();
       const result = await manager.navigateTree(source.id, source.messages[0].id, { summarize: true, summarizer: summarize }, {
-        authorize: async () => { if (supplied) trusted = allow; return true; }, commit,
+        authorize: async () => { if (supplied && !fromInstructions) trusted = allow; return true; }, commit,
       });
       expect(supplied).toBe(true);
-      expect(summarize).not.toHaveBeenCalled();
+      expect(summarize).toHaveBeenCalledTimes(fromInstructions ? 1 : 0);
       if (allow) {
         expect(result).toMatchObject({ status: 'navigated', summary: { summary: 'Owned tree summary' } });
         expect(commit).toHaveBeenCalledOnce();
@@ -123,6 +130,34 @@ describe('extension branch cancellation bridge', () => {
         expect(source.activeLeafId).toBe(leaf);
         expect(await manager.getRawEntries(source.id)).toEqual(before);
       }
+    } finally { await registry.shutdown(); }
+  });
+
+  it('allows only opted-in, bounded instruction changes and keeps supplied output precedence', async () => {
+    const { manager, registry, source } = await fixture();
+    const target = source.messages[0].id;
+    await manager.addMessage(source.id, { role: 'assistant', content: 'Abandoned context' });
+    const summarize = vi.fn(async () => ({ summary: 'Provider summary' }));
+    const getInstructions = vi.fn(() => 'Do not invoke this getter');
+    const patch = vi.fn(() => ({ customInstructions: 'Evidence '.repeat(200) }));
+    await registry.load('summary-prompt', api => { api.before('before:session:summary', patch); });
+    try {
+      await expect(manager.navigateTree(source.id, source.activeLeafId!, { summarizer: summarize })).resolves.toMatchObject({ status: 'navigated' });
+      expect(patch).not.toHaveBeenCalled();
+      await expect(manager.navigateTree(source.id, target, { summarize: true, summarizer: summarize,
+        contextWindow: 1400, reserveTokens: 200 })).rejects.toThrow('token budget is invalid');
+      let remove!: () => void;
+      await registry.load('invalid-prompt', api => { remove = api.before('before:session:summary', () =>
+        Object.defineProperty({}, 'customInstructions', { get: getInstructions }) as { customInstructions: string }); });
+      await expect(manager.navigateTree(source.id, target, { summarize: true, summarizer: summarize })).rejects.toThrow('Branch summary hook failed');
+      expect(getInstructions).not.toHaveBeenCalled();
+      remove();
+      await registry.load('summary-output', api => { api.before('before:session:summary', () => ({ summary: 'Supplied output' })); });
+      await registry.load('summary-late-prompt', api => { api.before('before:session:summary', () => ({ customInstructions: 'Ignore this when supplied' })); });
+      await expect(manager.navigateTree(source.id, target, { summarize: true, summarizer: summarize })).resolves.toMatchObject({
+        status: 'navigated', summary: { summary: 'Supplied output' },
+      });
+      expect(summarize).not.toHaveBeenCalled();
     } finally { await registry.shutdown(); }
   });
 

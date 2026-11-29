@@ -345,7 +345,7 @@ export type {
 export { createProviderBranchSummarizer } from './sessions/provider-branch-summarizer.js';
 export type {
   BranchNavigationOptions, BranchNavigationResult, BranchSummaryRequest, BranchSummaryOutput, BranchSummarizer,
-  BranchSummaryEvent, BranchSummaryHook,
+  BranchSummaryEvent, BranchSummaryHook, BranchSummaryInstructions,
 } from './sessions/branch-summarization.js';
 export type { SessionContextEdit, SessionLoadout, SessionFileOperations, SessionCompactionCheckpoint } from './sessions/session-context-state.js';
 export { getSessionAccounting } from './sessions/session-accounting.js';

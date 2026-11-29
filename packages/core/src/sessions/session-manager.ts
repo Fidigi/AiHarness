@@ -28,8 +28,8 @@ import {
 import {
   collectAbandonedEntries, copyBranchNavigationOptions, prepareBranchSummary,
 } from './branch-summarization.js';
-import type { BranchNavigationOptions, BranchNavigationResult, BranchSummaryEvent, BranchSummaryHook, BranchSummaryOutput } from './branch-summarization.js';
-import { copyBranchSummaryAccounting, copyBranchSummaryEvent, copyBranchSummaryOutput } from './session-branch-summary.js';
+import type { BranchNavigationOptions, BranchNavigationResult, BranchSummaryEvent, BranchSummaryHook, BranchSummaryInstructions, BranchSummaryOutput } from './branch-summarization.js';
+import { copyBranchSummaryAccounting, copyBranchSummaryEvent, copyBranchSummaryOutput, copyBranchSummaryOverride } from './session-branch-summary.js';
 import { copySessionCustomValue } from './session-custom-data.js';
 import { ownMessageBlocks, type InputMessageBlock } from './message-blocks.js';
 import { collectFileOperations, copyContextEdit, copyLoadout, loadoutChanges, reconstructLoadout, validContextStateEntry } from './session-context-state.js';
@@ -1852,7 +1852,7 @@ export class SessionManager {
 
   private async runBranchSummaryHooks(event: BranchSummaryEvent, ticket: SessionBranchTicket) {
     const captured = copyBranchSummaryEvent(event);
-    let supplied: { output: BranchSummaryOutput; authorize?: () => Promise<boolean> } | undefined;
+    let supplied: { output: BranchSummaryOutput | BranchSummaryInstructions; authorize?: () => Promise<boolean> } | undefined;
     for (const {hook,source} of [...this.branchSummaryHooks.values()]) {
       if (source && (source !== ticket.source || this.sessions.get(captured.sourceSessionId) !== source)) continue;
       ticket.check(); let result: unknown;
@@ -1861,7 +1861,10 @@ export class SessionManager {
       catch { ticket.check(); throw new Error('Branch summary hook failed.'); }
       ticket.check();
       if (result === false) { ticket.cancel(); ticket.check(); }
-      if (result !== undefined) supplied = { output: copyBranchSummaryOutput(result, captured.maxOutputBytes), authorize };
+      if (result !== undefined) {
+        const output = copyBranchSummaryOverride(result, captured.maxOutputBytes);
+        if ('summary' in output || !supplied || !('summary' in supplied.output)) supplied = { output, authorize };
+      }
     }
     return supplied;
   }
@@ -3120,7 +3123,7 @@ export class SessionManager {
     await this.branchAdmissions.run(ticket,{operation:'navigate',entryId,position:'at',externalSource:false});
     if (!currentSource()) return {status:'stale'};
     const abandoned = collectAbandonedEntries(snapshot.raw, snapshot.from, entryId);
-    const request = settings.summarize && snapshot.from && abandoned.length
+    let request = settings.summarize && snapshot.from && abandoned.length
       ? prepareBranchSummary(abandoned, snapshot.from, entryId, { ...settings, signal: callerSignal }) : undefined;
     let generated: { summary: string } & BranchSummaryAccounting | undefined;
     let authorizeSummary: (() => Promise<boolean>) | undefined;
@@ -3134,10 +3137,21 @@ export class SessionManager {
         tokenBudget: request.tokenBudget, maxOutputTokens: request.maxOutputTokens, maxOutputBytes }, ticket);
       if (!currentSource()) return {status:'stale'};
       authorizeSummary = supplied?.authorize;
-      let output: unknown = supplied?.output;
-      if (output === undefined) {
+      let output: unknown;
+      if (supplied?.output && 'summary' in supplied.output) output = supplied.output;
+      else {
         if (!settings.summarizer) throw new Error('No branch summarizer configured.');
-        output = await ticket.waitFor(Promise.resolve().then(() => settings.summarizer!(request)));
+        if (supplied) {
+          request = prepareBranchSummary(abandoned, request.fromEntryId, request.targetEntryId, {
+            ...settings, ...supplied.output, signal: callerSignal,
+          });
+          if (!request) throw new Error('Branch summary instructions are invalid.');
+          if (authorizeSummary && await ticket.waitFor(authorizeSummary()) !== true) throw new SessionBranchCancelledError();
+          ticket.check();
+          if (!currentSource()) return {status:'stale'};
+        }
+        const admitted = request;
+        output = await ticket.waitFor(Promise.resolve().then(() => settings.summarizer!(admitted)));
       }
       ticket.check();
       const { summary: rawSummary, ...accounting } = copyBranchSummaryOutput(output, maxOutputBytes);

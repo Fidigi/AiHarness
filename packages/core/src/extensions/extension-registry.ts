@@ -22,8 +22,8 @@ import { SessionManager, readPreparedCompactionSummary, type SessionCompactionEv
 import { copySessionCustomValue } from '../sessions/session-custom-data.js';
 import { copySessionBranchEvent } from '../sessions/session-branch-admission.js';
 import type { SessionBranchEvent } from '../sessions/session-branch-admission.js';
-import type { BranchSummaryEvent, BranchSummaryOutput } from '../sessions/branch-summarization.js';
-import { copyBranchSummaryEvent, copyBranchSummaryOutput } from '../sessions/session-branch-summary.js';
+import type { BranchSummaryEvent, BranchSummaryInstructions, BranchSummaryOutput } from '../sessions/branch-summarization.js';
+import { copyBranchSummaryEvent, copyBranchSummaryOverride } from '../sessions/session-branch-summary.js';
 import type { AgentToolExposure, AgentToolNamespace } from '../tools/tool-selection.js';
 import type { ToolProgressInput } from '../agent/tool-progress.js';
 import { awaitAgentAdmission } from '../agent/prestart-admission.js';
@@ -312,7 +312,7 @@ export type BeforeHookResult<T> = void | false | HookCancellation
     : T extends BeforeHookMap['before:message'] ? { content: string }
     : T extends BeforeHookMap['before:tool:result'] ? { result: Partial<ExtensionToolResult> }
     : T extends SessionCompactionPreparation ? {summary:string}
-    : T extends SessionBranchEvent | SessionSelectionEvent ? never : T extends BranchSummaryEvent ? BranchSummaryOutput
+    : T extends SessionBranchEvent | SessionSelectionEvent ? never : T extends BranchSummaryEvent ? BranchSummaryOutput | BranchSummaryInstructions
     : T extends SessionCompactionEvent ? { summary: string } : Partial<T>);
 export type BeforeHookHandler<T> = (data: Readonly<T>) => BeforeHookResult<T> | Promise<BeforeHookResult<T>>;
 
@@ -322,6 +322,7 @@ export interface BeforeHookExecution<T> {
   reason?: string;
   /** Present only for before:session:summary; a detached validated override. */
   summary?: BranchSummaryOutput;
+  summaryInstructions?: BranchSummaryInstructions;
   compactionSummary?: string;
   shellResult?: ShellCommandReplacement;
   inputHandled?: boolean;
@@ -1373,7 +1374,7 @@ export class ExtensionRegistry {
     requireAuthorization?: (authorize: () => Promise<boolean>) => void): Promise<BeforeHookExecution<BranchSummaryEvent>> {
     const captured = copyBranchSummaryEvent(data);
     const {entries,withdrawn,run,authorizeResult}=this.captureJournalHooks('before:session:summary',workspace);
-    let summary: BranchSummaryOutput | undefined;
+    let override: BranchSummaryOutput | BranchSummaryInstructions | undefined;
     for (const entry of entries) {
       if (captured.signal.aborted || withdrawn()) return { data: captured, cancelled: true };
       if(entry.ownerSignal.aborted)continue;
@@ -1384,10 +1385,14 @@ export class ExtensionRegistry {
       if (result && typeof result === 'object' && Object.hasOwn(result, 'cancel')) {
         return { data: captured, cancelled: true, reason: this.copyBranchCancellation(result) };
       }
-      summary = copyBranchSummaryOutput(result, captured.maxOutputBytes);
-      requireAuthorization?.(authorizeResult(entry));
+      const next = copyBranchSummaryOverride(result, captured.maxOutputBytes);
+      if ('summary' in next || !override || !('summary' in override)) {
+        override = next;
+        requireAuthorization?.(authorizeResult(entry));
+      }
     }
-    return { data: captured, cancelled: false, ...(summary ? { summary } : {}) };
+    if (!override) return { data: captured, cancelled: false };
+    return { data: captured, cancelled: false, ...('summary' in override ? { summary: override } : { summaryInstructions: override }) };
   }
 
   private async runCompactionBefore(data: SessionCompactionEvent, workspace?: HookWorkspace): Promise<BeforeHookExecution<SessionCompactionEvent>> {
@@ -1446,7 +1451,7 @@ export class ExtensionRegistry {
       const detachSummary = manager.onBeforeBranchSummary(async (event, requireAuthorization) => {
         if(!owns(event.sourceSessionId))return;
         const result = await this.runSummaryBefore(event, workspace(event.sourceSessionId), requireAuthorization);
-        return result.cancelled ? false : result.summary;
+        return result.cancelled ? false : result.summary ?? result.summaryInstructions;
       }, source);
       try {
         const detachCompaction = manager.onBeforeCompaction(async event => {
