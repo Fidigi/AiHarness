@@ -759,7 +759,8 @@ async function main(): Promise<void> {
   for (const error of resourceLoadResult.errors) reportError(`Ressource : ${error.message}`);
 
   const extensionRegistry = extensionStartup?.registry ?? new ExtensionRegistry();
-  extensionRegistry.attachSessionManager(sessionManager);
+  extensionRegistry.attachSessionManager(sessionManager, async cwd =>
+    await workspaceManager.resolve(cwd,{kind:'directory'})===cwd&&await checkProjectTrust(cwd));
   const mcpOAuth = process.env.AI_HARNESS_MASTER_KEY && settingsResolution.agentDirTrusted
     ? new McpOAuthCredentialManager(
       new EncryptedCredentialStore(

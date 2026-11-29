@@ -235,7 +235,8 @@ export async function createRuntimeServices(
     skillCatalog,
     dataDir,
   );
-  extensionRegistry.attachSessionManager(sessionManager);
+  extensionRegistry.attachSessionManager(sessionManager, async cwd =>
+    await workspaceManager.resolve(cwd,{kind:'directory'})===cwd&&await trustManager.isTrusted(cwd));
   await registerWorkspaceTools(extensionRegistry, workspaceManager);
   if (exclusiveHost) await extensionRegistry.load('builtin:provider-administration-policy', api => {
     // Shell tools bypass the file-path boundary. Git-backed search tools can

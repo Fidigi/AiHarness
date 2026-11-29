@@ -29,7 +29,7 @@ import type { ToolProgressInput } from '../agent/tool-progress.js';
 import { awaitAgentAdmission } from '../agent/prestart-admission.js';
 import { copyExecutionHookPatch, copyExtensionResult, isExecutionHook, type AgentRunTrigger, type ExtensionCustomTrigger, type ExecutionHookName } from './execution-hooks.js';
 export type { AgentRunTrigger, ExtensionCustomTrigger } from './execution-hooks.js';
-import { EventEmitter, type EventHandler, type EventMap } from '../utils/event-emitter.js';
+import { EventEmitter, type EventHandler, type EventMap, type SessionLifecycleEvent } from '../utils/event-emitter.js';
 
 import { validateExtensionOption, type ExtensionOption, type ExtensionOptionDescriptor, type ExtensionOptionValue } from './startup-options.js';
 export type { ExtensionOption, ExtensionOptionDescriptor, ExtensionOptionValue } from './startup-options.js';
@@ -377,8 +377,7 @@ type HostBeforeHook<K extends keyof BeforeHookMap> = (data: Readonly<BeforeHookM
 type StoredBeforeHook = HostBeforeHook<keyof BeforeHookMap>;
 type OwnedBeforeHook = Owned<StoredBeforeHook> & { projectCwd?: string; ownerSignal: AbortSignal };
 type HookWorkspace = { cwd?: string; current(): boolean };
-type SessionEvent = 'session:create' | 'session:delete' | 'session:update' | 'session:switch'
-  | 'message:add' | 'message:clear' | 'compaction:start' | 'compaction:end' | 'compaction:error';
+
 
 const LIFECYCLE_EVENTS: Record<keyof EventMap, true> = {
   'session:create': true, 'session:delete': true, 'session:update': true, 'session:switch': true,
@@ -404,7 +403,7 @@ const EXECUTION_OBSERVATIONS: Record<ExecutionObservation,true> = {
   'provider:call:start':true,'provider:call:end':true,'provider:call:error':true,
 };
 
-const SESSION_EVENTS: SessionEvent[] = [
+const SESSION_EVENTS: readonly SessionLifecycleEvent[] = [
   'session:create',
   'session:delete',
   'session:update',
@@ -947,7 +946,7 @@ export class ExtensionRegistry {
   }
 
   /** Native observation scope is not supplied by (or included in) the public event payload. */
-  async emitScoped<K extends ExecutionObservation>(event:K,scope:ObservationScope,data:EventMap[K]):Promise<void> {
+  async emitScoped<K extends ExecutionObservation | SessionLifecycleEvent>(event:K,scope:ObservationScope,data:EventMap[K]):Promise<void> {
     const payload={...data}, {cwd,current,authorize}=scope;
     let admitted:Promise<boolean>|undefined;
     this.observationScopes.set(payload,{cwd,current,authorize:()=>admitted??=Promise.resolve().then(authorize).catch(()=>false)});
@@ -1360,7 +1359,7 @@ export class ExtensionRegistry {
     };
   }
 
-  attachSessionManager(sessionManager: SessionManager): void {
+  attachSessionManager(sessionManager: SessionManager, authorizeWorkspace?: (cwd:string)=>boolean|Promise<boolean>): void {
     const generation = this.sessionBindingGeneration = Symbol();
     const detachBranch = this.attachSessionBranchHooks(sessionManager);
     if (generation !== this.sessionBindingGeneration) { detachBranch(); throw new Error('Session branch binding was retired.'); }
@@ -1370,8 +1369,13 @@ export class ExtensionRegistry {
     if (generation !== this.sessionBindingGeneration) { detachBranch(); throw new Error('Session branch binding was retired.'); }
     const detach: Array<() => void> = [detachBranch];
 
-    const attach = <K extends SessionEvent>(event: K): void => {
-      const handler: EventHandler<EventMap[K]> = data => this.lifecycle.emit(event, data);
+    const attach = <K extends SessionLifecycleEvent>(event: K): void => {
+      const handler: EventHandler<EventMap[K]> = data => {
+        const source=sessionManager.captureLifecycleSource(data),cwd=source?.cwd;
+        if(!source||!cwd||!authorizeWorkspace)return this.lifecycle.emit(event,data);
+        return this.emitScoped(event,{cwd,current:()=>generation===this.sessionBindingGeneration&&source.current(),
+          authorize:()=>authorizeWorkspace(cwd)},data);
+      };
       sessionManager.on(event, handler);
       detach.push(() => sessionManager.off(event, handler));
     };
@@ -1624,7 +1628,8 @@ export class ExtensionRegistry {
         }
         const projectCwd=extension.source?.project?extension.source.cwd:undefined;
         let registered=true;
-        const listener:EventHandler<EventMap[typeof event]>=projectCwd!==undefined&&Object.hasOwn(EXECUTION_OBSERVATIONS,event)
+        const scoped=Object.hasOwn(EXECUTION_OBSERVATIONS,event)||SESSION_EVENTS.some(key=>key===event);
+        const listener:EventHandler<EventMap[typeof event]>=projectCwd!==undefined&&scoped
           ? async data=>{
             const scope=data&&this.observationScopes.get(data);
             const current=()=>registered&&!extension.componentLifetime.signal.aborted&&this.loaded.get(extension.id)===extension&&scope?.current();

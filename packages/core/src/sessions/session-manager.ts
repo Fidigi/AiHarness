@@ -15,7 +15,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
 import * as fs from 'fs/promises';
 import * as path from 'path';
-import type { EventHandler, EventMap } from '../utils/event-emitter.js';
+import type { EventHandler, EventMap, SessionLifecycleEvent } from '../utils/event-emitter.js';
 import { EventEmitter } from '../utils/event-emitter.js';
 import { readStableDirectoryEntries } from '../security/stable-directory.js';
 import { releaseStableLockPath } from '../security/stable-lock.js';
@@ -1587,6 +1587,22 @@ export class SessionManager {
   
   // Event system for lifecycle hooks and extensions
   private emitter = new EventEmitter<EventMap>();
+  private readonly lifecycleSources = new WeakMap<object,{cwd?:string;current():boolean}>();
+
+  /** Native source for an exact event receipt; not part of the public event data. */
+  captureLifecycleSource(data:object) { return this.lifecycleSources.get(data); }
+
+  private lifecycleSource(session:Session, deleted=false) {
+    const {id,cwd,workspaceId}=session;
+    return {cwd,current:()=>session.cwd===cwd&&session.workspaceId===workspaceId
+      &&(deleted?!this.sessions.has(id):this.sessions.get(id)===session)};
+  }
+
+  private async emitLifecycle<K extends SessionLifecycleEvent>(event:K,data:EventMap[K],source:ReturnType<SessionManager['lifecycleSource']>):Promise<void> {
+    this.lifecycleSources.set(data,source);
+    try {await this.emitter.emit(event,data);}
+    finally {this.lifecycleSources.delete(data);}
+  }
   private readonly branchAdmissions = new SessionBranchAdmissions();
   private readonly branchSummaryHooks = new Map<symbol, BranchSummaryHook>();
   private readonly compactionHooks = new Map<symbol, SessionCompactionHook>();
@@ -1699,6 +1715,7 @@ export class SessionManager {
     const redactText = this.redactText.bind(this);
     if (!session || !settings || !settings.enabled || !summarize || isCompactionAborted(signal)) return false;
     if (session.autoCompaction === false) return false;
+    const source=this.lifecycleSource(session);
     let started = false;
     try {
       const admission = this.compactionAdmission(sessionId);
@@ -1740,7 +1757,7 @@ export class SessionManager {
       };
       validateAdmission();
       started = true;
-      await this.emitter.emit('compaction:start', { sessionId, automatic: true, tokensBefore });
+      await this.emitLifecycle('compaction:start', { sessionId, automatic: true, tokensBefore }, source);
       validateAdmission();
       assertCompactionTranscript(result.toCompact);
       const generated = await summarize(
@@ -1761,14 +1778,14 @@ export class SessionManager {
         usage: output.usage,
       }, validateAdmission, admission.admit, 16_384, true, signal);
       if (!applied) throw new Error('Compaction context or policy changed.');
-      await this.emitter.emit('compaction:end', {
+      await this.emitLifecycle('compaction:end', {
         sessionId,
         summaryLength: String(session.metadata?.compactionSummary ?? summary).length,
         automatic: true,
         tokensBefore,
         tokensAfter: (session.metadata?.compactionStats as CompactionDetails | undefined)?.tokensAfter ?? tokensAfter,
         tokensSaved: Math.max(0, tokensBefore - tokensAfter),
-      });
+      }, source);
       return true;
     } catch (error) {
       const cancelled = isCompactionAborted(signal) || (error instanceof Error && error.name === 'AbortError');
@@ -1777,9 +1794,9 @@ export class SessionManager {
         : error instanceof Error ? error.message : 'Unknown error';
       if (!cancelled) console.error(redactText('[SessionManager] Auto-compaction failed.'));
       if (!started) return false;
-      await this.emitter.emit('compaction:error', {
+      await this.emitLifecycle('compaction:error', {
         sessionId, error: errorMessage, automatic: true, cancelled,
-      });
+      }, source);
       // A failed summary must not prevent the conversation from continuing.
       return false;
     }
@@ -2072,7 +2089,7 @@ export class SessionManager {
     this.onSessionUpdate?.(session.id);
     
     // Emit session:create event
-    await this.emitter.emit('session:create', { sessionId: session.id, title: session.title });
+    await this.emitLifecycle('session:create', { sessionId: session.id, title: session.title }, this.lifecycleSource(session));
     return session;
   }
 
@@ -2164,19 +2181,19 @@ export class SessionManager {
       return {session:current,id:fullMessage.id};
     });
     if (!receipt) return null;
-    const {session}=receipt;
+    const {session}=receipt,source=this.lifecycleSource(session);
     this.onSessionUpdate?.(sessionId);
 
     // Emit message:add event
-    await this.emitter.emit('message:add', {
+    await this.emitLifecycle('message:add', {
       sessionId,
       role: message.role,
       contentLength: message.content.length,
-    });
-    await this.emitter.emit('session:update', {
+    }, source);
+    await this.emitLifecycle('session:update', {
       sessionId,
       messageCount: session.messages.length,
-    });
+    }, source);
     
     // Auto-compact if enabled and we have enough messages with significant context
     if (!options.skipAutoCompaction && this.compactionSettings.enabled && session.messages.length >= 4) {
@@ -2311,8 +2328,9 @@ export class SessionManager {
       return current;
     });
     if (!session) return null;
+    const source=this.lifecycleSource(session);
     this.onSessionUpdate?.(id);
-    await this.emitter.emit('session:update', { sessionId: id, messageCount: session.messages.length });
+    await this.emitLifecycle('session:update', { sessionId: id, messageCount: session.messages.length }, source);
     return session;
   }
 
@@ -2320,19 +2338,21 @@ export class SessionManager {
   async delete(id: string): Promise<boolean> {
     this.branchAdmissions.retire(id, undefined, true);
     const deleted = await this.withSessionMutation(id, async () => {
-      if (!this.sessions.has(id)) return false;
+      const session=this.sessions.get(id);
+      if (!session) return undefined;
+      const source=this.lifecycleSource(session,true);
       await this.persistDelete(id);
       this.sessions.delete(id);
       this.sessionCompactionWindows.delete(id);
       this.volatileEntries.delete(id);
       this.committedEntries.delete(id);
-      return true;
+      return source;
     });
     if (!deleted) return false;
     this.onSessionUpdate?.(id);
 
-    // Emit session:delete event
-    await this.emitter.emit('session:delete', { sessionId: id });
+    // Emit session:delete event with the original source, not a replacement session.
+    await this.emitLifecycle('session:delete', { sessionId: id }, deleted);
     return true;
   }
 

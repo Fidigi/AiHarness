@@ -179,8 +179,6 @@ export async function runRpcMode(options: RpcStartupOptions = {}): Promise<'SIGI
     if (!!options.extensionRegistry !== !!options.extensionLoader) {
       throw new Error('Prepared RPC extensions require both registry and loader.');
     }
-    extensionRegistry.attachSessionManager(sessionManager);
-
     const cwd = process.cwd();
     const workspaceManager = new WorkspaceManager({ allowedRoots: [cwd], defaultCwd: cwd });
     await workspaceManager.initialize();
@@ -202,6 +200,13 @@ export async function runRpcMode(options: RpcStartupOptions = {}): Promise<'SIGI
       cwd: canonicalCwd,
       projectTrusted: projectResourcesTrusted,
     });
+    const checkProjectTrust = async (cwd:string) => (await resolveProjectTrust({
+      cwd, trustManager, override: contextReloadTrustOverride,
+      defaultProjectTrust: settingsResolution.settings.defaultProjectTrust,
+      includeContextFiles: contextReloadIncludeContextFiles,
+    })).trusted;
+    extensionRegistry.attachSessionManager(sessionManager, async cwd =>
+      await workspaceManager.resolve(cwd,{kind:'directory'})===cwd&&await checkProjectTrust(cwd));
     let contextSettings = settingsResolution.settings;
     const contextSettingsSources = {
       cwd: canonicalCwd, agentDir: settingsResolution.agentDir, homeDir: contextReloadHomeDir,
@@ -597,11 +602,7 @@ export async function runRpcMode(options: RpcStartupOptions = {}): Promise<'SIGI
         currentSessionId: '',
         cwd: canonicalCwd,
         projectTrusted,
-        isProjectTrusted: async cwd => (await resolveProjectTrust({
-          cwd, trustManager, override: contextReloadTrustOverride,
-          defaultProjectTrust: settingsResolution.settings.defaultProjectTrust,
-          includeContextFiles: contextReloadIncludeContextFiles,
-        })).trusted,
+        isProjectTrusted: checkProjectTrust,
         notify: (message, level = 'info') => extensionUi.notify(message, level),
         requestInteraction: request => extensionUi.request(request),
         ui: extensionUi.ui,

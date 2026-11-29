@@ -106,6 +106,13 @@ it('refuses overlapping workspace reloads without redirecting admitted extension
  const registry=services.extensionRegistry,discover=services.pluginService.getEnabledExtensionFiles.bind(services.pluginService);
  let entered!:()=>void,release!:()=>void;
  const ready=new Promise<void>(r=>entered=r),held=new Promise<void>(r=>release=r);
+ const localJournal:string[]=[],globalJournal:string[]=[];
+ const observe=(rows:string[])=>(api:Parameters<Parameters<typeof registry.load>[1]>[0])=>{
+   api.on('session:create',({sessionId})=>{rows.push(`create:${sessionId}`);});
+   api.on('session:delete',({sessionId})=>{rows.push(`delete:${sessionId}`);});
+ };
+ await registry.load('local-journal-observer',observe(localJournal),{cwd,project:true,isTrusted:()=>true});
+ await registry.load('global-journal-observer',observe(globalJournal));
  const discovery=vi.spyOn(services.pluginService,'getEnabledExtensionFiles').mockImplementationOnce(async(...args)=>{entered();await held;return discover(...args);});
  const pending=post('agent/reload',{cwd});
  try{
@@ -117,6 +124,17 @@ it('refuses overlapping workspace reloads without redirecting admitted extension
    expect(competing.status).toBe(409);expect(await competing.json()).toMatchObject({code:'EXTENSION_RELOAD_BUSY'});
    const source=services.captureExtensionWorkspace(cwd)!;expect(source.aborted).toBe(false);
    const local=await services.sessionManager.create({cwd}),foreign=await services.sessionManager.create({cwd:peer});
+   const create=async(root:string)=> (await (await post('sessions',{cwd:root})).json()).id as string;
+   const remove=async(id:string)=>{expect((await fetch(`${base}/api/sessions/${id}`,{method:'DELETE',headers})).ok).toBe(true);};
+   try {
+     const one=await create(cwd),two=await create(peer),revoked=await create(cwd);
+     expect(one).toBeTruthy();expect(two).toBeTruthy();expect(revoked).toBeTruthy();
+     await remove(two);await remove(one);
+     await services.trustManager.untrust(cwd);
+     try { await remove(revoked); } finally { await services.trustManager.trust(cwd); }
+     expect(globalJournal).toEqual([`create:${local.id}`,`create:${foreign.id}`,`create:${one}`,`create:${two}`,`create:${revoked}`,`delete:${two}`,`delete:${one}`,`delete:${revoked}`]);
+     expect(localJournal).toEqual([`create:${local.id}`,`create:${one}`,`create:${revoked}`,`delete:${one}`]);
+   } finally {await registry.unload('local-journal-observer');await registry.unload('global-journal-observer');}
    const command=(id:string)=>post(`agent/sessions/${id}/commands/source-reload-proof`,{});
    expect(await(await command(local.id)).json()).toEqual({output:'loaded'});
    expect((await command(foreign.id)).status).toBe(409);

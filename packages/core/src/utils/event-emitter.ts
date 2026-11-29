@@ -38,6 +38,8 @@ export interface EventMap {
   'system:shutdown': void;
 }
 
+export type SessionLifecycleEvent = Extract<keyof EventMap, `session:${string}` | `message:${string}` | `compaction:${string}`>;
+
 type StoredHandler = EventHandler<unknown>;
 
 const MAX_EVENT_TYPES = 512;
