@@ -215,6 +215,10 @@ export type ExtensionEditorPaste = (event:Readonly<{text:string;sessionId:string
 /** Alternate terminal editor frame, split at the visible caret; never a draft update. */
 export type ExtensionEditorRenderer = (event:Readonly<{text:string;cursor:number;sessionId:string;cwd:string;signal:AbortSignal}>) => Readonly<{before:string;after:string}> | undefined;
 
+/** Reduce a physical editor key to a draft and caret. Undefined leaves native handling intact. */
+export type ExtensionEditorInput = (event:Readonly<{text:string;cursor:number;sessionId:string;cwd:string;signal:AbortSignal;
+  key:Readonly<{name:string;text:string;ctrl:boolean;alt:boolean;shift:boolean}>}>) => Readonly<{text:string;cursor:number}> | undefined;
+
 export interface ExtensionUIComponent {
   name: string;
   placement?: 'header' | 'status' | 'footer' | 'title';
@@ -333,6 +337,7 @@ export interface ExtensionAPI {
   registerDraftCompletion(prefix:string,complete:ExtensionDraftCompleter):()=>void;
   registerEditorPaste(transform:ExtensionEditorPaste):()=>void;
   registerEditorRenderer(render:ExtensionEditorRenderer):()=>void;
+  registerEditorInput(reduce:ExtensionEditorInput):()=>void;
   registerMarkdownRenderer(renderer:ExtensionMarkdownRenderer):()=>void;
   registerToolRenderer(name:string,stage:ExtensionToolDisplayStage,renderer:ExtensionToolRenderer):()=>void;
   registerMessageRenderer(type:string,renderer:ExtensionCustomMessageRenderer):()=>void;
@@ -452,6 +457,8 @@ export class ExtensionRegistry {
   captureEditorPaste() { return this.editorPaste; }
   private editorRenderer?:Readonly<{render:ExtensionEditorRenderer;signal:AbortSignal;projectCwd?:string}>;
   captureEditorRenderer() { return this.editorRenderer; }
+  private editorInput?:Readonly<{reduce:ExtensionEditorInput;signal:AbortSignal;projectCwd?:string}>;
+  captureEditorInput() { return this.editorInput; }
   private readonly draftCompletions = new Map<string,Owned<Readonly<{complete:ExtensionDraftCompleter;signal:AbortSignal;projectCwd?:string}>>>();
   private readonly commandMetadata = new WeakMap<ExtensionCommand, {description:string;usage?:string}>();
   private readonly contributionLayers = new WeakMap<object, Map<string, Array<Owned<unknown>>>>();
@@ -1475,6 +1482,16 @@ export class ExtensionRegistry {
           ...(extension.source?.project?{projectCwd:extension.source.cwd}:{})});
         this.editorRenderer=entry;
         const dispose=()=>{if(this.editorRenderer===entry)this.editorRenderer=undefined;lifetime.abort();};
+        extension.cleanups.push(dispose);return dispose;
+      },
+      registerEditorInput:reduce=>{
+        active();
+        if(typeof reduce!=='function'||this.editorInput)throw Error('Editor input registration unavailable.');
+        const lifetime=new AbortController();
+        const entry=Object.freeze({reduce,signal:AbortSignal.any([extension.componentLifetime.signal,lifetime.signal]),
+          ...(extension.source?.project?{projectCwd:extension.source.cwd}:{})});
+        this.editorInput=entry;
+        const dispose=()=>{if(this.editorInput===entry)this.editorInput=undefined;lifetime.abort();};
         extension.cleanups.push(dispose);return dispose;
       },
       registerDraftCompletion:(prefix,complete)=>{

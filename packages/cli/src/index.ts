@@ -2727,6 +2727,7 @@ async function main(): Promise<void> {
     if (shuttingDown) return;
     if (hotkeyView) { closeHotkeys(); return; }
     promptBoundary.invalidate();
+    stopEditorKeys();
     const value = inputDriver.getValue();
     hotkeyDraft = { value, cursor: inputDriver.getCursor?.() ?? value.length };
     restoreHotkeyDraft = inputDriver.suspendDraft?.();
@@ -2767,6 +2768,7 @@ async function main(): Promise<void> {
     if (shuttingDown) return;
     promptBoundary.invalidate();
     if (terminalInteractions!.active && !restoreDialogDraft) {
+      stopEditorKeys();
       closeHotkeys();
       restoreDialogDraft = inputDriver.suspendDraft?.();
       inputDriver.replaceValue('');
@@ -2786,6 +2788,73 @@ async function main(): Promise<void> {
   await activateSystemThemeProbe();
   const keyInput = new KeypressFilteredInput(process.stdin);
   filteredTerminalInput = keyInput;
+  const ownsEditorFocus=()=>!shuttingDown&&!externalEditorOpen&&!hotkeyView&&!terminalInteractions?.active&&!activeSessionNavigation;
+  const newKeyQueue=()=>({tail:Promise.resolve(),size:0,lifetime:new AbortController()});
+  let keyQueue=newKeyQueue(), replayingKey=false;
+  const stopEditorKeys=()=>{keyQueue.lifetime.abort();keyQueue=newKeyQueue();};
+  const enqueueEditorInput=(work:(current:()=>boolean,signal:AbortSignal)=>Promise<void>):void=>{
+    const queue=keyQueue, driver=inputDriver,id=currentSessionId,cwd=workspaceCwd,source=sessionManager.get(id),workspace=source?.workspaceId;
+    if(queue.size>=256)return;
+    queue.size++;
+    const signal=AbortSignal.any([queue.lifetime.signal,hostControlLifetime.signal,providerHost.signal]);
+    const current=()=>!signal.aborted&&ownsEditorFocus()&&inputDriver===driver&&currentSessionId===id&&ctx.currentSessionId===id
+      &&workspaceCwd===cwd&&sessionManager.get(id)===source&&source?.cwd===cwd&&source.workspaceId===workspace;
+    queue.tail=queue.tail.then(async()=>{if(current())await work(current,signal);})
+      .catch(()=>{/* The native editor must survive unusable events. */}).finally(()=>{queue.size--;});
+  };
+  function deferEditorKey(text:string,key:readline.Key):boolean {
+    if(replayingKey)return false;
+    if(!ownsEditorFocus()||key.name==='escape'||key.ctrl&&key.name==='c'){if(keyQueue.size)stopEditorKeys();return false;}
+    const entry=process.stdout.isTTY&&process.stdin.isTTY?extensionRegistry.captureEditorInput():undefined;
+    if(!entry&&!keyQueue.size)return false;
+    const name=key.name??'', printable=Boolean(text&&!key.ctrl&&!key.meta&&!/[\x00-\x1f\x7f-\x9f]/u.test(text));
+    const chord=[...(key.ctrl?['ctrl']:[]),...(key.meta?['alt']:[]),...(key.shift?['shift']:[]),name].sort().join('+');
+    const candidate=entry && (!entry.projectCwd||entry.projectCwd===workspaceCwd)
+      && (printable||/^(left|right|up|down|home|end|backspace|delete)$/.test(name)||key.ctrl&&name==='u')
+      && !keyBindings.getBindings().some(binding=>binding.keys.join('+')===chord&&!binding.action?.startsWith('editor.'));
+    if(!candidate&&!keyQueue.size)return false;
+    cancelEditorPaste();
+    if(!isCompletionKey(key))cancelDraftCompletion();
+    enqueueEditorInput(async(current,queueSignal)=>{
+      cancelEditorPaste();
+      if(!isCompletionKey(key))cancelDraftCompletion();
+      const driver=inputDriver,id=currentSessionId,cwd=workspaceCwd,draft=driver.getValue(),cursor=driver.getCursor?.(),revision=driver.getRevision?.();
+      const typed=cursor===undefined||!printable?draft:draft.slice(0,cursor)+text+draft.slice(cursor);
+      if(candidate&&cursor!==undefined&&revision!==undefined&&!entry.signal.aborted&&!/^[/!-]/.test(draft.trimStart())&&!/^[/!-]/.test(typed.trimStart())
+        &&Buffer.byteLength(draft)<=65_536&&Buffer.byteLength(text)<=4096){
+        const signal=AbortSignal.any([queueSignal,entry.signal]);
+        const aborted=Object.getOwnPropertyDescriptor(AbortSignal.prototype,'aborted')!.get!.bind(signal);
+        const sameDraft=()=>current()&&!aborted()&&driver.getRevision?.()===revision&&driver.getValue()===draft&&driver.getCursor?.()===cursor;
+        try {
+          const identity=await lstat(cwd);
+          const authorized=async()=>{
+            if(!identity.isDirectory()||!sameDraft()||await workspaceManager.resolve(cwd,{kind:'directory'})!==cwd||!await checkProjectTrust(cwd))return false;
+            const root=await lstat(cwd);
+            return root.isDirectory()&&root.dev===identity.dev&&root.ino===identity.ino&&sameDraft();
+          };
+          if(redactOutput(draft)===draft&&redactOutput(text)===text&&await authorized()){
+            const reduce=entry.reduce;
+            const next=reduce(Object.freeze({text:draft,cursor,cwd,sessionId:id,signal,
+              key:Object.freeze({name,text:printable?text:'',ctrl:!!key.ctrl,alt:!!key.meta,shift:!!key.shift})}));
+            if(next&&typeof next==='object'&&Reflect.ownKeys(next).length===2){
+              const value=Object.getOwnPropertyDescriptor(next,'text')?.value, caret=Object.getOwnPropertyDescriptor(next,'cursor')?.value;
+              if(typeof value==='string'&&Buffer.byteLength(value)<=65_536&&Number.isInteger(caret)&&caret>=0&&caret<=value.length
+                &&!/^[/!-]/.test(value.trimStart())&&!/[\x00-\x08\x0b-\x1f\x7f-\x9f\u202a-\u202e\u2066-\u2069]/u.test(value)
+                &&redactOutput(value)===value&&await authorized()) {driver.replaceValue(value,caret);return;}
+            }
+          }
+        }catch{ /* A failed reducer leaves native input available. */ }
+      }
+      if(!current()||driver.getRevision?.()!==revision||driver.getValue()!==draft||driver.getCursor?.()!==cursor)return;
+      replayingKey=true;
+      try{keyInput.emit('keypress',text,key);}finally{replayingKey=false;}
+    });
+    return true;
+  }
+  const onPhysicalPaste=(native:(value:string|undefined)=>void)=>(value:string|undefined):void=>{
+    if(keyQueue.size&&ownsEditorFocus())enqueueEditorInput(async()=>native(value));
+    else native(value);
+  };
   function captureEditorFrames(publish:(frame?:{value:string;cursor:number},current?:()=>boolean)=>void) {
     let operation:AbortController|undefined;
     return (draft:string,cursor:number):void=>{
@@ -2840,14 +2909,15 @@ async function main(): Promise<void> {
         }
       },
     }, keyInput);
-    keyInput.setPasteHandler(value => {
+    keyInput.setPasteHandler(onPhysicalPaste(value => {
       cancelEditorPaste();
       cancelDraftCompletion();
       if (terminalInteractions?.active && value !== undefined) { terminalInteractions.insert(value); return; }
       if (value === undefined) reportError('Paste exceeds 65536 bytes; discarded.');
       else if(!editPhysicalPaste(value))fullscreenInput.insertText(value);
-    });
+    }));
     const releaseGate = keyInput.setKeypressGate((text, key) => {
+      if(deferEditorKey(text,key))return true;
       cancelEditorPaste();
       const effective = fullscreenInput.keyForBindings(key);
       if(!isCompletionKey(effective))cancelDraftCompletion();
@@ -2865,7 +2935,7 @@ async function main(): Promise<void> {
     process.stdout.on('resize', resize);
     inputDriver = {
       prompt: () => fullscreenInput.prompt(),
-      close: () => { process.stdout.off('resize', resize); releaseGate(); fullscreenInput.close(); },
+      close: () => { stopEditorKeys(); process.stdout.off('resize', resize); releaseGate(); fullscreenInput.close(); },
       setPrompt: prompt => fullscreenInput.setPrompt(prompt),
       getValue: () => fullscreenInput.getValue(),
       getCursor: () => fullscreenInput.getCursor(),
@@ -2943,13 +3013,13 @@ async function main(): Promise<void> {
       editor.replace(rl.line, rl.cursor); editor.insert(text);
       const draft = editor.snapshot(); replaceReadlineValue(draft.value, draft.cursor);
     };
-    keyInput.setPasteHandler(value => {
+    keyInput.setPasteHandler(onPhysicalPaste(value => {
       cancelEditorPaste();
       cancelDraftCompletion();
       if (terminalInteractions?.active && value !== undefined) { terminalInteractions.insert(value); return; }
       if (value === undefined) reportError('Paste exceeds 65536 bytes; discarded.');
       else if(!editPhysicalPaste(value))insertRegularText(value);
-    });
+    }));
     const escapeSequence = new TerminalEscapeSequence(escapeInterrupt);
     const submitRegularFollowUp = (): void => {
       const currentInput = rl.line;
@@ -2959,7 +3029,7 @@ async function main(): Promise<void> {
         .catch(error => terminal.showError(error instanceof Error ? error.message : String(error)));
     };
     const releaseGate = keyInput.setKeypressGate((text, key) => {
-      if (regularClosed || shuttingDown) return true;
+      if (regularClosed || shuttingDown || deferEditorKey(text,key)) return true;
       // Native key handling must start from native screen coordinates, not the projected frame.
       if(editorFrame)rl.prompt(true);
       draftChanged();
@@ -2988,7 +3058,7 @@ async function main(): Promise<void> {
     });
     inputDriver = {
       prompt: (preserveCursor = false) => drawPrompt(preserveCursor),
-      close: () => { regularClosed = true; process.stdout.off('resize',resizeEditor); releaseGate(); escapeSequence.cancel(); rl.close(); },
+      close: () => { regularClosed = true; stopEditorKeys(); process.stdout.off('resize',resizeEditor); releaseGate(); escapeSequence.cancel(); rl.close(); },
       setPrompt: prompt => rl.setPrompt(prompt),
       getValue: () => rl.line,
       getCursor: () => rl.cursor,

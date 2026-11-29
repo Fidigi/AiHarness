@@ -93,6 +93,18 @@ export default async api=>{
     return 'EDITOR_VIEW_ON';
   }});
   api.registerCommand('editor-view-off',{description:'Restore the native frame',handler:()=>{disposeEditor();return 'EDITOR_VIEW_OFF';}});
+  let disposeInput;
+  api.registerCommand('editor-input-on',{description:'Install the editor input reducer',handler:()=>{
+    disposeInput=api.registerEditorInput(event=>{
+      assert.ok(Object.isFrozen(event)&&Object.isFrozen(event.key));
+      appendFileSync(${JSON.stringify(trace)},JSON.stringify({event:'editor-input',key:event.key.name,text:event.text,cursor:event.cursor})+'\\n');
+      if(event.key.text==='q')return {text:event.text.slice(0,event.cursor)+'Q!'+event.text.slice(event.cursor),cursor:event.cursor+2};
+      if(event.key.name==='left')return {text:event.text,cursor:0};
+      if(event.key.text==='z')return {text:'/exit',cursor:5};
+    });
+    return 'EDITOR_INPUT_ON';
+  }});
+  api.registerCommand('editor-input-off',{description:'Restore native key editing',handler:()=>{disposeInput();return 'EDITOR_INPUT_OFF';}});
   let retainedPaste;
   api.registerCommand('draft-proof',{description:'Edit the Main draft',handler:async(args,ctx,set,_view,paste)=>{
     if(args==='late'){retainedPaste('RETIRED_PASTE');return 'DRAFT_LATE_SETTLED';}
@@ -279,6 +291,16 @@ try{
    terminal.write('native-editor-restored');await waitFor(()=>lastFrame().includes('native-editor-restored'));
    assert.equal((await traces()).filter(row=>row.event==='editor-view').length,afterDisposal);
    terminal.write('\x15');
+   offset=output.length;terminal.write('/editor-input-on\r');await readyAfter(offset,'EDITOR_INPUT_ON');
+   offset=output.length;terminal.write('abq\x1b[Dqz\r');await settled(5);await readyAfter(offset,'[Mock AI Response]');
+   assert.equal((await traces()).filter(row=>row.event==='completion-model').at(-1)?.text,'Q!zabQ!');
+   const keyRows=(await traces()).filter(row=>row.event==='editor-input');
+   assert.deepEqual(keyRows.map(row=>row.key),['a','b','q','left','q','z']);
+   assert.deepEqual(keyRows.map(row=>row.cursor),[0,1,2,4,0,2]);
+   offset=output.length;terminal.write('/editor-input-off\r');await readyAfter(offset,'EDITOR_INPUT_OFF');
+   offset=output.length;terminal.write('aq\r');await settled(6);await readyAfter(offset,'[Mock AI Response]');
+   assert.equal((await traces()).filter(row=>row.event==='completion-model').at(-1)?.text,'aq');
+   assert.equal((await traces()).filter(row=>row.event==='editor-input').length,6);
   }
   if(!focused){
   terminal.write('EDITOR_NATIVE_DRAFT');terminal.write('\x1b[17~');await waitFor(async()=>(await traces()).some(row=>row.event==='editor'&&row.phase===1));terminal.write('\x1b[17~');await waitFor(async()=>(await traces()).some(row=>row.event==='editor'&&row.phase===2));terminal.write('\x1b[18~');await waitFor(async()=>(await traces()).some(row=>row.event==='editor-held'));terminal.write('\x1b[17~');terminal.write('\x03');terminal.write('\x1b[17~');await waitFor(async()=>(await traces()).some(row=>row.event==='editor'&&row.phase===3));terminal.write('\x1b[19~');await waitFor(async()=>(await traces()).some(row=>row.event==='editor-modal'));const hotkeysAt=output.length;terminal.write('\x1bOP');terminal.write('Owned editor shortcut\r');await waitFor(()=>{const text=stripVTControlCharacters(output.slice(hotkeysAt));return text.includes('Hotkeys 1/')&&text.includes('extension:');});terminal.write('\x1bOP');terminal.write('\x15');await host('editor-verify');assert.equal((await traces()).filter(row=>row.event==='model').length,0);
@@ -347,7 +369,7 @@ try{
  assert.equal((await traces()).filter(row=>row.event==='model').length,tty?8:5);assert.ok(!JSON.stringify(entries).includes('LIMIT_MARKER'));assert.ok(!JSON.stringify(entries).includes('HELD_ADMISSION'));assert.ok(!JSON.stringify(entries).includes('NEVER_RESTORE'));
  const providerRows=await traces(),providerScope=providerRows.find(row=>row.event==='provider-admitted');assert.ok(providerScope);assert.equal(providerScope.source,tty?'terminal':mode);assert.ok(providerRows.some(row=>row.event==='provider-physical'&&row.sessionId===providerScope.sessionId));assert.ok(providerRows.some(row=>row.event==='provider-restored'&&row.sessionId===providerScope.sessionId));const providerSession=manager.get(providerScope.sessionId);assert.equal(providerSession.messages.filter(message=>message.role==='user').at(-1).content,'PROVIDER_PROBE');assert.equal(providerSession.usage.totalTokens,tty?18:2);
  }
- if(completionScenario)assert.deepEqual(entries.filter(row=>row.type==='message'&&row.role==='user').map(row=>row.content),['ticket:holdX','ticket:released','NEWER_OPERATOR_DRAFT','raw-editor']);
+ if(completionScenario)assert.deepEqual(entries.filter(row=>row.type==='message'&&row.role==='user').map(row=>row.content),['ticket:holdX','ticket:released','NEWER_OPERATOR_DRAFT','raw-editor','Q!zabQ!','aq']);
  assert.equal(await readFile(path.join(agent,'settings.json'),'utf8'),settingsBytes);
  await rm(root,{recursive:true,force:true});console.log(JSON.stringify({result:completionScenario?'EXTENSION_HOST_COMPLETION_MAIN_OK':markdownScenario?'EXTENSION_HOST_MARKDOWN_MAIN_OK':reloadScenario?'EXTENSION_HOST_RELOAD_MAIN_OK':forkScenario?'EXTENSION_HOST_FORK_MAIN_OK':'EXTENSION_HOST_MAIN_OK',mode,idle:tty,queued:!focused,custom:!focused,stop:!focused,retirement:true,fork:forkScenario}));
 }finally{child?.kill('SIGKILL');if(terminal&&!exit)terminal.kill();}
