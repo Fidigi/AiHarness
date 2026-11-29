@@ -1607,6 +1607,7 @@ export class SessionManager {
   private readonly branchSummaryHooks = new Map<symbol, BranchSummaryHook>();
   private readonly compactionHooks = new Map<symbol, SessionCompactionHook>();
   private compactionHookGeneration = 0;
+  private readonly projectCompactionHookGenerations = new WeakMap<Session, symbol>();
   private readonly sessionMutationTails = new Map<string, Promise<void>>();
   private readonly autoCompactionRuns = new Map<string, Promise<boolean>>();
   private activeSessionMutations = 0;
@@ -1837,9 +1838,17 @@ export class SessionManager {
   }
 
   /** Host generation withdrawal; future operations use the current registrations. */
-  retirePendingBranchOperations(): void {
-    this.branchAdmissions.retire();
-    this.compactionHookGeneration++;
+  retirePendingBranchOperations(projectCwd?: string): void {
+    if (projectCwd === undefined) {
+      this.branchAdmissions.retire();
+      this.compactionHookGeneration++;
+      return;
+    }
+    const generation = Symbol();
+    for (const session of this.sessions.values()) {
+      if (session.cwd === projectCwd) this.projectCompactionHookGenerations.set(session, generation);
+    }
+    this.branchAdmissions.retireWorkspace(projectCwd);
   }
 
   onBeforeCompaction(hook: SessionCompactionHook): () => void {
@@ -1849,8 +1858,8 @@ export class SessionManager {
   }
 
   private async withBranchTicket<T>(sourceSessionId: string, signal: AbortSignal | undefined,
-    operation: (ticket: SessionBranchTicket) => Promise<T>): Promise<T> {
-    const ticket = this.branchAdmissions.begin(sourceSessionId, signal);
+    operation: (ticket: SessionBranchTicket) => Promise<T>, externalSource = false): Promise<T> {
+    const ticket = this.branchAdmissions.begin(sourceSessionId, signal, externalSource ? undefined : this.sessions.get(sourceSessionId)?.cwd);
     try { return await operation(ticket); }
     finally { ticket.finish(); }
   }
@@ -2585,9 +2594,13 @@ export class SessionManager {
     if (!preparedSummary) summary = this.redactText(summary);
     const originalSummaryTokens = TokenEstimator.estimateTokens(summary);
     const hookGeneration = this.compactionHookGeneration;
+    const source = this.sessions.get(sessionId), cwd = source?.cwd, workspaceId = source?.workspaceId;
+    const projectGeneration = source && this.projectCompactionHookGenerations.get(source);
     const checkHooks = (): void => {
       validateAdmission?.();
-      if (hookGeneration !== this.compactionHookGeneration) throw new Error('Compaction hook generation changed.');
+      if (hookGeneration !== this.compactionHookGeneration || source !== this.sessions.get(sessionId)
+        || source && (source.cwd !== cwd || source.workspaceId !== workspaceId
+          || projectGeneration !== this.projectCompactionHookGenerations.get(source))) throw new Error('Compaction hook generation changed.');
     };
     for (const hook of [...this.compactionHooks.values()]) {
       checkHooks();
@@ -3252,7 +3265,7 @@ export class SessionManager {
       if (this.store !== store) throw new Error('Session changed while copying its branch.');
       return snapshot ? this.copySessionSnapshot(snapshot, newTitle, fromMessageIndex, 'fork',
         { options: destination, store }, { ticket, externalSource: Boolean(sourceStore) }) : null;
-    });
+    }, Boolean(sourceStore));
   }
 
   private async captureSessionCopySource(sessionId: string): Promise<SessionCopySource | null> {

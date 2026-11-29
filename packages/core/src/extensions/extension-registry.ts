@@ -592,7 +592,7 @@ export class ExtensionRegistry {
     extension.componentLifetime.abort();
     this.mcpServers.removeOwner(extension);
     for (const warmer of this.providerCaches) warmer.cancel('extension generation changed');
-    this.refreshBranchBindings();
+    this.refreshBranchBindings(extension.source?.project ? extension.source.cwd : undefined);
     this.retireExecutionHooks();
 
     for (const cleanup of [...extension.cleanups].reverse()) {
@@ -1332,8 +1332,8 @@ export class ExtensionRegistry {
     } catch (error) { detachBranch(); throw error; }
   }
 
-  private refreshBranchBindings(): void {
-    for (const manager of [...this.branchManagers.keys()]) manager.retirePendingBranchOperations();
+  private refreshBranchBindings(projectCwd?: string): void {
+    for (const manager of [...this.branchManagers.keys()]) manager.retirePendingBranchOperations(projectCwd);
   }
 
   /** Independent owned lease: SDK borrowing must not steal a host's lifecycle binding. */
@@ -1669,7 +1669,7 @@ export class ExtensionRegistry {
         };
         hooks.push(entry);
         this.beforeHooks.set(event, hooks);
-        if (sessionEvent) this.refreshBranchBindings();
+        if (sessionEvent) this.refreshBranchBindings(entry.projectCwd);
         const unsubscribe = () => {
           componentLifetime.abort();
           const previous = this.beforeHooks.get(event) ?? [];
@@ -1677,7 +1677,7 @@ export class ExtensionRegistry {
           if (previous.length === current.length) return;
           if (current.length) this.beforeHooks.set(event, current);
           else this.beforeHooks.delete(event);
-          if (sessionEvent) this.refreshBranchBindings();
+          if (sessionEvent) this.refreshBranchBindings(entry.projectCwd);
           if (isExecutionHook(event) || event === 'before:shell' || event === 'before:input' || event === 'before:provider:request' || event === 'before:provider:headers') this.retireExecutionHooks();
         };
         extension.cleanups.push(unsubscribe);

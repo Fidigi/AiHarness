@@ -72,7 +72,8 @@ export class SessionBranchTicket {
   private refusal?: Error;
   private authorityRetired = false;
 
-  constructor(readonly sourceSessionId: string, caller: AbortSignal | undefined, private readonly release: () => void) {
+  constructor(readonly sourceSessionId: string, caller: AbortSignal | undefined, private readonly release: () => void,
+    readonly sourceCwd?: string) {
     const abort = (): void => this.cancel();
     caller?.addEventListener('abort', abort, { once: true });
     this.detachCaller = () => caller?.removeEventListener('abort', abort);
@@ -154,11 +155,15 @@ export class SessionBranchAdmissions {
     }
   }
 
-  begin(sourceSessionId: string, caller?: AbortSignal): SessionBranchTicket {
+  retireWorkspace(cwd: string): void {
+    for (const ticket of this.pending) if (ticket.sourceCwd === cwd) ticket.cancel();
+  }
+
+  begin(sourceSessionId: string, caller?: AbortSignal, sourceCwd?: string): SessionBranchTicket {
     caller = captureSessionBranchSignal(caller);
     if (caller?.aborted) throw new SessionBranchCancelledError();
     if (this.pending.size >= 256) throw new Error('Session branch admission limit reached.');
-    const ticket = new SessionBranchTicket(sourceSessionId, caller, () => this.pending.delete(ticket));
+    const ticket = new SessionBranchTicket(sourceSessionId, caller, () => this.pending.delete(ticket), sourceCwd);
     if (this.pending.size >= 256) { ticket.finish(); throw new Error('Session branch admission limit reached.'); }
     this.pending.add(ticket);
     return ticket;

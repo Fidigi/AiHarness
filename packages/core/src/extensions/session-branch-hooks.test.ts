@@ -65,6 +65,41 @@ describe('extension branch cancellation bridge', () => {
     expect(await unloading).toBe(true); await f.registry.shutdown();
   });
 
+  it.each(['clone','compact'] as const)('retires local %s admission without cancelling a peer workspace', async operation => {
+    const { manager, registry, source } = await fixture();
+    await manager.update(source.id, {cwd:'/local'});
+    const peer = await manager.create({cwd:'/peer'});
+    await manager.addMessage(peer.id, {role:'user',content:'Peer prompt'});
+    for (const session of [source,peer]) await manager.addMessage(session.id,{role:'assistant',content:'Retained answer'});
+    const localEntered=latch(), peerEntered=latch(), gate=latch();
+    const wait=async (id:string)=>{(id===source.id?localEntered:peerEntered).release();await gate.promise;};
+    const event=operation==='clone'?'before:session:branch':'before:session:compaction';
+    await registry.load('global-wait',api=>{
+      if (operation==='clone') api.before('before:session:branch',data=>wait(data.sourceSessionId));
+      else api.before('before:session:compaction',data=>wait(data.sessionId));
+    });
+    await registry.load('local',api=>{api.before(event,()=>undefined);},{cwd:'/local',project:true,isTrusted:()=>true});
+    const execute=(session:typeof source)=>operation==='clone'?manager.cloneSession(session.id)
+      : manager.applyCompaction(session.id,'Owned summary',session.activeLeafId!);
+    const local=execute(source), foreign=execute(peer);
+    const localResult=local.catch(error=>error), peerResult=foreign.catch(error=>error);
+    try {
+      await Promise.all([localEntered.promise,peerEntered.promise]);
+      await registry.unload('local');
+      gate.release();
+      if (operation==='clone') {
+        expect(await localResult).toBeInstanceOf(SessionBranchCancelledError);
+        expect(await peerResult).toMatchObject({cwd:'/peer'});
+        expect(manager.list()).toHaveLength(3);
+      } else {
+        expect(await localResult).toMatchObject({message:'Compaction hook generation changed.'});
+        expect(await peerResult).toBeUndefined();
+        expect((await manager.getRawEntries(peer.id)).at(-1)).toMatchObject({type:'compaction',summary:'Owned summary'});
+        expect((await manager.getRawEntries(source.id)).at(-1)).toMatchObject({type:'message'});
+      }
+    } finally {gate.release();await registry.shutdown();}
+  });
+
   it('does not let an old unsubscribe cancel a newer generation', async () => {
     const f = await fixture(), gate = latch(), entered = latch(); let remove!: () => void;
     await f.registry.load('old', api => { remove = api.before('before:session:branch', () => undefined); });
