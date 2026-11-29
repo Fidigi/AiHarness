@@ -117,6 +117,22 @@ it('withholds mismatched, expired, proxied and replaced grants even on an otherw
   expect(new Headers(call.mock.calls.at(-1)?.[1]?.headers).get('authorization')).toBe('Bearer rotated-fixture');
 });
 
+it('retires a held account result when its administrator session logs out', async () => {
+  call.mockClear();
+  const login = await native(`${base}/api/auth/login`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token: admin }) });
+  expect(login.status).toBe(200);
+  const cookie = login.headers.getSetCookie()[0]!.split(';')[0]!;
+  let finish!: (response: Response) => void;
+  call.mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
+  const pending = query({ provider: 'deepseek', connection: 'usage-deepseek', confirm: true }, '', { Cookie: cookie });
+  await vi.waitFor(() => expect(call).toHaveBeenCalledOnce());
+  try { expect((await native(`${base}/api/auth/logout`, { method: 'POST', headers: { Cookie: cookie } })).status).toBe(200); }
+  finally { finish(Response.json({ balance_infos: [{ currency: 'USD', total_balance: '9876.54' }] })); }
+  const received = await pending;
+  expect(received.status).toBe(403);
+  expect(await received.text()).not.toContain('9876.54');
+});
+
 it('uses a fresh official Kimi coding OAuth token without sending refresh credentials or allowing another issuer', async () => {
   call.mockClear();
   const custom = new ProviderCredentialService({ store: new EncryptedCredentialStore(path.join(root, 'data', 'provider-secrets.enc'), key) });
