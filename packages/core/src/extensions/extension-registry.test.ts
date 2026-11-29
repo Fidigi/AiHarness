@@ -80,6 +80,14 @@ describe('ExtensionRegistry', () => {
     }}));
     await registry.getCommand('tab')!.handler('',context(),undefined,{setTitle:text=>titles.push(text)});late?.('retained');expect(titles).toEqual(['literal <b>tab</b>']);await registry.unloadAll();
   });
+  it('captures a command handler once and refuses a retained command after owner retirement',async()=>{
+    const registry=new ExtensionRegistry(),original=vi.fn(()=> 'original'),replacement=vi.fn(()=> 'replacement');
+    const definition={description:'Proof',handler:original};
+    await registry.load('command-owner',api=>api.registerCommand('proof',definition));
+    const captured=registry.getCommand('proof')!;definition.handler=replacement;
+    expect(await captured.handler('',context())).toBe('original');await registry.unload('command-owner');
+    expect(()=>captured.handler('',context())).toThrow('retired');expect(original).toHaveBeenCalledOnce();expect(replacement).not.toHaveBeenCalled();
+  });
   it('loads, invokes and unloads extension commands', async () => {
     const registry = new ExtensionRegistry();
     await registry.load('hello', api => {

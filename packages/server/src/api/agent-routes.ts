@@ -258,7 +258,7 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>): Ro
           response.status(404).json({ error: 'Session not found' });
           return;
         }
-        const command = services.extensionRegistry.getCommand(request.params.name);
+        const command = intentOwner;
         if (!command) {
           response.status(404).json({ error: 'Extension command not found' });
           return;
@@ -278,7 +278,14 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>): Ro
           && services.extensionRegistry.getCommand(request.params.name) === command;
         let draftText: string | undefined, title: string | undefined;
         const hostControl = bindHostControl(session.id);
-        const projectTrusted = session.cwd ? await services.trustManager.isTrusted(session.cwd) : false;
+        const cwd=session.cwd,workspaceId=session.workspaceId;
+        const projectTrusted = cwd ? await services.trustManager.isTrusted(cwd) : false;
+        if(controller.signal.aborted)return;
+        if(services.extensionRegistry.getCommand(request.params.name)!==command || services.sessionManager.get(session.id)!==session
+          || (intentSource && (session!==intentSource || cwd!==intentCwd || workspaceId!==intentWorkspace)) || session.cwd!==cwd || session.workspaceId!==workspaceId){
+          response.status(409).json({error:'Extension command context changed.',code:'EXTENSION_COMMAND_CHANGED'});
+          return;
+        }
         const viewEligible = !!intentCwd && !!hostControl && projectTrusted && current();
         const acceptsIntent = request.body?.acceptDraftText === true && viewEligible;
         const acceptsPaste = request.body?.acceptEditorPaste === true && viewEligible;

@@ -20,7 +20,7 @@ it.each(['command','tool'] as const)('retires an actual %s control on unload and
   if(kind==='command')expect(await retained.session!.apply({kind:'new'})).toEqual({status:'cancelled'});else expect(retained.session).toBeUndefined();
   expect(await retained.context!.read()).toEqual({status:'cancelled'});expect(await retained.activity!.read()).toEqual({status:'cancelled'});expect(await retained.stop()).toEqual({status:'cancelled'});expect(f.stop).not.toHaveBeenCalled();finish();await pending;
   await registry.load('owner',api=>api.registerCommand('replacement',{description:'Replacement',handler:()=> 'new'}));
-  const stale=Promise.resolve(command.handler('',f.context));expect(await stale).toBe('cancelled');
+  await expect(command.handler('',f.context)).rejects.toThrow('retired');
   expect(f.send).toHaveBeenCalledTimes(1);await registry.unloadAll();
 });
 it.each([false,true])('retires control when a command returns or throws (%s)',async throws=>{

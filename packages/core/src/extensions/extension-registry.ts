@@ -1284,9 +1284,12 @@ export class ExtensionRegistry {
       },
       registerCommand: (name, command) => {
         active();
-        const normalized = this.normalizeName(name);
-        const registered:ExtensionCommand={...command,handler:(args,context,sink,view,paste)=>this.withHostCapabilities(extension,context,bound=>{
-          if (!sink && !view && !paste) return command.handler(args,bound);
+        const normalized = this.normalizeName(name), {handler,description,usage}=command;
+        active();
+        if(typeof handler!=='function')throw Error('Invalid command handler.');
+        const registered=Object.freeze<ExtensionCommand>({description,...(usage===undefined?{}:{usage}),handler:(args,context,sink,view,paste)=>this.withHostCapabilities(extension,context,bound=>{
+          active();
+          if (!sink && !view && !paste) return handler.call(command,args,bound);
           let open = true;
           const lifetime = extension.componentLifetime.signal;
           const editorSink = (write:(value:string)=>void) => (text:string) => {
@@ -1299,12 +1302,12 @@ export class ExtensionRegistry {
               if(open && !lifetime.aborted && typeof text==='string' && text.trim() && Buffer.byteLength(text)<=1024
                 && !/[\x00-\x1f\x7f-\x9f\u2028-\u202e\u2066-\u2069]/.test(text))titleSink(text);
             }}):undefined;
-            const result = command.handler(args,bound,sink && editorSink(sink),ownedView,paste && editorSink(text=>{if(text)paste(text);}));
+            const result = handler.call(command,args,bound,sink && editorSink(sink),ownedView,paste && editorSink(text=>{if(text)paste(text);}));
             if (result && typeof result === 'object') return Promise.resolve(result).finally(()=>{open=false;});
             open=false;
             return result;
           } catch (error) { open=false; throw error; }
-        },undefined,true)};
+        },undefined,true)});
         const metadata=copySessionCustomValue({description:registered.description,...(registered.usage===undefined?{}:{usage:registered.usage})},64*1024) as {description:string;usage?:string};
         if(typeof metadata.description!=='string'||metadata.description.length>16384||metadata.usage!==undefined&&(typeof metadata.usage!=='string'||metadata.usage.length>16384))throw new Error('Invalid command metadata.');
         this.commandMetadata.set(registered,Object.freeze(metadata));

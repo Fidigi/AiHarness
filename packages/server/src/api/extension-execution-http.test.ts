@@ -92,6 +92,21 @@ it('returns a redacted draft only to the opting-in command request, not state or
  }finally{release();await services.extensionRegistry.unload('draft-owner');}
 });
 
+it('does not enter a retired command or its replacement after a held trust lookup',async()=>{
+ const {id}=await(await post('sessions',{cwd})).json(),route=`agent/sessions/${id}/commands/preflight-owner`;
+ const old=vi.fn(()=> 'old'),replacement=vi.fn(()=> 'new');
+ await services.extensionRegistry.load('preflight',api=>api.registerCommand('preflight-owner',{description:'Old',handler:old}));
+ let enter!:()=>void,release!:()=>void;const ready=new Promise<void>(r=>enter=r),held=new Promise<void>(r=>release=r);
+ const trust=vi.spyOn(services.trustManager,'isTrusted').mockImplementationOnce(async()=>{enter();await held;return true;});
+ const pending=post(route,{acceptDraftText:true});
+ try{await ready;await services.extensionRegistry.unload('preflight');
+  await services.extensionRegistry.load('preflight',api=>api.registerCommand('preflight-owner',{description:'Replacement',handler:replacement}));
+  release();const refused=await pending;expect(refused.status).toBe(409);expect(await refused.json()).toMatchObject({code:'EXTENSION_COMMAND_CHANGED'});
+  expect(old).not.toHaveBeenCalled();expect(replacement).not.toHaveBeenCalled();
+  expect(await(await post(route,{})).json()).toEqual({output:'new'});expect(replacement).toHaveBeenCalledOnce();
+ }finally{release();trust.mockRestore();await pending;await services.extensionRegistry.unload('preflight');}
+});
+
 it('never executes registered panels on passive HTTP reads, including before first admission and after withdrawal',async()=>{
  const {id}=await(await post('sessions',{cwd})).json(),route=`${base}/api/agent/sessions/${id}/extensions`,read=async()=>(await fetch(route,{headers})).json();
  const render=vi.fn(({currentSessionId,provider})=>`<b>${currentSessionId}:${provider}</b>`);
