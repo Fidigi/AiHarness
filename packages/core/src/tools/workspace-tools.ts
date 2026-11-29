@@ -6,6 +6,7 @@ import nodePath from 'node:path';
 import { Worker } from 'node:worker_threads';
 import type {
   ExtensionRuntimeContext,
+  ExtensionTool,
   ExtensionToolResult,
 } from '../extensions/extension-registry.js';
 import type { ExtensionRegistry } from '../extensions/extension-registry.js';
@@ -46,6 +47,19 @@ const DEFAULT_COMMAND_TIMEOUT_MS = 120_000;
 /** Default tool names. grep/find/ls are registered but are not part of this default selection. */
 export const DEFAULT_CODING_TOOL_NAMES = ['read', 'bash', 'edit', 'write'] as const;
 export const READ_ONLY_CODING_TOOL_NAMES = ['read', 'grep', 'find', 'ls'] as const;
+
+const sideChatToolNames = new Set<string>([...READ_ONLY_CODING_TOOL_NAMES, 'bash', 'powershell']);
+const sideChatExecutors = new WeakMap<ExtensionRegistry, Map<string, ExtensionTool['execute']>>();
+
+/** Intersect the host-admitted tools with the original native registrations and a saved ceiling. */
+export function selectSideChatTools(registry: ExtensionRegistry, admitted: readonly string[],
+  ceiling?: readonly string[], projectCwd?: string): string[] {
+  const native = sideChatExecutors.get(registry);
+  if (!native) return [];
+  const allowed = new Set(admitted), saved = ceiling === undefined ? undefined : new Set(ceiling);
+  return registry.getTools({ projectCwd }).flatMap(tool => native.get(tool.name) === tool.execute
+    && allowed.has(tool.name) && (saved === undefined || saved.has(tool.name)) ? [tool.name] : []);
+}
 
 export interface WorkspaceToolOptions {
   /** Registry owner used for lifecycle and policy filtering. */
@@ -940,6 +954,11 @@ export async function registerWorkspaceTools(
         parameters: shellParameters,
         execute: shellExecutor('powershell'),
       });
+    }
+    if (extensionId === 'builtin:workspace-tools') {
+      // Capture the registry's executed wrappers, not names supplied by plugins or a client.
+      const native = registry.getTools().filter(tool => tool.extensionId === extensionId && sideChatToolNames.has(tool.name));
+      sideChatExecutors.set(registry, new Map(native.map(tool => [tool.name, tool.execute])));
     }
   });
 }

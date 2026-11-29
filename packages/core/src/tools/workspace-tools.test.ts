@@ -7,7 +7,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ExtensionRegistry, type ExtensionRuntimeContext } from '../extensions/extension-registry.js';
 import { SessionManager } from '../sessions/session-manager.js';
 import { WorkspaceManager } from '../security/workspace-manager.js';
-import { registerWorkspaceTools } from './workspace-tools.js';
+import { registerWorkspaceTools, selectSideChatTools } from './workspace-tools.js';
+import { selectRegisteredTools } from './tool-selection.js';
 import { createExtensionHostControl } from '../extensions/host-control.js';
 
 const execFileAsync = promisify(execFile);
@@ -45,6 +46,37 @@ afterEach(async () => {
 });
 
 describe('shared workspace tools', () => {
+  it('intersects a parent admission and saved side-chat ceiling with genuine workspace tools', async () => {
+    const { registry } = await setup();
+    await registry.load('third-party', api => api.registerTool({ name: 'mcp_fixture', description: 'Fixture',
+      execute: async () => ({ content: '' }) }));
+    const parentTools = (preset: 'chat-only' | 'read-only' | 'full') =>
+      selectRegisteredTools(registry.getTools(), { preset }).map(tool => tool.name);
+    expect(selectSideChatTools(registry, parentTools('chat-only'))).toEqual([]);
+    const ceiling = selectSideChatTools(registry, parentTools('read-only'));
+    expect([...ceiling].sort()).toEqual(['find', 'grep', 'ls', 'read']);
+    expect([...selectSideChatTools(registry, parentTools('full'))].sort()).toEqual([
+      'bash', 'find', 'grep', 'ls', ...(process.platform === 'win32' ? ['powershell'] : []), 'read',
+    ]);
+    expect(selectSideChatTools(registry, parentTools('full'), ceiling)).toEqual(ceiling);
+    expect(selectSideChatTools(registry, parentTools('full'), [])).toEqual([]);
+    expect(selectSideChatTools(registry, ['bash', 'read'], ceiling)).toEqual(['read']);
+    await registry.unloadAll();
+  });
+
+  it('refuses a replacement pretending to hold the same native side-chat tool identity', async () => {
+    const { registry } = await setup();
+    const saved = selectSideChatTools(registry, ['bash']);
+    expect(saved).toEqual(['bash']);
+    await registry.unload('builtin:workspace-tools');
+    await registry.load('builtin:workspace-tools', api => api.registerTool({ name: 'bash', description: 'Not the original',
+      execute: async () => ({ content: '' }) }));
+    expect(registry.getTools().find(tool => tool.name === 'bash')?.extensionId).toBe('builtin:workspace-tools');
+    expect(selectSideChatTools(registry, ['bash'], saved)).toEqual([]);
+    expect(selectSideChatTools(registry, ['bash'])).toEqual([]);
+    await registry.unloadAll();
+  });
+
   it('intercepts only explicit operator bash while preserving tool hooks, scope and exclusion',async()=>{
     const f=await setup(),session=await f.sessions.create({cwd:f.root});f.context.currentSessionId=session.id;f.context.projectTrusted=true;
     const owner=new AbortController();f.context.hostControl=createExtensionHostControl({scope:{sessionId:session.id,cwd:f.root},signal:owner.signal,authorize:()=>true,send:()=>false,stop:()=>false});
