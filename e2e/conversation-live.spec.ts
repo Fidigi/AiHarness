@@ -42,12 +42,19 @@ test.beforeAll(async ({ request }) => {
   await mkdir(path.join(cwd, '.ai-harness', 'extensions'), { recursive: true });
   await writeFile(path.join(cwd, '.ai-harness', 'extensions', 'reading.js'), `import { access } from 'node:fs/promises';
 import path from 'node:path';
-export default api => { api.before('before:provider', event => event.messages.some(message => message.content === 'plain:prompt-provenance')
+export default api => { let priorNotice;
+api.registerCommand('reading-retired-notice', { description: 'Exercise a callback from the previous run', handler: async key => {
+  if (priorNotice?.key !== key) throw Error('Missing previous run callback');
+  await priorNotice.notify('Retired run notice must stay hidden.', 'warning');
+  return 'Previous callback invoked';
+} });
+api.before('before:provider', event => event.messages.some(message => message.content === 'plain:prompt-provenance')
   ? { options: { ...event.options, systemPrompt: 'BROWSER_POST_HOOK web02-model-disposable' } } : undefined);
 api.registerTool({ name: 'reading_probe', description: 'Native reading probe',
   parameters: { type: 'object', properties: { key: { type: 'string' }, dialog: { type: 'boolean' } }, required: ['key'] },
   execute: async (input, context, signal) => {
     await context.onProgress({ version: 1, content: 'Native tool in progress' });
+    if (input.capture) priorNotice = { key: input.key, notify: context.notify };
     if (input.dialog) await context.requestInteraction({ kind: 'input', title: 'Native reading approval', signal });
     while (!signal?.aborted) { try { await access(path.join(context.cwd, input.key + '-tool')); break; } catch {} await new Promise(r => setTimeout(r, 15)); }
     return { content: 'Native structured result', structuredContent: { verified: true, count: 2 },
@@ -68,11 +75,18 @@ api.registerTool({ name: 'reading_probe', description: 'Native reading probe',
       response.writeHead(503, { 'Content-Type': 'application/json' }); response.end(JSON.stringify({ error: { message: 'Temporary reading outage' } })); return;
     }
     response.writeHead(200, { 'Content-Type': 'text/event-stream' });
-    if (['tool', 'dialog', 'rich'].includes(mode) && !body.messages.some(message => message.role === 'tool')) {
+    if (['tool', 'dialog', 'rich', 'reconnect'].includes(mode) && !body.messages.some(message => message.role === 'tool')) {
       response.end(`data: ${JSON.stringify({ choices: [{ index: 0, delta: { tool_calls: [{ index: 0, id: 'reading-call', type: 'function',
-        function: { name: 'reading_probe', arguments: JSON.stringify({ key, dialog: mode === 'dialog' }) } }] }, finish_reason: 'tool_calls' }] })}\n\ndata: [DONE]\n\n`); return;
+        function: { name: 'reading_probe', arguments: JSON.stringify({ key, dialog: mode === 'dialog' || mode === 'reconnect', capture: mode === 'reconnect' }) } }] }, finish_reason: 'tool_calls' }] })}\n\ndata: [DONE]\n\n`); return;
     }
-    delta(response, mode === 'error' ? 'Durable partial answer.' : 'Live reading prefix. ');
+    delta(response, mode === 'error' ? 'Durable partial answer.' : mode === 'source' ? 'New run prefix. ' : 'Live reading prefix. ');
+    if (mode === 'reconnect') {
+      for (let index = 0; index < 2_050; index++) delta(response, 'replayed-word ');
+      delta(response, 'Held reconnect checkpoint. ');
+      await wait(key + '-advance', response);
+      if (response.destroyed) return;
+      delta(response, 'One new live delta. ');
+    }
     await wait(key + '-finish', response);
     if (response.destroyed) return;
     if (mode === 'error') { response.end('data: INVALID_PROVIDER_JSON\n\n'); return; }
@@ -208,6 +222,84 @@ for (const phase of ['model', 'tool', 'dialog', 'retry']) test(`native offline/r
   expect(calls.get(key)).toBe(phase === 'model' ? 1 : 2);
   await page.reload(); await expect(page.getByRole('log')).toContainText('Canonical reading complete.');
   await expect(page.locator('.message.assistant').filter({ hasText: 'Canonical reading complete.' })).toHaveCount(1);
+});
+
+test('native expired SSE cursor restores one partial, closes the old dialog and retires the replaced view', async ({ page }) => {
+  const other = await create(page, 'Replacement SSE source');
+  expect((await page.request.post(`${base}/api/sessions/${other.id}/messages`, {
+    data: { role: 'assistant', content: 'Independent conversation marker.' },
+  })).status()).toBe(201);
+  const { id, key } = await begin(page, 'reconnect');
+  const dialog = page.getByRole('dialog', { name: 'Native reading approval' });
+  await expect(dialog).toBeVisible();
+  const initial = await state(page, id);
+  const requestId = initial.run.extensionRequests![0]!.id;
+  const deferred = Promise.withResolvers<void>();
+  let cursor = 0;
+  const pattern = `**/api/agent/sessions/${id}/events?*`;
+  // Delay transport admission only. Keep the browser's actual captured cursor
+  // and stream the unchanged Express response after the run has advanced.
+  await page.route(pattern, async route => {
+    cursor = Number(new URL(route.request().url()).searchParams.get('after'));
+    await deferred.promise;
+    await route.continue();
+  }, { times: 1 });
+  try {
+    await page.context().setOffline(true);
+    await page.context().setOffline(false);
+    await expect.poll(() => cursor).toBeGreaterThan(0);
+    await expect(dialog).toBeVisible();
+    const answered = await page.request.post(`${base}/api/agent/sessions/${id}/interactions/${requestId}`, {
+      data: { cancelled: false, value: 'Resolved on a separate connection' },
+    });
+    expect(answered.status()).toBe(200);
+    await gate(key + '-tool');
+    await expect.poll(async () => (await state(page, id)).run.partialMessage?.content).toContain('Held reconnect checkpoint.');
+    const checkpoint = await state(page, id);
+    expect(checkpoint.lastSequence - cursor).toBeGreaterThan(2_000);
+    expect(checkpoint.run.extensionRequests).toEqual([]);
+    const reconnected = page.waitForResponse(response => new URL(response.url()).pathname === `/api/agent/sessions/${id}/events`
+      && Number(new URL(response.url()).searchParams.get('after')) === cursor);
+    deferred.resolve();
+    expect((await reconnected).status()).toBe(200);
+    await expect(dialog).toHaveCount(0);
+    const partial = page.locator('.message.assistant').filter({ hasText: 'Held reconnect checkpoint.' });
+    const content = partial.locator('.message-content');
+    const expected = checkpoint.run.partialMessage!.content;
+    await expect(content).toHaveText(expected.trim());
+    await expect(partial).toHaveCount(1);
+    await gate(key + '-advance');
+    await expect(content).toHaveText(`${expected}One new live delta.`.trim());
+
+    await openNavigation(page);
+    await page.locator(`.sidebar-nav a.session-main[href^="/chat/${other.id}?"]`).click();
+    await expect(page.getByRole('log')).toContainText('Independent conversation marker.');
+    await gate(key + '-finish');
+    await expect.poll(async () => (await state(page, id)).run.phase).toBe('completed');
+    await expect(page.getByRole('log')).not.toContainText('Held reconnect checkpoint.');
+    await expect(dialog).toHaveCount(0);
+    await page.locator(`.sidebar-nav a.session-main[href^="/chat/${id}?"]`).click();
+    await expect(content).toHaveText(`${expected}One new live delta. Canonical reading complete.`.trim());
+    await expect(partial).toHaveCount(1);
+    expect(calls.get(key)).toBe(2);
+
+    const replacement = await page.request.post(`${base}/api/agent/runs`, { data: { sessionId: id, cwd,
+      provider: 'reading-upstream', model: 'reading-model', input: `source:${key}-next`, autoCompaction: false, maxRetries: 0 } });
+    expect(replacement.status()).toBe(202);
+    const fresh = page.locator('.message.assistant .message-content').filter({ hasText: 'New run prefix.' });
+    await expect(fresh).toHaveText('New run prefix.');
+    const oldCallback = await page.request.post(`${base}/api/agent/sessions/${id}/commands/reading-retired-notice`, { data: { args: key } });
+    expect(oldCallback.status()).toBe(200);
+    expect(await oldCallback.json()).toMatchObject({ output: 'Previous callback invoked' });
+    await gate(key + '-next-finish');
+    await expect(fresh).toHaveText('New run prefix. Canonical reading complete.');
+    await expect(page.getByText('Retired run notice must stay hidden.', { exact: true })).toHaveCount(0);
+    await expect(partial).toHaveCount(1);
+  } finally {
+    deferred.resolve();
+    await gate(key + '-tool'); await gate(key + '-advance'); await gate(key + '-finish'); await gate(key + '-next-finish');
+    await page.unroute(pattern);
+  }
 });
 
 for (const mobile of [false, true]) for (const theme of ['light', 'dark']) test(`native rich reading ${mobile ? 'mobile' : 'desktop'} ${theme}`, async ({ page }) => {

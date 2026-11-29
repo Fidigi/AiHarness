@@ -68,6 +68,7 @@ Unread presentation counts loaded entries after the last observed tail ID, not g
 ## Associated Tests
 
 - `packages/server/src/api/agent-event-backpressure.test.ts` and `sse-channel.test.ts` — blocked drain, event/count/byte/deadline cleanup, exact-identity replacement, lifecycle/nested preservation and legacy behavior.
+- `packages/server/src/api/interaction-queue-http.test.ts` and `e2e/conversation-live.spec.ts` — authenticated retained replay and expired checkpoint on the wire; real Chromium dialog closure, exact partial/next delta, and run/view replacement with an expired cursor.
 - `packages/core/src/agent/reply-checkpoints.test.ts` — intermediate/final identity, real JSONL reload, empty length, scrubbed partial failure, compaction phase/watermark, reentrant publication and cancellation negatives.
 - `packages/core/src/providers/length-stop.test.ts` — real local upstream chat/stream exhaustion and non-exhaustion normalization across built-in dialects.
 - `packages/web/src/store/server-client-normalization.test.ts` — native serialization/hydration, detached rich/page/run ownership, nested usage and stale sequence rejection.

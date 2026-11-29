@@ -2,7 +2,7 @@
 
 > **Status: IN PROGRESS** (2026-11-29)
 >
-> Both comparison passes and focused verification consolidated: 56 criteria, 24 bounded findings closed and 32 open. See §204 for the approved native extension effects, §§205–206 for prompt inspection, and §210 for native Stop acknowledgement and settlement. The wider report remains open.
+> Both comparison passes and focused verification consolidated: 56 criteria, 25 bounded findings closed and 31 open. See §204 for native extension effects, §§205–206 for prompt inspection, §210 for Stop settlement, and §212 for native SSE reconnect. The wider report remains open.
 
 ## 1. Audit Reference
 
@@ -36,18 +36,18 @@
 
 | Status | Count | Details |
 |---|---:|---|
-| `DONE` | 24 | Six shared capabilities, two narrow non-gaps, eleven native plugin-package criteria, executable terminal/headless UI, native extension impact, both prompt-inspection findings and native Stop settlement verified |
-| `PARTIAL` | 16 | Native foundations exist; specific semantic or verification gaps remain |
+| `DONE` | 25 | Six shared capabilities, two narrow non-gaps, eleven native plugin-package criteria, executable terminal/headless UI, native extension impact, both prompt-inspection findings, Stop settlement and native SSE reconnect verified |
+| `PARTIAL` | 15 | Native foundations exist; specific semantic or verification gaps remain |
 | `ABSENT` | 4 | Dedicated capability not found in inspected native owners |
 | `TO BE DEFINED` | 12 | Product/security/capability scope arbitration required |
 | `BLOCKED` | 0 | No audit-wide external blocker |
 | `IN PROGRESS` | 0 | No criterion separately classified IN PROGRESS |
 | `GAP ACCEPTED` | 0 | No final exclusion approved |
-| **Total** | **56** | **42.9% closed: (24 + 0) / 56 × 100** |
+| **Total** | **56** | **44.6% closed: (25 + 0) / 56 × 100** |
 
 This percentage is **not a functional parity score**. It measures closure of this report's deliberately bounded criteria, including unresolved decisions.
 
-**Latest closure checkpoint — §210:** RUN-05 is DONE for native Stop acknowledgement, queue retirement, durable terminal replay and same-session admission. CHAT-02/03, EXT-01/02 and PLG-01–11 remain DONE. Global: IN PROGRESS, 24/56 closed (42.9%), 32 open (16 PARTIAL, four ABSENT, 12 TO BE DEFINED).
+**Latest closure checkpoint — §212:** DATA-03 is DONE for bounded native reconnect and current state reconstruction. RUN-05, CHAT-02/03, EXT-01/02 and PLG-01–11 remain DONE. Global: IN PROGRESS, 25/56 closed (44.6%), 31 open (15 PARTIAL, four ABSENT, 12 TO BE DEFINED).
 
 **Historical implementation checkpoint — §44:** Private optional package-state watermarks use existing locks/atomic writes, never note bodies or catalogue fields. Passive status GET is distinct from silent initialization and receipt-bound acknowledgement. Both CLI hosts acknowledge only after filtered/redacted output and flush; resumed/forked/print/JSON/RPC paths stay silent. Web literal pre/details content has unread counts, cold reconstruction, explicit Mark as read and workspace/trust/lifetime guards. No AiHarness changelog authoring/generation/human review, automatic assets, telemetry or plugin browser code is introduced.
 
@@ -65,7 +65,7 @@ This percentage is **not a functional parity score**. It measures closure of thi
 | Web presentation and diagnostics | 2 | 0 | 1 | 2 | 0 | 0 | 0 | 5 |
 | Shared baseline | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 6 |
 | Files and previews | 0 | 5 | 0 | 1 | 0 | 0 | 0 | 6 |
-| Shared state and reconnect | 0 | 2 | 0 | 1 | 0 | 0 | 0 | 3 |
+| Shared state and reconnect | 1 | 1 | 0 | 1 | 0 | 0 | 0 | 3 |
 | Tool/configuration/resource contracts | 1 | 0 | 0 | 2 | 0 | 0 | 0 | 3 |
 | Plugin package implementation | 11 | 0 | 0 | 0 | 0 | 0 | 0 | 11 |
 
@@ -153,7 +153,7 @@ Each row states observed behavior, the bounded delta and evidence needed to clos
 |---|---|---|---|
 | DATA-01 | PARTIAL | **Read acknowledgement is not just pin/archive sync.** W's server sidebar state stores `readAt` server timestamps by session; its documented contract lets a read clear another browser's older unread marker. A's sidebar persisted schema holds families/projects/revision, not read receipts; `setActiveSession` clears unread/attention in the local session store. E6. Shared pins do not establish shared read state. This is bounded to these owners, not a claim about every notification path. | Decide whether reading on device A should clear device B. Test two browser contexts, late completion versus read ordering, clock authority, persistence/restart and family-versus-session identity. |
 | DATA-02 | TO BE DEFINED | **Recovery versus fail-closed locks.** W uses `proper-lockfile` with a 10-second stale threshold and bounded retry, and sets aside unparsable sidebar-state files rather than overwriting them. A uses an exclusive `.lock` and intentionally leaves a crash-stale lock for offline operator removal; invalid state returns 503. E7. Recovery UX differs even though both serialize private atomic writes. This does not diagnose a lock bug. | Choose automatic stale recovery versus explicit operator repair. Prove live-owner exclusion, crash/dead-process handling, corruption preservation and no lost concurrent write. Do not copy a stale timeout without an ownership model. |
-| DATA-03 | PARTIAL | **Reconnect protocol is not interchangeable SSE.** W subscribes then publishes `connected`, replays retained pending UI requests and sends the current partial streaming-message snapshot. A has sequenced per-session journal events, a default 2,000-event retention bound and `reset` when a cursor predates retained history. E8. A consumer cannot replace one client with the other by changing endpoint names; past-event delivery and current-state reconstruction are different mechanisms. | Select the promised reconnect guarantees; test over-retention disconnect, pending dialog closure, partial-message deduplication and source replacement with genuine server/browser boundaries. This pass establishes protocol difference, not lost-data reproduction. |
+| DATA-03 | DONE | **Native reconnect replays retained events or restores current state.** Retained cursors replay in order; expired cursors reset to the current checkpoint and receive only later frames. HTTP accepts its own session-qualified event IDs. Web restores partial output and pending dialogs without replaying expired history. E8 records the historical comparison with W; there is no foreign wire compatibility or durable replay across a Server restart. | §§211–212 verify actual authenticated SSE, an emitted-Server Chromium reconnect past 2,000 events, exact partial text and next delta, dialog closure, and retirement across run/session replacement. |
 
 ### Tool/configuration/resource contracts — refining EXT-02/BASE-04
 
@@ -4160,4 +4160,19 @@ Final Docker image `run05-final` (`sha256:0b062ce0670ccb6fc848fb7ecf877091c7f354
 
 The authenticated agent SSE route now accepts its own `Last-Event-ID` (`sessionId:sequence`) as well as a numeric cursor. The explicit query takes precedence; a composite ID for a different session is rejected. A retained cursor still replays subsequent events. An expired nonzero cursor instead publishes `connection.ready` with the authoritative current sequence and sends only events after that checkpoint. The old retained suffix cannot fill the bounded channel ahead of new frames. No retention/buffer limit, protocol version, event ID format or authorization rule changes. `AgentEventJournal.replay` itself keeps its existing retained-window behavior for Core consumers.
 
-The expanded authenticated Express owner first reproduced `400` for a published ID; a separate cursor-only candidate then reproduced a retained old frame after reset. The final test holds a genuine dialog queue, verifies its snapshot on reset after 2,000 native publications, and receives the first actual new frame without the old suffix. Docker `data03-wire` (`sha256:03b72081322463e6ff54bf8a61c13e25c7092bd27cfc149715e0025bed6a042b`): **25 tests in six complete owners**, architecture and workspace/parity types passed. `/tmp/data03-{wire-red,reset-red,wire-build,wire-validation}.log`. DATA-03 remains PARTIAL pending the real-browser expired-cursor and source-replacement qualification.
+The expanded authenticated Express owner first reproduced `400` for a published ID; a separate cursor-only candidate then reproduced a retained old frame after reset. The final test holds a genuine dialog queue, verifies its snapshot on reset after 2,000 native publications, and receives the first actual new frame without the old suffix. Docker `data03-wire` (`sha256:03b72081322463e6ff54bf8a61c13e25c7092bd27cfc149715e0025bed6a042b`): **25 tests in six complete owners**, architecture and workspace/parity types passed. `/tmp/data03-{wire-red,reset-red,wire-build,wire-validation}.log`. DATA-03 remained PARTIAL at this checkpoint, pending the real-browser expired-cursor and source-replacement qualification.
+
+## 212. DATA-03 — Verify bounded native reconnect closure (2026-11-29)
+
+Rechecked pinned Pi Web `432366bd510c72ce7b678a6cb1220f9cac1ed56c`: its `lib/agent-event-stream.ts:295–346` subscribes, sends `connected` with pending UI IDs, then projects the current streaming message. AiHarness preserves the comparable native user effect with its own cursor, checkpoint and canonical history. This is not unbounded, exactly-once transport delivery or replay across loss of the in-memory journal.
+
+| Completion requirement | Evidence |
+|---|---|
+| Retained replay and expired checkpoint | §211 exercises actual authenticated Express SSE: own `Last-Event-ID`, query precedence, foreign ID rejection, ordered replay, and `reset:true` after exceeding the unchanged retention window. The next wire frame is live, not the retained suffix. |
+| Real over-retention reconnect | `conversation-live.spec.ts` drops the actual Chromium transport, then holds only the reconnect request while the run advances. Its original cursor is over 2,000 events behind by the time it reaches real emitted Express. The response is not intercepted or replaced. |
+| Pending dialog closure and exact partial | A second authenticated connection resolves the previously visible dialog while the reconnect is held. Chromium closes the old dialog, shows exactly one partial equal to the canonical snapshot, appends the next genuine delta once and reconciles to one completed reply. Existing live reconnect cases also preserve a still-pending dialog's local draft. |
+| Source replacement | The same journey switches to an independent conversation while the first run settles and confirms it cannot update the new view. Returning shows the durable first reply. During a new run in that same session, a genuine retained tool callback emits with its old run provenance and does not surface in the new view; `session-notice-process.test.ts` independently verifies that provenance on the built Server's actual SSE wire. |
+
+Docker `data03-wire`, same product image as §211 with the final browser fixture copied in: **77 tests in six additional Web/API/process owners**. **17/17 Chromium cases with zero retries** in the complete emitted-Server/static-Web conversation suite, including the new expired-cursor case and four ordinary reconnect cases. The host command timed out while the already-started container kept running; its recovered logs and exit status confirm the completed suite, with an exact fixture hash match. A separate focused run passed all **five reconnect cases** (not counted again as independent coverage). The initial browser assertion matched the article's speaker label as well as the text; selecting its content child tightened the exact-text check without changing product behavior. Logs: `/tmp/data03-browser-{first,checkpoint,source}.log`, `/tmp/data03-final-{owners,reconnect,conversation,conversation-complete,docs}.log`, `/tmp/data03-full-{container,test-source-hashes}.log`. Types, architecture and six wire-owner files passed in §211. The doc and independent inventory checks confirm only DATA-03 changed status.
+
+**DATA-03: DONE. Audit: IN PROGRESS — 25/56 closed (44.6%), 31 open (15 PARTIAL, four ABSENT, 12 TO BE DEFINED).**
