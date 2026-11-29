@@ -688,12 +688,14 @@ Ouvrez **Réglages** en bas de la barre latérale ou avec `Ctrl+,` (`⌘,` sur m
 | **Général → Apparence** | Thème, largeur, police et touche d’envoi |
 | **Général → Comportement** | Valeurs par défaut globales/projet et raccourcis |
 | **Général → Notifications / Accès / À propos** | Alertes, session Web et versions |
-| **Modèles → Provider IA** | Provider actif et clés des fournisseurs intégrés |
+| **Modèles → Provider IA** | Provider actif, clés des fournisseurs intégrés et usage du compte à la demande |
 | **Modèles → Connexions fournisseur et fournisseurs personnalisés** | État, connexion, test et fournisseurs compatibles |
 | **Modèles → Modèle** | Sélection et catalogue des modèles |
 | **Modèles → Modèles personnalisés** | Déclarations de modèles personnalisés |
 
 Sélectionnez une ressource dans sa liste pour consulter son détail : les fiches ne sont plus toutes présentées simultanément. **Fermer** ou `Escape` revient au chat ; des modifications non enregistrées peuvent demander confirmation. Les positions sont mémorisées par dossier, sans enregistrer les champs non soumis ; voir la [navigation des Paramètres](./settings-navigation.md).
+
+Pour voir les soldes ou quotas déclarés par le fournisseur, ouvrez **Modèles → Provider IA → Usage et soldes du compte**, choisissez une connexion configurée et cliquez sur **Consulter l’usage du compte**. Le serveur utilise l’identifiant enregistré pour joindre uniquement le service officiel du fournisseur. Rien n’est consulté automatiquement. Un résultat périmé n’est pas un solde en temps réel : cliquez à nouveau pour l’actualiser. Ces chiffres sont distincts des estimations de coût des conversations.
 
 Les réglages permettent de :
 

@@ -51,6 +51,12 @@ The [explicit stored Vertex mode](./providers.md#explicit-stored-vertex-cloud-ke
 
 Workspace descriptors returned by `default`, `validate` and worktree creation distinguish resource-sensitive `trusted` from `operationTrusted`. The latter is true only for a readable persisted allow decision and is the gate clients must use before agent, file, terminal or project-configuration operations; a fresh folder that currently has no trust-requiring resource can therefore be `trusted: true` while remaining `operationTrusted: false`.
 
+## On-demand Provider Account Usage
+
+`GET /api/provider-usage/connections` returns passive `{ provider, connection, label }` choices (including Codex, which might not have a usable grant). `POST /api/provider-usage/query` accepts only JSON `{ provider, connection, confirm: true }`. Both require the native `credentials` capability and Origin policy. Responses are `no-store`; provider failures return a projected `ready`, `unavailable` or `error` status rather than upstream diagnostics. There is no client-supplied URL, credential or header field.
+
+The route borrows the exact stored server grant, checks the captured caller, grant and Server lifetime before egress and before publication, and drops results for replaced grants. At most eight concurrent queries per app; each makes one bounded GET to a fixed official destination, with no redirects or retries, a 15-second outbound deadline and a 64 KiB response limit. Request close retires the read; it cannot undo a supplier call already made. Only bounded numeric account fields and fixed display categories are projected. No upstream labels, bodies, exception text, refresh tokens or account IDs are returned. See [provider eligibility and presentation](./providers.md#on-demand-account-usage-in-web-settings).
+
 ## Independent Sidebar Organisation
 
 `GET /api/sessions/ui-state` returns native `{version:1, revision, families, projects, reads?}`. `POST` on the base path accepts exactly `{revision, change}` or `{revision, undoToken}`. These routes and `POST /api/sessions/ui-state/read` require the `sessions` capability, use the normal authentication/Origin policy and return `Cache-Control: no-store`. This is shared server-wide presentation, not per-account authorization or foreign file compatibility. The routes bypass credential initialization and never append/save a conversation.

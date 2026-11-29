@@ -688,12 +688,14 @@ Open **Settings** at the bottom of the sidebar or with `Ctrl+,` (`⌘,` on macOS
 | **General → Appearance** | Theme, content width, font and send key |
 | **General → Behavior** | Global/project defaults and keyboard shortcuts |
 | **General → Notifications / Access / About** | Alerts, Web session and versions |
-| **Models → AI Provider** | Active provider and built-in provider keys |
+| **Models → AI Provider** | Active provider, built-in provider keys and on-demand account usage |
 | **Models → Provider connections and custom providers** | Status, sign-in, testing and compatible providers |
 | **Models → Model** | Model selection and catalogue |
 | **Models → Custom models** | Custom model declarations |
 
 Select a resource in its list to inspect its detail: cards are no longer all shown simultaneously. **Close** or `Escape` returns to chat; unsaved changes may require confirmation. Positions are remembered per folder, not unsubmitted fields; see [Settings navigation](./settings-navigation.md).
+
+To see provider-reported balances or limits, open **Models → AI Provider → Account usage and balances**, choose a configured connection and click **Check account usage**. This contacts only the provider’s official account endpoint using the credential stored on the server. Nothing is queried automatically. A stale result is not a live balance; check again to refresh it. These figures are separate from the cost estimates shown for conversations.
 
 Settings allows:
 
