@@ -1,10 +1,11 @@
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import type { ExtensionInteractionSnapshot } from '@ai-harness/core';
 import type { ExtensionInteractionDialogProps } from './ExtensionInteractionBoundary';
+import AnsiOutput from './AnsiOutput';
 import './extension-interaction-dialog.css';
 import { currentEscapeModal, registerEscapeLayer } from '../services/escape-stack';
 
-export default function ExtensionInteractionDialog({ request, waitingCount, onResolve, restoreFocusRef, canRestoreFocus, canFocusInitially, renderOutput, t, componentInput, componentPending }: ExtensionInteractionDialogProps) {
+export default function ExtensionInteractionDialog({ request, waitingCount, onResolve, restoreFocusRef, canRestoreFocus, canFocusInitially, t, componentInput, componentPending }: ExtensionInteractionDialogProps) {
   const [value, setValue] = useState<unknown>(() => interactionDraft(request));
   const [submitting, setSubmitting] = useState(false);
   const previousRequest = useRef(request);
@@ -85,7 +86,7 @@ export default function ExtensionInteractionDialog({ request, waitingCount, onRe
       {waitingCount > 0 && <p role="status">{t('chat.extensionInteraction.waiting', { count: waitingCount })}</p>}
       {request.message && <p>{request.message}</p>}
       {request.output && (/\u001b\[[0-9;]*m/.test(request.output)
-        ? renderOutput(request.output) : <pre className="extension-output">{request.output}</pre>)}
+        ? <AnsiOutput content={request.output} /> : <pre className="extension-output">{request.output}</pre>)}
       {request.kind === 'input' && <input data-autofocus required value={String(value)} placeholder={request.placeholder}
         onChange={event => setValue(event.target.value)} aria-label={request.title} />}
       {request.kind === 'editor' && <textarea data-autofocus required rows={10} value={String(value)} placeholder={request.placeholder}

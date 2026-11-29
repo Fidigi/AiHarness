@@ -21,7 +21,6 @@ import { applyCodemodeProgress, codemodeDetails } from './codemode-state';
 import { applyToolProgress } from './tool-progress-state';
 import ToolProgressBoundary from './ToolProgressBoundary';
 import ProcessBlock from './ProcessBlockBoundary';
-import AnsiOutput from './AnsiOutput';
 import { Icon } from './Icon';
 import { processTurns, type ProcessTurn } from './process-turns';
 import { composerKeySubmits } from './composer-submit';
@@ -90,6 +89,7 @@ const PromptInspection = lazy(() => import('./PromptInspection').catch(() => ({ 
   const { t } = useI18n();
   return <p>{t('chat.capabilitiesFailed')}</p>;
 } })));
+const SessionRead = lazy(() => import('./SessionRead').catch(() => ({ default: () => null })));
 const CacheNotices = lazy(() => import('./CacheNotices'));
 const MessageUsage = lazy(() => import('./CacheNotices').then(module => ({ default: module.MessageUsage })));
 const CodemodeCard = lazy(() => import('./CodemodeCard').then(module => ({ default: module.CodemodeCard })));
@@ -1146,6 +1146,7 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
   }, [connectionEpoch, id, interactionView, navigate, onStreamingUpdate, preferences.notificationEvents, preferences.notifications, preferences.sound, preferences.soundEvents, preferences.soundVolume, removeSession, setRun, syncSession, t, upsertAssistantMessage, workspace?.cwd]);
 
   const active = isActivePhase(currentRun?.phase);
+
   const modelLocked = effectiveConfiguration?.provenance.model?.scope === 'environment';
   const thinkingLocked = effectiveConfiguration?.provenance.thinking?.scope === 'environment';
   const toolPresetLocked = effectiveConfiguration?.provenance.toolPreset?.scope === 'environment';
@@ -2085,7 +2086,6 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
         request={{ id: displayedComponent.id, kind: 'custom', title: displayedComponent.title, output: displayedComponent.output, createdAt: displayedComponent.createdAt }}
         waitingCount={Math.max(0, nativeComponents.length + interactions.length - 1)} locale={locale}
         restoreFocusRef={textareaRef} canRestoreFocus={() => Boolean(interactionMount.current) && interactionAddressRef.current === interactionView}
-        renderOutput={content => <AnsiOutput content={content} />}
         componentPending={displayedComponent.revision === 0}
         componentInput={keys => componentAction(displayedComponent.id, { keys })}
         onResolve={async (_result, signal) => { try { await componentAction(displayedComponent.id, { cancelled: true }, signal); } catch { setNotice(t('chat.extensionInteractionFailed')); } }} t={t} />}
@@ -2098,7 +2098,6 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
         restoreFocusRef={textareaRef}
         canRestoreFocus={() => Boolean(interactionMount.current) && interactionViewRef.current === interactionViewKey}
         canFocusInitially={() => Boolean(interactionMount.current) && interactionViewRef.current === interactionViewKey && interactionFocusAdmission.current.allowed}
-        renderOutput={content => <AnsiOutput content={content} />}
         onResolve={async (result, signal) => {
           const epoch = interactionEpoch;
           const mount = interactionMount.current;
@@ -2278,6 +2277,9 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
         <div ref={messagesEndRef} />
       </div>
       </div>
+
+      {historyPage?.readEpoch && <Suspense fallback={null}><SessionRead view={interactionView} containerRef={messagesContainerRef}
+        session={currentSession} cwd={workspace?.cwd} enabled={!active && nearBottom} runId={currentRun?.id} /></Suspense>}
 
       {selection && <Suspense fallback={null}><SelectionActions capture={selection} view={interactionView}
         setCapture={setSelection} onQuote={quoteSelection} /></Suspense>}

@@ -3,9 +3,10 @@ import { constants } from 'node:fs';
 import { mkdir, open, unlink } from 'node:fs/promises';
 import path from 'node:path';
 import { atomicWriteStableFile, readBoundedResourceText } from '@ai-harness/core';
-import type { SidebarChange, SidebarMutationResult, SidebarState } from '@ai-harness/core';
+import type { SidebarChange, SidebarMutationResult, SidebarReadReceipt, SidebarState } from '@ai-harness/core';
 
 const MAX_BYTES = 4 * 1024 * 1024;
+const MAX_READS = 4_000;
 const EMPTY: SidebarState = { version: 1, revision: 'initial', families: [], projects: [] };
 export function sidebarError(status: number, code: string): Error {
   return Object.assign(new Error(code), { status, code });
@@ -39,7 +40,7 @@ export function parseSidebarChange(value: unknown): SidebarChange {
 }
 function validateState(value: unknown): SidebarState {
   if (!record(value) || value.version !== 1 || !text(value.revision, 64)
-    || Object.keys(value).some(key => !['version', 'revision', 'families', 'projects'].includes(key))
+    || Object.keys(value).some(key => !['version', 'revision', 'families', 'projects', 'reads'].includes(key))
     || !Array.isArray(value.families) || value.families.length > 10_000
     || !Array.isArray(value.projects) || value.projects.length > 256) throw sidebarError(503, 'invalid-sidebar-state');
   for (const item of value.families) {
@@ -53,6 +54,11 @@ function validateState(value: unknown): SidebarState {
   }
   if (new Set(value.families.map(item => item.id)).size !== value.families.length
     || new Set(value.projects.map(item => item.cwd)).size !== value.projects.length) throw sidebarError(503, 'invalid-sidebar-state');
+  if (value.reads !== undefined && (!Array.isArray(value.reads) || value.reads.length > MAX_READS
+    || !value.reads.every(item => record(item) && text(item.sessionId, 256) && text(item.messageId, 256) && text(item.epoch, 64)
+      && typeof item.sequence === 'number' && Number.isSafeInteger(item.sequence) && item.sequence >= 0
+      && Object.keys(item).every(key => ['sessionId', 'messageId', 'epoch', 'sequence'].includes(key)))
+    || new Set(value.reads.map(item => item.sessionId)).size !== value.reads.length)) throw sidebarError(503, 'invalid-sidebar-state');
   return value as unknown as SidebarState;
 }
 
@@ -70,21 +76,40 @@ export class SidebarStateStore {
     try { return validateState(JSON.parse(source)); }
     catch { throw sidebarError(503, 'invalid-sidebar-state'); }
   }
-  async mutate(revision: unknown, change?: SidebarChange, undoToken?: string): Promise<SidebarMutationResult> {
-    if (!text(revision, 64)) throw sidebarError(400, 'invalid-sidebar-revision');
+  private async withLock<T>(operation: (before: SidebarState) => Promise<T>): Promise<T> {
     await mkdir(path.dirname(this.file), { recursive: true, mode: 0o700 });
     // A crash leaves a fail-closed lock for offline operator removal, never unsafe takeover.
     const lock = await open(`${this.file}.lock`, constants.O_CREAT | constants.O_EXCL | constants.O_WRONLY | constants.O_NOFOLLOW, 0o600)
       .catch(() => { throw sidebarError(409, 'sidebar-state-busy'); });
-    try {
-      const before = await this.read();
+    try { return await operation(await this.read()); }
+    finally { await lock.close(); await unlink(`${this.file}.lock`); }
+  }
+  private async write(state: SidebarState): Promise<void> {
+    try { validateState(state); }
+    catch { throw sidebarError(400, 'sidebar-state-limit'); }
+    await atomicWriteStableFile(this.file, JSON.stringify(state) + '\n', { overwrite: true, mode: 0o600, maxBytes: MAX_BYTES });
+  }
+  async acknowledgeRead(capture: () => SidebarReadReceipt): Promise<SidebarReadReceipt> {
+    return this.withLock(async before => {
+      const receipt = capture();
+      const reads = before.reads ?? [];
+      const previous = reads.find(row => row.sessionId === receipt.sessionId);
+      if (previous?.epoch === receipt.epoch && previous.sequence >= receipt.sequence && previous.messageId === receipt.messageId) return previous;
+      const next = [...reads.filter(row => row.sessionId !== receipt.sessionId), receipt].slice(-MAX_READS);
+      await this.write({ ...before, reads: next });
+      return receipt;
+    });
+  }
+  async mutate(revision: unknown, change?: SidebarChange, undoToken?: string): Promise<SidebarMutationResult> {
+    if (!text(revision, 64)) throw sidebarError(400, 'invalid-sidebar-revision');
+    return this.withLock(async before => {
       if (before.revision !== revision) throw sidebarError(409, 'sidebar-state-conflict');
       for (const [token, entry] of this.undo) if (entry.expires <= Date.now()) this.undo.delete(token);
       let state = structuredClone(before);
       if (undoToken) {
         const entry = this.undo.get(undoToken);
         if (!entry || entry.revision !== revision) throw sidebarError(409, 'sidebar-undo-expired');
-        state = structuredClone(entry.before);
+        state = { ...structuredClone(entry.before), reads: before.reads };
       } else if (change?.kind === 'families') {
         for (const id of change.ids) {
           const row = state.families.find(item => item.id === id) ?? { id, pinned: false, archived: false };
@@ -107,14 +132,12 @@ export class SidebarStateStore {
         }
       } else throw sidebarError(400, 'invalid-sidebar-change');
       state.revision = randomUUID();
-      try { validateState(state); }
-      catch { throw sidebarError(400, 'sidebar-state-limit'); }
-      await atomicWriteStableFile(this.file, JSON.stringify(state) + '\n', { overwrite: true, mode: 0o600, maxBytes: MAX_BYTES });
+      await this.write(state);
       if (undoToken) { this.undo.delete(undoToken); return { state }; }
       while (this.undo.size >= 100) this.undo.delete(this.undo.keys().next().value!);
       const token = randomUUID();
       this.undo.set(token, { before, revision: state.revision, expires: Date.now() + 60_000 });
       return { state, undoToken: token };
-    } finally { await lock.close(); await unlink(`${this.file}.lock`); }
+    });
   }
 }

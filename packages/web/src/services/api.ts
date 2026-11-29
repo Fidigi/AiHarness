@@ -128,6 +128,7 @@ export interface SessionMessagePageInfo {
   nextAfter?: string;
   revision: number;
   tailMessageId?: string;
+  readEpoch?: string;
   targetIndex?: number;
 }
 

@@ -641,7 +641,7 @@ export function createApp(config?: ServerConfig): express.Application {
       || (['GET','HEAD'].includes(request.method) && /^\/provider-registry\/extension-oauth\/?$/i.test(request.path))
       || (request.method === 'GET' && /^\/plugins\/release-notes\/?$/i.test(request.path))
       || (request.method === 'POST' && /^\/plugins\/release-notes\/(initialize|acknowledge)\/?$/i.test(request.path))
-      || /^\/sessions\/ui-state\/?$/i.test(request.path)) {
+      || /^\/sessions\/ui-state(?:\/read)?\/?$/i.test(request.path)) {
       next();
       return;
     }
@@ -663,7 +663,8 @@ export function createApp(config?: ServerConfig): express.Application {
   });
 
   // Detached agent, workspace and scoped non-secret configuration routes.
-  app.use('/api/agent', requireCapability('chat'), createAgentRouter(servicesPromise));
+  const readEpoch = crypto.randomUUID();
+  app.use('/api/agent', requireCapability('chat'), createAgentRouter(servicesPromise, readEpoch));
   app.use('/api/workspaces', requireCapability('workspace:read'), createWorkspaceRouter(servicesPromise, config?.fileManager));
   app.use('/api/files', requireCapability('files:read'), createFileRouter(servicesPromise));
   app.use('/api/mcp', requireCapability('workspace:read'), createMcpRouter(servicesPromise, {
@@ -704,7 +705,7 @@ export function createApp(config?: ServerConfig): express.Application {
   // Session Management Routes
   // ===================================================================
 
-  app.use('/api/sessions/ui-state', createSidebarRouter(servicesPromise, path.join(dataDir, 'sidebar-state.json')));
+  app.use('/api/sessions/ui-state', createSidebarRouter(servicesPromise, path.join(dataDir, 'sidebar-state.json'), readEpoch));
 
   /** GET /api/sessions - List sessions, optionally as metadata-only summaries. */
   asyncGet('/api/sessions', async (req: Request, res: Response): Promise<void> => {

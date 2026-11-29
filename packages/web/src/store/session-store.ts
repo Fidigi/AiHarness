@@ -12,6 +12,7 @@ import type {
   ProviderConfig,
   SkillCatalog,
   Session,
+  SidebarReadReceipt,
   WorkspaceDescriptor,
 } from '@ai-harness/core';
 import {
@@ -55,8 +56,13 @@ export interface StoredSession extends Session, CacheNoticeProjection {
   activeNavigationLabel?: string;
   draft?: boolean;
   unread?: boolean;
+  unreadCheckpoint?: Pick<SidebarReadReceipt, 'epoch' | 'sequence'>;
   attention?: boolean;
   messagePage?: StoredMessagePage;
+}
+
+export function sidebarReadCovers(marker: StoredSession['unreadCheckpoint'], receipt?: SidebarReadReceipt): boolean {
+  return !!marker && marker.epoch === receipt?.epoch && marker.sequence <= receipt.sequence;
 }
 
 // Session journal sequences span runs. Keep authority when visible run state disappears.
@@ -223,6 +229,7 @@ export interface SessionState {
   addMessage: (sessionId: string, message: Omit<Message, 'id' | 'timestamp'>) => void;
   upsertAssistantMessage: (sessionId: string, messageId: string, content: string, reasoning?: string) => void;
   setActiveSession: (id: string | null) => void;
+  acceptSidebarReads: (receipts: ReadonlyMap<string, SidebarReadReceipt>) => void;
   /** Browser-local admission receipt, including accepted no-ops; not server settlement. */
   setRun: (sessionId: string, run?: AgentRunSnapshot, guard?: RunRequestGuard) => boolean;
   setDraft: (sessionId: string, value: string) => void;
@@ -496,6 +503,7 @@ function cacheBoundedSession(session: StoredSession, messageLimit = 160): Stored
     ...(session.messagePage ? {
       messagePage: storedPage({
         ...session.messagePage,
+        readEpoch: undefined,
         start: first,
         end: last + 1,
         hasMoreBefore: first > 0,
@@ -982,10 +990,16 @@ export const useSessionStore = create<AppState>((set, get) => ({
 
   setActiveSession: id => set(state => ({
     activeSessionId: id,
-    sessions: id ? state.sessions.map(session => session.id === id
-      ? { ...session, unread: false, attention: false }
+    sessions: id && (typeof document === 'undefined' || !document.hidden) ? state.sessions.map(session => session.id === id
+      ? { ...session, unread: session.unreadCheckpoint ? session.unread : false, attention: false }
       : session) : state.sessions,
   })),
+
+  acceptSidebarReads: receipts => set(state => {
+    if (!state.sessions.some(session => sidebarReadCovers(session.unreadCheckpoint, receipts.get(session.id)))) return state;
+    return { sessions: state.sessions.map(session => sidebarReadCovers(session.unreadCheckpoint, receipts.get(session.id))
+      ? { ...session, unread: false, unreadCheckpoint: undefined } : session) };
+  }),
 
   setRun: (sessionId, run, guard) => {
     let admitted = false;
@@ -1061,9 +1075,11 @@ export const useSessionStore = create<AppState>((set, get) => ({
     const runAuthorities = unchangedAuthority ? state.runAuthorities
       : retainRunAuthority(state.runAuthorities, sessionId, nextAuthority);
     // A terminal snapshot has no dialog authority, even if a transport retained its queue.
-    const acceptedRun = terminal ? { ...run, extensionRequests: [], extensionRequest: undefined } : run;
+    const readEpoch = run.readEpoch ?? (previous?.id === run.id ? previous.readEpoch : undefined);
+    const acceptedRun = { ...run, readEpoch, ...(terminal ? { extensionRequests: [], extensionRequest: undefined } : {}) };
     const previousTerminal = previous ? ['completed', 'failed', 'stopped'].includes(previous.phase) : true;
-    const backgroundCompletion = terminal && !previousTerminal && state.activeSessionId !== sessionId;
+    const backgroundCompletion = terminal && !previousTerminal
+      && (state.activeSessionId !== sessionId || (typeof document !== 'undefined' && document.hidden));
     admitted = true;
     if (unchangedAuthority && JSON.stringify(previous) === JSON.stringify(acceptedRun)) return state;
     return {
@@ -1072,6 +1088,7 @@ export const useSessionStore = create<AppState>((set, get) => ({
       sessions: backgroundCompletion ? state.sessions.map(session => session.id === sessionId ? {
         ...session,
         unread: true,
+        unreadCheckpoint: acceptedRun.readEpoch ? { epoch: acceptedRun.readEpoch, sequence: acceptedRun.lastSequence } : undefined,
         attention: acceptedRun.phase === 'failed' || session.attention,
       } : session) : state.sessions,
     };

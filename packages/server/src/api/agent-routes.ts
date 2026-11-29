@@ -111,7 +111,7 @@ function initialSessionTitle(input: string): string {
   return `${title.slice(0, 77).trimEnd()}…`;
 }
 
-export function createAgentRouter(servicesPromise: Promise<RuntimeServices>): Router {
+export function createAgentRouter(servicesPromise: Promise<RuntimeServices>, readEpoch?: string): Router {
   const router = Router();
   const operation = (handler: Parameters<typeof providerOperation>[1]) => providerOperation(servicesPromise, handler);
 
@@ -533,7 +533,7 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>): Ro
   router.get('/running', async (_request, response, next) => {
     try {
       const { agentRuntime } = await servicesPromise;
-      response.json(agentRuntime.listRunning());
+      response.json(agentRuntime.listRunning().map(run => ({ ...run, readEpoch })));
     } catch (error) {
       next(error);
     }
@@ -661,7 +661,7 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>): Ro
       // Ownership transfers to the detached runtime at admission. Closing the
       // response or a later SSE subscription must not cancel the accepted run.
       lifetime.dispose();
-      response.status(202).json({ run, session: serializeSessionPage(session, { limit: 80 }), workspace });
+      response.status(202).json({ run: { ...run, readEpoch }, session: serializeSessionPage(session, { limit: 80 }), workspace });
     } catch (error) {
       next(error);
     } finally {
@@ -677,7 +677,7 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>): Ro
         response.status(404).json({ error: 'Run not found' });
         return;
       }
-      response.json(run);
+      response.json({ ...run, readEpoch });
     } catch (error) {
       next(error);
     }
@@ -788,7 +788,9 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>): Ro
           }
         }catch{ /* A missing or untrusted ancestry has no display projection. */ }
       }
-      response.json({...snapshot,session:{...serialized,...notices,...(activeNavigationLabel ? {activeNavigationLabel} : {})},...(wantWidgets?{widgets}:{}),...(requested?{visibleCustom:{cwd,items}}:{})});
+      response.json({...snapshot,...(snapshot.run ? {run:{...snapshot.run,readEpoch}} : {}),
+        session:{...serialized,messagePage:{...serialized.messagePage,readEpoch},...notices,...(activeNavigationLabel ? {activeNavigationLabel} : {})},
+        ...(wantWidgets?{widgets}:{}),...(requested?{visibleCustom:{cwd,items}}:{})});
     } catch (error) {
       next(error);
     }

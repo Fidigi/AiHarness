@@ -2,13 +2,45 @@ import { Router, type Request, type Response, type NextFunction } from 'express'
 import type { RuntimeServices } from '../runtime/services.js';
 import { parseSidebarChange, sidebarError, SidebarStateStore } from '../runtime/sidebar-state.js';
 import { requireCapability } from '../security/request-security.js';
+import { sessionCopyRequest } from './session-copy-request.js';
 
-export function createSidebarRouter(services: Promise<RuntimeServices>, file: string): Router {
+function readId(value: unknown): value is string {
+  return typeof value === 'string' && !!value.trim() && Buffer.byteLength(value) <= 256
+    && !/[\u0000-\u001f\u007f-\u009f]/u.test(value);
+}
+
+export function createSidebarRouter(services: Promise<RuntimeServices>, file: string, readEpoch: string): Router {
   const router = Router();
   const store = new SidebarStateStore(file);
   router.use(requireCapability('sessions'), (_request, response, next) => { response.setHeader('Cache-Control', 'no-store'); next(); });
   router.get('/', async (_request, response, next) => {
     try { response.json(await store.read()); } catch (error) { next(error); }
+  });
+  router.post('/read', async (request, response, next) => {
+    const lifetime = sessionCopyRequest(request, response);
+    try {
+      const body = request.body;
+      if (!body || typeof body !== 'object' || Array.isArray(body)
+        || Object.keys(body).some(key => !['sessionId', 'messageId', 'cwd', 'epoch'].includes(key))
+        || !readId(body.sessionId) || body.sessionId.startsWith('draft:') || !readId(body.messageId)
+        || typeof body.cwd !== 'string' || !body.cwd || Buffer.byteLength(body.cwd) > 4_096) {
+        throw sidebarError(400, 'invalid-sidebar-read');
+      }
+      const { sessionId, messageId, cwd, epoch } = body;
+      if (epoch !== readEpoch) throw sidebarError(409, 'sidebar-read-changed');
+      const { sessionManager, agentRuntime } = await services;
+      const session = sessionManager.get(sessionId);
+      if (!session || session.cwd !== cwd) throw sidebarError(404, 'sidebar-session-not-found');
+      const workspace = session.workspaceId;
+      const receipt = await store.acknowledgeRead(() => {
+        lifetime.signal.throwIfAborted();
+        if (sessionManager.get(sessionId) !== session || session.cwd !== cwd || session.workspaceId !== workspace
+          || session.messages.at(-1)?.id !== messageId) throw sidebarError(409, 'sidebar-read-changed');
+        return { sessionId, messageId, epoch: readEpoch, sequence: agentRuntime.journal.lastSequence(sessionId) };
+      });
+      if (!lifetime.signal.aborted) response.json(receipt);
+    } catch (error) { if (!lifetime.signal.aborted) next(error); }
+    finally { lifetime.dispose(); }
   });
   router.post('/', async (request, response, next) => {
     try {

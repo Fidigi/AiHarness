@@ -124,6 +124,8 @@ export interface AgentRunSnapshot {
   steerQueue: QueuedAgentMessage[];
   followUpQueue: QueuedAgentMessage[];
   lastSequence: number;
+  /** Optional Server presentation epoch for ordering read acknowledgements against this run. */
+  readEpoch?: string;
 }
 
 export interface TerminalComponentInput {

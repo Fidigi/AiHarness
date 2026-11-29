@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ComponentType, type ReactNode, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ComponentType, type RefObject } from 'react';
 import type { ExtensionInteractionSnapshot } from '@ai-harness/core';
 import type { TranslationFunction } from '../i18n/types';
 
@@ -12,7 +12,6 @@ export interface ExtensionInteractionDialogProps {
   restoreFocusRef: RefObject<HTMLElement | null>;
   canRestoreFocus?(): boolean;
   canFocusInitially?(): boolean;
-  renderOutput(content: string): ReactNode;
   t: TranslationFunction;
 }
 interface BoundaryProps extends Omit<ExtensionInteractionDialogProps, 'onResolve'> {
