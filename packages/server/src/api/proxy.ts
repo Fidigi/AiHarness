@@ -39,6 +39,7 @@ import type {
   AiProvider,
   ChatOptions,
   ExtensionRegistry,
+  ExtensionProvider,
   Message,
   ModelPricing,
   ProviderConfig,
@@ -315,6 +316,7 @@ export class AiProxyServer {
   private extensionProviders?: Map<string, AiProvider>;
   private extensionProviderHost?: ReturnType<typeof bindExtensionProviderHost>;
   private readonly extensionProviderNames = new Set<string>();
+  private readonly sessionProviders = new Map<ExtensionRegistry, { providers: Map<string,AiProvider>; host: ReturnType<typeof bindExtensionProviderHost> }>();
 
   private publishAgentProvider(type: string, provider?: AiProvider): void {
     if (provider) this.agentProviders.set(type, provider); else this.agentProviders.delete(type);
@@ -322,6 +324,36 @@ export class AiProxyServer {
       if (provider) this.extensionProviders.set(type, provider); else this.extensionProviders.delete(type);
       this.extensionProviderHost?.refresh();
     }
+    for (const {providers,host} of this.sessionProviders.values()) {
+      if (provider) providers.set(type,provider); else providers.delete(type);
+      try { host.refresh(); } catch { /* A failed local overlay must not block native publication. */ }
+    }
+  }
+
+  private configureExtensionProvider(type:string, definition:ExtensionProvider, original?:AiProvider):ProviderConfig {
+    const config = original ? (original as unknown as { config: ProviderConfig }).config : {};
+    const secret = definition.defaultConfig?.apiKey;
+    if (typeof secret === 'string') this.redactor.add(secret);
+    return { ...config, ...definition.defaultConfig, ...providerNetworkConfig(this.network, this.networkScope), type };
+  }
+
+  bindSessionProviders(registry: ExtensionRegistry): void {
+    const providers = new Map(this.agentProviders);
+    const host = bindExtensionProviderHost({registry,providers,configure:(...args)=>this.configureExtensionProvider(...args)});
+    this.sessionProviders.set(registry,{providers,host});
+  }
+
+  releaseSessionProviders(registry: ExtensionRegistry): void {
+    const binding=this.sessionProviders.get(registry);
+    this.sessionProviders.delete(registry);
+    binding?.host.dispose();
+  }
+
+  getSessionProvider(registry:ExtensionRegistry,type:string):AiProvider|undefined {
+    const binding=this.sessionProviders.get(registry);
+    const provider=(binding?.providers ?? this.agentProviders).get(type.toLowerCase());
+    if (provider) { try { registry.assertProviderActive(provider); } catch { return undefined; } }
+    return provider;
   }
 
   /** Explicit native composition; provider factories never run from a catalogue read. */
@@ -329,12 +361,7 @@ export class AiProxyServer {
     this.extensionProviderHost?.dispose();
     const providers = this.extensionProviders = new Map(this.agentProviders);
     this.extensionProviderHost = bindExtensionProviderHost({ registry, providers,
-      configure: (type, definition, original) => {
-        const config = original ? (original as unknown as { config: ProviderConfig }).config : {};
-        const secret = definition.defaultConfig?.apiKey;
-        if (typeof secret === 'string') this.redactor.add(secret);
-        return { ...config, ...definition.defaultConfig, ...providerNetworkConfig(this.network, this.networkScope), type };
-      },
+      configure: (...args) => this.configureExtensionProvider(...args),
       changed: type => {
         this.extensionProviderNames.clear();
         for (const row of registry.getProviderDefinitions()) this.extensionProviderNames.add(row.type);

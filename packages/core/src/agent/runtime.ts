@@ -107,7 +107,7 @@ export interface AgentRuntimeOptions {
   resolveTerminalComponentCwd?(cwd: string): Promise<string>;
   sessionManager: SessionManager;
   extensionRegistry: ExtensionRegistry;
-  resolveProvider(name: string): AiProvider | undefined | Promise<AiProvider | undefined>;
+  resolveProvider(name: string, registry: ExtensionRegistry): AiProvider | undefined | Promise<AiProvider | undefined>;
   /** Explicit auxiliary model providers, separate from conversation selection. */
   specializedProviders?: SpecializedProviderSource;
   /** Resolve live reasoning immediately before each model turn; never mutates an in-flight request. */
@@ -429,10 +429,10 @@ export class AgentRuntime {
       effectiveRequest.input = hook.data.input;
       const providerName = hook.data.provider;
       effectiveRequest.model ??= session.model;
-      const provider = await awaitAgentAdmission(async () => await this.resolveProvider(providerName)
+      const provider = await awaitAgentAdmission(async () => await this.resolveProvider(providerName,registry)
         ?? registry.getVirtualProvider(providerName)
         ?? (await resolveVirtualModelFallback(this.sessionManager, session.id, registry.virtualModels,
-          this.resolveProvider, { provider: providerName, id: effectiveRequest.model }, controller.signal))?.provider, controller.signal);
+          name=>this.resolveProvider(name,registry), { provider: providerName, id: effectiveRequest.model }, controller.signal))?.provider, controller.signal);
       current();
       if (!provider?.validateConfig()) throw new Error(`Provider indisponible : ${providerName}`);
       current();
@@ -1190,7 +1190,7 @@ export class AgentRuntime {
       extensionRegistry: registry,
       toolContext: await this.toolContext(run, provider, request),
       provider: run.snapshot.provider,
-      resolveImageProvider: name => this.resolveProvider(name),
+      resolveImageProvider: name => this.resolveProvider(name,registry),
       imageAutoResize: (await awaitAgentAdmission(() => Promise.resolve(this.resolveImageOptions?.(run.snapshot.cwd)), run.controller.signal))?.autoResize,
       trigger: request.trigger,
       tools: selectedDefinitions(),
@@ -1301,7 +1301,7 @@ export class AgentRuntime {
         const resolveSelection=this.hostControlOptions.resolveHostSelection;
         const selection=resolveSelection?await awaitAgentAdmission(()=>resolveSelection(session,run.controller.signal,selected??{provider:run.snapshot.provider,model:request.model}),run.controller.signal):undefined;
         const selectedName=selected?.provider??run.snapshot.provider,selectedModel=selected?.model??request.model;
-        const selectedProvider=selected?await awaitAgentAdmission(async()=>await this.resolveProvider(selectedName)??registry.getVirtualProvider(selectedName),run.controller.signal):provider;
+        const selectedProvider=selected?await awaitAgentAdmission(async()=>await this.resolveProvider(selectedName,registry)??registry.getVirtualProvider(selectedName),run.controller.signal):provider;
         if(!selectedProvider)throw new Error('Selected provider unavailable.');
         const level = this.resolveThinking(session, request.thinking);
         const thinking = selection ? level : level === 'max' ? 'xhigh' : level;
@@ -1324,7 +1324,7 @@ export class AgentRuntime {
           thinking,
           thinkingBudgets: request.thinkingBudgets,
           cacheWarming: request.cacheWarming,
-          resolveProvider: name => this.resolveProvider(name),
+          resolveProvider: name => this.resolveProvider(name,registry),
           routeReason: recovery ? 'retry' : currentMessages.at(-1)?.role === 'user' ? 'user' : 'continuation',
           signal: run.controller.signal,
           extensionRegistry: registry,
@@ -1335,7 +1335,7 @@ export class AgentRuntime {
           redactJson: this.redactJson,
           createTextRedactor: this.createTextRedactor,
           enrollProviderCredential: this.enrollProviderCredential,
-          authorizeProviderTransport: async () => (await this.resolveProvider?.(selectedName) ?? registry.getVirtualProvider(selectedName)) === selectedProvider
+          authorizeProviderTransport: async () => (await this.resolveProvider(selectedName,registry) ?? registry.getVirtualProvider(selectedName)) === selectedProvider
             && await this.isProjectTrusted(request.cwd),
           onStart: (providerName, model) => {
             physicalProvider = providerName; providerModel = model;
@@ -1469,13 +1469,13 @@ export class AgentRuntime {
   private async prepareSessionImages(sessionId:string,cwd:string,initialProvider:string,initialModel:string|undefined,content:string,blocks:MessageContentBlock[]|undefined,signal:AbortSignal,registry:ExtensionRegistry) {
     if (!blocks?.some(block => block.type === 'image')) return { content, blocks };
     const selected=this.hostControlSessions.get(sessionId)?.model,name=selected?.provider??initialProvider;
-    const provider = await awaitAgentAdmission(async () => await this.resolveProvider(name)
+    const provider = await awaitAgentAdmission(async () => await this.resolveProvider(name,registry)
       ?? registry.getVirtualProvider(name), signal);
     const model = selected?.model??initialModel ?? provider?.getConfiguredModel();
     if (!provider) return { content, blocks };
     const routed = registry.virtualModels.get(name, model)
       ? await resolveRoutedImageTarget(this.sessionManager, sessionId, registry.virtualModels,
-        name => this.resolveProvider(name), signal) : undefined;
+        name => this.resolveProvider(name,registry), signal) : undefined;
     const options = await awaitAgentAdmission(() => Promise.resolve(this.resolveImageOptions?.(cwd)), signal);
     return prepareMessageImages(routed?.provider ?? provider, routed?.model ?? model, content, blocks, 'prompt', options, signal);
   }

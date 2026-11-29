@@ -313,7 +313,19 @@ it('reloads only the addressed session from an owned command and retains the pri
  await mkdir(folder,{recursive:true});
  const mcpLog=path.join(root,'session-reload-second-mcp.jsonl');
  const mcpPeer=path.resolve('packages/core/src/mcp/fixtures/resource-server.mjs');
- const module=(tag:string)=>`export default api=>{
+ const providerLog=path.join(root,'session-provider.jsonl');
+ const module=(tag:string)=>`import {MockProvider} from '@ai-harness/core';import {appendFileSync} from 'node:fs';
+ export default api=>{
+   api.registerProvider('mock',{overlay:true,create:(config,original)=>{
+     if(!original)throw Error('Expected native base');
+     const model=new MockProvider(config);
+     model.chat=async()=>({content:'summary-${tag}'});
+     model.streamChat=async(_messages,_chunk,complete,_error,options)=>{
+       appendFileSync(${JSON.stringify(providerLog)},JSON.stringify({tag:'${tag}',tools:options.tools.map(tool=>tool.name)})+'\\n');
+       complete({content:'provider-${tag}'});
+     };
+     return model;
+   }});
    api.registerMcpServer('reload_${tag}',${JSON.stringify({command:process.execPath,args:[mcpPeer],env:tag==='second'?{MCP_RESOURCE_LOG:mcpLog,MCP_RICH_TOOL:'yes'}:{} })});
    api.registerCommand('session-reload-proof',{description:'Check reload',handler:async(args,ctx)=>args==='reload'
      ? (await ctx.hostControl.session?.apply({kind:'reload'}))?.status ?? 'unavailable'
@@ -386,17 +398,20 @@ it('reloads only the addressed session from an owned command and retains the pri
    expect((await execute(peer,retainedPeer)).content).toContain('mcp-content:');
    await services.trustManager.untrust(cwd);
    try {expect(await palette(source)).toEqual([]);} finally {await services.trustManager.trust(cwd);}
-   const stream=vi.spyOn(services.resolveProvider('mock')!,'streamChat');
-   try {
-     for (const [sessionId,tag,tool] of [[source,'second',newTool],[peer,'first',oldTool]]) {
-       const reply=await post('agent/runs',{sessionId,cwd,provider:'mock',input:'proof',toolPreset:'full',autoCompaction:false});
-       expect(reply.status).toBe(202);expect((await services.agentRuntime.wait((await reply.json()).run.id))?.phase).toBe('completed');
-       expect(services.sessionManager.get(sessionId)?.messages.filter(row=>row.role==='user').map(row=>row.content)).toEqual([`${tag}:proof`]);
-       const declarations=stream.mock.calls.at(-1)?.[4]?.tools?.map(row=>row.name);
-       expect(declarations?.filter(name=>name===oldTool || name===newTool)).toEqual([tool]);
-     }
-   } finally { stream.mockRestore(); }
-   await writeFile(file,'export default () => { throw Error("candidate failed"); };');
+   for (const [sessionId,tag,tool] of [[source,'second',newTool],[peer,'first',oldTool]]) {
+     const reply=await post('agent/runs',{sessionId,cwd,provider:'mock',input:'proof',toolPreset:'full',autoCompaction:false});
+     expect(reply.status).toBe(202);expect((await services.agentRuntime.wait((await reply.json()).run.id))?.phase).toBe('completed');
+     const messages=services.sessionManager.get(sessionId)?.messages;
+     expect(messages?.filter(row=>row.role==='user').map(row=>row.content)).toEqual([`${tag}:proof`]);
+     expect(messages?.at(-1)?.content).toBe(`OWNED:provider-${tag}`);
+     const physical=JSON.parse((await readFile(providerLog,'utf8')).trim().split('\n').at(-1)!);
+     expect(physical.tag).toBe(tag);
+     expect(physical.tools.filter((name:string)=>name===oldTool || name===newTool)).toEqual([tool]);
+     for(let i=0;i<4;i++)await services.sessionManager.addMessage(sessionId,{role:i%2?'assistant':'user',content:`Compaction seed ${i}`},{skipAutoCompaction:true});
+     const compact=await post(`agent/sessions/${sessionId}/compact`,{provider:'mock'});
+     expect(compact.status).toBe(200);expect(await compact.json()).toMatchObject({summary:`summary-${tag}`});
+   }
+   await writeFile(file,`export default api=>{api.registerProvider('mock',{overlay:true,create:()=>{throw Error('candidate provider failed');}});};`);
    expect(await invoke(source,'reload')).toBe('refused');
    expect(await invoke(source,'read')).toBe('second');expect(await invoke(peer,'read')).toBe('first');
  }finally{await rm(file,{force:true});await services.sessionManager.delete(source);await services.sessionManager.delete(peer);await services.mcpHost.releaseSession(peer);await services.reloadResources({cwd});}

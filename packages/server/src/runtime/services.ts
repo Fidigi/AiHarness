@@ -108,7 +108,7 @@ export interface RuntimeServices {
     packageWarnings: Array<{source:string;reason:string}>;
     errors: Array<{ path: string; message: string }>;
   }>;
-  resolveProvider(provider: string): AiProvider | undefined;
+  resolveProvider(provider: string, registry?: ExtensionRegistry): AiProvider | undefined;
   recordUsage(provider: string, model: string | undefined, usage: NonNullable<ChatResponse['usage']>): number | undefined;
   redactText(value: string): string;
   redactJson<T>(value: T): T;
@@ -286,8 +286,11 @@ export async function createRuntimeServices(
     });
   };
   await extensionRegistry.load('builtin:skills',registerSkills);
-  const selectionServices={configurationStore,modelCatalog,sessionManager,extensionRegistry,workspaceManager,trustManager,
-    resolveProvider:(name:string)=>proxy.getAgentProvider(name)??extensionRegistry.getVirtualProvider(name)};
+  const resolvePhysical=(name:string,registry:ExtensionRegistry)=>registry===extensionRegistry
+    ? proxy.getAgentProvider(name) : proxy.getSessionProvider(registry,name);
+  const resolveProvider:RuntimeServices['resolveProvider']=(name,registry=extensionRegistry)=>
+    resolvePhysical(name,registry)??registry.getVirtualProvider(name);
+  const selectionServices={configurationStore,modelCatalog,sessionManager,extensionRegistry,workspaceManager,trustManager,resolveProvider};
   const agentRuntime:AgentRuntime = new AgentRuntime({
     ...(exclusiveHost ? {} : {
       enableMarkdownDisplay:true,
@@ -308,7 +311,7 @@ export async function createRuntimeServices(
     resolveTerminalComponentCwd: cwd => workspaceManager.resolve(cwd, { kind: 'directory' }),
     sessionManager,
     extensionRegistry,
-    resolveProvider: provider => proxy.getAgentProvider(provider),
+    resolveProvider:resolvePhysical,
     specializedProviders: () => new Map(providerRegistry.listProviders()
       .filter(provider => ['typesafe', 'openrouter', 'opencode', 'cloudflare-workers-ai', 'openai', 'vercel-ai-gateway'].includes(provider.dialect))
       .flatMap(provider => {
@@ -583,7 +586,9 @@ export async function createRuntimeServices(
     if(exclusiveHost)return undefined;
     const source=sessionManager.get(sessionId),cwd=source?.cwd;
     if(!source||!cwd)return undefined;
-    const current=()=>sessionManager.get(sessionId)===source&&source.cwd===cwd&&(proxy.getAgentProvider(name)??extensionRegistry.getVirtualProvider(name))===provider;
+    const registry=agentRuntime.getSessionExtensionRegistry(sessionId),workspace=source.workspaceId;
+    const current=()=>sessionManager.get(sessionId)===source&&source.cwd===cwd&&source.workspaceId===workspace
+      &&agentRuntime.getSessionExtensionRegistry(sessionId)===registry&&resolveProvider(name,registry)===provider;
     return{sessionManager,selectionProvider:name,authorize:async()=>current()&&await workspaceManager.resolve(cwd,{kind:'directory'})===cwd&&await trustManager.isTrusted(cwd)&&current(),enroll:value=>proxy.getCredentialRedactor().add(value)};
   };
   sessionManager.setAutoCompactionCallback(async (sessionId, toCompact, _keptEntries, signal) => {
@@ -602,19 +607,20 @@ export async function createRuntimeServices(
       ?? session?.providerConfig?.type
       ?? effective.values.provider
       ?? 'mock');
-    const provider = proxy.getAgentProvider(providerName) ?? extensionRegistry.getVirtualProvider(providerName);
+    const registry=agentRuntime.getSessionExtensionRegistry(sessionId);
+    const provider = resolveProvider(providerName,registry);
     if (!provider) throw new Error(`Provider unavailable: ${providerName}`);
     const requestedModel = effective.values.model ?? activeRun?.model;
     assertCompactionTranscript(toCompact);
     const messages = getSummaryModelMessages(compactionMessagesFromEntries(toCompact));
     assertCompactionTranscript(messages);
     const recordUsage = proxy.recordUsage.bind(proxy);
-    const rawResponse = await extensionRegistry.chat(provider, messages, {
+    const rawResponse = await registry.chat(provider, messages, {
       sessionId, model: requestedModel,
       systemPrompt: 'Summarize this conversation while preserving decisions and unresolved tasks.',
       tools: [], maxTokens: 4096,
       signal,
-    }, name => proxy.getAgentProvider(name),signal?createDirectChatHost(provider,providerName,sessionId):undefined);
+    }, name => resolvePhysical(name,registry),signal?createDirectChatHost(provider,providerName,sessionId):undefined);
     const content = Object.getOwnPropertyDescriptor(rawResponse, 'content');
     if (content && 'value' in content && typeof content.value === 'string' && !content.value.trim()) {
       throw new Error('Automatic compaction produced an empty summary.');
@@ -655,13 +661,17 @@ export async function createRuntimeServices(
     createRedactionStream: () => proxy.getCredentialRedactor().createStream(),
   });
   const sessionGenerations = new Map<Session, ExtensionRegistry>();
+  const disposeSessionRegistry=(registry:ExtensionRegistry)=>{
+    proxy.releaseSessionProviders(registry);
+    return registry.shutdown();
+  };
   const pendingSessionReloads = new Map<string, Promise<boolean>>();
   const closing = new AbortController();
   const deleteSessionGeneration = async ({sessionId}:{sessionId:string}) => {
     for (const [source,registry] of [...sessionGenerations]) {
       if (source.id!==sessionId || sessionManager.get(sessionId)===source) continue;
       sessionGenerations.delete(source);
-      await Promise.all([registry.shutdown(),...(!sessionManager.get(sessionId)?[mcpHost.releaseSession(sessionId)]:[])]);
+      await Promise.all([disposeSessionRegistry(registry),...(!sessionManager.get(sessionId)?[mcpHost.releaseSession(sessionId)]:[])]);
     }
   };
   sessionManager.on('session:delete',deleteSessionGeneration);
@@ -704,17 +714,19 @@ export async function createRuntimeServices(
         const result=await loader.reload(cwd,check);
         if (!result.committed || result.errors.length) return false;
         await check();
+        proxy.bindSessionProviders(candidate);
+        await check();
         detachJournal=candidate.attachSessionBranchHooks(sessionManager,source);
         commit();
         if (!reservation.publish(candidate)) return false;
         published=true;
         const previous=sessionGenerations.get(source);
         sessionGenerations.set(source,candidate);
-        await Promise.all([mcpHost.releaseSession(id),previous?.shutdown()]);
+        await Promise.all([mcpHost.releaseSession(id),previous && disposeSessionRegistry(previous)]);
         return true;
       } catch { return false; }
       finally {
-        if (!published) { detachJournal?.(); await candidate.shutdown(); }
+        if (!published) { detachJournal?.(); await disposeSessionRegistry(candidate); }
       }
     };
     const pending=Promise.resolve().then(reload).finally(()=>{reservation.release();pendingSessionReloads.delete(id);});
@@ -728,7 +740,7 @@ export async function createRuntimeServices(
     extensions: { shutdown:async()=>{
       closing.abort();sessionManager.off('session:delete',deleteSessionGeneration);
       await Promise.allSettled(pendingSessionReloads.values());
-      await Promise.allSettled([...sessionGenerations.values()].map(registry=>registry.shutdown()));
+      await Promise.allSettled([...sessionGenerations.values()].map(disposeSessionRegistry));
       sessionGenerations.clear();await extensionRegistry.shutdown();
     } },
     agents: agentRuntime,
@@ -769,7 +781,7 @@ export async function createRuntimeServices(
     createDirectChatHost,
     captureExtensionWorkspace,
     readWorkspaceCommands,
-    resolveProvider: provider => proxy.getAgentProvider(provider) ?? extensionRegistry.getVirtualProvider(provider),
+    resolveProvider,
     recordUsage: (provider, model, usage) => proxy.recordUsage(provider, model, usage),
     redactText: value => proxy.redactText(value),
     redactJson: value => proxy.redactJson(value),

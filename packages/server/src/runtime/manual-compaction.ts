@@ -25,6 +25,7 @@ export async function compactSession(
   admission?: { transport: ExtensionDirectChatHost; authorize(): boolean | Promise<boolean>; commit(): void },
 ): Promise<{summary:string;tokensBefore:number;tokensAfter:number;tokensSaved:number}> {
   const manager=services.sessionManager, sessionId=session.id;
+  const registry=services.agentRuntime.getSessionExtensionRegistry(sessionId);
   const redactText=services.redactText.bind(services),redactJson=services.redactJson.bind(services),recordUsage=services.recordUsage.bind(services);
   const publish=services.agentRuntime.publishSessionEvent.bind(services.agentRuntime);
   const aborted=Object.getOwnPropertyDescriptor(AbortSignal.prototype,'aborted')!.get!.bind(signal);
@@ -50,17 +51,17 @@ export async function compactSession(
     const summaryMessages=redactJson(getSummaryModelMessages(preparation.toCompact));
     assertCompactionTranscript(summaryMessages);
     const validateBinding=()=>{
-      if(services.sessionManager!==manager)throw new Error('Compaction context or policy changed.');
+      if(services.sessionManager!==manager || services.agentRuntime.getSessionExtensionRegistry(sessionId)!==registry)throw new Error('Compaction context or policy changed.');
     };
     validateBinding();checkCancellation();
     reportFailure=true;
     publish(sessionId,'compaction.started',{tokensBefore:before});
     if(admission && !await admission.authorize())throw new Error('Compaction context or policy changed.');
     validateBinding();checkCancellation();
-    const rawSummaryResponse=await services.extensionRegistry.chat(provider,summaryMessages,{
+    const rawSummaryResponse=await registry.chat(provider,summaryMessages,{
       model:requestedModel,sessionId,systemPrompt:`You summarize an agent conversation. ${instruction}`,
       tools:[],maxTokens:4096,signal,...(admission?{maxRetries:0}:{}),
-    },services.resolveProvider,admission?.transport??services.createDirectChatHost?.(provider,providerName,sessionId));
+    },name=>services.resolveProvider(name,registry),admission?.transport??services.createDirectChatHost?.(provider,providerName,sessionId));
     const content=Object.getOwnPropertyDescriptor(rawSummaryResponse,'content');
     if(content && 'value' in content && typeof content.value==='string' && !content.value.trim())throw new Error('Le provider a renvoyé un résumé vide.');
     const summaryResponse=redactJson(copyCompactionResponse(rawSummaryResponse));

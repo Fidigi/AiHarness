@@ -276,7 +276,7 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>): Ro
         const providerName = services.redactText(
           effective.values.provider ?? String(session.providerConfig?.type ?? 'mock'),
         );
-        const provider=services.resolveProvider(providerName), summaryEnabled=allowTree && request.body?.acceptTreeSummary===true;
+        const provider=services.resolveProvider(providerName,registry), summaryEnabled=allowTree && request.body?.acceptTreeSummary===true;
         const lease=(summaryEnabled || allowCompact) && provider ? registry.captureProviderLease(provider) : undefined;
         const compactHost=allowCompact && provider && services.createDirectChatHost?.(provider,providerName,session.id);
         const current = () => sameTree?.()===true && !controller.signal.aborted && command === intentOwner && session === intentSource
@@ -339,7 +339,7 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>): Ro
                   const selected=()=>{
                     lease();
                     const fresh=resolveEffectiveConfiguration(services,{projectId:session.workspaceId,sessionId:session.id,session});
-                    return !signal.aborted && creationCurrent() && services.resolveProvider(providerName)===provider
+                    return !signal.aborted && creationCurrent() && services.resolveProvider(providerName,registry)===provider
                       && (fresh.values.model??provider.getConfiguredModel())===compactModel
                       && (fresh.values.provider??session.providerConfig?.type??'mock')===providerName;
                   };
@@ -359,7 +359,7 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>): Ro
                   if(!host)return undefined;
                   const selected=()=>{
                     lease();const config=resolveEffectiveConfiguration(services,{projectId:session.workspaceId,sessionId:session.id,session});
-                    return creationCurrent() && services.resolveProvider(providerName)===provider && config.values.model===effective.values.model
+                    return creationCurrent() && services.resolveProvider(providerName,registry)===provider && config.values.model===effective.values.model
                       && (config.values.provider??session.providerConfig?.type??'mock')===providerName;
                   };
                   // The physical summary owns the runtime reservation; test scope, not idle against itself.
@@ -367,7 +367,7 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>): Ro
                   const summaryModel=effective.values.model??provider.getConfiguredModel();
                   const summary=createProviderBranchSummarizer(provider,summaryModel,async(messages,options)=>{
                     if(!await authorize() || options?.signal?.aborted)throw Error('Branch summary unavailable.');
-                    const raw=await registry.chat(provider,services.redactJson(messages),{...options,maxRetries:0},services.resolveProvider,{...host,authorize});
+                    const raw=await registry.chat(provider,services.redactJson(messages),{...options,maxRetries:0},name=>services.resolveProvider(name,registry),{...host,authorize});
                     const response=services.redactJson(copyCompactionResponse(raw));
                     if(response.usage)services.recordUsage(response.provider??providerName,response.model??summaryModel,response.usage);
                     return response;
@@ -777,7 +777,7 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>): Ro
       const result=await compactSession(services,session,lifetime.signal,()=>{
         const effective=resolveEffectiveConfiguration(services,{projectId:session.workspaceId,sessionId,session});
         const providerName=typeof request.body?.provider==='string'?request.body.provider:effective.values.provider??session.providerConfig?.type??'mock';
-        const provider=services.resolveProvider(providerName);
+        const provider=services.resolveProvider(providerName,services.agentRuntime.getSessionExtensionRegistry(session.id));
         if(!provider)throw Object.assign(new Error(`Provider inconnu : ${providerName}`),{status:400});
         return {provider,providerName,model:typeof request.body?.model==='string'?request.body.model:effective.values.model,
           instruction:typeof request.body?.instruction==='string'?request.body.instruction.slice(0,10_000):undefined};
