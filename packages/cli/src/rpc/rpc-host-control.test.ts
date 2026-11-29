@@ -43,6 +43,22 @@ it('couples owned command new/switch actions to the actual RPC current session a
   expect(f.session.messages.some(message=>message.role==='user'&&message.content==='AFTER_NAVIGATION')).toBe(true);
   expect(f.manager.get(created.sessionId!)!.messages).toEqual([]);expect(f.records.some(record=>record.type==='session_info_changed')).toBe(true);
 });
+it('does not deliver a held RPC activation to a replacement session or emit it on the wire',async()=>{
+  const f=await setup(),observe=vi.fn(),entered=gate(),held=gate();
+  await f.registry.load('activation',api=>api.on('session:activate',observe));
+  f.trust.mockImplementationOnce(async()=>{entered.release();await held.promise;return true;});
+  const pending=f.controller.handle({type:'new_session'});
+  try {
+    await Promise.race([entered.promise,pending.then(()=>{throw Error('Activation did not reach authorization.');})]);
+    expect(await f.controller.handle({type:'switch_session',sessionPath:f.session.id})).toMatchObject({success:true});
+  } finally {held.release();await pending;}
+  expect(observe).toHaveBeenCalledExactlyOnceWith({sessionId:f.session.id,previousSessionId:expect.any(String),reason:'switch'});
+  expect(observe.mock.calls[0][0].previousSessionId).not.toBe(f.session.id);
+  expect(f.records.some(record=>record.type==='session:activate')).toBe(false);
+  expect(await f.controller.handle({type:'switch_session',sessionPath:f.session.id})).toMatchObject({success:true});
+  expect(observe).toHaveBeenCalledTimes(1);
+});
+
 it('navigates the actual RPC active ancestry, retires parked context and excludes abandoned history from the next model call',async()=>{
   const f=await setup(),results:string[]=[];
   for(const message of ['TREE_ROOT','TREE_ABANDONED']){await f.controller.handle({type:'prompt',message});await f.controller.drain();}

@@ -1084,7 +1084,9 @@ export class RpcController {
             if (!clone) throw new Error(`Session not found: ${sourceSessionId}`);
             this.currentSessionId = clone.id;
             this.resetQueues();
+            const activation=this.observeSessionActivation(clone,sourceSessionId,'clone');
             await this.emit({ type: 'session_info_changed', name: clone.title });
+            await activation;
           });
           return success(id, command, { cancelled: result.cancelled });
         }
@@ -1211,19 +1213,36 @@ export class RpcController {
     this.messageQueue.enqueue(kind, prompt);
   }
 
+  private async observeSessionActivation(session:Session,previousSessionId:string,reason:'new'|'switch'|'fork'|'clone'):Promise<void> {
+    const {id,cwd,workspaceId,activeLeafId}=session;
+    const {extensionRegistry,sessionManager,resolveHostControlCwd,toolContext}=this.context;
+    const trust=toolContext.isProjectTrusted, epoch=this.hostControlLifetime.signal;
+    const current=()=>!epoch.aborted&&!this.navigationRetired&&this.currentSessionId===id
+      &&this.context.sessionManager===sessionManager&&this.context.extensionRegistry===extensionRegistry
+      &&sessionManager.get(id)===session&&session.cwd===cwd&&session.workspaceId===workspaceId&&session.activeLeafId===activeLeafId;
+    if (id!==previousSessionId && cwd && resolveHostControlCwd && trust && current()) {
+      await extensionRegistry.emitScoped('session:activate',{cwd,current,
+        authorize:async()=>await resolveHostControlCwd(cwd)===cwd&&await trust(cwd)===true,
+      },{sessionId:id,previousSessionId,reason});
+    }
+  }
+
   private async newSession(parentSession?: string, admission?: { check(): void; commit(): void; target?(session: Session): Promise<void> }): Promise<string> {
     admission?.check();
     const session = await this.context.sessionManager.create({ parentId: parentSession, cwd: this.context.toolContext.cwd,
       model: this.model, thinking: coreThinkingLevel(this.thinking) });
     await admission?.target?.(session);
     admission?.commit();
+    const previousSessionId=this.currentSessionId;
     this.currentSessionId = session.id;
     this.resetQueues();
+    const activation=this.observeSessionActivation(session,previousSessionId,'new');
     await this.emit({ type: 'session_info_changed', name: session.title });
+    await activation;
     return session.id;
   }
 
-  private async switchSession(requested: string, admission?: { check(): void; commit(): void; target(session: Session): Promise<void> }): Promise<string> {
+  private async switchSession(requested: string, admission?: { check(): void; commit(): void; target(session: Session): Promise<void> }, reason:'switch'|'fork'|'clone'='switch'): Promise<string> {
     admission?.check();
     const sessionId = admission ? requested : path.basename(requested).replace(/\.jsonl$/i, '');
     const session = this.context.sessionManager.get(sessionId) ?? await this.context.sessionManager.loadFromStore(sessionId);
@@ -1236,6 +1255,7 @@ export class RpcController {
     if (fallback) await this.context.sessionManager.update(session.id, { model: fallback.selection.id, providerConfig: { type: fallback.selection.provider } });
     await admission?.target(session);
     admission?.commit();
+    const previousSessionId=this.currentSessionId;
     this.currentSessionId = session.id;
     const savedProviderName = fallback?.selection.provider ?? (typeof session.providerConfig?.type === 'string' ? session.providerConfig.type : this.context.providerName);
     const savedProvider = fallback?.provider ?? this.configuredProvider(savedProviderName);
@@ -1246,8 +1266,10 @@ export class RpcController {
     this.refreshCompactionSettings(true);
     this.thinking = clampThinkingLevel(rpcThinkingLevel(fallback?.selection.thinkingLevel ?? session.thinking ?? this.thinking), this.availableThinkingLevels());
     this.resetQueues();
+    const activation=this.observeSessionActivation(session,previousSessionId,reason);
     await this.emit({ type: 'session_info_changed', name: session.title });
     await this.emit({ type: 'thinking_level_changed', level: this.thinking });
+    await activation;
     return session.id;
   }
 
@@ -1291,7 +1313,7 @@ export class RpcController {
             try { cloned = await this.context.sessionManager.cloneSession(source.id,source.title,undefined,{signal}); }
             catch(error) { if(error instanceof SessionBranchCancelledError)return undefined;throw error; }
             admission.check();
-            return cloned ? await this.switchSession(cloned.id,admission) : undefined;
+            return cloned ? await this.switchSession(cloned.id,admission,'clone') : undefined;
           }
           if(action.kind==='fork'){
             await admission.target(source);
@@ -1299,7 +1321,7 @@ export class RpcController {
             admission.check();if(!selected||selected.type!=='message'||Buffer.byteLength(selected.content)>4*1024*1024)return undefined;
             let copy:Session|null;try{copy=await this.context.sessionManager.forkSessionAtEntry(source.id,action.entryId,undefined,{before:true,signal});}catch(error){if(error instanceof SessionBranchCancelledError)return undefined;throw error;}
             admission.check();if(!copy)return undefined;
-            const target=await this.switchSession(copy.id,admission);return target?{sessionId:target,text:selected.content}:undefined;
+            const target=await this.switchSession(copy.id,admission,'fork');return target?{sessionId:target,text:selected.content}:undefined;
           }
           if(action.kind==='forkBefore'){
             let selected:Message|null;

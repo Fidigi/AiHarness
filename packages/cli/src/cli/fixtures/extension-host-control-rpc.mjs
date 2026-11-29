@@ -59,6 +59,7 @@ export default api=>{
   const result=await executeShellCommand({command:JSON.stringify(process.execPath)+' -e '+JSON.stringify(script),cwd:event.cwd,signal:event.signal,timeoutMs:event.timeoutMs,onOutput:(chunk,stream)=>event.write(chunk,stream)});
   await trace({event:'shell',exitCode:result.exitCode});return{result:{exitCode:result.exitCode}};
  });
+ if(${JSON.stringify(forkScenario)})api.on('session:activate',receipt=>trace({event:'session-activated',...receipt}));
  api.registerTool({name:'selected_deferred',description:'Explicitly selected codemode declaration',exposure:'codemode',execute:async()=>({content:'DEFERRED_RPC'})});
  api.registerProvider('selection-proof',{defaultConfig:{model:'second'},create:()=>new OwnedProvider({type:'mock',model:'second'})});
  api.registerCommand('owned',{description:'Owned session effects',handler:async(operation,ctx)=>{
@@ -123,6 +124,14 @@ try{
  }
  let independent;
  const navigation=open('owned-rpc-navigation');await navigation.command('session-new');let createdId=(await traces()).find(row=>row.event==='session-created').sessionId;assert.equal((await navigation.request('get_state')).data.sessionId,createdId);await navigation.command('session-stale');await navigation.request('prompt',{message:'NATIVE_NAV_NEW_PROMPT'});await navigation.waitSettled(1);await navigation.request('prompt',{message:'NATIVE_TREE_ABANDONED'});await navigation.waitSettled(2);await navigation.command('session-tree');await navigation.request('prompt',{message:'NATIVE_TREE_AFTER'});await navigation.waitSettled(3);if(forkScenario){await navigation.command('session-fork');assert.equal((await traces()).find(row=>row.event==='session-forked').text,'NATIVE_TREE_AFTER');await navigation.request('prompt',{message:'NATIVE_TREE_AFTER_FORK'});await navigation.waitSettled(4);await navigation.command('session-copy-fork');independent=(await traces()).find(row=>row.event==='session-copy-forked');createdId=independent.sessionId;assert.equal((await navigation.request('get_state')).data.sessionId,createdId);await navigation.request('prompt',{message:independent.text+'_COPY'});await navigation.waitSettled(5);}await navigation.command('session-clone');const clonedId=(await traces()).find(row=>row.event==='session-cloned').sessionId;assert.equal((await navigation.request('get_state')).data.sessionId,clonedId);await navigation.command('session-clone-context');await navigation.request('prompt',{message:'NATIVE_CLONE_AFTER'});await navigation.waitSettled(forkScenario?6:4);await navigation.command('session-return');assert.equal((await navigation.request('get_state')).data.sessionId,'owned-rpc-navigation');await navigation.request('prompt',{message:'NATIVE_NAV_OLD_PROMPT'});await navigation.waitSettled(forkScenario?7:5);await navigation.command('session-verify');await navigation.close();
+ if(forkScenario){
+  const events=(await traces()).filter(row=>row.event==='session-activated');
+  const created=(await traces()).find(row=>row.event==='session-created').sessionId;
+  assert.deepEqual(events.map(({reason,previousSessionId,sessionId})=>[reason,previousSessionId,sessionId]),[
+   ['new','owned-rpc-navigation',created],['fork',created,independent.sessionId],
+   ['clone',independent.sessionId,clonedId],['switch',clonedId,'owned-rpc-navigation'],
+  ]);
+ }
  if(mode==='durable'){if(forkScenario){const restoredSource=open(independent.sourceId);assert.ok(JSON.stringify((await restoredSource.request('get_messages')).data).includes('"content":"NATIVE_TREE_AFTER_FORK"'));await restoredSource.close();}const restoredNavigation=open(createdId);const restored=JSON.stringify((await restoredNavigation.request('get_messages')).data);assert.ok(restored.includes('NATIVE_NAV_NEW_PROMPT'));assert.ok(!restored.includes('NATIVE_NAV_OLD_PROMPT'));assert.ok(restored.includes('NATIVE_TREE_AFTER'));assert.ok(!restored.includes('NATIVE_TREE_ABANDONED'));await restoredNavigation.close();const restoredClone=open(clonedId),copy=JSON.stringify((await restoredClone.request('get_messages')).data);assert.ok(copy.includes('NATIVE_CLONE_AFTER'));assert.ok(copy.includes('NATIVE_TREE_AFTER'));assert.ok(!copy.includes('NATIVE_TREE_ABANDONED'));await restoredClone.close();}
  assert.ok((await traces()).some(row=>row.event==='session-navigation-verified'));
  assert.deepEqual(JSON.parse(await readFile(path.join(agent,'settings.json'),'utf8')),{quietStartup:true});
