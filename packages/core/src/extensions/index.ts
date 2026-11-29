@@ -27,7 +27,7 @@ export type { ExtensionHostActivity, ExtensionHostActivityOptions, ExtensionHost
 export { createExtensionHostSelection } from './host-selection.js';
 export type { ExtensionHostSelection, ExtensionHostSelectionOptions, ExtensionHostSelectionState, ExtensionHostSelectionChange, ExtensionHostSelectionReadResult } from './host-selection.js';
 export { createExtensionHostControl } from './host-control.js';
-export type { ExtensionHostControl, ExtensionHostControlOptions, ExtensionHostMessage, ExtensionHostScope, ExtensionHostActionOptions, ExtensionHostActionResult } from './host-control.js';
+export type { ExtensionHostControl, ExtensionHostControlOptions, ExtensionHostMessage, ExtensionHostScope, ExtensionHostActionOptions, ExtensionHostActionResult, ExtensionHostTheme, ExtensionHostThemeResult } from './host-control.js';
 export { ExtensionRegistry } from './extension-registry.js';
 export { ExtensionModuleLoader } from './module-loader.js';
 export type {

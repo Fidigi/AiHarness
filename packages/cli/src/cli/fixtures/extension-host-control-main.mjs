@@ -10,6 +10,8 @@ const forkScenario=process.argv[3]==='fork',reloadScenario=process.argv[3]==='re
 const root=await mkdtemp(path.join(os.tmpdir(),'aih-host-main-')),cwd=path.join(root,'work'),agent=path.join(root,'agent'),sessions=path.join(root,'sessions'),trace=path.join(root,'trace.jsonl'),entry=path.join(agent,'host.mjs');
 console.log(JSON.stringify({root,mode,node:process.versions.node}));await mkdir(cwd);await mkdir(agent);
 const peer=path.join(cwd,'peer.mjs'),peerLog=path.join(root,'peer.jsonl');await writeFile(peer,await readFile(process.env.AIH_TEST_MCP_PEER??new URL('../../../../core/src/mcp/fixtures/resource-server.mjs',import.meta.url)));
+const themeFile=path.join(root,'fixture-theme.json');
+if(reloadScenario)await writeFile(themeFile,JSON.stringify({name:'owned-palette',appearance:'light',colors:{accent:'#654321'}}));
 const settingsBytes=JSON.stringify({quietStartup:true,compaction:{enabled:false},...(markdownScenario?{showCacheMissNotices:false}:{})});await writeFile(path.join(agent,'settings.json'),settingsBytes);
 const trust=new ProjectTrustManager(path.join(agent,'trust.json'));await trust.load();await trust.trust(cwd);
 if(markdownScenario){
@@ -25,7 +27,7 @@ import {appendFile,readFile} from 'node:fs/promises';
 import {appendFileSync} from 'node:fs';
  import {randomUUID} from 'node:crypto';
 import {MockProvider,executeShellCommand,CredentialRedactor} from '@ai-harness/core';
-const trace=value=>appendFile(${JSON.stringify(trace)},JSON.stringify(value)+'\\n');let editorPhase=0,oldEditor,heldEditor,removeKey,removeHold,removeModal;let metadataReads=0;let retained,requests=0,selected,retainedSelection,originalSession,navigatedSession,retainedSession,treeInput,clonedSession,forkSourceSession;
+const trace=value=>appendFile(${JSON.stringify(trace)},JSON.stringify(value)+'\\n');let retainedTheme;let editorPhase=0,oldEditor,heldEditor,removeKey,removeHold,removeModal;let metadataReads=0;let retained,requests=0,selected,retainedSelection,originalSession,navigatedSession,retainedSession,treeInput,clonedSession,forkSourceSession;
 const media={type:'image',mediaType:'image/png',url:'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAECAYAAACzzX7wAAAAEklEQVR4nGN4JqLRgA8z0F4BAIunNEEAnTvfAAAAAElFTkSuQmCC'};
 let releaseWait;const waitGate=new Promise(done=>releaseWait=done);
 class Provider extends MockProvider {
@@ -185,6 +187,14 @@ export default async api=>{
   else if(operation==='display-remove'){assert.equal(renderCount,4);assert.equal(customCount,2);assert.ok(!JSON.stringify(await ctx.sessionManager.getRawEntries(ctx.currentSessionId)).includes('CUSTOM_DISPLAY_ONLY')); removeMarkdown();removeCustom();removeStages.forEach(remove=>remove());}
   else if(operation==='display-final'){assert.equal(renderCount,4);assert.ok(!JSON.stringify(await ctx.sessionManager.getRawEntries(ctx.currentSessionId)).includes('DISPLAY_MARKDOWN'));}
   else if(operation==='reload-before'||operation==='reload-after'){await trace({event:operation,factory,sessionId:ctx.currentSessionId});if(operation==='reload-after')navigatedSession=ctx.currentSessionId;}
+  else if(operation==='theme-apply'){
+   const frame=await control.theme.read();assert.equal(frame.status,'accepted');assert.equal(frame.current,'dark');
+   assert.ok(Object.isFrozen(frame.names));assert.ok(frame.names.includes('fixture-theme'));assert.ok(!JSON.stringify(frame).includes(ctx.cwd));
+   assert.equal((await control.theme.select(${JSON.stringify(themeFile)})).status,'refused');
+   retainedTheme=control.theme;assert.equal((await retainedTheme.select('fixture-theme')).status,'accepted');
+   assert.equal((await retainedTheme.read()).current,'owned-palette');
+  }
+  else if(operation==='theme-stale')assert.equal((await retainedTheme.select('light')).status,'cancelled');
   else if(operation==='reload-now'){retainedSession=control.session;const result=await retainedSession.apply({kind:'reload'});status=result.status;if(status==='cancelled')assert.equal((await retainedSession.apply({kind:'new'})).status,'cancelled');else if(status==='accepted')assert.equal((await control.activity.read()).status,'accepted');}
   else if(operation==='editor-verify'){const value=await control.editor.read();assert.equal(value.status,'accepted');assert.equal(value.state.text,'');assert.equal((await oldEditor.read()).status,'cancelled');assert.equal(requests,0);}
   else if(operation==='editor-disable'){removeKey();removeHold();removeModal();}
@@ -210,7 +220,7 @@ export default async api=>{
  if(${JSON.stringify(reloadScenario)}){api.on('session:activate',({sessionId,reason})=>trace({event:'reload-activated',factory,sessionId,reason}));const rows=(await readFile(${JSON.stringify(trace)},'utf8')).trim().split('\\n').map(line=>JSON.parse(line));if(rows.filter(row=>row.event==='factory').length>1){await trace({event:'reload-held',factory});while(!await readFile(${JSON.stringify(path.join(root,'reload-release'))},'utf8').catch(()=>''))await new Promise(resolve=>setTimeout(resolve,10));}}
 };`);
 const command=process.env.AIH_EXT_COMMAND,tty=['regular','fullscreen'].includes(mode),env={PATH:process.env.PATH,HOME:path.join(root,'home'),AI_HARNESS_AGENT_DIR:agent,TERM:'xterm-256color',NO_COLOR:'1'};
-const args=[...(command?[]:[fileURLToPath(new URL('../../../dist/index.js',import.meta.url))]),'--offline','--no-context-files','--no-extensions','-e','builtin:mcp','-e',entry,'--no-builtin-tools','--model',markdownScenario?'markdown-host/mock-model-v1':focused?'mock/mock-model-v1':'hostmain/fixture','--session-dir',sessions,'--session-id','host-main',...(tty?['--models',markdownScenario?'markdown-host/mock-model-v1':focused?'mock/mock-model-v1':'hostmain/fixture','--tui-mode',mode,'--verbose','--theme','dark']:mode==='print'?['--print']:['--mode','json'])];
+const args=[...(command?[]:[fileURLToPath(new URL('../../../dist/index.js',import.meta.url))]),'--offline','--no-context-files','--no-extensions','-e','builtin:mcp','-e',entry,'--no-builtin-tools','--model',markdownScenario?'markdown-host/mock-model-v1':focused?'mock/mock-model-v1':'hostmain/fixture','--session-dir',sessions,'--session-id','host-main',...(reloadScenario?['--theme-source',themeFile]:[]),...(tty?['--models',markdownScenario?'markdown-host/mock-model-v1':focused?'mock/mock-model-v1':'hostmain/fixture','--tui-mode',mode,'--verbose','--theme','dark']:mode==='print'?['--print']:['--mode','json'])];
 let child,terminal,exit,output='',stderr='';
 const traces=async()=>(await readFile(trace,'utf8').catch(()=>'' )).split('\n').filter(Boolean).map(line=>JSON.parse(line));
 async function waitFor(predicate){const until=Date.now()+8000;while(!await predicate()){assert.ok(Date.now()<until&&!exit,JSON.stringify({mode,exit,output:stripVTControlCharacters(output).slice(-8000),stderr,predicate:predicate.toString()}));await new Promise(resolve=>setTimeout(resolve,10));}}
@@ -346,15 +356,18 @@ try{
    const activations=async()=>(await traces()).filter(row=>row.event==='reload-activated');
    for(const [choice,label] of [['refuse','Refus enregistré'],['allow','Projet approuvé']]){const at=output.length;terminal.write('/trust '+choice+'\r');await waitFor(()=>{const text=stripVTControlCharacters(output.slice(at)),marker=text.lastIndexOf(label);return marker>=0&&text.indexOf('editor ready',marker)>=0;});if(choice==='refuse')await host('reload-now','refused');}
    const originalEntry=await readFile(entry,'utf8');await writeFile(entry,'export default invalid syntax');const rejectedAt=output.length;terminal.write('/host reload-now\r');await commandDone('reload-now','accepted',rejectedAt);await waitFor(()=>stripVTControlCharacters(output.slice(rejectedAt)).includes('Reloaded '));assert.equal((await traces()).filter(row=>row.event==='factory').length,1);assert.deepEqual(await activations(),[]);await writeFile(entry,originalEntry);
+   const activeTheme=async name=>{const at=output.length;terminal.write('/settings\r');await waitFor(()=>{const text=stripVTControlCharacters(output.slice(at)),marker=text.lastIndexOf('Active theme: '+name);return marker>=0&&text.indexOf('editor ready',marker)>=0;});};
+   await host('theme-apply');await activeTheme('owned-palette');await host('theme-stale');
    const at=output.length;terminal.write('/host reload-now\r');await waitFor(async()=>(await traces()).some(row=>row.event==='reload-held'));terminal.write('MUST_NOT_RUN\r');await waitFor(()=>stripVTControlCharacters(output.slice(at)).includes('Session navigation is processing.'));assert.equal((await traces()).filter(row=>row.event==='reload-physical').length,0);terminal.write('\x03');await writeFile(path.join(root,'reload-release'),'release');
    const reloadReady=since=>waitFor(()=>{const text=stripVTControlCharacters(output.slice(since)),marker=text.lastIndexOf('Reloaded '),ready=text.lastIndexOf('editor ready');return marker>=0&&ready>marker&&ready>text.lastIndexOf('editor busy')&&ready>text.lastIndexOf('editor streaming');});
    await reloadReady(at);await host('reload-after');const after=(await traces()).find(row=>row.event==='reload-after');assert.notEqual(after.factory,before.factory);assert.ok((await traces()).some(row=>row.event==='command'&&row.operation==='reload-now'&&row.status==='cancelled'));
    const expected=factory=>({event:'reload-activated',factory,sessionId:before.sessionId,reason:'reload'});
-   assert.equal(after.sessionId,before.sessionId);assert.deepEqual(await activations(),[expected(after.factory)]);
+   assert.equal(after.sessionId,before.sessionId);assert.deepEqual(await activations(),[expected(after.factory)]);await activeTheme('dark');
    terminal.write('NATIVE_RELOAD_AFTER\r');await waitFor(async()=>(await traces()).some(row=>row.event==='navigation-settled'&&row.phase==='NATIVE_RELOAD_AFTER'));const physical=(await traces()).filter(row=>row.event==='reload-physical');assert.equal(physical.length,1);assert.equal(physical[0].content,'NATIVE_RELOAD_AFTER');assert.equal(physical[0].factory,after.factory);
    const ordinaryAt=output.length;terminal.write('/reload\r');await reloadReady(ordinaryAt);
    const newest=(await traces()).filter(row=>row.event==='factory').at(-1).factory;assert.notEqual(newest,after.factory);
    assert.deepEqual(await activations(),[expected(after.factory),expected(newest)]);
+   assert.equal(await readFile(path.join(agent,'settings.json'),'utf8'),settingsBytes);
   }else if(!completionScenario){
   await host('nav-new');await host('nav-context');const navigationAt=output.length;terminal.write('NATIVE_NAV_NEW_PROMPT\r');await waitFor(async()=>(await traces()).some(row=>row.event==='navigation-settled')&&stripVTControlCharacters(output.slice(navigationAt)).includes('editor ready'));terminal.write('NATIVE_TREE_ABANDONED\r');await waitFor(async()=>(await traces()).some(row=>row.event==='navigation-settled'&&row.phase==='NATIVE_TREE_ABANDONED'));await host('nav-tree');terminal.write('NATIVE_TREE_AFTER\r');await waitFor(async()=>(await traces()).some(row=>row.event==='navigation-settled'&&row.phase==='NATIVE_TREE_AFTER'));if(forkScenario){await host('nav-fork');terminal.write('_FORK\r');await waitFor(async()=>(await traces()).some(row=>row.event==='navigation-settled'&&row.phase==='NATIVE_TREE_AFTER_FORK'));await host('nav-fork-copy');terminal.write('_COPY\r');await waitFor(async()=>(await traces()).some(row=>row.event==='navigation-settled'&&row.phase==='NATIVE_TREE_AFTER_FORK_COPY'));}await host('nav-clone');await host('nav-clone-context');terminal.write('NATIVE_CLONE_AFTER\r');await waitFor(async()=>(await traces()).some(row=>row.event==='navigation-settled'&&row.phase==='NATIVE_CLONE_AFTER'));await host('nav-return');await host('nav-verify');
   }

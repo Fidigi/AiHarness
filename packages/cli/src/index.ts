@@ -629,6 +629,7 @@ async function main(): Promise<void> {
     activeThemeSelection = 'dark';
     return ThemeManager.load('dark');
   });
+  let extensionTheme: {selection:string; palette:typeof theme} | undefined;
   const fullscreenSupported = !printMode && FullscreenUI.isSupported();
   const terminalMode = resolveTerminalMode(
     rawArguments,
@@ -694,23 +695,25 @@ async function main(): Promise<void> {
   const activateSystemThemeProbe = async (): Promise<void> => {
     systemThemeProbe?.close();
     systemThemeProbe = undefined;
-    if (printMode || activeThemeSelection !== 'system') return;
+    if (printMode || (extensionTheme?.selection ?? activeThemeSelection) !== 'system') return;
+    const preview = extensionTheme;
+    const apply = (detected:typeof theme) => {
+      if (systemThemeProbe !== probe || extensionTheme !== preview || shuttingDown) return;
+      if (preview) preview.palette = detected;
+      else theme = detected;
+      terminal.setTheme(detected);
+    };
     const probe = startSystemThemeProbe({
-      input: process.stdin,
-      output: process.stdout,
-      environment: process.env,
-      onTheme: detected => {
-        if (systemThemeProbe !== probe || activeThemeSelection !== 'system' || shuttingDown) return;
-        theme = detected;
-        terminal.setTheme(detected);
-      },
+      input: process.stdin, output: process.stdout, environment: process.env, onTheme: apply,
     });
     systemThemeProbe = probe;
-    const detected = await probe.initial;
-    if (systemThemeProbe === probe && activeThemeSelection === 'system') {
-      theme = detected;
-      terminal.setTheme(detected);
-    }
+    apply(await probe.initial);
+  };
+  const clearExtensionTheme = () => {
+    if (!extensionTheme) return;
+    extensionTheme = undefined;
+    terminal.setTheme(theme);
+    void activateSystemThemeProbe();
   };
   const interactiveQueue = new AgentMessageQueue<InteractiveQueuedInput>({
     steeringMode: settingsResolution.settings.steeringMode,
@@ -1014,7 +1017,7 @@ async function main(): Promise<void> {
         process.env,
         { cwd: workspaceCwd, projectTrusted: mayLoadProjectResources() },
       );
-      terminal.setTheme(theme);
+      terminal.setTheme(extensionTheme?.palette ?? theme);
       await activateSystemThemeProbe();
     } catch (error) {
       reportError(`Thème ignoré : ${error instanceof Error ? error.message : String(error)}`);
@@ -1190,9 +1193,9 @@ async function main(): Promise<void> {
       redactText: redactOutput,
       redactJson: value => outputCredentialRedactor.redactJson(value),
       themeControl: {
-        current: () => theme.name,
+        current: () => terminal.getThemeName(),
         list: async () => {
-          const active = theme;
+          const active = extensionTheme?.palette ?? theme;
           const inventory = await ThemeManager.inventory(
             themeSources,
             active.provenance.path,
@@ -1216,6 +1219,7 @@ async function main(): Promise<void> {
           );
           activeThemeSelection = selection;
           themeSelectedInteractively = true;
+          extensionTheme = undefined;
           theme = selected;
           terminal.setTheme(selected);
           await activateSystemThemeProbe();
@@ -1704,6 +1708,7 @@ async function main(): Promise<void> {
     shortcutController?.abort();
     if (resetSelection) {selectionRevision++;selectedToolNames=undefined;selectionAvailableTools=undefined;selectionToolLoadout=undefined;}
     hostControlLifetime.abort(); hostControlLifetime = new AbortController();
+    clearExtensionTheme();
     publishTerminalTitle();
     nextTurnMessages.clear(); nextTurnScope = undefined;
   }
@@ -1755,6 +1760,16 @@ async function main(): Promise<void> {
       terminal.addTranscriptEntry({type:'system',content,...(display?{display}:{})});
       if(!fullscreenTerminal)terminal.writeOutput(display?.text??content);
     };
+  }
+
+  function extensionThemeChoices() {
+    const choices=new Map<string,{path:string;source?:typeof themeSources[number]}>(['auto','dark','light','system'].map(name=>[name,{path:name}]));
+    for (const source of themeSources.slice(0,512)) {
+      const name=path.basename(source.path,path.extname(source.path));
+      if (name && Buffer.byteLength(name)<=128 && !/[\x00-\x1f\x7f-\x9f\\/]/u.test(name)
+        && redactOutput(name)===name && !choices.has(name)) choices.set(name,{path:source.path,source});
+    }
+    return choices;
   }
 
   function createHostControl(caller?: AbortSignal, command = false): ExtensionHostControl | undefined {
@@ -1880,7 +1895,38 @@ async function main(): Promise<void> {
         finally {actionSignal.removeEventListener('abort',release);release();if(finishReload){finishReload();refreshPrompt();}}
       },
     }) : undefined;
-    return Object.freeze({scope,selection,activity,context,...(editor?{editor}:{}),...(navigation?{session:navigation}:{}),...(builtinExtensions.mcp?{refreshMcp:(options?:{signal?:AbortSignal})=>invoke(undefined,options,true)}:{}),send:(message:ExtensionHostMessage,options?:{signal?:AbortSignal})=>message===undefined
+    const authorizeTheme = async (valid:()=>boolean) => valid()
+      && await workspaceManager.resolve(cwd,{kind:'directory'})===cwd && await checkProjectTrust(cwd) && valid();
+    const themeControl: ExtensionHostControl['theme'] = command && !printMode ? {
+      read: async options => {
+        try {
+          const cancelled=()=>signal.aborted||options?.signal?.aborted;
+          if (!await authorizeTheme(()=>current()&&!cancelled())) return {status:cancelled()?'cancelled':'refused'};
+          return Object.freeze({status:'accepted',current:terminalText(redactOutput(terminal.getThemeName())),names:Object.freeze([...extensionThemeChoices().keys()])});
+        } catch { return {status:'failed'}; }
+      },
+      select: async (name,options) => {
+        const cancelled=()=>signal.aborted || options?.signal?.aborted;
+        if (cancelled()) return {status:'cancelled'};
+        const sources=themeSources, previous=extensionTheme, base=activeThemeSelection;
+        const valid=()=>current()&&!cancelled()&&sources===themeSources&&previous===extensionTheme&&base===activeThemeSelection;
+        const selection=extensionThemeChoices().get(name);
+        if (!valid() || !selection) return {status:'refused'};
+        try {
+          const root=await lstat(cwd);
+          if (!root.isDirectory() || !await authorizeTheme(valid)) return {status:cancelled()?'cancelled':'refused'};
+          const palette=await ThemeManager.load(selection.path,selection.source?[selection.source]:[],process.env,{cwd,projectTrusted:true});
+          if (!await authorizeTheme(valid)) return {status:cancelled()?'cancelled':'refused'};
+          const actual=await lstat(cwd);
+          if (!valid() || !actual.isDirectory() || actual.dev!==root.dev || actual.ino!==root.ino) return {status:cancelled()?'cancelled':'refused'};
+          extensionTheme={selection:name,palette};
+          terminal.setTheme(palette);
+          await activateSystemThemeProbe();
+          return {status:'accepted'};
+        } catch { return {status:cancelled()?'cancelled':'failed'}; }
+      },
+    } : undefined;
+    return Object.freeze({scope,selection,activity,context,...(editor?{editor}:{}),...(themeControl?{theme:themeControl}:{}),...(navigation?{session:navigation}:{}),...(builtinExtensions.mcp?{refreshMcp:(options?:{signal?:AbortSignal})=>invoke(undefined,options,true)}:{}),send:(message:ExtensionHostMessage,options?:{signal?:AbortSignal})=>message===undefined
       ?Promise.resolve({status:'refused' as const}):invoke(message,options),stop:(options?:{signal?:AbortSignal})=>invoke(undefined,options)});
   }
 
@@ -1996,6 +2042,7 @@ async function main(): Promise<void> {
           const previousSession = currentSessionId;
           currentSessionId = ctx.currentSessionId ?? currentSessionId;
           if (currentSessionId !== previousSession) retireHostControls(true);
+          if (resourceCommand==='trust' && extensionTheme && !await checkProjectTrust()) clearExtensionTheme();
 
           if (commandHandler.isExiting()) shutdown('Au revoir ! 👋');
           else refreshPrompt();

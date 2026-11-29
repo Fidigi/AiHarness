@@ -37,6 +37,8 @@ Strict `--no-themes` suppresses automatic roots, settings arrays and package the
 
 Interactive `/reload` refreshes source discovery and settings-driven selection. A manually selected theme keeps its selection until another explicit choice. Source-generation failure clears the candidate catalogue, reports a warning and leaves the already rendered palette intact; it does not grant stale sources future read authority. The active palette can be reported from its already loaded metadata even when it is not a discovery candidate. Its current project trust is reflected in that metadata. Exact active path identity prevents two same-name palettes from both appearing active.
 
+Interactive Main extension commands can use optional `hostControl.theme`. `read()` returns the current display name and immutable selection names from the already discovered sources, without reading palette bodies. `select(name)` accepts a listed name, not a filesystem path or a palette object. It loads through the native palette validator and checks caller, session, workspace root and trust again before replacing the visible palette. The change is temporary: native `/theme` selection supersedes it, and retiring the session scope or reloading restores the native selection. There are no settings writes. See audit §153 for separate emitted and packed regular/fullscreen PTY evidence.
+
 Print/JSON retain their existing literal-prompt and pure-output contracts: `/theme` in print is model input, not an interactive command. RPC accepts these startup flags but has no terminal palette renderer/catalogue. No RPC reload or Web theme API is added.
 
 ## Bounds and admission

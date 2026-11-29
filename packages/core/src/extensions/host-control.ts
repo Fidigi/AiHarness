@@ -15,12 +15,20 @@ export interface ExtensionHostScope { readonly sessionId: string; readonly cwd: 
 export interface ExtensionHostActionOptions { signal?: AbortSignal }
 /** Accepted means host admission, never model completion or durable stop settlement. */
 export interface ExtensionHostActionResult { readonly status: 'accepted' | 'refused' | 'cancelled' | 'failed' }
+export type ExtensionHostThemeResult = {readonly status:'refused'|'cancelled'|'failed'}
+  | {readonly status:'accepted'; readonly current:string; readonly names:readonly string[]};
+export interface ExtensionHostTheme {
+  read(options?: ExtensionHostActionOptions): Promise<ExtensionHostThemeResult>;
+  select(name: string, options?: ExtensionHostActionOptions): Promise<ExtensionHostActionResult>;
+}
 export interface ExtensionHostControl {
   readonly scope: ExtensionHostScope;
   readonly selection?: ExtensionHostSelection;
   readonly activity?: ExtensionHostActivity;
   readonly context?: ExtensionHostContext;
   readonly editor?: ExtensionHostEditor;
+  /** Optional terminal presentation control, not a settings writer or a file selector. */
+  readonly theme?: ExtensionHostTheme;
   /** Host supplies this only for user-initiated extension commands, never model/tool contexts. */
   readonly session?: ExtensionHostSession;
   /** Explicit normal MCP admission/refresh, never a model turn or a connection-success promise. */
@@ -92,7 +100,15 @@ export function bindExtensionHostControl(host: ExtensionHostControl, scope: Exte
   const captured = Object.freeze({ sessionId: scope.sessionId, cwd: scope.cwd });
   const same = host.scope.sessionId === captured.sessionId && host.scope.cwd === captured.cwd;
   const signal = (options?: ExtensionHostActionOptions) => options?.signal ? AbortSignal.any([lifetime, options.signal]) : lifetime;
+  const theme = host.theme;
+  const themeAction = <T extends ExtensionHostActionResult>(act: (options: ExtensionHostActionOptions) => Promise<T>, options?: ExtensionHostActionOptions) =>
+    lifetime.aborted ? Promise.resolve({status:'cancelled' as const})
+      : same ? act({signal:signal(options)}) : Promise.resolve({status:'refused' as const});
   return Object.freeze({ scope: captured,
+    ...(theme ? {theme:Object.freeze({
+      read:(options?:ExtensionHostActionOptions)=>themeAction(owned=>theme.read(owned),options),
+      select:(name:string,options?:ExtensionHostActionOptions)=>themeAction(owned=>theme.select(name,owned),options),
+    })} : {}),
     ...(host.refreshMcp?{refreshMcp:(options?:ExtensionHostActionOptions)=>lifetime.aborted?Promise.resolve<ExtensionHostActionResult>({status:'cancelled'}):same?host.refreshMcp!({signal:signal(options)}):Promise.resolve<ExtensionHostActionResult>({status:'refused'})}:{}),
     ...(host.selection ? {selection:bindExtensionHostSelection(host.selection,captured,lifetime,host.scope)} : {}),
     ...(host.activity ? {activity:bindExtensionHostActivity(host.activity,captured,lifetime,host.scope)} : {}),
