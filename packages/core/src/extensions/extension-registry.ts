@@ -631,8 +631,16 @@ export class ExtensionRegistry {
   }
 
   getCommand(name: string): ExtensionCommand | undefined {
-    const normalized = this.normalizeName(name);
-    return this.resolvedCommands().find(item => item.name === normalized)?.entry.value;
+    return this.captureCommand(name)?.command;
+  }
+
+  /** Host-only registration provenance; no guest callback or trust lookup. */
+  captureCommand(name:string): {command:ExtensionCommand;projectCwd?:string}|undefined {
+    const normalized=this.normalizeName(name);
+    const entry=this.resolvedCommands().find(item=>item.name===normalized)?.entry;
+    const owner=entry && this.loaded.get(entry.owner);
+    if(!entry || !owner)return;
+    return {command:entry.value,...(owner.source?.project?{projectCwd:owner.source.cwd}:{})};
   }
 
   getShortcut(chord:string):ExtensionShortcut|undefined {return this.shortcuts.get(normalizeExtensionShortcut(chord))?.value;}

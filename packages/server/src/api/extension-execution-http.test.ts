@@ -116,6 +116,12 @@ it('refuses overlapping workspace reloads without redirecting admitted extension
    expect(registry.getCommand('source-reload-proof')).toBeDefined();expect(registry.getCommand('peer-reload-proof')).toBeUndefined();
    expect(competing.status).toBe(409);expect(await competing.json()).toMatchObject({code:'EXTENSION_RELOAD_BUSY'});
    const source=services.captureExtensionWorkspace(cwd)!;expect(source.aborted).toBe(false);
+   const local=await services.sessionManager.create({cwd}),foreign=await services.sessionManager.create({cwd:peer});
+   const command=(id:string)=>post(`agent/sessions/${id}/commands/source-reload-proof`,{});
+   expect(await(await command(local.id)).json()).toEqual({output:'loaded'});
+   expect((await command(foreign.id)).status).toBe(409);
+   await services.trustManager.untrust(cwd);
+   try{expect((await command(local.id)).status).toBe(409);}finally{await services.trustManager.trust(cwd);}
    const successor=await post('agent/reload',{cwd:peer});expect(successor.status).toBe(200);expect(await successor.json()).toMatchObject({committed:true,errors:[]});
    expect(source.aborted).toBe(true);expect(registry.getCommand('source-reload-proof')).toBeUndefined();expect(registry.getCommand('peer-reload-proof')).toBeDefined();
    expect(services.captureExtensionWorkspace(peer)?.aborted).toBe(false);

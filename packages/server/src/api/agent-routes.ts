@@ -238,16 +238,23 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>): Ro
     const controller = new AbortController();
     const disconnected = () => { if (!response.writableEnded) controller.abort(); };
     response.once('close', disconnected);
+    let projectLease:AbortSignal|undefined;
+    const retireProjectCommand=()=>controller.abort();
     try {
       const services = await servicesPromise;
       // Bind before session/trust awaits: an old command cannot inherit a later generation.
       const requestInteraction = services.agentRuntime.createExtensionInteractionRequester(request.params.sessionId);
       const requestTerminalComponent = services.agentRuntime.createTerminalComponentRequester(request.params.sessionId, controller.signal);
       const bindHostControl = services.agentRuntime.captureHostControl(controller.signal);
-      const intentOwner = services.extensionRegistry.getCommand(request.params.name);
+      const registration = services.extensionRegistry.captureCommand(request.params.name);
+      const intentOwner=registration?.command, projectCwd=registration?.projectCwd;
       const intentSource = services.sessionManager.get(request.params.sessionId);
       const sameTree=intentSource && services.agentRuntime.captureTreeEpoch(intentSource);
       const intentCwd = intentSource?.cwd, intentWorkspace = intentSource?.workspaceId;
+      if(projectCwd && projectCwd===intentCwd){
+        projectLease=services.captureExtensionWorkspace(projectCwd,intentWorkspace);
+        projectLease?.addEventListener('abort',retireProjectCommand,{once:true});
+      }
       const allowCreate=request.body?.acceptViewCreate===true && request.body?.acceptViewSwitch===true;
       const allowTree=request.body?.acceptTreeNavigation===true;
       const sourceLeaf=intentSource?.activeLeafId, sourceRun=allowCreate||allowTree?services.agentRuntime.getSessionRun(request.params.sessionId)?.id:undefined;
@@ -279,7 +286,14 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>): Ro
         let draftText: string | undefined, title: string | undefined;
         const hostControl = bindHostControl(session.id);
         const cwd=session.cwd,workspaceId=session.workspaceId;
+        const canonical = projectLease && projectCwd
+          ? await services.workspaceManager.resolve(projectCwd,{kind:'directory'}).catch(()=>undefined)
+          : undefined;
         const projectTrusted = cwd ? await services.trustManager.isTrusted(cwd) : false;
+        if(projectCwd && (!projectLease || projectLease.aborted || !projectTrusted || canonical!==projectCwd)){
+          if(!response.destroyed)response.status(409).json({error:'Extension command workspace changed.',code:'EXTENSION_COMMAND_CHANGED'});
+          return;
+        }
         if(controller.signal.aborted)return;
         if(services.extensionRegistry.getCommand(request.params.name)!==command || services.sessionManager.get(session.id)!==session
           || (intentSource && (session!==intentSource || cwd!==intentCwd || workspaceId!==intentWorkspace)) || session.cwd!==cwd || session.workspaceId!==workspaceId){
@@ -408,7 +422,10 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>): Ro
       else await execute();
     } catch (error) {
       next(error);
-    } finally { controller.abort(); response.off('close', disconnected); }
+    } finally {
+      projectLease?.removeEventListener('abort',retireProjectCommand);
+      controller.abort(); response.off('close', disconnected);
+    }
   });
 
   router.get('/sessions/:sessionId/extensions', async (request, response, next) => {
