@@ -599,7 +599,10 @@ it('navigates the same journal only on tree opt-in, keeping tool selection but r
  expect((await old.selection!.apply({kind:'tools',names:['review_probe']})).status).toBe('accepted');
  expect((await old.send({kind:'custom',type:'tree:parked',content:'TREE_PARKED',delivery:'nextTurn'})).status).toBe('accepted');
  let staged!:()=>void,deliver!:()=>void;const stagedReady=new Promise<void>(r=>staged=r),delivery=new Promise<void>(r=>deliver=r);
- await services.extensionRegistry.load('tree',api=>{api.registerCommand('old-draft',{description:'Held reply',handler:async(args,ctx,set,view)=>{set?.('OLD_DRAFT');view?.setTitle('OLD_TITLE');if(args==='now')return ctx.hostControl?'unexpected control':'done';staged();await delivery;return 'done';}});api.registerCommand('tree',{description:'Tree',handler:async(args,ctx)=>{
+ const labelHook=vi.fn(() => ({label:'TREE_DISPLAY_LABEL'}));
+ await services.extensionRegistry.load('tree',api=>{api.before('before:session:branch',event=>{
+  if(event.sourceSessionId===id&&event.operation==='navigate')return labelHook();
+ });api.registerCommand('old-draft',{description:'Held reply',handler:async(args,ctx,set,view)=>{set?.('OLD_DRAFT');view?.setTitle('OLD_TITLE');if(args==='now')return ctx.hostControl?'unexpected control':'done';staged();await delivery;return 'done';}});api.registerCommand('tree',{description:'Tree',handler:async(args,ctx)=>{
    const result=await ctx.hostControl!.session!.apply({kind:'navigate',entryId:target,summarize:args==='summary'});return result.status;
  }});});
  const route=`agent/sessions/${id}/commands/tree`, stream=vi.spyOn(services.resolveProvider('mock')!,'streamChat').mockImplementation(async(_messages,_chunk,complete)=>{complete?.({content:'answer'});});
@@ -618,8 +621,11 @@ it('navigates the same journal only on tree opt-in, keeping tool selection but r
   deliver();expect(await(await late).json()).toEqual({output:'done'});
   expect(session.activeLeafId).toBe(target);expect(session.messages.map(m=>m.content)).toEqual(['TREE_RETAINED']);expect(stream).not.toHaveBeenCalled();
   expect((await old.activity!.read()).status).toBe('cancelled');expect(JSON.stringify(await manager.getRawEntries(id))).toContain('TREE_ABANDONED');
+  const readState=async()=>{const reply=await fetch(`${base}/api/agent/sessions/${id}/state`,{headers});expect(reply.ok).toBe(true);return (await reply.json()).session;};
+  expect(await readState()).toMatchObject({activeLeafId:target,activeNavigationLabel:'TREE_DISPLAY_LABEL'});
   const next=await post('agent/runs',{sessionId:id,cwd,provider:'mock',input:'TREE_NEXT',autoCompaction:false,maxRetries:0});expect(next.status).toBe(202);await services.agentRuntime.wait((await next.json()).run.id);
-  const [messages,,,,options]=stream.mock.calls[0]!;expect(JSON.stringify(messages)).toContain('TREE_RETAINED');expect(JSON.stringify(messages)).not.toMatch(/TREE_ABANDONED|TREE_PARKED/);expect(options?.tools?.map(tool=>tool.name)).toEqual(['review_probe']);
+  expect(await readState()).not.toHaveProperty('activeNavigationLabel');expect(labelHook).toHaveBeenCalledOnce();
+  const [messages,,,,options]=stream.mock.calls[0]!;expect(JSON.stringify(messages)).toContain('TREE_RETAINED');expect(JSON.stringify(messages)).not.toMatch(/TREE_ABANDONED|TREE_PARKED|TREE_DISPLAY_LABEL/);expect(options?.tools?.map(tool=>tool.name)).toEqual(['review_probe']);
  }finally{deliver();stream.mockRestore();await services.extensionRegistry.unload('tree');}
 });
 

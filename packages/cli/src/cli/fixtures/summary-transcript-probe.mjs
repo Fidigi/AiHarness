@@ -100,6 +100,9 @@ try{
       await request('/api/workspaces/trust',{cwd,confirm:true});
       const reply=await request(`/api/agent/sessions/${session.id}/commands/branch-focus`,{args:first,acceptTreeNavigation:true,acceptTreeSummary:true});
       assert.deepEqual(reply,{output:'accepted'});
+      const {session:state}=await request(`/api/agent/sessions/${session.id}/state`);
+      assert.equal(state.activeNavigationLabel,'PROBE_NAVIGATION_LABEL');
+      assert.deepEqual(state.metadata.aiHarnessNavigationLabels,[{entryId:state.activeLeafId,label:state.activeNavigationLabel}]);
     } else{
       await request('/api/workspaces/trust',{cwd,confirm:true});
       const {run}=await request('/api/agent/runs',{sessionId:session.id,cwd,provider:'local',model:'fixture-model',input:'Next',toolPreset:'chat-only',autoCompaction:true});

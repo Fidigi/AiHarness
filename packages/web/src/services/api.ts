@@ -136,7 +136,7 @@ export interface CacheNoticeProjection {
   cacheNotices?: import('@ai-harness/core').CacheTranscriptNotice[];
   showCacheMissNotices?: boolean;
 }
-export type ApiSession = SerializedSession & CacheNoticeProjection & { messagePage?: SessionMessagePageInfo };
+export type ApiSession = SerializedSession & CacheNoticeProjection & { messagePage?: SessionMessagePageInfo; activeNavigationLabel?: string };
 
 export interface SessionMessagePage extends SessionMessagePageInfo, CacheNoticeProjection {
   messages: SerializedSession['messages'];

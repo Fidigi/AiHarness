@@ -747,6 +747,7 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>): Ro
         includeCommands: includeCommands !== 'false',
       });
       const manager=services.sessionManager,cwd=session.cwd,leaf=session.activeLeafId,workspace=session.workspaceId;
+      const activeNavigationLabel = leaf && manager.getNavigationLabel(session.id, leaf);
       let entries:ReturnType<typeof manager.getActiveBranchEntries>|undefined;
       const read=()=>entries??=manager.getActiveBranchEntries(session.id);
       const notices=await sessionCacheNotices(manager,session.id,serialized.messages.map(row=>row.id),services.configurationStore.get('global').showCacheMissNotices!==false,read);
@@ -761,7 +762,7 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>): Ro
           }
         }catch{ /* A missing or untrusted ancestry has no display projection. */ }
       }
-      response.json({...snapshot,session:{...serialized,...notices},...(wantWidgets?{widgets}:{}),...(requested?{visibleCustom:{cwd,items}}:{})});
+      response.json({...snapshot,session:{...serialized,...notices,...(activeNavigationLabel ? {activeNavigationLabel} : {})},...(wantWidgets?{widgets}:{}),...(requested?{visibleCustom:{cwd,items}}:{})});
     } catch (error) {
       next(error);
     }

@@ -2035,6 +2035,7 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
         <div>
           <strong>{currentSession.title || t('sidebar.untitled')}</strong>
           <small>{workspace?.cwd}</small>
+          {currentSession.activeNavigationLabel && <small>{currentSession.activeNavigationLabel}</small>}
         </div>
         <div className="chat-toolbar-actions">
           {!currentSession.draft && sessions.length > 1 && <div className="session-navigation" role="group" aria-label={t('session.navigation')}>

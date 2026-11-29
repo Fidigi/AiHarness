@@ -52,6 +52,7 @@ export interface StoredMessagePage extends SessionMessagePageInfo {
 }
 
 export interface StoredSession extends Session, CacheNoticeProjection {
+  activeNavigationLabel?: string;
   draft?: boolean;
   unread?: boolean;
   attention?: boolean;

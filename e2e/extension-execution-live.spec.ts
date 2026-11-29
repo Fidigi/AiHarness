@@ -88,7 +88,11 @@ for (const lifecycle of ['disable','update-remove','configured','scope-mask','bu
     ${lifecycle==='markdown'?`
     let vetoTree=false;
     api.on('session:tree',event=>{record('tree-committed:'+event.sessionId+':'+event.entryId);});
-    api.before('before:session:branch',event=>{if(event.operation==='navigate'&&vetoTree){record('branch-veto');return false;}});
+    api.before('before:session:branch',event=>{
+      if(event.operation!=='navigate')return;
+      if(vetoTree){record('branch-veto');return false;}
+      record('branch-label');return {label:'<b>BROWSER_TREE_LABEL</b>'};
+    });
     api.before('before:session:summary',()=>({customInstructions:'BROWSER_BRANCH_FOCUS'}));
     api.registerCommand('veto-tree',{description:'Verify tree veto',handler:async(entryId,ctx)=>{
       vetoTree=true;
@@ -335,7 +339,13 @@ for (const lifecycle of ['disable','update-remove','configured','scope-mask','bu
       await expect(page.locator('.message.assistant').last()).toContainText('BROWSER_RAW_ASSISTANT');
       const treeReply=page.waitForResponse(r=>r.url().endsWith('/commands/view-switch')&&r.request().method()==='POST');await composer.fill('/view-switch summarize:'+entry.id);await page.getByRole('button',{name:'Send',exact:true}).click();expect(await(await treeReply).json()).toEqual({output:'accepted'});await expect(page.locator('.message.assistant')).toHaveCount(0);await expect(page.locator('.message.user')).toContainText('NEW_VIEW_ONLY');await expect(page).toHaveURL(new RegExp('/chat/'+blank+'[?]'));expect(posts).toBe(3);
       const summarized=(await(await page.request.get(`/api/agent/sessions/${blank}/state`)).json()).session;expect(summarized.metadata.branchSummaries.at(-1)).toMatchObject({id:summarized.activeLeafId,parentEntryId:entry.id,summary:'BROWSER_BRANCH_SUMMARY'});
+      expect(summarized.metadata.aiHarnessNavigationLabels).toEqual([{entryId:summarized.activeLeafId,label:'<b>BROWSER_TREE_LABEL</b>'}]);
+      expect(summarized.activeNavigationLabel).toBe('<b>BROWSER_TREE_LABEL</b>');
       expect((await effects()).filter(value=>value.startsWith('tree-committed:'))).toEqual([`tree-committed:${blank}:${summarized.activeLeafId}`]);
+      const label=page.locator('.chat-toolbar small').filter({hasText:'BROWSER_TREE_LABEL'});
+      await expect(label).toContainText('<b>BROWSER_TREE_LABEL</b>');await expect(label.locator('b')).toHaveCount(0);
+      await page.reload();await expect(label).toContainText('<b>BROWSER_TREE_LABEL</b>');
+      expect((await effects()).filter(value=>value==='branch-label')).toEqual(['branch-label']);expect(posts).toBe(3);
       let holdReply!:()=>void,stagedReply!:()=>void;const heldReply=new Promise<void>(r=>holdReply=r),staged=new Promise<void>(r=>stagedReply=r);
       await page.route('**/commands/markdown-off',async route=>{const response=await route.fetch();stagedReply();await heldReply;await route.fulfill({response});},{times:1});
       try{await composer.fill('/markdown-off slow');await page.getByRole('button',{name:'Send',exact:true}).click();await staged;
