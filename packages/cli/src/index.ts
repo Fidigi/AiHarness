@@ -67,6 +67,7 @@ import type {
   AiProvider,
   ExtensionHostControl,
   ExtensionHostMessage,
+  Message,
   MessageContentBlock,
   PluginResourceKind,
   ResolvedAgentSettings,
@@ -1542,7 +1543,7 @@ async function main(): Promise<void> {
     else publishTerminalTitle();
   }
   async function captureStreamFrame(placement: 'working' | 'hidden-thinking', signal: AbortSignal):
-    Promise<{ read: (step?: number) => string | undefined; animated: boolean } | undefined> {
+    Promise<{ read: (step?: number) => string | undefined; readHistory: () => string | undefined; animated: boolean } | undefined> {
     if (applicationMode !== 'interactive' || !process.stdin.isTTY || !process.stdout.isTTY || signal.aborted) return;
     const revision = extensionRegistry.getUIRevision(), id = currentSessionId, cwd = workspaceCwd;
     const source = sessionManager.get(id), workspaceId = source?.workspaceId, epoch = hostControlLifetime.signal;
@@ -1550,9 +1551,10 @@ async function main(): Promise<void> {
     const panels = extensionRegistry.getUIComponents().filter(panel => panel.placement === placement
       && (panel.projectCwd === undefined || panel.projectCwd === cwd));
     if (!panels.length || !source || source.cwd !== cwd) return;
-    const current = () => !signal.aborted && !epoch.aborted && !shuttingDown && revision === extensionRegistry.getUIRevision()
+    const ownsFrame = () => !epoch.aborted && !shuttingDown && revision === extensionRegistry.getUIRevision()
       && id === currentSessionId && cwd === workspaceCwd && sessionManager.get(id) === source && source.cwd === cwd
       && source.workspaceId === workspaceId && ctx.provider === provider && ctx.providerKey === providerKey;
+    const current = () => !signal.aborted && ownsFrame();
     const authorize = async () => current() && await workspaceManager.resolve(cwd, {kind:'directory'}).catch(()=>undefined) === cwd
       && await checkProjectTrust(cwd).catch(()=>false) && current();
     if (!await authorize()) return;
@@ -1566,6 +1568,7 @@ async function main(): Promise<void> {
         const frames = text ? panel.frames?.map(frame => redactOutput(`${frame} ${text}`)) : undefined;
         if (await authorize()) return {
           read: (step = 0) => current() ? (frames?.length ? frames[step % frames.length] : text) : undefined,
+          readHistory: () => ownsFrame() ? text : undefined,
           animated: (frames?.length ?? 0) > 1,
         };
         return;
@@ -1576,11 +1579,14 @@ async function main(): Promise<void> {
   await extensionRegistry.emit('system:ready');
   if (!printMode && activeSession) await observeSessionActivation(activeSession, {reason:'startup'});
   await refreshPanels();
+  const hasHiddenThinking = (message: Message) => message.role === 'assistant' && message.blocks?.some(block => block.type === 'reasoning');
+  const startupThinking = !printMode && activeSession.messages.some(hasHiddenThinking)
+    ? await captureStreamFrame('hidden-thinking', hostControlLifetime.signal) : undefined;
 
   // Seed the TUI viewport with the active persisted conversation and shell history.
   const startupEntries=printMode?[]:await sessionManager.getActiveBranchEntries(currentSessionId).catch(()=>[]);
   const startupCacheNotices = settingsResolution.settings.showCacheMissNotices===false?[]:formatCliCacheNotices(startupEntries);
-  // History reads must never execute an extension renderer. Restore only explicitly visible raw text.
+  // History projection is passive. Restore visible custom text and already admitted presentation only.
   const visibleCustom=startupEntries.flatMap(row=>row.type==='custom_message'&&row.display===true?[row]:[]).slice(-500);
   const restoreCustom=activeSession.cwd===workspaceCwd && visibleCustom.length>0
     && await workspaceManager.resolve(workspaceCwd,{kind:'directory'}).catch(()=>undefined)===workspaceCwd && await checkProjectTrust(workspaceCwd).catch(()=>false)
@@ -1592,6 +1598,7 @@ async function main(): Promise<void> {
       type: message.role === 'user' || message.role === 'assistant' ? message.role : 'system' as const,
       content: redactOutput(message.content),
       timestamp: message.timestamp,
+      ...(startupThinking && hasHiddenThinking(message) ? {hiddenThinking:startupThinking.readHistory} : {}),
     }, ...startupCacheNotices.filter(notice => notice.afterEntryId === message.id).map(notice => ({
       type: 'system' as const, content: notice.content, timestamp: message.timestamp,
     }))]),
@@ -1602,7 +1609,8 @@ async function main(): Promise<void> {
     })),
   ].sort((left, right) => left.timestamp.getTime() - right.timestamp.getTime());
   for (const entry of startupHistory) {
-    terminal.addTranscriptEntry({ type: entry.type, content: entry.content });
+    terminal.addTranscriptEntry({ type: entry.type, content: entry.content,
+      ...('hiddenThinking' in entry ? { hiddenThinking: entry.hiddenThinking } : {}) });
   }
 
   const shellController = new InteractiveShellController(sessionManager, terminal, {
@@ -2322,6 +2330,7 @@ async function main(): Promise<void> {
       };
       let finalContent = '';
       let continueConversation = true;
+      let turnThinking: (() => string | undefined) | undefined;
       while (continueConversation) {
         if (operationController.signal.aborted) throw new Error('Request interrupted.');
         const currentSession = sessionManager.get(currentSessionId);
@@ -2441,6 +2450,7 @@ async function main(): Promise<void> {
         streamTurn: async (messages, tools) => {
           refreshSelection();
           const turnSessionId = currentSessionId;
+          turnThinking = undefined;
           let partialContent = '', partialReasoning = '';
           streamedAssistantContent = '';
           let turnProvider = providerName, turnModel = providerModel;
@@ -2500,7 +2510,10 @@ async function main(): Promise<void> {
             partialReasoning += delta;
             if (writer) {
               const frame = await captureStreamFrame('hidden-thinking', operationController.signal);
-              if (frame && isStreaming && writer === streamWriter) writer.showHiddenThinking(frame.read);
+              if (frame && !operationController.signal.aborted && isStreaming && writer === streamWriter) {
+                turnThinking = frame.readHistory;
+                writer.showHiddenThinking(frame.read);
+              }
             }
             if (isStreaming) await jsonOutput?.events.reasoningDelta(delta);
           },
@@ -2588,11 +2601,18 @@ async function main(): Promise<void> {
             await flushQuietCustom();
             await persistQueuedBatch('steer', interactiveQueue.take('steer'));
           },
-          onFinalResponse: async (content, response) => {
+          onFinalResponse: async (content, response, messageId) => {
             if (printMode && response.stopReason === 'length') outputLimitReached = true;
-            if (!printMode && content){
-              const view=await prepareMarkdownDisplay(content,'assistant'),owned=view.current()?view.display:undefined;
-              terminal.addTranscriptEntry({type:'assistant',content,...(owned?{display:owned}:{})});
+            const hasReasoning = response.blocks ? response.blocks.some(block => block.type === 'reasoning') : !!response.reasoning;
+            if (!printMode && (content || messageId && hasReasoning)) {
+              if (messageId && hasReasoning && !turnThinking && !operationController.signal.aborted) {
+                turnThinking = (await captureStreamFrame('hidden-thinking', operationController.signal))?.readHistory;
+              }
+              const view = content ? await prepareMarkdownDisplay(content,'assistant') : undefined;
+              const owned = view?.current() ? view.display : undefined;
+              const hiddenThinking = messageId && hasReasoning && !operationController.signal.aborted ? turnThinking : undefined;
+              if (!content && !hiddenThinking) return;
+              terminal.addTranscriptEntry({type:'assistant',content,...(owned?{display:owned}:{}),hiddenThinking});
               if(owned&&owned.revision===extensionRegistry.getMarkdownRevision()&&!fullscreenTerminal&&owned.text!==content)terminal.displayAssistantMessage(owned.text);
             }
           },

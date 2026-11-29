@@ -29,6 +29,8 @@ export interface TranscriptEntry {
   content: string;
   timestamp: Date;
   display?:Readonly<{text:string;revision:number}>;
+  /** Passive host-owned frame; never included in the transcript export. */
+  hiddenThinking?: () => string | undefined;
 }
 
 export interface ShellCommandSummary {
@@ -94,11 +96,16 @@ export class TerminalUI {
   private transcriptBytes = 0;
   private displayRevision?:()=>number;
   setDisplayRevisionSource(read:()=>number):void{this.displayRevision=read;}
-  protected displayText(entry:Pick<TranscriptEntry,'content'|'display'>):string{return entry.display&&entry.display.revision===this.displayRevision?.()?entry.display.text:entry.content;}
+  protected displayText(entry:Pick<TranscriptEntry,'content'|'display'|'hiddenThinking'>):string {
+    const text = entry.display && entry.display.revision === this.displayRevision?.() ? entry.display.text : entry.content;
+    const label = entry.hiddenThinking?.();
+    return label ? `${this.safeText(label)}${text ? `\n${text}` : ''}` : text;
+  }
   protected entryBytes(entry:Pick<TranscriptEntry,'content'|'display'>):number{return Buffer.byteLength(entry.content)+Buffer.byteLength(entry.display?.text??'');}
   protected ownTranscriptEntry(entry:Omit<TranscriptEntry,'timestamp'>):Omit<TranscriptEntry,'timestamp'>{
     const display=entry.display&&Number.isSafeInteger(entry.display.revision)&&entry.display.revision>=0?Object.freeze({text:this.safeText(entry.display.text),revision:entry.display.revision}):undefined;
-    return {type:entry.type,content:this.safeText(entry.content),...(display?{display}:{})};
+    return {type:entry.type,content:this.safeText(entry.content),...(display?{display}:{}),
+      ...(entry.type === 'assistant' && entry.hiddenThinking ? {hiddenThinking:entry.hiddenThinking} : {})};
   }
   private readonly maxTranscriptEntries = 500;
   private scrollPosition = 0;

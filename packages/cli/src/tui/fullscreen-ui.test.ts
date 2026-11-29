@@ -135,6 +135,15 @@ describe('FullscreenUI', () => {
     expect(chunks.at(-1)).not.toContain('Reasoning hidden');
     stream.finish();
     expect(chunks.at(-1)).not.toContain('Reasoning hidden');
+    current = true;
+    ui.addTranscriptEntry({ type: 'assistant', content: 'Committed answer', hiddenThinking: () => current ? 'Reasoning hidden' : undefined });
+    expect(chunks.at(-1)).toContain('Reasoning hidden');
+    expect(chunks.at(-1)).toContain('Committed answer');
+    expect(ui.getTranscriptMarkdown()).toContain('Committed answer');
+    expect(ui.getTranscriptMarkdown()).not.toContain('Reasoning hidden');
+    current = false;
+    ui.render();
+    expect(chunks.at(-1)).not.toContain('Reasoning hidden');
     ui.leave();
   });
 
