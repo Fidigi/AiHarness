@@ -389,6 +389,9 @@ export class AgentRuntime {
     let settleAdmission!:(completion?:Promise<void>)=>void;
     this.starting.set(session.id,new Promise<void>(resolve=>{settleAdmission=resolve;}));
     const widgetRevision=this.extensionRegistry.getUIRevision(),widgetEpoch=this.hostControlLifetime.signal;
+    const sourceCwd=session.cwd, sourceWorkspace=session.workspaceId;
+    const hookWorkspace={cwd:sourceCwd===effectiveRequest.cwd?sourceCwd:undefined,
+      current:()=>this.sessionManager.get(session.id)===session && session.cwd===sourceCwd && session.workspaceId===sourceWorkspace};
     const releaseAdmission = retainAgentWork();
     let admitted = false;
     try {
@@ -408,7 +411,7 @@ export class AgentRuntime {
         input: effectiveRequest.input,
         trigger: Object.freeze({ ...effectiveRequest.trigger! }),
         signal: controller.signal,
-      }), controller.signal);
+      }, controller.signal, hookWorkspace), controller.signal);
       current();
       if (hook.cancelled) throw new Error(this.redactText(hook.reason || "Exécution annulée par une extension."));
       hook.data = this.redactJson(hook.data);

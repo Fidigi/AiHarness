@@ -314,7 +314,7 @@ The callback receives a frozen `{text,cursor,sessionId,cwd,signal}` for the capt
 | `on('session:*'/'message:*'/'compaction:*')` | Explicit named lifecycle observations via attached manager; concurrent/error-isolated, not transformations. SDK borrows only branch/summary/compaction admission, not another host's lifecycle binding |
 | `on('agent:*'/'provider:call:*'/'tool:*')` | Existing host observations, not foreign event aliases or a complete typed transcript. Core runtime journal is the SDK/Web run event source |
 | `before:input` | Source-aware user text/image transform or handled before model/run/journal admission; not command redispatch or physical wire authority |
-| `before:agent` | Initial input/provider transform; runtime supplies readonly user/custom trigger and startup signal. Direct legacy callers may omit trigger/signal; absent trigger means user |
+| `before:agent` | Initial input/provider transform; runtime supplies readonly user/custom trigger and startup signal. Main, RPC and AgentRuntime separately capture the session/workspace for project-hook admission. Direct legacy callers may omit trigger/signal; absent trigger means user (audit §129). |
 | `before:provider:request` | Actual native JSON replacement before serialization/signing, preserving admitted selectors/mode/accounting/resource policy |
 | `on('provider:transport:response')` / `on('provider:transport:event')` | Accepted physical HTTP metadata / decoded provider JSON before normalization; readonly/error-isolated, not reply transforms |
 | `before:provider:headers` | Actual assembled HTTP/WebSocket model authentication read/full replacement by privileged Node; native scoped composition only, never public output |

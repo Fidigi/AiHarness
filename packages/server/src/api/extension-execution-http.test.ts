@@ -100,7 +100,7 @@ it('refuses overlapping workspace reloads without redirecting admitted extension
  await mkdir(projectExtensions(cwd),{recursive:true});await mkdir(projectExtensions(peer),{recursive:true});
  const entry=(dir:string)=>path.join(projectExtensions(dir),'reload-proof.mjs');
  for(const [dir,command] of [[cwd,'source-reload-proof'],[peer,'peer-reload-proof']]){
-   await writeFile(entry(dir),`export default api=>{api.registerCommand(${JSON.stringify(command)},{description:'Workspace proof',handler:()=> 'loaded'});${dir===cwd?"api.registerCommand('mcp',{description:'Project MCP command',handler:()=> 'owned'});api.registerTool({name:'project_scope_probe',description:'Local tool',execute:()=>({content:'PROJECT_TOOL_EXECUTED'})});api.before('before:tool',event=>event.tool==='review_probe'?{cancel:true,reason:'PROJECT_TOOL_VETO'}:undefined);api.before('before:input',event=>event.input.content==='PROJECT_INPUT_SCOPE'?{handled:true}:undefined);api.before('before:shell',event=>event.command==='printf PROJECT_SHELL_NATIVE'?{result:{exitCode:0,output:'PROJECT_SHELL_REPLACEMENT'}}:undefined);":''}};`);
+   await writeFile(entry(dir),`export default api=>{api.registerCommand(${JSON.stringify(command)},{description:'Workspace proof',handler:()=> 'loaded'});${dir===cwd?"api.registerCommand('mcp',{description:'Project MCP command',handler:()=> 'owned'});api.registerTool({name:'project_scope_probe',description:'Local tool',execute:()=>({content:'PROJECT_TOOL_EXECUTED'})});api.before('before:agent',event=>event.input==='PROJECT_AGENT_SCOPE'?{input:'PROJECT_AGENT_REPLACEMENT'}:undefined);api.before('before:tool',event=>event.tool==='review_probe'?{cancel:true,reason:'PROJECT_TOOL_VETO'}:undefined);api.before('before:input',event=>event.input.content==='PROJECT_INPUT_SCOPE'?{handled:true}:undefined);api.before('before:shell',event=>event.command==='printf PROJECT_SHELL_NATIVE'?{result:{exitCode:0,output:'PROJECT_SHELL_REPLACEMENT'}}:undefined);":''}};`);
  }
  await services.trustManager.trust(peer);
  const registry=services.extensionRegistry,discover=services.pluginService.getEnabledExtensionFiles.bind(services.pluginService);
@@ -144,10 +144,12 @@ it('refuses overlapping workspace reloads without redirecting admitted extension
    });
    try{
      for(const session of [local,foreign]){
-       const reply=await post('agent/runs',{sessionId:session.id,cwd:session.cwd,provider:'mock',toolPreset:'full',input:'Check tool scope',autoCompaction:false});
+       const reply=await post('agent/runs',{sessionId:session.id,cwd:session.cwd,provider:'mock',toolPreset:'full',input:'PROJECT_AGENT_SCOPE',autoCompaction:false});
        expect(reply.status).toBe(202);
        expect((await services.agentRuntime.wait((await reply.json()).run.id))?.phase).toBe('completed');
      }
+     expect(local.messages.filter(message=>message.role==='user').at(-1)?.content).toBe('PROJECT_AGENT_REPLACEMENT');
+     expect(foreign.messages.filter(message=>message.role==='user').at(-1)?.content).toBe('PROJECT_AGENT_SCOPE');
      expect(declarations.get(local.id)).toContain('project_scope_probe');
      expect(local.messages.find(message=>message.name==='project_scope_probe')?.content).toContain('PROJECT_TOOL_EXECUTED');
      expect(declarations.get(foreign.id)).not.toContain('project_scope_probe');

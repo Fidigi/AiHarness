@@ -2054,13 +2054,16 @@ async function main(): Promise<void> {
         try {
           const display=queued.customType?captureCustomDisplay(operationController.signal):undefined;
           refreshSelection();
+          const sessionId=currentSessionId, source=sessionManager.get(sessionId), workspaceId=source?.workspaceId;
           const agentHook = await extensionRegistry.runBefore('before:agent', {
-            sessionId: currentSessionId,
+            sessionId,
             provider: redactOutput(providerName),
             input: redactOutput(queued.content),
             trigger: queued.customType ? {kind:'custom',type:queued.customType} : {kind:'user'},
             signal: operationController.signal,
-          });
+          }, operationController.signal, {cwd:source?.cwd===workspaceCwd?workspaceCwd:undefined,
+            current:()=>currentSessionId===sessionId&&ctx.currentSessionId===sessionId&&sessionManager.get(sessionId)===source
+              &&source?.cwd===workspaceCwd&&source.workspaceId===workspaceId});
           if (operationController.signal.aborted) throw new Error('Request interrupted.');
           if (agentHook.cancelled) {
             throw new Error(agentHook.reason ?? "Requête annulée par un hook d'extension.");

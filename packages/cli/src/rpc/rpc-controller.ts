@@ -1508,6 +1508,7 @@ export class RpcController {
   private async preparePrompt(message: unknown, imagesValue: unknown, signal: AbortSignal, literal = false, customType?: string, extraBlocks: MessageContentBlock[] = [],delivery?:'steer'|'followUp'): Promise<PreparedPrompt | undefined> {
     if (signal.aborted) throw new AgentAbortError();
     const sessionId = this.currentSessionId, session=this.session(), cwd=session.cwd??this.context.toolContext.cwd??process.cwd();
+    const manager=this.context.sessionManager, sourceCwd=session.cwd, workspaceId=session.workspaceId;
     let text=requiredString(message,'message');
     let preparedImages=[...imageBlocks(optionalImages(imagesValue)),...extraBlocks.filter((block):block is Extract<MessageContentBlock,{type:'image'}>=>block.type==='image')];
     if (!customType) {
@@ -1536,12 +1537,13 @@ export class RpcController {
       throw new Error(`Provider is not configured: ${this.context.providerName}`);
     }
     const hook = await this.context.extensionRegistry.runBefore('before:agent', {
-      sessionId: this.currentSessionId,
+      sessionId,
       provider: this.context.redactText?.(this.context.providerName) ?? this.context.providerName,
       input: content,
       trigger: customType ? {kind:'custom',type:customType} : {kind:'user'},
       signal,
-    });
+    }, signal, {cwd:sourceCwd,current:()=>this.currentSessionId===sessionId&&this.context.sessionManager===manager
+      &&manager.get(sessionId)===session&&session.cwd===sourceCwd&&session.workspaceId===workspaceId});
     if (signal.aborted) throw new AgentAbortError();
     if (this.currentSessionId !== sessionId) throw new Error('Session changed while admitting a prompt.');
     if (this.activeRun && !this.runAccepting) throw new Error('Agent is settling; await agent_settled before queueing.');
