@@ -85,7 +85,11 @@ Core cached-dynamic tests do not certify a new live MCP activation pathway. Serv
 
 - Core `agent/image-append.test.ts`, Server `api/virtual-model-http.test.ts` and RPC `rpc/rpc-host-control.test.ts` separately prove ordinary queued images use the selected destination's append-time resize limits while earlier prepared images remain unchanged. CLI `cli/image-preparation-process.test.ts` additionally proves an owned RPC model-tool selection from a virtual to configured physical provider during a real loopback image/tool journey and cold restart. Keep the RPC input channel open until native settlement for live control; EOF still retires authority. These are ordinary user/tool images, not rich extension-originated messages or an installed/browser image-selection certificate.
 
-See audit §§51–61 for exact commands, immutable source/image inputs and failed/passing receipts. EXT-02 remains PARTIAL. The user approved all eight remaining native-equivalence families on 2026-11-27, including assembled authentication-header access/mutation. Approval is not delivery: builtin overlays, live registration, navigation/reload, physical wire interception, persistent UI/editor/shortcuts, richer messages/input/shell and immediate MCP activation still require their own implementations and qualification. Do not ask again for those same approvals or infer raw global/browser authority.
+### Selection observations
+
+`api.on('selection:model', receipt => ...)` observes a committed logical model choice with `sessionId`, `provider`, `model`, `previousProvider` and `previousModel` (null when absent). `api.on('selection:thinking', receipt => ...)` receives `sessionId`, `level` and `previousLevel`. Main, RPC and normal Server support these frozen Node receipts on their existing native or owned mutation paths. Web uses its existing native session picker; it does not receive a new event frame.
+
+Rejected or unchanged choices, passive startup restoration and physical routing do not notify. Owner/generation retirement or stale session/workspace can suppress an unpublished receipt without undoing the committed write. See audit §§200–203 and the [host-by-host closure map](../../audit/pi-functional-differences/AUDIT-1.md#204-ext-02--verify-closure-of-approved-native-extension-impact) for separate emitted, installed, HTTP and browser receipts.
 
 ## Common Changes
 

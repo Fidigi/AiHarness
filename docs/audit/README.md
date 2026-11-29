@@ -127,7 +127,9 @@ EXT-02 §§97–100: request-local Web tab titles, same-journal tree navigation 
 
 EXT-02 §101: active Node-only custom-message display in Server/Web, cold restoration of trusted active-ancestry text, withdrawal to raw and same-leaf navigation race coverage. Separate presentation records, never synthetic model messages.
 
-EXT-02 §§102–104: initiating-view Web paste, passive cached terminal/Web panels, and owned fullscreen header/footer replacement and restoration. Installed terminal and authenticated HTTP/browser panel evidence remains separate; no global EXT-02 closure.
+EXT-02 §§102–104: initiating-view Web paste, passive cached terminal/Web panels, and owned fullscreen header/footer replacement and restoration. Installed terminal and authenticated HTTP/browser panel evidence remains separate; this was not a closure checkpoint.
+
+[EXT-02 closure (§204)](./pi-functional-differences/AUDIT-1.md#204-ext-02--verify-closure-of-approved-native-extension-impact): the approved native extension effects are DONE. The closure map keeps explicit SDK, emitted CLI/RPC/Server, authenticated HTTP, genuine outside-checkout installs and Chromium evidence separate. The broader audit is still IN PROGRESS: **21/56 closed (37.5%), 35 open**.
 
 ## Common Prefixes
 
