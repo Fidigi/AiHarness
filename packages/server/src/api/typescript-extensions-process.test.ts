@@ -150,6 +150,36 @@ it.each(['direct', 'manifest', 'package'] as const)('emitted Server %s discovery
         bindProvider();await ask('first:7:true');
       }
       await writeFile(helper,'export const value: string = "second";');response=await post('plugins/reload',{cwd});assert.deepEqual((await response.json()).reload.errors,[]);await ask('second:7:true');
+      if(!manifestMode&&!packageMode){
+        const localFile=path.join(directory(cwd),'session-generation.ts'), trace=path.join(root,'session-generation.log');
+        const module=tag=>'import type {ExtensionAPI} from "@ai-harness/core";import {appendFileSync} from "node:fs";'
+          +'const tag: string='+JSON.stringify(tag)+';const record=(event:string,id:string)=>appendFileSync('+JSON.stringify(trace)+',tag+" "+event+" "+id+"\\\\n");'
+          +'export default (api:ExtensionAPI)=>{api.on("session:activate",event=>record(event.reason,event.sessionId));'
+          +'api.before("before:session:branch",event=>{if(event.operation==="navigate")record("navigate",event.sourceSessionId);});'
+          +'api.registerCommand("compiled-generation",{description:"Compiled addressed reload",handler:async(args,ctx)=>{const action=args==="reload"?{kind:"reload" as const}:{kind:"navigate" as const,entryId:args};return tag+":"+(await ctx.hostControl!.session!.apply(action)).status;}});};';
+        await writeFile(localFile,module('shared'));
+        assert.deepEqual((await (await post('plugins/reload',{cwd})).json()).reload.errors,[]);
+        const sources=[];
+        for(let i=0;i<2;i++){
+          const created=await post('sessions',{cwd});assert.equal(created.status,201);const {id}=await created.json();
+          const seed=await post('sessions/'+id+'/messages',{role:'user',content:'Retained'});assert.equal(seed.status,201);const {id:leaf}=await seed.json();
+          assert.equal((await post('sessions/'+id+'/messages',{role:'assistant',content:'Abandoned'})).status,201);
+          sources.push({id,leaf});
+        }
+        const [source,peer]=sources;
+        const invoke=async(id,args)=>{const reply=await post('agent/sessions/'+id+'/commands/compiled-generation',{args,acceptSessionReload:true,acceptTreeNavigation:true});assert.equal(reply.status,200);return await reply.json();};
+        await writeFile(localFile,module('isolated'));
+        assert.deepEqual(await invoke(source.id,'reload'),{output:'shared:accepted',extensionsReloaded:true});
+        assert.deepEqual(await invoke(source.id,source.leaf),{output:'isolated:accepted'});
+        assert.deepEqual(await invoke(peer.id,peer.leaf),{output:'shared:accepted'});
+        assert.equal(await readFile(trace,'utf8'),'isolated reload '+source.id+'\\n'+'isolated navigate '+source.id+'\\n'+'shared navigate '+peer.id+'\\n');
+        for(const {id,leaf} of sources){
+          assert.equal(services.sessionManager.get(id).activeLeafId,leaf);
+          const removed=await fetch(base+'/api/sessions/'+id,{method:'DELETE',headers});assert.equal(removed.ok,true);
+        }
+        await rm(localFile);bindProvider();
+        console.log('PUBLIC_EMITTED_SERVER_ISOLATED_JOURNAL_OK');
+      }
       const previous=services.extensionRegistry.getTools().find(tool=>tool.name==='typed_server_tool');
       await writeFile(file(cwd),'const private_source_secret: = "private-value"');response=await post('plugins/reload',{cwd});const failed=await response.json();assert.equal(response.status,200);assert(failed.reload.errors.some(error=>error.message==='TypeScript extension evaluation failed.'));assert(!JSON.stringify(failed).includes('private_source_secret'));assert(!JSON.stringify(failed).includes('private-value'));const retained=services.extensionRegistry.getTools().find(tool=>tool.name==='typed_server_tool');if(packageMode){assert.equal(failed.reload.committed,true);assert.equal(retained,undefined);}else{assert.deepEqual(retained,previous);assert.equal(retained.execute,previous.execute);await ask('second:7:true');}
       if(manifestMode){await writeFile(path.join(directory(cwd),'package.json'),'{ "private_manifest_source" :');response=await post('plugins/reload',{cwd});const metadataFailure=await response.json();assert(metadataFailure.reload.errors.some(error=>error.message==='Extension manifest is invalid or exceeds its limits.'));assert(!JSON.stringify(metadataFailure).includes('private_manifest_source'));assert.equal(services.extensionRegistry.getTools().find(tool=>tool.name==='typed_server_tool').execute,previous.execute);await ask('second:7:true');}
@@ -158,5 +188,5 @@ it.each(['direct', 'manifest', 'package'] as const)('emitted Server %s discovery
     } finally {await stop();await rm(root,{recursive:true,force:true});}
   `], { timeout: 30_000, maxBuffer: 256_000 });
   expect(stderr).toBe(''); expect(stdout).toContain('PUBLIC_TYPESCRIPT_SERVER_OK');
-  if (discovery === 'direct') { expect(stdout).toContain('PUBLIC_EMITTED_SERVER_MARKDOWN_OK');expect(stdout).toContain('PUBLIC_EMITTED_SERVER_HOST_CONTROL_OK'); expect(stdout).toContain('PUBLIC_EMITTED_SERVER_WIRE_OK'); }
+  if (discovery === 'direct') { expect(stdout).toContain('PUBLIC_EMITTED_SERVER_MARKDOWN_OK');expect(stdout).toContain('PUBLIC_EMITTED_SERVER_HOST_CONTROL_OK'); expect(stdout).toContain('PUBLIC_EMITTED_SERVER_WIRE_OK'); expect(stdout).toContain('PUBLIC_EMITTED_SERVER_ISOLATED_JOURNAL_OK'); }
 }, 35_000);
