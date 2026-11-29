@@ -314,7 +314,7 @@ The callback receives a frozen `{text,cursor,sessionId,cwd,signal}` for the capt
 | Native surface | Meaning and authority |
 |---|---|
 | `on('session:*'/'message:*'/'compaction:*')` | Explicit named lifecycle observations via attached manager; concurrent/error-isolated, not transformations. SDK borrows only branch/summary/compaction admission, not another host's lifecycle binding |
-| `on('agent:*'/'provider:call:*'/'tool:*')` | Existing host observations, not foreign event aliases or a complete typed transcript. Core runtime journal is the SDK/Web run event source |
+| `on('agent:*'/'provider:call:*'/'tool:*')` | Existing host observations, not foreign event aliases or a complete typed transcript. Core runtime journal is the SDK/Web run event source. Project provider-call and hosted tool observers require matching native workspace scope and fresh host authorization (§133). Global observers and event payloads are unchanged. |
 | `before:input` | Source-aware user text/image transform or handled before model/run/journal admission; not command redispatch or physical wire authority |
 | `before:agent` | Initial input/provider transform; runtime supplies readonly user/custom trigger and startup signal. Main, RPC and AgentRuntime separately capture the session/workspace for project-hook admission. Direct legacy callers may omit trigger/signal; absent trigger means user (audit §129). |
 | `before:provider:request` | Actual native JSON replacement before serialization/signing, preserving admitted selectors/mode/accounting/resource policy |

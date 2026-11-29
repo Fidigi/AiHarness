@@ -133,7 +133,11 @@ it('refuses overlapping workspace reloads without redirecting admitted extension
    };
    expect(await shell(local.id,cwd)).toMatchObject({exitCode:0,output:'PROJECT_SHELL_REPLACEMENT'});
    expect(await shell(foreign.id,peer)).toMatchObject({exitCode:0,output:'PROJECT_SHELL_NATIVE'});
-   const declarations=new Map<string,string[]>();
+   const declarations=new Map<string,string[]>(), localTools:string[]=[], allTools:string[]=[];
+   const localObserver='project-tool-observation', globalObserver='global-tool-observation';
+   await services.extensionRegistry.load(localObserver,api=>{api.on('tool:call',event=>{localTools.push(event.tool);});},
+     {cwd,project:true,isTrusted:()=>services.trustManager.isTrusted(cwd)});
+   await services.extensionRegistry.load(globalObserver,api=>{api.on('tool:call',event=>{allTools.push(event.tool);});});
    const stream=vi.spyOn(services.resolveProvider('mock')!,'streamChat').mockImplementation(async(messages,_chunk,complete,_error,options)=>{
      const id=options!.sessionId!;
      declarations.set(id,(options?.tools??[]).map(tool=>tool.name));
@@ -158,7 +162,9 @@ it('refuses overlapping workspace reloads without redirecting admitted extension
      expect(JSON.stringify(foreign.messages)).not.toContain('PROJECT_TOOL_EXECUTED');
      expect(local.messages.find(message=>message.name==='review_probe')).toMatchObject({isError:true,content:expect.stringContaining('PROJECT_TOOL_VETO')});
      expect(foreign.messages.find(message=>message.name==='review_probe')).toMatchObject({content:'REPLACED'});
-   }finally{stream.mockRestore();}
+     expect(allTools).toEqual(['project_scope_probe','review_probe']);
+     expect(localTools).toEqual(['project_scope_probe']);
+   }finally{stream.mockRestore();await services.extensionRegistry.unload(localObserver);await services.extensionRegistry.unload(globalObserver);}
    const names=async(workspace?:string,projectId?:string)=>{
      const query=new URLSearchParams();
      if(workspace)query.set('cwd',workspace);
@@ -674,6 +680,8 @@ it('binds authenticated HTTP runs to actual assembled native headers and masks n
       });
       project.before('before:provider',event=>{projectCalls.push('normalized');return {messages:event.messages.map(message=>
         message.role==='user'?{...message,content:'PROJECT_NORMALIZED:'+message.content}:message)};});
+      project.on('provider:call:start',()=>{projectCalls.push('call-start');});
+      project.on('provider:call:end',()=>{projectCalls.push('call-end');});
       project.before('before:provider:request',event=>{projectCalls.push('payload');return{payload:{...event.payload,metadata:{projectWire:true}}};});
       project.before('before:provider:headers',event=>{projectCalls.push('headers');return{headers:{...event.headers,authorization:'Bearer SYNTHETIC_PROJECT_WIRE'}};});
       project.on('provider:transport:response',()=>{projectCalls.push('response');});
@@ -691,7 +699,7 @@ it('binds authenticated HTTP runs to actual assembled native headers and masks n
     const local=await submit(cwd);
     expect(local.wire.authorization).toBe('Bearer SYNTHETIC_PROJECT_WIRE');expect(JSON.parse(local.wire.body).metadata).toEqual({projectWire:true});
     expect(local.wire.body).toContain('PROJECT_NORMALIZED:MODEL_ONLY:WIRE_SCOPE');
-    const stages=['normalized','payload','headers','response','event'];
+    const stages=['normalized','call-start','payload','headers','response','event','call-end'];
     expect(projectCalls).toEqual([...stages,...stages,...stages]);
     expect(local.entries.filter(entry=>entry.type==='custom_message')).toMatchObject([{content:'PROJECT_CONTINUATION'},{content:'HTTP_CONTINUATION'}]);
     expect(local.session.messages.at(-1)?.content).toContain('PROJECT_OUTPUT:OWNED:');

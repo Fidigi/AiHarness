@@ -349,7 +349,10 @@ async function streamPhysicalProviderTurn(options: StreamProviderTurnOptions & {
   const preview = prepare(<T>(value: T): T => value).data;
   const callLabels = captureProviderCallLabels(safeJson(captureProviderCallLabels(preview)));
   const callStartedAt = Date.now();
-  await options.extensionRegistry.emit('provider:call:start', {
+  const observation={cwd:sourceCwd,current:()=>!signal?.aborted&&!!sessionId&&!!sourceSession
+    &&sessionManager?.get(sessionId)===sourceSession&&sourceSession.cwd===sourceCwd&&sourceSession.workspaceId===sourceWorkspace,
+    authorize:()=>authorizeTransport?.()??false};
+  await options.extensionRegistry.emitScoped('provider:call:start', observation, {
     provider: safeText(callLabels.provider),
     model: callLabels.model ? safeText(callLabels.model) : undefined,
   });
@@ -560,7 +563,7 @@ async function streamPhysicalProviderTurn(options: StreamProviderTurnOptions & {
       break;
     } catch (error) {
       const outwardError = safeError(error);
-      await options.extensionRegistry.emit('provider:call:error', {
+      await options.extensionRegistry.emitScoped('provider:call:error', observation, {
         provider: safeText(callLabels.provider),
         error: outwardError instanceof Error ? outwardError.message : String(outwardError),
       });
@@ -636,7 +639,7 @@ async function streamPhysicalProviderTurn(options: StreamProviderTurnOptions & {
     );
     if (costUsd !== undefined) response = { ...response, usage: { ...response.usage, costUsd } };
   }
-  await options.extensionRegistry.emit('provider:call:end', {
+  await options.extensionRegistry.emitScoped('provider:call:end', observation, {
     provider: callLabels.provider,
     tokensUsed: response.usage?.totalTokens,
     durationMs: Date.now() - callStartedAt,

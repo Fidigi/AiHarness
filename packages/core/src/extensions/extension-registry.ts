@@ -397,6 +397,13 @@ const BEFORE_EVENTS: Record<keyof BeforeHookMap, true> = {
   'before:message': true, 'before:tool:result': true, 'before:turn:end': true, 'before:agent:settle': true,
 };
 
+type ExecutionObservation = Extract<keyof EventMap, `tool:${string}` | `provider:call:${string}`>;
+type ObservationScope = HookWorkspace & { authorize(): boolean | Promise<boolean> };
+const EXECUTION_OBSERVATIONS: Record<ExecutionObservation,true> = {
+  'tool:call':true,'tool:result':true,'tool:error':true,
+  'provider:call:start':true,'provider:call:end':true,'provider:call:error':true,
+};
+
 const SESSION_EVENTS: SessionEvent[] = [
   'session:create',
   'session:delete',
@@ -526,6 +533,7 @@ export class ExtensionRegistry {
   private readonly beforeHooks = new Map<keyof BeforeHookMap, OwnedBeforeHook[]>();
   private readonly loaded = new Map<string, LoadedExtension>();
   private readonly lifecycle = new EventEmitter<EventMap>();
+  private readonly observationScopes = new WeakMap<object,ObservationScope>();
   readonly events = new EventEmitter<Record<string, unknown>>();
   private detachSessionEvents?: () => void;
   private sessionBindingGeneration = Symbol();
@@ -812,6 +820,9 @@ export class ExtensionRegistry {
       current:()=>context.sessionManager===sessionManager && context.currentSessionId===currentSessionId && context.cwd===cwd
         && (!currentSessionId || !!session && sessionManager.get(currentSessionId)===session
           && session.cwd===cwd && session.workspaceId===workspaceId)};
+    const {isProjectTrusted,projectTrusted}=context;
+    const observation={cwd:workspace.cwd,current:()=>!beforeSignal?.aborted&&workspace.current(),
+      authorize:()=>!!cwd&&(isProjectTrusted?.(cwd)??projectTrusted===true)};
     const beforeTool=()=>this.runBefore('before:tool',{tool:name,input,context},beforeSignal,workspace);
     const hook = operatorShell && beforeSignal ? await awaitAgentAdmission(beforeTool,beforeSignal) : await beforeTool();
     if (beforeSignal?.aborted) throw new AgentAbortError();
@@ -822,8 +833,9 @@ export class ExtensionRegistry {
 
     const executionInput = operatorShell && hook.data.input && typeof hook.data.input === 'object'
       ? {...hook.data.input,excludeFromContext:operatorExclusion} : hook.data.input;
-    if (operatorShell && beforeSignal) await awaitAgentAdmission(() => this.emit('tool:call',{tool:name,input:executionInput}),beforeSignal);
-    else await this.emit('tool:call', { tool: name, input: executionInput });
+    const observeCall=()=>this.emitScoped('tool:call',observation,{tool:name,input:executionInput});
+    if (operatorShell && beforeSignal) await awaitAgentAdmission(observeCall,beforeSignal);
+    else await observeCall();
     try {
       // Hooks may transform inputs/context, not replace host correlation or the
       // bounded progress sink. Nested codemode contexts have no outer call ID.
@@ -838,14 +850,14 @@ export class ExtensionRegistry {
       if (operatorAdmission?.aborted) throw new AgentAbortError();
       if (signal?.aborted) throw new Error(`Tool execution aborted: ${name}`);
       const result = await execute(executionInput, executionContext, signal);
-      await this.emit('tool:result', {
+      await this.emitScoped('tool:result',observation,{
         tool: name,
         isError: Boolean(result.isError),
         contentLength: result.content.length,
       });
       return result;
     } catch (error) {
-      await this.emit('tool:error', {
+      await this.emitScoped('tool:error',observation,{
         tool: name,
         error: error instanceof Error ? error.message : String(error),
       });
@@ -932,6 +944,15 @@ export class ExtensionRegistry {
     ...args: EventMap[K] extends void ? [] | [data: EventMap[K]] : [data: EventMap[K]]
   ): Promise<void> {
     return this.lifecycle.emit(event, ...args);
+  }
+
+  /** Native observation scope is not supplied by (or included in) the public event payload. */
+  async emitScoped<K extends ExecutionObservation>(event:K,scope:ObservationScope,data:EventMap[K]):Promise<void> {
+    const payload={...data}, {cwd,current,authorize}=scope;
+    let admitted:Promise<boolean>|undefined;
+    this.observationScopes.set(payload,{cwd,current,authorize:()=>admitted??=Promise.resolve().then(authorize).catch(()=>false)});
+    try {await this.lifecycle.emit(event,payload);}
+    finally {this.observationScopes.delete(payload);}
   }
 
   /** Runs transform hooks in registration order and stops at the first cancellation. */
@@ -1601,8 +1622,16 @@ export class ExtensionRegistry {
           });
           extension.cleanups.push(unsubscribe); return unsubscribe;
         }
-        this.lifecycle.on(event, handler);
-        const unsubscribe = () => this.lifecycle.off(event, handler);
+        const projectCwd=extension.source?.project?extension.source.cwd:undefined;
+        let registered=true;
+        const listener:EventHandler<EventMap[typeof event]>=projectCwd!==undefined&&Object.hasOwn(EXECUTION_OBSERVATIONS,event)
+          ? async data=>{
+            const scope=data&&this.observationScopes.get(data);
+            const current=()=>registered&&!extension.componentLifetime.signal.aborted&&this.loaded.get(extension.id)===extension&&scope?.current();
+            if(scope?.cwd===projectCwd&&current()&&await scope.authorize()===true&&current())await handler(data);
+          } : handler;
+        this.lifecycle.on(event,listener);
+        const unsubscribe = () => {registered=false;this.lifecycle.off(event,listener);};
         extension.cleanups.push(unsubscribe);
         return unsubscribe;
       },
