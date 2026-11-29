@@ -62,7 +62,7 @@ This percentage is **not a functional parity score**. It measures closure of thi
 | Sessions | 0 | 2 | 1 | 1 | 0 | 0 | 0 | 4 |
 | Extensions | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 2 |
 | Operations and SDK | 0 | 4 | 0 | 2 | 0 | 0 | 0 | 6 |
-| Web presentation and diagnostics | 0 | 2 | 1 | 2 | 0 | 0 | 0 | 5 |
+| Web presentation and diagnostics | 2 | 0 | 1 | 2 | 0 | 0 | 0 | 5 |
 | Shared baseline | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 6 |
 | Files and previews | 0 | 5 | 0 | 1 | 0 | 0 | 0 | 6 |
 | Shared state and reconnect | 0 | 2 | 0 | 1 | 0 | 0 | 0 | 3 |
