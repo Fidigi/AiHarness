@@ -1,3 +1,4 @@
+import { lstat } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -455,6 +456,7 @@ export async function createRuntimeServices(
     const previous=admittedExtensionWorkspace;admittedExtensionWorkspace=undefined;
     previous?.controller.abort();
     const cwd = await workspaceManager.resolve(input.cwd ?? extensionContext.cwd ?? await workspaceManager.getDefaultCwd(), { kind: 'directory' });
+    const identity=await lstat(cwd);
     const trusted = await trustManager.isTrusted(cwd);
     const descriptor = await workspaceManager.describe(cwd, trusted);
     if (input.projectId && input.projectId !== descriptor.id) {
@@ -482,12 +484,29 @@ export async function createRuntimeServices(
       isolatedPackageFiles: () => packageFiles,
       isProjectTrusted: () => extensionContext.trusted,
     });
-    let result = await extensionLoader.reload(cwd);
-    // Never keep executable handlers from another workspace when its replacement is invalid.
-    if (contextChanged && !result.committed) {
-      const cleared = await extensionLoader.clear();
+    let withdrawn=false;
+    const admissionError=new Error('Extension reload admission changed.');
+    const checkAdmission=async()=>{
+      if(!withdrawn){
+        try{
+          const canonical=await workspaceManager.resolve(cwd,{kind:'directory'});
+          const current=await lstat(cwd);
+          if(canonical===cwd && current.isDirectory() && current.dev===identity.dev && current.ino===identity.ino
+            && await trustManager.isTrusted(cwd)===trusted)return;
+        }catch{ /* Unavailable workspace or trust is not authorization. */ }
+        withdrawn=true;
+      }
+      throw admissionError;
+    };
+    let result = await extensionLoader.reload(cwd,checkAdmission);
+    try{await checkAdmission();}catch{
+      if(!result.errors.some(item=>item.error===admissionError))result.errors.push({path:'<generation>',error:admissionError});
+    }
+    // Do not restore a withdrawn source or retain handlers from a displaced root.
+    if(withdrawn || contextChanged && !result.committed){
+      const cleared=await extensionLoader.clear();
       agentRuntime.clearExtensionInteractions();
-      result = { ...cleared, errors: result.errors, committed: false };
+      result={...cleared,errors:result.errors,committed:false};
     }
     if (result.committed) {
       agentRuntime.clearExtensionInteractions();

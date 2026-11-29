@@ -576,7 +576,7 @@ export class ExtensionRegistry {
   async replaceManaged(
     previousIds: Iterable<string>,
     candidates: Array<{ id: string; factory: ExtensionFactory; source?: ExtensionMcpSource; packageContributions?: boolean }>,
-    options: { handleCandidateError?: (id: string, error: unknown) => boolean } = {},
+    options: { handleCandidateError?: (id: string, error: unknown) => boolean; checkAdmission?: () => Promise<void> } = {},
   ): Promise<void> {
     const previousOptionValues = this.startupOptionValues;
     const previous = [...new Set(previousIds)]
@@ -586,10 +586,13 @@ export class ExtensionRegistry {
     const candidateIds = new Set(candidates.map(candidate => candidate.id));
     if (candidateIds.size !== candidates.length) throw new Error('Duplicate extension module id in reload candidate');
 
+    const checkAdmission=options.checkAdmission;
+    if(checkAdmission)await checkAdmission();
     for (const item of [...previous].reverse()) await this.unload(item.id);
     const loadedCandidates: string[] = [];
     try {
       for (const candidate of candidates) {
+        if(checkAdmission)await checkAdmission();
         try {
           await this.load(candidate.id, candidate.factory, candidate.source, candidate);
           loadedCandidates.push(candidate.id);
@@ -598,10 +601,13 @@ export class ExtensionRegistry {
           if (!options.handleCandidateError?.(candidate.id, error)) throw error;
         }
       }
+      if(checkAdmission)await checkAdmission();
     } catch (error) {
       for (const id of loadedCandidates.reverse()) await this.unload(id);
       const restoreErrors: string[] = [];
       for (const item of previous) {
+        // A withdrawn host must not execute even a formerly admitted factory.
+        if(checkAdmission)await checkAdmission();
         try { await this.load(item.id, item.factory, item.source, item); }
         catch (restoreError) {
           restoreErrors.push(`${item.id}: ${restoreError instanceof Error ? restoreError.message : String(restoreError)}`);

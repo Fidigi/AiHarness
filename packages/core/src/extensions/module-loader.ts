@@ -240,12 +240,13 @@ export class ExtensionModuleLoader {
     return this.reload();
   }
 
-  reload(cwd = this.cwd): Promise<ExtensionModuleLoadResult> {
+  reload(cwd = this.cwd, checkAdmission?: () => Promise<void>): Promise<ExtensionModuleLoadResult> {
     if (this.activeReload) {
+      if (checkAdmission) return Promise.reject(new Error('Guarded extension reload requires a settled generation.'));
       if (path.resolve(cwd) !== path.resolve(this.cwd)) return Promise.reject(new Error('Extension workspace rebind requires a settled generation.'));
       return this.activeReload;
     }
-    this.activeReload = this.performReload(cwd).finally(() => { this.activeReload = undefined; });
+    this.activeReload = this.performReload(cwd, checkAdmission).finally(() => { this.activeReload = undefined; });
     return this.activeReload;
   }
 
@@ -354,7 +355,7 @@ export class ExtensionModuleLoader {
     return [...files];
   }
 
-  private async performReload(cwd: string): Promise<ExtensionModuleLoadResult> {
+  private async performReload(cwd: string, checkAdmission?: () => Promise<void>): Promise<ExtensionModuleLoadResult> {
     if (path.resolve(cwd) !== path.resolve(this.cwd)) {
       // A workspace switch may never roll back executable registrations to the old root.
       await this.registry.replaceManaged(this.managedIds, []);
@@ -385,6 +386,7 @@ export class ExtensionModuleLoader {
     const releases: Array<() => void> = [];
     try {
       for (const filePath of files) {
+        if(checkAdmission)await checkAdmission();
         try {
           const imported = await importExtensionFactory(filePath, `${this.importIdentity}-${importAttempt}`);
           releases.push(imported.release);
@@ -400,24 +402,23 @@ export class ExtensionModuleLoader {
       }
 
       const failed = new Set<string>();
-      try {
-        await this.registry.replaceManaged(this.managedIds, candidates, {
-          handleCandidateError: (id, error) => {
-            if (!isolated.has(path.resolve(id))) return false;
-            failed.add(id);
-            errors.push({ path: id, error: error instanceof Error ? error : new Error('Package extension factory failed.') });
-            return true;
-          },
-        });
-      } catch (error) {
-        errors.push({ path: '<generation>', error: error instanceof Error ? error : new Error(String(error)) });
-        return { loaded: [...this.managedIds], errors, generation: this.generation, committed: false };
-      }
+      await this.registry.replaceManaged(this.managedIds, candidates, {
+        checkAdmission,
+        handleCandidateError: (id, error) => {
+          if (!isolated.has(path.resolve(id))) return false;
+          failed.add(id);
+          errors.push({ path: id, error: error instanceof Error ? error : new Error('Package extension factory failed.') });
+          return true;
+        },
+      });
       this.managedIds = new Set(candidates.filter(candidate => !failed.has(candidate.id)).map(candidate => candidate.id));
       this.generation = nextGeneration;
       for (const diagnostic of this.registry.getContributionDiagnostics()) errors.push({path:diagnostic.owners[1] ?? '<package>',
         error:new Error(`Package ${diagnostic.kind} collision: ${diagnostic.name}; kind-specific precedence applies.`)});
       return { loaded: [...this.managedIds], errors, generation: this.generation, committed: true };
+    } catch (error) {
+      errors.push({ path: '<generation>', error: error instanceof Error ? error : new Error(String(error)) });
+      return { loaded: [...this.managedIds], errors, generation: this.generation, committed: false };
     } finally {
       // Registry factories own active/rollback leases. Pending imports own only
       // temporary leases, including candidates never reached after a failure.

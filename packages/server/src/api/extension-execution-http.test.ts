@@ -158,6 +158,34 @@ it('refuses overlapping workspace reloads without redirecting admitted extension
  }
 });
 
+it.each(['import','factory'] as const)('withdraws a Server reload when trust changes during a project module %s',async phase=>{
+ const project=path.join(root,`reload-trust-${phase}`),dir=path.join(project,'.ai-harness','extensions');
+ const entry=path.join(dir,'held.mjs'),entered=path.join(project,'entered'),release=path.join(project,'release');
+ const factory=path.join(project,'factory'),prior=path.join(project,'prior');
+ await mkdir(dir,{recursive:true});await services.trustManager.trust(project);
+ await writeFile(entry,`import {appendFile} from 'node:fs/promises';export default async api=>{
+ await appendFile(${JSON.stringify(prior)},'prior\u0020');api.registerCommand('prior-reload-trust',{description:'Previous generation',handler:()=> 'prior'});};`);
+ expect(await(await post('agent/reload',{cwd:project})).json()).toMatchObject({committed:true,errors:[]});
+ const lease=services.captureExtensionWorkspace(project)!;
+ const hold=`await writeFile(${JSON.stringify(entered)},'entered');while(!await readFile(${JSON.stringify(release)},'utf8').catch(()=>''))await new Promise(r=>setTimeout(r,10));`;
+ await writeFile(entry,`import {readFile,writeFile} from 'node:fs/promises';${phase==='import'?hold:''}
+ export default async api=>{await writeFile(${JSON.stringify(factory)},'entered');
+ api.registerCommand('new-reload-trust',{description:'Candidate generation',handler:()=> 'new'});${phase==='factory'?hold:''}};`);
+ const pending=post('agent/reload',{cwd:project});
+ try{
+   await vi.waitFor(async()=>expect(await readFile(entered,'utf8')).toBe('entered'));
+   expect(lease.aborted).toBe(true);
+   await services.trustManager.untrust(project);await writeFile(release,'release');
+   const response=await pending;expect(response.status).toBe(200);
+   expect(await response.json()).toMatchObject({committed:false,loadedExtensions:[],errors:[{path:'<generation>',message:'Extension reload admission changed.'}]});
+   expect(services.captureExtensionWorkspace(project)).toBeUndefined();
+   expect(services.extensionRegistry.getCommand('prior-reload-trust')).toBeUndefined();
+   expect(services.extensionRegistry.getCommand('new-reload-trust')).toBeUndefined();
+   expect(await readFile(factory,'utf8').catch(()=>undefined)).toBe(phase==='factory'?'entered':undefined);
+   expect(await readFile(prior,'utf8')).toBe('prior ');
+ }finally{await writeFile(release,'release');await pending;await services.reloadResources({cwd});}
+});
+
 it('does not enter a retired command or its replacement after a held trust lookup',async()=>{
  const {id}=await(await post('sessions',{cwd})).json(),route=`agent/sessions/${id}/commands/preflight-owner`;
  const old=vi.fn(()=> 'old'),replacement=vi.fn(()=> 'new');
