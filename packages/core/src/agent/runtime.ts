@@ -277,6 +277,7 @@ export class AgentRuntime {
   private readonly hostControlOptions: Pick<AgentRuntimeOptions, 'resolveHostControlRequest' | 'resolveHostControlCwd' | 'resolveHostSelection' | 'applyHostSelection' | 'readHostCatalogue'>;
   private readonly hostControlSessions = new Map<string, { session: Session; cwd: string; lifetime: AbortController; next: AgentMessageQueue<QueuedAgentMessage>; tools?: Set<string>; availableTools?: string[]; model?: {provider:string;model:string} }>();
   private hostControlLifetime = new AbortController();
+  private readonly sessionExtensionEpochs = new WeakMap<Session, {controller:AbortController;revision:number}>();
   private readonly markdownInstance=crypto.randomUUID();
   private readonly markdownEnabled:boolean;
   private readonly widgetFrames=new Map<string,{current:()=>boolean;rows:WidgetFrame[]}>();
@@ -388,7 +389,7 @@ export class AgentRuntime {
     };
     let settleAdmission!:(completion?:Promise<void>)=>void;
     this.starting.set(session.id,new Promise<void>(resolve=>{settleAdmission=resolve;}));
-    const widgetRevision=this.extensionRegistry.getUIRevision(),widgetEpoch=this.hostControlLifetime.signal;
+    const widgetRevision=this.extensionRegistry.getUIRevision(),widgetEpoch=this.captureSessionExtensionSignal(session);
     const sourceCwd=session.cwd, sourceWorkspace=session.workspaceId;
     const hookWorkspace={cwd:sourceCwd===effectiveRequest.cwd?sourceCwd:undefined,
       current:()=>this.sessionManager.get(session.id)===session && session.cwd===sourceCwd && session.workspaceId===sourceWorkspace};
@@ -591,11 +592,14 @@ export class AgentRuntime {
   }
   private clearMarkdown():void{
     const sessions=new Set([...this.markdownCache.values()].map(entry=>entry.session.id));this.markdownCache.clear();this.markdownBytes=0;
-    for(const sessionId of sessions)this.journal.publish(sessionId,'extension.presentation',{revision:this.markdownRevision()});
+    for(const sessionId of sessions)this.journal.publish(sessionId,'extension.presentation',{revision:this.markdownRevision(sessionId)});
   }
-  private markdownRevision():string{return `${this.markdownInstance}:${this.extensionRegistry.getMarkdownRevision()}`;}
+  private markdownRevision(sessionId:string):string {
+    const source=this.sessionManager.get(sessionId);
+    return `${this.markdownInstance}:${this.extensionRegistry.getMarkdownRevision()}:${source ? this.sessionExtensionEpochs.get(source)?.revision ?? 0 : 0}`;
+  }
   private markdownSnapshot(sessionId:string):NonNullable<AgentStateSnapshot['markdown']>{
-    const revision=this.markdownRevision(),session=this.sessionManager.get(sessionId),messages=new Map(session?.messages.map(message=>[message.id,message])??[]),items:Array<{messageId:string;text:string}>=[];let bytes=0;
+    const revision=this.markdownRevision(sessionId),session=this.sessionManager.get(sessionId),messages=new Map(session?.messages.map(message=>[message.id,message])??[]),items:Array<{messageId:string;text:string}>=[];let bytes=0;
     const calls:NonNullable<NonNullable<AgentStateSnapshot['markdown']>['calls']>=[];
     const id=this.sessionRuns.get(sessionId),run=id?this.runs.get(id):undefined;
     const active=run&&!run.settled&&!run.controller.signal.aborted?run.snapshot.activeTools??[run.snapshot.activeTool]:[];
@@ -634,12 +638,12 @@ export class AgentRuntime {
   /** Read only after the transcript host has admitted a visible active-ancestry row. */
   customDisplayText(session:Session,row:{id:string;customType:string;content:string}):string|undefined {
     const cached=this.markdownCache.get(JSON.stringify([session.id,'message',row.id]));
-    return cached?.kind==='custom' && cached.session===session && cached.cwd===session.cwd && cached.name===row.customType && cached.content===row.content && cached.revision===this.markdownRevision()?cached.text:undefined;
+    return cached?.kind==='custom' && cached.session===session && cached.cwd===session.cwd && cached.name===row.customType && cached.content===row.content && cached.revision===this.markdownRevision(session.id)?cached.text:undefined;
   }
   private captureCustomDisplay(sessionId:string,caller:AbortSignal){
     const resolve=this.hostControlOptions.resolveHostControlCwd,source=this.sessionManager.get(sessionId),cwd=source?.cwd;
     if(!this.markdownEnabled || !resolve || !source || !cwd)return;
-    const revision=this.extensionRegistry.getMarkdownRevision(),signal=AbortSignal.any([caller,this.hostControlLifetime.signal]),sameTree=this.captureTreeEpoch(source);
+    const revision=this.extensionRegistry.getMarkdownRevision(),signal=AbortSignal.any([caller,this.captureSessionExtensionSignal(source)]),sameTree=this.captureTreeEpoch(source);
     return async(row:{id:string;customType:string;content:string})=>{
       const current=()=>!signal.aborted && sameTree() && this.sessionManager.get(sessionId)===source && source.cwd===cwd && source.activeLeafId===row.id && revision===this.extensionRegistry.getMarkdownRevision();
       if(current()){
@@ -651,11 +655,11 @@ export class AgentRuntime {
     };
   }
   private cacheDisplay(session:Session,messageId:string,content:string,text:string,kind:'assistant'|'tool'|'call'|'custom',name?:string,callId?:string,sequence?:number):void{
-    const sessionId=session.id,cwd=session.cwd!,key=JSON.stringify([sessionId,kind==='call'?'active':'message',messageId]),revision=this.markdownRevision(),bytes=Buffer.byteLength(text)+Buffer.byteLength(content)+Buffer.byteLength(key)+Buffer.byteLength(callId??'');
+    const sessionId=session.id,cwd=session.cwd!,key=JSON.stringify([sessionId,kind==='call'?'active':'message',messageId]),revision=this.markdownRevision(sessionId),bytes=Buffer.byteLength(text)+Buffer.byteLength(content)+Buffer.byteLength(key)+Buffer.byteLength(callId??'');
     this.markdownBytes-=this.markdownCache.get(key)?.bytes??0;this.markdownCache.delete(key);this.markdownCache.set(key,{session:session!,cwd,messageId,text,content,kind,name,callId,sequence,revision,bytes});this.markdownBytes+=bytes;
     const evicted=new Set<string>();
     while(this.markdownBytes>16*1024*1024||this.markdownCache.size>1000){const [old,entry]=this.markdownCache.entries().next().value!;this.markdownCache.delete(old);this.markdownBytes-=entry.bytes;evicted.add(entry.session.id);}
-    for(const oldSessionId of evicted)if(oldSessionId!==sessionId)this.journal.publish(oldSessionId,'extension.presentation',{revision});
+    for(const oldSessionId of evicted)if(oldSessionId!==sessionId)this.journal.publish(oldSessionId,'extension.presentation',{revision:this.markdownRevision(oldSessionId)});
     this.journal.publish(sessionId,'extension.presentation',{revision,...(sequence!==undefined?{progress:true}:{})});
   }
 
@@ -665,10 +669,19 @@ export class AgentRuntime {
     this.hostControlSessions.clear();
   }
 
+  private captureSessionExtensionSignal(source?: Session): AbortSignal {
+    if (!source) return this.hostControlLifetime.signal;
+    let epoch=this.sessionExtensionEpochs.get(source);
+    if (!epoch) { epoch={controller:new AbortController(),revision:0}; this.sessionExtensionEpochs.set(source,epoch); }
+    return AbortSignal.any([this.hostControlLifetime.signal,epoch.controller.signal]);
+  }
+
   /** Capture executable epoch before an adapter awaits session/workspace preparation. */
-  captureHostControl(caller?: AbortSignal): (sessionId: string) => ExtensionHostControl | undefined {
-    const signal = AbortSignal.any([this.hostControlLifetime.signal, ...(caller ? [caller] : [])]);
-    return sessionId => this.createHostControl(sessionId, signal);
+  captureHostControl(caller?: AbortSignal, source?:Session): (sessionId: string) => ExtensionHostControl | undefined {
+    const epoch=this.captureSessionExtensionSignal(source);
+    const signal = caller ? AbortSignal.any([epoch,caller]) : epoch;
+    return sessionId => source && (signal.aborted || this.sessionManager.get(sessionId)!==source)
+      ? undefined : this.createHostControl(sessionId, signal);
   }
 
   /** Explicit host composition; every call captures its current run before asynchronous authorization. */
@@ -683,7 +696,7 @@ export class AgentRuntime {
       this.hostControlSessions.set(sessionId, state);
     }
     const owned = state;
-    const signal = AbortSignal.any([this.hostControlLifetime.signal, owned.lifetime.signal, ...(caller ? [caller] : [])]);
+    const signal = AbortSignal.any([this.captureSessionExtensionSignal(session), owned.lifetime.signal, ...(caller ? [caller] : [])]);
     const current = () => !signal.aborted && this.sessionManager.get(sessionId) === session && session.cwd === cwd;
     const active = () => { const id = this.sessionRuns.get(sessionId), run = id ? this.runs.get(id) : undefined; return run && !run.settled ? run : undefined; };
     const scope = Object.freeze({ sessionId, cwd });
@@ -800,7 +813,11 @@ export class AgentRuntime {
   }
 
   createTerminalComponentRequester(sessionId: string, signal?: AbortSignal): TerminalComponentRequester {
-    return this.componentHost?.bind(sessionId, signal) ?? (async () => ({ status: 'cancelled' }));
+    const source=this.sessionManager.get(sessionId);
+    if (!this.componentHost) return async () => ({ status: 'cancelled' });
+    const epoch=this.captureSessionExtensionSignal(source);
+    const request=this.componentHost.bind(sessionId,signal ? AbortSignal.any([epoch,signal]) : epoch);
+    return (factory,options)=>!source || this.sessionManager.get(sessionId)===source ? request(factory,options) : Promise.resolve({status:'cancelled'});
   }
 
   async inputTerminalComponent(sessionId: string, id: string, input: import('./events.js').TerminalComponentInput): Promise<AgentStateSnapshot> {
@@ -821,6 +838,24 @@ export class AgentRuntime {
     this.retireHostControls();
     this.componentHost?.cancel();
     for (const run of this.runs.values()) this.cancelInteractions(run);
+  }
+
+  /** After an isolated generation commits, retire the addressed idle source only. */
+  retireSessionExtensionInteractions(source: Session): boolean {
+    const id=source.id, runId=this.sessionRuns.get(id);
+    if (this.hostControlsClosed || this.sessionManager.get(id)!==source || runId && !this.runs.get(runId)?.settled) return false;
+    const epoch=this.sessionExtensionEpochs.get(source),state=this.hostControlSessions.get(id);
+    this.sessionExtensionEpochs.set(source,{controller:new AbortController(),revision:(epoch?.revision??0)+1});
+    this.hostControlSessions.delete(id);
+    const widgets=this.widgetFrames.delete(id);
+    for (const [key,entry] of this.markdownCache) if (entry.session===source) {
+      this.markdownBytes-=entry.bytes;this.markdownCache.delete(key);
+    }
+    this.componentHost?.cancel(id);
+    epoch?.controller.abort();state?.lifetime.abort();
+    if(widgets)this.journal.publish(id,'extension.widgets',{});
+    if(this.markdownEnabled)this.journal.publish(id,'extension.presentation',{revision:this.markdownRevision(id)});
+    return true;
   }
 
   snapshot(sessionId: string): AgentStateSnapshot {

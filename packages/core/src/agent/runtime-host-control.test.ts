@@ -4,12 +4,12 @@ import { AgentRuntime, ExtensionRegistry, MockProvider, SessionManager, McpSessi
 const runtimes:AgentRuntime[]=[], releases:Array<()=>void>=[];
 function gate(){let release!:()=>void;const promise=new Promise<void>(resolve=>{release=resolve;});releases.push(release);return{promise,release};}
 afterEach(async()=>{releases.splice(0).forEach(release=>release());for(const runtime of runtimes.splice(0)){for(const run of runtime.listRunning()){try{runtime.stop(run.id);}catch{}await runtime.wait(run.id);}runtime.closeTerminalComponentHost();}});
-async function setup(enableMarkdownDisplay=false){
+async function setup(enableMarkdownDisplay=false,terminalComponents=false){
   const sessionManager=new SessionManager(),session=await sessionManager.create({cwd:'/workspace'}),extensionRegistry=new ExtensionRegistry();
   const provider=new MockProvider({type:'mock'}),calls:string[]=[];let trusted=true;
   const stream=vi.spyOn(provider,'streamChat').mockImplementation(async(messages,_chunk,complete)=>{calls.push(JSON.stringify(messages));complete?.({content:'answer',usage:{promptTokens:1,completionTokens:1,totalTokens:2}});});
   const trust=vi.fn(async()=>trusted),policy=vi.fn(async()=>({provider:'mock',maxRetries:0}));
-  const runtime=new AgentRuntime({sessionManager,extensionRegistry,enableMarkdownDisplay,resolveProvider:()=>provider,isProjectTrusted:trust,
+  const runtime=new AgentRuntime({sessionManager,extensionRegistry,enableMarkdownDisplay,terminalComponents,resolveProvider:()=>provider,isProjectTrusted:trust,
     resolveHostControlCwd:async cwd=>cwd,resolveHostControlRequest:policy});runtimes.push(runtime);
   return{runtime,sessionManager,session,extensionRegistry,provider,calls,stream,trust,policy,setTrusted:(value:boolean)=>{trusted=value;},control:runtime.createHostControl(session.id)!};
 }
@@ -19,6 +19,37 @@ it.each([false,true])('composes accepted Markdown caches only when explicitly en
  if(enabled)expect(snapshot.markdown).toMatchObject({cwd:'/workspace',revision:expect.any(String),items:[{messageId:f.session.messages.at(-1)!.id,text:'DISPLAY_ONLY answer'}]});else expect(snapshot.markdown).toBeUndefined();
  expect(JSON.stringify(await f.sessionManager.getRawEntries(f.session.id))).not.toContain('DISPLAY_ONLY');const next=await f.runtime.start({sessionId:f.session.id,cwd:'/workspace',provider:'mock',input:'next'});await f.runtime.wait(next.id);expect(f.calls.at(-1)).not.toContain('DISPLAY_ONLY');
  const revision=f.runtime.snapshot(f.session.id).markdown?.revision;await f.extensionRegistry.unload('markdown');if(enabled){expect(f.runtime.snapshot(f.session.id).markdown?.items).toEqual([]);expect(f.runtime.snapshot(f.session.id).markdown?.revision).not.toBe(revision);expect(f.runtime.journal.replay(f.session.id).events.some(event=>event.type==='extension.presentation')).toBe(true);}
+});
+it('retires only the addressed session controls, queued work and display on executable replacement',async()=>{
+ const f=await setup(true,true),peer=await f.sessionManager.create({cwd:'/workspace'});
+ await f.extensionRegistry.load('display',api=>{api.registerMarkdownRenderer(event=>'DISPLAY '+event.text);});
+ for(const session of [f.session,peer]){
+   const run=await f.runtime.start({sessionId:session.id,cwd:'/workspace',provider:'mock',input:session.id});
+   await f.runtime.wait(run.id);
+ }
+ const local=f.runtime.captureHostControl(undefined,f.session),foreign=f.runtime.captureHostControl(undefined,peer);
+ const controls=[local(f.session.id)!,foreign(peer.id)!];
+ for(const [index,control] of controls.entries())expect(await control.send({kind:'custom',type:'review:next',content:`queued-${index}`,delivery:'nextTurn'})).toEqual({status:'accepted'});
+ const localUI=f.runtime.createTerminalComponentRequester(f.session.id),peerUI=f.runtime.createTerminalComponentRequester(peer.id);
+ const factory=()=>({render:()=>['owned frame']});
+ const localComponent=localUI(factory,{title:'local'}),peerComponent=peerUI(factory,{title:'peer'});
+ await vi.waitFor(()=>{
+   for (const session of [f.session,peer]) expect(f.runtime.snapshot(session.id).components?.[0]?.output).toBe('owned frame');
+ });
+ const peerSnapshot=f.runtime.snapshot(peer.id), localSnapshot=f.runtime.snapshot(f.session.id);
+ expect(localSnapshot.markdown?.items).toHaveLength(1);expect(peerSnapshot.markdown?.items).toHaveLength(1);
+ expect(f.runtime.retireSessionExtensionInteractions(f.session)).toBe(true);
+ expect(await localComponent).toEqual({status:'cancelled'});
+ expect(await localUI(factory,{title:'late'})).toEqual({status:'cancelled'});
+ expect(await controls[0].activity!.read()).toEqual({status:'cancelled'});
+ expect(local(f.session.id)).toBeUndefined();
+ expect(f.runtime.snapshot(f.session.id).markdown?.items).toEqual([]);
+ expect(f.runtime.snapshot(f.session.id).markdown?.revision).not.toBe(localSnapshot.markdown?.revision);
+ expect(f.runtime.snapshot(peer.id)).toEqual(peerSnapshot);
+ expect(await foreign(peer.id)!.activity!.read()).toMatchObject({status:'accepted',state:{nextTurn:1}});
+ expect(await f.runtime.createHostControl(f.session.id)!.activity!.read()).toMatchObject({status:'accepted',state:{nextTurn:0}});
+ f.runtime.cancelTerminalComponents(peer.id);
+ expect(await peerComponent).toEqual({status:'cancelled'});
 });
 it('decorates only accepted runtime custom rows without changing the next physical request',async()=>{
  const f=await setup(true),render=vi.fn((e:{text:string})=>'DISPLAY '+e.text);await f.extensionRegistry.load('custom',api=>{api.registerMessageRenderer('note',render);});
