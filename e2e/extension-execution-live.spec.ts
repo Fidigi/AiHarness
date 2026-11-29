@@ -551,14 +551,18 @@ test('owned Web command reloads only the addressed session executable',async({pa
       if(event==='session:activate') activation=receipt;
       await appendFile(${JSON.stringify(marker)},['${tag}',event,receipt.sessionId,receipt.reason].join(' ')+'\\n');
     });
+    api.before('before:session:branch',async receipt=>{
+      if(receipt.operation==='navigate')await appendFile(${JSON.stringify(marker)},['${tag}',receipt.operation,receipt.sourceSessionId,receipt.entryId].join(' ')+'\\n');
+    });
     api.registerCommand('browser-session-reload',{description:'Verify isolated reload',handler:async(args,ctx)=>args==='apply'
       ? 'RELOAD_'+(await ctx.hostControl.session.apply({kind:'reload'})).status : args==='activation'
       ? (activation?.reason==='reload' ? 'ACTIVATED_${tag}_'+activation.sessionId : 'NOT_ACTIVATED') : args==='mcp'
-      ? 'MCP_${tag}_'+(await ctx.hostControl.refreshMcp()).status : '${tag}'});
+      ? 'MCP_${tag}_'+(await ctx.hostControl.refreshMcp()).status : args.startsWith('tree:')
+      ? 'TREE_${tag}_'+(await ctx.hostControl.session.apply({kind:'navigate',entryId:args.slice(5)})).status : '${tag}'});
     api.registerCommand('generation-${tag.split('_').at(-1)!.toLowerCase()}',{description:'Generation command',handler:()=> '${tag}'});
   };`;
   const reload=()=>page.request.post('/api/plugins/reload',{data:{cwd:workspace.cwd,projectId:workspace.id}});
-  const sessions:string[]=[];
+  const sessions:string[]=[], leaves:string[]=[];
   await mkdir(directory,{recursive:true});
   try{
     expect((await page.request.post('/api/workspaces/trust',{data:{cwd:workspace.cwd,confirm:true}})).ok()).toBe(true);
@@ -566,7 +570,11 @@ test('owned Web command reloads only the addressed session executable',async({pa
     const loaded=await reload();expect(loaded.ok()).toBe(true);expect((await loaded.json()).reload.committed).toBe(true);
     for(const title of ['Reload source','Reload peer']) {
       const created=await page.request.post('/api/sessions',{data:{cwd:workspace.cwd,title}});
-      expect(created.status()).toBe(201);sessions.push((await created.json()).id);
+      expect(created.status()).toBe(201);const {id}=await created.json();sessions.push(id);
+      const seed=await page.request.post(`/api/sessions/${id}/messages`,{data:{role:'user',content:`Keep ${title}`}});
+      expect(seed.status()).toBe(201);leaves.push((await seed.json()).id);
+      const discarded=await page.request.post(`/api/sessions/${id}/messages`,{data:{role:'assistant',content:`Abandon ${title}`}});
+      expect(discarded.status()).toBe(201);
     }
     const visit=async(id:string)=>{
       await page.goto(`/chat/${id}?cwd=${encodeURIComponent(workspace.cwd)}`);
@@ -611,6 +619,8 @@ test('owned Web command reloads only the addressed session executable',async({pa
     await command('read','BROWSER_RELOAD_THIRD');
     await command('activation',`ACTIVATED_BROWSER_RELOAD_THIRD_${sessions[0]}`);
     await checkModel('BROWSER_RELOAD_THIRD','BROWSER_RELOAD_SECOND');
+    await command('tree:'+leaves[0],'TREE_BROWSER_RELOAD_THIRD_accepted');
+    await expect(page.getByText('Abandon Reload source',{exact:true})).toHaveCount(0);
     await visit(sessions[1]);
     await composer.fill('/generation-');
     await expect(palette).toContainText('/generation-first');
@@ -620,12 +630,16 @@ test('owned Web command reloads only the addressed session executable',async({pa
     await checkModel('BROWSER_RELOAD_FIRST','BROWSER_RELOAD_SECOND');
     await command('mcp','MCP_BROWSER_RELOAD_FIRST_accepted');
     expect(await readFile(mcpLog('BROWSER_RELOAD_FIRST'),'utf8')).toContain('tools/list');
+    await command('tree:'+leaves[1],'TREE_BROWSER_RELOAD_FIRST_accepted');
+    await expect(page.getByText('Abandon Reload peer',{exact:true})).toHaveCount(0);
     await expect(readFile(mcpLog('BROWSER_RELOAD_THIRD'))).rejects.toMatchObject({code:'ENOENT'});
     expect(modelPosts).toBe(0);
     expect((await readFile(marker,'utf8')).trim().split('\n')).toEqual([
       `BROWSER_RELOAD_SECOND session:activate ${sessions[0]} reload`,
       `BROWSER_RELOAD_SECOND session:deactivate ${sessions[0]} reload`,
       `BROWSER_RELOAD_THIRD session:activate ${sessions[0]} reload`,
+      `BROWSER_RELOAD_THIRD navigate ${sessions[0]} ${leaves[0]}`,
+      `BROWSER_RELOAD_FIRST navigate ${sessions[1]} ${leaves[1]}`,
     ]);
   }finally{
     for(const id of sessions)await page.request.delete(`/api/sessions/${id}`);
