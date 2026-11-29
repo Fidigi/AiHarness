@@ -226,12 +226,18 @@ export class FullscreenUI extends TerminalUI {
     this.writeOutput(`Résultats pour « ${query} » (${result.totalMatches})\n${lines.join('\n\n')}`);
   }
 
-  exitMessage(message: string): void {
-    const safe = this.safeText(message);
-    this.status = safe;
-    this.render();
+  override exitMessage(message: string, mode: 'transcript' | 'resume-hint' = 'transcript', resumeCommand?: string): void {
+    if (!this.active) return;
     this.leave();
-    process.stdout.write(`${safe}\n`);
+    if (mode === 'transcript') {
+      // Replay committed presentation only: no editor, overlays, animation or partial reply.
+      for (const entry of this.screenEntries) {
+        const text = this.safeText(this.displayText({ ...entry, hiddenThinking: undefined }));
+        this.output.write(`${this.transcriptLabel(entry.type)}${text}\n`);
+      }
+    }
+    this.output.write(`${this.safeText(message)}\n`);
+    if (resumeCommand) this.output.write(`Pour reprendre cette session :\n${this.safeText(resumeCommand)}\n`);
   }
 
   clear(): void {
@@ -459,16 +465,14 @@ export class FullscreenUI extends TerminalUI {
     }
   }
 
+  private transcriptLabel(type: ScreenEntry['type']): string {
+    return type === 'user' ? 'Vous: ' : type === 'assistant' ? 'Assistant: ' : type === 'system' ? 'Système: ' : 'Commande: ';
+  }
+
   private getRenderedTranscriptLines(): string[] {
     const width = Math.max(1, (this.configuredColumns ?? this.output.columns ?? 80) - 2);
     return this.screenEntries.flatMap(entry => {
-      const prefix = entry.type === 'user'
-        ? 'Vous: '
-        : entry.type === 'assistant'
-          ? 'Assistant: '
-          : entry.type === 'system'
-            ? 'Système: '
-            : 'Commande: ';
+      const prefix = this.transcriptLabel(entry.type);
       const color = entry.type === 'user'
         ? this.theme.colors.userMessageText
         : entry.type === 'assistant'

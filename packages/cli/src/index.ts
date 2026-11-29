@@ -79,6 +79,7 @@ import type {
   ToolCall,
 } from '@ai-harness/core';
 import path from 'node:path';
+import { existsSync } from 'node:fs';
 import { lstat } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import readline from 'readline';
@@ -1729,7 +1730,12 @@ async function main(): Promise<void> {
     activeAbortController?.abort();
     shellController.abort();
     streamWriter?.cancel();
-    terminal.exitMessage(message);
+    if (fullscreenTerminal) {
+      const file = store.getSessionFilePath(id), directory = file && path.dirname(file);
+      const resume = !cliArguments.noSession && file && directory && !/[\x00-\x1f\x7f-\x9f]/u.test(directory) && existsSync(file)
+        ? `ai-harness --session-dir '${directory.replace(/'/gu, "'\\''")}' --session-id ${id}` : undefined;
+      fullscreenTerminal.exitMessage(message, settingsResolution.settings.fullscreenExitOutput, resume);
+    } else terminal.exitMessage(message);
     // A TTY exit owns the same durable barrier as headless execution. In
     // particular, /quit must not force-exit across an admitted journal append.
     void Promise.allSettled([...inputWork]).then(async () => {

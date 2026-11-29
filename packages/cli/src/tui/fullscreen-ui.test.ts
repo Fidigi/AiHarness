@@ -61,6 +61,20 @@ describe('FullscreenUI', () => {
     expect(ui.isActive()).toBe(false);
   });
 
+  it.each(['transcript', 'resume-hint'] as const)('owns %s output only on final exit', mode => {
+    const { screen, chunks } = createScreen(), ui = new FullscreenUI({ output: screen });
+    ui.enter();
+    ui.addTranscriptEntry({ type: 'assistant', content: 'SAFE_REPLY\x1b]52;c;PRIVATE_OSC\x07' });
+    ui.setInput('UNSENT_DRAFT');
+    ui.setViewProvider(() => ['ACTIVE_OVERLAY']);
+    ui.leave();
+    expect(chunks.at(-1)).toBe('\x1b[?25h\x1b[?1049l');
+    ui.enter(); chunks.length = 0;
+    ui.exitMessage('Goodbye', mode, 'resume fixture');
+    ui.exitMessage('Duplicate', mode);
+    expect(chunks.join('')).toBe(`\x1b[?25h\x1b[?1049l${mode === 'transcript' ? 'Assistant: SAFE_REPLY\n' : ''}Goodbye\nPour reprendre cette session :\nresume fixture\n`);
+  });
+
   it('renders transcript and input in separate regions', () => {
     const { screen, chunks } = createScreen();
     const ui = new FullscreenUI({ output: screen });

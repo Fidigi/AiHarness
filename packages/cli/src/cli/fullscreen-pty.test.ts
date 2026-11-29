@@ -1,0 +1,48 @@
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { spawn as spawnPty } from 'node-pty';
+import { expect, it, vi } from 'vitest';
+import { JsonlSessionStore, SessionManager } from '@ai-harness/core';
+
+const cli = fileURLToPath(new URL('../../dist/index.js', import.meta.url));
+
+it.each([undefined, 'resume-hint'] as const)('prints the configured fullscreen exit output (%s) to primary scrollback', async fullscreenExitOutput => {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'aih-fullscreen-exit-'));
+  const cwd = path.join(root, 'work'), agent = path.join(root, 'agent'), sessions = path.join(root, 'sessions');
+  let terminal: ReturnType<typeof spawnPty> | undefined;
+  let exited: number | undefined, output = '';
+  try {
+    await mkdir(cwd); await mkdir(agent);
+    await writeFile(path.join(agent, 'settings.json'), JSON.stringify({ quietStartup: true, fullscreenExitOutput }));
+    const store = new JsonlSessionStore(sessions), manager = new SessionManager({ store });
+    const session = await manager.create({ cwd, title: 'Exit fixture' });
+    await manager.addMessage(session.id, { role: 'user', content: 'VISIBLE_EXIT_QUESTION' });
+    await manager.appendCustomMessage(session.id, 'private', 'PRIVATE_EXIT_CONTEXT', { display: false });
+    await manager.addMessage(session.id, { role: 'assistant', content: 'VISIBLE_EXIT_ANSWER' });
+    const file = store.getSessionFilePath(session.id)!, before = await readFile(file);
+    terminal = spawnPty(process.execPath, [cli, '--offline', '--no-approve', '--no-extensions', '--no-context-files', '--model', 'mock/mock-model',
+      '--session-dir', sessions, '--session-id', session.id, '--verbose', '--tui-mode', 'fullscreen', '--theme', 'dark'], {
+      cwd, cols: 120, rows: 24, env: { PATH: process.env.PATH, HOME: path.join(root, 'home'), AI_HARNESS_AGENT_DIR: agent, TERM: 'xterm-256color', NO_COLOR: '1' },
+    });
+    terminal.onData(chunk => { output += chunk; }); terminal.onExit(event => { exited = event.exitCode; });
+    const wait = (marker: string) => vi.waitFor(() => expect(output, `exit: ${exited}`).toContain(marker), { timeout: 2_000 });
+    await wait('editor ready · Enter send');
+    await wait('VISIBLE_EXIT_ANSWER');
+    terminal.write('UNSENT_EXIT_DRAFT'); await wait('UNSENT_EXIT_DRAFT');
+    terminal.kill('SIGTERM');
+    await vi.waitFor(() => expect(exited, output.slice(-1000)).toBe(0), { timeout: 2_000 });
+    const leave = '\x1b[?1049l';
+    expect(output.split(leave)).toHaveLength(2);
+    const primary = output.split(leave)[1]!;
+    expect(primary).toContain(`--session-id ${session.id}`);
+    expect(primary).not.toMatch(/PRIVATE_EXIT_CONTEXT|UNSENT_EXIT_DRAFT|editor ready/u);
+    if (fullscreenExitOutput === 'resume-hint') expect(primary).not.toMatch(/VISIBLE_EXIT_(QUESTION|ANSWER)/u);
+    else expect(primary).toMatch(/Vous: VISIBLE_EXIT_QUESTION[\s\S]*Assistant: VISIBLE_EXIT_ANSWER/u);
+    expect(await readFile(file)).toEqual(before);
+  } finally {
+    if (terminal && exited === undefined) terminal.kill();
+    await rm(root, { recursive: true, force: true });
+  }
+});
