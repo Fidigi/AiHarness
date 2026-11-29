@@ -9,15 +9,16 @@ import { fixture as rowCopyFixture, openMenu as openRowCopyMenu, openNavigation 
 // A real on-disk extension executes in Core, behind the production Express API.
 // Only the upstream model endpoint is deterministic. No intercepted product API,
 // fake React renderer, fake run snapshot, SSE fixture or browser progress cache.
-const extension = `import { access, writeFile } from 'node:fs/promises';
+const extension = `import { access, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 export default function(api) {
   const batches = new Map();
   api.before('before:session:compaction:prepare', async event => {
     const marker = new URL('../../' + event.sessionId + '-compaction-veto', import.meta.url);
-    try { await access(marker); } catch { return; }
+    let action;
+    try { action=await readFile(marker,'utf8'); } catch { return; }
     await writeFile(new URL(marker.href + '-seen'), event.reason);
-    return false;
+    return action==='supplied' ? {summary:'Browser extension summary'} : false;
   });
   api.registerTool({ name: 'arbitrary_custom', description: 'Real generic progress probe', parameters: {
     type: 'object', properties: { token: { type: 'string' }, mode: { type: 'string' } }, required: ['token', 'mode'] },
@@ -763,12 +764,13 @@ test('cached-failed genuine process controls retain native output and never disa
   await expect(page.getByRole('textbox', { name: 'Message composer', exact: true })).toBeEnabled();
 });
 
-for (const veto of [false, true]) test(veto ? 'owned automatic compaction veto keeps the real Web turn running'
-  : 'real automatic compaction snapshot keeps policy/cancel reachable and blocks Send after reload', async ({ page }) => {
+for (const action of ['native','veto','supplied']) test(action==='native'
+  ? 'real automatic compaction snapshot keeps policy/cancel reachable and blocks Send after reload'
+  : `owned automatic compaction ${action} keeps the real Web turn running`, async ({ page }) => {
   const created = await page.request.post('/api/sessions', { data: { cwd: root, title: 'Actual pending automatic compaction' } });
   expect(created.status()).toBe(201); const session = await created.json() as { id: string }; probes.set(page, session.id);
   const marker=path.join(root,`${session.id}-compaction-veto`);
-  if(veto)await writeFile(marker,'enabled');
+  if(action==='veto')await writeFile(marker,action);
   for (let index = 0; index < 4; index++) {
     const added = await page.request.post(`/api/sessions/${session.id}/messages`, { data: {
       role: index % 2 === 0 ? 'user' : 'assistant', content: `prior context ${index} ` + 'context detail '.repeat(6_000),
@@ -784,8 +786,9 @@ for (const veto of [false, true]) test(veto ? 'owned automatic compaction veto k
   await page.goto(`/chat/${session.id}?cwd=${encodeURIComponent(root)}`);
   const composer = page.getByRole('textbox', { name: 'Message composer', exact: true });
   await expect(composer).toBeVisible(); await composer.fill('Preserve this unsent draft');
-  const token=veto?'vetoed':'actual', before=modelRequests.length;
-  if(veto)await rm(`${marker}-seen`,{force:true});
+  const token=action==='native'?'actual':action, before=modelRequests.length;
+  if(action==='supplied')await writeFile(marker,action);
+  if(action!=='native')await rm(`${marker}-seen`,{force:true});
   const started = await page.request.post('/api/agent/runs', { data: { sessionId: session.id, cwd: root,
     provider, model: 'progress-model', input: `auto-phase:${token}`, autoCompaction: true, maxRetries: 0 } });
   expect(started.status(), await started.text()).toBe(202);
@@ -794,10 +797,12 @@ for (const veto of [false, true]) test(veto ? 'owned automatic compaction veto k
   await expect.poll(async () => (await state(page.request, session.id)).run.phase).toBe('tool');
   await writeFile(path.join(root, `${token}-latest`), 'go');
   await writeFile(path.join(root, `${token}-finish`), 'go');
-  if(veto){
+  if(action!=='native'){
     await expect.poll(async () => (await state(page.request, session.id)).run.phase).toBe('completed');
     expect(await readFile(`${marker}-seen`,'utf8')).toBe('threshold');
-    expect(modelRequests.slice(before).map(request=>request.stream)).toEqual([true,true]);
+    const calls=modelRequests.slice(before);
+    expect(calls.map(request=>request.stream)).toEqual([true,true]);
+    if(action==='supplied')expect(JSON.stringify(calls[1].messages)).toContain('Browser extension summary');
     await expect(composer).toHaveValue('Preserve this unsent draft');
     await expect(page.getByRole('button', {name:'Cancel compaction',exact:true})).toHaveCount(0);
     return;
