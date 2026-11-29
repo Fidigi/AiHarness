@@ -59,7 +59,11 @@ export default api=>{
   const result=await executeShellCommand({command:JSON.stringify(process.execPath)+' -e '+JSON.stringify(script),cwd:event.cwd,signal:event.signal,timeoutMs:event.timeoutMs,onOutput:(chunk,stream)=>event.write(chunk,stream)});
   await trace({event:'shell',exitCode:result.exitCode});return{result:{exitCode:result.exitCode}};
  });
- if(${JSON.stringify(forkScenario)})api.on('session:activate',receipt=>trace({event:'session-activated',...receipt}));
+ if(${JSON.stringify(forkScenario)}){
+  api.on('session:activate',receipt=>trace({event:'session-activated',...receipt}));
+  api.on('session:deactivate',receipt=>trace({event:'session-deactivated',...receipt}));
+  api.on('system:shutdown',()=>trace({event:'host-shutdown'}));
+ }
  api.registerTool({name:'selected_deferred',description:'Explicitly selected codemode declaration',exposure:'codemode',execute:async()=>({content:'DEFERRED_RPC'})});
  api.registerProvider('selection-proof',{defaultConfig:{model:'second'},create:()=>new OwnedProvider({type:'mock',model:'second'})});
  api.registerCommand('owned',{description:'Owned session effects',handler:async(operation,ctx)=>{
@@ -127,6 +131,9 @@ try{
  if(forkScenario){
   const [startup,...events]=(await traces()).filter(row=>row.event==='session-activated');
   assert.deepEqual(startup,{event:'session-activated',reason:'startup',sessionId:'owned-rpc-navigation'});
+  assert.deepEqual((await traces()).filter(row=>row.event==='session-deactivated'||row.event==='host-shutdown'),[
+   {event:'session-deactivated',reason:'quit',sessionId:'owned-rpc-navigation'},{event:'host-shutdown'},
+  ]);
   const created=(await traces()).find(row=>row.event==='session-created').sessionId;
   assert.deepEqual(events.map(({reason,previousSessionId,sessionId})=>[reason,previousSessionId,sessionId]),[
    ['new','owned-rpc-navigation',created],['fork',created,independent.sessionId],

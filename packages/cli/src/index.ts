@@ -1633,6 +1633,10 @@ async function main(): Promise<void> {
 
   const shutdown = (message: string, exitCode?: number): void => {
     if (shuttingDown) return;
+    const id=currentSessionId, source=sessionManager.get(id), cwd=workspaceCwd, workspaceId=source?.workspaceId;
+    const epoch=hostControlLifetime.signal;
+    const current=()=>!!source&&!epoch.aborted&&currentSessionId===id&&ctx.currentSessionId===id&&sessionManager.get(id)===source
+      &&workspaceCwd===cwd&&source.cwd===cwd&&source.workspaceId===workspaceId;
     shuttingDown = true;
     if (componentResizeListener) process.stdout.off('resize', componentResizeListener);
     terminalInteractions?.close();
@@ -1652,7 +1656,13 @@ async function main(): Promise<void> {
     terminal.exitMessage(message);
     // A TTY exit owns the same durable barrier as headless execution. In
     // particular, /quit must not force-exit across an admitted journal append.
-    void Promise.allSettled([...inputWork]).then(() => cleanupEarlyExit([() => shellController.close()])).then(() => {
+    void Promise.allSettled([...inputWork]).then(async () => {
+      try {
+        if (current()) await extensionRegistry.emitScoped('session:deactivate',{cwd,current,
+          authorize:async()=>await workspaceManager.resolve(cwd,{kind:'directory'})===cwd&&await checkProjectTrust(cwd),
+        },{sessionId:id,reason:'quit'});
+      } finally { await cleanupEarlyExit([() => shellController.close()]); }
+    }).then(() => {
       if (exitCode !== undefined) process.exitCode = exitCode;
     }, error => {
       reportError(error instanceof Error ? error.message : String(error));

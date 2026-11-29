@@ -635,6 +635,19 @@ export class RpcController {
     if (this.runFailure) throw this.runFailure;
   }
 
+  /** Called by the RPC host after joining requests and before registry shutdown. */
+  async observeSessionQuit(): Promise<void> {
+    const {sessionManager,extensionRegistry,resolveHostControlCwd,toolContext}=this.context;
+    const id=this.currentSessionId, session=sessionManager.get(id), trust=toolContext.isProjectTrusted;
+    const cwd=session?.cwd, workspaceId=session?.workspaceId, epoch=this.hostControlLifetime.signal;
+    const current=()=>!!session&&!epoch.aborted&&this.navigationRetired&&this.currentSessionId===id
+      &&this.context.sessionManager===sessionManager&&this.context.extensionRegistry===extensionRegistry
+      &&sessionManager.get(id)===session&&session.cwd===cwd&&session.workspaceId===workspaceId;
+    if (cwd && resolveHostControlCwd && trust && current()) await extensionRegistry.emitScoped('session:deactivate',{
+      cwd,current,authorize:async()=>await resolveHostControlCwd(cwd)===cwd&&await trust(cwd)===true,
+    },{sessionId:id,reason:'quit'});
+  }
+
   async handle(request: RpcCommandRequest): Promise<RpcCommandResponse | undefined> {
     // Extension commands are independent host callbacks (including UI replies),
     // not ordinary prompt admission; retain their native concurrent command path.

@@ -380,7 +380,7 @@ type HookWorkspace = { cwd?: string; current(): boolean };
 
 
 const LIFECYCLE_EVENTS: Record<keyof EventMap, true> = {
-  'session:activate': true, 'session:create': true, 'session:delete': true, 'session:update': true, 'session:switch': true,
+  'session:activate': true, 'session:deactivate': true, 'session:create': true, 'session:delete': true, 'session:update': true, 'session:switch': true,
   'message:add': true, 'message:clear': true, 'compaction:start': true, 'compaction:end': true, 'compaction:error': true,
   'agent:start': true, 'agent:end': true, 'agent:error': true,
   'provider:call:start': true, 'provider:call:end': true, 'provider:call:error': true,
@@ -972,7 +972,7 @@ export class ExtensionRegistry {
   /** Native observation scope is not supplied by (or included in) the public event payload. */
   async emitScoped<K extends ExecutionObservation | SessionLifecycleEvent>(event:K,scope:ObservationScope,data:EventMap[K]):Promise<void> {
     const payload={...data}, {cwd,current,requireAuthorization,authorize}=scope;
-    if (event==='session:activate') Object.freeze(payload);
+    if (event==='session:activate'||event==='session:deactivate') Object.freeze(payload);
     let admitted:Promise<boolean>|undefined;
     this.observationScopes.set(payload,{cwd,current,requireAuthorization,authorize:()=>admitted??=Promise.resolve().then(authorize).catch(()=>false)});
     try {await this.lifecycle.emit(event,payload);}
@@ -1684,11 +1684,12 @@ export class ExtensionRegistry {
         }
         const projectCwd=extension.source?.project?extension.source.cwd:undefined;
         let registered=true;
-        const scoped=event==='session:activate'||Object.hasOwn(EXECUTION_OBSERVATIONS,event)||SESSION_EVENTS.some(key=>key===event);
+        const hostSessionEvent=event==='session:activate'||event==='session:deactivate';
+        const scoped=hostSessionEvent||Object.hasOwn(EXECUTION_OBSERVATIONS,event)||SESSION_EVENTS.some(key=>key===event);
         const listener:EventHandler<EventMap[typeof event]>=scoped
           ? async data=>{
             const scope=data&&this.observationScopes.get(data);
-            if (projectCwd===undefined && !scope?.requireAuthorization && event!=='session:activate') return handler(data);
+            if (projectCwd===undefined && !scope?.requireAuthorization && !hostSessionEvent) return handler(data);
             const current=()=>registered&&!extension.componentLifetime.signal.aborted&&this.loaded.get(extension.id)===extension&&scope?.current();
             if(scope&&(projectCwd===undefined||scope.cwd===projectCwd)&&current()&&await scope.authorize()===true&&current())await handler(data);
           } : handler;

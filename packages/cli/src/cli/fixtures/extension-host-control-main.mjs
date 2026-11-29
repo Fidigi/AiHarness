@@ -138,7 +138,11 @@ export default async api=>{
  api.registerOption('catalogue-fixture',{type:'string',description:'Catalogue fixture',default:'native',completions:['native']});
  let providerProbe,providerSession;
  api.before('before:provider',data=>{const last=data.messages.filter(message=>message.role==='user').at(-1)?.content;if(last?.startsWith('NATIVE_DISPLAY_')){treeInput=last;assert.ok(JSON.stringify(data.messages).includes('NATIVE_CUSTOM_SOURCE'));assert.ok(!JSON.stringify(data.messages).includes('CUSTOM_DISPLAY_ONLY'));assert.ok(!JSON.stringify(data.messages).includes('STAGE_VIEW_'));assert.ok(!JSON.stringify(data.messages).includes('DISPLAY_MARKDOWN'));assert.ok(!JSON.stringify(data.messages).includes('DISPLAY_TOOL_MARKDOWN'));if(last==='NATIVE_DISPLAY_NEXT'){assert.ok(JSON.stringify(data.messages).includes('TOOL_RAW_MARKDOWN'));if(customCount===2)assert.ok(JSON.stringify(data.messages).includes('NATIVE_CONTINUATION_SOURCE'));}}if(last==='NATIVE_RELOAD_AFTER')treeInput=last;if(${JSON.stringify(reloadScenario)})return trace({event:'reload-physical',content:last,factory});if((last?.startsWith('NATIVE_TREE_')||last==='NATIVE_CLONE_AFTER'))treeInput=last;if(last==='NATIVE_TREE_AFTER_FORK')assert.ok(!data.messages.some(message=>message.content==='NATIVE_TREE_AFTER'));if(last==='NATIVE_TREE_AFTER_FORK_COPY'){assert.ok(!data.messages.some(message=>message.content==='NATIVE_TREE_AFTER_FORK'));assert.ok(JSON.stringify(data.messages).includes('NATIVE_NAV_NEW_PROMPT'));assert.ok(!JSON.stringify(data.messages).includes('NATIVE_TREE_ABANDONED'));}if(last==='NATIVE_TREE_AFTER'||last==='NATIVE_TREE_AFTER_FORK'||last==='NATIVE_CLONE_AFTER'){assert.ok(JSON.stringify(data.messages).includes('NATIVE_NAV_NEW_PROMPT'));assert.ok(!JSON.stringify(data.messages).includes('NATIVE_TREE_ABANDONED'));}});
- if(${JSON.stringify(forkScenario)})api.on('session:activate',receipt=>trace({event:'session-activated',...receipt}));
+ if(${JSON.stringify(forkScenario)}){
+  api.on('session:activate',receipt=>trace({event:'session-activated',...receipt}));
+  api.on('session:deactivate',receipt=>trace({event:'session-deactivated',...receipt}));
+  api.on('system:shutdown',()=>trace({event:'host-shutdown'}));
+ }
  api.on('agent:end',async()=>{if(providerProbe){const remove=providerProbe;providerProbe=undefined;remove();await trace({event:'provider-restored',sessionId:providerSession});}});
  api.before('before:input',async event=>{
   if(event.input.content==='PROVIDER_PROBE'){
@@ -381,7 +385,10 @@ try{
    assert.equal(events.at(-1).sessionId,'host-main');
   }
   }
-  terminal.write('\x04');await waitFor(()=>Boolean(exit));assert.equal(exit.exitCode,0,output);
+  terminal.write(forkScenario?'/quit\r':'\x04');await waitFor(()=>Boolean(exit));assert.equal(exit.exitCode,0,output);
+  if(forkScenario)assert.deepEqual((await traces()).filter(row=>row.event==='session-deactivated'||row.event==='host-shutdown'),[
+   {event:'session-deactivated',reason:'quit',sessionId:'host-main'},{event:'host-shutdown'},
+  ]);
  }else{
   assert.deepEqual(await headless(['MAIN_INPUT_HANDLE','INPUT_INITIAL','SECOND']),{code:0,signal:null},stderr);assert.equal(stderr,'');
   if(mode==='print')assert.equal(output.trim(),'MAIN_HOST_ANSWER');else{const records=output.trim().split('\n').map(line=>JSON.parse(line));assert.equal(records.filter(row=>row.type==='agent_settled').length,2);assert.equal(records.filter(row=>row.type==='message_end'&&row.message.role==='user').length,3);assert.equal(records.filter(row=>row.type==='message_end'&&row.message.role==='custom').length,3);assert.ok(records.filter(row=>row.type==='message_end'&&row.message.role==='custom').every(row=>row.message.blocks?.some(block=>block.type==='image')));}

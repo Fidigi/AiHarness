@@ -148,6 +148,7 @@ export async function runRpcMode(options: RpcStartupOptions = {}): Promise<'SIGI
   });
   const extensionRegistry = options.extensionRegistry ?? new ExtensionRegistry();
   let controller: RpcController | undefined;
+  let sessionReady = false;
   let providerRuntime: Awaited<ReturnType<typeof createCliProviderRuntime>> | undefined;
   const providerHost = new AbortController();
   let mcpHost: McpSessionHost | undefined;
@@ -609,6 +610,7 @@ export async function runRpcMode(options: RpcStartupOptions = {}): Promise<'SIGI
       },
     }, output);
     await controller.initialize();
+    sessionReady = true;
 
     const handleLine = async (line: string): Promise<void> => {
       if (!line.trim()) return;
@@ -693,6 +695,7 @@ export async function runRpcMode(options: RpcStartupOptions = {}): Promise<'SIGI
   // Fatal framing/input errors still join admitted handlers and output deliveries.
   await Promise.allSettled([...pending]);
   try { await mcpHost?.shutdown(); } catch (error) { cleanupError ??= error ?? new Error('MCP shutdown failed.'); }
+  try { if (sessionReady) await controller?.observeSessionQuit(); } catch (error) { cleanupError ??= error ?? new Error('Session observation failed.'); }
   try { await extensionRegistry.shutdown(); } catch (error) { cleanupError ??= error ?? new Error('Extension shutdown failed.'); }
   try {
     await outputTail;
