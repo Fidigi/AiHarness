@@ -1515,7 +1515,7 @@ async function main(): Promise<void> {
     if(!fullscreenTerminal && !terminalTitleEnabled)return;
     if(!panelCache?.current())publishTerminalTitle();
     panelCache=undefined;
-    const panels=extensionRegistry.getUIComponents().filter(panel=>panel.placement==='title'?terminalTitleEnabled:panel.placement!=='working'&&!!fullscreenTerminal).slice(0,32);
+    const panels=extensionRegistry.getUIComponents().filter(panel=>panel.placement==='title'?terminalTitleEnabled:panel.placement!=='working'&&panel.placement!=='hidden-thinking'&&!!fullscreenTerminal).slice(0,32);
     if(!panels.length)return;
     const revision=extensionRegistry.getUIRevision(),epoch=hostControlLifetime.signal,id=currentSessionId,cwd=workspaceCwd,session=sessionManager.get(id),provider=ctx.provider,providerKey=ctx.providerKey;
     const current=()=>!shuttingDown&&!epoch.aborted&&revision===extensionRegistry.getUIRevision()&&workspaceCwd===cwd&&currentSessionId===id&&ctx.currentSessionId===id&&sessionManager.get(id)===session&&session?.cwd===cwd&&ctx.provider===provider&&ctx.providerKey===providerKey;
@@ -1541,12 +1541,12 @@ async function main(): Promise<void> {
     if(await authorized()&&current()){panelCache={current,lines,header,footer};publishTerminalTitle(title);}
     else publishTerminalTitle();
   }
-  async function captureWorkingFrame(signal: AbortSignal): Promise<(() => string | undefined) | undefined> {
+  async function captureStreamFrame(placement: 'working' | 'hidden-thinking', signal: AbortSignal): Promise<(() => string | undefined) | undefined> {
     if (applicationMode !== 'interactive' || !process.stdin.isTTY || !process.stdout.isTTY || signal.aborted) return;
     const revision = extensionRegistry.getUIRevision(), id = currentSessionId, cwd = workspaceCwd;
     const source = sessionManager.get(id), workspaceId = source?.workspaceId, epoch = hostControlLifetime.signal;
     const provider = ctx.provider, providerKey = ctx.providerKey;
-    const panels = extensionRegistry.getUIComponents().filter(panel => panel.placement === 'working'
+    const panels = extensionRegistry.getUIComponents().filter(panel => panel.placement === placement
       && (panel.projectCwd === undefined || panel.projectCwd === cwd));
     if (!panels.length || !source || source.cwd !== cwd) return;
     const current = () => !signal.aborted && !epoch.aborted && !shuttingDown && revision === extensionRegistry.getUIRevision()
@@ -1560,7 +1560,8 @@ async function main(): Promise<void> {
       try {
         const raw = panel.render({ currentSessionId:id, provider:providerKey });
         const text = redactOutput(terminalText(redactOutput(raw)));
-        if (raw !== '' && (!text.trim() || Buffer.byteLength(text) > 256 || /[\x00-\x1f\x7f-\x9f\u2028-\u202e\u2066-\u2069]/.test(text))) continue;
+        if (!(placement === 'working' && raw === '') && (!text.trim() || Buffer.byteLength(text) > 256
+          || /[\x00-\x1f\x7f-\x9f\u2028-\u202e\u2066-\u2069]/.test(text))) continue;
         if (await authorize()) return () => current() ? text : undefined;
         return;
       } catch { /* Keep the native status when a panel fails. */ }
@@ -2475,7 +2476,7 @@ async function main(): Promise<void> {
             effectiveStatusModel = { provider: effectiveProvider, model: effectiveModel };
             await refreshTerminalStatus();
             if (shuttingDown || operationController.signal.aborted) return;
-            const workingFrame = printMode ? undefined : await captureWorkingFrame(operationController.signal);
+            const workingFrame = printMode ? undefined : await captureStreamFrame('working', operationController.signal);
             if (shuttingDown || operationController.signal.aborted) return;
             streamWriter = printMode ? null : terminal.startStreaming(workingFrame);
             isStreaming = true;
@@ -2489,9 +2490,14 @@ async function main(): Promise<void> {
             streamWriter?.write(chunk);
             return jsonOutput?.events.textDelta(chunk);
           },
-          onReasoningDelta: delta => {
+          onReasoningDelta: async delta => {
+            const writer = !partialReasoning && isStreaming ? streamWriter : null;
             partialReasoning += delta;
-            return isStreaming ? jsonOutput?.events.reasoningDelta(delta) : undefined;
+            if (writer) {
+              const frame = await captureStreamFrame('hidden-thinking', operationController.signal);
+              if (frame && isStreaming && writer === streamWriter) writer.showHiddenThinking(frame);
+            }
+            if (isStreaming) await jsonOutput?.events.reasoningDelta(delta);
           },
           onComplete: () => {
             isStreaming = false;

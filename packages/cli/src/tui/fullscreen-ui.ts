@@ -55,6 +55,7 @@ export class FullscreenUI extends TerminalUI {
   private status = 'Prêt';
   private streamingContent = '';
   private workingFrame?: () => string | undefined;
+  private hiddenThinkingFrame?: () => string | undefined;
   private scrollOffset = 0;
   private panelProvider?: () => {lines:string[];header?:string;footer?:string} | undefined;
   private viewProvider?: () => string[] | undefined;
@@ -291,8 +292,9 @@ export class FullscreenUI extends TerminalUI {
     };
   }
 
-  startStreaming(workingFrame?: () => string | undefined): { write: (text: string) => void; finish: () => void; cancel: () => void } {
+  startStreaming(workingFrame?: () => string | undefined): ReturnType<TerminalUI['startStreaming']> {
     this.workingFrame = workingFrame;
+    this.hiddenThinkingFrame = undefined;
     this.isStreaming = true;
     this.streamingContent = '';
     this.status = 'Réponse en cours…';
@@ -311,6 +313,7 @@ export class FullscreenUI extends TerminalUI {
       this.isStreaming = false;
       this.streamingContent = '';
       this.workingFrame = undefined;
+      this.hiddenThinkingFrame = undefined;
       this.status = status;
       this.render();
     };
@@ -318,6 +321,11 @@ export class FullscreenUI extends TerminalUI {
       write: (text: string) => {
         if (!this.isStreaming) return;
         append(redactor.push(text));
+        this.render();
+      },
+      showHiddenThinking: frame => {
+        if (!this.isStreaming) return;
+        this.hiddenThinkingFrame = frame;
         this.render();
       },
       finish: () => finish('Réponse terminée'),
@@ -372,7 +380,8 @@ export class FullscreenUI extends TerminalUI {
       ? this.wrap(`Assistant: ${this.streamingContent}`, innerWidth)
           .map(line => chalk.hex(this.theme.colors.text)(line))
       : [];
-    const allLines = [...transcript, ...streaming];
+    const thinking = !view && this.isStreaming ? this.hiddenThinkingFrame?.() : undefined;
+    const allLines = [...transcript, ...(thinking ? [this.safeText(thinking)] : []), ...streaming];
     const end = Math.max(0, allLines.length - this.scrollOffset);
     const start = Math.max(0, end - viewportHeight);
     const visible = view ? allLines.slice(0, viewportHeight) : allLines.slice(start, end);

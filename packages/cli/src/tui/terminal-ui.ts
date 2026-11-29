@@ -234,6 +234,7 @@ export class TerminalUI {
   /** Start a streaming response and return control for adding chunks */
   startStreaming(workingFrame?: () => string | undefined): {
     write: (text: string) => void;
+    showHiddenThinking: (frame: () => string | undefined) => void;
     finish: () => void;
     cancel: () => void;
   } {
@@ -255,6 +256,10 @@ export class TerminalUI {
 
     return {
       write: (text: string) => write(redactor.push(text)),
+      showHiddenThinking: frame => {
+        const label = this.isStreaming && frame();
+        if (label) write(`\n${this.safeText(label)}\n`);
+      },
       finish: () => {
         write(redactor.flush());
         console.log('\n' + border('└──────────────'));

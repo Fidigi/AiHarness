@@ -95,6 +95,26 @@ describe('FullscreenUI', () => {
     ui.leave();
   });
 
+  it('shows an admitted hidden-thinking label only on the live frame', () => {
+    const { screen, chunks } = createScreen(100, 20);
+    const ui = new FullscreenUI({ output: screen });
+    ui.enter();
+    const stream = ui.startStreaming();
+    expect(chunks.at(-1)).not.toContain('Reasoning hidden');
+    let current = true;
+    stream.showHiddenThinking(() => current ? 'Reasoning hidden' : undefined);
+    stream.write('Visible answer');
+    expect(chunks.at(-1)).toContain('Reasoning hidden');
+    expect(chunks.at(-1)).toContain('Visible answer');
+    expect(ui.getTranscriptMarkdown()).not.toContain('Reasoning hidden');
+    current = false;
+    ui.render();
+    expect(chunks.at(-1)).not.toContain('Reasoning hidden');
+    stream.finish();
+    expect(chunks.at(-1)).not.toContain('Reasoning hidden');
+    ui.leave();
+  });
+
   it('renders native MCP defaults and retained authorization in help', () => {
     const { screen, chunks } = createScreen(200, 40);
     const ui = new FullscreenUI({ output: screen });

@@ -513,7 +513,7 @@ it('never executes registered panels on passive HTTP reads, including before fir
  const terminalFrame=vi.fn(()=> 'TERMINAL_ONLY_FRAME');
  await services.extensionRegistry.load('widget',api=>{
    api.registerUI({name:'test-panel',render});
-   for(const placement of ['footer','title','working'] as const)api.registerUI({name:`${placement}-only`,placement,render:terminalFrame});
+   for(const placement of ['footer','title','working','hidden-thinking'] as const)api.registerUI({name:`${placement}-only`,placement,render:terminalFrame});
  });
  try{expect(await read()).toEqual([]);expect(render).not.toHaveBeenCalled();
   const response=await post('agent/runs',{sessionId:id,cwd,provider:'mock',input:'native widget frame',toolPreset:'chat-only',autoCompaction:false,maxRetries:0});expect(response.status).toBe(202);await services.agentRuntime.wait((await response.json()).run.id);
