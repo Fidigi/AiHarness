@@ -201,6 +201,10 @@ Optional `hostControl.session.waitForIdle({signal?})` waits for an exact command
 
 `getOAuthProviders()` is passive descriptor data. To prepare a trusted interactive chooser, Core `captureOAuthLogins(host)` captures login-only registrations before the user selects; a replaced ID cannot inherit the selection. Main `/login` requires an explicit selection and encrypted-store confirmation for an eligible same-owner generic provider. A login-only Main private input requester never renders the answer; the OAuth operation enrolls it before the guest can reflect it. The chooser never replaces an existing credential, selects the model or grants an extension a native issuer profile (§100).
 
+### Web Settings OAuth enrollment
+
+The provider lifecycle panel of a saved session can explicitly list extension OAuth descriptors and confirm a new encrypted enrollment. Settings never starts a login on listing; the exact registration and current trusted session are rechecked by Server. Closing the panel cancels pending authority. The generic credential is not returned to Web, mounted as a provider, or allowed to overwrite an existing slot. This path does not yet collect an authorization code in Web (§106).
+
 ### Request-local Web editor paste
 
 With `acceptEditorPaste:true`, the optional fifth command argument `pasteToEditor(text)` stages inert text for the initiating view's current selection. Empty paste does nothing. This is distinct from the third whole-draft setter; neither implies the other. Multiple inserts are bounded and redacted together. The browser rechecks the owning view and draft before editing and never submits the text (§102).
