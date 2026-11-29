@@ -367,6 +367,12 @@ async function connectMcpSession(
     });
   }
 
+  // The SDK starts an unawaited close when initialize fails. Our cleanup must
+  // join that same transport close rather than treating a second call as done.
+  const closeTransport = transport.close.bind(transport);
+  let closing: Promise<void> | undefined;
+  transport.close = () => closing ??= Promise.resolve().then(closeTransport);
+
   client.onerror = error => options.callbacks.onError(error);
   client.onclose = () => {
     fetchController.abort('mcp-http-closed');

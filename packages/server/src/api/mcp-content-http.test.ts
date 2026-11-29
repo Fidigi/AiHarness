@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
@@ -91,6 +92,62 @@ describe('authenticated MCP retained content HTTP boundary', () => {
       await services.reloadResources({ cwd });
     }
   });
+  it('stops a real stdio initialize wait before publishing input or terminal state', async () => {
+    const directory = path.join(root, 'mcp-startup');
+    await mkdir(path.join(directory, '.ai-harness'), { recursive: true });
+    const peer = path.join(directory, 'held-peer.mjs');
+    const entered = path.join(directory, 'initialize-received'), exited = path.join(directory, 'peer-exited');
+    await writeFile(peer, `import { writeFileSync } from 'node:fs';
+      const [entered, exited] = process.argv.slice(2);
+      let closing = false;
+      const close = () => { if (!closing) { closing = true; setTimeout(() => process.exit(0), 200); } };
+      process.once('exit', () => writeFileSync(exited, 'closed'));
+      process.once('SIGTERM', close);
+      process.stdin.once('end', close);
+      process.stdin.on('data', chunk => { if (chunk.toString().includes('"initialize"')) writeFileSync(entered, 'waiting'); });`);
+    await writeFile(path.join(directory, '.ai-harness/mcp.json'), JSON.stringify({ mcpServers: {
+      held: { command: process.execPath, args: [peer, entered, exited] },
+    } }));
+    await services.trustManager.setDecision(directory, true);
+    const headers = { Authorization: 'Bearer disposable-content-admin', Origin: base, 'Content-Type': 'application/json' };
+    const post = (route: string, body: unknown) => fetch(base + '/api/' + route, { method: 'POST', headers, body: JSON.stringify(body) });
+    const model = vi.spyOn(services.resolveProvider('mock')!, 'streamChat');
+    let runId: string | undefined;
+    let unsubscribe: (() => void) | undefined;
+    try {
+      const start = await post('agent/runs', { cwd: directory, provider: 'mock', input: 'Must not reach model or journal', toolPreset: 'full', maxRetries: 0 });
+      expect(start.status).toBe(202);
+      const { run } = await start.json();
+      runId = run.id;
+      await vi.waitFor(async () => expect(await readFile(entered, 'utf8')).toBe('waiting'));
+      const exitAtTerminal: boolean[] = [];
+      unsubscribe = services.agentRuntime.journal.subscribe(run.sessionId, event => {
+        if (event.type === 'run.stopped') exitAtTerminal.push(existsSync(exited));
+      });
+      const stopped = await post(`agent/runs/${run.id}/stop`, {});
+      expect(stopped.status).toBe(202);
+      expect(await stopped.json()).toMatchObject({ phase: 'stopped', completedAt: expect.any(String) });
+      expect(exitAtTerminal).toEqual([true]);
+      expect(await readFile(exited, 'utf8')).toBe('closed');
+      const { session } = await (await fetch(`${base}/api/agent/sessions/${run.sessionId}/state`, { headers })).json();
+      expect(session.messages).toEqual([]);
+      const journal = await readFile(path.join(root, 'data', 'sessions', `${run.sessionId}.jsonl`), 'utf8');
+      expect(journal.trim().split('\n').map(line => JSON.parse(line).type)).not.toContain('message');
+      expect(model).not.toHaveBeenCalled();
+      expect(services.mcpHost.getPreparedTools(run.sessionId).tools).toEqual([]);
+      const events = services.agentRuntime.journal.replay(run.sessionId).events;
+      expect(events.filter(event => /^run\.(completed|failed|stopped)$/.test(event.type)).map(event => event.type)).toEqual(['run.stopped']);
+    } finally {
+      unsubscribe?.();
+      model.mockRestore();
+      if (runId) {
+        const current = services.agentRuntime.getRun(runId);
+        if (current && !current.completedAt) services.agentRuntime.stop(runId);
+        await services.agentRuntime.wait(runId);
+      }
+    }
+  });
+
   it('serves only session-owned references as inert no-store downloads, then refuses trust withdrawal', async () => {
     const session = await services.sessionManager.create({ cwd, title: 'Content owner' });
     const tools = await services.mcpHost.prepareForPrompt({ sessionId: session.id, cwd, preset: 'read-only' });
