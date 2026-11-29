@@ -34,6 +34,7 @@ export async function compactSession(
   const release=services.agentRuntime.reserveManualCompaction(session);
   if(!release)throw Object.assign(new Error('La session est occupée.'),{status:409,code:'SESSION_BUSY'});
   let reportFailure=!admission;
+  let observeFailure:ReturnType<typeof manager.captureManualCompactionFailure>|undefined;
   try {
     const source=manager.captureCompactionSource(sessionId);
     if(!source)throw new Error('Compaction context or policy changed.');
@@ -55,6 +56,8 @@ export async function compactSession(
     };
     validateBinding();checkCancellation();
     reportFailure=true;
+    observeFailure=manager.captureManualCompactionFailure(session,signal,()=>services.sessionManager===manager
+      &&services.agentRuntime.getSessionExtensionRegistry(sessionId)===registry);
     publish(sessionId,'compaction.started',{tokensBefore:before});
     if(admission && !await admission.authorize())throw new Error('Compaction context or policy changed.');
     validateBinding();checkCancellation();
@@ -80,6 +83,7 @@ export async function compactSession(
     publish(sessionId,'compaction.completed',counts);
     return {summary,...counts};
   } catch(error) {
+    await observeFailure?.(error);
     if(reportFailure)publish(sessionId,'compaction.failed',{message:admission?'Command compaction failed.':redactText(error instanceof Error?error.message:'Compaction failed')});
     throw error;
   } finally {release();}

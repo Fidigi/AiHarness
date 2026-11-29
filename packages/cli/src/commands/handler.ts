@@ -1069,7 +1069,8 @@ const commands: CommandEntry[] = [
       const summaryProvider = provider?.getProviderType(), summaryModel = provider?.getConfiguredModel();
       const redactText = ctx.redactText?.bind(ctx) ?? ((value: string) => value);
       const redactJson = ctx.redactJson?.bind(ctx);
-      const leaf = session.activeLeafId;
+      const leaf = session.activeLeafId, registry=ctx.extensionRegistry;
+      let observeFailure:ReturnType<SessionManager['captureManualCompactionFailure']>|undefined;
       const identity = Object.getOwnPropertyDescriptor(session, 'id');
       const sessionId: string | undefined = identity && Object.hasOwn(identity, 'value') && typeof identity.value === 'string'
         ? identity.value : undefined;
@@ -1108,6 +1109,8 @@ const commands: CommandEntry[] = [
         validate();
         await admission?.target(session);
         validate();
+        observeFailure=manager.captureManualCompactionFailure(session,signal,()=>ctx.sessionManager===manager
+          &&ctx.extensionRegistry===registry&&ctx.currentSessionId===selectedSessionId);
         const result = await chat(summaryMessages, {
           systemPrompt: args.join(' ') || 'Summarize this conversation concisely, preserving key information and context.',
           sessionId,
@@ -1117,7 +1120,7 @@ const commands: CommandEntry[] = [
         });
         validate();
         const content = result && typeof result === 'object' ? Object.getOwnPropertyDescriptor(result, 'content') : undefined;
-        if (content && 'value' in content && content.value === '') return chalk.red('Compaction failed: no summary generated.');
+        if (content && 'value' in content && content.value === '') throw new Error('no summary generated.');
         const ownedResponse = copyCompactionResponse(result);
         const summary = readCompactionSummary({ content: redactText(ownedResponse.content) });
         await manager.applyCompaction(sessionId, summary, firstKeptId, { provider: ownedResponse.provider ?? summaryProvider,
@@ -1127,6 +1130,7 @@ const commands: CommandEntry[] = [
         return chalk.green(`✅ Compacted ${chalk.bold(session.title || 'conversation')}\n` +
           `   Summary: ${appliedSummary.slice(0, 100)}${appliedSummary.length > 100 ? '...' : ''}`);
       } catch (error) {
+        await observeFailure?.(error);
         const errorMessage = error instanceof Error ? error.message : 'Unknown error';
         return chalk.red(`Compaction failed: ${redactText(errorMessage)}`);
       }

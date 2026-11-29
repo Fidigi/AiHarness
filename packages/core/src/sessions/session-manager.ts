@@ -2571,6 +2571,23 @@ export class SessionManager {
     return { sourceSessionId: sessionId, check, admit: () => { check(); admitted = true; } };
   }
 
+  /** Native hosts capture this before admitted manual work, not for invalid requests or passive reads. */
+  captureManualCompactionFailure(session:Session, signal?:AbortSignal, owns?:()=>boolean) {
+    const source=this.lifecycleSource(session), {id,activeLeafId}=session, generation=this.storeGeneration;
+    const current=()=>source.current()&&session.activeLeafId===activeLeafId&&this.storeGeneration===generation&&(owns?.()??true);
+    let reported=false;
+    return async (error:unknown):Promise<void> => {
+      if(reported || !current()) return;
+      reported=true;
+      let cancelled=isCompactionAborted(signal);
+      try { cancelled ||= error instanceof Error && error.name==='AbortError'; }
+      catch { /* A malformed error must not prevent settlement. */ }
+      await this.emitLifecycle('compaction:error',{
+        sessionId:id,automatic:false,cancelled,error:cancelled?'Compaction cancelled':'Compaction failed',
+      },{...source,current});
+    };
+  }
+
   /** Apply a compaction by adding a summary entry. */
   async applyCompaction(
     sessionId: string,

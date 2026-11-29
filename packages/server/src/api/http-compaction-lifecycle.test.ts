@@ -157,6 +157,7 @@ for (const exclusive of [false, true]) describe(`real HTTP compaction, exclusive
     const f = await fixture(h), entered = latch(), finish = latch(), replacement = new SessionManager();
     const disk = new JsonlSessionStore(path.join(h.root, `replacement-${f.id}`));
     vi.spyOn(MockProvider.prototype, 'chat').mockImplementation(async () => { entered.release(); await finish.promise; return answer(); });
+    const observe=vi.fn();f.manager.on('compaction:error',observe);
     const pending = f.request();
     try {
       await entered.promise;
@@ -167,8 +168,9 @@ for (const exclusive of [false, true]) describe(`real HTTP compaction, exclusive
       finish.release(); expect((await pending).status).toBe(409);
       expect(await f.manager.getRawEntries(f.id)).toEqual(before); expect(await f.bytes()).toEqual(bytes); expect(f.session.activeLeafId).toBe(leaf);
       expect(await disk.listSessionIds()).toEqual([]); expect(replacement.list()).toEqual([]);
+      expect(observe).not.toHaveBeenCalled();
       expect(f.events.filter(type => type.startsWith('compaction.'))).toEqual(['compaction.started', 'compaction.failed']);
-    } finally { finish.release(); await pending; h.services.sessionManager = f.manager; }
+    } finally { finish.release(); await pending; h.services.sessionManager = f.manager;f.manager.off('compaction:error',observe); }
   });
 
   it('withdraws disconnect before publication but holds the real operation lease until a non-cooperative provider settles', async () => {
@@ -181,6 +183,7 @@ for (const exclusive of [false, true]) describe(`real HTTP compaction, exclusive
     vi.spyOn(h.services.providerAdministration, 'withOperation').mockImplementation(async <T>(run: () => Promise<T>): Promise<T> => {
       try { return await operation(run); } finally { settled.release(); }
     });
+    const observe=vi.fn();f.manager.on('compaction:error',observe);
     const usage = vi.spyOn(h.services, 'recordUsage'), request = f.rawRequest();
     try {
       await entered.promise; request.client.destroy(); await aborted.promise; expect(signal?.aborted).toBe(true);
@@ -192,6 +195,7 @@ for (const exclusive of [false, true]) describe(`real HTTP compaction, exclusive
       finish.release(); await f.terminal.promise; await request.ended; await settled.promise;
       expect(await f.manager.getRawEntries(f.id)).toEqual(before); expect(await f.bytes()).toEqual(bytes);
       expect(usage).toHaveBeenCalledOnce();
+      expect(observe).toHaveBeenCalledExactlyOnceWith({sessionId:f.id,automatic:false,cancelled:true,error:'Compaction cancelled'});
       expect(f.events.filter(type => type.startsWith('compaction.'))).toEqual(['compaction.started', 'compaction.failed']);
       if (exclusive) {
         const rename = vi.fn(async () => 'must stay unavailable');
@@ -199,7 +203,7 @@ for (const exclusive of [false, true]) describe(`real HTTP compaction, exclusive
           .rejects.toMatchObject({ code: 'PROVIDER_REFERENCE_STORE_UNAVAILABLE' });
         expect(rename).not.toHaveBeenCalled();
       }
-    } finally { finish.release(); request.client.destroy(); }
+    } finally { finish.release(); request.client.destroy();f.manager.off('compaction:error',observe); }
   });
 
   it.each(['normal', 'disconnect', 'store-retirement'] as const)('finishes an admitted native save across %s', async action => {

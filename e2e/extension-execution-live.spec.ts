@@ -72,7 +72,14 @@ for (const lifecycle of ['disable','update-remove','configured','scope-mask','bu
       if(event.headers.authorization!=='Bearer BROWSER_ORIGINAL_PRIVATE'||event.model!=='gpt-4o')throw Error('Wrong native headers');
       record('wire-headers');return{headers:{...event.headers,authorization:'Bearer BROWSER_NEW_PRIVATE'}};
     });`:''}
-    ${lifecycle==='wire-compact'?`api.registerCommand('owned-compact',{description:'Compact the addressed conversation',handler:async(instructions,ctx)=>(await ctx.hostControl.session.apply({kind:'compact',instructions})).status});`:''}
+    ${lifecycle==='wire-compact'?`
+    let rejectCompaction=false;
+    api.before('before:session:compaction',()=>{if(rejectCompaction)return false;});
+    api.on('compaction:error',event=>{if(!event.automatic)record('manual-failure:'+event.sessionId+':'+event.cancelled+':'+event.error);});
+    api.registerCommand('owned-compact',{description:'Compact the addressed conversation',handler:async(instructions,ctx)=>{
+      rejectCompaction=instructions==='Reject this summary';
+      try{return (await ctx.hostControl.session.apply({kind:'compact',instructions})).status;}finally{rejectCompaction=false;}
+    }});`:''}
     ${lifecycle==='markdown'?`api.registerTool({name:'markdown_browser_tool',description:'Native browser display tool',execute:async(_input,ctx,signal)=>{const fs=await import('node:fs/promises');const until=async(file)=>{while(!signal.aborted&&!await fs.readFile(file,'utf8').catch(()=>''))await new Promise(done=>setTimeout(done,20));};await until(${JSON.stringify(marker+'.release-progress')});await ctx.onProgress({version:1,content:'BROWSER_ORIGINAL_PROGRESS'});await until(${JSON.stringify(marker+'.release-tool')});return {content:'BROWSER_RAW_TOOL'};}});api.registerProvider('mock',{overlay:true,defaultConfig:{model:'mock-model'},create:config=>{const provider=new MockProvider(config);provider.chat=async(messages,options)=>{if(!JSON.stringify(messages).includes('BROWSER_RAW_ASSISTANT')||options.tools.length)throw Error('Unexpected branch summary request');record('branch-summary-chat');return{content:'BROWSER_BRANCH_SUMMARY',usage:{promptTokens:2,completionTokens:1,totalTokens:3}};};provider.streamChat=async(messages,chunk,complete)=>{if(JSON.stringify(messages).includes('BROWSER_DISPLAY_ONLY'))throw Error('Display leaked to model context');const tool=messages.some(message=>message.role==='tool'&&String(message.content).includes('BROWSER_RAW_TOOL'));if(!tool)complete({content:'',toolCalls:[{id:'browser-markdown-call',name:'markdown_browser_tool',input:{}}],usage:{promptTokens:1,completionTokens:1,totalTokens:2}});else{await chunk('BROWSER_RAW_ASSISTANT');complete({content:'BROWSER_RAW_ASSISTANT',usage:{promptTokens:1,completionTokens:1,totalTokens:2}});}};return provider;}});const removeProgress=api.registerToolRenderer('markdown_browser_tool','progress',event=>{record('progress-stage');return 'LIVE_PROGRESS '+event.text;});const removeCall=api.registerToolRenderer('markdown_browser_tool','call',event=>{record('call-stage');return 'BROWSER_LIVE_CALL '+event.text+' <script>not-code</script>';});const removeTool=api.registerToolRenderer('markdown_browser_tool','result',event=>{if(event.callId!=='browser-markdown-call')throw Error('Incorrect call binding');record('tool-result-render');return 'BROWSER_EXACT_RESULT '+event.text;});let removeMarkdown=api.registerMarkdownRenderer(event=>{record('display-call');return '**BROWSER_DISPLAY_ONLY** '+event.text+' <script>window.markdownExecuted=true</script><img src="https://invalid.example/display.png">';});api.registerCommand('view-switch',{description:'Switch only the requesting view',handler:async(target,ctx)=>(await ctx.hostControl.session.apply(target==='clone'||target==='new'?{kind:target}:target.startsWith('summarize:')?{kind:'navigate',entryId:target.slice(10),summarize:true}:target.startsWith('tree:')?{kind:'navigate',entryId:target.slice(5)}:target.startsWith('fork:')?{kind:'fork',entryId:target.slice(5)}:{kind:'switch',sessionId:target})).status});api.registerCommand('markdown-off',{description:'Withdraw native presentation',handler:(_args,_ctx,setDraftText,view,paste)=>{view.setTitle(_args==='slow'?'STALE_TAB':'Native <b>tool review</b>');removeMarkdown();removeTool();removeCall();removeProgress();record('display-removed');if(_args==='paste'||_args==='slow'){paste('/literal-paste');paste('\\n!still-inert');}else setDraftText?.('/inert-draft\\n!not-a-shell-command');return _args==='slow'?'SLOW_DRAFT_SETTLED':'DISPLAY_REMOVED';}});`:''}
     let removeProvider;
     api.registerCommand('provider-on',{description:'Publish native provider overlay',handler:()=>{
@@ -334,14 +341,23 @@ for (const lifecycle of ['disable','update-remove','configured','scope-mask','bu
       await expect.poll(async()=>{const response=await page.request.get(`/api/agent/sessions/${saved.id}/state`);expect(response.status()).toBe(200);return(await response.json()).run?.phase;}).toBe('completed');
       const owned=lifecycle==='wire-compact', compactPath=owned?'commands/owned-compact':'compact';
       const composer=page.getByRole('textbox',{name:'Message composer',exact:true});
-      if(owned){await composer.fill('/owned-compact');await expect(page.locator('.command-palette')).toContainText('owned-compact');}
+      if(owned){
+        await composer.fill('/owned-compact');await expect(page.locator('.command-palette')).toContainText('owned-compact');
+        await composer.fill('/owned-compact Reject this summary');
+        const rejected=page.waitForResponse(response=>response.url().endsWith(`/sessions/${saved.id}/${compactPath}`)&&response.request().method()==='POST');
+        await page.getByRole('button',{name:'Send',exact:true}).click();
+        expect((await (await rejected).json()).output).toBe('failed');
+        expect((await effects()).filter(value=>value.startsWith('manual-failure:'))).toEqual([`manual-failure:${saved.id}:true:Compaction cancelled`]);
+        expect((await effects()).filter(value=>value.startsWith('manual-compaction:'))).toEqual([]);
+        await expect(page.getByText('failed',{exact:true})).toBeVisible();
+      }
       await composer.fill(`/${owned?'owned-compact':'compact'} Preserve facts`);
       const compactReply=page.waitForResponse(response=>response.url().endsWith(`/sessions/${saved.id}/${compactPath}`)&&response.request().method()==='POST');
       await page.getByRole('button',{name:'Send',exact:true}).click();const compact=await compactReply;
       expect(compact.status()).toBe(200);
       expect((await effects()).filter(value=>value.startsWith('manual-compaction:'))).toEqual([`manual-compaction:${saved.id}`]);
       if(owned){expect(compact.request().postDataJSON()).toMatchObject({acceptCommandCompaction:true});await expect(page.getByText('accepted',{exact:true})).toBeVisible();}
-      expect(clientModelPosts).toBe(2);for(const kind of ['wire-payload','wire-headers','wire-response','wire-transmitted'])expect((await effects()).filter(value=>value===kind)).toHaveLength(4);expect((await effects()).filter(value=>value==='wire-event')).toHaveLength(3);
+      expect(clientModelPosts).toBe(2);for(const kind of ['wire-payload','wire-headers','wire-response','wire-transmitted'])expect((await effects()).filter(value=>value===kind)).toHaveLength(owned?5:4);expect((await effects()).filter(value=>value==='wire-event')).toHaveLength(3);
       const compacted=await page.request.get(`/api/sessions/${saved.id}`);expect(compacted.status()).toBe(200);const stored=await compacted.text();expect(stored).toContain('BROWSER_AUX_SUMMARY [REDACTED]');expect(stored).not.toMatch(/BROWSER_ORIGINAL_PRIVATE|BROWSER_NEW_PRIVATE/);expect(await page.locator('body').textContent()).not.toMatch(/BROWSER_ORIGINAL_PRIVATE|BROWSER_NEW_PRIVATE/);
       await expect(page.locator('.message script')).toHaveCount(0);expect(await page.evaluate(()=>(window as unknown as {headerExecuted?:boolean}).headerExecuted)).toBeUndefined();return;
     }

@@ -12,14 +12,14 @@ const modes=['core-branch','sdk-auto','print-auto','json-auto','rpc-manual','rpc
 assert.ok(modes.includes(mode));assert.ok(['private','ordinary'].includes(kind));
 const root=await mkdtemp(path.join(os.tmpdir(),'aih-summary-wire-')),cwd=path.join(root,'work'),agent=path.join(root,'agent'),sessions=path.join(agent,'sessions');
 await mkdir(cwd);await mkdir(agent);
-const requests=[],sockets=new Set();let child,terminal,terminalExit,serverApi,fixtureError;
+const requests=[],sockets=new Set();let child,terminal,terminalExit,serverApi,fixtureError,rejectManual=false;
 const transport=createServer(async(req,res)=>{try{
   let text='';for await(const chunk of req){text+=chunk;assert.ok(Buffer.byteLength(text)<=8_000_000);}
   assert.equal(req.method,'POST');assert.equal(req.url,'/v1/chat/completions');const body=JSON.parse(text);requests.push(body);
   const usage={prompt_tokens:23,completion_tokens:3,total_tokens:26};
   res.writeHead(200,{'content-type':body.stream?'text/event-stream':'application/json'});
   if(body.stream)res.end(`data: ${JSON.stringify({choices:[{index:0,delta:{role:'assistant',content:'Done'},finish_reason:null}]})}\n\ndata: ${JSON.stringify({choices:[{index:0,delta:{},finish_reason:'stop'}],usage})}\n\ndata: [DONE]\n\n`);
-  else res.end(JSON.stringify({id:'summary',model:'fixture-model',choices:[{index:0,message:{role:'assistant',content:'PUBLIC_SUMMARY'},finish_reason:'stop'}],usage}));
+  else res.end(JSON.stringify({id:'summary',model:'fixture-model',choices:[{index:0,message:{role:'assistant',content:rejectManual?'':'PUBLIC_SUMMARY'},finish_reason:'stop'}],usage}));
 }catch(error){fixtureError=error;if(!res.headersSent)res.writeHead(500);res.end('Fixture rejected request');}});
 transport.on('connection',socket=>{sockets.add(socket);socket.on('close',()=>sockets.delete(socket));});
 const wait=async (predicate,timeoutMs=10_000)=>{const until=Date.now()+timeoutMs;while(Date.now()<until){const result=await predicate();if(result)return result;await new Promise(resolve=>setTimeout(resolve,25));}throw new Error('New summary fixture observation deadline exceeded.');};
@@ -31,6 +31,7 @@ try{
   const store=new Core.JsonlSessionStore(sessions),manager=new Core.SessionManager({store});
   const session=await manager.create({cwd,title:'summary-source',autoCompaction:true,model:'fixture-model',providerConfig:{type:'local',model:'fixture-model',baseUrl}});
   const automatic=mode.endsWith('-auto'),branch=mode.endsWith('-branch'),bulk=branch?1000:120000;
+  const observe=['regular','fullscreen','rpc-manual'].includes(mode);
   const answer='PUBLIC_ANSWER '+ 'a'.repeat(branch?1000:110000), source=[
     {role:'user',content:'PUBLIC_USER '+ 'u'.repeat(bulk)},
     {role:'assistant',content:answer,blocks:[{type:'text',text:kind==='private'?'PUBLIC_RICH_BLOCK':answer},...(kind==='private'?[{type:'reasoning',text:'PRIVATE_THINKING'}]:[])],toolCalls:[{id:'lookup',name:'lookup',input:{path:'PUBLIC_PATH',reasoning:'PUBLIC_TOOL_REASONING',signature:'PUBLIC_TOOL_SIGNATURE'}}],...(kind==='private'?{metadata:{signature:'PRIVATE_SIGNATURE',replayPayload:{thought:'PRIVATE_SIGNED_PAYLOAD'}}}:{})},
@@ -74,11 +75,13 @@ try{
     const env={PATH:process.env.PATH,HOME:path.join(root,'home'),AI_HARNESS_AGENT_DIR:agent,LOCAL_BASE_URL:baseUrl,LOCAL_MODEL:'fixture-model',NO_COLOR:'1'};
     const executable=process.env.AIH_SUMMARY_COMMAND??process.execPath;
     const args=['--offline','--no-approve','--no-extensions','--no-context-files','--no-tools','--model','local/fixture-model','--session-id',session.id];
-    const observe=['regular','fullscreen','rpc-manual'].includes(mode), observation=path.join(root,'compaction-receipt.jsonl');
+    const observation=path.join(root,'compaction-receipt.jsonl');
     if(observe){
       const fixture=path.join(agent,'observe-compaction.mjs');
-      await writeFile(fixture,`import {appendFile} from 'node:fs/promises';export default api=>{api.on('compaction:end',receipt=>appendFile(${JSON.stringify(observation)},JSON.stringify(receipt)+'\\n'));};`);
-      args.push('-e',fixture);
+      await writeFile(fixture,`import {appendFile} from 'node:fs/promises';export default api=>{
+        for(const name of ['compaction:error','compaction:end'])api.on(name,receipt=>appendFile(${JSON.stringify(observation)},JSON.stringify(receipt)+'\\n'));
+      };`);
+      args.push('-e',fixture);rejectManual=true;
     }
     const cli=process.env.AIH_SUMMARY_COMMAND?[]:[fileURLToPath(new URL('../../../dist/index.js',import.meta.url))];
     if(['regular','fullscreen'].includes(mode)){
@@ -86,7 +89,9 @@ try{
       terminal=spawnPty(executable,[...cli,...args,'--verbose','--tui-mode',mode],{cwd,env:{...env,TERM:'xterm-256color'},cols:240,rows:45});terminal.onData(text=>{output+=text;});terminal.onExit(value=>{terminalExit=value;});
       const visible=()=>stripVTControlCharacters(output);
       await wait(()=>visible().includes(mode==='regular'?'summary-source: ':'editor ready · Enter send'));
-      output='';terminal.write('/compact\r');await wait(()=>visible().includes('Compacted'));
+      output='';terminal.write('/compact\r');
+      await wait(()=>{const rendered=visible(),failed=rendered.lastIndexOf('Compaction failed:');return failed>=0&&rendered.indexOf('editor ready',failed)>=0;});
+      rejectManual=false;output='';terminal.write('/compact\r');await wait(()=>visible().includes('Compacted'));
       terminal.write('/quit\r');await wait(()=>terminalExit);assert.equal(terminalExit.exitCode,0,JSON.stringify({terminalExit,output}));assert.equal(terminalExit.signal??0,0);
     }else{
       const rpc=mode.startsWith('rpc-'),records=[];let stdout='',stderr='',buffer='',problem;
@@ -94,13 +99,14 @@ try{
       child.stdout.setEncoding('utf8').on('data',text=>{stdout+=text;if(!rpc)return;buffer+=text;
         while(buffer.includes('\n')){const end=buffer.indexOf('\n'),line=buffer.slice(0,end);buffer=buffer.slice(end+1);try{
           const record=JSON.parse(line);records.push(record);
+          if(record.type==='response'&&record.id==='fail'){assert.equal(record.success,false,JSON.stringify(record));rejectManual=false;child.stdin.write(JSON.stringify({type:'compact',id:'work'})+'\n');}
           if(record.type==='response'&&record.id==='work'){assert.equal(record.success,true,JSON.stringify(record));if(!automatic)child.stdin.write(JSON.stringify({type:'get_messages',id:'barrier'})+'\n');}
           if(record.type==='agent_settled')child.stdin.write(JSON.stringify({type:'get_messages',id:'barrier'})+'\n');
           if(record.type==='response'&&record.id==='barrier')child.stdin.end();
         }catch(error){problem=error;child.stdin.end();}}
       });
       child.stderr.setEncoding('utf8').on('data',text=>{stderr+=text;});child.stdin.on('error',error=>{if(error.code!=='EPIPE')problem=error;});
-      if(rpc)child.stdin.write(JSON.stringify(mode==='rpc-manual'?{type:'compact',id:'work'}:branch?{type:'navigate_tree',id:'work',entryId:first,summarize:true}:{type:'prompt',id:'work',message:'Next'})+'\n');else child.stdin.end();
+      if(rpc)child.stdin.write(JSON.stringify(mode==='rpc-manual'?{type:'compact',id:'fail'}:branch?{type:'navigate_tree',id:'work',entryId:first,summarize:true}:{type:'prompt',id:'work',message:'Next'})+'\n');else child.stdin.end();
       const timer=setTimeout(()=>child.kill('SIGKILL'),18_000);
       const exit=await new Promise((resolve,reject)=>{child.once('error',reject);child.once('close',(code,signal)=>resolve({code,signal}));}).finally(()=>clearTimeout(timer));
       assert.deepEqual(exit,{code:0,signal:null},JSON.stringify({exit,stdout,stderr}));assert.equal(problem,undefined);assert.equal(stderr,'');
@@ -108,14 +114,15 @@ try{
     }
     if(observe){
       const receipts=(await readFile(observation,'utf8')).trim().split('\n').map(line=>JSON.parse(line));
-      assert.equal(receipts.length,1);
-      assert.equal(receipts[0].sessionId,session.id);assert.equal(receipts[0].automatic,false);
-      assert.equal(receipts[0].summaryLength,'PUBLIC_SUMMARY'.length);
+      assert.equal(receipts.length,2);
+      assert.deepEqual(receipts[0],{sessionId:session.id,automatic:false,cancelled:false,error:'Compaction failed'});
+      assert.equal(receipts[1].sessionId,session.id);assert.equal(receipts[1].automatic,false);
+      assert.equal(receipts[1].summaryLength,'PUBLIC_SUMMARY'.length);
     }
   }
   assert.equal(fixtureError,undefined);const summaries=requests.filter(request=>!request.stream);
-  assert.equal(summaries.length,1,JSON.stringify({mode,count:summaries.length}));assert.equal(requests.filter(request=>request.stream).length,automatic?1:0);
-  const transcript=JSON.stringify(summaries[0]);
+  assert.equal(summaries.length,observe?2:1,JSON.stringify({mode,count:summaries.length}));assert.equal(requests.filter(request=>request.stream).length,automatic?1:0);
+  const transcript=JSON.stringify(summaries.at(-1));
   for(const marker of ['PUBLIC_ANSWER','PUBLIC_PATH','PUBLIC_TOOL_REASONING','PUBLIC_TOOL_SIGNATURE','PUBLIC_RESULT',...(!branch?['PUBLIC_USER']:[]),...(kind==='private'?['PUBLIC_RICH_BLOCK']:[])])assert.ok(transcript.includes(marker),marker);
   for(const marker of ['PRIVATE_THINKING','PRIVATE_SIGNATURE','PRIVATE_SIGNED_PAYLOAD','PRIVATE_FULL_RESULT','PRIVATE_DOWNLOAD',...(!branch?['RETAINED_USER','RETAINED_ANSWER']:[])])assert.ok(!transcript.includes(marker),marker);
   assert.deepEqual(summaries[0].tools??[],[]);

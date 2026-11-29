@@ -1994,7 +1994,7 @@ export class RpcController {
     const manager = this.context.sessionManager, session = this.session(), sourceSessionId = this.currentSessionId;
     const source = manager.captureCompactionSource(sourceSessionId);
     if (!source) throw new Error('Compaction context or policy changed.');
-    const leaf = session.activeLeafId, provider = this.context.provider, providerName = this.context.providerName, model = this.model, thinking = this.thinking;
+    const leaf = session.activeLeafId, registry=this.context.extensionRegistry, provider = this.context.provider, providerName = this.context.providerName, model = this.model, thinking = this.thinking;
     const chat = this.directChat(provider);
     const redactText = this.context.redactText?.bind(this.context), redactJson = this.context.redactJson?.bind(this.context);
     const sourceMessages = session.messages.map(cloneMessage);
@@ -2018,8 +2018,11 @@ export class RpcController {
         throw new Error('Compaction context or policy changed.');
       }
     };
+    let observeFailure:ReturnType<SessionManager['captureManualCompactionFailure']>|undefined;
     try {
       await admission?.target(session);
+      observeFailure=manager.captureManualCompactionFailure(session,controller.signal,()=>this.context.sessionManager===manager
+        &&this.context.extensionRegistry===registry&&this.currentSessionId===sourceSessionId);
       await this.events.compactionStart('manual');
       validate();
       const rawInstruction = customInstructions?.trim()
@@ -2058,6 +2061,7 @@ export class RpcController {
       await this.events.compactionEnd('manual', { result });
       return result;
     } catch (error) {
+      await observeFailure?.(error);
       await this.events.compactionEnd('manual', { error, aborted: error instanceof Error && error.name === 'AbortError' });
       throw error;
     } finally {
