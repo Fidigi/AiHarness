@@ -55,6 +55,46 @@ describe('native authenticated document reads', () => {
     expect((await read('large.pdf')).status).toBe(413);
   });
 
+  it('decodes bounded text previews with BOMs and Unicode replacement without changing binary or download behavior', async () => {
+    expect((await fetch(`${base}/api/workspaces/trust`, { method: 'POST', headers: { Authorization: `Bearer ${admin}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ cwd, confirm: true }) })).status).toBe(200);
+    const file = (name: string, route = 'content') => fetch(`${base}/api/files/${route}?${new URLSearchParams({ cwd, path: name })}`, {
+      headers: { Authorization: `Bearer ${user}` },
+    });
+    const text = '你好 😀\n\uFEFFseconde ligne';
+    const le = Buffer.from('\uFEFF' + text, 'utf16le');
+    const be = Buffer.from(le).swap16();
+    const cases = [
+      { name: 'windows-le.log', bytes: le, content: text, lineCount: 2 },
+      { name: 'windows-be.log', bytes: be, content: text, lineCount: 2 },
+      { name: 'odd-le.txt', bytes: Buffer.from([0xff, 0xfe, 0x41, 0x00, 0x42]), content: 'A�', lineCount: 1 },
+      { name: 'unpaired-be.txt', bytes: Buffer.from([0xfe, 0xff, 0xd8, 0x00, 0x00, 0x41]), content: '�A', lineCount: 1 },
+      { name: 'broken-utf8.txt', bytes: Buffer.from([0x41, 0xff, 0x0a, 0xe2, 0x82]), content: 'A�\n�', lineCount: 2 },
+      { name: 'utf8-bom.txt', bytes: Buffer.from('\uFEFFexisting text'), content: 'existing text', lineCount: 1 },
+    ];
+    for (const { name, bytes, content, lineCount } of cases) {
+      await writeFile(path.join(cwd, name), bytes);
+      const response = await file(name);
+      expect(response.status).toBe(200);
+      expect.soft(await response.json(), name).toMatchObject({ binary: false, size: bytes.length, content, lineCount });
+    }
+    await writeFile(path.join(cwd, 'graphic.bin'), Buffer.from([0x41, 0x00, 0xff]));
+    const binary = await file('graphic.bin').then(response => response.json());
+    expect(binary).toMatchObject({ binary: true, size: 3 });
+    expect(binary).not.toHaveProperty('content');
+    expect(binary).not.toHaveProperty('lineCount');
+    await writeFile(path.join(cwd, 'wide.log'), Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.alloc(2 * 1024 * 1024)]));
+    const oversized = await file('wide.log');
+    expect(oversized.status).toBe(413);
+    expect(await oversized.json()).toMatchObject({ tooLarge: true, downloadable: true, size: 2 * 1024 * 1024 + 2 });
+    const download = await file('windows-be.log', 'download');
+    expect(download.status).toBe(200);
+    expect(Buffer.from(await download.arrayBuffer())).toEqual(be);
+    await writeFile(path.join(cwd, 'decoded-sensitive.txt'), Buffer.from(`\uFEFFbefore ${admin} after`, 'utf16le'));
+    const sensitive = await file('decoded-sensitive.txt').then(response => response.json());
+    expect.soft(sensitive).toMatchObject({ content: 'before [REDACTED] after', binary: false });
+  });
+
   it('redacts decoded DOCX text and refuses sensitive PDF bytes, preserving independent attachment downloads', async () => {
     await writeFile(path.join(cwd, 'secret.docx'), docxDocument(`<w:p><w:r><w:t>Before &#119;${admin.slice(1)} After</w:t></w:r></w:p>`));
     const text = await read('secret.docx').then(response => response.text());

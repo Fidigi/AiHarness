@@ -73,6 +73,8 @@ Owning tests: `packages/server/src/runtime/sidebar-state.test.ts`, `packages/ser
 
 Worktree removal first rejects local changes as `409 force-required`. The browser must obtain a second explicit confirmation and resend `force: true`; Core canonicalizes linked paths against the repository worktree inventory before invoking Git.
 
+`GET /api/files/content` reads a stable file of at most 2 MiB in the trusted workspace. A UTF‑16 LE/BE BOM selects the byte order before the binary check; otherwise a NUL in the first 8,192 bytes marks the file binary. The text view decodes UTF‑8 or BOM-selected UTF‑16 and displays malformed sequences as `�`. This applies to the bounded text view only: no new executable HTML preview, encoding guess without a BOM, paged read, or change to raw download bytes and limits.
+
 ## Detached Agent Flow
 
 ```text

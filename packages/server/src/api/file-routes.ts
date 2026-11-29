@@ -353,11 +353,11 @@ export function createFileRouter(servicesPromise: Promise<RuntimeServices>): Rou
         return;
       }
       const { bytes } = stable;
-      let content: string | undefined;
-      if (!bytes.subarray(0, 8_192).includes(0)) {
-        try { content = new TextDecoder('utf-8', { fatal: true }).decode(bytes); }
-        catch { content = undefined; }
-      }
+      // UTF-16 with a BOM is text even when its code units contain zero bytes.
+      const utf16 = bytes[0] === 0xff && bytes[1] === 0xfe ? 'utf-16le'
+        : bytes[0] === 0xfe && bytes[1] === 0xff ? 'utf-16be' : undefined;
+      const content = utf16 || !bytes.subarray(0, 8_192).includes(0)
+        ? new TextDecoder(utf16 ?? 'utf-8').decode(bytes) : undefined;
       const binary = content === undefined;
       response.json({
         path: relativePath,

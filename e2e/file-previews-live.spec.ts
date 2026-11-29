@@ -31,6 +31,12 @@ for (const scenario of [
     await writeFile(path.join(cwd, 'report.docx'), docxDocument());
     await writeFile(path.join(cwd, 'report.pdf'), pdfDocument());
     await writeFile(path.join(cwd, 'bad.docx'), 'PRIVATE-DOCX-PARSER-DETAIL');
+    const unicodeHtml = '<script>window.fileEncodingExecuted=true</script>';
+    const unicodeBytes = Buffer.from(`\uFEFFJournal Windows 😀\n${unicodeHtml}`, 'utf16le').swap16();
+    if (locale === 'en' && width === 1280) {
+      await writeFile(path.join(cwd, 'windows.html'), unicodeBytes);
+      await writeFile(path.join(cwd, 'broken-encoding.txt'), Buffer.concat([Buffer.from('damaged text '), Buffer.from([0xe2, 0x82])]));
+    }
     await writeFile(path.join(cwd, 'tracked.txt'), 'before\n');
     await exec('git', ['init', '-q', cwd]);
     await exec('git', ['-C', cwd, '-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid', 'add', '.']);
@@ -112,6 +118,20 @@ for (const scenario of [
     await expect(panel.locator('.diff-view .added')).toContainText('+after');
 
     if (locale === 'en' && width === 1280) {
+      await explorer.getByRole('button', { name: 'Files', exact: true }).click();
+      await open('windows.html');
+      await expect(panel.locator('.text-preview')).toContainText('Journal Windows 😀');
+      await expect(panel.locator('.text-preview')).toContainText(unicodeHtml);
+      await expect(panel.locator('.text-preview script, .text-preview iframe')).toHaveCount(0);
+      expect(await page.evaluate(() => 'fileEncodingExecuted' in globalThis)).toBe(false);
+      await panel.getByRole('button', { name: 'Source', exact: true }).click();
+      await expect(panel.locator('#source-line-1 code')).toHaveText('Journal Windows 😀');
+      const unicodeDownload = page.waitForEvent('download');
+      await panel.getByRole('link', { name: copy.download, exact: true }).click();
+      expect(await readFile((await (await unicodeDownload).path())!)).toEqual(unicodeBytes);
+      await open('broken-encoding.txt');
+      await expect(panel.locator('.text-preview')).toHaveText('damaged text �');
+
       // Genuine Sidebar -> Git worktree -> fresh trust -> rekeyed files, not mocked DTOs.
       const checkout = path.join(root, 'checkout');
       await page.getByRole('button', { name: 'Create a worktree', exact: true }).click();

@@ -2,7 +2,7 @@
 
 > **Status: IN PROGRESS** (2026-11-29)
 >
-> Both comparison passes and focused verification consolidated: 56 criteria, 26 bounded findings closed and 30 open. See §204 for native extension effects, §§205–206 for prompt inspection, §210 for Stop settlement, §212 for native SSE reconnect, and §213 for agent retry policy. The wider report remains open.
+> Both comparison passes and focused verification consolidated: 56 criteria, 27 bounded findings closed and 29 open. See §204 for native extension effects, §§205–206 for prompt inspection, §210 for Stop settlement, §212 for native SSE reconnect, §213 for agent retry policy, and §215 for text preview encodings. The wider report remains open.
 
 ## 1. Audit Reference
 
@@ -36,18 +36,18 @@
 
 | Status | Count | Details |
 |---|---:|---|
-| `DONE` | 26 | Six shared capabilities, two narrow non-gaps, eleven native plugin-package criteria, executable terminal/headless UI, native extension impact, both prompt-inspection findings, Stop settlement, native SSE reconnect and agent retry policy verified |
-| `PARTIAL` | 14 | Native foundations exist; specific semantic or verification gaps remain |
+| `DONE` | 27 | Six shared capabilities, two narrow non-gaps, eleven native plugin-package criteria, executable terminal/headless UI, native extension impact, both prompt-inspection findings, Stop settlement, native SSE reconnect, agent retry policy and text preview encodings verified |
+| `PARTIAL` | 13 | Native foundations exist; specific semantic or verification gaps remain |
 | `ABSENT` | 4 | Dedicated capability not found in inspected native owners |
 | `TO BE DEFINED` | 12 | Product/security/capability scope arbitration required |
 | `BLOCKED` | 0 | No audit-wide external blocker |
 | `IN PROGRESS` | 0 | No criterion separately classified IN PROGRESS |
 | `GAP ACCEPTED` | 0 | No final exclusion approved |
-| **Total** | **56** | **46.4% closed: (26 + 0) / 56 × 100** |
+| **Total** | **56** | **48.2% closed: (27 + 0) / 56 × 100** |
 
 This percentage is **not a functional parity score**. It measures closure of this report's deliberately bounded criteria, including unresolved decisions.
 
-**Latest closure checkpoint — §213:** RUN-06 is DONE for the approved Server/Web agent retry policy. DATA-03, RUN-05, CHAT-02/03, EXT-01/02 and PLG-01–11 remain DONE. Global: IN PROGRESS, 26/56 closed (46.4%), 30 open (14 PARTIAL, four ABSENT, 12 TO BE DEFINED).
+**Latest closure checkpoint — §215:** FILE-06 is DONE for the approved text preview encoding policy. RUN-05/06, DATA-03, CHAT-02/03, EXT-01/02 and PLG-01–11 remain DONE. Global: IN PROGRESS, 27/56 closed (48.2%), 29 open (13 PARTIAL, four ABSENT, 12 TO BE DEFINED).
 
 **Historical implementation checkpoint — §44:** Private optional package-state watermarks use existing locks/atomic writes, never note bodies or catalogue fields. Passive status GET is distinct from silent initialization and receipt-bound acknowledgement. Both CLI hosts acknowledge only after filtered/redacted output and flush; resumed/forked/print/JSON/RPC paths stay silent. Web literal pre/details content has unread counts, cold reconstruction, explicit Mark as read and workspace/trust/lifetime guards. No AiHarness changelog authoring/generation/human review, automatic assets, telemetry or plugin browser code is introduced.
 
@@ -64,7 +64,7 @@ This percentage is **not a functional parity score**. It measures closure of thi
 | Operations and SDK | 2 | 2 | 0 | 2 | 0 | 0 | 0 | 6 |
 | Web presentation and diagnostics | 2 | 0 | 1 | 2 | 0 | 0 | 0 | 5 |
 | Shared baseline | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 6 |
-| Files and previews | 0 | 5 | 0 | 1 | 0 | 0 | 0 | 6 |
+| Files and previews | 1 | 4 | 0 | 1 | 0 | 0 | 0 | 6 |
 | Shared state and reconnect | 1 | 1 | 0 | 1 | 0 | 0 | 0 | 3 |
 | Tool/configuration/resource contracts | 1 | 0 | 0 | 2 | 0 | 0 | 0 | 3 |
 | Plugin package implementation | 11 | 0 | 0 | 0 | 0 | 0 | 0 | 11 |
@@ -145,7 +145,7 @@ Each row states observed behavior, the bounded delta and evidence needed to clos
 | FILE-03 | TO BE DEFINED | **HTML preview includes an execution-policy decision.** W FileViewer uses `srcDoc` with `sandbox="allow-scripts"` for HTML preview. A's FilePreview falls through to text for HTML, with no corresponding executable HTML iframe. E3. W's sandbox does not include `allow-same-origin`; it must not be described as ordinary same-origin page execution. | Decide inert source versus an isolated preview. Any added execution needs explicit network/origin policy, opaque-origin/CSP tests, malicious script/resource fixtures and navigation/unmount disposal. Do not assert sandboxing alone prevents all outbound requests. |
 | FILE-04 | PARTIAL | **DOCX preview means different fidelity.** W accepts DOCX up to 10 MiB and converts through Mammoth to HTML, including data-URI images, with external-file access disabled and a restrictive response CSP. A extracts bounded text from `word/document.xml` only: 2 MiB compressed input/XML limits, 200,000 output characters, bounded ZIP entries/ratio/depth, no relationships/media/macros. E4. A document that opens with images in W may be text-only or refused in A. | Decide text-first versus rich preview separately from file-size limits. Verify images/tables/layout expectations, decompression abuse and external relationships. Reuse A's document guards; do not replace bounded extraction merely to match the Preview label. |
 | FILE-05 | PARTIAL | **Source coloration is not the same language engine.** W maps many extensions to Prism/refractor grammars with plain fallback. A applies a small regex highlighter only to ten named languages in `highlightSourceLine`. E5. HTML/YAML/C++ and multiline/tokenization behavior need not resemble W despite a source tab in both. | Decide supported syntax languages and correctness expectations; use representative multiline/string/comment fixtures plus long-file responsiveness, lazy-asset refusal and plain fallback. No measured performance advantage is established here. |
-| FILE-06 | PARTIAL | **Encoding changes whether a file is readable at all.** W explicitly recognizes UTF-16LE/BE BOMs, avoids splitting surrogate pairs and treats non-NUL invalid UTF-8 as replacement-decoded text. A rejects text decoding failures via fatal UTF-8 and marks a source binary on NUL in the first 8,192 bytes; no BOM-based UTF-16 branch in this handler. E2. A small Windows-generated UTF-16 log can lose its text preview independently of size. | Choose encoding policy; verify LE/BE BOMs, odd/truncated sequences, surrogate boundaries, invalid UTF-8 and genuine binary files. Keep encoding fallback separate from executable preview policy. |
+| FILE-06 | DONE | **Bounded text previews recognize UTF-16 LE/BE BOMs and replace invalid text sequences.** The user chose Pi Web's tolerant decoding. Native NUL sniffing still classifies files without a UTF-16 BOM; downloads and executable-preview policy are unchanged. E2 records the historical source delta. | §215 verifies both byte orders, astral characters, truncated sequences, invalid UTF-8, binary boundary, existing size/download limits and inert rendering with authenticated HTTP and emitted Server/static-Web Chromium. Paged file reading remains FILE-02. |
 
 ### Shared state and reconnect — refining BASE-01/BASE-06
 
@@ -4199,3 +4199,17 @@ Docker `run06-final` (`sha256:4e8840341e29e6af8865f741196294aef142af574394847642
 While qualifying FILE-06, the complete combined-Web owner exposed a RUN-06 regression: directing the shared settings load to the Server directory also changed the source of `followUpMode`, so the existing explicit `all` scenario made three assistant replies rather than two. The identical queue test fails on `run06-final` without FILE-06 and passes on its `data03-wire` predecessor. `agent-run-policy.ts` now directs only retry settings to the Server-owned directory and preserves the existing source for unrelated run settings; if both paths and trust match, it reuses the already loaded settings. No retry precedence or audit status changes.
 
 Docker `run06-final` with only the corrected policy source copied in passes **54 tests in the two complete combined-Web and run-admission owners**, including the queue regression and the entire §213 retry matrix. `/tmp/file06-queue-{run06-red,pre-run06,control}.log`. The FILE-06 decoder is not part of this correction.
+
+## 215. FILE-06 — Decode bounded text previews like Pi Web (2026-11-29)
+
+**Decision B:** support UTF-16 LE/BE selected by BOM and substitute `�` for malformed sequences in a recognized text preview, following pinned Pi Web `432366bd510c72ce7b678a6cb1220f9cac1ed56c`, `lib/text-preview.ts:22–85`. `GET /api/files/content` reads one stable bounded file. It tests the UTF-16 BOM before the existing 8,192-byte NUL sniff and decodes the whole text in one call. The leading BOM is consumed, embedded BOMs and valid surrogate pairs survive, and truncated/unpaired input is replacement-decoded. No inferred encoding without a BOM, paging (FILE-02), new executable preview (FILE-03), original-byte rewrite, or larger read/download limit.
+
+| Completion requirement | Verified evidence |
+|---|---|
+| UTF-16 byte order, surrogate handling and malformed text | Authenticated `file-preview-http.test.ts` exercises actual `files/content` responses for both BOMs, CJK and astral text, embedded BOM, odd LE trailing byte, unpaired BE surrogate, malformed UTF-8 and the existing UTF-8 BOM behavior. It checks decoded content and line counts while size remains the original byte length. |
+| Binary and resource boundaries | The same HTTP owner checks the unchanged NUL/binary response without content, oversized UTF-16 `413`/download metadata, exact original-byte attachment, and normal redaction of a synthetic credential after UTF-16 decoding. Combined-Web coverage independently exercises trust, Git/file/download behavior and read limits; the RUN-06 queue compatibility fix is recorded separately in §214. |
+| Actual application preview | `file-previews-live.spec.ts` uses emitted Server/static Web and a real UTF-16 BE `.html` fixture: the reader shows source and literal preview without executing its script, renders the replacement character for invalid UTF-8, and downloads the unchanged UTF-16 bytes. The complete EN/FR desktop/mobile light/dark preview matrix keeps its existing baselines. |
+
+Docker `file06-qualified` (`sha256:7d6a2c7020a2f397f1f437ec6a5b2f518b7739c177f7018b405a13789a52a2c4`): **70 tests in five complete owners**, architecture and workspace/parity typecheck, and **four Chromium cases with zero retries** on an unchanged-image control. The predecessor fails the expanded authenticated decoder witness and still passes the configured UTF-8 BOM/binary/size/download controls. Retained validation failures include initial CLI compiler SIGABRT, two separate E2E subprocess SIGSEGVs (undetermined), the first browser fixture trying to open a file while the explorer was still on Changes, and the isolated §214 queue regression. The passing control neither explains the subprocess signals nor changes deadlines or baselines. `/tmp/file06-{http-red,source-first,build,build-control,owners,browser,browser-control,qualified-build,qualified-owners,qualified-types,qualified-browser,qualified-browser-control,docs}.log`. Only FILE-06 changed status.
+
+**FILE-06: DONE. Audit: IN PROGRESS — 27/56 closed (48.2%), 29 open (13 PARTIAL, four ABSENT, 12 TO BE DEFINED).**
