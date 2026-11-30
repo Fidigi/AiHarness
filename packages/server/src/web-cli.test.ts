@@ -52,5 +52,6 @@ describe('ai-harness-web CLI', () => {
     expect(parseWebCliArgs(['--help'], {}).help).toBe(true);
     expect(webCliHelp()).toContain('ai-harness-web');
     expect(webCliHelp()).toContain('--hostname');
+    expect(webCliHelp()).toContain('update --check');
   });
 });

@@ -18,6 +18,8 @@ ai-harness-web --hostname 127.0.0.1 --port 3080 --no-open
 
 Sous Unix, utilisez `ai-harness-web status`, `ai-harness-web open [--port <port>]` et `ai-harness-web stop [--port <port>]` avec le même compte système, le même répertoire temporaire et le même espace réseau que le lanceur. `open` et `stop` refusent de choisir si plusieurs instances correspondent. Le lanceur utilise un reçu local privé et un canal loopback authentifié, pas une route HTTP publique ni un signal envoyé à un PID enregistré. Un reçu périmé est ignoré, pas supprimé. `stop` attend la confirmation de l’arrêt propre ; un délai expiré n’annule pas une demande déjà admise. Laissez Docker ou systemd gérer les instances qu’ils supervisent. Sous Windows ou sans répertoire temporaire privé utilisable, le démarrage reste possible mais ces commandes locales sont indisponibles.
 
+`ai-harness-web update --check` compare sur demande la version installée du lanceur avec la dernière version stable publiée par AiHarness sur GitHub. Il ne transmet aucun identifiant et ne télécharge ni n’installe de paquet. `AI_HARNESS_DISABLE_UPDATE_CHECK=1` ou `AI_HARNESS_OFFLINE=1` bloque la vérification ; l’URL personnalisée de la rubrique À propos n’affecte pas cette commande. Mettez à jour via la méthode d’installation d’origine.
+
 En développement, API3099 et Vite3080 sont deux processus ; le lanceur de production sert un seul port. Consultez les [modes de lancement](./user-guide.md) plutôt que d’exposer un serveur de développement comme artefact de production.
 
 | Configuration | Frontière opérationnelle |

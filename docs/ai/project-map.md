@@ -54,7 +54,7 @@ Development ports differ from the combined launcher:
 - Vite Web development server: `3080`
 - Express development server: `3099`
 - Vite proxies `/api` and WebSocket upgrades to `127.0.0.1:3099`
-- `ai-harness-web` serves the API and built Web assets together on `127.0.0.1:3080` by default
+- `ai-harness-web` serves the API and built Web assets together on `127.0.0.1:3080` by default. On Unix, `packages/server/src/runtime/web-instance.ts` owns the launcher-only authenticated local control plane for `status`, `open` and `stop`; it does not add an Express route. `update --check` uses the explicit launcher check in `runtime/app-update.ts`, separate from the Web About cache.
 
 ## 3. Repository Navigation
 

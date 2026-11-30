@@ -5,6 +5,7 @@ import { openExternalTarget } from '@ai-harness/core';
 import { fileURLToPath } from 'node:url';
 import { parseWebCliArgs, parseWebInstanceCommand, webCliHelp, type WebInstanceCommand } from './web-cli-options.js';
 import { listWebInstances, publishWebInstance } from './runtime/web-instance.js';
+import { checkWebLauncherUpdate } from './runtime/app-update.js';
 
 let redact = (value: string) => value;
 
@@ -40,6 +41,14 @@ async function runInstanceCommand(command: WebInstanceCommand): Promise<void> {
 
 async function runWebCli(): Promise<void> {
   const args = process.argv.slice(2);
+  if (args[0] === 'update') {
+    if (args.length !== 2 || args[1] !== '--check') throw new Error('Utilisez ai-harness-web update --check (aucune installation automatique).');
+    const result = await checkWebLauncherUpdate();
+    console.log(result.available
+      ? `Mise à jour disponible : ${result.current} → ${result.latest}\n${result.url}`
+      : `Aucune version plus récente (version installée : ${result.current}, publiée : ${result.latest}).`);
+    return;
+  }
   const command = parseWebInstanceCommand(args);
   if (command) { await runInstanceCommand(command); return; }
   const options = parseWebCliArgs(args, process.env);

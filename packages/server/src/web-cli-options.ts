@@ -77,6 +77,7 @@ Instances locales :
   status                  Lister les instances vérifiées
   open [--port <port>]    Ouvrir le navigateur pour une instance
   stop [--port <port>]    Arrêter proprement une instance
+  update --check         Vérifier la version publiée sans installer
 
 Options :
   -h, --help              Afficher cette aide
