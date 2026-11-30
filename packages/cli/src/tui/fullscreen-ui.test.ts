@@ -110,6 +110,33 @@ describe('FullscreenUI', () => {
     expect(chunks.join('').split('\x1b[?1049l')[1]).not.toContain(packet);
   });
 
+  it('applies live layout preferences without modifying drafts or underlying transcript', () => {
+    const { screen, chunks } = createScreen(60, 24);
+    const settings = { editorPaddingX: 2, outputPad: 1 as 0 | 1, autocompleteMaxVisible: 3, showHardwareCursor: false,
+      hideThinkingBlock: true, markdown: { codeBlockIndent: '    ' } };
+    const ui = new FullscreenUI({ output: screen, layoutSettings: () => settings });
+    const thinking = vi.fn(() => 'THINKING_PROJECTION');
+    ui.enter(); ui.setInput('a🙂z', 1);
+    expect(chunks.join('')).toContain('\x1b[?25l');
+    expect(chunks.at(-1)).toContain('\x1b[7m🙂\x1b[27m');
+    expect(stripVTControlCharacters(chunks.at(-1)!).split('\n').at(-1)).toBe('  > a🙂z');
+    const original = '```ts\nRAW_CODE\n```';
+    ui.addTranscriptEntry({ type: 'assistant', content: original, hiddenThinking: thinking });
+    expect(thinking).not.toHaveBeenCalled();
+    expect(stripVTControlCharacters(chunks.at(-1)!)).toContain('\n     RAW_CODE');
+    expect(ui.getTranscriptMarkdown()).toContain(original);
+    ui.showCompletions(['/aaa', '/bbb', '/ccc', '/ddd']);
+    expect(chunks.at(-1)).toContain('/ccc'); expect(chunks.at(-1)).not.toContain('/ddd');
+    ui.setInput('a🙂z', 1);
+    settings.showHardwareCursor = true; settings.hideThinkingBlock = false; settings.outputPad = 0;
+    ui.render();
+    expect(chunks.at(-2)).toBe('\x1b[?25h');
+    expect(chunks.at(-1)).toContain('THINKING_PROJECTION');
+    expect(chunks.at(-1)).not.toContain('/ccc');
+    expect(stripVTControlCharacters(chunks.at(-1)!)).toContain('\n    RAW_CODE');
+    ui.leave();
+  });
+
   it('renders transcript and input in separate regions', () => {
     const { screen, chunks } = createScreen();
     const ui = new FullscreenUI({ output: screen });

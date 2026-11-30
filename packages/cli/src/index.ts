@@ -93,7 +93,7 @@ import { FullscreenInput } from './tui/fullscreen-input.js';
 import { TerminalInteractions } from './tui/terminal-interactions.js';
 import { SessionSelector } from './tui/session-selector.js';
 import { EditorState } from './tui/editor-state.js';
-import { unsupportedCliSettings } from './tui/terminal-settings.js';
+import { boundedCompletionCandidates, unsupportedCliSettings } from './tui/terminal-settings.js';
 import { cliCacheNotices, formatCliCacheNotices } from './tui/cache-notices.js';
 import { KeypressFilteredInput } from './utils/keypress-gate.js';
 import { configuredThemeSelection, configuredThemeSources } from './cli/theme-sources.js';
@@ -224,6 +224,11 @@ function formatAgentSettingsSummary(resolved: ResolvedAgentSettings): string {
     ['retry.maxRetries', resolved.settings.retry?.maxRetries ?? 3, 'retry.maxRetries'],
     ['theme (saved)', resolved.settings.theme ?? 'auto', 'theme'],
     ['tuiMode (saved; restart)', resolved.settings.tuiMode ?? 'fullscreen', 'tuiMode'],
+    ['hideThinkingBlock', resolved.settings.hideThinkingBlock ?? false, 'hideThinkingBlock'],
+    ['editorPaddingX', resolved.settings.editorPaddingX ?? 0, 'editorPaddingX'],
+    ['outputPad', resolved.settings.outputPad ?? 1, 'outputPad'],
+    ['autocompleteMaxVisible', resolved.settings.autocompleteMaxVisible ?? 5, 'autocompleteMaxVisible'],
+    ['showHardwareCursor (fullscreen)', resolved.settings.showHardwareCursor ?? false, 'showHardwareCursor'],
   ];
   return [
     `Agent settings: ${resolved.paths.global}`,
@@ -662,6 +667,7 @@ async function main(): Promise<void> {
     createTextRedactor: () => outputCredentialRedactor.createStream(),
     terminalLinks: () => terminalTitleEnabled && terminalPresentation(process.env, settingsResolution.settings.terminal).links,
     terminalImage,
+    layoutSettings: terminalTitleEnabled ? () => settingsResolution.settings : undefined,
   };
   let publishedTitle:string|undefined;
   const publishTerminalTitle=(title?:string):void=>{
@@ -3385,11 +3391,12 @@ async function main(): Promise<void> {
     fullscreenInput.setPrompt(sessionPrompt());
     fullscreenInput.start();
   } else {
+    const padPrompt = (prompt: string): string => ' '.repeat(terminalTitleEnabled ? settingsResolution.settings.editorPaddingX ?? 0 : 0) + prompt;
     const rl = readline.createInterface({
       input: filteredTerminalInput,
       output: process.stdout,
-      prompt: sessionPrompt(),
-      completer: (line: string): [string[], string] => [completeCommands(line), line],
+      prompt: padPrompt(sessionPrompt()),
+      completer: (line: string): [string[], string] => [boundedCompletionCandidates(completeCommands(line), settingsResolution.settings.autocompleteMaxVisible ?? 5), line],
       escapeCodeTimeout: TERMINAL_ESCAPE_CODE_TIMEOUT_MS,
       // Node 24's native history normalizes/reverses multiline entries. Own exact drafts instead.
       historySize: 0,
@@ -3498,7 +3505,7 @@ async function main(): Promise<void> {
     inputDriver = {
       prompt: (preserveCursor = false) => drawPrompt(preserveCursor),
       close: () => { regularClosed = true; stopEditorKeys(); process.stdout.off('resize',resizeEditor); releaseGate(); escapeSequence.cancel(); rl.close(); },
-      setPrompt: prompt => rl.setPrompt(prompt),
+      setPrompt: prompt => rl.setPrompt(padPrompt(prompt)),
       getValue: () => rl.line,
       getCursor: () => rl.cursor,
       getRevision: () => editor.revision,

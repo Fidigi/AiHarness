@@ -13,6 +13,7 @@ import { statusLines, type TerminalStatus } from './status.js';
 import { clipTerminalText, TerminalTextFilter, terminalText, wrapTerminalText } from './terminal-text.js';
 import { terminalLink } from './terminal-presentation.js';
 import { graphicsSequence, sizePreview, type TerminalImageOptions } from './terminal-graphics.js';
+import type { TerminalLayoutSettings } from './terminal-settings.js';
 
 interface TerminalTextRedactor {
   push(chunk: string): string;
@@ -28,6 +29,7 @@ export interface TerminalOptions {
   createTextRedactor?: () => TerminalTextRedactor;
   terminalLinks?: () => boolean;
   terminalImage?: () => TerminalImageOptions | undefined;
+  layoutSettings?: () => TerminalLayoutSettings;
 }
 
 export interface TranscriptEntry {
@@ -76,6 +78,7 @@ export class TerminalUI {
   private readonly createTextRedactor?: () => TerminalTextRedactor;
   private readonly terminalLinks?: () => boolean;
   protected readonly terminalImage?: () => TerminalImageOptions | undefined;
+  protected readonly layoutSettings?: () => TerminalLayoutSettings;
   protected nextImageId(): number { return randomInt(1, 2 ** 32); }
   protected terminalStatus?: TerminalStatus;
 
@@ -114,7 +117,7 @@ export class TerminalUI {
     if (entry.toolResult !== undefined && this.toolOutputCollapsed()) {
       return `${entry.toolResult ? `[${entry.toolResult}] ` : ''}[Tool output collapsed]`;
     }
-    const label = entry.hiddenThinking?.();
+    const label = this.layoutSettings?.().hideThinkingBlock ? undefined : entry.hiddenThinking?.();
     return label ? `${this.safeText(label)}${text ? `\n${text}` : ''}` : text;
   }
   protected entryBytes(entry:Pick<TranscriptEntry,'content'|'display'|'toolResult'>):number{return Buffer.byteLength(entry.content)+Buffer.byteLength(entry.display?.text??'')+Buffer.byteLength(entry.toolResult??'');}
@@ -138,6 +141,7 @@ export class TerminalUI {
     this.createTextRedactor = options.createTextRedactor;
     this.terminalLinks = options.terminalLinks;
     this.terminalImage = options.terminalImage;
+    this.layoutSettings = options.layoutSettings;
     const mode = typeof options.theme === 'string' ? options.theme : options.theme?.mode || 'dark';
     this.theme = typeof options.theme === 'object'
       ? options.theme
@@ -205,7 +209,7 @@ export class TerminalUI {
     }
 
     const prompt = chalk.bold.hex(this.theme.colors.userMessageText)('you> ');
-    console.log(prompt + this.safeText(content));
+    console.log(this.padOutput(prompt + this.safeText(content)));
   }
 
   /** Display assistant response (non-streaming, for /command output) */
@@ -217,11 +221,11 @@ export class TerminalUI {
 
     const border = chalk.hex(this.theme.colors.borderMuted);
     const body = chalk.hex(this.theme.colors.text);
-    console.log(border('┌─ Assistant'));
+    console.log(this.padOutput(border('┌─ Assistant')));
     // Render Markdown before formatting the assistant frame.
     const lines = this.renderMarkdown(this.safeText(content)).split('\n');
-    for (const line of lines) console.log(border('│ ') + body(line));
-    console.log(border('└──────────────'));
+    for (const line of lines) console.log(this.padOutput(border('│ ') + body(line)));
+    console.log(this.padOutput(border('└──────────────')));
     console.log();
   }
 
@@ -268,14 +272,14 @@ export class TerminalUI {
     const border = chalk.hex(this.theme.colors.borderMuted);
     const redactor = this.createSafeTextRedactor();
     const label = workingFrame?.();
-    process.stdout.write(border(`┌─ Assistant${label ? ` · ${this.safeText(label)}` : ''}\n│ `));
+    process.stdout.write(this.padOutput(border(`┌─ Assistant${label ? ` · ${this.safeText(label)}` : ''}\n│ `)));
     const write = (text: string): void => {
       if (!text) return;
       if (text.includes('\n')) {
         const parts = text.split('\n');
         for (let i = 0; i < parts.length; i++) {
           process.stdout.write(parts[i]);
-          if (i < parts.length - 1) process.stdout.write('\n' + border('│ '));
+          if (i < parts.length - 1) process.stdout.write('\n' + this.padOutput(border('│ ')));
         }
       } else process.stdout.write(text);
     };
@@ -295,7 +299,7 @@ export class TerminalUI {
     return {
       write: (text: string) => present(redactor.push(text)),
       showHiddenThinking: frame => {
-        const label = this.isStreaming && frame();
+        const label = this.isStreaming && !this.layoutSettings?.().hideThinkingBlock && frame();
         if (label) present(`\n${this.safeText(label)}\n`);
       },
       finish: () => {
@@ -320,9 +324,33 @@ export class TerminalUI {
     if (image && options && placement) process.stdout.write(`${graphicsSequence(options.protocol, image, placement, this.nextImageId())}\n`);
   }
 
+  protected padOutput(text: string): string {
+    const pad = this.layoutSettings && (this.layoutSettings().outputPad ?? 1);
+    return pad === 1 ? text.replace(/^(?=.)/gm, ' ') : text;
+  }
+
+  protected codeIndent(): string {
+    const value = this.layoutSettings?.().markdown?.codeBlockIndent ?? (this.layoutSettings ? '  ' : '');
+    return this.safeText(value).replace(/[\n\t]/gu, ' ').slice(0, 128);
+  }
+
+  protected indentCodeFences(text: string): string {
+    const indent = this.codeIndent();
+    if (!indent) return text;
+    let fence: string | undefined;
+    return text.split('\n').map(line => {
+      const marker = /^ {0,3}(`{3,}|~{3,})(.*)$/u.exec(line);
+      if (!fence && marker) { fence = marker[1]; return line; }
+      if (fence && marker && marker[1]![0] === fence[0] && marker[1]!.length >= fence.length && marker[2]!.trim() === '') {
+        fence = undefined; return line;
+      }
+      return fence ? indent + line : line;
+    }).join('\n');
+  }
+
   /** Write unframed command output. Fullscreen backends override this sink. */
   writeOutput(output: string): void {
-    process.stdout.write(`${this.safeText(output, true)}\n\n`);
+    process.stdout.write(`${this.padOutput(this.safeText(output, true))}\n\n`);
   }
 
   /** Deliberate local-only bypass used solely by `/credential reveal <provider>`. */
@@ -843,8 +871,9 @@ ${chalk.bold('Main environment variables:')}
       return `\u0001P${index}\u0002`;
     };
 
+    const indent = this.codeIndent();
     let result = this.safeText(text).replace(/```(?:([\w+#-]+))?\s*\n?([\s\S]*?)```/g, (_, lang: string | undefined, code: string) => {
-      const body = chalk.hex(this.theme.colors.mdCodeBlock)(code.replace(/\n$/, ''));
+      const body = chalk.hex(this.theme.colors.mdCodeBlock)(code.replace(/\n$/, '').split('\n').map(line => indent + line).join('\n'));
       const label = chalk.bgHex(this.theme.colors.customMessageBg)
         .hex(this.theme.colors.customMessageLabel)(` ${lang ?? 'code'} `);
       return protect(`${label}\n${body}`);

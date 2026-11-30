@@ -2,6 +2,7 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { stripVTControlCharacters } from 'node:util';
 import { spawn as spawnPty } from 'node-pty';
 import { expect, it, vi } from 'vitest';
 import { JsonlSessionStore, SessionManager } from '@ai-harness/core';
@@ -17,6 +18,8 @@ it.each([undefined, 'resume-hint'] as const)('prints the configured fullscreen e
     await mkdir(cwd); await mkdir(agent);
     await writeFile(path.join(agent, 'settings.json'), JSON.stringify({ quietStartup: true, fullscreenExitOutput,
       fullscreenScrollbar: 'auto', fullscreenWheelScrollLines: 2, terminal: { hyperlinks: fullscreenExitOutput !== 'resume-hint' },
+      editorPaddingX: 2, outputPad: fullscreenExitOutput === 'resume-hint' ? 0 : 1,
+      showHardwareCursor: fullscreenExitOutput === 'resume-hint', autocompleteMaxVisible: 3,
       ...(fullscreenExitOutput === 'resume-hint' ? { fullscreenCopyOnSelect: false } : {}) }));
     const store = new JsonlSessionStore(sessions), manager = new SessionManager({ store });
     const session = await manager.create({ cwd, title: 'Exit fixture' });
@@ -36,7 +39,8 @@ it.each([undefined, 'resume-hint'] as const)('prints the configured fullscreen e
     if (fullscreenExitOutput === 'resume-hint') expect(output).not.toContain('\x1b]8;;https://example.invalid/docs');
     else await wait('\x1b]8;;https://example.invalid/docs\x1b\\');
     expect(output).not.toContain('\x1b]8;;file:');
-    terminal.write('UNSENT_EXIT_DRAFT'); await wait('UNSENT_EXIT_DRAFT');
+    terminal.write('/\t'); await wait('/help');
+    terminal.write('\u0015UNSENT_EXIT_DRAFT'); await wait('UNSENT_EXIT_DRAFT');
     const visible = () => output.slice(output.lastIndexOf('\x1b[2J\x1b[H'));
     expect(visible()).not.toContain('EARLIEST_WHEEL_MARKER');
     expect(visible()).not.toContain('┃');
@@ -52,13 +56,17 @@ it.each([undefined, 'resume-hint'] as const)('prints the configured fullscreen e
     await vi.waitFor(() => expect(visible()).toContain('EARLIEST_WHEEL_MARKER'));
     terminal.write('\x1b[<73;5;4M\x1b[<73;5;4M\x1b[<73;5;4M\x1b[<73;5;4M');
     await vi.waitFor(() => expect(visible()).toContain('VISIBLE_EXIT_ANSWER'));
-    const row = visible().split('\n').findIndex(line => line.includes('VISIBLE_EXIT_ANSWER')) + 1;
+    const lines = stripVTControlCharacters(visible()).split('\n');
+    const row = lines.findIndex(line => line.includes('VISIBLE_EXIT_ANSWER')) + 1;
+    const column = lines[row - 1]!.indexOf('VISIBLE_EXIT_ANSWER') + 1;
+    expect(column).toBe(fullscreenExitOutput === 'resume-hint' ? 12 : 13);
+    const end = column + 'VISIBLE_EXIT_ANSWER'.length - 1;
     const payload = `\x1b]52;c;${Buffer.from('VISIBLE_EXIT_ANSWER').toString('base64')}\x07`;
-    terminal.write(`\x1b[<0;12;${row}M\x1b[<32;30;${row}M`);
+    terminal.write(`\x1b[<0;${column};${row}M\x1b[<32;${end};${row}M`);
     await vi.waitFor(() => expect(visible()).toContain('\x1b[7mVISIBLE_EXIT_ANSWER\x1b[27m'));
     expect(output).not.toContain(payload);
     const beforeRelease = output.length;
-    terminal.write(`\x1b[<0;30;${row}m`);
+    terminal.write(`\x1b[<0;${end};${row}m`);
     if (fullscreenExitOutput === 'resume-hint') {
       await vi.waitFor(() => expect(output.slice(beforeRelease)).toContain('\x1b[7mVISIBLE_EXIT_ANSWER'));
       expect(output).not.toContain(payload);
