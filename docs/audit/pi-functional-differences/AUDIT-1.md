@@ -2,7 +2,7 @@
 
 > **Status: IN PROGRESS** (2026-11-30)
 >
-> 48 of 56 criteria are closed; 8 remain open. See §§238–239 for verified Web session idle retention.
+> 49 of 56 criteria are closed (48 verified, one accepted gap); 7 remain open. See §240 for the session-format decision.
 
 ## 1. Audit Reference
 
@@ -25,7 +25,7 @@
 - `P`, `W` and `A` below mean the pinned Pi repository, pinned Pi Web repository and pinned AiHarness checkout. Relative evidence paths are anchored to these exact states, not floating default branches. The historical local Pi v1.6.0 checkout was not substituted for the fresh upstream snapshot.
 - This is a **static functional inventory**, not side-by-side runtime certification, a full provider/model wire audit, exhaustive settings/extension-event/RPC compatibility, performance measurement, security penetration test or visual assessment. Existing test files identify coverage to reuse; only the focused native plugin commands explicitly recorded in §6 have fresh runtime credit.
 - The initial source comparison used no personal credentials, real service calls, browser journeys or destructive host operations. Subsequent native tests and browser journeys run in Docker with disposable fixtures; their exact scope/results appear in §6 and the later receipts. No upstream test suite or real third-party plugin was executed. The first application-impact lot strengthened existing scenarios. The subsequent approved §12 lot modifies three Core implementation files and reuses/extends the owning tests and CLI/HTTP/public-declaration fixtures; no new scenario framework or live-account mode is added.
-- `DONE` below closes only the explicitly bounded criterion with its recorded evidence, not whole-feature runtime equivalence. `ABSENT` means no dedicated native facility was found in the inspected owners, not proof that no extension could implement it. Status is separate from the recommendation; none of the latter is an accepted gap.
+- `DONE` below closes only the explicitly bounded criterion with its recorded evidence, not whole-feature runtime equivalence. `ABSENT` means no dedicated native facility was found in the inspected owners, not proof that no extension could implement it. Status is separate from the recommendation; only an explicit decision in §5 can accept a gap.
 - Pi Web wraps Pi and shares its files/configuration; AiHarness is an independent platform. A dependency version match is not equality with the latest Pi commit, including Pi's later Responses replay fix.
 - Both passes use the same pinned commits. The 26 broad criteria and 19 finer-grained criteria retain their IDs; detailed rows refine broad findings rather than adding 19 independent missing features. Shared-baseline DONE rows mean capability existence, not semantic equality.
 - Distinguish confirmed source deltas, native policy alternatives, unverified lifecycle equivalence and confirmed non-gaps. Source line anchors in §8 are navigation aids; proposed checks describe future acceptance, not executed tests.
@@ -39,15 +39,15 @@
 | `DONE` | 48 | Six shared capabilities, two narrow non-gaps, eleven native plugin-package criteria, executable terminal/headless UI, native extension impact, both prompt-inspection findings, Stop settlement, native SSE reconnect, shared read receipts, proven-owner lock recovery, agent retries, all six Files and previews criteria, all four Terminal criteria, both Web side-chat criteria, same-conversation Web history edits, llama.cpp router management, local Web launcher controls, configured Node SDK, Web session idle retention, idle cache-warming default, all ten on-demand account integrations and offline PlantUML preview verified |
 | `PARTIAL` | 1 | Native foundations exist; specific semantic or verification gaps remain |
 | `ABSENT` | 0 | No remaining criterion classified ABSENT |
-| `TO BE DEFINED` | 7 | Product/security/capability scope arbitration required |
+| `TO BE DEFINED` | 6 | Product/security/capability scope arbitration required |
 | `BLOCKED` | 0 | No audit-wide external blocker |
 | `IN PROGRESS` | 0 | No criterion separately classified IN PROGRESS |
-| `GAP ACCEPTED` | 0 | No final exclusion approved |
-| **Total** | **56** | **85.7% closed: (48 + 0) / 56 × 100** |
+| `GAP ACCEPTED` | 1 | SES-03: Pi/Pi Web journal formats stay separate (§240) |
+| **Total** | **56** | **87.5% closed: (48 + 1) / 56 × 100** |
 
 This percentage is **not a functional parity score**. It measures closure of this report's deliberately bounded criteria, including unresolved decisions.
 
-**Latest closure checkpoint — §239:** RUN-04 is DONE for native Web session-owned MCP and isolated extension retention. Global: IN PROGRESS, 48/56 closed (85.7%), 8 open (one PARTIAL, seven TO BE DEFINED), none ABSENT.
+**Latest closure checkpoint — §240:** SES-03 is GAP ACCEPTED. Global: IN PROGRESS, 49/56 closed (87.5%), 7 open (one PARTIAL, six TO BE DEFINED), none ABSENT.
 
 **Historical implementation checkpoint — §44:** Private optional package-state watermarks use existing locks/atomic writes, never note bodies or catalogue fields. Passive status GET is distinct from silent initialization and receipt-bound acknowledgement. Both CLI hosts acknowledge only after filtered/redacted output and flush; resumed/forked/print/JSON/RPC paths stay silent. Web literal pre/details content has unread counts, cold reconstruction, explicit Mark as read and workspace/trust/lifetime guards. No AiHarness changelog authoring/generation/human review, automatic assets, telemetry or plugin browser code is introduced.
 
@@ -59,7 +59,7 @@ This percentage is **not a functional parity score**. It measures closure of thi
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
 | Terminal | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 4 |
 | Models and economics | 4 | 1 | 0 | 1 | 0 | 0 | 0 | 6 |
-| Sessions | 3 | 0 | 0 | 1 | 0 | 0 | 0 | 4 |
+| Sessions | 3 | 0 | 0 | 0 | 0 | 0 | 1 | 4 |
 | Extensions | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 2 |
 | Operations and SDK | 5 | 0 | 0 | 1 | 0 | 0 | 0 | 6 |
 | Web presentation and diagnostics | 3 | 0 | 0 | 2 | 0 | 0 | 0 | 5 |
@@ -97,7 +97,7 @@ Each row states observed behavior, the bounded delta and evidence needed to clos
 |---|---|---|
 | SES-01 | DONE | Native Web reproduces Pi Web's staged edit and two-step navigate/resend behavior (W1/W2/A5). Same ID and URL, root or retained turn, original entries searchable and reopenable, independent copy remains distinct. Navigation refusal retains staging; a subsequent prompt refusal does not undo the accepted navigation. See §232 for authenticated HTTP, journal/accounting and Chromium evidence. |
 | SES-02 | DONE | Pi Web `/side` is a user-driven detour beside a running parent (W2). The native Web panel has a separate persisted side relation, inherited-context boundary, composer, run/Stop and search target. Core, authenticated HTTP and real Chromium qualify the approved scope; it is not a model-dispatched child agent or an ordinary fork. See §§225–226. |
-| SES-03 | TO BE DEFINED | Pi and Pi Web share Pi JSONL/config/auth/resources. AiHarness uses native v2 journals, API 2 and native package/resource contracts; similar JSONL syntax is not shared-store interoperability. Sources W1/P2/A5/A6. Decide whether migration/import is needed. Close via a bounded read-only importer with fixtures, provenance and private-field policy, or explicit no-compatibility acceptance; never point both products at one writable store. |
+| SES-03 | GAP ACCEPTED | Approved A (§§5, 240): no Pi/Pi Web journal importer and no shared writable session store. AiHarness native v2 JSONL import remains supported (§236). Similar JSONL syntax is not interoperability. Sources W1/P2/A5/A6. |
 
 ### Extensions
 
@@ -226,6 +226,7 @@ Only DONE and GAP ACCEPTED count toward closure. Implementation proposals need s
 
 | ID | Dated decision | Justification | Re-examination trigger |
 |---|---|---|---|
+| SES-03 | 2026-11-30: user chose A to keep the journal formats separate | No cross-format importer or shared writable store. Keep the verified native v2 import without taking on a foreign journal's private fields, ancestry and lifecycle semantics. This is not a decision on SEC-01 or credential interoperability. | An explicit future migration requirement opens a new criterion, scoped to read-only input, provenance and private-field policy. |
 | All open criteria | 2026-11-23: user requests the closest possible functional behavior to Pi and Pi Web, with explicit plugin implementation verification | Functional proximity is the preferred direction, replacing a neutral integrate-or-not stance. No individual implementation, foreign ABI compatibility promise, lifecycle-script permission, security weakening or accepted exclusion follows automatically | Concrete native capability/security contract and scoped acceptance evidence before implementation |
 | EXT-02, PLG-01–PLG-11 | 2026-11-23: user explicitly wants equivalent plugin impact, not compatibility with Pi plugins | Use native AiHarness contracts to achieve comparable application effects. Pi import/manifest/API adapters and unchanged upstream plugin execution are not acceptance requirements. Existing findings are reframed; this is not acceptance of reduced plugin capability | A demonstrated missing native effect or an explicit later request for interoperability |
 | EXT-02 / PLG-10 scoped tool-result behavior | 2026-11-23: user explicitly approves alignment with Pi on both identified points | Tool-result hooks may change bounded JSON details and normalized usage; handler failures preserve the last valid result and allow later handlers. Explicit veto/cancellation and host execution-capability ownership remain separate; no global permissive-hook policy | Scoped implementation/validation in §12; wider hooks/UI/session capabilities remain open |
@@ -280,7 +281,7 @@ Earlier recommendations below remain proposals and safety cautions, not decision
 | 5 | TERM-01–TERM-04 | Select terminal improvements individually: navigation and display usability before a general custom TUI/protocol stack | Medium to large; terminal capability/fallback matrix and PTYs |
 | 6 | RUN-01, RUN-03 | Verified local launcher control (§234) and configured Node startup with group-only trust, provider selection and session replacement (§§235–236) | Both closed in their native scopes; managed deployments and explicit SDK composition retain their existing authority |
 | 7 | CHAT-01, PREF-01 | Local PlantUML is delivered (§231); additional localization remains driven by user demand | CHAT-01 closed; PREF-01 needs locale/translation scope |
-| Preserve pending decision | SES-03, EXT-01, EXT-02, MOD-03, MOD-04, RUN-02, SEC-01 | Preserve native identity, security, privacy and billable defaults. Do not adopt foreign stores/ABIs, Radius or telemetry without explicit scope; idle warming is separately approved in §237 | Potentially large compatibility burden; explicit scope/trust/economic decision first |
+| Preserve pending decision | EXT-01, EXT-02, MOD-03, MOD-04, RUN-02, SEC-01 | Preserve native identity, security, privacy and billable defaults. Do not adopt foreign stores/ABIs, Radius or telemetry without explicit scope; idle warming is separately approved in §237 | Potentially large compatibility burden; explicit scope/trust/economic decision first |
 | No duplicate work | BASE-01–BASE-06 | Keep existing native capabilities; investigate only reproducible functional deltas | No feature implementation recommended by this inventory |
 
 Upstream side-chat ADR still lists reply-back/promotion and empty-detour persistence follow-ups. They are not delivered upstream capabilities to count as AiHarness gaps.
@@ -444,6 +445,7 @@ Qualitative ordering only: no measured effort, performance benefit, exploit seve
 | 2026-11-30 | MOD-05; §237 | TO BE DEFINED → DONE | `83e5a274`: approved B, `idle` on omission with unchanged explicit modes | 174 Docker tests in six files; pre-change omission/UI red controls, loopback requests, once-only usage and held Stop plus build/types/architecture/docs | Models and economics 4/6 DONE; MOD-04 remains PARTIAL; 47/56 DONE overall. |
 | 2026-11-30 | RUN-04; §238 | TO BE DEFINED → PARTIAL | `4961f45c`: Web visibility leases renew native MCP resource retention without admitting execution | 27 Docker owner tests and five focused Chromium cases; build/typecheck/architecture/docs | Isolated executable extension generation expiry/reactivation not changed; 47/56 remain DONE. |
 | 2026-11-30 | RUN-04; §239 | PARTIAL → DONE | `e872095b`: retire idle isolated instances and reactivate admitted factories on a new authorized run | 114 Docker tests in seven files and six focused Chromium cases, zero retries; build/types/architecture/docs | No passive factory execution or credential bootstrap, module rediscovery, shared-host eviction or external-writer interoperability; 48/56 DONE overall. |
+| 2026-11-30 | SES-03; §240 | TO BE DEFINED → GAP ACCEPTED | User chose A; §5 decision, native import boundary in `docs/ai/topics/session-sdk.md` and prior §236 receipt | Source review, 56-ID reconciliation, `make lint-docs`, `git diff --check` | Documentation only; no code change or new runtime claim. 49/56 closed, including one accepted gap. |
 
 ## 7. Glossary and Prefixes
 
@@ -4532,3 +4534,9 @@ Commits: `5000da25` (durable), `b0365558` / `a350f4f5` (Server and restart), `d6
 **Evidence.** `ai-harness:run04-close` (`sha256:bc8d47a6b9b47cb5f5f7479677d13521af27d193e5f563e5a0ea87963f6c91a0`): **114 Docker tests in seven owners**, including authenticated idle/held-run/lease and fresh-instance controls. The HTTP witness first denies a passive lease any credential-command effect (a normal admission runs its synthetic positive control), then checks cleanup, refusal of dormant command/Core fallback, no side effect on state/lease reads, revoked-trust refusal, resumption despite a changed module file, and refusal of a replaced cwd even after granting trust to the new directory. **Six Chromium cases** cover the same-tab draft/history and physical MCP retention path (§238), original resource controls and addressed native Web extension reload; isolated expiry/reactivation evidence is HTTP, not a separate browser claim. No retries, external provider I/O, live credentials or relaxed bundle ceilings. Build, architecture, workspace/parity TypeScript and docs checks passed.
 
 **RUN-04: DONE. Operations and SDK: 5/6 DONE. Audit: IN PROGRESS — 48/56 closed (85.7%), 8 open (one PARTIAL, seven TO BE DEFINED), none ABSENT.**
+
+## 240. SES-03 — Separate native and Pi session formats (2026-11-30)
+
+**Accepted gap.** The user chose A: keep Pi/Pi Web journals separate rather than adding a one-shot importer. AiHarness does not import those journals or share a writable session store with either product. The native workspace-scoped v2 JSONL import qualified in §236 is unchanged. No code changed and no new runtime evidence is claimed. This decision does not settle SEC-01. Revisit only if an explicit future migration requirement justifies a new read-only, provenance-aware criterion.
+
+**SES-03: GAP ACCEPTED. Sessions: three DONE and one GAP ACCEPTED. Audit: IN PROGRESS — 49/56 closed (87.5%), 7 open (one PARTIAL, six TO BE DEFINED), none ABSENT.**
