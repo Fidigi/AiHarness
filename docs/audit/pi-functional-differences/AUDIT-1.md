@@ -2,7 +2,7 @@
 
 > **Status: IN PROGRESS** (2026-11-30)
 >
-> 53 of 56 criteria are closed (50 verified, three accepted gaps); 3 remain open. See §245 for the decision to keep Pi/Pi Web data separate.
+> 54 of 56 criteria are closed (50 verified, four accepted gaps); 2 remain open. See §246 for the decision to keep native skill registry installation.
 
 ## 1. Audit Reference
 
@@ -39,15 +39,15 @@
 | `DONE` | 50 | Six shared capabilities, two narrow non-gaps, eleven native plugin-package criteria, executable terminal/headless UI, native extension impact, both prompt-inspection findings, Stop settlement, native SSE reconnect, shared read receipts, proven-owner lock recovery, agent retries, all six Files and previews criteria, all four Terminal criteria, both Web side-chat criteria, same-conversation Web history edits, llama.cpp router management, local Web launcher controls, configured Node SDK, Web session idle retention, idle cache-warming default, bounded Anthropic context recovery, preventive Anthropic terminal warning, all ten on-demand account integrations and offline PlantUML preview verified |
 | `PARTIAL` | 0 | No remaining criterion classified PARTIAL |
 | `ABSENT` | 0 | No remaining criterion classified ABSENT |
-| `TO BE DEFINED` | 3 | MOD-03, TOOL-02 and TOOL-03 require scope arbitration |
+| `TO BE DEFINED` | 2 | MOD-03 and TOOL-02 require scope arbitration |
 | `BLOCKED` | 0 | No audit-wide external blocker |
 | `IN PROGRESS` | 0 | No criterion separately classified IN PROGRESS |
-| `GAP ACCEPTED` | 3 | SES-03: separate journal formats (§240); PREF-01: English/French Web interface (§243); SEC-01: separate credential and configuration stores (§245) |
-| **Total** | **56** | **94.6% closed: (50 + 3) / 56 × 100** |
+| `GAP ACCEPTED` | 4 | SES-03: separate journal formats (§240); PREF-01: English/French Web interface (§243); SEC-01: separate credential and configuration stores (§245); TOOL-03: native skill registry only (§246) |
+| **Total** | **56** | **96.4% closed: (50 + 4) / 56 × 100** |
 
 This percentage is **not a functional parity score**. It measures closure of this report's deliberately bounded criteria, including unresolved decisions.
 
-**Latest closure checkpoint — §245:** SEC-01 is GAP ACCEPTED for the remaining store interoperability scope. Optional Basic Web sign-in stays delivered (§244). Global: IN PROGRESS, 53/56 closed (94.6%), 3 TO BE DEFINED and none PARTIAL or ABSENT.
+**Latest closure checkpoint — §246:** TOOL-03 is GAP ACCEPTED; native skill registry installation remains the supported path without an external installer. Global: IN PROGRESS, 54/56 closed (96.4%), 2 TO BE DEFINED and none PARTIAL or ABSENT.
 
 **Historical implementation checkpoint — §44:** Private optional package-state watermarks use existing locks/atomic writes, never note bodies or catalogue fields. Passive status GET is distinct from silent initialization and receipt-bound acknowledgement. Both CLI hosts acknowledge only after filtered/redacted output and flush; resumed/forked/print/JSON/RPC paths stay silent. Web literal pre/details content has unread counts, cold reconstruction, explicit Mark as read and workspace/trust/lifetime guards. No AiHarness changelog authoring/generation/human review, automatic assets, telemetry or plugin browser code is introduced.
 
@@ -66,7 +66,7 @@ This percentage is **not a functional parity score**. It measures closure of thi
 | Shared baseline | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 6 |
 | Files and previews | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 6 |
 | Shared state and reconnect | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 3 |
-| Tool/configuration/resource contracts | 1 | 0 | 0 | 2 | 0 | 0 | 0 | 3 |
+| Tool/configuration/resource contracts | 1 | 0 | 0 | 1 | 0 | 0 | 1 | 3 |
 | Plugin package implementation | 11 | 0 | 0 | 0 | 0 | 0 | 0 | 11 |
 
 ## 3. Traceability by Surface
@@ -161,7 +161,7 @@ Each row states observed behavior, the bounded delta and evidence needed to clos
 |---|---|---|---|
 | TOOL-01 | DONE | **Confirmed non-gap, and a comparison trap: CLI grammar is not stored-setting grammar.** P's `getToolListError` and A's `cliToolListError` both reject mixing plain names/patterns with modifiers in CLI selections; modifier lists cannot contain `*`. P's settings documentation permits mixing in stored `defaultTools`, which must not be mistaken for a CLI allowance. E9. `--tools read,+grep,-bash` is not an upstream feature missing from A. | Narrow static validation of both validators and P's CLI reference complete. Deferred MCP selection, no-tools precedence and stored-setting merge semantics remain separate, unverified criteria; no runtime compatibility claimed. |
 | TOOL-02 | TO BE DEFINED | **Code mode budgets/admission differ substantially.** P's built-in runner caps the VM heap at 256 MiB, defaults to two workers and queues for a slot up to 60 seconds. W sets the worker default to eight when unset/empty. A's defaults are absolute ceilings: 32 MiB VM, 10 seconds, 64 tool calls, concurrency four and bounded I/O/source; it refuses beyond eight active sandboxes rather than that waiting policy. E10. A script succeeding in W can legitimately refuse in A. The 60 seconds above is worker admission wait, not an asserted universal script runtime default. | Decide budgets, queueing and nested-call policy as one resource contract. Test saturation, cancellation while queued, nested deadlock, output/memory limits and tool authorization. Do not infer process RSS from a VM heap limit or loosen ceilings for nominal parity. |
-| TOOL-03 | TO BE DEFINED | **Skill installation is a different supply-chain operation.** W invokes `npx skills add … -y --agent pi` (up to 60 seconds) and interprets sanitized command output. A's registry installer fetches declared HTTPS Markdown, refuses redirects and validates SHA-256; explicit scope and capability are required at its route. E11. This is not equivalent package discovery/installation under a renamed namespace. A separately supports plugin packages; do not conflate them with this registry path. | Choose immutable bounded Markdown registry versus external installer execution, or explicitly separate both. Verify checksum/redirect/source changes, project trust, rollback and passive catalogue behavior; never add process execution implicitly to bridge an install button. |
+| TOOL-03 | GAP ACCEPTED | The user chose to keep the native skill registry. It fetches bounded HTTPS Markdown, refuses redirects and verifies the declared SHA-256; installation retains its explicit scope and capability checks. Pi Web delegates to `npx skills add … -y --agent pi` (E11). | No external skill installer or general multi-file package workflow is added to this registry path. Plugin package support is separate. A named catalogue or specific skill that the existing path cannot serve can justify a new criterion (§246). |
 
 ### Runtime lifecycle — refining RUN-01/BASE-01
 
@@ -230,6 +230,7 @@ Only DONE and GAP ACCEPTED count toward closure. Implementation proposals need s
 | RUN-02 | 2026-11-30: user chose revised B after checking the pinned Pi source | Deliver only the Anthropic preventive warning, not a provider error alert, telemetry, analytics or an account query. Authority is the selected native subscription adapter, not a string prefix. | A new provider warning or outbound telemetry would require separate explicit scope and evidence. |
 | PREF-01 | 2026-11-30: user chose A to keep the Web interface in English and French | Do not add Simplified or Traditional Chinese solely for parity. Keep the existing two-language scope and avoid maintaining two additional translations without a product requirement. | A concrete request to support a Chinese-speaking audience would open a new criterion covering translations, fallback, persistence and mobile layouts. |
 | SEC-01 | 2026-11-30: user explicitly declined imports from Pi or Pi Web | No dedicated import, discovery, migration or shared store for Pi/Pi Web configuration or provider credentials. Keep native encryption and trust; Basic Web sign-in is a separate, already delivered feature. SES-03 separately records journal isolation. | Only a new explicit product decision can open a new criterion; no migration work is authorized. |
+| TOOL-03 | 2026-11-30: user chose the native skill registry unless a specific catalogue or skill is identified | Keep bounded, checksum-verified Markdown installation without delegating to an external program; no concrete need justifies the additional execution trust. | A named catalogue or specific skill not served by the existing path could justify a new criterion and an explicit review of installation authority. |
 | All open criteria | 2026-11-23: user requests the closest possible functional behavior to Pi and Pi Web, with explicit plugin implementation verification | Functional proximity is the preferred direction, replacing a neutral integrate-or-not stance. No individual implementation, foreign ABI compatibility promise, lifecycle-script permission, security weakening or accepted exclusion follows automatically | Concrete native capability/security contract and scoped acceptance evidence before implementation |
 | EXT-02, PLG-01–PLG-11 | 2026-11-23: user explicitly wants equivalent plugin impact, not compatibility with Pi plugins | Use native AiHarness contracts to achieve comparable application effects. Pi import/manifest/API adapters and unchanged upstream plugin execution are not acceptance requirements. Existing findings are reframed; this is not acceptance of reduced plugin capability | A demonstrated missing native effect or an explicit later request for interoperability |
 | EXT-02 / PLG-10 scoped tool-result behavior | 2026-11-23: user explicitly approves alignment with Pi on both identified points | Tool-result hooks may change bounded JSON details and normalized usage; handler failures preserve the last valid result and allow later handlers. Explicit veto/cancellation and host execution-capability ownership remain separate; no global permissive-hook policy | Scoped implementation/validation in §12; wider hooks/UI/session capabilities remain open |
@@ -294,7 +295,7 @@ Upstream side-chat ADR still lists reply-back/promotion and empty-detour persist
 
 1. **Highest clarity value:** RUN-06 (cross-host retries), CHAT-03 (prompt provenance), FILE-06 (UTF-16 readability). They are concrete user-facing distinctions, not a request for a new subsystem. Reproduce before declaring a native bug.
 2. **High workflow value:** FILE-02 (progressive log/source reading), DATA-01 (cross-device read receipts). Specify data/version/time ownership before UI changes.
-3. **Explicit security/resource choices:** FILE-03 (HTML execution), TOOL-02 (sandbox ceilings/admission), TOOL-03 (installer subprocess), DATA-02 (stale-lock recovery), RUN-04 (retention). Do not adopt upstream defaults indiscriminately.
+3. **Explicit security/resource choices:** FILE-03 (HTML execution), TOOL-02 (sandbox ceilings/admission), DATA-02 (stale-lock recovery), RUN-04 (retention). Do not adopt upstream defaults indiscriminately. TOOL-03 is settled: retain native skill registry installation (§246).
 4. **Fidelity rather than feature count:** FILE-01/04/05. Agree on expected sizes, document content and language coverage before adding dependencies or raising limits.
 5. **Protect existing native boundaries:** DATA-03/RUN-05 for reconnect/settlement; SES-04 if side chats are selected; MOD-05 for idle cost. An adapter must not translate only event/field names while discarding guarantees.
 6. **No new work justified by this comparison:** TOOL-01 and MOD-06. Neither mixed CLI tool lists nor per-model compaction resolution establish a missing native feature.
@@ -455,6 +456,7 @@ Qualitative ordering only: no measured effort, performance benefit, exploit seve
 | 2026-11-30 | PREF-01; §243 | TO BE DEFINED → GAP ACCEPTED | User chose A; §5 decision, native `packages/web/src/i18n/types.ts`, pinned Pi Web locale evidence | Source review, 56-ID reconciliation, `make lint-docs`, `git diff --check` | Documentation only; no new translations, code or runtime claim. 52/56 closed including two accepted gaps. |
 | 2026-11-30 | SEC-01; §244 | TO BE DEFINED → TO BE DEFINED; approved sign-in increment delivered | `ce8b1050`: Server `request-security.ts` and `index.ts`, browser `LoginView.tsx`, HTTP/TLS Chromium owners and operator docs | Docker build, 112 tests in seven owners, TypeScript and architecture, one emitted-host TLS Chromium scenario with zero retries, docs and inventory checks | No direct Basic API access, admin grant, or foreign credential/store interoperability decision. |
 | 2026-11-30 | SEC-01; §245 | TO BE DEFINED → GAP ACCEPTED | Explicit user decision, §5 decision record and `docs/ai/topics/security.md` | Source review, 56-ID reconciliation, `make lint-docs`, `git diff --check` | Documentation only; no runtime behavior changed. 53/56 closed including three accepted gaps. |
+| 2026-11-30 | TOOL-03; §246 | TO BE DEFINED → GAP ACCEPTED | Explicit user decision, §5 decision record, E11 (`skill-routes.ts`, `skill-registry.ts`, pinned Pi Web install route) | Source review, 56-ID reconciliation, `make lint-docs`, `git diff --check` | Documentation only; native installation unchanged, no external installer. 54/56 closed including four accepted gaps. |
 
 ## 7. Glossary and Prefixes
 
@@ -4591,3 +4593,9 @@ Commits: `5000da25` (durable), `b0365558` / `a350f4f5` (Server and restart), `d6
 **Accepted gap.** The user explicitly declined data imports from Pi or Pi Web. AiHarness does not add discovery, an importer, migration, or shared stores for those products' settings, keys, or OAuth credentials. Independent stores preserve native encryption, capability and project-trust boundaries without treating another application's files as authority. Journal interoperability stays excluded under SES-03 (§240); native v2 import and the Basic Web sign-in delivered in §244 are unchanged. This is a product boundary on interoperability, not a provenance filter on ordinary user-entered content. No application code changed or new runtime evidence is claimed. Only a new explicit product decision could open a new interoperability criterion.
 
 **SEC-01: GAP ACCEPTED. Audit: IN PROGRESS — 53/56 closed (94.6%), 3 TO BE DEFINED, none PARTIAL or ABSENT.**
+
+## 246. TOOL-03 — Keep native skill registry installation (2026-11-30)
+
+**Accepted gap.** The user chose the native registry unless a specific unmet catalogue or skill need is identified. The native Server installer fetches a bounded `SKILL.md` over HTTPS, rejects redirects, compares the bytes to the registry's declared SHA-256 and publishes within the admitted scope; registry installation does not run an external program. The pinned Pi Web install route delegates installation to `npx skills add` (E11). AiHarness is not adding that installer path or its broader multi-file package workflow for parity. The checksum verifies the downloaded bytes against the registry entry, not the trustworthiness of the registry or of the skill itself. Existing plugin packages and native skill discovery are unchanged. A concrete unmet need can open a new criterion with a separate installation trust decision. No application code changed or new runtime evidence is claimed.
+
+**TOOL-03: GAP ACCEPTED. Audit: IN PROGRESS — 54/56 closed (96.4%), 2 TO BE DEFINED (MOD-03, TOOL-02), none PARTIAL or ABSENT.**
