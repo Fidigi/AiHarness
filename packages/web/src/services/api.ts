@@ -201,6 +201,8 @@ export async function getEffectiveConfiguration(
 
 export async function startAgentRun(input: {
   sessionId?: string;
+  expectedActiveLeafId?: string | null;
+  expectedTreeRevision?: string;
   cwd?: string;
   provider?: string;
   input: string;

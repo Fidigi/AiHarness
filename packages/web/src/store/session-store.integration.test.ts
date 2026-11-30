@@ -110,6 +110,16 @@ describe('useSessionStore streaming updates', () => {
     store.mergeMessagePage('tree',{...late,tailMessageId:'new-tail',messages:[msg('new-head')]});expect(ids()).toEqual(['new-head','new-tail']);
   });
 
+  it('withdraws the previous leaf when the canonical branch resets to the root', () => {
+    const timestamp = new Date().toISOString();
+    const session = { id: 'history-root', createdAt: timestamp, updatedAt: timestamp, messages: [],
+      messagePage: { start: 0, end: 0, total: 0, hasMoreBefore: false, hasMoreAfter: false, revision: 1 } };
+    const store = useSessionStore.getState();
+    store.syncSession({ ...session, activeLeafId: 'old-leaf' });
+    store.syncSession({ ...session, messagePage: { ...session.messagePage, revision: 2 } });
+    expect(useSessionStore.getState().sessions.find(row => row.id === session.id)?.activeLeafId).toBeUndefined();
+  });
+
   it('invalidates cached message windows when the server revision changes', () => {
     useSessionStore.getState().syncSession({
       id: 'revisioned', messages: [{

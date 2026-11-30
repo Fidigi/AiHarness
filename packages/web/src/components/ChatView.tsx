@@ -38,7 +38,6 @@ import {
   cloneSession,
   createSession as createApiSession,
   enqueueAgentMessage,
-  forkSession,
   getAgentCapabilities,
   getAgentPalette,
   getAgentState,
@@ -92,6 +91,8 @@ const PromptInspection = lazy(() => import('./PromptInspection').catch(() => ({ 
 const SessionRead = lazy(() => import('./SessionRead').catch(() => ({ default: () => null })));
 const SideChatPanel = lazy(() => import('./SideChatPanel'));
 const SessionInfoPanel = lazy(() => import('./SessionInfoPanel'));
+const SessionHistory = lazy(() => import('./SessionHistory'));
+const ConversationMinimap = lazy(() => import('./ConversationMinimap'));
 const CacheNotices = lazy(() => import('./CacheNotices'));
 const MessageUsage = lazy(() => import('./CacheNotices').then(module => ({ default: module.MessageUsage })));
 const CodemodeCard = lazy(() => import('./CodemodeCard').then(module => ({ default: module.CodemodeCard })));
@@ -280,7 +281,7 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
   const { t, locale } = useI18n();
   const [preferences] = usePreferences();
   const [starting, setStarting] = useState(false);
-  const [stagedEdit, setStagedEdit] = useState<{ sessionId: string; messageId: string; previousDraft: string }>();
+  const [stagedEdit, setStagedEdit] = useState<{ sessionId: string; messageId: string; previousDraft: string; previousAttachments: DraftAttachment[] }>();
   useEffect(() => { setStagedEdit(undefined); }, [id, workspace?.cwd]);
   const [queueMode, setQueueMode] = useState<QueueMode>('steer');
   const setNotice = (message?: string, level: NoticeLevel = 'error', options: { id?: string; progress?: number; timeoutMs?: number } = {}) => {
@@ -335,15 +336,10 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
     return () => { if (interactionMount.current === mount) interactionMount.current = undefined; };
   }, []);
   const interactionEpoch = interactionEpochKey(interactionView, currentRun?.id);
-  const forkAdmission = useRef<{ token: string; sessionId: string; workspaceId: string; cwd: string; pathname: string; search: string; originView: string; view?: string; retired?: boolean } | undefined>(undefined);
-  const pendingFork = forkAdmission.current;
-  if (pendingFork && pendingFork.view && pendingFork.view !== interactionView) pendingFork.retired = true;
-  if (pendingFork && !pendingFork.retired && !pendingFork.view && (location.state as { interactionFork?: string } | null)?.interactionFork === pendingFork.token
-    && workspace?.id === pendingFork.workspaceId && workspace.cwd === pendingFork.cwd && id === pendingFork.sessionId
-    && location.pathname === pendingFork.pathname && location.search === pendingFork.search && location.hash === '') pendingFork.view = interactionView;
-  else if (pendingFork && !pendingFork.view && pendingFork.originView !== interactionView) pendingFork.retired = true;
+  const historyMutation = useRef<AbortController | undefined>(undefined);
   useLayoutEffect(() => {
-    if (!pendingFork || pendingFork.retired || pendingFork.view !== interactionView) setStarting(false);
+    setStarting(false);
+    return () => { historyMutation.current?.abort(); historyMutation.current = undefined; };
   }, [interactionView]);
   const interactionScopeRef = useRef({ workspaceId: workspace?.id, cwd: workspace?.cwd, sessionId: id, runId: currentRun?.id });
   interactionScopeRef.current = { workspaceId: workspace?.id, cwd: workspace?.cwd, sessionId: id, runId: currentRun?.id };
@@ -1222,7 +1218,7 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
     if (side && id === currentSession.id) navigate(`/chat/${encodeURIComponent(side.parentSessionId)}?side=${encodeURIComponent(id)}`, { replace: true });
   }, [id, currentSession, navigate]);
   const canSend = Boolean((input.trim() || attachments.length) && currentSession && !currentSession.sideChat && workspaceOperationTrusted
-    && !starting && !busyCompacting && (!currentSession.draft || configurationReadyFor === configurationKey));
+    && !starting && !busyCompacting && (!stagedEdit || !active) && (!currentSession.draft || configurationReadyFor === configurationKey));
   const status = busyCompacting
     ? t('chat.status.compacting')
     : starting
@@ -1249,7 +1245,8 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
           : t('chat.stop');
 
   const attachImages = async (files: File[]) => {
-    if (!currentSession) return;
+    if (!currentSession || starting) return;
+    const before = getSessionRecord(useSessionStore.getState().attachments, currentSession.id);
     const images = files.filter(file => file.type.startsWith('image/'));
     if (images.length !== files.length) setNotice(t('chat.imagesOnly'), 'warning');
     if (attachments.length + images.length > 8) {
@@ -1259,6 +1256,8 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
     try {
       const { prepareImage } = await import('./prepare-image');
       const prepared = await Promise.all(images.map(prepareImage));
+      if (interactionAddressRef.current !== interactionView || historyMutation.current
+        || getSessionRecord(useSessionStore.getState().attachments, currentSession.id) !== before) return;
       const totalSize = [...attachments, ...prepared].reduce((sum, image) => sum + image.size, 0);
       if (totalSize > 6 * 1024 * 1024) throw new Error(t('chat.imageTotalLimit'));
       addAttachments(currentSession.id, prepared);
@@ -1551,6 +1550,15 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
     }
   };
 
+  const moveHistory = async (entryId: string, beforeUser: boolean, signal: AbortSignal) => {
+    const { navigateSessionHistory } = await import('../services/history-edit');
+    const moved = await navigateSessionHistory(currentSession!, entryId, beforeUser, signal);
+    if (signal.aborted || interactionAddressRef.current !== interactionView
+      || getRunAuthority(useSessionStore.getState().runAuthorities, moved.session.id)?.deleted) return;
+    syncSession(moved.session);
+    return moved;
+  };
+
   const sendMessage = async () => {
     if (!canSend || !currentSession || !workspace) return;
     const content = input.trim() || (attachments.length ? '[Image attachment]' : '');
@@ -1570,7 +1578,8 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
       finally { if (openingSide.current === controller) openingSide.current = undefined; }
       return;
     }
-    setDraft(currentSession.id, '');
+    if (historyMutation.current) return;
+    if (!stagedEdit) setDraft(currentSession.id, '');
     setHistory(previous => [content, ...previous.filter(item => item !== content)].slice(0, 100));
     setHistoryIndex(-1);
     setNotice(undefined);
@@ -1608,39 +1617,26 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
     }
 
     setStarting(true);
-    let localId = currentSession.id;
-    const originEpoch = interactionEpoch;
+    const localId = currentSession.id;
     const originMount = interactionMount.current;
-    const ownsStart = () => {
-      if (!originMount || interactionMount.current !== originMount) return false;
-      if (interactionEpochRef.current === originEpoch) return true;
-      const admission = forkAdmission.current;
-      const current = interactionScopeRef.current;
-      return Boolean(admission && !admission.retired && admission.sessionId === localId
-        && admission.view === interactionAddressRef.current && current.sessionId === localId
-        && current.workspaceId === workspace.id && current.cwd === workspace.cwd);
-    };
+    const ownsView = () => originMount && interactionMount.current === originMount && interactionAddressRef.current === interactionView
+      && !getRunAuthority(useSessionStore.getState().runAuthorities, localId)?.deleted;
+    const ownsStart = () => ownsView() && (stagedEdit || interactionEpochRef.current === interactionEpoch);
+    const controller = stagedEdit ? new AbortController() : undefined;
+    if (controller) historyMutation.current = controller;
     const beforeStart = useSessionStore.getState();
     let completedView: string | undefined;
     try {
-      if (stagedEdit?.sessionId === currentSession.id) {
-        const forked = await forkSession(currentSession.id, { messageId: stagedEdit.messageId, before: true,
-          title: `${currentSession.title || t('sidebar.untitled')} (branch)` });
-        if (!forked.success || !forked.data) throw new Error(forked.error || t('session.branchFailed'));
-        if (!ownsStart()) return;
-        localId = forked.data.id;
+      let historyPosition: { expectedActiveLeafId: string | null; expectedTreeRevision: string } | undefined;
+      if (controller && stagedEdit?.sessionId === localId) {
+        const moved = await moveHistory(stagedEdit.messageId, true, controller.signal);
+        if (!moved || !ownsView()) return;
         setStagedEdit(undefined);
-        const loaded = await getSession(localId);
-        if (!ownsStart()) return;
-        if (loaded.success && loaded.data) syncSession(loaded.data);
-        const pathname = `/chat/${encodeURIComponent(localId)}`;
-        const search = `?cwd=${encodeURIComponent(workspace.cwd)}`;
-        const token = crypto.randomUUID();
-        forkAdmission.current = { token, sessionId: localId, workspaceId: workspace.id, cwd: workspace.cwd, pathname, search, originView: interactionView };
-        navigate(pathname + search, { state: { interactionFork: token } });
+        historyPosition = { expectedActiveLeafId: moved.session.activeLeafId ?? null, expectedTreeRevision: moved.treeRevision };
       }
       const result = await startAgentRun({
         ...(currentSession.draft ? {} : { sessionId: localId }),
+        ...historyPosition,
         cwd: workspace.cwd,
         provider: activeProviderType,
         input: content,
@@ -1661,7 +1657,7 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
         toolPreset: currentSession.toolPreset ?? toolPreset,
         autoCompaction: currentSession.autoCompaction ?? autoCompaction,
         settingOverrides,
-      });
+      }, controller?.signal);
       if (!ownsStart()) return;
       completedView = interactionAddressRef.current;
       if (!result.success || !result.data) throw new Error(result.error || t('chat.unexpectedError'));
@@ -1674,14 +1670,7 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
       }
       const started = result.data.run;
       const live = getStoredRun(useSessionStore.getState().runs, result.data.session.id);
-      const scope = interactionScopeRef.current;
-      const admission = forkAdmission.current;
-      const pendingForkView = localId !== currentSession.id && admission?.sessionId === localId && !admission.retired
-        && admission.view === interactionAddressRef.current
-        && scope.workspaceId === workspace.id && scope.cwd === workspace.cwd && scope.sessionId === localId
-        && (scope.runId === undefined || scope.runId === started.id);
-      if ((interactionEpochRef.current === interactionEpoch || pendingForkView)
-        && isFreshInteractionSnapshot({ sessionId: result.data.session.id, lastSequence: started.lastSequence, run: started }, live,
+      if (isFreshInteractionSnapshot({ sessionId: result.data.session.id, lastSequence: started.lastSequence, run: started }, live,
           result.data.session.id === id ? interactionWatermark.current.sequence : 0)) {
         setRun(result.data.session.id, reconcileInteractionSnapshot(started, ledgerFor(started.id).closed),
           captureCanonicalRunGuard(beforeStart, result.data.session.id, false));
@@ -1691,9 +1680,10 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
       }
     } catch (error) {
       if (!ownsStart()) return;
-      setDraft(localId, content);
+      if (!stagedEdit) setDraft(localId, content);
       setNotice(error instanceof Error ? error.message : t('chat.unexpectedError'));
     } finally {
+      if (controller && historyMutation.current === controller) historyMutation.current = undefined;
       // Readiness may admit the run before HTTP settles. Release this view's
       // local busy state even when the reply no longer owns the run epoch.
       if (originMount && interactionMount.current === originMount
@@ -1824,11 +1814,19 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
     }
   }
 
-  const stageHistoryEdit = (messageId: string, content: string) => {
-    if (!currentSession || currentSession.draft || active || starting) return;
-    setStagedEdit({ sessionId: currentSession.id, messageId,
-      previousDraft: stagedEdit?.previousDraft ?? input });
-    setDraft(currentSession.id, content);
+  const stageHistoryEdit = (message: Message) => {
+    if (!currentSession || currentSession.draft || active || starting || busyCompacting) return;
+    setStagedEdit({ sessionId: currentSession.id, messageId: message.id,
+      previousDraft: stagedEdit?.previousDraft ?? input, previousAttachments: stagedEdit?.previousAttachments ?? attachments });
+    clearAttachments(currentSession.id);
+    addAttachments(currentSession.id, (message.blocks ?? []).flatMap((block, index) => {
+      if (block.type !== 'image') return [];
+      const prefix = `data:${block.mediaType};base64,`;
+      if (!block.url.startsWith(prefix)) return [];
+      const size = (block.url.length - prefix.length) * 3 / 4 - (block.url.endsWith('==') ? 2 : Number(block.url.endsWith('=')));
+      return [{ id: `${message.id}:${index}`, url: block.url, mediaType: block.mediaType, name: block.name ?? 'image', size }];
+    }));
+    setDraft(currentSession.id, message.content);
     window.setTimeout(() => textareaRef.current?.focus(), 0);
   };
 
@@ -1842,6 +1840,31 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
     const loaded = await getSession(result.data.id);
     if (loaded.success && loaded.data) syncSession(loaded.data);
     navigate(`/chat/${encodeURIComponent(result.data.id)}?cwd=${encodeURIComponent(workspace!.cwd)}`);
+  };
+
+  const cancelHistoryEdit = () => {
+    if (!currentSession || !stagedEdit) return;
+    setDraft(currentSession.id, stagedEdit.previousDraft);
+    clearAttachments(currentSession.id);
+    addAttachments(currentSession.id, stagedEdit.previousAttachments);
+    setStagedEdit(undefined);
+    textareaRef.current?.focus();
+  };
+
+  const selectHistoryEntry = async (entryId: string) => {
+    if (!currentSession || historyMutation.current || starting) return;
+    const controller = new AbortController();
+    historyMutation.current = controller;
+    setStarting(true);
+    try {
+      if (!await moveHistory(entryId, false, controller.signal)) return;
+      cancelHistoryEdit();
+      setBranchesOpen(false);
+    } catch (error) {
+      if (!controller.signal.aborted) setNotice(error instanceof Error ? error.message : t('chat.unexpectedError'));
+    } finally {
+      if (historyMutation.current === controller) { historyMutation.current = undefined; setStarting(false); }
+    }
   };
 
   const toggleBranches = async () => {
@@ -2043,7 +2066,7 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
       </button>
       {!currentSession.draft && message.role === 'user' && (
         <>
-          {!active && <button onClick={() => stageHistoryEdit(message.id, message.content)}>{t('session.editFromHere')}</button>}
+          {!active && <button onClick={() => stageHistoryEdit(message)}>{t('session.editFromHere')}</button>}
           <button onClick={() => void cloneFrom(message.id)}>{t('session.newFromHere')}</button>
         </>
       )}
@@ -2172,6 +2195,11 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
 
       {branchesOpen && (
         <nav className="branch-panel" aria-label={t('session.branches')}>
+          {!currentSession.draft && !currentSession.sideChat && currentSession.metadata?.subagent !== true && (
+            <Suspense fallback={null}><SessionHistory key={interactionView} id={currentSession.id}
+              leaf={currentSession.activeLeafId} disabled={active || starting || busyCompacting || !workspaceOperationTrusted}
+              onSelect={selectHistoryEntry} locale={locale} /></Suspense>
+          )}
           {branches.map(branch => (
             <button key={branch.id} style={{ paddingLeft: `${.6 + branch.depth * .8}rem` }}
               className={branch.id === currentSession.id ? 'active' : ''}
@@ -2190,44 +2218,11 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
         close={() => setInfoOpen(false)} t={t} /></Suspense>}
 
       <div className="messages-region">
-      {minimapOpen && (
-        <aside className="conversation-minimap" aria-label={t('chat.minimap')}>
-          <header>
-            <strong>{t('chat.minimap')}</strong>
-            <span>{t('chat.historyLoaded', {
-              loaded: currentSession.messages.length,
-              total: historyPage?.total ?? currentSession.messages.length,
-            })}</span>
-            <button onClick={() => setMinimapOpen(false)} aria-label={t('common.close')}><Icon name="close" /></button>
-          </header>
-          <nav>
-            {currentSession.messages.map(message => {
-              const tool = message.blocks?.find(block => block.type === 'tool_call' || block.type === 'tool_result');
-              const kind = tool ? 'tool' : message.role;
-              const preview = tool && 'name' in tool
-                ? `${tool.type === 'tool_call' ? 'Tool' : 'Result'}: ${displayToolName(tool.name || message.name || 'tool')}`
-                : message.content.replace(/\s+/g, ' ').slice(0, 44) || message.role;
-              return (
-                <Fragment key={`minimap:${message.id}`}>
-                  {historyGaps.has(message.id) && <span className="minimap-gap" aria-label={t('chat.historyGap')}>⋯</span>}
-                  <button className={`minimap-entry ${kind}`} onClick={() => scrollToMessage(message.id)}
-                    aria-label={tool ? `${kind}: ${preview}` : undefined} title={tool ? preview : undefined}>
-                    <span aria-hidden="true" />
-                    {!tool && <span className="sr-only">{kind}: </span>}
-                    <small>{!tool && ['user', 'assistant'].includes(message.role)
-                      ? <MarkdownContent content={message.content} compact keepLineBreaks={message.role === 'user'} />
-                      : preview}</small>
-                  </button>
-                </Fragment>
-              );
-            })}
-          </nav>
-          <footer>
-            <button onClick={scrollToBottom}>{t('chat.latestMessages')}</button>
-            <a href={`/api/sessions/${encodeURIComponent(currentSession.id)}/export?format=json`} download>{t('session.export')}</a>
-          </footer>
-        </aside>
-      )}
+      {minimapOpen && <Suspense fallback={null}>
+        <ConversationMinimap id={currentSession.id} messages={currentSession.messages}
+          total={historyPage?.total ?? currentSession.messages.length} gaps={historyGaps}
+          close={() => setMinimapOpen(false)} bottom={scrollToBottom} select={scrollToMessage} displayToolName={displayToolName} />
+      </Suspense>}
 
       <div ref={messagesContainerRef} className="messages-container" role="log" aria-label={t('chat.conversation')}
         aria-live="polite" aria-relevant="additions" aria-busy={active} data-virtualized={virtualized}
@@ -2387,18 +2382,14 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
               <figure key={attachment.id}>
                 <img src={attachment.url} alt={attachment.name} />
                 <figcaption>{attachment.name}</figcaption>
-                <button type="button" onClick={() => removeAttachment(currentSession.id, attachment.id)} aria-label={t('chat.removeAttachment', { name: attachment.name })}><Icon name="close" /></button>
+                <button type="button" disabled={starting} onClick={() => removeAttachment(currentSession.id, attachment.id)} aria-label={t('chat.removeAttachment', { name: attachment.name })}><Icon name="close" /></button>
               </figure>
             ))}
           </div>
         )}
         {stagedEdit?.sessionId === currentSession.id && <div className="staged-history-edit" role="status">
           <span>{t('session.editStaged')}</span>
-          <button type="button" disabled={starting} onClick={() => {
-            setDraft(currentSession.id, stagedEdit.previousDraft);
-            setStagedEdit(undefined);
-            textareaRef.current?.focus();
-          }}>{t('session.cancelEdit')}</button>
+          <button type="button" disabled={starting} onClick={cancelHistoryEdit}>{t('session.cancelEdit')}</button>
         </div>}
         <textarea
           ref={textareaRef}
@@ -2443,7 +2434,7 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
               if (files.length) void attachImages(files);
               event.target.value = '';
             }} />
-          <button type="button" className="attach-button" onClick={() => imageInputRef.current?.click()} aria-label={t('chat.addImage')}><Icon name="image" /></button>
+          <button type="button" disabled={starting} className="attach-button" onClick={() => imageInputRef.current?.click()} aria-label={t('chat.addImage')}><Icon name="image" /></button>
           <label>
             <span className="visually-hidden">{t('settings.model')}</span>
             <input

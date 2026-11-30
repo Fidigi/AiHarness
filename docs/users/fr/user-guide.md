@@ -1039,7 +1039,7 @@ Les raccourcis globaux ne capturent pas la saisie ordinaire dans un champ édita
 
 ### Modifier et copier l’historique
 
-**Modifier depuis ici** charge un message utilisateur enregistré dans le composer sans changer l’historique. **Annuler la modification** restaure votre précédent brouillon ; recharger ou quitter la conversation ne crée aucune branche. Seul **Envoyer** crée une branche avant le message sélectionné et y soumet votre texte modifié, sans altérer la conversation originale. **Nouveau chat depuis ici** peut copier un message enregistré pendant que l’agent source continue. Les messages diffusés non enregistrés et les commandes shell en cours ne peuvent pas être copiés ; changer la branche active d’une session en cours reste bloqué.
+**Modifier depuis ici** charge un message enregistré et ses images dans la zone de saisie sans changer l’historique. **Annuler la modification** restaure le brouillon et les pièces jointes précédents. **Envoyer** revient juste avant ce message et envoie votre modification dans la même conversation, sans changer son URL. L’ancienne branche reste accessible dans **Branches → Historique de la conversation**. Si le changement de branche est refusé, la modification reste en attente. Si seul l’envoi échoue, le brouillon reste au nouveau point de branchement. **Nouveau chat depuis ici** peut copier un message enregistré pendant que l’agent source continue. Les messages diffusés non enregistrés et les commandes shell en cours ne peuvent pas être copiés ; changer la branche active d’une session en cours reste bloqué.
 
 ### Raisonnement pendant un run
 

@@ -48,6 +48,12 @@ api.registerCommand('reading-retired-notice', { description: 'Exercise a callbac
   await priorNotice.notify('Retired run notice must stay hidden.', 'warning');
   return 'Previous callback invoked';
 } });
+api.before('before:agent', event => event.input === 'history:refused' ? false : undefined);
+api.before('before:session:branch', async event => {
+  if (event.operation !== 'branch-before') return;
+  try { await access(path.join(${JSON.stringify(cwd)}, event.sourceSessionId + '-veto')); } catch { return; }
+  return false;
+});
 api.before('before:provider', event => event.messages.some(message => message.content === 'plain:prompt-provenance')
   ? { options: { ...event.options, systemPrompt: 'BROWSER_POST_HOOK web02-model-disposable' } } : undefined);
 api.registerTool({ name: 'reading_probe', description: 'Native reading probe',
@@ -68,7 +74,10 @@ api.registerTool({ name: 'reading_probe', description: 'Native reading probe',
     if (request.method !== 'POST' || !request.url?.endsWith('/chat/completions')) { response.writeHead(404).end(); return; }
     const chunks: Buffer[] = []; for await (const chunk of request) chunks.push(Buffer.from(chunk));
     const body = JSON.parse(Buffer.concat(chunks).toString()) as { messages: Array<{ role: string; content: unknown }> };
-    const prompt = body.messages.filter(message => message.role === 'user' && typeof message.content === 'string' && /^\w+:[\w-]+$/.test(message.content)).at(-1)!.content as string;
+    const prompt = body.messages.filter(message => message.role === 'user').flatMap(message =>
+      typeof message.content === 'string' ? [message.content] : Array.isArray(message.content)
+        ? message.content.filter(block => block.type === 'text').map(block => String(block.text)) : [])
+      .filter(text => /^\w+:[\w-]+$/.test(text)).at(-1)!;
     const [mode, key] = prompt.split(':'); promptBodies.set(key, JSON.stringify(body)); const attempt = (calls.get(key) ?? 0) + 1; calls.set(key, attempt);
     if ((mode === 'retry' && attempt === 1) || (mode === 'retrydefault' && attempt <= 3)) {
       if (mode === 'retry') await wait(key + '-fail', response);
@@ -93,7 +102,7 @@ api.registerTool({ name: 'reading_probe', description: 'Native reading probe',
     if (mode === 'error') { response.end('data: INVALID_PROVIDER_JSON\n\n'); return; }
     if (mode === 'large') for (let index = 0; index < 2_000; index++) delta(response, `Stream ${index}: ` + 'bounded '.repeat(20) + '\n');
     delta(response, mode === 'rich' ? '\n\n' + rich : mode === 'side' ? 'Canonical side reply.' : 'Canonical reading complete.', 'stop');
-    if (mode === 'retrydefault') response.write(`data: ${JSON.stringify({ choices: [], usage: { prompt_tokens: 4, completion_tokens: 2, total_tokens: 6 } })}\n\n`);
+    if (mode === 'retrydefault' || mode === 'history') response.write(`data: ${JSON.stringify({ choices: [], usage: { prompt_tokens: 4, completion_tokens: 2, total_tokens: 6 } })}\n\n`);
     response.end('data: [DONE]\n\n');
   });
   await new Promise<void>(resolve => upstream.listen(0, '127.0.0.1', resolve));
@@ -474,7 +483,7 @@ test('native history search, branch and cold anchor restoration preserve the sou
   const row = page.locator(`[id="${target.id}"]`); await expect(row).toBeVisible();
   expect(new URL(page.url()).hash).toBe('#' + encodeURIComponent(target.id));
   await page.reload(); await expect(row).toBeVisible();
-  // Explicit branching is a native new related session, never an in-place leaf edit.
+  // Staging is passive; explicit Fork is still a separate related session.
   await row.getByRole('button', { name: 'Edit from here', exact: true }).click();
   const composer = page.getByRole('textbox', { name: 'Message composer', exact: true }); await expect(composer).toHaveValue(target.content);
   await page.getByRole('button', { name: 'Cancel history edit', exact: true }).click();
@@ -483,6 +492,186 @@ test('native history search, branch and cold anchor restoration preserve the sou
   await page.goto(`${base}/chat/${branch.id}?cwd=${encodeURIComponent(cwd)}`); await expect(page.getByRole('log')).toContainText('UNIQUE_READING_TARGET');
   await page.reload(); await expect(page.getByRole('log')).toContainText('UNIQUE_READING_TARGET');
   expect(await readFile(file, 'utf8')).toBe(original);
+});
+
+for (const atRoot of [true, false]) test(`native history edit resends ${atRoot ? 'at root' : 'below a retained turn'} in the same journal`, async ({ page }) => {
+  const store = new JsonlSessionStore(path.join(root, 'data', 'sessions'));
+  const manager = new SessionManager({ store });
+  const source = await manager.create({ cwd, title: 'Original history', providerConfig: { type: 'reading-upstream' }, model: 'previous-model' });
+  if (!atRoot) {
+    await manager.addMessage(source.id, { role: 'user', content: 'Retained question' });
+    await manager.addMessage(source.id, { role: 'assistant', content: 'Retained answer' });
+  }
+  const previous = source.messages.at(-1)?.id;
+  await manager.addMessage(source.id, { role: 'user', content: 'Original image question', blocks: [
+    { type: 'text', text: 'Original image question' }, { type: 'image', url: png, mediaType: 'image/png', name: 'original.png' },
+  ] });
+  const selected = source.messages.at(-1)!.id;
+  await manager.addMessage(source.id, { role: 'assistant', content: 'Original answer', usage: { inputTokens: 1, outputTokens: 2, totalTokens: 3 } });
+  const originalLeaf = source.activeLeafId;
+  const original = (await store.getRawEntries(source.id)).filter(entry => entry.type !== 'metadata');
+  const url = `${base}/chat/${source.id}?cwd=${encodeURIComponent(cwd)}`;
+  await page.goto(url);
+  const composer = page.getByRole('textbox', { name: 'Message composer', exact: true });
+  const edit = page.locator(`[id="${selected}"]`).getByRole('button', { name: 'Edit from here', exact: true });
+  await composer.fill('Earlier unsent draft');
+  await edit.click();
+  await expect(composer).toHaveValue('Original image question');
+  await expect(page.locator('.attachment-previews img')).toHaveAttribute('src', png);
+  expect((await store.loadSession(source.id))!.activeLeafId).toBe(originalLeaf);
+  await page.getByRole('button', { name: 'Cancel history edit' }).click();
+  await expect(composer).toHaveValue('Earlier unsent draft');
+  await expect(page.locator('.attachment-previews img')).toHaveCount(0);
+  const chosen = await page.request.patch(`${base}/api/sessions/${source.id}`, { data: { model: 'reading-model' } });
+  expect(chosen.ok(), await chosen.text()).toBe(true);
+  await page.reload();
+  await edit.click();
+  const key = `history-${source.id}`;
+  await composer.fill(`history:${key}`);
+  await gate(key + '-finish');
+  const navigation = page.waitForResponse(response => response.url().endsWith(`/sessions/${source.id}/history`) && response.request().method() === 'POST');
+  const resend = page.waitForResponse(response => response.url().endsWith('/api/agent/runs') && response.request().method() === 'POST');
+  await page.getByRole('button', { name: 'Send', exact: true }).click();
+  const moved = await navigation;
+  expect(moved.status(), await moved.text()).toBe(200);
+  expect((await moved.json()).session.activeLeafId ?? null).toBe(previous ?? null);
+  const started = await resend;
+  expect(started.status(), await started.text()).toBe(202);
+  await expect.poll(async () => (await state(page, source.id)).run?.phase).toBe('completed');
+  await expect(page).toHaveURL(url);
+  await expect(page.getByRole('log')).not.toContainText('Original answer');
+  const wire = JSON.parse(promptBodies.get(key)!);
+  expect(wire.model).toBe('reading-model');
+  expect(JSON.stringify(wire.messages)).toContain(png);
+  expect(JSON.stringify(wire.messages)).not.toContain('Original image question');
+  expect(JSON.stringify(wire.messages).includes('Retained answer')).toBe(!atRoot);
+  expect(calls.get(key)).toBe(1);
+  const journal = (await store.getRawEntries(source.id)).filter(entry => entry.type !== 'metadata');
+  expect(journal.slice(0, original.length)).toEqual(original);
+  expect(journal.filter(entry => entry.type === 'message' && entry.role === 'assistant').at(-1)).toMatchObject({ usage: { totalTokens: 6 } });
+
+  await page.getByRole('button', { name: 'Branches', exact: true }).click();
+  await page.getByText('Conversation history', { exact: true }).click();
+  await page.getByRole('searchbox', { name: 'Search conversation branches' }).fill('Original answer');
+  await page.getByRole('button', { name: 'Assistant: Original answer' }).click();
+  await expect(page.getByRole('log')).toContainText('Original answer');
+  await expect(page).toHaveURL(url);
+  await page.reload();
+  await expect(page.getByRole('log')).toContainText('Original answer');
+  const reopened = (await store.loadSession(source.id))!;
+  expect(reopened.activeLeafId).toBe(originalLeaf);
+  expect(reopened.usage?.totalTokens).toBe(9);
+  if (atRoot) {
+    const beforeCopy = await store.getRawEntries(source.id);
+    const copied = page.waitForResponse(response => response.url().endsWith(`/sessions/${source.id}/clone`) && response.request().method() === 'POST');
+    await page.locator(`[id="${selected}"]`).getByRole('button', { name: 'New chat from here' }).click();
+    const copy = await copied;
+    expect(copy.status(), await copy.text()).toBe(201);
+    const destination = await copy.json();
+    expect(destination.id).not.toBe(source.id);
+    expect(destination.parentId).toBeUndefined();
+    await expect(page).toHaveURL(new RegExp(`/chat/${destination.id}\\?`));
+    expect(await store.getRawEntries(source.id)).toEqual(beforeCopy);
+  }
+});
+
+test('native history edit preserves staging when busy and preserves navigation when resend is refused', async ({ page }) => {
+  const store = new JsonlSessionStore(path.join(root, 'data', 'sessions'));
+  const manager = new SessionManager({ store });
+  const source = await manager.create({ cwd, title: 'Refused history resend', providerConfig: { type: 'reading-upstream' }, model: 'reading-model' });
+  await manager.addMessage(source.id, { role: 'user', content: 'Prior question' });
+  await manager.addMessage(source.id, { role: 'assistant', content: 'Prior answer' });
+  const branchPoint = source.activeLeafId!;
+  await manager.addMessage(source.id, { role: 'user', content: 'Question selected for refusal' });
+  const entryId = source.activeLeafId!;
+  const history = `${base}/api/agent/sessions/${source.id}/history`;
+  await page.goto(`${base}/chat/${source.id}?cwd=${encodeURIComponent(cwd)}`);
+  await page.locator(`[id="${entryId}"]`).getByRole('button', { name: 'Edit from here' }).click();
+  const composer = page.getByRole('textbox', { name: 'Message composer', exact: true });
+  await composer.fill('history:refused');
+  const key = `busy-edit-${source.id}`;
+  const active = await page.request.post(`${base}/api/agent/runs`, { data: { sessionId: source.id, cwd, input: `plain:${key}` } });
+  expect(active.status(), await active.text()).toBe(202);
+  try {
+    await expect(page.getByRole('log')).toContainText('Live reading prefix.');
+    await composer.press('Enter');
+    const busyLeaf = (await store.loadSession(source.id))!.activeLeafId;
+    const denied = await page.request.post(history, { data: { cwd, entryId, beforeUser: true, expectedActiveLeafId: busyLeaf } });
+    expect(denied.status(), await denied.text()).toBe(409);
+    expect(await denied.json()).toMatchObject({ code: 'SESSION_BUSY' });
+    const snapshot = await state(page, source.id);
+    expect(snapshot.run.steerQueue).toEqual([]); expect(snapshot.run.followUpQueue).toEqual([]);
+    await expect(page.getByRole('button', { name: 'Cancel history edit' })).toBeVisible();
+    await expect(composer).toHaveValue('history:refused');
+  } finally { await gate(key + '-finish'); }
+  await expect.poll(async () => (await state(page, source.id)).run?.phase).toBe('completed');
+  const stale = await page.request.post(history, { data: { cwd, entryId, beforeUser: true, expectedActiveLeafId: entryId } });
+  expect(stale.status()).toBe(409);
+  const vetoFile = path.join(cwd, source.id + '-veto');
+  await writeFile(vetoFile, 'veto navigation');
+  const veto = page.waitForResponse(response => response.url() === history && response.request().method() === 'POST');
+  await page.getByRole('button', { name: 'Send', exact: true }).click();
+  expect((await veto).ok()).toBe(false);
+  await expect(page.getByRole('button', { name: 'Cancel history edit' })).toBeEnabled();
+  await expect(composer).toHaveValue('history:refused');
+  await expect(page.getByRole('log')).toContainText('Question selected for refusal');
+  await rm(vetoFile);
+  const accepted = page.waitForResponse(response => response.url() === history && response.request().method() === 'POST');
+  const stopped = page.waitForResponse(response => response.url().endsWith('/api/agent/runs') && response.request().method() === 'POST');
+  await page.getByRole('button', { name: 'Send', exact: true }).click();
+  const receipt = await (await accepted).json() as { treeRevision: string };
+  expect((await stopped).ok()).toBe(false);
+  await expect(page.getByRole('button', { name: 'Cancel history edit' })).toHaveCount(0);
+  await expect(composer).toHaveValue('history:refused');
+  await expect(page.getByRole('log')).not.toContainText('Question selected for refusal');
+  expect((await store.loadSession(source.id))!.activeLeafId).toBe(branchPoint);
+  expect(calls.get('refused')).toBeUndefined();
+  const away = await page.request.post(history, { data: { cwd, entryId, expectedActiveLeafId: branchPoint } });
+  expect(away.status(), await away.text()).toBe(200);
+  const back = await page.request.post(history, { data: { cwd, entryId: branchPoint, expectedActiveLeafId: entryId } });
+  expect(back.status(), await back.text()).toBe(200);
+  const retired = await page.request.post(`${base}/api/agent/runs`, { data: { sessionId: source.id, cwd,
+    input: 'history:retired', expectedActiveLeafId: branchPoint, expectedTreeRevision: receipt.treeRevision } });
+  expect(retired.status(), await retired.text()).toBe(409);
+  expect(await retired.json()).toMatchObject({ code: 'SESSION_BRANCH_CHANGED' });
+  expect(calls.get('retired')).toBeUndefined();
+});
+
+test('native history edit retires its late navigation response after leaving the view', async ({ page }) => {
+  const store = new JsonlSessionStore(path.join(root, 'data', 'sessions'));
+  const manager = new SessionManager({ store });
+  const source = await manager.create({ cwd, title: 'History response source' });
+  await manager.addMessage(source.id, { role: 'user', content: 'Source question' });
+  const other = await create(page, 'Replacement history view');
+  const history = `**/api/agent/sessions/${source.id}/history`;
+  let release!: () => void;
+  const held = new Promise<void>(resolve => { release = resolve; });
+  let accepted = false, delivered = false, sent = false;
+  page.on('request', request => {
+    if (request.url().endsWith('/api/agent/runs') && request.postDataJSON()?.input === 'history:late-edit') sent = true;
+  });
+  await page.route(history, async route => {
+    const response = await route.fetch(); accepted = response.ok();
+    await held;
+    try { await route.fulfill({ response }); } catch { /* Retired browser transport. */ }
+    delivered = true;
+  });
+  try {
+    await page.goto(`${base}/chat/${source.id}?cwd=${encodeURIComponent(cwd)}`);
+    await page.getByRole('button', { name: 'Edit from here' }).click();
+    const composer = page.getByRole('textbox', { name: 'Message composer' });
+    await composer.fill('history:late-edit');
+    await page.getByRole('button', { name: 'Send', exact: true }).click();
+    await expect.poll(() => accepted).toBe(true);
+    await openNavigation(page);
+    await page.locator(`.sidebar-nav a.session-main[href^="/chat/${other.id}?"]`).click();
+    await composer.fill('Replacement draft');
+    release();
+    await expect.poll(() => delivered).toBe(true);
+    await expect(composer).toHaveValue('Replacement draft');
+    expect(sent).toBe(false);
+    expect((await store.loadSession(source.id))!.activeLeafId).toBeUndefined();
+  } finally { release(); await page.unrouteAll({ behavior: 'wait' }); }
 });
 
 for (const query of ['before', 'around']) test(`native late ${query} page is retired across an A/B/A view replacement`, async ({ page }) => {

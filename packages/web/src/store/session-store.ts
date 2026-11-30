@@ -434,6 +434,7 @@ function mergeStoredSession(previous: StoredSession | undefined, remote: ApiSess
   const base: StoredSession = {
     ...previous,
     ...incoming,
+    ...(incoming.messagePage ? { activeLeafId: incoming.activeLeafId } : {}),
     draft: incoming.draft ?? previous.draft,
     unread: incoming.unread ?? previous.unread,
     attention: incoming.attention ?? previous.attention,

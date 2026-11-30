@@ -5,6 +5,7 @@ import {
   processExtensionInput,
   readSideChat,
   resolveInstructionPrompt,
+  SessionBranchCancelledError,
   type InputMessageBlock,
   copyCompactionResponse,
   type AgentEvent,
@@ -546,6 +547,71 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>, rea
       {status:409,code:'SESSION_EXTENSION_RELOAD_BUSY'});
   };
 
+  router.get('/sessions/:sessionId/history', requireCapability('chat'), operation(async (request, response, next) => {
+    try {
+      const { sessionManager, redactJson } = await servicesPromise;
+      const session = sessionManager.get(request.params.sessionId) ?? await sessionManager.loadFromStore(request.params.sessionId);
+      if (!session || readSideChat(session) !== undefined || session.metadata?.subagent === true) {
+        response.status(404).json({ error: 'Session history not found.' }); return;
+      }
+      const query = (stringValue(request.query.q || undefined, 'q', { optional: true, max: 256 }) ?? '').toLowerCase();
+      const rows = [];
+      for (const { entry } of (await sessionManager.getNavigationEntries(session.id)).reverse()) {
+        if (entry.type !== 'message' || entry.role !== 'user' && entry.role !== 'assistant') continue;
+        const text = redactJson(entry.content);
+        if (query && !text.toLowerCase().includes(query)) continue;
+        rows.push({ id: entry.id, role: entry.role, text: text.slice(0, 240) });
+        if (rows.length === 120) break;
+      }
+      response.json(rows);
+    } catch (error) { next(error); }
+  }));
+
+  router.post('/sessions/:sessionId/history', requireCapability('chat'), operation(async (request, response, next) => {
+    const lifetime = sessionCopyRequest(request, response);
+    try {
+      const { sessionManager, agentRuntime, workspaceManager, trustManager, isSessionExtensionReloading } = await servicesPromise;
+      const body = request.body;
+      const entryId = stringValue(body?.entryId, 'entryId', { max: 256 })!;
+      const cwd = stringValue(body?.cwd, 'cwd', { max: 4096 })!;
+      const leaf = body?.expectedActiveLeafId === null ? null : stringValue(body?.expectedActiveLeafId, 'expectedActiveLeafId', { max: 256 });
+      if (body.beforeUser !== undefined && body.beforeUser !== true) { response.sendStatus(400); return; }
+      const session = sessionManager.get(request.params.sessionId) ?? await sessionManager.loadFromStore(request.params.sessionId);
+      if (!session || readSideChat(session) !== undefined || session.metadata?.subagent === true) {
+        response.status(404).json({ error: 'Session history not found.' }); return;
+      }
+      const workspace = session.workspaceId, sameTree = agentRuntime.captureTreeEpoch(session);
+      const registry = agentRuntime.getSessionExtensionRegistry(session.id);
+      const hostControl = agentRuntime.captureHostControl(lifetime.signal, session);
+      const current = () => !lifetime.signal.aborted && sameTree() && sessionManager.get(session.id) === session
+        && session.cwd === cwd && session.workspaceId === workspace && (session.activeLeafId ?? null) === leaf
+        && agentRuntime.getSessionExtensionRegistry(session.id) === registry
+        && !isSessionExtensionReloading?.(session.id);
+      const fail = () => Object.assign(new Error('The conversation is busy or its branch changed.'), { status: 409, code: 'SESSION_BRANCH_CHANGED' });
+      const authorize = async () => current() && await workspaceManager.resolve(cwd, { kind: 'directory' }) === cwd
+        && await trustManager.isTrusted(cwd) && current();
+      if (!current()) throw fail();
+      if (agentRuntime.capturePendingAgentWork(session.id) || session.commands?.some(row => row.status === 'queued' || row.status === 'running')) {
+        throw Object.assign(new Error('The conversation is busy.'), { status: 409, code: 'SESSION_BUSY' });
+      }
+      if (body.beforeUser && !(await sessionManager.getActiveBranchEntries(session.id)).some(entry => entry.id === entryId
+        && entry.type === 'message' && entry.role === 'user')) throw fail();
+      if (!await authorize()) throw fail();
+      if (!hostControl(session.id)) throw fail();
+      if (!await agentRuntime.navigateHostTree(session, entryId, lifetime.signal, authorize, () => {
+        if (!current()) throw fail();
+      }, undefined, body.beforeUser)) throw fail();
+      if (!lifetime.signal.aborted) response.json({ session: serializeSessionPage(session, { limit: 80 }),
+        treeRevision: agentRuntime.sessionTreeRevision(session) });
+    } catch (error) {
+      if (lifetime.signal.aborted) return;
+      if (error instanceof SessionBranchCancelledError) {
+        response.status(409).json({ code: error.code, error: error.message }); return;
+      }
+      next(error);
+    } finally { lifetime.dispose(); }
+  }));
+
   router.post('/runs', operation(async (request: Request, response: Response, next): Promise<void> => {
     const lifetime = sessionCopyRequest(request, response);
     const current = (): void => lifetime.signal.throwIfAborted();
@@ -565,6 +631,21 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>, rea
           return;
         }
       }
+      const expectedActiveLeafId = body.expectedActiveLeafId === null ? null
+        : stringValue(body.expectedActiveLeafId, 'expectedActiveLeafId', { optional: true, max: 256 });
+      const expectedTreeRevision = stringValue(body.expectedTreeRevision, 'expectedTreeRevision', { optional: expectedActiveLeafId === undefined, max: 64 });
+      const sameTree = session && expectedActiveLeafId !== undefined ? services.agentRuntime.captureTreeEpoch(session) : undefined;
+      const checkBranch = () => {
+        if (expectedActiveLeafId === undefined) return;
+        if (!session || !sameTree?.() || (session.activeLeafId ?? null) !== expectedActiveLeafId
+          || services.agentRuntime.sessionTreeRevision(session) !== expectedTreeRevision) {
+          throw Object.assign(new Error('The conversation branch changed before sending.'), { status: 409, code: 'SESSION_BRANCH_CHANGED' });
+        }
+        if (services.agentRuntime.capturePendingAgentWork(session.id) || session.commands?.some(row => row.status === 'queued' || row.status === 'running')) {
+          throw Object.assign(new Error('The conversation is busy.'), { status: 409, code: 'SESSION_BUSY' });
+        }
+      };
+      checkBranch();
       if (session) checkSessionReload(services,session.id);
       const cwdInput = typeof body.cwd === 'string'
         ? body.cwd
@@ -599,6 +680,7 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>, rea
             ],
       );
       const explicitOverrideProtocol = Array.isArray(body.settingOverrides);
+      checkBranch();
       if (session) checkSessionReload(services,session.id);
       const side = session ? readSideChat(session) : undefined;
       if (side === false) { response.status(409).json({ code: 'SIDE_CHAT_UNAVAILABLE', error: 'Invalid side chat policy.' }); return; }
@@ -644,7 +726,8 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>, rea
       const sourceWorkspace=session.workspaceId;
       const ownsInput=()=>services.sessionManager.get(capturedSession.id)===capturedSession && capturedSession.workspaceId===sourceWorkspace
         && (!capturedSession.cwd || capturedSession.cwd===cwd) && runtime.getSessionExtensionRegistry(capturedSession.id)===registry;
-      const checkInput=()=>{if(!ownsInput())throw Object.assign(new Error('Session changed while admitting input.'),{status:409});};
+      const checkInput=()=>{checkBranch();if(!ownsInput())throw Object.assign(new Error('Session changed while admitting input.'),{status:409});};
+      checkInput();
       const processed=await processExtensionInput(registry, {
         sessionId:session.id,cwd,source:'server',signal:lifetime.signal,
         input:{content:input,...(blocks?{blocks:blocks as InputMessageBlock[]}:{})},
@@ -665,7 +748,7 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>, rea
         maxRetries: body.maxRetries === undefined ? undefined : integerValue(body.maxRetries, 0, 0, 5),
         maxToolRounds: integerValue(body.maxToolRounds, 8, 1, 32) });
       current();checkInput();checkSessionReload(services,session.id);
-      const run = await runtime.start({ ...policy, signal: lifetime.signal, sessionId: session.id, cwd, input, blocks });
+      const run = await runtime.start({ ...policy, signal: lifetime.signal, sessionId: session.id, cwd, input, blocks, expectedActiveLeafId, expectedTreeRevision });
       // Ownership transfers to the detached runtime at admission. Closing the
       // response or a later SSE subscription must not cancel the accepted run.
       lifetime.dispose();

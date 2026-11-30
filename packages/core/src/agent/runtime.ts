@@ -61,6 +61,9 @@ import { assertInteractionCapacity, interactionHandle, interactionTimeout } from
 
 export interface StartAgentRunRequest {
   sessionId: string;
+  /** Optional exact journal position required for a staged history resend. */
+  expectedActiveLeafId?: string | null;
+  expectedTreeRevision?: string;
   cwd: string;
   /** Caller-owned cancellation across pending admission and the admitted run. */
   signal?: AbortSignal;
@@ -281,7 +284,7 @@ export class AgentRuntime {
   private readonly runs = new Map<string, ActiveRun>();
   private readonly sessionRuns = new Map<string, string>();
   private readonly starting = new Map<string,Promise<void>>();
-  private readonly treeEpochs = new WeakMap<Session,symbol|null>();
+  private readonly treeEpochs = new WeakMap<Session,string|null>();
   private readonly interactions = new Map<string, PendingInteraction>();
   private interactionEpoch = 0;
   private readonly componentHost?: TerminalComponentHost;
@@ -414,6 +417,7 @@ export class AgentRuntime {
       effectiveRequest.blocks = ownMessageBlocks(effectiveRequest.blocks);
     }
     const registry = this.registryFor(session);
+    const sameTree = request.expectedActiveLeafId !== undefined ? this.captureTreeEpoch(session) : undefined;
     if(registry!==this.extensionRegistry && (session.cwd!==request.cwd || request.workspaceId!==undefined && session.workspaceId!==request.workspaceId)) {
       throw new Error('Session extension workspace changed.');
     }
@@ -425,6 +429,10 @@ export class AgentRuntime {
       if (controller.signal.aborted) throw new AgentAbortError();
       if (this.sessionManager.get(session.id) !== session) throw new Error('Session introuvable.');
       if (registry!==this.registryFor(session)) throw new AgentAbortError();
+      if (request.expectedActiveLeafId !== undefined && ((session.activeLeafId ?? null) !== request.expectedActiveLeafId || !sameTree?.()
+        || request.expectedTreeRevision !== this.sessionTreeRevision(session))) {
+        throw Object.assign(new Error('The conversation branch changed before sending.'), { status: 409, code: 'SESSION_BRANCH_CHANGED' });
+      }
       if (!sideCurrent()) throw sideUnavailable();
     };
     let settleAdmission!:(completion?:Promise<void>)=>void;
@@ -1005,8 +1013,13 @@ export class AgentRuntime {
     return ()=>epoch!==null && this.treeEpochs.get(session)===epoch;
   }
 
+  sessionTreeRevision(session: Session): string | null {
+    return this.treeEpochs.get(session) ?? null;
+  }
+
   /** Native same-journal navigation. Keep the exact tool selection, not the old branch's queue/authority. */
-  async navigateHostTree(session:Session,entryId:string,caller:AbortSignal,authorize:()=>Promise<boolean>,commit:()=>void,summary?:Pick<import('../sessions/branch-summarization.js').BranchNavigationOptions,'summarizer'|'contextWindow'|'reserveTokens'|'customInstructions'>):Promise<boolean> {
+  async navigateHostTree(session:Session,entryId:string,caller:AbortSignal,authorize:()=>Promise<boolean>,commit:()=>void,summary?:Pick<import('../sessions/branch-summarization.js').BranchNavigationOptions,'summarizer'|'contextWindow'|'reserveTokens'|'customInstructions'>,
+    beforeUser = false):Promise<boolean> {
     const id=session.id, owned=this.hostControlSessions.get(id), runId=this.sessionRuns.get(id), leaf=session.activeLeafId;
     if(!owned || owned.session!==session)return false;
     const signal=AbortSignal.any([owned.lifetime.signal,caller]);
@@ -1023,15 +1036,17 @@ export class AgentRuntime {
         reserve();
       }
       const summarize=summary?.summarizer;
-      const result=await this.sessionManager.navigateTree(id,entryId,{...summary,summarize:!!summary,signal,
-        ...(summarize?{summarizer:request=>{
-          if(!current())throw new AgentAbortError();
-          const work=summarize(request);physical=work;return work;
-        }}:{})},{authorize:async()=>current() && await authorize() && current(),commit:()=>{
+      const admission = { authorize: async () => current() && await authorize() && current(), commit: () => {
         if(!current() || !retireScheduledSessionWarm(this.sessionManager,id))throw Error('Tree navigation unavailable.');
         commit();if(!reservation)reserve();committing=true;this.treeEpochs.set(session,null);
-      }});
-      if(result.status!=='navigated')return false;
+      } };
+      const moved = beforeUser ? Boolean(await this.sessionManager.branchBeforeEntry(id, entryId, { signal }, admission))
+        : (await this.sessionManager.navigateTree(id,entryId,{...summary,summarize:!!summary,signal,
+          ...(summarize?{summarizer:request=>{
+            if(!current())throw new AgentAbortError();
+            const work=summarize(request);physical=work;return work;
+          }}:{})},admission)).status === 'navigated';
+      if (!moved) return false;
       if(this.hostControlSessions.get(id)===owned){
         this.hostControlSessions.set(id,{session,cwd:owned.cwd,tools:owned.tools,lifetime:new AbortController(),next:new AgentMessageQueue()});
         owned.lifetime.abort();this.componentHost?.cancel(id);
@@ -1040,7 +1055,7 @@ export class AgentRuntime {
     } finally {
       // The journal ticket can withdraw before an ignored provider settles.
       if(physical)await physical.catch(()=>{});
-      if(committing)this.treeEpochs.set(session,Symbol());
+      if(committing)this.treeEpochs.set(session,crypto.randomUUID());
       release?.();
     }
   }

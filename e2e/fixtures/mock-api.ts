@@ -1908,6 +1908,16 @@ export async function installMockApi(page: Page, options: MockApiOptions = {}): 
       await fulfillJson(route, command); return;
     }
 
+    const historyMatch = url.pathname.match(/^\/api\/agent\/sessions\/([^/]+)\/history$/);
+    if (historyMatch && method === 'POST') {
+      const session = controller.sessions.find(item => item.id === decodeURIComponent(historyMatch[1]!));
+      const input = body as { entryId: string; beforeUser?: boolean };
+      const index = session?.messages.findIndex(message => message.id === input.entryId) ?? -1;
+      if (!session || index < 0) { await fulfillJson(route, { error: 'History entry not found' }, 404); return; }
+      session.messages = session.messages.slice(0, index + (input.beforeUser ? 0 : 1));
+      await fulfillJson(route, { session, treeRevision: 'mock-tree-revision' }); return;
+    }
+
     if (url.pathname === '/api/agent/runs' && method === 'POST') {
       if (options.createSessionError) { await fulfillJson(route, { error: 'Failed to create session' }, 500); return; }
       const input = body as {

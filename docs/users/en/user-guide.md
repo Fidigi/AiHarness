@@ -1034,7 +1034,7 @@ Global shortcuts do not capture ordinary input in an editable field. Their confi
 
 ### Editing and Copying History
 
-**Edit from here** loads a saved user message into the composer without changing history. **Cancel history edit** restores your previous draft; reloading or leaving the conversation creates no branch. Only **Send** creates a branch before the selected message and submits your edited text there, keeping the original conversation unchanged. **New chat from here** can copy a saved user message while its source agent continues. Unwritten streamed messages and running shell-command sources cannot be copied; switching the active branch of a running session remains blocked.
+**Edit from here** loads a saved user message and its inline images into the composer without changing history. **Cancel history edit** restores your previous draft and attachments. **Send** goes back to just before that message and sends your edit in the same conversation, without changing its URL. The old branch remains available under **Branches → Conversation history**. If the branch change fails, the edit stays staged; if only sending fails, your unsent draft stays at the new branch point. **New chat from here** can copy a saved user message while its source agent continues. Unwritten streamed messages and running shell-command sources cannot be copied; switching the active branch of a running session remains blocked.
 
 ### Live Reasoning
 
