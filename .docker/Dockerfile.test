@@ -49,6 +49,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     libxtst6 \
     ca-certificates \
     g++ \
+    graphviz \
+    libseccomp-dev \
+    openjdk-17-jre-headless \
     git \
     make \
     python3 \
@@ -56,6 +59,11 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
 COPY .docker/test-fonts.conf /etc/fonts/local.conf
+COPY .docker/install-plantuml.mjs .docker/plantuml-sandbox.c /tmp/
+RUN mkdir -p /usr/local/libexec \
+    && cc -std=c11 -Wall -Wextra -Werror -O2 /tmp/plantuml-sandbox.c -lseccomp -o /usr/local/libexec/ai-harness-plantuml \
+    && node /tmp/install-plantuml.mjs \
+    && rm /tmp/install-plantuml.mjs /tmp/plantuml-sandbox.c
 
 WORKDIR /app
 

@@ -36,6 +36,7 @@ import { createSideChatRouter } from './api/side-chat-routes.js';
 import { createWorkspaceRouter } from './api/workspace-routes.js';
 import type { WorkspaceFileManagerOptions } from './api/workspace-file-manager.js';
 import { createFileRouter } from './api/file-routes.js';
+import { createPlantUmlRouter } from './api/plantuml-routes.js';
 import { createConfigurationRouter } from './api/config-routes.js';
 import { createMcpRouter } from './api/mcp-routes.js';
 import { createModelRouter } from './api/model-routes.js';
@@ -618,7 +619,10 @@ export function createApp(config?: ServerConfig): express.Application {
     res.json({ success: true });
   });
 
-  app.use('/api', originMiddleware(), authenticationMiddleware(), rateLimit(), jsonBody);
+  app.use('/api', originMiddleware(), authenticationMiddleware(), rateLimit());
+  // Local raster rendering has its own bounded body and never triggers provider bootstrap.
+  app.use('/api/diagrams/plantuml', createPlantUmlRouter(value => redactor.redact(value), credentialRuntime.controller.signal));
+  app.use('/api', jsonBody);
   // Retired stateless chat has no adapter, provider initialization or upgrade path.
   app.use('/api/chat', (_request, response) => { response.status(404).json({ error: 'Not found' }); });
   if (exclusiveHost) app.use('/api', (request, response, next) => {
