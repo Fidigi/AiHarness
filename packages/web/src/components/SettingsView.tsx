@@ -44,6 +44,7 @@ import { modelCatalogMessage } from './model-catalog-messages';
 import { Icon } from './Icon';
 
 const ProviderUsageSettings = lazy(() => import('./ProviderUsageSettings'));
+const LlamaRouterSettings = lazy(() => import('./LlamaRouterSettings'));
 const PluginSettings = lazy(async () => ({
   default: (await import('./PluginSettings')).PluginSettings,
 }));
@@ -466,6 +467,7 @@ function SettingsView({ entryRelease, entryEpoch, category, generalPanel, modelP
       </section>
       {category === 'models' && modelPanel === 'providers' && <Suspense fallback={null}>
         <ProviderUsageSettings key={`${entryEpoch}:${providerReload}:${providerInvalidation}`} />
+        <LlamaRouterSettings key={`llama:${entryEpoch}`} />
       </Suspense>}
 
       <div hidden={modelPanel !== 'provider-lifecycle'}>
