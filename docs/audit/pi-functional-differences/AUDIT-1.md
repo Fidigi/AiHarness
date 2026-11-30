@@ -1,8 +1,8 @@
 # Audit Report — Pi and Pi Web / AiHarness Functional Arbitration
 
-> **Status: IN PROGRESS** (2026-11-30)
+> **Status: DONE** (2026-11-30)
 >
-> 55 of 56 criteria are closed (51 verified, four accepted gaps); MOD-03 remains open. See §247 for bounded Code Mode queueing.
+> All 56 criteria are closed: 51 DONE and five GAP ACCEPTED. See §248 for Radius and the final closure check. This is completion of the scoped audit, not a feature-parity score.
 
 ## 1. Audit Reference
 
@@ -39,15 +39,15 @@
 | `DONE` | 51 | Six shared capabilities, two narrow non-gaps, eleven native plugin-package criteria, executable terminal/headless UI, native extension impact, both prompt-inspection findings, Stop settlement, native SSE reconnect, shared read receipts, proven-owner lock recovery, agent retries, all six Files and previews criteria, all four Terminal criteria, both Web side-chat criteria, same-conversation Web history edits, llama.cpp router management, local Web launcher controls, configured Node SDK, Web session idle retention, idle cache-warming default, bounded Anthropic context recovery, preventive Anthropic terminal warning, all ten on-demand account integrations, offline PlantUML preview and bounded Code Mode FIFO admission verified |
 | `PARTIAL` | 0 | No remaining criterion classified PARTIAL |
 | `ABSENT` | 0 | No remaining criterion classified ABSENT |
-| `TO BE DEFINED` | 1 | MOD-03 requires scope arbitration |
+| `TO BE DEFINED` | 0 | No remaining scope arbitration |
 | `BLOCKED` | 0 | No audit-wide external blocker |
 | `IN PROGRESS` | 0 | No criterion separately classified IN PROGRESS |
-| `GAP ACCEPTED` | 4 | SES-03: separate journal formats (§240); PREF-01: English/French Web interface (§243); SEC-01: separate credential and configuration stores (§245); TOOL-03: native skill registry only (§246) |
-| **Total** | **56** | **98.2% closed: (51 + 4) / 56 × 100** |
+| `GAP ACCEPTED` | 5 | SES-03: separate journal formats (§240); PREF-01: English/French Web interface (§243); SEC-01: separate credential and configuration stores (§245); TOOL-03: native skill registry only (§246); MOD-03: no native Radius integration (§248) |
+| **Total** | **56** | **100.0% closed: (51 + 5) / 56 × 100** |
 
 This percentage is **not a functional parity score**. It measures closure of this report's deliberately bounded criteria, including unresolved decisions.
 
-**Latest closure checkpoint — §247:** TOOL-02 is DONE for bounded FIFO Code Mode admission under the existing deadline. Global: IN PROGRESS, 55/56 closed (98.2%), only MOD-03 TO BE DEFINED and none PARTIAL or ABSENT.
+**Final closure — §248:** MOD-03 is GAP ACCEPTED under the decision not to integrate Radius. TOOL-02 remains DONE for the §247 scope. Audit DONE: 56/56 closed (100.0%), zero open.
 
 **Historical implementation checkpoint — §44:** Private optional package-state watermarks use existing locks/atomic writes, never note bodies or catalogue fields. Passive status GET is distinct from silent initialization and receipt-bound acknowledgement. Both CLI hosts acknowledge only after filtered/redacted output and flush; resumed/forked/print/JSON/RPC paths stay silent. Web literal pre/details content has unread counts, cold reconstruction, explicit Mark as read and workspace/trust/lifetime guards. No AiHarness changelog authoring/generation/human review, automatic assets, telemetry or plugin browser code is introduced.
 
@@ -58,7 +58,7 @@ This percentage is **not a functional parity score**. It measures closure of thi
 | Surface | Done | Partial | Absent | To define | Blocked | In progress | Gap accepted | Total |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
 | Terminal | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 4 |
-| Models and economics | 5 | 0 | 0 | 1 | 0 | 0 | 0 | 6 |
+| Models and economics | 5 | 0 | 0 | 0 | 0 | 0 | 1 | 6 |
 | Sessions | 3 | 0 | 0 | 0 | 0 | 0 | 1 | 4 |
 | Extensions | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 2 |
 | Operations and SDK | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 6 |
@@ -88,7 +88,7 @@ Each row states observed behavior, the bounded delta and evidence needed to clos
 |---|---|---|
 | MOD-01 | DONE | In approved B, native Web manages an explicitly configured local llama.cpp router: list, load, unload, choose a Hugging Face GGUF, download and cancel the original caller's in-progress operation. Authenticated synthetic HTTP and emitted EN/FR Chromium verify the effects; ordinary local inference remains separate. No automatic install/start, foreign launcher or real router/account certification. Sources P3/W4/A3; see §233. |
 | MOD-02 | DONE | Pi Web W3 queries account quotas/balances/reset windows for selected providers. The approved native Web Settings flow covers all ten pinned integrations with exact stored-grant selection, explicit Check, fixed HTTPS recipients and server-only credential use. Ready/stale/unavailable/error presentation stays separate from transcript cost. All ten authenticated calls and the emitted Chromium journey use synthetic supplier transports only. See §227. |
-| MOD-03 | TO BE DEFINED | Pi includes Radius integration; AiHarness registry explicitly filters retired `radius` dialect metadata. Pi `/share` can choose Radius/gist; AiHarness uses its own temporary server share links. Sources P2/P4/A2/A3. Decide separately on gateway, identity and hosted sharing; a generic compatible provider is not native Radius support. Closure requires a documented trust/service decision, not restoring a retired dialect incidentally. |
+| MOD-03 | GAP ACCEPTED | The user chose A: no native Radius gateway/catalogue, Radius sign-in or Radius-hosted session sharing (§248). AiHarness keeps its native provider and authentication paths and its temporary server share links. Retired `radius` dialect filtering is unchanged; generic provider support is not native Radius integration. Sources P2/P4/A2/A3. |
 | MOD-04 | DONE | Selected P4/A3 policy: explicit Anthropic Messages HTTP 400 context-token overflow before output. Native authenticated run evidence verifies one compaction/one replay, accounting, refusal when disabled or exhausted, and no relaunch after visible streaming output (§241). MOD-05 separately verifies the idle cache default. No provider-wide, HTTP 413 byte-limit or live-account equivalence claim. |
 
 ### Sessions
@@ -231,6 +231,7 @@ Only DONE and GAP ACCEPTED count toward closure. Implementation proposals need s
 | PREF-01 | 2026-11-30: user chose A to keep the Web interface in English and French | Do not add Simplified or Traditional Chinese solely for parity. Keep the existing two-language scope and avoid maintaining two additional translations without a product requirement. | A concrete request to support a Chinese-speaking audience would open a new criterion covering translations, fallback, persistence and mobile layouts. |
 | SEC-01 | 2026-11-30: user explicitly declined imports from Pi or Pi Web | No dedicated import, discovery, migration or shared store for Pi/Pi Web configuration or provider credentials. Keep native encryption and trust; Basic Web sign-in is a separate, already delivered feature. SES-03 separately records journal isolation. | Only a new explicit product decision can open a new criterion; no migration work is authorized. |
 | TOOL-03 | 2026-11-30: user chose the native skill registry unless a specific catalogue or skill is identified | Keep bounded, checksum-verified Markdown installation without delegating to an external program; no concrete need justifies the additional execution trust. | A named catalogue or specific skill not served by the existing path could justify a new criterion and an explicit review of installation authority. |
+| MOD-03 | 2026-11-30: user chose A, no native Radius integration | Preserve current providers, native identity and temporary server sharing without a new third-party trust or disclosure path for model requests, sign-in or transcripts. | A concrete Radius requirement could open a new criterion with separate explicit decisions for gateway/catalogue, account identity and uploaded session artifacts. |
 | All open criteria | 2026-11-23: user requests the closest possible functional behavior to Pi and Pi Web, with explicit plugin implementation verification | Functional proximity is the preferred direction, replacing a neutral integrate-or-not stance. No individual implementation, foreign ABI compatibility promise, lifecycle-script permission, security weakening or accepted exclusion follows automatically | Concrete native capability/security contract and scoped acceptance evidence before implementation |
 | EXT-02, PLG-01–PLG-11 | 2026-11-23: user explicitly wants equivalent plugin impact, not compatibility with Pi plugins | Use native AiHarness contracts to achieve comparable application effects. Pi import/manifest/API adapters and unchanged upstream plugin execution are not acceptance requirements. Existing findings are reframed; this is not acceptance of reduced plugin capability | A demonstrated missing native effect or an explicit later request for interoperability |
 | EXT-02 / PLG-10 scoped tool-result behavior | 2026-11-23: user explicitly approves alignment with Pi on both identified points | Tool-result hooks may change bounded JSON details and normalized usage; handler failures preserve the last valid result and allow later handlers. Explicit veto/cancellation and host execution-capability ownership remain separate; no global permissive-hook policy | Scoped implementation/validation in §12; wider hooks/UI/session capabilities remain open |
@@ -285,7 +286,7 @@ Earlier recommendations below remain proposals and safety cautions, not decision
 | 5 | TERM-01–TERM-04 | Select terminal improvements individually: navigation and display usability before a general custom TUI/protocol stack | Medium to large; terminal capability/fallback matrix and PTYs |
 | 6 | RUN-01, RUN-03 | Verified local launcher control (§234) and configured Node startup with group-only trust, provider selection and session replacement (§§235–236) | Both closed in their native scopes; managed deployments and explicit SDK composition retain their existing authority |
 | 7 | CHAT-01, PREF-01 | Local PlantUML is delivered (§231); English/French remains the approved Web locale scope (§243) | CHAT-01 DONE; PREF-01 GAP ACCEPTED |
-| Preserve pending decision | EXT-01, EXT-02, MOD-03 | Preserve native identity, security, privacy and billable defaults. Do not adopt foreign ABIs, Radius or telemetry without explicit scope; idle warming is separately approved in §237 | Potentially large compatibility burden; explicit scope/trust/economic decision first |
+| Preserve approved scope | EXT-01, EXT-02, MOD-03 | Keep approved native extension effects without adopting foreign ABIs, Radius or telemetry. Idle warming is separately approved (§237). | MOD-03 GAP ACCEPTED (§248); any expansion needs a new scope/trust/economic decision |
 | Keep independent stores | SES-03, SEC-01 | No imports or shared Pi/Pi Web stores; native v2 journal import and optional native Basic Web sign-in remain unchanged (§§240, 244–245) | Both remaining interoperability gaps accepted explicitly |
 | No duplicate work | BASE-01–BASE-06 | Keep existing native capabilities; investigate only reproducible functional deltas | No feature implementation recommended by this inventory |
 
@@ -458,6 +459,7 @@ Qualitative ordering only: no measured effort, performance benefit, exploit seve
 | 2026-11-30 | SEC-01; §245 | TO BE DEFINED → GAP ACCEPTED | Explicit user decision, §5 decision record and `docs/ai/topics/security.md` | Source review, 56-ID reconciliation, `make lint-docs`, `git diff --check` | Documentation only; no runtime behavior changed. 53/56 closed including three accepted gaps. |
 | 2026-11-30 | TOOL-03; §246 | TO BE DEFINED → GAP ACCEPTED | Explicit user decision, §5 decision record, E11 (`skill-routes.ts`, `skill-registry.ts`, pinned Pi Web install route) | Source review, 56-ID reconciliation, `make lint-docs`, `git diff --check` | Documentation only; native installation unchanged, no external installer. 54/56 closed including four accepted gaps. |
 | 2026-11-30 | TOOL-02; §247 | TO BE DEFINED → DONE | `246c5ad6`: Core `codemode.ts`, `codemode-worker.ts`, `tool-search.ts`, actual worker/Server/browser owners | Docker build, 133 tests in six owners (three pre-existing image failures separated), six live Playwright scenarios with zero retries, typecheck, architecture and docs | FIFO waits within the native deadline. No budget or nested authority expansion. 55/56 closed. |
+| 2026-11-30 | MOD-03; §248 | TO BE DEFINED → GAP ACCEPTED | Explicit user decision; §5; pinned Pi provider/sharing docs; Server `provider-registry.ts` and native share route in `index.ts` | Source review, 56-ID and journal reconciliation, `make lint-docs`, `git diff --check` | Documentation only. No Radius integration or external upload added. All 56 criteria closed: 51 DONE, five GAP ACCEPTED. |
 
 ## 7. Glossary and Prefixes
 
@@ -4609,4 +4611,12 @@ Commits: `5000da25` (durable), `b0365558` / `a350f4f5` (Server and restart), `d6
 
 The observed real Workers establish the eight-worker ceiling through exit, FIFO start order, expiry and cancellation without a new Worker, queue overflow and the original deadline at launch. `e2e/codemode-live.spec.ts` passed six emitted-Server Playwright scenarios with Chromium and `--retries=0`. Eight independent HTTP runs occupy the workers; two further runs wait, one is stopped without its fixture write, and the other executes exactly one write after a holder is stopped and then replays one result in the built browser after reload. The other scenarios cover successful and failed image/accounting replay and the existing output/deadline/Stop bounds. This is native behavior with synthetic tools/provider, not cross-process fairness or upstream runtime certification.
 
-**TOOL-02: DONE. Audit: IN PROGRESS — 55/56 closed (98.2%); only MOD-03 remains TO BE DEFINED.**
+**TOOL-02: DONE. Audit at this checkpoint: IN PROGRESS — 55/56 closed (98.2%); only MOD-03 remained TO BE DEFINED.**
+
+## 248. MOD-03 — Decline Radius integration and close the audit (2026-11-30)
+
+**Accepted gap.** The user chose A: do not integrate Radius. The pinned Pi docs distinguish a Radius gateway/catalogue and account sign-in from external sharing of session artifacts. AiHarness preserves its independent provider and authentication paths and its temporary links served by AiHarness. It does not add a native Radius gateway/catalogue, account/MCP enrolment or a Radius session upload. This decision does not change generic provider/MCP support, and no new external upload destination is added. A concrete Radius requirement may open a new criterion, with separate decisions on model request routing, account identity and session data disclosure.
+
+**Closure check.** The §3 inventory reconciles 56 unique IDs across all 11 surfaces with §2 and the §6 journal. The 51 DONE criteria retain their scoped implementation or verified non-gap evidence, with visual/Chromium, authenticated HTTP, emitted hosts, PTY and installed receipts distinguished where applicable. The five GAP ACCEPTED rows have dated decisions, reasons and new-scope triggers in §5. The navigation now points to this final checkpoint. This documentation-only closure adds no runtime or visual evidence; earlier failed or excluded tests remain recorded. It does not establish whole-feature parity, live-provider qualification or a full-suite pass.
+
+**MOD-03: GAP ACCEPTED. Audit: DONE — 56/56 closed (100.0%), 51 DONE and five GAP ACCEPTED, zero open.**

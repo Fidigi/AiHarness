@@ -57,7 +57,11 @@ Closure is `(DONE + GAP ACCEPTED) / total`; `PARTIAL` is not closed.
 
 Historical results and inventories describe their pinned source/date, not the current checkout. Later documentation changes require fresh source checks. Use relative links for versioned reports; reserve plain paths for local-only evidence.
 
-Latest Pi functional closure: [CHAT-01 (§231)](./pi-functional-differences/AUDIT-1.md#231-chat-01--local-plantuml-preview-in-native-web-chat-2026-11-30) is DONE for isolated offline PlantUML rendering in Web chat, with emitted Chromium and production launcher evidence. The audit remains IN PROGRESS: 42/56 closed, 14 open, none ABSENT.
+The [Pi functional differences audit 1](./pi-functional-differences/AUDIT-1.md) is **DONE: 56/56 closed (51 DONE, five GAP ACCEPTED)**. The [final checkpoint (§248)](./pi-functional-differences/AUDIT-1.md#248-mod-03--decline-radius-integration-and-close-the-audit-2026-11-30) records the decision not to integrate Radius. Closure covers the bounded native contracts and explicit user decisions, not whole-feature parity or a full-suite pass.
+
+### Historical Pi functional checkpoints
+
+Historical [CHAT-01 (§231)](./pi-functional-differences/AUDIT-1.md#231-chat-01--local-plantuml-preview-in-native-web-chat-2026-11-30): isolated offline PlantUML rendering in Web chat, with emitted Chromium and production launcher evidence. At that checkpoint, 42/56 were closed and 14 open.
 
 The [Pi functional differences audit 1](./pi-functional-differences/AUDIT-1.md) consolidates two comparison passes and focused plugin verification against pinned Pi 1.6.0/Pi Web 0.18.0 and AiHarness `b0797f5d`: 56 criteria, twenty bounded findings closed and 36 open. The user wants native plugins with equivalent application impact, not Pi plugin compatibility; the report maps tools/commands/providers/context/flow/session/UI effects and native package lifecycle, with 152 + 64 passing focused Docker tests. IN PROGRESS — all-host impact equivalence, individual implementation and security changes remain unqualified; no Pi ABI/import/manifest adapter is required. Step 1 tools/commands/hooks adds focused assertions: 39 native tests pass before/after and Docker typechecks pass, but the separate installed CLI probe ends with SIGSEGV/Error 139 before individual results; both hook metadata/error policies were subsequently approved for Pi alignment and implemented (§12): 99 focused tests, five installed CLI cases, typechecks and one Chromium regression pass on the final candidate; initial-candidate full unit/parity runs were interrupted after the final bounds correction, not counted green.
 
@@ -131,7 +135,7 @@ EXT-02 §101: active Node-only custom-message display in Server/Web, cold restor
 
 EXT-02 §§102–104: initiating-view Web paste, passive cached terminal/Web panels, and owned fullscreen header/footer replacement and restoration. Installed terminal and authenticated HTTP/browser panel evidence remains separate; this was not a closure checkpoint.
 
-[EXT-02 closure (§204)](./pi-functional-differences/AUDIT-1.md#204-ext-02--verify-closure-of-approved-native-extension-impact): the approved native extension effects are DONE. The closure map keeps explicit SDK, emitted CLI/RPC/Server, authenticated HTTP, genuine outside-checkout installs and Chromium evidence separate. The broader audit is still IN PROGRESS: **21/56 closed (37.5%), 35 open**.
+[EXT-02 closure (§204)](./pi-functional-differences/AUDIT-1.md#204-ext-02--verify-closure-of-approved-native-extension-impact): the approved native extension effects are DONE. The closure map keeps explicit SDK, emitted CLI/RPC/Server, authenticated HTTP, genuine outside-checkout installs and Chromium evidence separate. At that checkpoint, the broader audit was IN PROGRESS: **21/56 closed (37.5%), 35 open**.
 
 ## Common Prefixes
 
