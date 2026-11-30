@@ -84,7 +84,7 @@ if (painter) await image((await models.generateImages({model: painter.id, prompt
 | Cumulative successful nested-result JSON | 256 KiB |
 | Guest output records / eligible tool snapshot | 1,000 / 2,000 |
 | Store keys / one value / complete committed store | 128 / 64 KiB / 256 KiB |
-| Active workers per process | 8 |
+| Active workers / waiting scripts per process | 8 / 8 |
 
 ### Trusted configurable reductions and precedence
 
@@ -104,6 +104,8 @@ Native trusted agent-file example:
 
 Apply HTTP reductions with the usual admin capability/Origin and exact project cwd/ID; include the existing `enabledTools`, `toolPreset`, `powershellEnabled` fields alongside `codemodeLimits`. Invalid HTTP values reject atomically. Agent-file validation instead reports the precise diagnostic and retains valid siblings/earlier layers, following the existing settings contract. Neither project overrides nor native extensions are an administrator sandbox: only approved project files and privileged configuration clients are trusted here.
 
+When all eight worker slots are occupied, prepared invocations wait in arrival order for the next physical release, up to eight waiters per process. A ninth waiter is refused. Preparation in hosted runs and time spent waiting both count against the existing deadline (10 seconds by default, reducible by trusted settings); waiting never restarts it. Stop removes a waiting invocation, and an expired or cancelled waiter does not start a worker, execute tools or publish store state. This is a process-local fallback for contention, not a durable queue or a separate UI mode. It is not a new wait-duration setting, and no new nested control authority is allowed.
+
 The worker also has Node heap/stack resource limits and an empty inherited environment. A host timer terminates it on deadline, fuel/output failures or cancellation, and forwards an abort to outstanding tools. Capacity remains occupied until awaited physical worker termination, not merely logical script settlement. Output is accumulated as bounded records and joined/redacted once at settlement; no growing prefix is repeatedly rebuilt. An indirect source ignoring abort cannot indefinitely retain preparation. A trusted host tool ignoring abort may finish later, but cannot publish late sandbox output/store or notifications. OS-level containment of that tool is outside QuickJS.
 
 Hidden and model-only tools never enter the nested namespace. `codemode`, `tool_search`, and `spawn_subagent` are excluded even if mislabeled by a trusted registration. Current static/dynamic policy is recomputed before **every** nested operation, including queued calls, and a host-owned admission callback rechecks cancellation/name/owner/implementation after nested `before:tool` hooks and call observers, immediately before effects. Dynamic MCP candidates have already passed the session host's fresh read-only annotation filter; invocation rechecks the latest `readOnlyHint`. Discovery results, source text, guessed names or persisted metadata cannot grant permission. Static selected tools win name collisions.
@@ -118,17 +120,17 @@ Store changes publish only on successful script completion, after JSON size chec
 
 ## Critical Flow
 
-The shared loadout prepares eligible indirect metadata under the operation deadline, starts one worker and sends bounded JSON metadata/store. QuickJS requests cross the host bridge; host queue admission and dispatch both recheck current policy, then invoke the normal hosted executor. Success publishes redacted output and authenticated store metadata; any failure terminates the worker and aborts outstanding calls before releasing worker capacity. The tool loop persists only the outer result, and restoration walks only the active session chain.
+The shared loadout prepares eligible indirect metadata under the operation deadline, reserves a worker slot and only then snapshots the live selected tools and sends bounded JSON metadata/store. The worker receives the same monotonic expiry used by the host. QuickJS requests cross the host bridge; nested dispatch rechecks current policy before invoking the normal hosted executor. Success publishes redacted output and authenticated store metadata; any failure terminates the worker and aborts outstanding calls before releasing worker capacity. The tool loop persists only the outer result, and restoration walks only the active session chain.
 
 ## Associated Tests and Validation
 
 Use the repository's Docker-only workflow:
 
 - `make typecheck`, `make test`: budgets, isolation, async/parallel calls, live policy, queued revocation, cancellation, redaction, transactional/branch store, hosted tool-loop metadata, CLI execution outside the installation and HTTP scoped settings.
-- `make test-e2e E2E_ARGS='e2e/codemode.spec.ts e2e/codemode-live.spec.ts --retries=0'`: two isolated real worker/provider/hooks/browser image/reload journeys (success/error) with exact usage, three live HTTP output/deadline/Stop checks, plus intercepted scoped save/readback, failed health, restrictions, axe, overflow and reviewed desktop/mobile Light/Dark baselines.
+- `make test-e2e E2E_ARGS='e2e/codemode.spec.ts e2e/codemode-live.spec.ts --retries=0'`: two isolated real worker/provider/hooks/browser image/reload journeys (success/error) with exact usage, three live HTTP output/deadline/Stop checks and a saturation/Stop/reload journey, plus intercepted scoped save/readback, failed health, restrictions, axe, overflow and reviewed desktop/mobile Light/Dark baselines.
 - `make lint-docs`; `git diff --check`.
 
-`packages/core/src/tools/codemode-intrinsics.test.ts` subclasses real Workers to observe creation through exit, eight-worker abort/deadline storms, non-interruptible computation, frozen graphs/global shadowing, exact errors, visible schema constraints and rejected hosted options. `packages/cli/src/cli/codemode-intrinsics-process.test.ts` and its genuinely installed public consumer cover actual Core/print/JSON/RPC channels, nested effects and success-only store results. These tests add no budget/runtime flag and do not replace failed aggregate receipts.
+`packages/core/src/tools/codemode-intrinsics.test.ts` subclasses real Workers to observe creation through exit, eight-worker abort/deadline storms, bounded FIFO admission, original deadline across waiting, non-interruptible computation, frozen graphs/global shadowing, exact errors, visible schema constraints and rejected hosted options. `packages/cli/src/cli/codemode-intrinsics-process.test.ts` and its genuinely installed public consumer cover actual Core/print/JSON/RPC channels, nested effects and success-only store results. These tests add no budget/runtime flag and do not replace failed aggregate receipts.
 
 `packages/core/src/config/{codemode-limits,agent-settings}.test.ts` covers trusted ceilings/snapshots/project precedence; `providers/classification-questions.test.ts` covers finite questions, distributions, errors/cancellation and guest accounting. `providers/specialized-models.test.ts` captures actual label/question vision payloads for six built-in adapters (OpenAI/Azure, Anthropic, Gemini/Vertex, Bedrock), image generation bodies and post-hook capability withdrawal; fixtures are not live-vendor certification. The installed public declaration/runtime consumer and extended process probe cover configured output, actual image blocks and physical worker exits, including abort/deadline, outside the checkout.
 

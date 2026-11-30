@@ -1,15 +1,19 @@
 /** Trusted worker program. Untrusted source is evaluated only inside QuickJS, never by Node. */
 export const CODEMODE_WORKER_SOURCE = String.raw`
 const { parentPort, workerData } = require('node:worker_threads');
+const { performance } = require('node:perf_hooks');
+// Node worker threads share the process monotonic clock with their host.
+const expired = () => performance.now() >= workerData.deadline;
+const reportDeadline = () => parentPort.postMessage({ type: 'failed', error: 'Codemode deadline exceeded.' });
 (async () => {
+  if (expired()) { reportDeadline(); return; }
   const { getQuickJS } = require(workerData.quickjsModule);
   const Q = await getQuickJS();
   const runtime = Q.newRuntime();
   runtime.setMemoryLimit(workerData.limits.memoryBytes);
   runtime.setMaxStackSize(workerData.limits.stackBytes);
-  const deadline = Date.now() + workerData.limits.timeoutMs;
   let ticks = 0;
-  runtime.setInterruptHandler(() => Date.now() >= deadline || ++ticks > workerData.limits.interrupts);
+  runtime.setInterruptHandler(() => expired() || ++ticks > workerData.limits.interrupts);
   const vm = runtime.newContext();
   // newError() assigns inherited fields; construct through the retained guest
   // intrinsic instead so frozen Error.prototype keeps its original messages.
@@ -160,6 +164,7 @@ const { parentPort, workerData } = require('node:worker_threads');
     + JSON.stringify(workerData.store) + ';' + prelude, 'codemode-bootstrap.js', { type: 'global' });
   if (setup.error) { const e = vm.dump(setup.error); setup.error.dispose(); fail(e.message); return; }
   setup.value.dispose();
+  if (expired()) { reportDeadline(); return; }
   const evaluated = vm.evalCode('__run(async () => {\n' + workerData.code + '\n})', 'codemode-script.js', { type: 'global' });
   if (evaluated.error) { const e = vm.dump(evaluated.error); evaluated.error.dispose(); fail(e.message); return; }
   promiseHandle = evaluated.value;

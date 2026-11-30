@@ -1,5 +1,5 @@
 import {
-  CODEMODE_REGISTRATION, CODEMODE_TOOL_NAME, collectCodemodeStore, isNestedCallable, runCodemode,
+  CODEMODE_REGISTRATION, CODEMODE_TOOL_NAME, collectCodemodeStore, isNestedCallable, runCodemodeWithin,
   CODEMODE_EXTENSION_ID, type CodemodeSettings, type HostedCodemodeTool,
 } from './codemode.js';
 import { resolveCodemodeLimits } from '../config/codemode-limits.js';
@@ -567,6 +567,7 @@ export function createAgentToolLoadout<
     async executeCodemode(input, context, execute, signal) {
       if (!codemodeEnabled || !isRecord(input) || typeof input.code !== 'string'
         || Object.keys(input).some(key => key !== 'code')) throw new Error('Invalid or disabled codemode input.');
+      const expiresAt = performance.now() + limits.timeoutMs;
       const deadline = new AbortController();
       const timer = setTimeout(() => deadline.abort(new Error('Codemode deadline exceeded.')), limits.timeoutMs);
       const boundedSignal = signal ? AbortSignal.any([signal, deadline.signal]) : deadline.signal;
@@ -583,8 +584,8 @@ export function createAgentToolLoadout<
           return collectCodemodeStore(entries, session?.activeLeafId);
         };
         const store = await Promise.race([preparation(), cancelled]);
-        const result = await runCodemode({ code: input.code, context, signal: boundedSignal, store,
-          tools: nestedTools, execute, redact: options.redactText, limits });
+        const result = await runCodemodeWithin({ code: input.code, context, signal: boundedSignal, store,
+          tools: nestedTools, execute, redact: options.redactText, limits }, expiresAt);
         issuedResults.add(result);
         return result;
       } finally {

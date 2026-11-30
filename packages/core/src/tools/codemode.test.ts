@@ -180,18 +180,24 @@ describe('bounded QuickJS codemode', () => {
     }
   });
 
-  it('enforces the worker quota and releases capacity after cancellation', async () => {
+  it('admits a waiting hosted script using only the tools still authorized at admission', async () => {
     const controller = new AbortController();
-    const pending = Array.from({ length: 8 }, () => run('await new Promise(() => {});', {
-      signal: controller.signal, limits: { timeoutMs: 5_000 },
+    const pending = Array.from({ length: 8 }, () => run('await tools.read({});', {
+      signal: controller.signal, execute: () => new Promise(() => {}),
     }));
+    let current = [read];
+    const execute = vi.fn();
+    const loadout = createAgentToolLoadout({ staticTools: [read], currentStaticTools: () => current, codemode: { enabled: true } });
+    const queued = loadout.executeCodemode({ code: 'return await describeTool("read");' }, context, execute);
+    // Observe rejection during the deliberate pre-release turn; assert below.
+    void queued.catch(() => {});
     try {
-      await expect(run('return 1;')).rejects.toThrow('capacity');
-    } finally {
+      await new Promise<void>(resolve => setImmediate(resolve));
+      current = [];
       controller.abort();
-      await Promise.all(pending);
-    }
-    expect((await run('return 42;')).isError).toBe(false);
+      await expect(queued).resolves.toMatchObject({ content: /\nnull$/ });
+      expect(execute).not.toHaveBeenCalled();
+    } finally { controller.abort(); await Promise.allSettled([...pending, queued]); }
   });
 
   it('uses explicit auxiliary TypeSafe authority through the worker without borrowing conversational credentials', async () => {

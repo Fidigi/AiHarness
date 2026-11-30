@@ -75,6 +75,7 @@ Les prompts CLI/RPC/Web ordinaires peuvent réutiliser ou rafraîchir un état O
 - Vérifiez **Tools and presets** pour le projet choisi. La liste effective croise enregistrement courant, preset, réglages et allowlists ; trouver un outil n’autorise pas son appel.
 - Vérifiez le résultat de santé QuickJS en cache, choisissez la politique globale/projet et autorisez le helper ainsi que les outils imbriqués voulus. Chat-only le désactive ; read-only reste applicable. Élargir les racines ne répare pas un helper indisponible.
 - Le guest QuickJS est borné en mémoire, durée, appels et résultats, sans Node/fichiers/réseau ambiants. **Outils hôtes, processus MCP et extensions approuvées gardent leurs droits système/réseau réels**. Isolez ces droits au niveau processus/conteneur.
+- Si les huit workers Code Mode du processus sont occupés, jusqu’à huit scripts préparés attendent dans l’ordre d’arrivée. L’attente compte dans le délai du script, dix secondes par défaut. Stop ou l’expiration empêche un script en attente de démarrer ; si la file est pleine, les nouvelles demandes sont refusées.
 - Les valeurs du store suivent la branche et ne publient qu’au succès. Les appels hôtes déjà exécutés et helpers de modèles déjà facturés ne sont ni annulés ni remboursés par un échec ultérieur. Le store n’est pas un coffre à secrets.
 - Consultez les cartes Process/code-mode pour le statut imbriqué, la troncature et les coûts incomplets. Un sous-total connu n’est pas un total complet. La restauration d’affichage n’assure pas la durabilité de la progression après crash.
 

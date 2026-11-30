@@ -75,6 +75,7 @@ Ordinary CLI/RPC/Web prompts may reuse or refresh existing OAuth state, but neve
 - Review **Tools and presets** for the selected project. The effective tool list intersects current registration, preset, scoped settings and active allowlists; finding a tool is not authority to call it.
 - Check the cached code-mode health result, choose the desired global/project policy and permit the helper plus intended nested tools. Chat-only disables it; read-only still applies to nested calls. An unavailable helper is not repaired by widening workspace roots.
 - The QuickJS guest has bounded memory, execution, calls and results, with no ambient Node/files/network. **Host tools, MCP processes and trusted extensions retain real OS/network privileges**. Use process/container isolation for those privileges.
+- If all eight Code Mode workers in the process are busy, up to eight prepared scripts wait in arrival order. Waiting counts toward the script's existing deadline, ten seconds by default. Stop or expiry prevents a waiting script from running; further requests are refused while the queue is full.
 - Script store changes publish only on success and follow the session branch. Already executed host calls or billed model helpers are not rolled back/refunded if later code fails. Never use the store as a secret vault.
 - Inspect Process/code-mode cards for nested status, truncation and incomplete cost. A known subtotal is not a complete total. Reconnect display does not make running progress crash-durable.
 
