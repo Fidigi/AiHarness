@@ -181,6 +181,12 @@ Underscore events such as `message_start`, `text_delta`, and `message_end` belon
 
 See [`security.md`](./security.md) before changing credentials, capability guards, workspace paths, uploads, terminals, or package routes.
 
+## llama.cpp Router Management
+
+Set `AI_HARNESS_LLAMA_ROUTER_URL` at Server startup to explicitly grant control of an existing router at `127.0.0.1` or `::1` in the Server's network namespace. An optional `AI_HARNESS_LLAMA_ROUTER_KEY` supplies the router's Bearer key. The URL accepts only HTTP(S), an optional port, and the root or `/v1` path. Inference configuration does not grant router control. The Server does not start or install llama.cpp, follow redirects, or enable this API in exclusive provider-administration mode.
+
+`GET /api/llama-router/connection` returns only whether the operator configured a router, without contacting it. `GET /api/llama-router/models` reads a bounded catalog and returns only model IDs, statuses and failure flags. Administrator `POST /api/llama-router/models/action` takes `{action:"load"|"unload", model, confirm:true}` under the mutation Origin policy. Server checks the current catalog before issuing the corresponding router command. It will not unload other models or retry a mutation. HTTP `202` confirms router acceptance, not that loading or unloading has finished; refresh the catalog for current state. A denied or disconnected caller cannot cause a pending preflight to dispatch; a command already issued to the router is not rolled back. Responses are no-store and exclude router credentials, paths and upstream error bodies.
+
 ## Tool Settings and Sandbox
 
 `GET /api/tools[?cwd=...&projectId=...]` returns selected tool descriptors, availability and visible restriction/conditional reasons (`chat-only`, `read-only`, `not-selected`, `hidden`, `automatic`, `sandbox-unavailable`), plus `codemode: { enabled, mode, inlineBudget, selfTest: { state, engine } }`. Selection is not the same as effective permission under a preset. The health result comes from a fixed-script startup self-test cached per process; GET does not execute user source or start another test.

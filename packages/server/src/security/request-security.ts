@@ -241,7 +241,9 @@ export function captureCredentialCaller(request: Request) { return captureAdminC
 
 export function capturePackageCaller(request:Request) { return captureAdminCaller(request,'packages'); }
 
-function captureAdminCaller(request: Request, capability:'credentials'|'packages'): {current():boolean;matches(other:Request):boolean}|undefined {
+export function captureConfigurationCaller(request: Request) { return captureAdminCaller(request, 'configuration'); }
+
+function captureAdminCaller(request: Request, capability:'credentials'|'packages'|'configuration'): {current():boolean;matches(other:Request):boolean}|undefined {
   if(!contexts.get(request)?.capabilities.has(capability))return;
   const identity=(candidate:Request):string|undefined=>{
     const userToken=process.env.AI_HARNESS_AUTH_TOKEN || undefined;
