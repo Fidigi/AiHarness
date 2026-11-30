@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseWebCliArgs, webCliHelp } from './web-cli-options.js';
+import { parseWebCliArgs, parseWebInstanceCommand, webCliHelp } from './web-cli-options.js';
 
 describe('ai-harness-web CLI', () => {
   it('uses secure local defaults', () => {
@@ -36,6 +36,16 @@ describe('ai-harness-web CLI', () => {
   it('rejects invalid ports and unknown options', () => {
     expect(() => parseWebCliArgs(['--port', '0'], {})).toThrow(/Port invalide/);
     expect(() => parseWebCliArgs(['--unknown'], {})).toThrow(/Option inconnue/);
+  });
+
+  it('separates local instance selection from startup options', () => {
+    expect(parseWebInstanceCommand(['status'])).toEqual({ action: 'status' });
+    expect(parseWebInstanceCommand(['stop', '--port=4100'])).toEqual({ action: 'stop', port: 4100 });
+    expect(parseWebInstanceCommand(['open', '-p', '4100'])).toEqual({ action: 'open', port: 4100 });
+    expect(parseWebInstanceCommand(['--port=4100'])).toBeUndefined();
+    for (const extra of [['status', '--port=4100'], ['open', '--hostname=localhost'], ['stop', '--port', '0']]) {
+      expect(() => parseWebInstanceCommand(extra)).toThrow();
+    }
   });
 
   it('prints the command and available options in help', () => {

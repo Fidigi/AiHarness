@@ -16,6 +16,8 @@ Example local launch, after provisioning the environment:
 ai-harness-web --hostname 127.0.0.1 --port 3080 --no-open
 ```
 
+On Unix, use `ai-harness-web status`, `ai-harness-web open [--port <port>]`, and `ai-harness-web stop [--port <port>]` from the same OS account, temporary directory and network namespace as the launcher. `open` and `stop` refuse to guess when multiple instances match. The launcher uses an owner-only local receipt and an authenticated loopback control channel, not a public HTTP route or a signal sent to a recorded PID. A stale receipt is ignored, not deleted. `stop` waits for graceful shutdown confirmation; a timeout does not mean the operation was undone. Keep Docker or systemd responsible for the instances they supervise. On Windows or without a private runtime directory, ordinary launch still works but these local commands are unavailable.
+
 For source development, API3099 and Vite3080 are separate processes; the production launcher serves one port. See [launch modes](./user-guide.md#launching-from-sources), rather than proxying a development server as a production artifact.
 
 | Configuration | Operational boundary |
