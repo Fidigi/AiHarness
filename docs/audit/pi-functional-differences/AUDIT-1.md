@@ -2,7 +2,7 @@
 
 > **Status: IN PROGRESS** (2026-11-30)
 >
-> 43 of 56 criteria are closed; 13 remain open. See §232 for same-conversation history edits in native Web.
+> 44 of 56 criteria are closed; 12 remain open. See §233 for native llama.cpp router management.
 
 ## 1. Audit Reference
 
@@ -36,18 +36,18 @@
 
 | Status | Count | Details |
 |---|---:|---|
-| `DONE` | 43 | Six shared capabilities, two narrow non-gaps, eleven native plugin-package criteria, executable terminal/headless UI, native extension impact, both prompt-inspection findings, Stop settlement, native SSE reconnect, shared read receipts, proven-owner lock recovery, agent retries, all six Files and previews criteria, all four Terminal criteria, both Web side-chat criteria, same-conversation Web history edits, all ten on-demand account integrations and offline PlantUML preview verified |
-| `PARTIAL` | 4 | Native foundations exist; specific semantic or verification gaps remain |
+| `DONE` | 44 | Six shared capabilities, two narrow non-gaps, eleven native plugin-package criteria, executable terminal/headless UI, native extension impact, both prompt-inspection findings, Stop settlement, native SSE reconnect, shared read receipts, proven-owner lock recovery, agent retries, all six Files and previews criteria, all four Terminal criteria, both Web side-chat criteria, same-conversation Web history edits, llama.cpp router management, all ten on-demand account integrations and offline PlantUML preview verified |
+| `PARTIAL` | 3 | Native foundations exist; specific semantic or verification gaps remain |
 | `ABSENT` | 0 | No remaining criterion classified ABSENT |
 | `TO BE DEFINED` | 9 | Product/security/capability scope arbitration required |
 | `BLOCKED` | 0 | No audit-wide external blocker |
 | `IN PROGRESS` | 0 | No criterion separately classified IN PROGRESS |
 | `GAP ACCEPTED` | 0 | No final exclusion approved |
-| **Total** | **56** | **76.8% closed: (43 + 0) / 56 × 100** |
+| **Total** | **56** | **78.6% closed: (44 + 0) / 56 × 100** |
 
 This percentage is **not a functional parity score**. It measures closure of this report's deliberately bounded criteria, including unresolved decisions.
 
-**Latest closure checkpoint — §232:** SES-01 is DONE for editing and resending on a new branch in the same native Web conversation. Sessions is 3/4 DONE. Global: IN PROGRESS, 43/56 closed (76.8%), 13 open (four PARTIAL, nine TO BE DEFINED), none ABSENT.
+**Latest closure checkpoint — §233:** MOD-01 is DONE for explicit management of an operator-configured local llama.cpp router in native Web. Models and economics is 3/6 DONE. Global: IN PROGRESS, 44/56 closed (78.6%), 12 open (three PARTIAL, nine TO BE DEFINED), none ABSENT.
 
 **Historical implementation checkpoint — §44:** Private optional package-state watermarks use existing locks/atomic writes, never note bodies or catalogue fields. Passive status GET is distinct from silent initialization and receipt-bound acknowledgement. Both CLI hosts acknowledge only after filtered/redacted output and flush; resumed/forked/print/JSON/RPC paths stay silent. Web literal pre/details content has unread counts, cold reconstruction, explicit Mark as read and workspace/trust/lifetime guards. No AiHarness changelog authoring/generation/human review, automatic assets, telemetry or plugin browser code is introduced.
 
@@ -58,7 +58,7 @@ This percentage is **not a functional parity score**. It measures closure of thi
 | Surface | Done | Partial | Absent | To define | Blocked | In progress | Gap accepted | Total |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
 | Terminal | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 4 |
-| Models and economics | 2 | 2 | 0 | 2 | 0 | 0 | 0 | 6 |
+| Models and economics | 3 | 1 | 0 | 2 | 0 | 0 | 0 | 6 |
 | Sessions | 3 | 0 | 0 | 1 | 0 | 0 | 0 | 4 |
 | Extensions | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 2 |
 | Operations and SDK | 2 | 2 | 0 | 2 | 0 | 0 | 0 | 6 |
@@ -86,7 +86,7 @@ Each row states observed behavior, the bounded delta and evidence needed to clos
 
 | ID | Status | Pi / Pi Web versus AiHarness; evidence and completion criterion |
 |---|---|---|
-| MOD-01 | PARTIAL | Pi's built-in llama.cpp integration manages router model load/unload/download and Hugging Face selection; Pi Web has a llama integration. AiHarness `LocalProvider` provides compatible inference and bounded `/models` discovery, not that router-management workflow. Sources P3/W4/A3. Close with a separate trusted router API/UX decision and synthetic load/unload/download/cancel tests, or an accepted inference-only scope. |
+| MOD-01 | DONE | In approved B, native Web manages an explicitly configured local llama.cpp router: list, load, unload, choose a Hugging Face GGUF, download and cancel the original caller's in-progress operation. Authenticated synthetic HTTP and emitted EN/FR Chromium verify the effects; ordinary local inference remains separate. No automatic install/start, foreign launcher or real router/account certification. Sources P3/W4/A3; see §233. |
 | MOD-02 | DONE | Pi Web W3 queries account quotas/balances/reset windows for selected providers. The approved native Web Settings flow covers all ten pinned integrations with exact stored-grant selection, explicit Check, fixed HTTPS recipients and server-only credential use. Ready/stale/unavailable/error presentation stays separate from transcript cost. All ten authenticated calls and the emitted Chromium journey use synthetic supplier transports only. See §227. |
 | MOD-03 | TO BE DEFINED | Pi includes Radius integration; AiHarness registry explicitly filters retired `radius` dialect metadata. Pi `/share` can choose Radius/gist; AiHarness uses its own temporary server share links. Sources P2/P4/A2/A3. Decide separately on gateway, identity and hosted sharing; a generic compatible provider is not native Radius support. Closure requires a documented trust/service decision, not restoring a retired dialect incidentally. |
 | MOD-04 | PARTIAL | Both have extensive providers, reasoning, retries, virtual models, cache policies and multimodal handling. No exhaustive request/profile/account equivalence was executed here. One concrete default difference: Pi documents `cacheWarming: idle`; AiHarness falls back to `streaming` in provider-turn. Sources P1/P4/A3. Close only a selected provider/policy scope using captured synthetic requests, observed accounting and explicit defaults; do not open a blanket catalogue-count parity project. |
@@ -276,7 +276,7 @@ Earlier recommendations below remain proposals and safety cautions, not decision
 | 1 | CHAT-02 | Delivered through CHAT-03 (§205); parent finding closed by evidence review (§206). Preserve configured/resolved/historical distinctions before expanding diagnostics | Closed; no new wire-capture requirement |
 | 2 | SES-02 / SES-04 | Delivered approved native Web side chat with separate authority, including inherited native shell where admitted (§226). Shell is not read-only | Closed for the verified Web scope |
 | 3 | MOD-02 | Delivered on-demand account quota/balance panels for all ten approved integrations (§227); token-cost estimates remain separate | Closed for the verified Web Settings/API scope |
-| 4 | MOD-01 | Add router management only if local GGUF operation is a real use case; compatible inference already works conceptually through LocalProvider | Large; trusted model-control endpoints, resource/download/cancellation budgets |
+| 4 | MOD-01 | Delivered B: trusted local router management and explicit GGUF selection/download/cancellation (§233). Inference remains separate | Closed for the verified Server/Web scope |
 | 5 | TERM-01–TERM-04 | Select terminal improvements individually: navigation and display usability before a general custom TUI/protocol stack | Medium to large; terminal capability/fallback matrix and PTYs |
 | 6 | RUN-01, RUN-03 | Prefer documented service-manager/manual update and explicit SDK recipes first; add automation only for an identified deployment/embedding gap | Medium to large; installed distributions and lifecycle ownership |
 | 7 | CHAT-01, PREF-01 | Local PlantUML is delivered (§231); additional localization remains driven by user demand | CHAT-01 closed; PREF-01 needs locale/translation scope |
@@ -437,6 +437,7 @@ Qualitative ordering only: no measured effort, performance benefit, exploit seve
 | 2026-11-30 | TERM-04; §230 | TO BE DEFINED → DONE | `e087d26a`, `0191cb46`, `79d8a4ae`: terminal layout, local assistant Mermaid worker, and packaged verification | 122 tests across eleven Docker owners, including seven emitted phase/machine PTYs; three installed cases; build, types, architecture, docs and inventory | Approved B. No remote rendering or journal/machine rewrite. Terminal is 4/4 DONE; 41/56 DONE overall. |
 | 2026-11-30 | CHAT-01; §231 | ABSENT → DONE | `0a618788`, `97a2424a`, `bced34c8`: isolated native renderer/API, Web preview, and production memory bound | 20 tests across four owners; two live EN/FR and eleven Markdown Chromium cases, zero retries; production UID-999 loopback smoke, build/types/architecture/docs | Approved A; no third-party rendering or data disclosure. Web presentation is 3/5 DONE; 42/56 DONE overall. |
 | 2026-11-30 | SES-01; §232 | PARTIAL → DONE | `f5f967f3`: `agent-routes.ts`, `AgentRuntime`, native Web composer/history, `e2e/conversation-live.spec.ts` | 179 Docker tests across ten owners; four focused emitted Chromium journeys and 41 full regression cases, each with zero retries; Docker build, workspace/parity types, architecture and docs | Same-session edit/resend with independent copy and no rollback of accepted navigation. Sessions 3/4 DONE; 43/56 DONE overall. |
+| 2026-11-30 | MOD-01; §233 | PARTIAL → DONE | `2c024da9`, `31b35fa6`, `008ab77e`: scoped native router controls, Hub metadata and owned transfers, EN/FR Web Settings | 12 Docker owner tests, six LocalProvider controls, 23 Chromium cases with zero retries including two emitted EN/FR journeys, build/types/architecture/docs | Approved B; only an already configured local router receives commands. Models and economics 3/6 DONE; 44/56 DONE overall. |
 
 ## 7. Glossary and Prefixes
 
@@ -542,6 +543,7 @@ This maps only APIs material to the findings, not endpoint compatibility. AiHarn
 |---|---|---|
 | User-driven detour | `POST /api/sessions/[id]/fork` with `side: true` | Native copy/fork facilities exist; no side relation/flag contract established (SES-02) |
 | History edit and resend | Pi Web navigates before the original user entry, then prompts via Pi RPC | Native `GET/POST /api/agent/sessions/:sessionId/history` and separately guarded `POST /api/agent/runs`; independent clone stays under `/api/sessions/:id/clone` (SES-01, §232) |
+| Local GGUF router | Pi's `/llama` uses router `/models`, `/models/load`, `/models/unload` and Hugging Face metadata; Pi Web has a separate router login | Native admin `/api/llama-router` for configured loopback router, exact model controls, metadata and caller-owned download/cancel; no Pi login or UI ABI (MOD-01, §233) |
 | Account quota/balance | `POST /api/provider-usage/query` | Native `GET /api/provider-usage/connections` for passive choice metadata, and explicit `POST /api/provider-usage/query` with fixed recipients and native credentials capability (MOD-02, §227) |
 | Prompt/context | `GET /api/sessions/[id]/context`, agent debug route | Native `GET /api/agent/sessions/:sessionId/capabilities` and session context APIs; explicit prompt snapshot semantics verified in §§205–206, without complete final-wire equivalence |
 | Worktrees | `GET/POST/DELETE /api/worktrees` | Native `/api/workspaces/worktrees` GET/POST/DELETE with capability/trust controls; BASE-03 |
@@ -4452,3 +4454,15 @@ Commits: `5000da25` (durable), `b0365558` / `a350f4f5` (Server and restart), `d6
 **Attempt receipts.** Early builds exposed a missing React ref initializer and a private Core method reference. Separate bundle checks reported 184,562, 184,554 and 184,462 eager gzip bytes against 184,320; the history assets and existing transcript minimap now load on demand with the unchanged 135/180 KiB limits. The first browser run passed ten cases and failed both image resends after accepted navigation: the draft estimated the whole data URL instead of sending the exact decoded byte size required by HTTP. The corrected flow counts the base64 payload and padding. A final-image Vitest invocation exited 139 before any results; the separate exact owner control completed without changed limits or retries.
 
 **SES-01: DONE. Sessions: 3/4 DONE. Audit: IN PROGRESS — 43/56 closed (76.8%), 13 open (four PARTIAL, nine TO BE DEFINED), none ABSENT.**
+
+## 233. MOD-01 — Explicit local llama.cpp model management (2026-11-30)
+
+**Decision B.** Pinned Pi `packages/coding-agent/src/extensions/llama/{client,index,huggingface}.ts` performs router list/load/unload, GGUF Hub selection and explicit downloads; its cancellation sends `/models/unload` for the selected transfer. Pinned Pi Web exposes the dedicated router login. AiHarness adds the native administrator **Models → AI Provider → llama.cpp router** panel with those approved effects, not the foreign TUI, login store, classifier or installer. The operator specifies an existing literal-loopback router and optional separate Bearer key at startup. Ordinary `LocalProvider` inference does not grant management authority and is unchanged. No implicit unload of other models, provider/model selection, router process management or file deletion.
+
+**Authority and settlement.** The connection read is passive. Catalog fetches, Hub lookups and every change are explicit and use operator/caller scope, same-origin mutation admission, bounded replies, 15-second per-request deadlines and no redirects or retries. Only current known models can be loaded/unloaded; `202` acknowledges router acceptance, not settlement. Fixed HTTPS Hugging Face metadata requests are disabled in offline mode; separate metadata credentials never reach the router. Search returns at most 20 repositories; fresh details bind the exact repo and a recognized quantization, including gated confirmation and optional shard-size information. Only the router transfers weights. One in-progress job is tracked per application for at most two hours; refresh reconciles it with router state. Only the original authenticated caller can cancel the exact currently downloading job. Lost ownership or view retirement cannot undo a command already sent. Shared-router races are not an atomic transaction and the operator remains responsible for disk/GPU policy and gated access on the router itself.
+
+**Evidence.** `2c024da9` qualifies the loopback router API; `31b35fa6` qualifies separate metadata search/details, explicit download, completion, cancellation and offline refusal; `008ab77e` delivers native Web Settings. Docker `ai-harness:mod01-release` (`sha256:e9f7e1d7e620dae6194d7795fa62ecd213b24541c075ab928778d3ea6d84abb0`): 12 tests across three complete owning and regression files, plus six targeted `LocalProvider` controls on the first increment. Two emitted Chromium EN/FR journeys with zero retries exercise zero supplier calls on mount, confirm/back, exact load/unload, gated GGUF selection, transfer and cancellation using a loopback router fixture and mocked Hugging Face metadata only. Exact credentials stay at their own supplier and outside Web readback. The final combined `.docker/run-e2e.mjs e2e/llama-router-live.spec.ts e2e/settings-navigation.spec.ts --retries=0` run passed all 23 cases, including 21 Settings-navigation regressions. Docker build, unchanged 135/180 KiB bundle limits, workspace/parity typecheck and architecture pass. Docs lint and independent inventory verify only MOD-01 changed among 56 IDs across 11 surfaces. No actual model bytes, shared-router load test, real account, installed launcher or upstream runtime certification.
+
+**Attempt receipts.** The first owner invocation exited 139 without test results. A separate Node `--no-maglev` suite showed the same two generic provider WebSocket failures on both the candidate and pre-MOD-01 image; 87 other tests in that owner passed, including the unchanged local controls. The scoped final owner suites are recorded separately. The first Chromium suite passed all 21 Settings-navigation cases but timed out in both new journeys at a label-text locator for the quantization picker. The DOM reported the correct named combobox; the corrected fixture selects it by accessible role without relaxing deadlines or changing snapshots.
+
+**MOD-01: DONE. Models and economics: 3/6 DONE. Audit: IN PROGRESS — 44/56 closed (78.6%), 12 open (three PARTIAL, nine TO BE DEFINED), none ABSENT.**
