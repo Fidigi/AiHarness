@@ -32,7 +32,8 @@ it('composes the default trusted SDK group from native project and user settings
     await Promise.all([mkdir(agentDir), mkdir(path.join(config, 'prompts'), { recursive: true }), mkdir(path.join(config, 'extensions'), { recursive: true }), mkdir(path.join(config, 'themes'), { recursive: true })]);
     await writeFile(path.join(agentDir, 'settings.json'), JSON.stringify({ defaultProvider: 'local', defaultModel: 'global-model', retry: { enabled: false },
       enabledModels: ['local/configured-project-model', 'sdk-alternate/sibling-model'] }));
-    await writeFile(path.join(config, 'settings.json'), JSON.stringify({ defaultModel: 'configured-project-model', theme: 'configured-theme' }));
+    await writeFile(path.join(config, 'settings.json'), JSON.stringify({ defaultModel: 'configured-project-model', theme: 'configured-theme',
+      images: { blockImages: true, autoResize: false } }));
     await writeFile(path.join(config, 'themes', 'configured-theme.json'), JSON.stringify({ name: 'configured-theme', appearance: 'dark', colors: { accent: '#123456' } }));
     await writeFile(path.join(config, 'prompts', 'project-prompt.md'), 'Configured template $1');
     await writeFile(path.join(cwd, 'AGENTS.md'), 'CONFIGURED_PROJECT_INSTRUCTIONS\n');
@@ -48,6 +49,8 @@ it('composes the default trusted SDK group from native project and user settings
           handler: args => { appendFileSync(new URL('../../command.log', import.meta.url), args); return 'Handled locally'; } });
         api.before('before:agent', event => ({ input: event.input + ' CONFIGURED_EXTENSION_EFFECT' }));
         api.before('before:session:select', event => { if (event.reason === 'new' && existsSync(new URL('../../veto-new', import.meta.url))) return { cancel: true }; });
+        for (const kind of ['activate', 'deactivate']) api.on('session:' + kind, event =>
+          appendFileSync(new URL('../../selection.log', import.meta.url), kind + ' ' + event.reason + ' ' + event.sessionId + '\\n'));
         return () => { if (existsSync(log)) appendFileSync(log, 'cleanup\\n'); };
       };`);
     const result = await run(process.execPath, ['--no-maglev', fixture, entry], { cwd, timeout: 20_000, env: {
@@ -66,6 +69,8 @@ it('composes the default trusted SDK group from native project and user settings
     expect(observed[0]?.body).toContain('CONFIGURED_PROJECT_INSTRUCTIONS');
     expect(observed[0]?.body).toContain('Configured template configured sdk input');
     expect(observed[0]?.body).toContain('CONFIGURED_EXTENSION_EFFECT');
+    expect(observed[0]?.body).toContain('Image reading is disabled.');
+    expect(observed.every(request => !request.body.includes('data:image/png'))).toBe(true);
   } finally {
     upstream.closeAllConnections(); await new Promise<void>(resolve => upstream.close(() => resolve()));
     await rm(root, { recursive: true, force: true });

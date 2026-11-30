@@ -29,7 +29,9 @@ assert.match(await session.expandPrompt('project-prompt', ['argument']), /argume
 assert.deepEqual(await session.submit('/configured-local-command hello'), { disposition: 'handled' });
 assert.deepEqual(session.messages(), []);
 assert.equal(await readFile(path.join(cwd, 'command.log'), 'utf8'), 'hello');
-assert.equal((await session.promptAndWait('/project-prompt "configured sdk input"')).phase, 'completed');
+const image = { type: 'image', mediaType: 'image/png', url: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aONcAAAAASUVORK5CYII=' };
+assert.equal((await session.promptAndWait('/project-prompt "configured sdk input"', { blocks: [{ type: 'text', text: '/project-prompt "configured sdk input"' }, image] })).phase, 'completed');
+assert.ok(session.messages().some(message => message.blocks?.some(block => block.type === 'image')));
 assert.ok(session.messages().some(message => message.content === 'configured reply'));
 const id = session.id;
 const settings = path.join(agent, 'settings.json'), originalSettings = await readFile(settings);
@@ -72,6 +74,11 @@ const replacement = await resumed.forkSession(selected.id);
 assert.deepEqual(replacement.messages(), []);
 assert.throws(() => resumed.snapshot(), /disposed/);
 await replacement.dispose();
+assert.deepEqual((await readFile(path.join(cwd, 'selection.log'), 'utf8')).trim().split('\n'), [
+  `activate startup ${id}`, `deactivate new ${id}`, `activate new ${fresh.id}`,
+  `deactivate switch ${fresh.id}`, `activate switch ${id}`,
+  `deactivate fork ${id}`, `activate fork ${replacement.id}`, `deactivate quit ${replacement.id}`,
+]);
 assert.equal(await readFile(marker, 'utf8'), 'startup\n');
 await fork.dispose();
 assert.equal(await readFile(marker, 'utf8'), 'startup\ncleanup\n');

@@ -34,6 +34,7 @@ export interface ConfiguredSessionComposition {
   store: JsonlSessionStore;
   resources: LoadedAgentResources;
   skillCommands: boolean;
+  imageOptions: { autoResize?: boolean; blockImages?: boolean } | undefined;
   theme: TerminalTheme;
   themes: ThemeInventoryItem[];
   controls: WeakMap<AgentSession, Pick<ConfiguredAgentSession,
@@ -217,7 +218,8 @@ export async function composeConfiguredSession(initialCwd: string, env: NodeJS.P
     const sessionDirectory = settings.sessionDir ? resolveAgentSettingsPath(settings.sessionDir,
       resolved.projectSettings.sessionDir !== undefined ? path.dirname(resolved.paths.project) : agentDir, homeDir) : path.join(agentDir, 'sessions');
     const store = new JsonlSessionStore(sessionDirectory);
-    return { store, resources, close, models, thinking, theme, themes, skillCommands: settings.enableSkillCommands !== false, controls: new WeakMap(),
+    return { store, resources, close, models, thinking, theme, themes, skillCommands: settings.enableSkillCommands !== false,
+      imageOptions: settings.images, controls: new WeakMap(),
       async authorizeProvider(name, signal, selectionModel) {
         if (signal?.aborted || !await trusted()) return undefined;
         const adapter = providers.get(name);

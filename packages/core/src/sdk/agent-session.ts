@@ -125,6 +125,7 @@ async function createOwnedSession(options: CreateAgentSessionOptions, configured
   const runtime = new AgentRuntime({
     sessionManager: manager,
     extensionRegistry: registry,
+    resolveImageOptions: configured ? () => configured.imageOptions ?? {} : undefined,
     isProjectTrusted: async candidate => trust(await workspace.resolve(candidate, { kind: 'directory' })),
     resolveProvider: name => {
       // Explicit callers keep the same single-provider authority.
@@ -198,7 +199,14 @@ async function createOwnedSession(options: CreateAgentSessionOptions, configured
     return error;
   };
 
-  function handle(sessionId: string): AgentSession {
+  const lifecycleScope = (source: Session, owns: () => boolean) => {
+    const { id, activeLeafId, workspaceId } = source;
+    const current = () => owns() && manager.get(id) === source && source.cwd === cwd
+      && source.activeLeafId === activeLeafId && source.workspaceId === workspaceId;
+    return { cwd, current, authorize: () => trust(cwd), requireAuthorization: true };
+  };
+
+  function handle(sessionId: string, activated = false): AgentSession {
     handles++;
     if (configured) liveSessions.add(sessionId);
     let disposed = false, replaced = false;
@@ -468,6 +476,11 @@ async function createOwnedSession(options: CreateAgentSessionOptions, configured
           const run = runtime.getSessionRun(sessionId);
           if (run && !terminal(run)) runtime.stop(run.id);
           await settlement;
+          const source = manager.get(sessionId);
+          if (configured && activated && !replaced && source) {
+            await registry.emitScoped('session:deactivate', lifecycleScope(source, () => liveSessions.has(sessionId)),
+              { sessionId, reason: 'quit' });
+          }
           for (const detach of [...subscriptions]) detach();
           loaded = undefined;
           runtime.journal.clear(sessionId);
@@ -490,25 +503,27 @@ async function createOwnedSession(options: CreateAgentSessionOptions, configured
     };
     if (configured) {
       const modifiers = configured;
-      async function replace(prepare: () => Promise<Session | null>, reason?: 'new' | 'switch', targetSessionId?: string) {
+      async function replace(reason: 'new' | 'switch' | 'fork',
+        prepare: (host: NonNullable<Parameters<SessionManager['create']>[1]>) => Promise<Session | null>, targetSessionId?: string) {
         let cleanup: Promise<void> | undefined;
         const next = await serial(async () => {
           const source = current(), signal = branchLifetime.signal;
           const owns = () => !signal.aborted && manager.get(sessionId) === source;
           const allowed = async () => owns() && await trust(cwd) && owns();
           if (!await allowed()) throw new Error('Configured SDK session selection was retired.');
-          const gate = reason ? registry.captureSessionSelection({ cwd, current: owns, authorize: allowed }, signal) : undefined;
-          if (reason && !await gate!.authorize({ sessionId, reason, targetSessionId })) return undefined;
-          if (!await allowed() || gate?.current() === false) throw new Error('Configured SDK session selection was retired.');
+          const gate = reason === 'fork' ? undefined : registry.captureSessionSelection({ cwd, current: owns, authorize: allowed }, signal);
+          if (gate && reason !== 'fork' && !await gate.authorize({ sessionId, reason, targetSessionId })) return undefined;
+          const host = { signal, current: () => owns() && gate?.current() !== false, authorize: allowed };
+          if (!await host.authorize() || !host.current()) throw new Error('Configured SDK session selection was retired.');
           if (targetSessionId && (liveSessions.has(targetSessionId) || openingSessions.has(targetSessionId))) {
             throw new Error('Session already has a live SDK handle.');
           }
           if (targetSessionId) openingSessions.add(targetSessionId);
           try {
-            const target = await prepare();
+            const target = await prepare(host);
             if (!target || readSideChat(target) !== undefined || target.cwd !== cwd) throw new Error('Session is not available in SDK cwd.');
-            if (!await allowed() || gate?.current() === false) throw new Error('Configured SDK session selection was retired.');
-            const incoming = configuredView(handle(target.id), modifiers);
+            if (!await host.authorize() || !host.current()) throw new Error('Configured SDK session selection was retired.');
+            const incoming = configuredView(handle(target.id, true), modifiers);
             replaced = true;
             cleanup = api.dispose();
             return incoming;
@@ -517,6 +532,13 @@ async function createOwnedSession(options: CreateAgentSessionOptions, configured
           }
         });
         await cleanup;
+        if (next) {
+          const target = manager.get(next.id)!, source = manager.get(sessionId);
+          const scope = lifecycleScope(target, () => liveSessions.has(next.id));
+          if (source) await registry.emitScoped('session:deactivate', lifecycleScope(source, scope.current),
+            { sessionId, reason, nextSessionId: next.id });
+          await registry.emitScoped('session:activate', scope, { sessionId: next.id, reason, previousSessionId: sessionId });
+        }
         return next;
       }
       async function select(model: ConfiguredAgentModel, persist: boolean): Promise<void> {
@@ -549,12 +571,13 @@ async function createOwnedSession(options: CreateAgentSessionOptions, configured
         if (persist) await modifiers.persistDefault(model, admitted);
       }
       configured.controls.set(api, {
-        newSession: () => replace(() => manager.create({ ...(options.session?.kind === 'new' ? options.session.options : undefined),
-          cwd, thinking: defaults.thinking }), 'new'),
-        switchSession: id => replace(() => manager.loadFromStore(id), 'switch', id),
+        newSession: () => replace('new', host => manager.create({ ...(options.session?.kind === 'new' ? options.session.options : undefined),
+          cwd, thinking: defaults.thinking }, host)),
+        switchSession: id => replace('switch', () => manager.loadFromStore(id), id),
         forkSession: (id, options = {}) => {
           const { title, before = true } = structuredClone(options);
-          return replace(() => manager.forkSessionAtEntry(sessionId, id, title, { before, signal: branchLifetime.signal }));
+          return replace('fork', host => manager.forkSessionAtEntry(sessionId, id, title, { before },
+            { ...host, acceptText: text => redactor.redact(text) === text }));
         },
         models: () => { open(); return safe(modifiers.models()); },
         theme: () => { open(); return safe(modifiers.theme); },
@@ -599,9 +622,12 @@ async function createOwnedSession(options: CreateAgentSessionOptions, configured
         cwd,
         model: options.session?.options?.model ?? defaults.model ?? config?.model,
         thinking: options.session?.options?.thinking ?? defaults.thinking,
-      });
+      }, configured ? { signal: new AbortController().signal, current: () => true, authorize: async () => await trust(cwd) } : undefined);
     }
-    return handle(session.id);
+    const initial = handle(session.id, configured !== undefined);
+    if (configured) await registry.emitScoped('session:activate', lifecycleScope(session, () => liveSessions.has(session.id)),
+      { sessionId: session.id, reason: 'startup' });
+    return initial;
   } catch (error) {
     detachBranchHooks();
     await closeProviderNetworkDispatchers(scope, { permanent: true });
