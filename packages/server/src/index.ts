@@ -45,6 +45,7 @@ import { createProviderRegistryRouter } from './api/provider-registry-routes.js'
 import { createProviderUsageRouter } from './api/provider-usage-routes.js';
 import { createLlamaRouterRoutes } from './api/llama-router-routes.js';
 import { configuredLlamaRouter } from './runtime/llama-router.js';
+import { createLlamaHub } from './runtime/llama-hub.js';
 import { createPushRouter } from './api/push-routes.js';
 import { createSkillRouter } from './api/skill-routes.js';
 import { createSubagentRouter } from './api/subagent-routes.js';
@@ -647,7 +648,8 @@ export function createApp(config?: ServerConfig): express.Application {
   // Operator-granted llama.cpp control is separate from inference discovery and providers.
   app.use('/api/llama-router', createLlamaRouterRoutes(exclusiveHost ? undefined : configuredLlamaRouter(
     process.env.AI_HARNESS_LLAMA_ROUTER_URL, process.env.AI_HARNESS_LLAMA_ROUTER_KEY),
-    credentialRuntime.controller.signal, value => redactor.redact(value)));
+    credentialRuntime.controller.signal, value => redactor.redact(value),
+    (config?.offline ?? process.env.AI_HARNESS_OFFLINE === '1') ? undefined : createLlamaHub(process.env.AI_HARNESS_LLAMA_HF_TOKEN)));
   // Account reads have their own read-only grant lookup, not inference bootstrap.
   app.use('/api/provider-usage', createProviderUsageRouter(servicesPromise, credentialRuntime.controller.signal,
     () => captureOpenAICodexUsageGrant(() => credentialRuntime.service, credentialRuntime.filePath,

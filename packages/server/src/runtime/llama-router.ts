@@ -18,7 +18,9 @@ export function configuredLlamaRouter(value: string | undefined, key: string | u
     || !['/', '/v1', '/v1/'].includes(url.pathname) || url.username || url.password || url.search || url.hash
     || key && (!/^[\x21-\x7e]{1,1024}$/u.test(key))) return undefined;
   const origin = url.origin;
+  const safeText = (value: string) => !key || !value.includes(key);
   return {
+    safeText,
     async list(signal: AbortSignal): Promise<LlamaModel[]> {
       const response = await request('/models', signal);
       if (!response.body || Number(response.headers.get('content-length')) > maxBytes) {
@@ -44,13 +46,13 @@ export function configuredLlamaRouter(value: string | undefined, key: string | u
         const model = row as { id?: unknown; status?: { value?: unknown; failed?: unknown } } | null;
         const status = statuses.find(value => value === model?.status?.value);
         if (!validLlamaModelId(model?.id) || !status || ids.has(model.id)) throw new Error('Invalid llama.cpp router catalog.');
-        if (key && model.id.includes(key)) throw new Error('Invalid llama.cpp router catalog.');
+        if (!safeText(model.id)) throw new Error('Invalid llama.cpp router catalog.');
         ids.add(model.id);
         return { id: model.id, status, ...(model.status?.failed === true ? { failed: true } : {}) };
       });
     },
-    async change(action: 'load' | 'unload', model: string, signal: AbortSignal): Promise<void> {
-      const response = await request(action === 'load' ? '/models/load' : '/models/unload', signal, { model });
+    async change(action: 'load' | 'unload' | 'download', model: string, signal: AbortSignal): Promise<void> {
+      const response = await request(action === 'download' ? '/models' : action === 'load' ? '/models/load' : '/models/unload', signal, { model });
       void response.body?.cancel().catch(() => {});
     },
   };

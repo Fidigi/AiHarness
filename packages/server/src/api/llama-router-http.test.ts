@@ -7,6 +7,9 @@ import { start, stop } from '../index.js';
 import { configuredLlamaRouter } from '../runtime/llama-router.js';
 
 const admin = 'llama-disposable-admin', user = 'llama-disposable-user', key = 'llama-disposable-router';
+const repository = 'author/model-GGUF', selected = `${repository}:Q4_K_M`;
+const hubKey = 'llama-disposable-hub', hubCalls: Array<{ path: string; key: string | null }> = [];
+let downloadStatus: string | undefined;
 const received: Array<{ path?: string; method?: string; key?: string; body?: unknown }> = [];
 let status = 'unloaded', fault: 'redirect' | 'oversized' | 'single' | undefined;
 let hold: Promise<void> | undefined, release: (() => void) | undefined;
@@ -21,10 +24,13 @@ const upstream = createServer(async (request, response) => {
     if (fault === 'redirect') { response.writeHead(302, { location: '/must-not-follow' }).end(); return; }
     if (fault === 'oversized') { response.end('x'.repeat(512 * 1024 + 1)); return; }
     response.end(JSON.stringify({ data: [{ id: 'fixture.gguf', ...(fault === 'single' ? {} : { status: { value: status } }),
-      source: '/private/path/model.gguf', config: { apiKey: key } }] })); return;
+      source: '/private/path/model.gguf', config: { apiKey: key } },
+      ...(downloadStatus ? [{ id: selected, status: { value: downloadStatus } }] : [])] })); return;
   }
+  if (request.url === '/models' && request.method === 'POST' && body?.model === selected) downloadStatus = 'downloading';
   if (request.url === '/models/load') status = 'loaded';
-  if (request.url === '/models/unload') status = 'unloaded';
+  if (request.url === '/models/unload' && body?.model === selected) downloadStatus = undefined;
+  else if (request.url === '/models/unload') status = 'unloaded';
   response.statusCode = 200; response.end('{}');
 });
 
@@ -34,15 +40,29 @@ beforeAll(async () => {
   const url = `http://127.0.0.1:${(upstream.address() as { port: number }).port}`;
   vi.stubEnv('AI_HARNESS_AUTH_TOKEN', user); vi.stubEnv('AI_HARNESS_ADMIN_TOKEN', admin);
   vi.stubEnv('AI_HARNESS_LLAMA_ROUTER_URL', `${url}/v1`); vi.stubEnv('AI_HARNESS_LLAMA_ROUTER_KEY', key);
+  vi.stubEnv('AI_HARNESS_LLAMA_HF_TOKEN', hubKey);
+  const fetchLoopback = fetch;
+  vi.stubGlobal('fetch', async (input: string | URL | Request, init?: RequestInit) => {
+    const address = new URL(input instanceof Request ? input.url : input);
+    if (address.origin !== 'https://huggingface.co') {
+      if (address.hostname !== '127.0.0.1') throw new Error('Fixture forbids external requests.');
+      return fetchLoopback(input, init);
+    }
+    hubCalls.push({ path: address.pathname, key: new Headers(init?.headers).get('authorization') });
+    if (address.pathname === '/api/models') return Response.json([{ id: repository }]);
+    if (address.pathname === `/api/models/${repository}`) return Response.json({ id: repository, gated: 'manual',
+      siblings: [{ rfilename: 'synthetic-Q4_K_M.gguf', size: 123 }] });
+    return new Response(null, { status: 404 });
+  });
   const host = await start({ host: '127.0.0.1', port: 0, dataDir: path.join(root, 'data'), defaultCwd: root, allowedRoots: [root] });
   origin = `http://127.0.0.1:${host.port}`;
   base = `${origin}/api/llama-router`;
 });
-beforeEach(() => { received.length = 0; status = 'unloaded'; fault = undefined; hold = undefined; release = undefined; });
+beforeEach(() => { received.length = 0; hubCalls.length = 0; status = 'unloaded'; fault = undefined; hold = undefined; release = undefined; });
 afterAll(async () => {
   release?.(); await stop(); upstream.closeAllConnections();
   await new Promise<void>(resolve => upstream.close(() => resolve()));
-  vi.unstubAllEnvs(); if (root) await rm(root, { recursive: true, force: true });
+  vi.unstubAllGlobals(); vi.unstubAllEnvs(); if (root) await rm(root, { recursive: true, force: true });
 });
 const headers = { authorization: `Bearer ${admin}`, 'content-type': 'application/json' };
 function action(input: Record<string, unknown>, more = {}) {
@@ -54,8 +74,9 @@ it('keeps operator control explicit and passive connection metadata local', asyn
     'http://pw@127.0.0.1', 'http://127.0.0.1/?q=1']) expect(configuredLlamaRouter(invalid, key)).toBeUndefined();
   expect((await fetch(`${base}/connection`)).status).toBe(401);
   expect((await fetch(`${base}/connection`, { headers: { authorization: `Bearer ${user}` } })).status).toBe(403);
-  expect(await (await fetch(`${base}/connection`, { headers })).json()).toEqual({ configured: true });
+  expect(await (await fetch(`${base}/connection`, { headers })).json()).toEqual({ configured: true, hub: true });
   expect(received).toEqual([]);
+  expect(hubCalls).toEqual([]);
 });
 
 it('projects the router catalog and changes only an admitted current model', async () => {
@@ -100,4 +121,54 @@ it('excludes concurrent changes and withdraws a logged-out preflight before upst
   } finally { release?.(); }
   expect((await first).status).toBe(403);
   expect(received.map(row => row.path)).toEqual(['/models']);
+});
+
+it('admits only an offered gated GGUF and cancels only the same caller’s active download', async () => {
+  const post = (path: string, body: object, withHeaders: Record<string, string> = headers) => fetch(base + path, { method: 'POST', headers: withHeaders, body: JSON.stringify(body) });
+  expect((await post('/hub/search', { query: key })).status).toBe(400);
+  expect(hubCalls).toEqual([]);
+  expect(await (await post('/hub/search', { query: 'fixture' })).json()).toEqual({ repositories: [repository] });
+  expect(await (await post('/hub/details', { repository })).json()).toEqual({ gated: 'manual', quantizations: [{ name: 'Q4_K_M', bytes: 123 }] });
+  const input = { repository, quantization: 'Q4_K_M', confirm: true };
+  expect((await post('/downloads', input)).status).toBe(409);
+  expect((await post('/downloads', { ...input, quantization: 'F16', confirmGated: true })).status).toBe(409);
+  expect(received.filter(row => row.method === 'POST')).toEqual([]);
+  const started = await post('/downloads', { ...input, confirmGated: true });
+  expect(started.status, started.status !== 202 ? await started.clone().text() : undefined).toBe(202);
+  const { download } = await started.json();
+  expect(download).toMatchObject({ model: selected, state: 'accepted' });
+  expect(await (await fetch(`${base}/models`, { headers })).json()).toMatchObject({ download: { id: download.id, state: 'downloading' } });
+  const login = await fetch(`${origin}/api/auth/login`, { method: 'POST', headers, body: JSON.stringify({ token: admin }) });
+  const cookie = login.headers.get('set-cookie')!.split(';')[0];
+  expect(await (await fetch(`${base}/models`, { headers: { cookie } })).json()).not.toHaveProperty('download');
+  const cancel = `/downloads/${download.id}/cancel`;
+  expect((await post(cancel, { confirm: true }, { ...headers, authorization: '', cookie })).status).toBe(404);
+  const stopped = await post(cancel, { confirm: true });
+  expect(stopped.status).toBe(202);
+  expect(await stopped.json()).toMatchObject({ download: { state: 'cancel-requested' } });
+  expect(await (await fetch(`${base}/models`, { headers })).json()).toMatchObject({ download: { state: 'cancelled' } });
+  expect(received.filter(row => row.method === 'POST')).toEqual(['/models', '/models/unload'].map(path => ({
+    path, method: 'POST', key: `Bearer ${key}`, body: { model: selected },
+  })));
+  expect(hubCalls.every(row => row.key === `Bearer ${hubKey}`)).toBe(true);
+  const restarted = await post('/downloads', { ...input, confirmGated: true });
+  expect(restarted.status).toBe(202);
+  const next = (await restarted.json()).download;
+  expect(next.id).not.toBe(download.id);
+  expect(await (await fetch(`${base}/models`, { headers })).json()).toMatchObject({ download: { state: 'downloading' } });
+  downloadStatus = 'unloaded';
+  expect(await (await fetch(`${base}/models`, { headers })).json()).toMatchObject({ download: { id: next.id, state: 'complete' } });
+  expect((await post(`/downloads/${next.id}/cancel`, { confirm: true })).status).toBe(409);
+  expect(received.filter(row => row.method === 'POST').map(row => row.path)).toEqual(['/models', '/models/unload', '/models']);
+});
+
+it('keeps loopback management but disables all Hub calls when the host is offline', async () => {
+  await stop();
+  vi.stubEnv('AI_HARNESS_OFFLINE', '1');
+  const host = await start({ host: '127.0.0.1', port: 0, dataDir: path.join(root, 'offline-data'), defaultCwd: root, allowedRoots: [root] });
+  base = `http://127.0.0.1:${host.port}/api/llama-router`;
+  expect(await (await fetch(`${base}/connection`, { headers })).json()).toEqual({ configured: true });
+  expect((await fetch(`${base}/models`, { headers })).status).toBe(200);
+  expect((await fetch(`${base}/hub/search`, { method: 'POST', headers, body: JSON.stringify({ query: 'fixture' }) })).status).toBe(404);
+  expect(hubCalls).toEqual([]);
 });
