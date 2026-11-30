@@ -21,6 +21,7 @@ export type {
   AgentProviderConfig,
   AgentSession,
   AgentSessionCapabilities,
+  ConfiguredAgentModel,
   ConfiguredAgentSession,
   ConfiguredAgentSessionCapabilities,
   ConfiguredAgentSessionOwnership,

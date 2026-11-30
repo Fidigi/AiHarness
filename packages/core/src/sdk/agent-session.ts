@@ -19,7 +19,7 @@ import type { LoadedAgentResources } from './resource-loader.js';
 import { SessionStoreAdapter } from './session-store.js';
 import type { ConfiguredSessionComposition } from './configured-session.js';
 import type {
-  AgentSession, AgentSessionCapabilities, AgentSessionOwnership, ConfiguredAgentSession, CreateAgentSessionOptions,
+  AgentSession, AgentSessionCapabilities, AgentSessionOwnership, ConfiguredAgentModel, ConfiguredAgentSession, CreateAgentSessionOptions,
 } from './types.js';
 
 const BUILTINS = new Set(['openai', 'anthropic', 'google', 'cerebras', 'mistral-conversations', 'azure', 'vertex', 'bedrock', 'local', 'mock']);
@@ -34,16 +34,17 @@ export async function createAgentSession(options?: CreateAgentSessionOptions): P
   const cwd = process.cwd(), environment = { ...process.env };
   const { composeConfiguredSession } = await import('./configured-session.js');
   const configured = await composeConfiguredSession(cwd, environment);
-  try { return configuredView(await createOwnedSession(configured.options, configured)); }
+  try { return configuredView(await createOwnedSession(configured.options, configured), configured); }
   catch (error) { await configured.close(); throw error; }
 }
 
-function configuredView(session: AgentSession): ConfiguredAgentSession {
-  return { ...session,
-    capabilities: Object.freeze({ ...session.capabilities, persistence: 'sdk-store', resources: 'configured-loader', executableLoading: true }),
+function configuredView(session: AgentSession, configured: ConfiguredSessionComposition): ConfiguredAgentSession {
+  return { ...session, ...configured.controls.get(session)!,
+    capabilities: Object.freeze({ ...session.capabilities, persistence: 'sdk-store', resources: 'configured-loader',
+      executableLoading: true, modelDiscovery: 'configured-catalog' }),
     ownership: Object.freeze({ ...session.ownership, provider: 'sdk', store: 'sdk', registry: 'sdk', resourceLoader: 'sdk' }),
-    fork: async (...args) => configuredView(await session.fork(...args)),
-    clone: async title => configuredView(await session.clone(title)),
+    fork: async (...args) => configuredView(await session.fork(...args), configured),
+    clone: async title => configuredView(await session.clone(title), configured),
   };
 }
 
@@ -113,6 +114,7 @@ async function createOwnedSession(options: CreateAgentSessionOptions, configured
   });
   const policy = options.compaction?.policy;
   if (policy) manager.setAutoCompactionPolicy(session => policy(safe(session)));
+  const providerFor = (session: Session): string => configured ? session.providerConfig?.type ?? providerName : providerName;
   const registry = options.extensionRegistry ?? new ExtensionRegistry();
   const trust = options.isProjectTrusted ?? (() => false);
   const onUsage = options.onUsage;
@@ -121,7 +123,8 @@ async function createOwnedSession(options: CreateAgentSessionOptions, configured
     extensionRegistry: registry,
     isProjectTrusted: async candidate => trust(await workspace.resolve(candidate, { kind: 'directory' })),
     resolveProvider: name => {
-      // Hook-based switches cannot silently activate another provider.
+      // Explicit callers keep the same single-provider authority.
+      if (configured) return configured.authorizeProvider(name);
       if (name !== providerName) return undefined;
       if (binding.kind === 'host') return binding.providers.get(providerName);
       if (!provider && config) provider = ProviderFactory.create({ ...config, [PROVIDER_NETWORK_SCOPE]: scope });
@@ -262,11 +265,11 @@ async function createOwnedSession(options: CreateAgentSessionOptions, configured
           if(processed.status==='handled')throw Object.assign(new Error('Input handled by an extension.'),{code:'AGENT_INPUT_HANDLED'});
           const run = await runtime.start({
             ...defaults, ...capturedOptions,
-            sessionId, cwd, provider: providerName, input:processed.input.content,
+            sessionId, cwd, provider: providerFor(current()), input:processed.input.content,
             blocks:processed.input.blocks?[...processed.input.blocks]:undefined,persistSettings: false,
             signal: controller.signal,
             model: capturedOptions.model ?? current().model ?? defaults.model,
-            thinking: capturedOptions.thinking ?? current().thinking ?? defaults.thinking,
+            thinking: capturedOptions.thinking ?? current().thinking ?? (configured ? undefined : defaults.thinking),
             toolPreset: capturedOptions.toolPreset ?? current().toolPreset ?? defaults.toolPreset,
           });
           return safe(run);
@@ -414,6 +417,61 @@ async function createOwnedSession(options: CreateAgentSessionOptions, configured
         return disposal;
       },
     };
+    if (configured) {
+      const modifiers = configured;
+      async function select(model: ConfiguredAgentModel, persist: boolean): Promise<void> {
+        idle();
+        const source = current();
+        if (!model.provider || !model.id || model.id.trim() !== model.id || Buffer.byteLength(model.id) > 500
+          || /[\p{Cc}\p{Cf}]/u.test(model.id) || redactor.redact(model.id) !== model.id) {
+          throw new Error('Configured SDK model selection is invalid.');
+        }
+        const signal = branchLifetime.signal;
+        const adapter = await modifiers.authorizeProvider(model.provider, signal);
+        if (!adapter) throw new Error('Configured SDK provider is unavailable.');
+        const admitted = async (): Promise<void> => {
+          if (signal.aborted || manager.get(sessionId) !== source || !await trust(cwd) || signal.aborted) {
+            throw new Error('Configured SDK model selection was retired.');
+          }
+        };
+        await admitted();
+        const previousProvider = providerFor(source), previousModel = source.model ?? null;
+        const level = modifiers.thinking(model);
+        const emitting = () => !signal.aborted && manager.get(sessionId) === source
+          && providerFor(source) === model.provider && source.model === model.id;
+        const emit = registry.captureSelectionObservers({ cwd, current: emitting, authorize: () => trust(cwd) });
+        if (!await manager.update(sessionId, { providerConfig: { type: model.provider }, model: model.id, thinking: level ?? null })) {
+          throw new Error('Session no longer exists.');
+        }
+        if (previousProvider !== model.provider || previousModel !== model.id) {
+          await emit('selection:model', safe({ sessionId, provider: model.provider, model: model.id, previousProvider, previousModel }));
+        }
+        if (persist) await modifiers.persistDefault(model, admitted);
+      }
+      configured.controls.set(api, {
+        models: () => { open(); return safe(modifiers.models()); },
+        setModel: (model, selection) => serialInput({ model, persist: selection?.persist === true }, async request => {
+          const input = request.model;
+          const matches = modifiers.models();
+          const candidate = typeof input === 'string' ? matches.find(row => `${row.provider}/${row.id}` === input)
+            ?? matches.find(row => row.provider === providerFor(current()) && row.id === input)
+            ?? { provider: providerFor(current()), id: input, name: input }
+            : matches.find(row => row.provider === input.provider && row.id === input.id) ?? { ...input, name: input.id };
+          await select(candidate, request.persist);
+        }),
+        cycleModel: (direction = 'forward', selection) => serialInput({ direction, persist: selection?.persist === true }, async request => {
+          idle();
+          const state = current(), models = modifiers.models();
+          const old = models.findIndex(row => row.provider === providerFor(state) && row.id === state.model);
+          if (!models.length || models.length === 1 && old === 0) return undefined;
+          const index = old < 0 ? (request.direction === 'backward' ? models.length - 1 : 0)
+            : (old + (request.direction === 'backward' ? -1 : 1) + models.length) % models.length;
+          const chosen = models[index]!;
+          await select(chosen, request.persist);
+          return safe(chosen);
+        }),
+      });
+    }
     return api;
   }
 

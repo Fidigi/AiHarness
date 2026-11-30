@@ -18,31 +18,40 @@ it('composes the default trusted SDK group from native project and user settings
   const upstream = createServer(async (request, response) => {
     const chunks: Buffer[] = [];
     for await (const chunk of request) chunks.push(Buffer.from(chunk));
-    observed.push({ body: Buffer.concat(chunks).toString(), authorization: request.headers.authorization });
+    const body = Buffer.concat(chunks).toString();
+    observed.push({ body, authorization: request.headers.authorization });
     if (request.method !== 'POST' || request.url !== '/v1/chat/completions') { response.writeHead(404).end(); return; }
     response.writeHead(200, { 'content-type': 'text/event-stream' });
-    response.end(`data: ${JSON.stringify({ choices: [{ delta: { content: 'configured reply' }, finish_reason: 'stop' }] })}\n\ndata: [DONE]\n\n`);
+    response.end(`data: ${JSON.stringify({ choices: [{ delta: { content: JSON.parse(body).model === 'sibling-model' ? 'sibling reply' : 'configured reply' }, finish_reason: 'stop' }] })}\n\ndata: [DONE]\n\n`);
   });
   try {
     await Promise.all([mkdir(agentDir), mkdir(path.join(config, 'prompts'), { recursive: true }), mkdir(path.join(config, 'extensions'), { recursive: true })]);
-    await writeFile(path.join(agentDir, 'settings.json'), JSON.stringify({ defaultProvider: 'local', defaultModel: 'global-model', retry: { enabled: false } }));
+    await writeFile(path.join(agentDir, 'settings.json'), JSON.stringify({ defaultProvider: 'local', defaultModel: 'global-model', retry: { enabled: false },
+      enabledModels: ['local/configured-project-model', 'sdk-alternate/sibling-model'] }));
     await writeFile(path.join(config, 'settings.json'), JSON.stringify({ defaultModel: 'configured-project-model' }));
     await writeFile(path.join(config, 'prompts', 'project-prompt.md'), 'Configured template $1');
     await writeFile(path.join(cwd, 'AGENTS.md'), 'CONFIGURED_PROJECT_INSTRUCTIONS\n');
+    await new Promise<void>(resolve => upstream.listen(0, '127.0.0.1', resolve));
+    const url = `http://127.0.0.1:${(upstream.address() as { port: number }).port}/v1`;
     await writeFile(path.join(config, 'extensions', 'configured.mjs'), `import { appendFileSync, existsSync } from 'node:fs';
+      import { LocalProvider } from ${JSON.stringify(entry)};
       const log = new URL('../../extension.log', import.meta.url);
       export default api => { appendFileSync(log, 'startup\\n');
+        api.registerProvider('sdk-alternate', { defaultConfig: { model: 'sibling-model', baseUrl: ${JSON.stringify(url)}, apiKey: 'other-sdk-disposable-credential' },
+          create: config => new LocalProvider({ ...config, type: 'local' }) });
         api.before('before:agent', event => ({ input: event.input + ' CONFIGURED_EXTENSION_EFFECT' }));
         return () => { if (existsSync(log)) appendFileSync(log, 'cleanup\\n'); };
       };`);
-    await new Promise<void>(resolve => upstream.listen(0, '127.0.0.1', resolve));
     const result = await run(process.execPath, ['--no-maglev', fixture, entry], { cwd, timeout: 20_000, env: {
       PATH: process.env.PATH, HOME: root, USERPROFILE: root, AI_HARNESS_AGENT_DIR: agentDir,
       AI_HARNESS_MASTER_KEY: '4a'.repeat(32), AI_HARNESS_OFFLINE: '1',
-      LOCAL_BASE_URL: `http://127.0.0.1:${(upstream.address() as { port: number }).port}/v1`,
+      LOCAL_BASE_URL: url,
     } });
     expect(result.stdout).toContain('configured SDK startup witness');
-    expect(observed).toHaveLength(1);
+    expect(observed).toHaveLength(2);
+    expect(observed[1]?.authorization).toBe('Bearer other-sdk-disposable-credential');
+    expect(JSON.parse(observed[1]!.body).model).toBe('sibling-model');
+    expect(observed[1]?.body).toContain('configured reply');
     expect(observed[0]?.authorization).toBe('Bearer configured-sdk-disposable-credential');
     expect(JSON.parse(observed[0]!.body).model).toBe('configured-project-model');
     expect(observed[0]?.body).toContain('CONFIGURED_PROJECT_INSTRUCTIONS');

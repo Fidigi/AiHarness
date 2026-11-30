@@ -86,10 +86,11 @@ export interface AgentSessionCapabilities {
   mcpHosting: false;
 }
 
-export interface ConfiguredAgentSessionCapabilities extends Omit<AgentSessionCapabilities, 'persistence' | 'resources' | 'executableLoading'> {
+export interface ConfiguredAgentSessionCapabilities extends Omit<AgentSessionCapabilities, 'persistence' | 'resources' | 'executableLoading' | 'modelDiscovery'> {
   persistence: 'sdk-store';
   resources: 'configured-loader';
   executableLoading: true;
+  modelDiscovery: 'configured-catalog';
 }
 
 export interface ConfiguredAgentSessionOwnership extends Omit<AgentSessionOwnership, 'store' | 'resourceLoader'> {
@@ -97,10 +98,21 @@ export interface ConfiguredAgentSessionOwnership extends Omit<AgentSessionOwners
   resourceLoader: 'sdk';
 }
 
+export interface ConfiguredAgentModel {
+  provider: string;
+  id: string;
+  name: string;
+  thinkingLevel?: Session['thinking'];
+}
+
 /** Zero-argument SDK composition; the trust grant is not shared with other hosts. */
-export interface ConfiguredAgentSession extends Omit<AgentSession, 'capabilities' | 'ownership' | 'fork' | 'clone'> {
+export interface ConfiguredAgentSession extends Omit<AgentSession, 'capabilities' | 'ownership' | 'fork' | 'clone' | 'setModel'> {
   readonly capabilities: Readonly<ConfiguredAgentSessionCapabilities>;
   readonly ownership: Readonly<ConfiguredAgentSessionOwnership>;
+  /** Local configured scope; no network model discovery is triggered by this read. */
+  models(): readonly ConfiguredAgentModel[];
+  setModel(model: string | Pick<ConfiguredAgentModel, 'provider' | 'id'>, options?: { persist?: boolean }): Promise<void>;
+  cycleModel(direction?: 'forward' | 'backward', options?: { persist?: boolean }): Promise<ConfiguredAgentModel | undefined>;
   fork(entryId: string, options?: { title?: string; before?: boolean }): Promise<ConfiguredAgentSession>;
   clone(title?: string): Promise<ConfiguredAgentSession>;
 }

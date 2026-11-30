@@ -19,7 +19,8 @@ import { JsonlSessionStore } from '../sessions/session-manager.js';
 import { DEFAULT_CODING_TOOL_NAMES } from '../tools/workspace-tools.js';
 import type { ProviderConfig, ProviderType } from '../types/index.js';
 import { createAgentResourceLoader, type LoadedAgentResources } from './resource-loader.js';
-import type { CreateAgentSessionOptions } from './types.js';
+import { configuredModels, persistConfiguredModel } from './configured-models.js';
+import type { AgentSession, ConfiguredAgentModel, ConfiguredAgentSession, CreateAgentSessionOptions } from './types.js';
 
 const builtins = ['openai', 'anthropic', 'google', 'cerebras', 'mistral-conversations', 'azure', 'vertex', 'bedrock', 'local'];
 
@@ -27,6 +28,11 @@ export interface ConfiguredSessionComposition {
   options: CreateAgentSessionOptions;
   store: JsonlSessionStore;
   resources: LoadedAgentResources;
+  controls: WeakMap<AgentSession, Pick<ConfiguredAgentSession, 'models' | 'setModel' | 'cycleModel'>>;
+  models(): ConfiguredAgentModel[];
+  authorizeProvider(name: string, signal?: AbortSignal): Promise<AiProvider | undefined>;
+  thinking(model: ConfiguredAgentModel): ConfiguredAgentModel['thinkingLevel'];
+  persistDefault(model: ConfiguredAgentModel, admit: () => Promise<void>): Promise<void>;
   close(): Promise<void>;
 }
 
@@ -96,6 +102,7 @@ export async function composeConfiguredSession(initialCwd: string, env: NodeJS.P
     if (!extensions.committed) throw new Error('Configured SDK extensions could not be loaded.');
     const providers = new Map<string, AiProvider>();
     const configs = new Map<string, ProviderConfig>();
+    const credentialValues = new Map<string, string>();
     const commandEnv = { ...env };
     for (const [name, command] of Object.entries(settings.providerApiKeyCommands ?? {})) {
       commandEnv[`AI_HARNESS_${name.toUpperCase().replace(/[^A-Z0-9]/g, '_')}_API_KEY_COMMAND`] = command;
@@ -113,6 +120,7 @@ export async function composeConfiguredSession(initialCwd: string, env: NodeJS.P
       await check();
       const grant = authorization?.credential;
       const apiKey = grant?.type === 'api-key' ? grant.apiKey : grant?.accessToken;
+      if (apiKey && grant?.type === 'api-key') credentialValues.set(name, apiKey);
       const base: ProviderConfig = { type: name, [PROVIDER_NETWORK_SCOPE]: scope,
         ...(apiKey ? { apiKey } : {}),
         ...(settings.httpProxy ? { httpProxy: settings.httpProxy } : {}),
@@ -137,16 +145,37 @@ export async function composeConfiguredSession(initialCwd: string, env: NodeJS.P
     } });
     registry.addVirtualProviders(providers);
     const preferred = settings.defaultProvider;
-    const name = preferred && providers.has(preferred) ? preferred : providers.keys().next().value ?? 'unconfigured';
-    const model = settings.defaultModel && (preferred === name || !preferred) ? settings.defaultModel
-      : providers.get(name)?.getConfiguredModel() ?? (ProviderFactory.isBuiltin(name) ? ProviderFactory.getDefaultModel(name as ProviderType) : undefined);
+    const fallbackName = preferred && providers.has(preferred) ? preferred : providers.keys().next().value ?? 'unconfigured';
+    const fallbackId = settings.defaultModel && (preferred === fallbackName || !preferred) ? settings.defaultModel
+      : providers.get(fallbackName)?.getConfiguredModel() ?? (ProviderFactory.isBuiltin(fallbackName)
+        ? ProviderFactory.getDefaultModel(fallbackName as ProviderType) : undefined);
+    const fallback = fallbackId ? { provider: fallbackName, id: fallbackId, name: fallbackId } : undefined;
+    const models = () => configuredModels(providers, fallback, settings.enabledModels);
+    const scoped = settings.enabledModels?.length ? models() : [];
+    const selected = scoped.find(item => item.provider === fallbackName && item.id === fallbackId) ?? scoped[0] ?? fallback;
+    const name = selected?.provider ?? fallbackName, model = selected?.id;
+    const thinking = (candidate: ConfiguredAgentModel) => candidate.thinkingLevel
+      ?? settings.modelThinkingLevels?.[`${candidate.provider}/${candidate.id}`] ?? settings.defaultThinkingLevel;
     const sessionDirectory = settings.sessionDir ? resolveAgentSettingsPath(settings.sessionDir,
       resolved.projectSettings.sessionDir !== undefined ? path.dirname(resolved.paths.project) : agentDir, homeDir) : path.join(agentDir, 'sessions');
     const store = new JsonlSessionStore(sessionDirectory);
-    return { store, resources, close, options: { cwd, allowedRoots: [cwd], provider: { kind: 'host', name, providers },
+    return { store, resources, close, models, thinking, controls: new WeakMap(),
+      async authorizeProvider(name, signal) {
+        if (signal?.aborted || !await trusted()) return undefined;
+        const adapter = providers.get(name);
+        if (!adapter?.validateConfig()) return undefined;
+        const expected = credentialValues.get(name);
+        if (expected !== undefined) {
+          const current = await credentials.resolve(name, { env: commandEnv, cwd, signal, allowCommands: !offline, allowRefresh: false });
+          if (current?.credential.type !== 'api-key' || current.credential.apiKey !== expected) return undefined;
+        }
+        return !signal?.aborted && providers.get(name) === adapter && await trusted() ? adapter : undefined;
+      },
+      persistDefault: (model, admit) => persistConfiguredModel(resolved.paths.global, model, admit),
+      options: { cwd, allowedRoots: [cwd], provider: { kind: 'host', name, providers },
       extensionRegistry: registry, resourceLoader: loader, isProjectTrusted: trusted, auth: { redactor },
       session: { kind: 'new', options: { ...(name === 'unconfigured' ? {} : { providerConfig: { type: name } }), model } },
-      runDefaults: { model, systemPrompt: instructions.systemPrompt, thinking: settings.modelThinkingLevels?.[`${name}/${model}`] ?? settings.defaultThinkingLevel,
+      runDefaults: { model, systemPrompt: instructions.systemPrompt, thinking: selected ? thinking(selected) : settings.defaultThinkingLevel,
         thinkingBudgets: settings.thinkingBudgets, steeringMode: settings.steeringMode, followUpMode: settings.followUpMode,
         cacheWarming: settings.cacheWarming, allowedTools: [...(resolveAgentDefaultTools(settings.defaultTools, DEFAULT_CODING_TOOL_NAMES) ?? DEFAULT_CODING_TOOL_NAMES),
           ...registry.getTools({ projectCwd: cwd }).map(tool => tool.name)],
