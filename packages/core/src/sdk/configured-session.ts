@@ -1,9 +1,9 @@
 import { lstat, realpath } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { loadAgentSettings, resolveAgentCompactionSettings, resolveAgentDefaultTools, resolveAgentResourceSelectors, resolveAgentSettingsPath } from '../config/agent-settings.js';
+import { loadAgentSettings, resolveAgentCompactionContextWindow, resolveAgentCompactionSettings, resolveAgentDefaultTools, resolveAgentResourceSelectors, resolveAgentSettingsPath } from '../config/agent-settings.js';
 import { ExtensionRegistry } from '../extensions/extension-registry.js';
-import { ExtensionModuleLoader, type ExtensionModuleSelector } from '../extensions/module-loader.js';
+import { ExtensionModuleLoader } from '../extensions/module-loader.js';
 import { bindExtensionProviderHost } from '../extensions/provider-host.js';
 import { PluginService } from '../plugins/plugin-service.js';
 import { resolveAgentDirectory, resolveInstructionPrompt } from '../prompts/instruction-context.js';
@@ -17,6 +17,8 @@ import { ProjectTrustManager } from '../security/project-trust.js';
 import { WorkspaceManager } from '../security/workspace-manager.js';
 import { JsonlSessionStore } from '../sessions/session-manager.js';
 import { DEFAULT_CODING_TOOL_NAMES } from '../tools/workspace-tools.js';
+import { ThemeManager, type TerminalTheme, type ThemeInventoryItem } from '../themes/theme-manager.js';
+import { discoverThemeSources, type ThemeSourceSelector } from '../themes/theme-sources.js';
 import type { ProviderConfig, ProviderType } from '../types/index.js';
 import { createAgentResourceLoader, type LoadedAgentResources } from './resource-loader.js';
 import { configuredModels, persistConfiguredModel } from './configured-models.js';
@@ -29,10 +31,13 @@ export interface ConfiguredSessionComposition {
   store: JsonlSessionStore;
   resources: LoadedAgentResources;
   skillCommands: boolean;
-  controls: WeakMap<AgentSession, Pick<ConfiguredAgentSession, 'models' | 'setModel' | 'cycleModel'>>;
+  theme: TerminalTheme;
+  themes: ThemeInventoryItem[];
+  controls: WeakMap<AgentSession, Pick<ConfiguredAgentSession, 'models' | 'setModel' | 'cycleModel' | 'theme' | 'themes'>>;
   models(): ConfiguredAgentModel[];
   authorizeProvider(name: string, signal?: AbortSignal): Promise<AiProvider | undefined>;
   thinking(model: ConfiguredAgentModel): ConfiguredAgentModel['thinkingLevel'];
+  contextWindow(provider: string, model?: string): number | undefined;
   persistDefault(model: ConfiguredAgentModel, admit: () => Promise<void>): Promise<void>;
   close(): Promise<void>;
 }
@@ -69,9 +74,10 @@ export async function composeConfiguredSession(initialCwd: string, env: NodeJS.P
     const context = { cwd, projectTrusted: true };
     await check();
     await plugins.resolveRuntimePackages(resolved, { offline, projectTrusted: true });
-    const [extensionPaths, skills, prompts, instructions] = await Promise.all([
+    const [extensionPaths, skills, prompts, instructions, themePaths] = await Promise.all([
       plugins.getEnabledResourceLocations('extension', context), plugins.getEnabledResourceLocations('skill', context),
       plugins.getEnabledResourceLocations('prompt', context), resolveInstructionPrompt({ cwd, agentDir, projectTrusted: true }),
+      plugins.getEnabledResourceLocations('theme', context),
     ]);
     const loader = createAgentResourceLoader({ homeDir, agentDir, agentDirTrusted: resolved.agentDirTrusted,
       globalSkillSelectors: resolveAgentResourceSelectors(resolved, 'skills', undefined, 'global'),
@@ -84,11 +90,32 @@ export async function composeConfiguredSession(initialCwd: string, env: NodeJS.P
       projectPackagePromptPaths: prompts.filter(item => item.scope === 'project').map(item => item.path),
     });
     const resources = await loader.load(context);
-    const selectors = (values: string[] = [], baseDir: string): ExtensionModuleSelector[] => values
+    const selectors = (values: string[] = [], baseDir: string): Array<{ pattern: string; baseDir: string }> => values
       .filter(pattern => !/^[+!-]?builtin:/u.test(pattern)).map(pattern => {
         const [, marker, target] = /^([+!-]?)(.*)$/u.exec(pattern)!;
         return target === '~' || target?.startsWith('~/') ? { baseDir: homeDir, pattern: `${marker}${target.slice(2) || '.'}` } : { baseDir, pattern };
       });
+    const projectDir = path.dirname(resolved.paths.project);
+    const themeSelectors: ThemeSourceSelector[] = [];
+    for (const layer of ['user', 'project'] as const) {
+      const baseDir = layer === 'user' ? agentDir : projectDir;
+      themeSelectors.push({ pattern: `+${path.join(baseDir, 'themes')}${path.sep}`, baseDir, scope: layer, source: 'auto', trusted: true });
+      for (const item of themePaths) if (item.scope === (layer === 'user' ? 'global' : 'project')) {
+        themeSelectors.push({ pattern: `+${item.path}`, baseDir, scope: layer, source: 'package', trusted: true });
+      }
+      for (const item of selectors((layer === 'user' ? resolved.globalSettings : resolved.projectSettings).themes, baseDir)) {
+        themeSelectors.push({ pattern: item.pattern, baseDir: item.baseDir, scope: layer, source: 'settings', trusted: true });
+      }
+    }
+    await check();
+    const themeSources = await discoverThemeSources(themeSelectors, context);
+    const configuredTheme = env.AI_HARNESS_THEME || settings.theme || 'auto';
+    const selectedTheme = /[\\/]/u.test(configuredTheme) ? resolveAgentSettingsPath(configuredTheme,
+      env.AI_HARNESS_THEME ? cwd : resolved.projectSettings.theme !== undefined ? projectDir : agentDir, homeDir) : configuredTheme;
+    const theme = await ThemeManager.load(selectedTheme, themeSources, env, context)
+      .catch(() => ThemeManager.load('auto', [], env));
+    const themes = await ThemeManager.inventory(themeSources, theme.provenance.path, context);
+    await check();
     const executable = new ExtensionModuleLoader(registry, { cwd, homeDir, isProjectTrusted: trusted,
       includeGlobalLocation: false, paths: [`${path.join(agentDir, 'extensions')}${path.sep}`], isolatedPackageFiles: () => extensionPaths,
       selectors: [...selectors(resolved.globalSettings.extensions, agentDir),
@@ -160,7 +187,7 @@ export async function composeConfiguredSession(initialCwd: string, env: NodeJS.P
     const sessionDirectory = settings.sessionDir ? resolveAgentSettingsPath(settings.sessionDir,
       resolved.projectSettings.sessionDir !== undefined ? path.dirname(resolved.paths.project) : agentDir, homeDir) : path.join(agentDir, 'sessions');
     const store = new JsonlSessionStore(sessionDirectory);
-    return { store, resources, close, models, thinking, skillCommands: settings.enableSkillCommands !== false, controls: new WeakMap(),
+    return { store, resources, close, models, thinking, theme, themes, skillCommands: settings.enableSkillCommands !== false, controls: new WeakMap(),
       async authorizeProvider(name, signal) {
         if (signal?.aborted || !await trusted()) return undefined;
         const adapter = providers.get(name);
@@ -172,6 +199,7 @@ export async function composeConfiguredSession(initialCwd: string, env: NodeJS.P
         }
         return !signal?.aborted && providers.get(name) === adapter && await trusted() ? adapter : undefined;
       },
+      contextWindow: (provider, model) => resolveAgentCompactionContextWindow(provider, model, providers.get(provider)),
       persistDefault: (model, admit) => persistConfiguredModel(resolved.paths.global, model, admit),
       options: { cwd, allowedRoots: [cwd], provider: { kind: 'host', name, providers },
       extensionRegistry: registry, resourceLoader: loader, isProjectTrusted: trusted, auth: { redactor },

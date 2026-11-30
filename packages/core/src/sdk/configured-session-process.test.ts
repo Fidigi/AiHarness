@@ -25,10 +25,11 @@ it('composes the default trusted SDK group from native project and user settings
     response.end(`data: ${JSON.stringify({ choices: [{ delta: { content: JSON.parse(body).model === 'sibling-model' ? 'sibling reply' : 'configured reply' }, finish_reason: 'stop' }] })}\n\ndata: [DONE]\n\n`);
   });
   try {
-    await Promise.all([mkdir(agentDir), mkdir(path.join(config, 'prompts'), { recursive: true }), mkdir(path.join(config, 'extensions'), { recursive: true })]);
+    await Promise.all([mkdir(agentDir), mkdir(path.join(config, 'prompts'), { recursive: true }), mkdir(path.join(config, 'extensions'), { recursive: true }), mkdir(path.join(config, 'themes'), { recursive: true })]);
     await writeFile(path.join(agentDir, 'settings.json'), JSON.stringify({ defaultProvider: 'local', defaultModel: 'global-model', retry: { enabled: false },
       enabledModels: ['local/configured-project-model', 'sdk-alternate/sibling-model'] }));
-    await writeFile(path.join(config, 'settings.json'), JSON.stringify({ defaultModel: 'configured-project-model' }));
+    await writeFile(path.join(config, 'settings.json'), JSON.stringify({ defaultModel: 'configured-project-model', theme: 'configured-theme' }));
+    await writeFile(path.join(config, 'themes', 'configured-theme.json'), JSON.stringify({ name: 'configured-theme', appearance: 'dark', colors: { accent: '#123456' } }));
     await writeFile(path.join(config, 'prompts', 'project-prompt.md'), 'Configured template $1');
     await writeFile(path.join(cwd, 'AGENTS.md'), 'CONFIGURED_PROJECT_INSTRUCTIONS\n');
     await new Promise<void>(resolve => upstream.listen(0, '127.0.0.1', resolve));
@@ -59,6 +60,55 @@ it('composes the default trusted SDK group from native project and user settings
     expect(observed[0]?.body).toContain('CONFIGURED_PROJECT_INSTRUCTIONS');
     expect(observed[0]?.body).toContain('Configured template configured sdk input');
     expect(observed[0]?.body).toContain('CONFIGURED_EXTENSION_EFFECT');
+  } finally {
+    upstream.closeAllConnections(); await new Promise<void>(resolve => upstream.close(() => resolve()));
+    await rm(root, { recursive: true, force: true });
+  }
+}, 25_000);
+
+it('automatically compacts configured history using the selected provider and one owned accounting record', async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'aih-configured-compaction-'));
+  const cwd = path.join(root, 'work'), agent = path.join(root, 'agent');
+  const requests: Record<string, unknown>[] = [];
+  const upstream = createServer(async (request, response) => {
+    const chunks: Buffer[] = [];
+    for await (const chunk of request) chunks.push(Buffer.from(chunk));
+    const body = JSON.parse(Buffer.concat(chunks).toString()); requests.push(body);
+    if (body.stream === true) {
+      response.setHeader('content-type', 'text/event-stream');
+      response.end(`data: ${JSON.stringify({ choices: [{ delta: { content: 'ordinary reply' }, finish_reason: 'stop' }] })}\n\ndata: [DONE]\n\n`);
+    } else {
+      response.setHeader('content-type', 'application/json');
+      response.end(JSON.stringify({ choices: [{ message: { content: 'retained summary' }, finish_reason: 'stop' }],
+        usage: { prompt_tokens: 7, completion_tokens: 3, total_tokens: 10 } }));
+    }
+  });
+  try {
+    await Promise.all([mkdir(cwd), mkdir(agent)]);
+    await writeFile(path.join(agent, 'settings.json'), JSON.stringify({ defaultProvider: 'local', defaultModel: 'compact-probe',
+      defaultTools: [], retry: { enabled: false }, compaction: { enabled: true, reserveTokens: 128_000, keepRecentTokens: 1 } }));
+    await new Promise<void>(resolve => upstream.listen(0, '127.0.0.1', resolve));
+    const script = `import assert from 'node:assert/strict';
+      import {createAgentSession} from ${JSON.stringify(entry)};
+      const sdk = await createAgentSession();
+      try {
+        assert.equal(sdk.capabilities.automaticCompaction, true);
+        assert.equal((await sdk.promptAndWait('first configured request')).phase, 'completed');
+        assert.equal((await sdk.promptAndWait('second configured request')).phase, 'completed');
+        const entries = (await sdk.history()).filter(entry=>entry.type==='compaction');
+        assert.equal(entries.length, 1);
+        assert.equal(entries[0].summary, 'retained summary');
+        assert.equal(entries[0].model, 'compact-probe');
+        assert.equal(entries[0].usage.totalTokens, 10);
+      } finally { await sdk.dispose(); }`;
+    await run(process.execPath, ['--no-maglev', '--input-type=module', '--eval', script], { cwd, timeout: 20_000,
+      env: { HOME: root, PATH: process.env.PATH, AI_HARNESS_AGENT_DIR: agent, AI_HARNESS_OFFLINE: '1',
+        LOCAL_BASE_URL: `http://127.0.0.1:${(upstream.address() as { port: number }).port}/v1` } });
+    expect(requests.filter(body => body.stream === true)).toHaveLength(2);
+    const summary = requests.filter(body => body.stream !== true);
+    expect(summary).toHaveLength(1);
+    expect(summary[0]).toMatchObject({ model: 'compact-probe', max_tokens: 4096 });
+    expect(summary[0]?.tools ?? []).toEqual([]);
   } finally {
     upstream.closeAllConnections(); await new Promise<void>(resolve => upstream.close(() => resolve()));
     await rm(root, { recursive: true, force: true });

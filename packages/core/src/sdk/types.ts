@@ -10,6 +10,7 @@ import type { AgentResourceLoader } from './resource-loader.js';
 import type { ResourceInventoryItem } from '../resources/resource-manager.js';
 import type { SessionStore } from './session-store.js';
 import type { SessionContextEdit } from '../sessions/session-context-state.js';
+import type { TerminalTheme, ThemeInventoryItem } from '../themes/theme-manager.js';
 
 export type AgentModel = ModelCatalogEntry;
 export type AgentCredential = ProviderCredential;
@@ -111,6 +112,9 @@ export interface ConfiguredAgentSession extends Omit<AgentSession, 'capabilities
   readonly ownership: Readonly<ConfiguredAgentSessionOwnership>;
   /** Local configured scope; no network model discovery is triggered by this read. */
   models(): readonly ConfiguredAgentModel[];
+  /** Owned native theme projection; does not render or open a terminal. */
+  theme(): TerminalTheme;
+  themes(): readonly ThemeInventoryItem[];
   setModel(model: string | Pick<ConfiguredAgentModel, 'provider' | 'id'>, options?: { persist?: boolean }): Promise<void>;
   cycleModel(direction?: 'forward' | 'backward', options?: { persist?: boolean }): Promise<ConfiguredAgentModel | undefined>;
   fork(entryId: string, options?: { title?: string; before?: boolean }): Promise<ConfiguredAgentSession>;

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { access, mkdir, readFile, rename } from 'node:fs/promises';
 import path from 'node:path';
-const { createAgentSession, EncryptedCredentialStore, JsonlSessionStore, ProviderCredentialService } = await import(process.argv[2]);
+const { createAgentSession, EncryptedCredentialStore, JsonlSessionStore, ProjectTrustManager, ProviderCredentialService } = await import(process.argv[2]);
 const cwd = process.cwd(), agent = process.env.AI_HARNESS_AGENT_DIR, marker = path.join(cwd, 'extension.log');
 const credentialFile = path.join(agent, 'credentials.enc');
 const stored = new ProviderCredentialService({ store: new EncryptedCredentialStore(credentialFile, process.env.AI_HARNESS_MASTER_KEY) });
@@ -19,6 +19,8 @@ assert.equal(session.cwd, cwd);
 assert.equal(session.capabilities.executableLoading, true);
 assert.equal(session.capabilities.persistence, 'sdk-store');
 assert.equal(session.ownership.registry, 'sdk');
+assert.equal(session.theme().name, 'configured-theme');
+assert.ok(session.themes().some(row => row.name === 'configured-theme' && row.active && row.valid));
 assert.equal(await readFile(marker, 'utf8'), 'startup\n');
 assert.equal(session.snapshot().model, 'configured-project-model');
 assert.equal(session.snapshot().providerConfig.type, 'local');
@@ -52,7 +54,14 @@ await assert.rejects(access(path.join(agent, 'trust.json')), { code: 'ENOENT' })
 const store = new JsonlSessionStore(path.join(agent, 'sessions'));
 assert.equal((await store.loadSession(id)).messages.at(-1).content, 'sibling reply');
 
+const decisionFile = path.join(agent, 'trust.json');
+const trust = new ProjectTrustManager(decisionFile);
+await trust.refuse(cwd);
+const refused = await readFile(decisionFile);
 const retired = await createAgentSession();
+assert.equal(await readFile(marker, 'utf8'), 'startup\ncleanup\nstartup\n');
+assert.equal(await trust.isTrusted(cwd), false);
+assert.deepEqual(await readFile(decisionFile), refused);
 await rename(cwd, `${cwd}-retired`);
 await mkdir(cwd);
 try {

@@ -6,13 +6,16 @@ import { AGENT_EVENT_PROTOCOL_VERSION, type AgentRunSnapshot } from '../agent/ev
 import { ExtensionRegistry, type ExtensionLogLevel } from '../extensions/extension-registry.js';
 import { disposeSessionCacheWarmers } from '../providers/cache-warmer.js';
 import { CredentialRedactor } from '../providers/credentials.js';
-import { ProviderFactory, type AiProvider } from '../providers/index.js';
+import { normalizeProviderUsage, ProviderFactory, type AiProvider } from '../providers/index.js';
 import { closeProviderNetworkDispatchers, createProviderNetworkScope, PROVIDER_NETWORK_SCOPE } from '../providers/provider-network.js';
 import { AI_HARNESS_CORE_API_VERSION } from '../public-api-version.js';
 import { parseResourceCommandLine } from '../resources/resource-manager.js';
 import { WorkspaceManager } from '../security/workspace-manager.js';
 import { SessionManager } from '../sessions/session-manager.js';
 import { readSideChat } from '../sessions/side-chat.js';
+import { assertCompactionTranscript, copyCompactionResponse } from '../sessions/compaction-generation.js';
+import { compactionMessagesFromEntries } from '../sessions/compaction-model-messages.js';
+import { getSummaryModelMessages } from '../sessions/summary-model-messages.js';
 import { copyContextEdit } from '../sessions/session-context-state.js';
 import { serializeSession } from '../sessions/serialization.js';
 import type { Session } from '../types/index.js';
@@ -139,6 +142,26 @@ async function createOwnedSession(options: CreateAgentSessionOptions, configured
     createTextRedactor: () => redactor.createStream(),
     enrollProviderCredential: value => redactor.add(value),
   });
+  if (configured) manager.setAutoCompactionCallback(async (sessionId, toCompact, _kept, signal) => {
+    const session = manager.get(sessionId), run = runtime.getSessionRun(sessionId);
+    if (!session || !run || !signal) throw new Error('Configured SDK compaction requires an owned run.');
+    const name = run.provider, model = run.model ?? session.model;
+    const owns = () => !signal.aborted && manager.get(sessionId) === session && runtime.getSessionRun(sessionId)?.id === run.id;
+    const authorize = async () => owns() && await trust(cwd) && owns();
+    const adapter = await configured.authorizeProvider(name, signal);
+    if (!adapter || !await authorize()) throw new Error('Configured SDK compaction was retired.');
+    assertCompactionTranscript(toCompact);
+    const messages = getSummaryModelMessages(compactionMessagesFromEntries(toCompact));
+    assertCompactionTranscript(messages);
+    const response = copyCompactionResponse(await registry.chat(adapter, messages, {
+      sessionId, signal, model, thinking: session.thinking,
+      systemPrompt: 'Summarize this conversation while preserving decisions and unresolved tasks.', tools: [], maxTokens: 4096,
+    }, name => configured.authorizeProvider(name, signal), { sessionManager: manager, selectionProvider: name, authorize,
+      enroll: value => redactor.add(value) }));
+    if (!await authorize()) throw new Error('Configured SDK compaction was retired.');
+    return safe({ summary: response.content, provider: response.provider ?? name, model: response.model ?? model,
+      usage: normalizeProviderUsage(response.usage) });
+  });
   // Reuse Core's existing compaction lifecycle and event protocol.
   manager.on('compaction:start', event => { runtime.publishSessionEvent(event.sessionId, 'compaction.started', event); });
   manager.on('compaction:end', event => { if (event.automatic) runtime.publishSessionEvent(event.sessionId, 'compaction.completed', event); });
@@ -151,7 +174,7 @@ async function createOwnedSession(options: CreateAgentSessionOptions, configured
     eventProtocolVersion: AGENT_EVENT_PROTOCOL_VERSION,
     stop: 'acknowledge-then-wait', history: 'active-and-raw', fork: 'copy-user-entry',
     branch: 'before-user-entry', clone: 'active-projection', compaction: 'caller-summary',
-    automaticCompaction: Boolean(options.compaction?.summarize),
+    automaticCompaction: configured ? options.compaction?.settings?.enabled !== false : Boolean(options.compaction?.summarize),
     resources: options.resourceLoader ? 'explicit-loader' : 'none',
     executableLoading: false, modelDiscovery: false, oauthLogin: false, mcpHosting: false,
   });
@@ -302,6 +325,8 @@ async function createOwnedSession(options: CreateAgentSessionOptions, configured
             ? {status:'accepted' as const,input:{content:input,...(promptBlocks?{blocks:promptBlocks as InputMessageBlock[]}:{})}}
             : await preflight(input,promptBlocks as InputMessageBlock[]|undefined,controller.signal);
           if(processed.status==='handled')throw Object.assign(new Error('Input handled by an extension.'),{code:'AGENT_INPUT_HANDLED'});
+          if (configured) manager.setCompactionContextWindow(configured.contextWindow(providerFor(current()),
+            capturedOptions.model ?? current().model ?? defaults.model), sessionId);
           const run = await runtime.start({
             ...defaults, ...capturedOptions,
             sessionId, cwd, provider: providerFor(current()), input:processed.input.content,
@@ -489,6 +514,8 @@ async function createOwnedSession(options: CreateAgentSessionOptions, configured
       }
       configured.controls.set(api, {
         models: () => { open(); return safe(modifiers.models()); },
+        theme: () => { open(); return safe(modifiers.theme); },
+        themes: () => { open(); return safe(modifiers.themes); },
         setModel: (model, selection) => serialInput({ model, persist: selection?.persist === true }, async request => {
           const input = request.model;
           const matches = modifiers.models();

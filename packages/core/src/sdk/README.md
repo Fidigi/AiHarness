@@ -32,9 +32,15 @@ Do not copy the example's trust callback into an untrusted multi-workspace host.
 Compose Core `WorkspaceManager`/`ProjectTrustManager` or your independently owned
 approval policy. The SDK canonicalizes `cwd` within `allowedRoots` (default: cwd)
 and rechecks the injected decision before each run and explicit resource load.
-A saved refusal must remain a refusal; the SDK never grants or persists trust.
+In this explicit-options mode, a saved refusal remains a refusal and no trust is granted or persisted by the SDK.
 
-### Factory options
+### Configured startup
+
+`await createAgentSession()` **without options** uses the current canonical directory as a trusted workspace for this SDK group. It reads native user/project settings and configured credential sources, discovers Markdown and themes, loads configured executable extensions/packages and creates a persistent native session. **Use it only in an execution-trusted directory.** The implicit grant can override a saved project refusal in this SDK group, but it is never saved or used by the CLI or Server. Supplying explicit options continues to use the original default-denied contract.
+
+Configured sessions expose `models()`, `theme()` and `themes()`, and can change providers with `setModel({ provider, id })` or cycle scoped models. `{ persist: true }` is required to write global defaults. The last fork/clone handle releases group-owned resources. An idle `submit` handles a discovered slash command locally or expands configured prompt/skill resources before starting inference, as applicable.
+
+### Explicit factory options
 
 - **cwd / allowedRoots**: existing directory and canonical path boundary. No Git,
   shell or instruction discovery occurs at construction.
@@ -397,7 +403,9 @@ copies, store redaction, borrowed ownership, nested progress and durable stop.
 
 L'import public est l'entrée racine compilée de `@ai-harness/core`. Le contrat est **Core API 2**, indépendant de la version du paquet. La majeure 2 retire `fetchWithRetry`, `formatDate` et `deepClone` sans shim ; utilisez la politique réseau des providers, le formatage natif des dates et `structuredClone` selon le besoin. L’API d’extension 1 et le journal v2 restent inchangés ; aucune compatibilité directe avec le SDK amont n'est promise. L'exemple anglais ci-dessus utilise le fournisseur mock, sans réseau.
 
-`createAgentSession` exige `cwd` et un fournisseur : configuration Core intégrée
+Sans argument, `createAgentSession()` considère le dossier courant canonique comme approuvé **pour ce groupe SDK seulement**. Il lit les réglages et identifiants natifs configurés, découvre les ressources Markdown et thèmes, charge les extensions exécutables et crée une session persistante. **N’utilisez cette forme que dans un dossier dont vous accepteriez d’exécuter le code.** L’approbation implicite peut passer outre un refus enregistré dans ce groupe, mais ne l’efface pas et ne vaut ni pour le CLI ni pour le serveur. La sélection de fournisseur/modèle reste dans la conversation ; `{ persist: true }` demande en plus une écriture des défauts globaux.
+
+Avec des options explicites, `createAgentSession` exige `cwd` et un fournisseur : configuration Core intégrée
 créée paresseusement au premier prompt, ou instance `AiProvider` prêtée par
 l'appelant. Les champs réseau/proxy/délais/retry restent ceux de Core. `allowedRoots`
 limite les chemins canoniques. Sans `isProjectTrusted`, toute exécution est
