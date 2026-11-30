@@ -38,6 +38,7 @@ import {
   EncryptedCredentialStore,
   ExtensionRegistry,
   getSupportedThinkingLevels,
+  isNativeAnthropicOAuthProvider,
   inspectMcpConfig,
   JsonlSessionStore,
   loadAgentSettings,
@@ -1685,6 +1686,16 @@ async function main(): Promise<void> {
     return title ? `${terminalText(redactOutput(title)).replace(/\s+/g, ' ')}: ` : '> ';
   };
 
+  let anthropicWarningShown = false;
+  const warnAboutAnthropicSubscription = (): void => {
+    if (anthropicWarningShown || printMode || applicationMode !== 'interactive' || !process.stdin.isTTY || !process.stdout.isTTY
+      || settingsResolution.settings.warnings?.anthropicExtraUsage === false) return;
+    const provider = ctx.provider;
+    if (!provider || selectedName(provider) !== 'anthropic' || !isNativeAnthropicOAuthProvider(provider)) return;
+    anthropicWarningShown = true;
+    reportOutput('Warning: Anthropic subscription usage through AiHarness may be billed per token as extra usage, outside your Claude plan limits. Manage extra usage at https://claude.ai/settings/usage. Set warnings.anthropicExtraUsage to false to hide this warning.');
+  };
+
   const promptBoundary = new PromptBoundaryRefresh();
   const refreshPrompt = (): void => {
     if(executableReloadRunning)return;
@@ -1704,6 +1715,7 @@ async function main(): Promise<void> {
     },
       id => id === currentSessionId && !printMode && !shuttingDown && !conversationRunning && !isStreaming,
       () => {
+        warnAboutAnthropicSubscription();
         terminal.displayStatus();
         inputDriver.setPrompt(sessionPrompt());
         // Status I/O may finish after draft/history edits; never reset their caret.
@@ -3584,6 +3596,7 @@ async function main(): Promise<void> {
     rl.prompt();
   }
 
+  warnAboutAnthropicSubscription();
   if (applicationMode === 'interactive' && process.stdout.isTTY && process.stdin.isTTY) {
     try {
       await presentPackageReleaseNotes({ service: pluginService, cwd: workspaceCwd, projectTrusted: cliArguments.projectTrust ?? sessionProjectTrust,

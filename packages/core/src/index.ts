@@ -165,6 +165,7 @@ export {
   resetOpenAiResponsesTransportStats,
   AnthropicProvider,
   AnthropicOAuthProvider,
+  isNativeAnthropicOAuthProvider,
   GeminiProvider,
   VertexGeminiProvider,
   BedrockProvider,

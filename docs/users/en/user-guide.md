@@ -365,6 +365,8 @@ If `cacheWarming` is omitted in agent settings, it defaults to `idle`: eligible 
 
 Actual support for a thinking level depends on the provider and model.
 
+The interactive terminal warns once when you select the native Anthropic subscription connection: usage through AiHarness may be billed per token outside your Claude plan limits. This is not a balance check or a bill. To hide the warning, set `"warnings": { "anthropicExtraUsage": false }` in agent settings.
+
 For `/login openai`, set:
 
 ```bash

@@ -22,6 +22,10 @@ describe('terminal stored-only settings projection', () => {
       expect(unsupportedCliSettings({ cacheWarming })).toEqual([]);
     }
   });
+  it('consumes the Anthropic warning setting without enabling telemetry', () => {
+    expect(unsupportedCliSettings({ warnings: { anthropicExtraUsage: false }, enableInstallTelemetry: true, enableAnalytics: true }))
+      .toEqual(['enableInstallTelemetry', 'enableAnalytics']);
+  });
   it('does not describe the historical cache-notice control as stored-only', () => {
     expect(unsupportedCliSettings({ cacheWarming: 'streaming', showCacheMissNotices: false })).toEqual([]);
   });

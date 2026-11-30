@@ -365,6 +365,8 @@ Si `cacheWarming` est absent des réglages de l’agent, le mode `idle` s’appl
 
 Le support réel d’un niveau de raisonnement dépend du provider et du modèle.
 
+Le terminal interactif affiche une seule fois un avertissement si vous sélectionnez la connexion native par abonnement Anthropic : l’usage via AiHarness peut être facturé par token, hors des limites du forfait Claude. Ce n’est ni une vérification de solde ni une facture. Pour masquer l’avertissement, ajoutez `"warnings": { "anthropicExtraUsage": false }` aux réglages de l’agent.
+
 Pour `/login openai`, par exemple, définissez :
 
 ```bash

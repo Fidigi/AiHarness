@@ -102,7 +102,8 @@ The following inventory covers every canonical `AgentSettings` top-level field; 
 | `cacheWarming` | Consumed per provider turn; default `idle`, optional `off`/`streaming`, potentially billable economic/time-bounded replay; see [dispatch policies](./model-dispatch-policies.md) |
 | `showCacheMissNotices` | Consumed for bounded active-branch historical cache notices at startup and idle prompt boundaries in both hosts; reload affects subsequent presentation, never erases regular scrollback or disables billable warming |
 | `collapseChangelog` | Consumed for fresh-session package notes in both real TTY hosts: condensed package/version lines versus inert full text; silent initial baseline, acknowledge after output/flush, no resumed/forked or print/JSON/RPC output. Future-startup preference only; no AiHarness changelog authoring |
-| `lastChangelogVersion`, `enableInstallTelemetry`, `enableAnalytics`, `trackingId`, `deviceId`, `warnings.anthropicExtraUsage` | Unsupported stored-only; no implied update, telemetry or billing-warning implementation |
+| `warnings.anthropicExtraUsage` | Defaults on. Once per interactive terminal, warns when the selected `anthropic` adapter is the native subscription OAuth adapter. No auth lookup, extra provider request, account balance or billing confirmation. API-key and unverified raw-token lanes do not qualify; print/JSON/RPC remain unchanged. |
+| `lastChangelogVersion`, `enableInstallTelemetry`, `enableAnalytics`, `trackingId`, `deviceId` | Unsupported stored-only; no implied update or telemetry implementation |
 
 `queueMode`/`websockets` legacy intent has the documented native migrations; `$schema` is editor metadata, not behavior. Native timeout bounds/global-only rules and package/resource dialects still apply.
 

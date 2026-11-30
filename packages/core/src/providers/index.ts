@@ -5276,6 +5276,11 @@ const nativeOpenCodeReplay = new WeakSet<AiProvider>();
 const nativeAiGatewayProviders = new WeakSet<AiProvider>();
 const nativeKimiOAuthProviders = new WeakSet<AiProvider>();
 const nativeAnthropicOAuthProviders = new WeakSet<AiProvider>();
+
+/** Passive adapter provenance, not verification of a token or a billing claim. */
+export function isNativeAnthropicOAuthProvider(provider: AiProvider): boolean {
+  return nativeAnthropicOAuthProviders.has(provider);
+}
 const nativeAiGatewayDelegates = new WeakMap<AiProvider, AiGatewayProfile>();
 
 export interface AnthropicProviderConfig extends ProviderConfig { anthropicAuthMode?: 'api-key' | 'oauth'; anthropicFederation?: AnthropicFederationConfig }

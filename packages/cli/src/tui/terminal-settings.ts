@@ -3,7 +3,7 @@ import type { AgentSettings } from '@ai-harness/core';
 /** Accepted storage fields without a CLI consumer. Never present them as effective behavior. */
 export const UNSUPPORTED_CLI_SETTINGS = [
   'lastChangelogVersion',
-  'enableInstallTelemetry', 'enableAnalytics', 'trackingId', 'deviceId', 'warnings',
+  'enableInstallTelemetry', 'enableAnalytics', 'trackingId', 'deviceId',
 ] as const satisfies readonly (keyof AgentSettings)[];
 
 export type TerminalLayoutSettings = Pick<AgentSettings, 'editorPaddingX' | 'outputPad' | 'autocompleteMaxVisible' | 'showHardwareCursor' | 'hideThinkingBlock' | 'markdown'>;
