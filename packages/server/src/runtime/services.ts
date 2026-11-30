@@ -91,6 +91,8 @@ export interface RuntimeServices {
   agentRuntime: AgentRuntime;
   commandRuntime: CommandRuntime;
   mcpHost: McpSessionHost;
+  /** Passive session visibility: renew existing resources, never open a connection. */
+  renewSessionRetention?(session: Session, signal: AbortSignal): Promise<number | null>;
   mcpInventory: McpInventoryService;
   modelCatalog: ModelCatalogService;
   pluginService: PluginService;
@@ -122,6 +124,13 @@ export interface RuntimeServices {
 function environmentRoots(): string[] | undefined {
   const value = process.env.AI_HARNESS_ALLOWED_ROOTS;
   return value?.split(path.delimiter).map(item => item.trim()).filter(Boolean);
+}
+
+const DEFAULT_WEB_SESSION_IDLE_MS = 10 * 60_000;
+function webSessionIdleMs(value: string | undefined): number {
+  const timeout = value && /^\d+$/u.test(value) ? Number(value) : NaN;
+  return timeout === 0 || Number.isSafeInteger(timeout) && timeout >= 1_000 && timeout <= 2_147_483_647
+    ? timeout : DEFAULT_WEB_SESSION_IDLE_MS;
 }
 
 let codemodeSelfTestPromise: Promise<CodemodeSelfTest> | undefined;
@@ -180,7 +189,10 @@ export async function createRuntimeServices(
   proxy.setNetworkSettings(resolveAgentProviderNetworkSettings(providerSettings.settings));
   const extensionRegistry = new ExtensionRegistry();
   proxy.setVirtualModelRegistry(extensionRegistry);
+  const idleMs = webSessionIdleMs(process.env.AI_HARNESS_WEB_SESSION_IDLE_TIMEOUT_MS);
   const mcpHost = new McpSessionHost({
+    idleMs,
+    canReleaseIdle: id => !agentRuntime.capturePendingAgentWork(id),
     registeredServers: extensionRegistry.mcpServers,
     agentDir: dataDir,
     redactText: value => proxy.redactText(value),
@@ -630,6 +642,9 @@ export async function createRuntimeServices(
       session,
     }).values.autoCompaction !== false;
   });
+  sessionManager.on('session:delete', async ({ sessionId }) => {
+    if (!sessionManager.get(sessionId)) await mcpHost.releaseSession(sessionId);
+  });
   sessionManager.on('compaction:start', event => {
     if (event.automatic) agentRuntime.publishSessionEvent(event.sessionId, 'compaction.started', event);
   });
@@ -841,6 +856,15 @@ export async function createRuntimeServices(
     agentRuntime,
     commandRuntime,
     mcpHost,
+    async renewSessionRetention(session, signal) {
+      if (exclusiveHost || !idleMs) return null;
+      const { id, cwd, workspaceId } = session;
+      const owns = () => !signal.aborted && !closing.signal.aborted && sessionManager.get(id) === session
+        && session.cwd === cwd && session.workspaceId === workspaceId;
+      if (cwd && owns() && await workspaceManager.resolve(cwd, { kind: 'directory' }).catch(() => undefined) === cwd
+        && await trustManager.isTrusted(cwd) && owns()) mcpHost.renewIdleRetention(id, cwd);
+      return Math.min(60_000, Math.floor(idleMs / 3));
+    },
     mcpInventory,
     modelCatalog,
     pluginService,

@@ -1984,6 +1984,9 @@ export async function installMockApi(page: Page, options: MockApiOptions = {}): 
       return;
     }
 
+    if (method === 'POST' && /^\/api\/agent\/sessions\/[^/]+\/lease$/.test(url.pathname)) {
+      await fulfillJson(route, { renewAfterMs: null }); return;
+    }
     const stateMatch = url.pathname.match(/^\/api\/agent\/sessions\/([^/]+)\/state$/);
     if (stateMatch && method === 'GET') {
       const sessionId = decodeURIComponent(stateMatch[1]!);

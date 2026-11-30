@@ -123,7 +123,10 @@ export interface McpSessionHostOptions {
   trustManager?: ProjectTrustManager;
   resolveWorkingDirectory?: (configured: string, base: string) => Promise<string>;
   startupWaitMs?: number;
+  /** Zero disables idle expiry without changing explicit release/shutdown. */
   idleMs?: number;
+  /** Synchronously protect a session with work reserved outside the MCP host. */
+  canReleaseIdle?: (sessionId: string) => boolean;
   deadlineMs?: number;
   requestTimeoutMs?: number;
   closeWaitMs?: number;
@@ -449,6 +452,7 @@ export class McpSessionHost {
   private readonly resolveWorkingDirectory?: (configured: string, base: string) => Promise<string>;
   private readonly startupWaitMs: number;
   private readonly idleMs: number;
+  private readonly canReleaseIdle?: McpSessionHostOptions['canReleaseIdle'];
   private readonly deadlineMs: number;
   private readonly requestTimeoutMs: number;
   private readonly closeWaitMs: number;
@@ -470,7 +474,8 @@ export class McpSessionHost {
     this.trustManager = options.trustManager;
     this.resolveWorkingDirectory = options.resolveWorkingDirectory;
     this.startupWaitMs = boundedInteger(options.startupWaitMs, MCP_RUNTIME_STARTUP_WAIT_MS);
-    this.idleMs = boundedInteger(options.idleMs, MCP_RUNTIME_IDLE_MS);
+    this.idleMs = options.idleMs === 0 ? 0 : boundedInteger(options.idleMs, MCP_RUNTIME_IDLE_MS);
+    this.canReleaseIdle = options.canReleaseIdle;
     this.deadlineMs = boundedInteger(options.deadlineMs, MCP_TEST_DEADLINE_MS);
     this.requestTimeoutMs = boundedInteger(options.requestTimeoutMs, MCP_TEST_REQUEST_TIMEOUT_MS);
     this.closeWaitMs = boundedInteger(options.closeWaitMs, MCP_TEST_CLOSE_WAIT_MS);
@@ -528,6 +533,7 @@ export class McpSessionHost {
       session = owned;
     }
     if (session.idleTimer) clearTimeout(session.idleTimer);
+    session.idleTimer = undefined;
     const run = session.tail.then(() => this.syncSession(source.sessionId, session!, source));
     session.tail = run.then(() => undefined, () => undefined);
     return options.signal ? Promise.race([run, waitForAbort(options.signal)]) : run;
@@ -561,10 +567,21 @@ export class McpSessionHost {
   /** Mark prompt work complete and begin the idle-retention window. */
   finishPrompt(sessionId: string): void {
     const session = this.sessions.get(sessionId);
-    if (!session || session.released || this.closed) return;
+    if (!session || session.released || this.closed || this.idleMs === 0) return;
     if (session.idleTimer) clearTimeout(session.idleTimer);
-    session.idleTimer = setTimeout(() => { void this.releaseSession(sessionId); }, this.idleMs);
-    session.idleTimer.unref?.();
+    const timer = setTimeout(() => {
+      if (this.sessions.get(sessionId) !== session || session.idleTimer !== timer) return;
+      if (this.canReleaseIdle?.(sessionId) === false) this.finishPrompt(sessionId);
+      else void this.releaseSession(sessionId);
+    }, this.idleMs);
+    session.idleTimer = timer;
+    timer.unref?.();
+  }
+
+  /** A view can renew an existing idle connection only; never create or interrupt one. */
+  renewIdleRetention(sessionId: string, cwd: string): void {
+    const session = this.sessions.get(sessionId);
+    if (session?.idleTimer && session.cwd === cwd) this.finishPrompt(sessionId);
   }
 
   async reconnect(sessionId: string): Promise<void> {

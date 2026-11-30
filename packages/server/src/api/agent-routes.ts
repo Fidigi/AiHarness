@@ -3,6 +3,7 @@ import {
   createExtensionHostSession,
   createProviderBranchSummarizer,
   processExtensionInput,
+  isValidSessionId,
   readSideChat,
   resolveInstructionPrompt,
   SessionBranchCancelledError,
@@ -837,6 +838,22 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>, rea
     } catch (error) {
       next(error);
     }
+  });
+
+  router.post('/sessions/:sessionId/lease', async (request, response, next) => {
+    const lifetime = sessionCopyRequest(request, response);
+    try {
+      const services = await servicesPromise;
+      const id = request.params.sessionId;
+      const session = isValidSessionId(id) ? services.sessionManager.get(id) : undefined;
+      if (!session || readSideChat(session) !== undefined) {
+        response.status(404).json({ error: 'Session not found' });
+        return;
+      }
+      const renewAfterMs = await services.renewSessionRetention?.(session, lifetime.signal) ?? null;
+      if (!lifetime.signal.aborted) response.json({ renewAfterMs });
+    } catch (error) { next(error); }
+    finally { lifetime.dispose(); }
   });
 
   router.get('/sessions/:sessionId/state', async (request, response, next) => {

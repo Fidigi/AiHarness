@@ -24,6 +24,24 @@ afterAll(async () => { try { await stop(); if (root) await rm(root, { recursive:
   finally { for (const [key, value] of Object.entries(previous)) { if (value === undefined) delete process.env[key]; else process.env[key] = value; } } });
 
 describe('authenticated MCP retained content HTTP boundary', () => {
+  it('admits only an authenticated same-origin session lease and never opens idle resources', async () => {
+    const session = await services.sessionManager.create({ cwd });
+    const post = (id: string, origin = base, token?: string) => fetch(`${base}/api/agent/sessions/${id}/lease`, {
+      method: 'POST', headers: { Origin: origin, ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+    });
+    const token = 'disposable-content-admin';
+    try {
+      expect((await post(session.id)).status).toBe(401);
+      expect((await post(session.id, 'https://foreign.invalid', token)).status).toBe(403);
+      expect((await post('unknown-session', base, token)).status).toBe(404);
+      const granted = await post(session.id, base, token);
+      expect(granted.status).toBe(200);
+      expect(await granted.json()).toEqual({ renewAfterMs: 60_000 });
+      expect(services.mcpHost.getPreparedTools(session.id).tools).toEqual([]);
+      expect(services.agentRuntime.getSessionRun(session.id)).toBeUndefined();
+    } finally { await services.sessionManager.delete(session.id); }
+  });
+
   it('keeps real extension registrations passive, file mutations separate, and reload/workspace withdrawal authoritative over HTTP', async () => {
     await services.trustManager.setDecision(cwd, true);
     const projectExtension = path.join(cwd, '.ai-harness/extensions/registered.mjs');

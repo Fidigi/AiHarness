@@ -2289,8 +2289,8 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
       </div>
       </div>
 
-      {historyPage?.readEpoch && <Suspense fallback={null}><SessionRead view={interactionView} containerRef={messagesContainerRef}
-        session={currentSession} cwd={workspace?.cwd} enabled={!active && nearBottom} runId={currentRun?.id} /></Suspense>}
+      {!currentSession.draft && <Suspense fallback={null}><SessionRead view={interactionView} containerRef={messagesContainerRef}
+        session={currentSession} cwd={workspace?.cwd} enabled={!!historyPage?.readEpoch && !active && nearBottom} runId={currentRun?.id} /></Suspense>}
 
       {selection && <Suspense fallback={null}><SelectionActions capture={selection} view={interactionView}
         setCapture={setSelection} onQuote={quoteSelection} /></Suspense>}

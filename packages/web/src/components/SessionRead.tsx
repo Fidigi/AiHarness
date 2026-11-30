@@ -1,6 +1,7 @@
-import { useLayoutEffect, useRef, type RefObject } from 'react';
+import { useLayoutEffect, useRef, type ReactElement, type RefObject } from 'react';
 import { acknowledgeSidebarRead } from '../services/sidebar-state';
 import { useSessionStore, type StoredSession } from '../store/session-store';
+import SessionLease from './SessionLease';
 
 export default function SessionRead({ view, containerRef, session, cwd, enabled, runId }: {
   view: string;
@@ -9,7 +10,7 @@ export default function SessionRead({ view, containerRef, session, cwd, enabled,
   cwd?: string;
   enabled: boolean;
   runId?: string;
-}) {
+}): ReactElement | null {
   const sessionId = session.id;
   const { readEpoch: epoch, tailMessageId } = session.messagePage ?? {};
   const messageId = enabled && !session.draft && session.messages.at(-1)?.id === tailMessageId ? tailMessageId : undefined;
@@ -45,5 +46,5 @@ export default function SessionRead({ view, containerRef, session, cwd, enabled,
       document.removeEventListener('visibilitychange', acknowledge);
     };
   }, [view, containerRef, sessionId, cwd, messageId, epoch, runId]);
-  return null;
+  return <SessionLease sessionId={sessionId} />;
 }

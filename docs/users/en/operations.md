@@ -32,6 +32,7 @@ For source development, API3099 and Vite3080 are separate processes; the product
 | `AI_HARNESS_MASTER_KEY` | Durable encrypted provider/MCP credentials. Keep it separate from data backups and project files. |
 | `AI_HARNESS_ALLOWED_ORIGINS` | Additional accepted origins, not authentication or permission to bypass HTTPS. |
 | `AI_HARNESS_DEFAULT_PROVIDER`, `AI_HARNESS_DEFAULT_MODEL`, `AI_HARNESS_DEFAULT_THINKING`, `AI_HARNESS_DEFAULT_TOOL_PRESET`, `AI_HARNESS_AUTO_COMPACTION` | Server environment overrides; visible as locked effective values rather than editable browser defaults. |
+| `AI_HARNESS_WEB_SESSION_IDLE_TIMEOUT_MS` | Idle retention for Web session MCP connections: 600,000 ms by default, 0 disables expiry. Positive values must be 1,000–2,147,483,647 ms. Read at server startup. |
 | `AI_HARNESS_OFFLINE` / CLI `--offline` | Suppresses automatic CLI discovery and credential work. **Not a network firewall**, not Web offline mode. |
 
 The exact grammar, defaults and additional controls remain in [configuration](./user-guide.md#agent-settings) and [network listening](./user-guide.md#network-listening). Provider-specific keys belong to the selected integration; do not put them in screenshots or issue reports.
@@ -53,6 +54,8 @@ The exact grammar, defaults and additional controls remain in [configuration](./
 5. For `needs-auth`, explicitly sign in. The loopback callback listens on the AiHarness host, not the browser's machine. When needed, paste the complete redirected URL unchanged into the sign-in panel; never paste an access token. Stable encrypted storage is required.
 6. Run a prompt only after choosing least-privileged exposure and preset. Direct tools can be declared immediately; deferred tools require search before a later declaration; code-mode tools stay script-only. Hidden tools are unavailable to declaration, discovery and nested execution. Read-only hints come from the server and cannot make a dishonest tool safe.
 7. Disable/remove unused entries. Undo is bounded and temporary. Logout removes local credentials and retires local connections; use the issuer separately for remote revocation.
+
+A visible chat view keeps that session's already-open MCP connections alive. When no view renews them, idle connections expire after the configured delay. Active runs are not evicted. Opening a chat does not reconnect MCP; the next admitted run does. Expiry leaves the journal and draft alone, but retained MCP downloads can expire with their connection.
 
 CLI administration and passive refresh use the same Core contracts:
 

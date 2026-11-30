@@ -409,15 +409,17 @@ describe('McpSessionHost', () => {
     await host.shutdown();
   });
 
-  it('retains connections during a prompt and closes them after the explicit idle window', async () => {
+  it.each([20, 0])('retains active and renewed connections with an idle timeout of %i', async idleMs => {
     const { agentDir, project, trust } = await workspace();
     await writeConfig(agentDir, { idle: { command: 'node' } });
     const close = vi.fn(async () => undefined);
+    let reserved = false;
     const host = new McpSessionHost({
       agentDir,
       trustManager: trust,
       startupWaitMs: 1_000,
-      idleMs: 20,
+      idleMs,
+      canReleaseIdle: () => !reserved,
       connect: async () => ({
         tools: [{
           name: 'read', remoteName: 'read', description: 'Read',
@@ -428,15 +430,33 @@ describe('McpSessionHost', () => {
         close,
       }),
     });
-    await host.prepareForPrompt({ sessionId: 'idle', cwd: project });
-    await new Promise(resolve => setTimeout(resolve, 30));
-    expect(close).not.toHaveBeenCalled();
-    host.finishPrompt('idle');
-    await vi.waitFor(() => expect(close).toHaveBeenCalledOnce());
-    expect(host.getPreparedTools('idle').tools).toEqual([]);
-    const inventory = host.decorateInventory(await inspectMcpConfig({ agentDir }));
-    expect(inventory.servers[0]?.runtimeStatus).toMatchObject({ state: 'closed', sessionId: 'idle' });
-    await host.shutdown();
+    try {
+      await host.prepareForPrompt({ sessionId: 'idle', cwd: project });
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+      host.renewIdleRetention('idle', project);
+      await vi.advanceTimersByTimeAsync(40);
+      expect(close).not.toHaveBeenCalled();
+      host.finishPrompt('idle');
+      await vi.advanceTimersByTimeAsync(15);
+      host.renewIdleRetention('idle', project);
+      await vi.advanceTimersByTimeAsync(15);
+      expect(close).not.toHaveBeenCalled();
+      reserved = true;
+      await vi.advanceTimersByTimeAsync(5);
+      expect(close).not.toHaveBeenCalled();
+      reserved = false;
+      await vi.advanceTimersByTimeAsync(15);
+      host.renewIdleRetention('idle', '/different-workspace');
+      await vi.advanceTimersByTimeAsync(5);
+      expect(close).toHaveBeenCalledTimes(idleMs ? 1 : 0);
+      if (!idleMs) await host.releaseSession('idle');
+      expect(close).toHaveBeenCalledOnce();
+      expect(host.getPreparedTools('idle').tools).toEqual([]);
+      host.renewIdleRetention('idle', project);
+      expect(host.getPreparedTools('idle').tools).toEqual([]);
+      const inventory = host.decorateInventory(await inspectMcpConfig({ agentDir }));
+      expect(inventory.servers[0]?.runtimeStatus).toMatchObject({ state: 'closed', sessionId: 'idle' });
+    } finally { vi.useRealTimers(); await host.shutdown(); }
   });
 
   it('withdraws the startup wait promptly but owns a late transport through close', async () => {

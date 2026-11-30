@@ -794,7 +794,10 @@ export class AgentRuntime {
           if(!valid())return false;const policy=await resolveRequest(session,actionSignal);
           if(readSideChat(session)!==undefined||!valid()||captured?.delegationPolicy.toolPreset==='chat-only'||captured?.delegationPolicy.allowedTools?.length===0||policy.toolPreset==='chat-only'||policy.allowedTools?.length===0||await resolveCwd(cwd)!==cwd||!await this.isProjectTrusted(cwd)||!valid())return false;
           await this.mcpHost!.prepareForPrompt({sessionId,cwd,preset:policy.toolPreset,signal:actionSignal,
-            ...(registry!==this.extensionRegistry?{registeredServers:registry.mcpServers}:{})});return valid();
+            ...(registry!==this.extensionRegistry?{registeredServers:registry.mcpServers}:{})});
+          if (!valid()) return false;
+          if (!captured) this.mcpHost!.finishPrompt(sessionId);
+          return true;
         }}:{}),
         stop: () => {
           if (!current() || !captured || captured.snapshot.cwd !== cwd || active() !== captured || captured.controller.signal.aborted || ['completed','failed','stopped'].includes(captured.snapshot.phase)) return false;
