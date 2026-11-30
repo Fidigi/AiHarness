@@ -2,7 +2,7 @@
 
 > **Status: IN PROGRESS** (2026-11-30)
 >
-> 49 of 56 criteria are closed (48 verified, one accepted gap); 7 remain open. See §240 for the session-format decision.
+> 50 of 56 criteria are closed (49 verified, one accepted gap); 6 remain open. See §241 for the bounded Anthropic context-recovery result.
 
 ## 1. Audit Reference
 
@@ -36,18 +36,18 @@
 
 | Status | Count | Details |
 |---|---:|---|
-| `DONE` | 48 | Six shared capabilities, two narrow non-gaps, eleven native plugin-package criteria, executable terminal/headless UI, native extension impact, both prompt-inspection findings, Stop settlement, native SSE reconnect, shared read receipts, proven-owner lock recovery, agent retries, all six Files and previews criteria, all four Terminal criteria, both Web side-chat criteria, same-conversation Web history edits, llama.cpp router management, local Web launcher controls, configured Node SDK, Web session idle retention, idle cache-warming default, all ten on-demand account integrations and offline PlantUML preview verified |
-| `PARTIAL` | 1 | Native foundations exist; specific semantic or verification gaps remain |
+| `DONE` | 49 | Six shared capabilities, two narrow non-gaps, eleven native plugin-package criteria, executable terminal/headless UI, native extension impact, both prompt-inspection findings, Stop settlement, native SSE reconnect, shared read receipts, proven-owner lock recovery, agent retries, all six Files and previews criteria, all four Terminal criteria, both Web side-chat criteria, same-conversation Web history edits, llama.cpp router management, local Web launcher controls, configured Node SDK, Web session idle retention, idle cache-warming default, bounded Anthropic context recovery, all ten on-demand account integrations and offline PlantUML preview verified |
+| `PARTIAL` | 0 | No remaining criterion classified PARTIAL |
 | `ABSENT` | 0 | No remaining criterion classified ABSENT |
 | `TO BE DEFINED` | 6 | Product/security/capability scope arbitration required |
 | `BLOCKED` | 0 | No audit-wide external blocker |
 | `IN PROGRESS` | 0 | No criterion separately classified IN PROGRESS |
 | `GAP ACCEPTED` | 1 | SES-03: Pi/Pi Web journal formats stay separate (§240) |
-| **Total** | **56** | **87.5% closed: (48 + 1) / 56 × 100** |
+| **Total** | **56** | **89.3% closed: (49 + 1) / 56 × 100** |
 
 This percentage is **not a functional parity score**. It measures closure of this report's deliberately bounded criteria, including unresolved decisions.
 
-**Latest closure checkpoint — §240:** SES-03 is GAP ACCEPTED. Global: IN PROGRESS, 49/56 closed (87.5%), 7 open (one PARTIAL, six TO BE DEFINED), none ABSENT.
+**Latest closure checkpoint — §241:** MOD-04 is DONE in the selected Anthropic Messages context-token overflow scope. Global: IN PROGRESS, 50/56 closed (89.3%), 6 TO BE DEFINED and none PARTIAL or ABSENT.
 
 **Historical implementation checkpoint — §44:** Private optional package-state watermarks use existing locks/atomic writes, never note bodies or catalogue fields. Passive status GET is distinct from silent initialization and receipt-bound acknowledgement. Both CLI hosts acknowledge only after filtered/redacted output and flush; resumed/forked/print/JSON/RPC paths stay silent. Web literal pre/details content has unread counts, cold reconstruction, explicit Mark as read and workspace/trust/lifetime guards. No AiHarness changelog authoring/generation/human review, automatic assets, telemetry or plugin browser code is introduced.
 
@@ -58,7 +58,7 @@ This percentage is **not a functional parity score**. It measures closure of thi
 | Surface | Done | Partial | Absent | To define | Blocked | In progress | Gap accepted | Total |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
 | Terminal | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 4 |
-| Models and economics | 4 | 1 | 0 | 1 | 0 | 0 | 0 | 6 |
+| Models and economics | 5 | 0 | 0 | 1 | 0 | 0 | 0 | 6 |
 | Sessions | 3 | 0 | 0 | 0 | 0 | 0 | 1 | 4 |
 | Extensions | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 2 |
 | Operations and SDK | 5 | 0 | 0 | 1 | 0 | 0 | 0 | 6 |
@@ -89,7 +89,7 @@ Each row states observed behavior, the bounded delta and evidence needed to clos
 | MOD-01 | DONE | In approved B, native Web manages an explicitly configured local llama.cpp router: list, load, unload, choose a Hugging Face GGUF, download and cancel the original caller's in-progress operation. Authenticated synthetic HTTP and emitted EN/FR Chromium verify the effects; ordinary local inference remains separate. No automatic install/start, foreign launcher or real router/account certification. Sources P3/W4/A3; see §233. |
 | MOD-02 | DONE | Pi Web W3 queries account quotas/balances/reset windows for selected providers. The approved native Web Settings flow covers all ten pinned integrations with exact stored-grant selection, explicit Check, fixed HTTPS recipients and server-only credential use. Ready/stale/unavailable/error presentation stays separate from transcript cost. All ten authenticated calls and the emitted Chromium journey use synthetic supplier transports only. See §227. |
 | MOD-03 | TO BE DEFINED | Pi includes Radius integration; AiHarness registry explicitly filters retired `radius` dialect metadata. Pi `/share` can choose Radius/gist; AiHarness uses its own temporary server share links. Sources P2/P4/A2/A3. Decide separately on gateway, identity and hosted sharing; a generic compatible provider is not native Radius support. Closure requires a documented trust/service decision, not restoring a retired dialect incidentally. |
-| MOD-04 | PARTIAL | Both have extensive providers, reasoning, retries, virtual models, cache policies and multimodal handling. No exhaustive request/profile/account equivalence was executed here. The concrete `cacheWarming` default difference is closed by MOD-05 (§237), not evidence of equivalence for other policies. Sources P1/P4/A3. Close only a selected provider/policy scope using captured synthetic requests, observed accounting and explicit defaults; do not open a blanket catalogue-count parity project. |
+| MOD-04 | DONE | Selected P4/A3 policy: explicit Anthropic Messages HTTP 400 context-token overflow before output. Native authenticated run evidence verifies one compaction/one replay, accounting, refusal when disabled or exhausted, and no relaunch after visible streaming output (§241). MOD-05 separately verifies the idle cache default. No provider-wide, HTTP 413 byte-limit or live-account equivalence claim. |
 
 ### Sessions
 
@@ -281,7 +281,7 @@ Earlier recommendations below remain proposals and safety cautions, not decision
 | 5 | TERM-01–TERM-04 | Select terminal improvements individually: navigation and display usability before a general custom TUI/protocol stack | Medium to large; terminal capability/fallback matrix and PTYs |
 | 6 | RUN-01, RUN-03 | Verified local launcher control (§234) and configured Node startup with group-only trust, provider selection and session replacement (§§235–236) | Both closed in their native scopes; managed deployments and explicit SDK composition retain their existing authority |
 | 7 | CHAT-01, PREF-01 | Local PlantUML is delivered (§231); additional localization remains driven by user demand | CHAT-01 closed; PREF-01 needs locale/translation scope |
-| Preserve pending decision | EXT-01, EXT-02, MOD-03, MOD-04, RUN-02, SEC-01 | Preserve native identity, security, privacy and billable defaults. Do not adopt foreign stores/ABIs, Radius or telemetry without explicit scope; idle warming is separately approved in §237 | Potentially large compatibility burden; explicit scope/trust/economic decision first |
+| Preserve pending decision | EXT-01, EXT-02, MOD-03, RUN-02, SEC-01 | Preserve native identity, security, privacy and billable defaults. Do not adopt foreign stores/ABIs, Radius or telemetry without explicit scope; idle warming is separately approved in §237 | Potentially large compatibility burden; explicit scope/trust/economic decision first |
 | No duplicate work | BASE-01–BASE-06 | Keep existing native capabilities; investigate only reproducible functional deltas | No feature implementation recommended by this inventory |
 
 Upstream side-chat ADR still lists reply-back/promotion and empty-detour persistence follow-ups. They are not delivered upstream capabilities to count as AiHarness gaps.
@@ -446,6 +446,7 @@ Qualitative ordering only: no measured effort, performance benefit, exploit seve
 | 2026-11-30 | RUN-04; §238 | TO BE DEFINED → PARTIAL | `4961f45c`: Web visibility leases renew native MCP resource retention without admitting execution | 27 Docker owner tests and five focused Chromium cases; build/typecheck/architecture/docs | Isolated executable extension generation expiry/reactivation not changed; 47/56 remain DONE. |
 | 2026-11-30 | RUN-04; §239 | PARTIAL → DONE | `e872095b`: retire idle isolated instances and reactivate admitted factories on a new authorized run | 114 Docker tests in seven files and six focused Chromium cases, zero retries; build/types/architecture/docs | No passive factory execution or credential bootstrap, module rediscovery, shared-host eviction or external-writer interoperability; 48/56 DONE overall. |
 | 2026-11-30 | SES-03; §240 | TO BE DEFINED → GAP ACCEPTED | User chose A; §5 decision, native import boundary in `docs/ai/topics/session-sdk.md` and prior §236 receipt | Source review, 56-ID reconciliation, `make lint-docs`, `git diff --check` | Documentation only; no code change or new runtime claim. 49/56 closed, including one accepted gap. |
+| 2026-11-30 | MOD-04; §241 | PARTIAL → DONE | `414cdc3f`: native Anthropic HTTP token-overflow witness; scoped comparison to pinned Pi classifier and recovery source | 52 Docker tests in five owner files, isolated classifier comparison, `make lint-docs`, `git diff --check` | No runtime/default change. HTTP 413 request-size behavior is not covered by the closure. 50/56 closed including one accepted gap. |
 
 ## 7. Glossary and Prefixes
 
@@ -4540,3 +4541,13 @@ Commits: `5000da25` (durable), `b0365558` / `a350f4f5` (Server and restart), `d6
 **Accepted gap.** The user chose A: keep Pi/Pi Web journals separate rather than adding a one-shot importer. AiHarness does not import those journals or share a writable session store with either product. The native workspace-scoped v2 JSONL import qualified in §236 is unchanged. No code changed and no new runtime evidence is claimed. This decision does not settle SEC-01. Revisit only if an explicit future migration requirement justifies a new read-only, provenance-aware criterion.
 
 **SES-03: GAP ACCEPTED. Sessions: three DONE and one GAP ACCEPTED. Audit: IN PROGRESS — 49/56 closed (87.5%), 7 open (one PARTIAL, six TO BE DEFINED), none ABSENT.**
+
+## 241. MOD-04 — Anthropic context-token overflow recovery (2026-11-30)
+
+**Selected policy.** Compare explicit Anthropic Messages HTTP 400 `invalid_request_error` with `prompt is too long: 250000 tokens > 200000 maximum` before visible output. Pinned Pi `packages/ai/src/utils/overflow.ts` classifies the error; `packages/coding-agent/src/core/agent-session.ts` handles it outside ordinary retries, with at most one compact-and-retry for an eligible same-model turn. AiHarness promotes the bounded HTTP body to a value-free typed error (`providers/context-overflow.ts`); `agent/provider-turn.ts` excludes it from ordinary retries and `agent/tool-loop.ts` requires a useful compaction before the one replay. Pi's classifier and the emitted AiHarness classifier both recognized the same synthetic HTTP 400 in a network-isolated subprocess. Pi's recovery decision was source-reviewed, not executed end to end.
+
+**Native qualification.** `414cdc3f` adds an authenticated Server run witness over the real native Anthropic adapter and loopback `/v1/messages`. Starting a session has a fixture-owned context window to isolate explicit refusal from threshold compaction. Success sends exactly a failed stream admission, one tool-free summary, and one stream replay with the current prompt and the summary in the Anthropic `system` field, without the compacted prefix. The native JSONL journal keeps the old history, one current user row, one final answer, and 18 observed tokens (12 summary + 6 answer) exactly once. Repeated overflow retains the original summary and its 12 tokens without another retry. Disabled compaction sends no summary or replay. An SSE error after a visible fragment retains that fragment once and does not replay. Terminal records are singular, with no ordinary retry or private HTTP diagnostic. Existing controls cover local overflow, cancellation, queue preservation and HTTP compaction lifecycle.
+
+**Validation and limits.** `ai-harness:run04-close` (`sha256:bc8d47a6b9b47cb5f5f7479677d13521af27d193e5f563e5a0ea87963f6c91a0`) with the new test copied in, `--network none`: **52 tests passed in five owners**. Initial fixture attempts distinguished threshold compaction from explicit recovery and Anthropic `system` from `messages`; no runtime code or default changed. A separate synthetic HTTP 413 `request_too_large` classified as overflow in Pi but not as a typed context error in AiHarness; that concerns request size in bytes, not the selected context-token refusal. No 413 policy change, other provider/reasoning policy, real invoice, live account or whole-runtime parity claim.
+
+**MOD-04: DONE in the selected scope. Models and economics: 5/6 DONE. Audit: IN PROGRESS — 50/56 closed (89.3%), 6 TO BE DEFINED, none PARTIAL or ABSENT.**
