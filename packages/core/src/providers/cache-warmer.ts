@@ -11,6 +11,7 @@ import { estimateCanonicalProviderRequest } from '../agent/provider-request-esti
 import { awaitAgentAdmission } from '../agent/prestart-admission.js';
 
 export type CacheWarmingMode = 'off' | 'streaming' | 'idle';
+export const DEFAULT_CACHE_WARMING_MODE: CacheWarmingMode = 'idle';
 export interface CacheWarmingDecision {
   phase: 'streaming' | 'idle';
   warmCost: number;
@@ -77,7 +78,7 @@ export class CacheWarmer {
   private active?: ActiveWarm;
   private inactive: CacheWarmingStatus = { state: 'inactive', reason: 'waiting for first request' };
   private pending = new Set<Promise<void>>();
-  mode: CacheWarmingMode = 'streaming';
+  mode: CacheWarmingMode = DEFAULT_CACHE_WARMING_MODE;
   constructor(private readonly manager: SessionManager, private readonly sessionId: string,
     private readonly decide: (decision: CacheWarmingDecision, signal: AbortSignal) => Promise<'warm' | 'stop'> = async decision => decision.action,
     private readonly onUsage?: (usage: TokenUsage, provider: string, model: string) => void | Promise<void>) {}

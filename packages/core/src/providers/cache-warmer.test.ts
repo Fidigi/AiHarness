@@ -22,6 +22,7 @@ async function fixture(decide?: ConstructorParameters<typeof CacheWarmer>[2], on
     complete?.({ content: 'ignored', usage: { promptTokens: 0, completionTokens: 1, cacheReadTokens: 100_000, cacheWriteTokens: 0, totalTokens: 100_001 } });
   });
   const warmer = new CacheWarmer(manager, session.id, decide, onUsage); warmers.push(warmer);
+  warmer.setMode('streaming');
   let current = true;
   const request = { provider, providerName: 'anthropic', model: 'claude-sonnet-4-6', messages: session.messages,
     options: { model: 'claude-sonnet-4-6', systemPrompt: 'system', tools: [{ name: 'never_execute', description: '', parameters: {} }] },

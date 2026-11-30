@@ -344,6 +344,8 @@ Prefix input with `!` to run a command directly in the trusted workspace. Its pr
 
 `/session` separates active ancestors (including pre-compaction work) from full history (including abandoned branches). Summary and authenticated outer nested usage count once; missing measurements/prices remain unknown or a known subtotal, never a free request. The context estimate is not either accounting total. `--no-session` reports memory-only state. RPC automation can request the same scope details with `{"type":"get_session_stats","includeAccounting":true}`; omitting this boolean retains legacy framing. `/switch` accepts exact IDs or complete positive numeric indexes, not malformed numeric prefixes.
 
+If `cacheWarming` is omitted in agent settings, it defaults to `idle`: eligible models may send a billable cache-refresh request after a run completes successfully. Set `"cacheWarming": "streaming"` to limit warming to an active run, or `"cacheWarming": "off"` to disable it. `/session` shows the effective mode.
+
 ### Provider, Model and Thinking
 
 | Command | Description |

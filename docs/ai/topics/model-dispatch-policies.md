@@ -46,7 +46,7 @@ Child agents reuse the same loop with fresh child-local state, never the parent'
 
 ### Prompt cache policy
 
-`cacheWarming` is `off | streaming | idle`, default `streaming`. CLI/RPC and detached Server runs compose already trusted agent settings. `streaming` stops at agent settlement; successful `idle` may continue afterward. Abort/failure, disabled mode, changed context/model, unavailable/replaced physical provider, extension unload and shutdown retire work. A selected mode is not a credential grant.
+`cacheWarming` is `off | streaming | idle`, default `idle` when omitted. Explicit modes retain their existing behavior. CLI/RPC, configured SDK and detached Server runs compose already trusted agent settings. `streaming` stops at agent settlement; `idle` may continue after success and can incur a billable request. Abort/failure, disabled mode, changed context/model, unavailable/replaced physical provider, extension unload and shutdown retire work. A selected mode is not a credential grant.
 
 Only explicit physical cache profiles with a bound API, declared lifetime and complete known input/output/cache-read/cache-write prices are considered. Use sanitized adapter-owned `getPublishedModels()` data; absent declarations retain the native table, but empty/invalid declarations cannot borrow eligibility from an alias. TTLs are copied positive finite seconds, bounded to one day; accessors are not evaluated. Claude Sonnet 4.6 declares short 300-second and long 3,600-second retention. The pinned OpenAI catalogue does not declare GPT-4o cache lifetime, so its former inferred warming eligibility is removed. Other model names and compatible URLs never establish cache support; adapter declarations do not certify a new vendor integration.
 

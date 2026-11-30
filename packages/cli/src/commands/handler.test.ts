@@ -108,6 +108,18 @@ describe('CommandHandler', () => {
     } catch { /* Ignore cleanup errors */ }
   });
 
+  it('reports effective cache warming for omitted and explicit settings in /session', async () => {
+    const ctx = handler.getContext();
+    let settings: AgentSettings = {};
+    ctx.agentSettings = () => settings;
+    const status = () => captureOutput(() => handler.execute('/session'));
+    expect(await status()).toContain('Cache warming: idle / inactive');
+    for (const cacheWarming of ['streaming', 'off'] as const) {
+      settings = { cacheWarming };
+      expect(await status()).toContain(`Cache warming: ${cacheWarming} / inactive`);
+    }
+  });
+
   it('does not transfer the selected registration when a peer publishes over the same singleton',async()=>{
     const registry=new ExtensionRegistry(),ctx=handler.getContext(),shared=new MockProvider({type:'mock',model:'shared'});
     ctx.providers.set('one',shared);ctx.providers.set('two',shared);ctx.provider=shared;ctx.providerKey='two';

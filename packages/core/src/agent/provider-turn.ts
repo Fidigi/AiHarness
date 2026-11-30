@@ -27,7 +27,7 @@ import type { SessionManager } from '../sessions/session-manager.js';
 import { resolveVirtualModelFallback, VirtualModelRoutingError, type VirtualModelReason, type VirtualModelRequest } from '../providers/virtual-models.js';
 import { getProviderPublishedModel } from '../providers/provider-model-metadata.js';
 import { clampPublishedThinkingLevel, getSupportedThinkingLevels } from '../providers/model-metadata.js';
-import { getSessionCacheWarmer, type CacheWarmingMode } from '../providers/cache-warmer.js';
+import { DEFAULT_CACHE_WARMING_MODE, getSessionCacheWarmer, type CacheWarmingMode } from '../providers/cache-warmer.js';
 import { projectAssistantReplay } from '../providers/message-replay.js';
 import { hasBedrockProfile } from '../providers/bedrock-profiles.js';
 import { blockMessageImages } from '../media/message-images.js';
@@ -478,7 +478,7 @@ async function streamPhysicalProviderTurn(options: StreamProviderTurnOptions & {
         if (options.routeReason !== 'direct' && sessionManager && sessionId && sourceSession) {
           const warmer = getSessionCacheWarmer(sessionManager, sessionId, undefined, options.onCacheWarmUsage);
           options.extensionRegistry.trackProviderCache(warmer, sourceCwd);
-          warmer.setMode(options.cacheWarming ?? 'streaming');
+          warmer.setMode(options.cacheWarming ?? DEFAULT_CACHE_WARMING_MODE);
           const metadata = getProviderPublishedModel(prepared.data.provider, requestOptions.model ?? '', provider);
           const api = metadata?.api ?? (provider instanceof AnthropicProvider ? 'anthropic-messages' : undefined);
           const retention = requestOptions.cacheRetention ?? 'short';

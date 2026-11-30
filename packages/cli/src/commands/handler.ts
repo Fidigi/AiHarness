@@ -19,7 +19,7 @@ import {
   OPENAI_CODEX_MODELS,
   getSessionAccounting,
   readSideChat,
-  getSessionCacheWarmingStatus,
+  DEFAULT_CACHE_WARMING_MODE, getSessionCacheWarmingStatus,
   prepareCompactionContext,
   assertCompactionTranscript,
   getSummaryModelMessages,
@@ -1505,7 +1505,7 @@ const commands: CommandEntry[] = [
         output += `   History accounting: ${usageText(accounting.history)}\n`;
         output += `   Context (est.): ${contextTokens === null ? 'unknown' : `~${contextTokens.toLocaleString()} tokens`} (effective model context, not accounting totals)\n`;
         const warming = getSessionCacheWarmingStatus(ctx.sessionManager, session.id);
-        output += `   Cache warming: ${ctx.agentSettings?.().cacheWarming ?? 'streaming'} / ${warming.state}${warming.reason ? ` (${warming.reason})` : ''}${warming.extensionOverride ? ' [extension override]' : ''}\n`;
+        output += `   Cache warming: ${ctx.agentSettings?.().cacheWarming ?? DEFAULT_CACHE_WARMING_MODE} / ${warming.state}${warming.reason ? ` (${warming.reason})` : ''}${warming.extensionOverride ? ' [extension override]' : ''}\n`;
         if (warming.decision) output += `   Expected cache savings: $${warming.decision.expectedSavings.toFixed(5)}\n`;
         output += `   Created: ${new Date(session.createdAt).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' })}\n`;
         output += `   Updated: ${chalk.dim(new Date(session.updatedAt).toLocaleString('fr-FR'))}\n\n`;

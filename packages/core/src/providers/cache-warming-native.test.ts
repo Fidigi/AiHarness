@@ -6,7 +6,8 @@ import { getProviderPublishedModels } from './provider-model-metadata.js';
 import { SessionManager } from '../sessions/session-manager.js';
 import { ExtensionRegistry } from '../extensions/extension-registry.js';
 import { streamProviderTurn } from '../agent/provider-turn.js';
-import { disposeSessionCacheWarmers, getSessionCacheWarmer } from './cache-warmer.js';
+import { AgentRuntime } from '../agent/runtime.js';
+import { disposeSessionCacheWarmers, getSessionCacheWarmer, type CacheWarmingMode } from './cache-warmer.js';
 
 const servers: Server[] = [], managers: SessionManager[] = [];
 afterEach(async () => {
@@ -61,6 +62,61 @@ function clock() {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
   vi.spyOn(Date, 'now').mockImplementation(() => vi.getMockedSystemTime()!.getTime());
 }
+it.each([
+  { label: 'omitted', mode: undefined, expected: 1 },
+  { label: 'explicit idle', mode: 'idle', expected: 1 },
+  { label: 'explicit streaming', mode: 'streaming', expected: 0 },
+  { label: 'explicit off', mode: 'off', expected: 0 },
+  { label: 'unprofitable omitted', mode: undefined, expected: 0, lowSavings: true },
+  { label: 'stopped omitted', mode: undefined, expected: 0, stop: true },
+] satisfies Array<{ label: string; mode?: CacheWarmingMode; expected: number; lowSavings?: boolean; stop?: boolean }>)
+  ('uses the correct cache policy after runtime settlement: $label', async ({ mode, expected, lowSavings, stop }) => {
+    const f = await fixture();
+    const row = getPublishedModelMetadata('anthropic', f.session.model!)!;
+    if (!lowSavings) {
+      f.usage.cache_read_input_tokens = 100_000;
+      f.provider.getPublishedModels = () => [{ ...row, pricing: { ...row.pricing, cacheWritePerMillion: 10 } }];
+    }
+    await f.manager.update(f.session.id, { cwd: process.cwd() });
+    let enter!: () => void, release!: () => void;
+    const entered = new Promise<void>(resolve => { enter = resolve; });
+    const held = new Promise<void>(resolve => { release = resolve; });
+    if (stop) await f.registry.load('hold-settlement', api => {
+      api.before('before:agent:settle', async () => { enter(); await held; });
+    });
+    const onUsage = vi.fn();
+    const runtime = new AgentRuntime({ sessionManager: f.manager, extensionRegistry: f.registry,
+      resolveProvider: () => f.provider, isProjectTrusted: () => true, onUsage });
+    clock();
+    try {
+      const run = await runtime.start({ sessionId: f.session.id, cwd: process.cwd(), provider: 'anthropic', model: row.id,
+        input: 'cache policy witness', toolPreset: 'chat-only', maxRetries: 0, ...(mode ? { cacheWarming: mode } : {}) });
+      if (stop) {
+        await entered;
+        expect(getSessionCacheWarmer(f.manager, f.session.id).status.state).toBe('scheduled');
+        runtime.stop(run.id);
+        release();
+      }
+      expect((await runtime.wait(run.id))?.phase).toBe(stop ? 'stopped' : 'completed');
+      expect(f.bodies).toHaveLength(1);
+      const warmer = getSessionCacheWarmer(f.manager, f.session.id);
+      expect(warmer.mode).toBe(mode ?? 'idle');
+      if (expected || lowSavings) expect(warmer.status).toMatchObject({ state: 'scheduled', decision: { phase: 'idle' } });
+      else expect(warmer.status.state).toBe('inactive');
+      const context = f.manager.getEffectiveContext(f.session.id);
+      await vi.advanceTimersByTimeAsync(270_000);
+      const receipts = async () => (await f.manager.getRawEntries(f.session.id))
+        .filter(entry => entry.type === 'custom' && entry.customType === 'provider.cache_warm');
+      if (expected) await vi.waitFor(async () => expect(await receipts()).toHaveLength(1));
+      expect(f.bodies.filter(body => body.max_tokens === 1)).toHaveLength(expected);
+      expect(await receipts()).toHaveLength(expected);
+      if (expected) expect((await receipts())[0]).toMatchObject({ data: { usage: { outputTokens: 1, cacheReadTokens: 100_000 } } });
+      if (lowSavings) expect(warmer.status).toMatchObject({ state: 'inactive', decision: { action: 'stop', phase: 'idle' } });
+      expect(onUsage.mock.calls.filter(([, , usage]) => usage.completionTokens === 1)).toHaveLength(expected);
+      expect(f.manager.getEffectiveContext(f.session.id)).toEqual(context);
+    } finally { release(); }
+  });
+
 it('copies bounded declared cache lifetimes without evaluating accessors or borrowing missing declarations', () => {
   const provider = new MockProvider({ type: 'mock' });
   const getter = vi.fn(() => 3600), row = getPublishedModelMetadata('anthropic', 'claude-sonnet-4-6')!;

@@ -344,6 +344,8 @@ Pour exécuter directement une commande dans le workspace approuvé, préfixez-l
 
 `/session` distingue l’ascendance active (travail pré-compaction compris) de l’historique complet (branches abandonnées comprises). Les usages des résumés et des appels imbriqués authentifiés sur le résultat externe comptent une seule fois ; une mesure ou un tarif absent reste inconnu ou un sous-total connu, jamais un appel gratuit. L’estimation de contexte n’est aucun de ces totaux comptables. `--no-session` indique le stockage en mémoire uniquement. L’automatisation RPC peut obtenir ces portées avec `{"type":"get_session_stats","includeAccounting":true}` ; sans ce booléen, le cadrage historique est conservé. `/switch` accepte un ID exact ou un index numérique positif complet, pas un préfixe numérique malformé.
 
+Si `cacheWarming` est absent des réglages de l’agent, le mode `idle` s’applique : les modèles éligibles peuvent envoyer une requête de préchauffage facturable après la fin d’un run réussi. Réglez `"cacheWarming": "streaming"` pour limiter le préchauffage à un run actif, ou `"cacheWarming": "off"` pour le désactiver. `/session` affiche le mode effectif.
+
 ### Provider, modèle et raisonnement
 
 | Commande | Description |
