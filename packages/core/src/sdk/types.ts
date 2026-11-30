@@ -86,6 +86,25 @@ export interface AgentSessionCapabilities {
   mcpHosting: false;
 }
 
+export interface ConfiguredAgentSessionCapabilities extends Omit<AgentSessionCapabilities, 'persistence' | 'resources' | 'executableLoading'> {
+  persistence: 'sdk-store';
+  resources: 'configured-loader';
+  executableLoading: true;
+}
+
+export interface ConfiguredAgentSessionOwnership extends Omit<AgentSessionOwnership, 'store' | 'resourceLoader'> {
+  store: 'sdk';
+  resourceLoader: 'sdk';
+}
+
+/** Zero-argument SDK composition; the trust grant is not shared with other hosts. */
+export interface ConfiguredAgentSession extends Omit<AgentSession, 'capabilities' | 'ownership' | 'fork' | 'clone'> {
+  readonly capabilities: Readonly<ConfiguredAgentSessionCapabilities>;
+  readonly ownership: Readonly<ConfiguredAgentSessionOwnership>;
+  fork(entryId: string, options?: { title?: string; before?: boolean }): Promise<ConfiguredAgentSession>;
+  clone(title?: string): Promise<ConfiguredAgentSession>;
+}
+
 export interface AgentSessionOwnership {
   runtime: 'sdk';
   manager: 'sdk';

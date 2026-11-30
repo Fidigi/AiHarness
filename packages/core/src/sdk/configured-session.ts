@@ -1,0 +1,160 @@
+import { lstat, realpath } from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import { loadAgentSettings, resolveAgentCompactionSettings, resolveAgentDefaultTools, resolveAgentResourceSelectors, resolveAgentSettingsPath } from '../config/agent-settings.js';
+import { ExtensionRegistry } from '../extensions/extension-registry.js';
+import { ExtensionModuleLoader, type ExtensionModuleSelector } from '../extensions/module-loader.js';
+import { bindExtensionProviderHost } from '../extensions/provider-host.js';
+import { PluginService } from '../plugins/plugin-service.js';
+import { resolveAgentDirectory, resolveInstructionPrompt } from '../prompts/instruction-context.js';
+import { CredentialRedactor, ProviderCredentialService, providerCredentialEnvironmentKeys } from '../providers/credentials.js';
+import { azureEnvironmentConfig } from '../providers/azure-config.js';
+import { AnthropicOAuthProvider, bedrockCredentialConfig, ProviderFactory, type AiProvider } from '../providers/index.js';
+import { closeProviderNetworkDispatchers, createProviderNetworkScope, PROVIDER_NETWORK_SCOPE } from '../providers/provider-network.js';
+import { vertexEnvironmentConfig } from '../providers/vertex-config.js';
+import { EncryptedCredentialStore } from '../security/credential-store.js';
+import { ProjectTrustManager } from '../security/project-trust.js';
+import { WorkspaceManager } from '../security/workspace-manager.js';
+import { JsonlSessionStore } from '../sessions/session-manager.js';
+import { DEFAULT_CODING_TOOL_NAMES } from '../tools/workspace-tools.js';
+import type { ProviderConfig, ProviderType } from '../types/index.js';
+import { createAgentResourceLoader, type LoadedAgentResources } from './resource-loader.js';
+import type { CreateAgentSessionOptions } from './types.js';
+
+const builtins = ['openai', 'anthropic', 'google', 'cerebras', 'mistral-conversations', 'azure', 'vertex', 'bedrock', 'local'];
+
+export interface ConfiguredSessionComposition {
+  options: CreateAgentSessionOptions;
+  store: JsonlSessionStore;
+  resources: LoadedAgentResources;
+  close(): Promise<void>;
+}
+
+/** Zero-argument composition only. The cwd grant belongs to this one SDK group. */
+export async function composeConfiguredSession(initialCwd: string, env: NodeJS.ProcessEnv): Promise<ConfiguredSessionComposition> {
+  const homeDir = os.homedir(), cwd = await realpath(initialCwd), directory = await lstat(cwd);
+  if (!directory.isDirectory()) throw new Error('SDK cwd is not a directory.');
+  const trusted = async (candidate = cwd): Promise<boolean> => {
+    if (candidate !== cwd) return false;
+    const current = await lstat(cwd).catch(() => undefined);
+    return current?.isDirectory() === true && current.dev === directory.dev && current.ino === directory.ino && await realpath(cwd) === cwd;
+  };
+  const check = async (): Promise<void> => { if (!await trusted()) throw new Error('Configured SDK workspace changed.'); };
+  const resolved = await loadAgentSettings({ cwd, agentDir: resolveAgentDirectory(env.AI_HARNESS_AGENT_DIR, homeDir), homeDir, projectTrusted: true });
+  const { settings, agentDir } = resolved;
+  const offline = env.AI_HARNESS_OFFLINE === '1';
+  const workspace = new WorkspaceManager({ defaultCwd: cwd, allowedRoots: [cwd] });
+  await workspace.initialize();
+  const plugins = new PluginService(workspace, new ProjectTrustManager(path.join(agentDir, 'trust.json')),
+    path.join(agentDir, 'plugins.json'), agentDir, undefined, PluginService.resolveNpmCommand(resolved));
+  const scope = createProviderNetworkScope();
+  const registry = new ExtensionRegistry({ providerFactories: 'local' });
+  const redactor = new CredentialRedactor();
+  redactor.addEnvironment(env);
+  redactor.add(settings.httpProxy);
+  let providerHost: ReturnType<typeof bindExtensionProviderHost> | undefined;
+  const close = async (): Promise<void> => {
+    providerHost?.dispose();
+    try { await registry.unloadAll(); }
+    finally { await closeProviderNetworkDispatchers(scope, { permanent: true }); }
+  };
+  try {
+    const context = { cwd, projectTrusted: true };
+    await check();
+    await plugins.resolveRuntimePackages(resolved, { offline, projectTrusted: true });
+    const [extensionPaths, skills, prompts, instructions] = await Promise.all([
+      plugins.getEnabledResourceLocations('extension', context), plugins.getEnabledResourceLocations('skill', context),
+      plugins.getEnabledResourceLocations('prompt', context), resolveInstructionPrompt({ cwd, agentDir, projectTrusted: true }),
+    ]);
+    const loader = createAgentResourceLoader({ homeDir, agentDir, agentDirTrusted: resolved.agentDirTrusted,
+      globalSkillSelectors: resolveAgentResourceSelectors(resolved, 'skills', undefined, 'global'),
+      projectSkillSelectors: resolveAgentResourceSelectors(resolved, 'skills', undefined, 'project'),
+      globalPromptSelectors: resolveAgentResourceSelectors(resolved, 'prompts', undefined, 'global'),
+      projectPromptSelectors: resolveAgentResourceSelectors(resolved, 'prompts', undefined, 'project'),
+      globalPackageSkillPaths: skills.filter(item => item.scope === 'global').map(item => item.path),
+      projectPackageSkillPaths: skills.filter(item => item.scope === 'project').map(item => item.path),
+      globalPackagePromptPaths: prompts.filter(item => item.scope === 'global').map(item => item.path),
+      projectPackagePromptPaths: prompts.filter(item => item.scope === 'project').map(item => item.path),
+    });
+    const resources = await loader.load(context);
+    const selectors = (values: string[] = [], baseDir: string): ExtensionModuleSelector[] => values
+      .filter(pattern => !/^[+!-]?builtin:/u.test(pattern)).map(pattern => {
+        const [, marker, target] = /^([+!-]?)(.*)$/u.exec(pattern)!;
+        return target === '~' || target?.startsWith('~/') ? { baseDir: homeDir, pattern: `${marker}${target.slice(2) || '.'}` } : { baseDir, pattern };
+      });
+    const executable = new ExtensionModuleLoader(registry, { cwd, homeDir, isProjectTrusted: trusted,
+      includeGlobalLocation: false, paths: [`${path.join(agentDir, 'extensions')}${path.sep}`], isolatedPackageFiles: () => extensionPaths,
+      selectors: [...selectors(resolved.globalSettings.extensions, agentDir),
+        ...selectors(resolved.projectSettings.extensions, path.dirname(resolved.paths.project))],
+    });
+    const credentials = new ProviderCredentialService({ redactor, ...(env.AI_HARNESS_MASTER_KEY ? {
+      store: new EncryptedCredentialStore(path.join(agentDir, 'credentials.enc'), env.AI_HARNESS_MASTER_KEY),
+    } : {}) });
+    await credentials.load();
+    await check();
+    const extensions = await executable.reload(cwd, check);
+    if (!extensions.committed) throw new Error('Configured SDK extensions could not be loaded.');
+    const providers = new Map<string, AiProvider>();
+    const configs = new Map<string, ProviderConfig>();
+    const commandEnv = { ...env };
+    for (const [name, command] of Object.entries(settings.providerApiKeyCommands ?? {})) {
+      commandEnv[`AI_HARNESS_${name.toUpperCase().replace(/[^A-Z0-9]/g, '_')}_API_KEY_COMMAND`] = command;
+    }
+    const local = env.LOCAL_BASE_URL || env.LLAMA_BASE_URL;
+    const loaded = new Set(credentials.list().map(item => item.provider));
+    const configuredNames = new Set([...builtins, ...registry.getProviderDefinitions().map(row => row.type),
+      ...(settings.defaultProvider === 'mock' ? ['mock'] : [])]);
+    for (const name of configuredNames) {
+      const hasCredential = loaded.has(name) || providerCredentialEnvironmentKeys(name).some(key => commandEnv[key])
+        || commandEnv[`AI_HARNESS_${name.toUpperCase().replace(/[^A-Z0-9]/g, '_')}_API_KEY_COMMAND`];
+      const authorization = hasCredential ? await credentials.resolve(name, {
+        env: commandEnv, cwd, allowCommands: !offline, allowRefresh: false,
+      }) : undefined;
+      await check();
+      const grant = authorization?.credential;
+      const apiKey = grant?.type === 'api-key' ? grant.apiKey : grant?.accessToken;
+      const base: ProviderConfig = { type: name, [PROVIDER_NETWORK_SCOPE]: scope,
+        ...(apiKey ? { apiKey } : {}),
+        ...(settings.httpProxy ? { httpProxy: settings.httpProxy } : {}),
+        ...(settings.transport ? { transport: settings.transport } : {}) };
+      const specific = name === 'azure' ? azureEnvironmentConfig(env, apiKey) : name === 'vertex'
+        ? vertexEnvironmentConfig(env, apiKey, grant?.type === 'api-key' ? grant.vertexAuthMode : 'bearer')
+        : name === 'bedrock' && apiKey ? bedrockCredentialConfig(apiKey) : name === 'local' && local ? { baseUrl: local } : undefined;
+      const config = { ...base, ...specific };
+      configs.set(name, config);
+      if (!ProviderFactory.isBuiltin(name) || !(apiKey || specific || name === 'mock')) continue;
+      if (grant?.type === 'oauth' && name !== 'anthropic') continue;
+      const provider = name === 'anthropic' && grant?.type === 'oauth' ? new AnthropicOAuthProvider(config, async signal => {
+        await check();
+        const selected = await credentials.resolve(name, { env: commandEnv, cwd, signal, allowCommands: false, allowRefresh: false });
+        return selected?.credential.type === 'oauth' ? selected.credential : undefined;
+      }) : ProviderFactory.create(config);
+      if (provider.validateConfig()) providers.set(name, provider);
+    }
+    providerHost = bindExtensionProviderHost({ registry, providers, configure(name, definition) {
+      if (typeof definition.defaultConfig?.apiKey === 'string') redactor.add(definition.defaultConfig.apiKey);
+      return { ...definition.defaultConfig, ...configs.get(name), type: name, [PROVIDER_NETWORK_SCOPE]: scope };
+    } });
+    registry.addVirtualProviders(providers);
+    const preferred = settings.defaultProvider;
+    const name = preferred && providers.has(preferred) ? preferred : providers.keys().next().value ?? 'unconfigured';
+    const model = settings.defaultModel && (preferred === name || !preferred) ? settings.defaultModel
+      : providers.get(name)?.getConfiguredModel() ?? (ProviderFactory.isBuiltin(name) ? ProviderFactory.getDefaultModel(name as ProviderType) : undefined);
+    const sessionDirectory = settings.sessionDir ? resolveAgentSettingsPath(settings.sessionDir,
+      resolved.projectSettings.sessionDir !== undefined ? path.dirname(resolved.paths.project) : agentDir, homeDir) : path.join(agentDir, 'sessions');
+    const store = new JsonlSessionStore(sessionDirectory);
+    return { store, resources, close, options: { cwd, allowedRoots: [cwd], provider: { kind: 'host', name, providers },
+      extensionRegistry: registry, resourceLoader: loader, isProjectTrusted: trusted, auth: { redactor },
+      session: { kind: 'new', options: { ...(name === 'unconfigured' ? {} : { providerConfig: { type: name } }), model } },
+      runDefaults: { model, systemPrompt: instructions.systemPrompt, thinking: settings.modelThinkingLevels?.[`${name}/${model}`] ?? settings.defaultThinkingLevel,
+        thinkingBudgets: settings.thinkingBudgets, steeringMode: settings.steeringMode, followUpMode: settings.followUpMode,
+        cacheWarming: settings.cacheWarming, allowedTools: [...(resolveAgentDefaultTools(settings.defaultTools, DEFAULT_CODING_TOOL_NAMES) ?? DEFAULT_CODING_TOOL_NAMES),
+          ...registry.getTools({ projectCwd: cwd }).map(tool => tool.name)],
+        maxRetries: settings.retry?.enabled === false ? 0 : settings.retry?.maxRetries },
+      compaction: { settings: resolveAgentCompactionSettings(settings, name, model) },
+    } };
+  } catch (error) {
+    await close();
+    throw new Error(redactor.redact(error instanceof Error ? error.message : 'Configured SDK startup failed.'));
+  }
+}

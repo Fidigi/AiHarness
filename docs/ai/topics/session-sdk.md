@@ -9,16 +9,17 @@ The Core API-major-2 root entry exports `createAgentSession`, `createAgentResour
 | Source | Responsibility |
 |---|---|
 | `packages/core/src/sdk/agent-session.ts` | Additive facade over existing runtime, manager, trust, redaction and scoped network lifecycle |
-| `sdk/types.ts` | Explicit supported factory/method/capability/ownership contracts |
+| `sdk/types.ts` | Explicit and configured factory/method/capability/ownership contracts |
+| `sdk/configured-session.ts` | Owned zero-argument startup; local configuration, packages, resources, credential sources and extension lifetime |
 | `sdk/session-store.ts` | Six-operation nominal bridge for borrowed structural stores; detached/redacted data, not a new persistence engine |
 | `sdk/resource-loader.ts` | Explicit bounded Markdown discovery/expansion using existing ResourceManager |
 | `sdk/{agent-session,public-review,public-consumer}.test.ts` | Lifecycle/regression tests and genuine external installed-package runtime/declaration consumers |
 
 ## Invariants
 
-- Factory/read operations do not discover models/resources, construct providers, load executables/MCP, execute credential commands or open an encrypted store. Explicit prompts lazily construct named built-ins; custom providers are borrowed instances or an explicitly supplied single-name live host graph, not global dynamic registrations.
-- Execution defaults to denied. Canonical allowed roots and the host's independently owned fresh decision gate prompts/resource loads. No SDK trust write or project-controlled approval marker.
-- Omitted store means true memory. Caller stores must preserve raw v2 parent graphs, Date projections, atomic requireAbsent, bounded locking/redaction and promised durability. Share a redactor for shared stores/providers.
+- With explicit options, factory/read operations do not discover models/resources, construct providers, load executables/MCP, execute credential commands or open an encrypted store. Explicit prompts lazily construct named built-ins; custom providers are borrowed instances or an explicitly supplied single-name live host graph, not global dynamic registrations.
+- With explicit options, execution defaults to denied. Canonical allowed roots and the host's independently owned fresh decision gate prompts/resource loads. No SDK trust write or project-controlled approval marker.
+- With explicit options, omitted store means true memory. Caller stores must preserve raw v2 parent graphs, Date projections, atomic requireAbsent, bounded locking/redaction and promised durability. Share a redactor for shared stores/providers.
 - Capture value options/borrowed identities before initialization and mutable method arguments at admission. Public reads, events, usage/policy/summary callbacks and store bridge data are detached/redacted; callback mutation cannot change durable accounting/history.
 - Stop acknowledges cancellation; wait/dispose await real durable settlement. Wait must not occupy the mutation queue or block stop. Busy history/settings changes and concurrent starts are refused. Do not invent a terminal timeout that releases live work.
 - Dispose every fork/clone handle. Only the last handle closes group-owned scopes/registry; never delete sessions, unload borrowed registries, close caller providers/stores or global dispatchers.
@@ -29,11 +30,17 @@ Queues, useful bounded overflow/length recovery, trusted readonly batches and op
 
 `AgentSession.editContext({targetEntryId,replacement?})` is the additive idle-only, owned/lifetime-bound future-context mutation; it never rewrites history or billing. Core/extension final-output compaction hooks, private request-loadout deltas/checkpoints and native v2 migration/privacy boundaries are specified in [session context state](./session-context-state.md). Trusted SDK history can contain private prompt/schema provenance and is not a public share DTO.
 
+## Zero-argument configured startup
+
+`createAgentSession()` captures the current canonical directory and considers it trusted for this SDK group. This is executable authority: do not use the zero-argument form in directories you would not run code from. It does not persist a trust grant, change the project trust used by CLI/HTTP, or authorize a replacement directory at the same pathname. Pass `CreateAgentSessionOptions` to retain explicit, default-denied composition.
+
+Configured startup reads native user/project settings, resolves configured package resources and local extension modules, discovers Markdown and instructions, loads configured credential sources, creates a native persistent JSONL session, and selects the initial native/extension provider and model. No model request is sent just by constructing the session; explicitly configured packages or credential commands may perform their native startup effects. `AI_HARNESS_OFFLINE=1` disables remote package restoration and credential commands. The SDK owns this store, registry, and network scope; the last fork/clone handle closes the group. MCP/Code Mode/Tool Search are not auto-installed by SDK startup.
+
 ## Extension adaptation
 
 The [native host/SDK adaptation map](./native-extension-contract.md) specifies supported imports, hooks/results/UI and unsupported facade operations. `prompt(text,{trigger:{kind:'custom',type:'review:check'}})` explicitly starts model-visible custom context instead of a user journal message; default prompts remain user-triggered. Borrowed registry output hooks and turn/settlement continuations run in Core with the same round budget, cancellation and authentic accounting. Custom prompts may include owned native text/image `blocks`; runtime preparation precedes their first `custom_message` append, using the selected/routed image target without rewriting prepared history. Lower-level `appendCustomMessage(...,{blocks})` instead writes bounded owned journal data without preparing media or calling a model; state/details remain private. Native2-MiB custom-entry/1-MiB text limits and shared64-block/4-MiB input admission remain in force. `agent/image-append.test.ts` and the copied emitted public consumer cover custom provenance, prepared image delivery, cold restore/fork/clone, blocking, argument isolation and invalid blocks. Owned rich host-control delivery has separate §64 HTTP/emitted/installed/browser receipts in the [native contract](./native-extension-contract.md); none implies arbitrary rendering. Public `ownMessageBlocks`/`InputMessageBlock` share pure inert admission. Copied emitted consumers run both file and Node `--input-type=module --eval` entry forms; image workers import only their fixed native entry when string-input bootstrap is needed, preserving caller flags and resource limits.
 
-The factory still loads no executable/auth/MCP resources. `sdk/execution-hooks.test.ts` and the external `sdk/public-consumer.test.ts` cover these additions; the manager's additive fourth `appendCustomMessage` admission argument supplies cancellation without changing v2/store requirements.
+The explicit-options factory still loads no executable/auth/MCP resources. `sdk/execution-hooks.test.ts` and the external `sdk/public-consumer.test.ts` cover these additions; the manager's additive fourth `appendCustomMessage` admission argument supplies cancellation without changing v2/store requirements.
 
 Explicit lower-level runtime host composition also supplies optional `hostControl.activity.read()`: immutable agent-idle and steering/follow-up/nextTurn counts, fresh scope/trust and invocation/generation/caller retirement, without model/discovery/MCP work or queue mutation. It is not shell/UI/manual-compaction state or mutation authority. Public `createExtensionHostActivity` supports explicitly composed hosts; copied emitted file/eval consumers exercise its frozen data and cancellation. The facade does not acquire it automatically.
 
@@ -41,7 +48,7 @@ Explicit lower-level runtime host composition also supplies optional `hostContro
 
 `provider:{kind:'host',name,providers:ReadonlyMap<string,AiProvider>}` explicitly borrows the caller's live native graph. Only name is admitted; hooks cannot activate other map entries. Factory/reads/handled input neither read the map nor construct/discover providers. Active model admission resolves its current instance. Config/instance bindings remain fixed even with a borrowed registry: no implicit provider factory, credential/default write, OAuth service or original-profile/SDK scope is granted. Disposal leaves the map, bindings and providers caller-owned.
 
-Public `bindExtensionProviderHost` is an independent explicit composition primitive for owned local overlays/live catalogue publication; the facade never installs it automatically. Audit §69 separates SDK unit ownership, copied emitted file/eval/declarations and actual packed Core/SDK durable overlay/restoration from other hosts and outstanding OAuth/wire combinations. See [provider publication](./native-extension-contract.md#registry-local-provider-overlays-and-live-publication).
+Public `bindExtensionProviderHost` is an independent explicit composition primitive for owned local overlays/live catalogue publication; the explicit-options facade never installs it automatically. Audit §69 separates SDK unit ownership, copied emitted file/eval/declarations and actual packed Core/SDK durable overlay/restoration from other hosts and outstanding OAuth/wire combinations. See [provider publication](./native-extension-contract.md#registry-local-provider-overlays-and-live-publication).
 
 ## User-input preflight
 

@@ -17,15 +17,37 @@ import { serializeSession } from '../sessions/serialization.js';
 import type { Session } from '../types/index.js';
 import type { LoadedAgentResources } from './resource-loader.js';
 import { SessionStoreAdapter } from './session-store.js';
+import type { ConfiguredSessionComposition } from './configured-session.js';
 import type {
-  AgentSession, AgentSessionCapabilities, AgentSessionOwnership, CreateAgentSessionOptions,
+  AgentSession, AgentSessionCapabilities, AgentSessionOwnership, ConfiguredAgentSession, CreateAgentSessionOptions,
 } from './types.js';
 
 const BUILTINS = new Set(['openai', 'anthropic', 'google', 'cerebras', 'mistral-conversations', 'azure', 'vertex', 'bedrock', 'local', 'mock']);
 const terminal = (run: AgentRunSnapshot): boolean => ['completed', 'failed', 'stopped'].includes(run.phase);
 
-/** Compose Core API v1 primitives. Never loads executable resources or discovers models. */
-export async function createAgentSession(options: CreateAgentSessionOptions): Promise<AgentSession> {
+/** With options, compose only caller-declared resources. With no arguments,
+ * compose the local configured agent, including trusted executable resources. */
+export function createAgentSession(): Promise<ConfiguredAgentSession>;
+export function createAgentSession(options: CreateAgentSessionOptions): Promise<AgentSession>;
+export async function createAgentSession(options?: CreateAgentSessionOptions): Promise<AgentSession | ConfiguredAgentSession> {
+  if (options !== undefined) return createOwnedSession(options);
+  const cwd = process.cwd(), environment = { ...process.env };
+  const { composeConfiguredSession } = await import('./configured-session.js');
+  const configured = await composeConfiguredSession(cwd, environment);
+  try { return configuredView(await createOwnedSession(configured.options, configured)); }
+  catch (error) { await configured.close(); throw error; }
+}
+
+function configuredView(session: AgentSession): ConfiguredAgentSession {
+  return { ...session,
+    capabilities: Object.freeze({ ...session.capabilities, persistence: 'sdk-store', resources: 'configured-loader', executableLoading: true }),
+    ownership: Object.freeze({ ...session.ownership, provider: 'sdk', store: 'sdk', registry: 'sdk', resourceLoader: 'sdk' }),
+    fork: async (...args) => configuredView(await session.fork(...args)),
+    clone: async title => configuredView(await session.clone(title)),
+  };
+}
+
+async function createOwnedSession(options: CreateAgentSessionOptions, configured?: ConfiguredSessionComposition): Promise<AgentSession> {
   // Capture value options and borrowed identities before the first await. A caller
   // must not be able to change the group's ownership or accepted configuration.
   options = {
@@ -78,7 +100,7 @@ export async function createAgentSession(options: CreateAgentSessionOptions): Pr
   }
   const safe = <T>(value: T): T => redactor.redactJson(structuredClone(value));
   const manager = new SessionManager({
-    ...(options.store ? { store: new SessionStoreAdapter(options.store) } : {}),
+    ...(configured ? { store: configured.store } : options.store ? { store: new SessionStoreAdapter(options.store) } : {}),
     redactText: value => redactor.redact(value),
     redactJson: value => redactor.redactJson(value),
   });
@@ -156,7 +178,7 @@ export async function createAgentSession(options: CreateAgentSessionOptions): Pr
     let settlement: Promise<AgentRunSnapshot | undefined> | undefined;
     let busy = false;
     let promptController: AbortController | undefined;
-    let loaded: LoadedAgentResources | undefined;
+    let loaded: LoadedAgentResources | undefined = configured?.resources;
     const subscriptions = new Set<() => void>();
     const open = (): void => { if (disposed) throw new Error('Agent session is disposed.'); };
     const idle = (): void => { if (busy) throw new Error('Agent session is busy; await wait() before changing history/settings.'); };
@@ -381,7 +403,8 @@ export async function createAgentSession(options: CreateAgentSessionOptions): Pr
             await disposeSessionCacheWarmers(manager);
             detachBranchHooks();
             manager.removeAllListeners();
-            if (!options.extensionRegistry) await registry.unloadAll();
+            if (configured) await configured.close();
+            else if (!options.extensionRegistry) await registry.unloadAll();
             await closeProviderNetworkDispatchers(scope, { permanent: true });
           }
         });
