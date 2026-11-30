@@ -9,7 +9,7 @@ import { CredentialRedactor } from '../providers/credentials.js';
 import { normalizeProviderUsage, ProviderFactory, type AiProvider } from '../providers/index.js';
 import { closeProviderNetworkDispatchers, createProviderNetworkScope, PROVIDER_NETWORK_SCOPE } from '../providers/provider-network.js';
 import { AI_HARNESS_CORE_API_VERSION } from '../public-api-version.js';
-import { parseResourceCommandLine } from '../resources/resource-manager.js';
+import { parseResourceCommandLine, readBoundedResourceText } from '../resources/resource-manager.js';
 import { WorkspaceManager } from '../security/workspace-manager.js';
 import { SessionManager } from '../sessions/session-manager.js';
 import { readSideChat } from '../sessions/side-chat.js';
@@ -206,7 +206,16 @@ async function createOwnedSession(options: CreateAgentSessionOptions, configured
     return { cwd, current, authorize: () => trust(cwd), requireAuthorization: true };
   };
 
+  const configureCompaction = (session: Session, model?: string): void => {
+    if (!configured) return;
+    const name = providerFor(session);
+    const selected = model ?? session.model ?? defaults.model;
+    manager.setCompactionContextWindow(configured.contextWindow(name, selected), session.id);
+    manager.setCompactionSettings(configured.compactionSettings(name, selected), session.id);
+  };
+
   function handle(sessionId: string, activated = false): AgentSession {
+    if (configured) configureCompaction(manager.get(sessionId)!);
     handles++;
     if (configured) liveSessions.add(sessionId);
     let disposed = false, replaced = false;
@@ -339,8 +348,7 @@ async function createOwnedSession(options: CreateAgentSessionOptions, configured
             ? {status:'accepted' as const,input:{content:input,...(promptBlocks?{blocks:promptBlocks as InputMessageBlock[]}:{})}}
             : await preflight(input,promptBlocks as InputMessageBlock[]|undefined,controller.signal);
           if(processed.status==='handled')throw Object.assign(new Error('Input handled by an extension.'),{code:'AGENT_INPUT_HANDLED'});
-          if (configured) manager.setCompactionContextWindow(configured.contextWindow(providerFor(current()),
-            capturedOptions.model ?? current().model ?? defaults.model), sessionId);
+          if (configured) configureCompaction(current(), capturedOptions.model);
           const run = await runtime.start({
             ...defaults, ...capturedOptions,
             sessionId, cwd, provider: providerFor(current()), input:processed.input.content,
@@ -443,7 +451,11 @@ async function createOwnedSession(options: CreateAgentSessionOptions, configured
         if (!session) throw new Error('Session cannot be cloned.');
         return handle(session.id);
       }),
-      compactionTarget: () => { open(); idle(); return safe(manager.requestCompaction(sessionId)); },
+      compactionTarget: () => {
+        open(); idle();
+        if (configured) configureCompaction(current());
+        return safe(manager.requestCompaction(sessionId));
+      },
       applyCompaction: (summary, firstKeptEntryId, details) => serialInput(details, async details => {
         idle();
         if (!current().messages.some(message => message.id === firstKeptEntryId)
@@ -523,7 +535,22 @@ async function createOwnedSession(options: CreateAgentSessionOptions, configured
             const target = await prepare(host);
             if (!target || readSideChat(target) !== undefined || target.cwd !== cwd) throw new Error('Session is not available in SDK cwd.');
             if (!await host.authorize() || !host.current()) throw new Error('Configured SDK session selection was retired.');
+            const name = providerFor(target), model = target.model;
+            let notice: string | undefined;
+            if (reason === 'switch' && model && !await modifiers.authorizeProvider(name, signal, { model })) {
+              const fallback = options.session?.kind === 'new' ? options.session.options : undefined;
+              const provider = fallback?.providerConfig?.type;
+              const available = provider && fallback?.model && await modifiers.authorizeProvider(provider, signal, { model: fallback.model });
+              if (!await host.authorize() || !host.current()) throw new Error('Configured SDK session selection was retired.');
+              notice = `Could not restore model ${name}/${model}.`;
+              if (available) {
+                await manager.update(target.id, { providerConfig: { type: provider }, model: fallback.model, thinking: defaults.thinking ?? null });
+                notice += ` Using ${provider}/${fallback.model}.`;
+              }
+            }
+            if (!await host.authorize() || !host.current()) throw new Error('Configured SDK session selection was retired.');
             const incoming = configuredView(handle(target.id, true), modifiers);
+            if (notice) runtime.publishSessionEvent(target.id, 'notice', { message: redactor.redact(notice), level: 'warning' });
             replaced = true;
             cleanup = api.dispose();
             return incoming;
@@ -549,7 +576,7 @@ async function createOwnedSession(options: CreateAgentSessionOptions, configured
           throw new Error('Configured SDK model selection is invalid.');
         }
         const signal = branchLifetime.signal;
-        const adapter = await modifiers.authorizeProvider(model.provider, signal, model.id);
+        const adapter = await modifiers.authorizeProvider(model.provider, signal, { model: model.id, refresh: true });
         if (!adapter) throw new Error('Configured SDK provider is unavailable.');
         const admitted = async (): Promise<void> => {
           if (signal.aborted || manager.get(sessionId) !== source || !await trust(cwd) || signal.aborted) {
@@ -574,6 +601,14 @@ async function createOwnedSession(options: CreateAgentSessionOptions, configured
         newSession: () => replace('new', host => manager.create({ ...(options.session?.kind === 'new' ? options.session.options : undefined),
           cwd, thinking: defaults.thinking }, host)),
         switchSession: id => replace('switch', () => manager.loadFromStore(id), id),
+        importSession: file => replace('switch', async host => {
+          const source = await workspace.resolve(file, { kind: 'file' });
+          if (!source.endsWith('.jsonl')) throw new Error('A native JSONL session file is required.');
+          if (!await host.authorize() || !host.current()) throw new Error('Configured SDK session selection was retired.');
+          const content = await readBoundedResourceText(source, 64 * 1024 * 1024);
+          if (!await host.authorize() || !host.current()) throw new Error('Configured SDK session selection was retired.');
+          return manager.importNativeSession(content, cwd, host);
+        }),
         forkSession: (id, options = {}) => {
           const { title, before = true } = structuredClone(options);
           return replace('fork', host => manager.forkSessionAtEntry(sessionId, id, title, { before },

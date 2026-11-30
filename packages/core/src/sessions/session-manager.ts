@@ -897,8 +897,15 @@ export class JsonlSessionStore {
     return this.parseSessionSnapshot(sessionId, content);
   }
 
-  private parseSessionSnapshot(sessionId: string, content: string): SessionStoreSnapshot {
+  /** Only for explicit native import. Normal journal reads keep their recovery policy. */
+  decodeNativeSession(content: string): SessionStoreSnapshot {
+    if (Buffer.byteLength(content) > MAX_SESSION_FILE_BYTES) throw new Error('Session file exceeds its size limit.');
+    return this.parseSessionSnapshot('native-import', content, true);
+  }
+
+  private parseSessionSnapshot(sessionId: string, content: string, strict = false): SessionStoreSnapshot {
     if (!content.trim()) {
+      if (strict) throw new Error('Native session journal is invalid.');
       return { session: {
         id: sessionId,
         schemaVersion: SESSION_SCHEMA_VERSION,
@@ -912,11 +919,16 @@ export class JsonlSessionStore {
     for (const line of content.split('\n').filter(l => l.trim())) {
       try {
         const entry: unknown = JSON.parse(line);
-        if (isSessionEntry(entry)) entries.push(entry);
+        if (isSessionEntry(entry) && (!strict || entry.version === SESSION_SCHEMA_VERSION)) entries.push(entry);
+        else if (strict) throw new Error('Invalid entry');
       } catch {
-        // Skip malformed lines
+        if (strict) throw new Error('Native session journal is invalid.');
+        // Skip malformed lines during normal recovery.
       }
     }
+    if (strict && (entries[0]?.type !== 'metadata' || entries[0].schemaVersion !== SESSION_SCHEMA_VERSION
+      || entries.slice(1).some(entry => entry.type === 'metadata')
+      || new Set(entries.map(entry => entry.id)).size !== entries.length)) throw new Error('Native session journal is invalid.');
 
     let messages: Message[] = [];
     let commands: ShellCommandRecord[] = [];
@@ -1014,6 +1026,7 @@ export class JsonlSessionStore {
       activePathIds.add(cursor);
       cursor = sessionEntryParent(entry);
     }
+    if (strict && cursor) throw new Error('Native session journal has an invalid active branch.');
     const activeLeafReset = metadata?.activeLeafReset === true && !activeLeafId;
     const hasUsableTree = Boolean(activeLeafId) && (
       activePathIds.size > 1 || treeEntries.length <= 1 || metadata?.hasBranchedHistory === true
@@ -1612,6 +1625,7 @@ export class SessionManager {
   private compactionSettings: CompactionSettings = DEFAULT_COMPACTION_SETTINGS;
   private compactionContextWindow?: number;
   private readonly sessionCompactionWindows = new Map<string, number | undefined>();
+  private readonly sessionCompactionSettings = new Map<string, CompactionSettings>();
   private autoCompactionCallback?: AutoCompactionCallback;
   private autoCompactionPolicy?: AutoCompactionPolicy;
   private readonly redactText: (value: string) => string;
@@ -1691,12 +1705,16 @@ export class SessionManager {
   }
 
   /** Configure compaction settings */
-  setCompactionSettings(settings: Partial<CompactionSettings>): void {
-    this.compactionSettings = { ...this.compactionSettings, ...settings };
+  setCompactionSettings(settings: Partial<CompactionSettings>, sessionId?: string): void {
+    if (sessionId === undefined) this.compactionSettings = { ...this.compactionSettings, ...settings };
+    else {
+      if (!this.sessions.has(sessionId)) throw new Error('Compaction session is unavailable.');
+      this.sessionCompactionSettings.set(sessionId, { ...this.compactionSettings, ...settings });
+    }
   }
 
-  getCompactionSettings(): CompactionSettings {
-    return this.compactionSettings;
+  getCompactionSettings(sessionId?: string): CompactionSettings {
+    return (sessionId === undefined ? undefined : this.sessionCompactionSettings.get(sessionId)) ?? this.compactionSettings;
   }
 
   /** Supply the active model's token limit; undefined preserves legacy host policy. */
@@ -1740,7 +1758,7 @@ export class SessionManager {
 
   private async checkAndTriggerCompactionUnlocked(sessionId: string, signal?: AbortSignal, reason: 'threshold' | 'overflow' = 'threshold'): Promise<boolean> {
     const session = this.sessions.get(sessionId);
-    const settings = ownedCompactionSettings(this.compactionSettings);
+    const settings = ownedCompactionSettings(this.getCompactionSettings(sessionId));
     const contextWindow = this.getCompactionContextWindow(sessionId);
     const store = this.store;
     const storeGeneration = this.storeGeneration;
@@ -1755,7 +1773,7 @@ export class SessionManager {
       const admission = this.compactionAdmission(sessionId);
       const activeLeafId = session.activeLeafId;
       const isCurrent = (): boolean => {
-        const current = ownedCompactionSettings(this.compactionSettings);
+        const current = ownedCompactionSettings(this.getCompactionSettings(sessionId));
         return current !== null && this.sessions.get(sessionId) === session
           && this.store === store && this.storeGeneration === storeGeneration
           && session.activeLeafId === activeLeafId
@@ -1977,6 +1995,32 @@ export class SessionManager {
     return this.createWithEntries(options, [], undefined, undefined, captureCreationHost(host));
   }
 
+  /** Import a native journal as a new independent session in its original workspace. */
+  async importNativeSession(content: string, cwd: string, host: SessionCreationHost): Promise<Session> {
+    const store = this.store;
+    if (!store) throw new Error('Native session import requires a store.');
+    const { session, entries } = store.decodeNativeSession(content);
+    if (session.cwd !== cwd || readSideChat(session) !== undefined || session.metadata?.subagent === true) {
+      throw new Error('Native session is not available in SDK cwd.');
+    }
+    const messages: Message[] = [], commands: ShellCommandRecord[] = [], extra: RestorableSessionEntry[] = [];
+    for (const entry of entries) {
+      if (entry.type === 'message') {
+        const message = messageFromEntry(entry);
+        if (!message) throw new Error('Native session message is invalid.');
+        messages.push(message);
+      } else if (entry.type === 'command') {
+        if (entry.status === 'running' || entry.status === 'queued') throw new Error('Native session has unfinished commands.');
+        commands.push({ ...entry, timestamp: new Date(entry.timestamp) });
+      } else if (entry.type !== 'metadata') extra.push(entry);
+    }
+    const imported = await this.createWithEntries({ ...session, id: undefined, parentId: undefined, branchId: undefined,
+      parentAgentId: undefined, agentId: undefined, workspaceId: undefined, messages, commands }, extra, { store }, undefined, captureCreationHost(host));
+    const loaded = await this.loadFromStore(imported.id);
+    if (!loaded) throw new Error('Native session could not be loaded.');
+    return loaded;
+  }
+
   /** Internal clone entries join the create-only write, never a later append. */
   private async createWithEntries(
     options: CreateSessionOptions,
@@ -2155,7 +2199,7 @@ export class SessionManager {
       })),
       ...entries,
     ].sort((left, right) => left.timestamp - right.timestamp);
-    if (!session.activeLeafId) session.activeLeafId = initialEntries.at(-1)?.id;
+    if (!session.activeLeafId && session.metadata?.activeLeafReset !== true) session.activeLeafId = initialEntries.at(-1)?.id;
     if(host && await awaitAgentAdmission(host.authorize,host.signal)!==true)throw new DOMException('Session creation refused','AbortError');
     await this.persistSession(session, entries, { requireAbsent: true }, () => {
       if(host && (host.signal.aborted || !host.current()))throw new DOMException('Session creation withdrawn','AbortError');
@@ -2274,7 +2318,7 @@ export class SessionManager {
     }, source);
     
     // Auto-compact if enabled and we have enough messages with significant context
-    if (!options.skipAutoCompaction && this.compactionSettings.enabled && session.messages.length >= 4) {
+    if (!options.skipAutoCompaction && this.getCompactionSettings(session.id).enabled && session.messages.length >= 4) {
       await this.checkAndTriggerCompaction(session.id, options.signal);
     }
 
@@ -2425,6 +2469,7 @@ export class SessionManager {
       await this.persistDelete(id);
       this.sessions.delete(id);
       this.sessionCompactionWindows.delete(id);
+      this.sessionCompactionSettings.delete(id);
       this.volatileEntries.delete(id);
       this.committedEntries.delete(id);
       return source;
@@ -2446,6 +2491,7 @@ export class SessionManager {
         await new Promise<void>(resolve => { this.sessionMutationIdleWaiters.add(resolve); });
       }
       this.sessions.clear();
+      this.sessionCompactionSettings.clear();
       this.volatileEntries.clear();
       this.committedEntries.clear();
     })();
@@ -2562,12 +2608,13 @@ export class SessionManager {
   /** Request compaction for a session (returns the entries to be compacted) */
   requestCompaction(sessionId: string, reason: 'threshold' | 'overflow' = 'threshold'): { toCompact: SessionEntry[]; keptEntries: SessionEntry[] } | null {
     const session = this.sessions.get(sessionId);
-    if (!session || !this.compactionSettings.enabled) return null;
+    const settings = this.getCompactionSettings(sessionId);
+    if (!session || !settings.enabled) return null;
 
     const entries = structuredClone(this.getEffectiveContext(sessionId))
       .filter((entry): entry is MessageEntry => entry.type === 'message');
     if (entries.length < 4) return null;
-    const keep = Object.getOwnPropertyDescriptor(this.compactionSettings, 'keepRecentTokens');
+    const keep = Object.getOwnPropertyDescriptor(settings, 'keepRecentTokens');
     if (!keep || !('value' in keep) || typeof keep.value !== 'number' || !Number.isSafeInteger(keep.value) || keep.value < 0) {
       throw new Error('Compaction cut policy is invalid.');
     }

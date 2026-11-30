@@ -17,7 +17,7 @@ import { resolveVertexAdcEnvironment, vertexEnvironmentConfig } from '../provide
 import { EncryptedCredentialStore } from '../security/credential-store.js';
 import { ProjectTrustManager } from '../security/project-trust.js';
 import { WorkspaceManager } from '../security/workspace-manager.js';
-import { JsonlSessionStore } from '../sessions/session-manager.js';
+import { JsonlSessionStore, type CompactionSettings } from '../sessions/session-manager.js';
 import { DEFAULT_CODING_TOOL_NAMES } from '../tools/workspace-tools.js';
 import { ThemeManager, type TerminalTheme, type ThemeInventoryItem } from '../themes/theme-manager.js';
 import { discoverThemeSources, type ThemeSourceSelector } from '../themes/theme-sources.js';
@@ -38,11 +38,12 @@ export interface ConfiguredSessionComposition {
   theme: TerminalTheme;
   themes: ThemeInventoryItem[];
   controls: WeakMap<AgentSession, Pick<ConfiguredAgentSession,
-    'models' | 'setModel' | 'cycleModel' | 'theme' | 'themes' | 'newSession' | 'switchSession' | 'forkSession'>>;
+    'models' | 'setModel' | 'cycleModel' | 'theme' | 'themes' | 'newSession' | 'switchSession' | 'importSession' | 'forkSession'>>;
   models(): ConfiguredAgentModel[];
-  authorizeProvider(name: string, signal?: AbortSignal, selectionModel?: string): Promise<AiProvider | undefined>;
+  authorizeProvider(name: string, signal?: AbortSignal, selection?: { model: string; refresh?: boolean }): Promise<AiProvider | undefined>;
   thinking(model: ConfiguredAgentModel): ConfiguredAgentModel['thinkingLevel'];
   contextWindow(provider: string, model?: string): number | undefined;
+  compactionSettings(provider: string, model?: string): CompactionSettings;
   persistDefault(model: ConfiguredAgentModel, admit: () => Promise<void>): Promise<void>;
   close(): Promise<void>;
 }
@@ -215,18 +216,19 @@ export async function composeConfiguredSession(initialCwd: string, env: NodeJS.P
     const name = selected?.provider ?? fallbackName, model = selected?.id;
     const thinking = (candidate: ConfiguredAgentModel) => candidate.thinkingLevel
       ?? settings.modelThinkingLevels?.[`${candidate.provider}/${candidate.id}`] ?? settings.defaultThinkingLevel;
-    const sessionDirectory = settings.sessionDir ? resolveAgentSettingsPath(settings.sessionDir,
-      resolved.projectSettings.sessionDir !== undefined ? path.dirname(resolved.paths.project) : agentDir, homeDir) : path.join(agentDir, 'sessions');
+    const sessionDirectory = env.AI_HARNESS_SESSIONS_DIR ? resolveAgentSettingsPath(env.AI_HARNESS_SESSIONS_DIR, cwd, homeDir)
+      : settings.sessionDir ? resolveAgentSettingsPath(settings.sessionDir,
+        resolved.projectSettings.sessionDir !== undefined ? path.dirname(resolved.paths.project) : agentDir, homeDir) : path.join(agentDir, 'sessions');
     const store = new JsonlSessionStore(sessionDirectory);
     return { store, resources, close, models, thinking, theme, themes, skillCommands: settings.enableSkillCommands !== false,
       imageOptions: settings.images, controls: new WeakMap(),
-      async authorizeProvider(name, signal, selectionModel) {
+      async authorizeProvider(name, signal, selection) {
         if (signal?.aborted || !await trusted()) return undefined;
         const adapter = providers.get(name);
         if (!adapter?.validateConfig()) return undefined;
         const subscription = subscriptions.get(name);
-        if (subscription && (!await subscription.authorize(signal, selectionModel !== undefined)
-          || selectionModel && subscription.modelIds()?.includes(selectionModel) === false)) return undefined;
+        if (subscription && (!await subscription.authorize(signal, selection?.refresh === true)
+          || selection && subscription.modelIds()?.includes(selection.model) === false)) return undefined;
         const expected = credentialValues.get(name);
         if (expected !== undefined) {
           const current = await credentials.resolve(name, { env: commandEnv, cwd, signal, allowCommands: !offline, allowRefresh: false });
@@ -235,6 +237,7 @@ export async function composeConfiguredSession(initialCwd: string, env: NodeJS.P
         return !signal?.aborted && providers.get(name) === adapter && await trusted() ? adapter : undefined;
       },
       contextWindow: (provider, model) => resolveAgentCompactionContextWindow(provider, model, providers.get(provider)),
+      compactionSettings: (provider, model) => resolveAgentCompactionSettings(settings, provider, model),
       persistDefault: (model, admit) => persistConfiguredModel(resolved.paths.global, model, admit),
       options: { cwd, allowedRoots: [cwd], provider: { kind: 'host', name, providers },
       extensionRegistry: registry, resourceLoader: loader, isProjectTrusted: trusted, auth: { redactor },

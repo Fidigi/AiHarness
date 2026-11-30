@@ -121,6 +121,8 @@ export interface ConfiguredAgentSession extends Omit<AgentSession, 'capabilities
   newSession(): Promise<ConfiguredAgentSession | undefined>;
   /** Resume an entry in the configured store for this workspace, not an arbitrary file. */
   switchSession(sessionId: string): Promise<ConfiguredAgentSession | undefined>;
+  /** Copy a native JSONL journal from inside the owned workspace into a fresh session and switch to it. */
+  importSession(file: string): Promise<ConfiguredAgentSession | undefined>;
   /** Fork and retire this handle. The independent-copy fork() remains available. */
   forkSession(entryId: string, options?: { title?: string; before?: boolean }): Promise<ConfiguredAgentSession | undefined>;
   fork(entryId: string, options?: { title?: string; before?: boolean }): Promise<ConfiguredAgentSession>;

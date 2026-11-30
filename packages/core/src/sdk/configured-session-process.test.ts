@@ -109,8 +109,10 @@ it('automatically compacts configured history using the selected provider and on
   });
   try {
     await Promise.all([mkdir(cwd), mkdir(agent)]);
-    await writeFile(path.join(agent, 'settings.json'), JSON.stringify({ defaultProvider: 'local', defaultModel: 'compact-probe',
-      defaultTools: [], retry: { enabled: false }, compaction: { enabled: true, reserveTokens: 128_000, keepRecentTokens: 1 } }));
+    await writeFile(path.join(agent, 'settings.json'), JSON.stringify({ defaultProvider: 'local', defaultModel: 'default-probe',
+      defaultTools: [], retry: { enabled: false }, compaction: { enabled: true, modelOverrides: {
+        'local/compact-probe': { reserveTokens: 128_000, keepRecentTokens: 1 },
+      } } }));
     await new Promise<void>(resolve => upstream.listen(0, '127.0.0.1', resolve));
     const script = `import assert from 'node:assert/strict';
       import {createAgentSession} from ${JSON.stringify(entry)};
@@ -118,7 +120,7 @@ it('automatically compacts configured history using the selected provider and on
       try {
         assert.equal(sdk.capabilities.automaticCompaction, true);
         assert.equal((await sdk.promptAndWait('first configured request')).phase, 'completed');
-        assert.equal((await sdk.promptAndWait('second configured request')).phase, 'completed');
+        assert.equal((await sdk.promptAndWait('second configured request', { model: 'compact-probe' })).phase, 'completed');
         const entries = (await sdk.history()).filter(entry=>entry.type==='compaction');
         assert.equal(entries.length, 1);
         assert.equal(entries[0].summary, 'retained summary');
@@ -128,7 +130,7 @@ it('automatically compacts configured history using the selected provider and on
     await run(process.execPath, ['--no-maglev', '--input-type=module', '--eval', script], { cwd, timeout: 20_000,
       env: { HOME: root, PATH: process.env.PATH, AI_HARNESS_AGENT_DIR: agent, AI_HARNESS_OFFLINE: '1',
         LOCAL_BASE_URL: `http://127.0.0.1:${(upstream.address() as { port: number }).port}/v1` } });
-    expect(requests.filter(body => body.stream === true)).toHaveLength(2);
+    expect(requests.filter(body => body.stream === true).map(body => body.model)).toEqual(['default-probe', 'compact-probe']);
     const summary = requests.filter(body => body.stream !== true);
     expect(summary).toHaveLength(1);
     expect(summary[0]).toMatchObject({ model: 'compact-probe', max_tokens: 4096 });

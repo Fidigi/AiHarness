@@ -73,11 +73,39 @@ const selected = resumed.messages().find(message => message.role === 'user');
 const replacement = await resumed.forkSession(selected.id);
 assert.deepEqual(replacement.messages(), []);
 assert.throws(() => resumed.snapshot(), /disposed/);
-await replacement.dispose();
+const sourceFile = path.join(cwd, 'copy.jsonl');
+const sourceJournal = await readFile(path.join(agent, 'sessions', `${id}.jsonl`), 'utf8');
+const originalRows = sourceJournal.trim().split('\n').map(row => JSON.parse(row));
+await writeFile(sourceFile, sourceJournal + '{"type":"session","version":3}\n');
+await assert.rejects(replacement.importSession(sourceFile), /Native session journal is invalid/);
+await writeFile(sourceFile, originalRows.map((row, index) => JSON.stringify(index === 0 ? { ...row, cwd: agent } : row)).join('\n'));
+await assert.rejects(replacement.importSession(sourceFile), /not available in SDK cwd/);
+await writeFile(sourceFile, originalRows.map((row, index) => JSON.stringify(index === 0 ? { ...row, activeLeafId: 'missing-entry' } : row)).join('\n'));
+await assert.rejects(replacement.importSession(sourceFile), /invalid active branch/);
+assert.deepEqual(replacement.messages(), []);
+await writeFile(sourceFile, sourceJournal);
+const imported = await replacement.importSession('copy.jsonl');
+assert.notEqual(imported.id, id);
+assert.equal(imported.snapshot().parentId, undefined);
+assert.deepEqual((await imported.history()).map(row => [row.id, row.type]), originalRows.filter(row => row.type !== 'metadata').map(row => [row.id, row.type]));
+const importedMetadata = JSON.parse((await readFile(path.join(agent, 'sessions', `${imported.id}.jsonl`), 'utf8')).split('\n')[0]);
+assert.equal(importedMetadata.activeLeafId, originalRows[0].activeLeafId);
+assert.deepEqual(importedMetadata.usage, originalRows[0].usage);
+assert.equal(await readFile(sourceFile, 'utf8'), sourceJournal);
+assert.throws(() => replacement.snapshot(), /disposed/);
+await imported.branchBefore(imported.messages().find(message => message.role === 'user').id);
+const resetJournal = await readFile(path.join(agent, 'sessions', `${imported.id}.jsonl`), 'utf8');
+await writeFile(path.join(cwd, 'reset.jsonl'), resetJournal);
+const reset = await imported.importSession('reset.jsonl');
+assert.deepEqual(reset.messages(), []);
+assert.equal(reset.snapshot().activeLeafId, undefined);
+assert.ok((await reset.history()).some(row => row.type === 'message'));
+await reset.dispose();
 assert.deepEqual((await readFile(path.join(cwd, 'selection.log'), 'utf8')).trim().split('\n'), [
   `activate startup ${id}`, `deactivate new ${id}`, `activate new ${fresh.id}`,
   `deactivate switch ${fresh.id}`, `activate switch ${id}`,
-  `deactivate fork ${id}`, `activate fork ${replacement.id}`, `deactivate quit ${replacement.id}`,
+  `deactivate fork ${id}`, `activate fork ${replacement.id}`, `deactivate switch ${replacement.id}`, `activate switch ${imported.id}`,
+  `deactivate switch ${imported.id}`, `activate switch ${reset.id}`, `deactivate quit ${reset.id}`,
 ]);
 assert.equal(await readFile(marker, 'utf8'), 'startup\n');
 await fork.dispose();

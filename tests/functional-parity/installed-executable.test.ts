@@ -313,6 +313,30 @@ describe('CLI-RUN-01 genuine locally packed installed executable', () => {
       .toEqual({ code: 0, stdout: 'EXTENSION_EXECUTION_OK\n', stderr: '' });
   }, 25_000);
 
+  it('boots and switches an installed configured SDK with stored native subscriptions and an owned refresh', async () => {
+    const probe = 'configured-provider-auth.mjs', cwd = path.join(artifactRoot, 'sdk-configured-work');
+    const agent = path.join(artifactRoot, 'sdk-configured-agent');
+    await Promise.all([mkdir(cwd), mkdir(agent)]);
+    await cp(path.join(checkout, 'packages/core/src/sdk/fixtures', probe), path.join(consumer, probe));
+    await writeFile(path.join(consumer, 'configured-sdk.ts'), `import { createAgentSession, type ConfiguredAgentSession } from '@ai-harness/core';
+const direct = await createAgentSession({ cwd: '.', provider: { kind: 'config', config: { type: 'mock' } } });
+// @ts-expect-error explicit composition has no configured session replacement
+await direct.switchSession('previous');
+const sdk: ConfiguredAgentSession = await createAgentSession();
+sdk.models(); sdk.theme();
+await sdk.setModel({ provider: 'deepseek', id: 'deepseek-chat' }, { persist: true });
+const resumed = await sdk.switchSession('previous');
+await resumed?.importSession('previous.jsonl');
+await sdk.forkSession('entry');
+await sdk.newSession();`);
+    await succeed(process.execPath, [compiler, '--noEmit', '--strict', '--target', 'ES2022', '--module', 'NodeNext',
+      '--moduleResolution', 'NodeNext', '--types', 'node', 'configured-sdk.ts'], consumer, environment);
+    expect(await run(process.execPath, [path.join(consumer, probe), '@ai-harness/core'], cwd,
+      { PATH: environment.PATH, HOME: cwd, AI_HARNESS_AGENT_DIR: agent, AI_HARNESS_MASTER_KEY: '5b'.repeat(32),
+        DEEPSEEK_API_KEY: 'sdk-synthetic-deepseek-key', ANTHROPIC_BASE_URL: 'https://sdk-fixture.invalid' }, '', 20_000))
+      .toEqual({ code: 0, stdout: 'configured SDK provider auth witness\n', stderr: '' });
+  }, 25_000);
+
   it('intercepts native transport through the genuinely installed public Core SDK and durable store', async () => {
     const probe = 'provider-transport-sdk.mjs';
     await cp(path.join(checkout, 'packages/core/src/sdk/fixtures/provider-transport-probe.mjs'), path.join(consumer, probe));
