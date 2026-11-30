@@ -2028,7 +2028,8 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
     </div>
     <div className="message-content">{renderMessage(message, preferences.reasoningOpen, t,
       message.toolCallId ? toolInputs.get(message.toolCallId) : undefined, process, currentSession?.id,
-       markdownFrames.view===interactionView&&(message.role==='assistant'||message.role==='tool')?markdownFrames.items.get(message.id):undefined)}</div>
+       markdownFrames.view===interactionView&&(message.role==='assistant'||message.role==='tool')?markdownFrames.items.get(message.id):undefined,
+       message.role === 'assistant' || message.role === 'user' ? interactionView : undefined)}</div>
     {message.role === 'assistant' && message.metadata?.stopReason === 'length' && <aside className="notice warning reply-evidence" role="note">
       <span>{replyMessages(locale).truncated}</span>
       {message.id === lastMessageId && <button type="button" disabled={active || busyCompacting || !workspaceOperationTrusted}
@@ -2542,7 +2543,7 @@ function toolPatch(tools: NonNullable<AgentRunSnapshot['activeTool']>[]) {
   return { activeTool: tools[0], activeTools: tools };
 }
 
-function renderMessage(message: Message, reasoningOpen: boolean, t: TranslationFunction, callInput?: unknown, process?: ProcessTurn, sessionId?: string, displayContent?:string): ReactNode {
+function renderMessage(message: Message, reasoningOpen: boolean, t: TranslationFunction, callInput?: unknown, process?: ProcessTurn, sessionId?: string, displayContent?:string, diagramScope?: string): ReactNode {
   const codeDetails = message.name === 'codemode' && message.toolCallId
     ? codemodeDetails(message.metadata?.codemode, message.toolCallId) : undefined;
   const reasoning = message.blocks?.filter(block => block.type === 'reasoning') ?? [];
@@ -2591,7 +2592,8 @@ function renderMessage(message: Message, reasoningOpen: boolean, t: TranslationF
         key={`${message.id}:${message.toolCallId}`} terminal value={message.metadata?.toolProgress}
         toolCallId={message.toolCallId} toolName={message.name} />}
       {(((!codeDetails||displayContent!==undefined) && (displayContent??message.content)) || images.length > 0) && <section className="message-output" aria-label={message.role === 'assistant' ? t('chat.response') : undefined}>
-        {(displayContent??message.content) && renderMessageContent(displayContent??message.content, message.role === 'user')}
+        {(displayContent??message.content) && <MarkdownContent content={displayContent ?? message.content}
+          keepLineBreaks={message.role === 'user'} diagramScope={diagramScope} />}
         {images.map((block, index) => block.type === 'image' && (
           <a className="message-image" href={block.url} target="_blank" rel="noopener noreferrer" key={`image-${index}`}>
             <img src={block.url} alt={block.name || 'Attachment'} loading="lazy" />
@@ -2606,10 +2608,6 @@ function renderMessage(message: Message, reasoningOpen: boolean, t: TranslationF
 function openWorkspaceFile(path: string, line?: number): void {
   window.dispatchEvent(new CustomEvent('aih-show-files'));
   window.setTimeout(() => window.dispatchEvent(new CustomEvent('aih-open-file', { detail: { path, line } })), 0);
-}
-
-function renderMessageContent(content: string, keepLineBreaks = false): ReactNode {
-  return <MarkdownContent content={content} keepLineBreaks={keepLineBreaks} />;
 }
 
 function playCompletionSound(volume = 0.25, attention = false): void {
