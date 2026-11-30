@@ -103,6 +103,8 @@ export interface ResolveProviderCredentialOptions {
   allowCommands?: boolean;
   /** False leaves expired OAuth credentials unchanged and resolves them as unavailable. */
   allowRefresh?: boolean;
+  /** Owned host admission before refresh I/O and before publishing its result. */
+  authorizeRefresh?: () => boolean | Promise<boolean>;
   oauth?: ProviderOAuthRefreshConfig;
   fetcher?: typeof fetch;
   now?: number;
@@ -1067,8 +1069,11 @@ export class ProviderCredentialService {
     if (!credential.refreshToken || !options.oauth && !options.oauthRefresh && !credential.subscription) {
       throw new ProviderCredentialError('refresh-unavailable', 'The provider credential has expired and cannot be refreshed.');
     }
+    if (options.authorizeRefresh && !await options.authorizeRefresh()) return undefined;
+    this.assertCurrent(provider, generation, options.signal);
     const refreshed = await this.refresh(credential, options.oauth, options);
     this.rememberCredential(refreshed);
+    if (options.authorizeRefresh && !await options.authorizeRefresh()) return undefined;
     this.assertCurrent(provider, generation, options.signal);
     if (source === 'encrypted-store') {
       const serialized = JSON.stringify({ ...refreshed, revision: randomUUID() });

@@ -18,6 +18,7 @@ export { prepareModelImage, prepareRasterPreview, type RasterPreview } from './m
 export type { PreparedModelImage, ImageResizeLimits } from './media/image-preparation.js';
 
 // Providers
+export { configuredNativeAdapters } from './providers/configured-native.js';
 export { azureEnvironmentConfig } from './providers/azure-config.js';
 export { vertexEnvironmentConfig, resolveVertexAdcEnvironment } from './providers/vertex-config.js';
 export { beginXaiDeviceLogin, refreshXaiToken } from './providers/xai-oauth.js';

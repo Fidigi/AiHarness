@@ -1,7 +1,7 @@
 import { lstat, realpath } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { loadAgentSettings, resolveAgentCompactionContextWindow, resolveAgentCompactionSettings, resolveAgentDefaultTools, resolveAgentResourceSelectors, resolveAgentSettingsPath } from '../config/agent-settings.js';
+import { loadAgentSettings, resolveAgentCompactionContextWindow, resolveAgentCompactionSettings, resolveAgentDefaultTools, resolveAgentProviderNetworkSettings, resolveAgentResourceSelectors, resolveAgentSettingsPath } from '../config/agent-settings.js';
 import { ExtensionRegistry } from '../extensions/extension-registry.js';
 import { ExtensionModuleLoader } from '../extensions/module-loader.js';
 import { bindExtensionProviderHost } from '../extensions/provider-host.js';
@@ -9,9 +9,11 @@ import { PluginService } from '../plugins/plugin-service.js';
 import { resolveAgentDirectory, resolveInstructionPrompt } from '../prompts/instruction-context.js';
 import { CredentialRedactor, ProviderCredentialService, providerCredentialEnvironmentKeys } from '../providers/credentials.js';
 import { azureEnvironmentConfig } from '../providers/azure-config.js';
-import { AnthropicOAuthProvider, bedrockCredentialConfig, ProviderFactory, type AiProvider } from '../providers/index.js';
+import { configuredNativeAdapters } from '../providers/configured-native.js';
+import { resolveBedrockCredentialsEnvironment } from '../providers/bedrock-config.js';
+import { bedrockCredentialConfig, ProviderFactory, type AiProvider } from '../providers/index.js';
 import { closeProviderNetworkDispatchers, createProviderNetworkScope, PROVIDER_NETWORK_SCOPE } from '../providers/provider-network.js';
-import { vertexEnvironmentConfig } from '../providers/vertex-config.js';
+import { resolveVertexAdcEnvironment, vertexEnvironmentConfig } from '../providers/vertex-config.js';
 import { EncryptedCredentialStore } from '../security/credential-store.js';
 import { ProjectTrustManager } from '../security/project-trust.js';
 import { WorkspaceManager } from '../security/workspace-manager.js';
@@ -22,6 +24,7 @@ import { discoverThemeSources, type ThemeSourceSelector } from '../themes/theme-
 import type { ProviderConfig, ProviderType } from '../types/index.js';
 import { createAgentResourceLoader, type LoadedAgentResources } from './resource-loader.js';
 import { configuredModels, persistConfiguredModel } from './configured-models.js';
+import { configuredSubscription, subscriptionProviders } from './configured-subscriptions.js';
 import type { AgentSession, ConfiguredAgentModel, ConfiguredAgentSession, CreateAgentSessionOptions } from './types.js';
 
 const builtins = ['openai', 'anthropic', 'google', 'cerebras', 'mistral-conversations', 'azure', 'vertex', 'bedrock', 'local'];
@@ -36,7 +39,7 @@ export interface ConfiguredSessionComposition {
   controls: WeakMap<AgentSession, Pick<ConfiguredAgentSession,
     'models' | 'setModel' | 'cycleModel' | 'theme' | 'themes' | 'newSession' | 'switchSession' | 'forkSession'>>;
   models(): ConfiguredAgentModel[];
-  authorizeProvider(name: string, signal?: AbortSignal): Promise<AiProvider | undefined>;
+  authorizeProvider(name: string, signal?: AbortSignal, selectionModel?: string): Promise<AiProvider | undefined>;
   thinking(model: ConfiguredAgentModel): ConfiguredAgentModel['thinkingLevel'];
   contextWindow(provider: string, model?: string): number | undefined;
   persistDefault(model: ConfiguredAgentModel, admit: () => Promise<void>): Promise<void>;
@@ -65,8 +68,10 @@ export async function composeConfiguredSession(initialCwd: string, env: NodeJS.P
   const redactor = new CredentialRedactor();
   redactor.addEnvironment(env);
   redactor.add(settings.httpProxy);
+  const lifetime = new AbortController();
   let providerHost: ReturnType<typeof bindExtensionProviderHost> | undefined;
   const close = async (): Promise<void> => {
+    lifetime.abort();
     providerHost?.dispose();
     try { await registry.unloadAll(); }
     finally { await closeProviderNetworkDispatchers(scope, { permanent: true }); }
@@ -132,41 +137,62 @@ export async function composeConfiguredSession(initialCwd: string, env: NodeJS.P
     const providers = new Map<string, AiProvider>();
     const configs = new Map<string, ProviderConfig>();
     const credentialValues = new Map<string, string>();
+    const subscriptions = new Map<string, NonNullable<ReturnType<typeof configuredSubscription>>>();
+    const network = resolveAgentProviderNetworkSettings(settings);
     const commandEnv = { ...env };
     for (const [name, command] of Object.entries(settings.providerApiKeyCommands ?? {})) {
       commandEnv[`AI_HARNESS_${name.toUpperCase().replace(/[^A-Z0-9]/g, '_')}_API_KEY_COMMAND`] = command;
     }
     const local = env.LOCAL_BASE_URL || env.LLAMA_BASE_URL;
     const loaded = new Set(credentials.list().map(item => item.provider));
-    const configuredNames = new Set([...builtins, ...registry.getProviderDefinitions().map(row => row.type),
-      ...(settings.defaultProvider === 'mock' ? ['mock'] : [])]);
+    const configuredNames = new Set([...builtins, ...Object.keys(configuredNativeAdapters), ...subscriptionProviders,
+      ...registry.getProviderDefinitions().map(row => row.type), ...(settings.defaultProvider === 'mock' ? ['mock'] : [])]);
     for (const name of configuredNames) {
-      const hasCredential = loaded.has(name) || providerCredentialEnvironmentKeys(name).some(key => commandEnv[key])
-        || commandEnv[`AI_HARNESS_${name.toUpperCase().replace(/[^A-Z0-9]/g, '_')}_API_KEY_COMMAND`];
-      const authorization = hasCredential ? await credentials.resolve(name, {
-        env: commandEnv, cwd, allowCommands: !offline, allowRefresh: false,
+      const prefix = name.toUpperCase().replace(/[^A-Z0-9]/g, '_');
+      const override = providerCredentialEnvironmentKeys(name).some(key => commandEnv[key])
+        || commandEnv[`AI_HARNESS_${prefix}_API_KEY_COMMAND`];
+      const authorization = loaded.has(name) || override ? await credentials.resolve(name, {
+        env: commandEnv, cwd, signal: lifetime.signal, allowCommands: !offline, allowRefresh: false,
       }) : undefined;
       await check();
       const grant = authorization?.credential;
-      const apiKey = grant?.type === 'api-key' ? grant.apiKey : grant?.accessToken;
-      if (apiKey && grant?.type === 'api-key') credentialValues.set(name, apiKey);
-      const base: ProviderConfig = { type: name, [PROVIDER_NETWORK_SCOPE]: scope,
+      const apiKey = grant?.type === 'api-key' ? grant.apiKey : undefined;
+      if (apiKey) credentialValues.set(name, apiKey);
+      const base: ProviderConfig = { type: name, [PROVIDER_NETWORK_SCOPE]: scope, ...network,
+        providerMaxRetries: network.maxRetries, providerMaxRetryDelayMs: network.maxRetryDelayMs,
         ...(apiKey ? { apiKey } : {}),
-        ...(settings.httpProxy ? { httpProxy: settings.httpProxy } : {}),
-        ...(settings.transport ? { transport: settings.transport } : {}) };
+        ...(env[`${prefix}_MODEL`] ? { model: env[`${prefix}_MODEL`] } : {}),
+        ...(env[`${prefix}_BASE_URL`] ? { baseUrl: env[`${prefix}_BASE_URL`] } : {}),
+      };
       const specific = name === 'azure' ? azureEnvironmentConfig(env, apiKey) : name === 'vertex'
-        ? vertexEnvironmentConfig(env, apiKey, grant?.type === 'api-key' ? grant.vertexAuthMode : 'bearer')
-        : name === 'bedrock' && apiKey ? bedrockCredentialConfig(apiKey) : name === 'local' && local ? { baseUrl: local } : undefined;
+        ? vertexEnvironmentConfig(env, apiKey, grant?.type === 'api-key' && authorization?.descriptor.source !== 'environment' ? grant.vertexAuthMode : undefined)
+          ?? (!offline && !loaded.has(name) && !override ? await resolveVertexAdcEnvironment(env, lifetime.signal) : undefined)
+        : name === 'bedrock' ? { region: env.AWS_REGION || env.AWS_DEFAULT_REGION,
+          ...(apiKey ? (env.AWS_BEARER_TOKEN_BEDROCK ? { apiKey } : bedrockCredentialConfig(apiKey))
+            : env.AWS_ACCESS_KEY_ID && env.AWS_SECRET_ACCESS_KEY ? { accessKeyId: env.AWS_ACCESS_KEY_ID,
+              secretAccessKey: env.AWS_SECRET_ACCESS_KEY, sessionToken: env.AWS_SESSION_TOKEN }
+              : !loaded.has(name) && !override ? await resolveBedrockCredentialsEnvironment(env, lifetime.signal, !offline) : undefined) }
+        : name === 'local' ? { ...(local ? { baseUrl: local } : {}), model: env.LOCAL_MODEL || env.LLAMA_MODEL }
+        : name === 'anthropic' && env.ANTHROPIC_API_KEY === undefined && (env.ANTHROPIC_AUTH_TOKEN || env.ANTHROPIC_OAUTH_TOKEN)
+          ? { anthropicAuthMode: 'oauth' as const }
+        : name === 'google' && env.GEMINI_MODEL ? { model: env.GEMINI_MODEL }
+        : name === 'cloudflare-workers-ai' || name === 'cloudflare-ai-gateway' ? { accountId: env.CLOUDFLARE_ACCOUNT_ID,
+          ...(name === 'cloudflare-ai-gateway' ? { gatewayId: env.CLOUDFLARE_GATEWAY_ID } : {}) } : undefined;
+      await check();
       const config = { ...base, ...specific };
       configs.set(name, config);
-      if (!ProviderFactory.isBuiltin(name) || !(apiKey || specific || name === 'mock')) continue;
-      if (grant?.type === 'oauth' && name !== 'anthropic') continue;
-      const provider = name === 'anthropic' && grant?.type === 'oauth' ? new AnthropicOAuthProvider(config, async signal => {
-        await check();
-        const selected = await credentials.resolve(name, { env: commandEnv, cwd, signal, allowCommands: false, allowRefresh: false });
-        return selected?.credential.type === 'oauth' ? selected.credential : undefined;
-      }) : ProviderFactory.create(config);
-      if (provider.validateConfig()) providers.set(name, provider);
+      try {
+        const subscription = !override && !apiKey && loaded.has(name)
+          ? configuredSubscription(config, commandEnv, cwd, credentials, trusted, lifetime.signal, offline) : undefined;
+        if (subscription) { subscriptions.set(name, subscription); providers.set(name, subscription.adapter); continue; }
+        if (!apiKey && !(name === 'local' && (local || settings.defaultProvider === name))
+          && !(name === 'vertex' && specific && 'vertexAdc' in specific)
+          && !(name === 'bedrock' && specific && ['accessKeyId', 'bedrockProfile', 'bedrockWebIdentity', 'bedrockEcs'].some(key => key in specific))
+          && name !== 'mock') continue;
+        const Adapter = Object.hasOwn(configuredNativeAdapters, name) ? configuredNativeAdapters[name as keyof typeof configuredNativeAdapters] : undefined;
+        const provider = ProviderFactory.isBuiltin(name) ? ProviderFactory.create(config) : Adapter ? new Adapter(config) : undefined;
+        if (provider?.validateConfig()) providers.set(name, provider);
+      } catch { /* A single incomplete adapter must not disable other configured providers. */ }
     }
     providerHost = bindExtensionProviderHost({ registry, providers, configure(name, definition) {
       if (typeof definition.defaultConfig?.apiKey === 'string') redactor.add(definition.defaultConfig.apiKey);
@@ -179,7 +205,10 @@ export async function composeConfiguredSession(initialCwd: string, env: NodeJS.P
       : providers.get(fallbackName)?.getConfiguredModel() ?? (ProviderFactory.isBuiltin(fallbackName)
         ? ProviderFactory.getDefaultModel(fallbackName as ProviderType) : undefined);
     const fallback = fallbackId ? { provider: fallbackName, id: fallbackId, name: fallbackId } : undefined;
-    const models = () => configuredModels(providers, fallback, settings.enabledModels);
+    const models = () => configuredModels(providers, fallback, settings.enabledModels, (provider, id) => {
+      const subscription = subscriptions.get(provider);
+      return !subscription || (subscription.modelIds()?.includes(id) ?? true);
+    });
     const scoped = settings.enabledModels?.length ? models() : [];
     const selected = scoped.find(item => item.provider === fallbackName && item.id === fallbackId) ?? scoped[0] ?? fallback;
     const name = selected?.provider ?? fallbackName, model = selected?.id;
@@ -189,10 +218,13 @@ export async function composeConfiguredSession(initialCwd: string, env: NodeJS.P
       resolved.projectSettings.sessionDir !== undefined ? path.dirname(resolved.paths.project) : agentDir, homeDir) : path.join(agentDir, 'sessions');
     const store = new JsonlSessionStore(sessionDirectory);
     return { store, resources, close, models, thinking, theme, themes, skillCommands: settings.enableSkillCommands !== false, controls: new WeakMap(),
-      async authorizeProvider(name, signal) {
+      async authorizeProvider(name, signal, selectionModel) {
         if (signal?.aborted || !await trusted()) return undefined;
         const adapter = providers.get(name);
         if (!adapter?.validateConfig()) return undefined;
+        const subscription = subscriptions.get(name);
+        if (subscription && (!await subscription.authorize(signal, selectionModel !== undefined)
+          || selectionModel && subscription.modelIds()?.includes(selectionModel) === false)) return undefined;
         const expected = credentialValues.get(name);
         if (expected !== undefined) {
           const current = await credentials.resolve(name, { env: commandEnv, cwd, signal, allowCommands: !offline, allowRefresh: false });

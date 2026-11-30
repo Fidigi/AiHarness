@@ -8,9 +8,11 @@ import { atomicWriteStableFile } from '../security/stable-file.js';
 import type { ConfiguredAgentModel } from './types.js';
 
 export function configuredModels(providers: ReadonlyMap<string, AiProvider>, preferred: ConfiguredAgentModel | undefined,
-  patterns?: readonly string[]): ConfiguredAgentModel[] {
+  patterns?: readonly string[], allowed: (provider: string, id: string) => boolean = () => true): ConfiguredAgentModel[] {
   const items = new Map<string, ConfiguredAgentModel>();
-  const add = (model: ConfiguredAgentModel): void => { items.set(`${model.provider}/${model.id}`, model); };
+  const add = (model: ConfiguredAgentModel): void => {
+    if (allowed(model.provider, model.id)) items.set(`${model.provider}/${model.id}`, model);
+  };
   for (const [provider, adapter] of providers) {
     const id = adapter.getConfiguredModel();
     if (id) add({ provider, id, name: id });

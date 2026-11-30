@@ -527,7 +527,7 @@ async function createOwnedSession(options: CreateAgentSessionOptions, configured
           throw new Error('Configured SDK model selection is invalid.');
         }
         const signal = branchLifetime.signal;
-        const adapter = await modifiers.authorizeProvider(model.provider, signal);
+        const adapter = await modifiers.authorizeProvider(model.provider, signal, model.id);
         if (!adapter) throw new Error('Configured SDK provider is unavailable.');
         const admitted = async (): Promise<void> => {
           if (signal.aborted || manager.get(sessionId) !== source || !await trust(cwd) || signal.aborted) {

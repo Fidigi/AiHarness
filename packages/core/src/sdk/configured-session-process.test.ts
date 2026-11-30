@@ -72,6 +72,19 @@ it('composes the default trusted SDK group from native project and user settings
   }
 }, 25_000);
 
+it('admits native API-key and OAuth providers without startup network and fences refresh publication on workspace retirement', async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'aih-configured-auth-'));
+  const cwd = path.join(root, 'work'), agent = path.join(root, 'agent');
+  const authFixture = fileURLToPath(new URL('./fixtures/configured-provider-auth.mjs', import.meta.url));
+  try {
+    await Promise.all([mkdir(cwd), mkdir(agent)]);
+    const result = await run(process.execPath, ['--no-maglev', authFixture, entry], { cwd, timeout: 20_000,
+      env: { HOME: root, PATH: process.env.PATH, AI_HARNESS_AGENT_DIR: agent, AI_HARNESS_MASTER_KEY: '5b'.repeat(32),
+        DEEPSEEK_API_KEY: 'sdk-synthetic-deepseek-key', ANTHROPIC_BASE_URL: 'https://sdk-fixture.invalid' } });
+    expect(result.stdout).toContain('configured SDK provider auth witness');
+  } finally { await rm(root, { recursive: true, force: true }); }
+}, 25_000);
+
 it('automatically compacts configured history using the selected provider and one owned accounting record', async () => {
   const root = await mkdtemp(path.join(os.tmpdir(), 'aih-configured-compaction-'));
   const cwd = path.join(root, 'work'), agent = path.join(root, 'agent');
