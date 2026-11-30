@@ -1,8 +1,8 @@
 # Audit Report — Pi and Pi Web / AiHarness Functional Arbitration
 
-> **Status: IN PROGRESS** (2026-11-29)
+> **Status: IN PROGRESS** (2026-11-30)
 >
-> Both comparison passes and focused verification consolidated: 56 criteria, 28 bounded findings closed and 28 open. See §204 for native extension effects, §§205–206 for prompt inspection, §210 for Stop settlement, §212 for native SSE reconnect, §213 for agent retry policy, and §§215–217 for text previews and progressive source reads. The wider report remains open.
+> 43 of 56 criteria are closed; 13 remain open. See §232 for same-conversation history edits in native Web.
 
 ## 1. Audit Reference
 
@@ -36,18 +36,18 @@
 
 | Status | Count | Details |
 |---|---:|---|
-| `DONE` | 42 | Six shared capabilities, two narrow non-gaps, eleven native plugin-package criteria, executable terminal/headless UI, native extension impact, both prompt-inspection findings, Stop settlement, native SSE reconnect, shared read receipts, proven-owner lock recovery, agent retries, all six Files and previews criteria, all four Terminal criteria, both Web side-chat criteria, all ten on-demand account integrations and offline PlantUML preview verified |
-| `PARTIAL` | 5 | Native foundations exist; specific semantic or verification gaps remain |
+| `DONE` | 43 | Six shared capabilities, two narrow non-gaps, eleven native plugin-package criteria, executable terminal/headless UI, native extension impact, both prompt-inspection findings, Stop settlement, native SSE reconnect, shared read receipts, proven-owner lock recovery, agent retries, all six Files and previews criteria, all four Terminal criteria, both Web side-chat criteria, same-conversation Web history edits, all ten on-demand account integrations and offline PlantUML preview verified |
+| `PARTIAL` | 4 | Native foundations exist; specific semantic or verification gaps remain |
 | `ABSENT` | 0 | No remaining criterion classified ABSENT |
 | `TO BE DEFINED` | 9 | Product/security/capability scope arbitration required |
 | `BLOCKED` | 0 | No audit-wide external blocker |
 | `IN PROGRESS` | 0 | No criterion separately classified IN PROGRESS |
 | `GAP ACCEPTED` | 0 | No final exclusion approved |
-| **Total** | **56** | **75.0% closed: (42 + 0) / 56 × 100** |
+| **Total** | **56** | **76.8% closed: (43 + 0) / 56 × 100** |
 
 This percentage is **not a functional parity score**. It measures closure of this report's deliberately bounded criteria, including unresolved decisions.
 
-**Latest closure checkpoint — §231:** CHAT-01 is DONE for explicit, offline PlantUML preview in native Web chat. Web presentation and diagnostics is 3/5 DONE. Global: IN PROGRESS, 42/56 closed (75.0%), 14 open (five PARTIAL, nine TO BE DEFINED), none ABSENT.
+**Latest closure checkpoint — §232:** SES-01 is DONE for editing and resending on a new branch in the same native Web conversation. Sessions is 3/4 DONE. Global: IN PROGRESS, 43/56 closed (76.8%), 13 open (four PARTIAL, nine TO BE DEFINED), none ABSENT.
 
 **Historical implementation checkpoint — §44:** Private optional package-state watermarks use existing locks/atomic writes, never note bodies or catalogue fields. Passive status GET is distinct from silent initialization and receipt-bound acknowledgement. Both CLI hosts acknowledge only after filtered/redacted output and flush; resumed/forked/print/JSON/RPC paths stay silent. Web literal pre/details content has unread counts, cold reconstruction, explicit Mark as read and workspace/trust/lifetime guards. No AiHarness changelog authoring/generation/human review, automatic assets, telemetry or plugin browser code is introduced.
 
@@ -59,7 +59,7 @@ This percentage is **not a functional parity score**. It measures closure of thi
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
 | Terminal | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 4 |
 | Models and economics | 2 | 2 | 0 | 2 | 0 | 0 | 0 | 6 |
-| Sessions | 2 | 1 | 0 | 1 | 0 | 0 | 0 | 4 |
+| Sessions | 3 | 0 | 0 | 1 | 0 | 0 | 0 | 4 |
 | Extensions | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 2 |
 | Operations and SDK | 2 | 2 | 0 | 2 | 0 | 0 | 0 | 6 |
 | Web presentation and diagnostics | 3 | 0 | 0 | 2 | 0 | 0 | 0 | 5 |
@@ -95,7 +95,7 @@ Each row states observed behavior, the bounded delta and evidence needed to clos
 
 | ID | Status | Pi / Pi Web versus AiHarness; evidence and completion criterion |
 |---|---|---|
-| SES-01 | PARTIAL | Pi Web distinguishes an independent copied session from editing a branch inside the same file. AiHarness stages an edit, then forks before the selected user message into a related session on Send; also exposes independent clone/copy/navigation. Similar outcomes have different identity/history behavior. Sources W1/W2/A5. Close by choosing whether to preserve native semantics or add in-session editing, with busy-source, original-journal preservation, URL/search/accounting tests. |
+| SES-01 | DONE | Native Web reproduces Pi Web's staged edit and two-step navigate/resend behavior (W1/W2/A5). Same ID and URL, root or retained turn, original entries searchable and reopenable, independent copy remains distinct. Navigation refusal retains staging; a subsequent prompt refusal does not undo the accepted navigation. See §232 for authenticated HTTP, journal/accounting and Chromium evidence. |
 | SES-02 | DONE | Pi Web `/side` is a user-driven detour beside a running parent (W2). The native Web panel has a separate persisted side relation, inherited-context boundary, composer, run/Stop and search target. Core, authenticated HTTP and real Chromium qualify the approved scope; it is not a model-dispatched child agent or an ordinary fork. See §§225–226. |
 | SES-03 | TO BE DEFINED | Pi and Pi Web share Pi JSONL/config/auth/resources. AiHarness uses native v2 journals, API 2 and native package/resource contracts; similar JSONL syntax is not shared-store interoperability. Sources W1/P2/A5/A6. Decide whether migration/import is needed. Close via a bounded read-only importer with fixtures, provenance and private-field policy, or explicit no-compatibility acceptance; never point both products at one writable store. |
 
@@ -280,7 +280,7 @@ Earlier recommendations below remain proposals and safety cautions, not decision
 | 5 | TERM-01–TERM-04 | Select terminal improvements individually: navigation and display usability before a general custom TUI/protocol stack | Medium to large; terminal capability/fallback matrix and PTYs |
 | 6 | RUN-01, RUN-03 | Prefer documented service-manager/manual update and explicit SDK recipes first; add automation only for an identified deployment/embedding gap | Medium to large; installed distributions and lifecycle ownership |
 | 7 | CHAT-01, PREF-01 | Local PlantUML is delivered (§231); additional localization remains driven by user demand | CHAT-01 closed; PREF-01 needs locale/translation scope |
-| Preserve pending decision | SES-01, SES-03, EXT-01, EXT-02, MOD-03, MOD-04, RUN-02, SEC-01 | Preserve native identity, security, privacy and billable defaults. Do not adopt foreign stores/ABIs, Radius, telemetry or idle warming merely to match a checkbox | Potentially large compatibility burden; explicit scope/trust/economic decision first |
+| Preserve pending decision | SES-03, EXT-01, EXT-02, MOD-03, MOD-04, RUN-02, SEC-01 | Preserve native identity, security, privacy and billable defaults. Do not adopt foreign stores/ABIs, Radius, telemetry or idle warming merely to match a checkbox | Potentially large compatibility burden; explicit scope/trust/economic decision first |
 | No duplicate work | BASE-01–BASE-06 | Keep existing native capabilities; investigate only reproducible functional deltas | No feature implementation recommended by this inventory |
 
 Upstream side-chat ADR still lists reply-back/promotion and empty-detour persistence follow-ups. They are not delivered upstream capabilities to count as AiHarness gaps.
@@ -436,6 +436,7 @@ Qualitative ordering only: no measured effort, performance benefit, exploit seve
 | 2026-11-29 | TERM-02; §229 | ABSENT → DONE | `b7368866`, `269a0afa`, `32e73c7b`, `d92d1fe0`: native keyboard negotiation, OSC presentation, bounded inline raster and installed controls | 71 tests across ten Docker owners; three installed PATH-bin/package controls; build, workspace/parity types, architecture, docs and inventory | Approved B. Physical Main only; protocol bytes, not pixel/emulator certification. Terminal is 3/4 DONE and audit 40/56 DONE. |
 | 2026-11-30 | TERM-04; §230 | TO BE DEFINED → DONE | `e087d26a`, `0191cb46`, `79d8a4ae`: terminal layout, local assistant Mermaid worker, and packaged verification | 122 tests across eleven Docker owners, including seven emitted phase/machine PTYs; three installed cases; build, types, architecture, docs and inventory | Approved B. No remote rendering or journal/machine rewrite. Terminal is 4/4 DONE; 41/56 DONE overall. |
 | 2026-11-30 | CHAT-01; §231 | ABSENT → DONE | `0a618788`, `97a2424a`, `bced34c8`: isolated native renderer/API, Web preview, and production memory bound | 20 tests across four owners; two live EN/FR and eleven Markdown Chromium cases, zero retries; production UID-999 loopback smoke, build/types/architecture/docs | Approved A; no third-party rendering or data disclosure. Web presentation is 3/5 DONE; 42/56 DONE overall. |
+| 2026-11-30 | SES-01; §232 | PARTIAL → DONE | `f5f967f3`: `agent-routes.ts`, `AgentRuntime`, native Web composer/history, `e2e/conversation-live.spec.ts` | 179 Docker tests across ten owners; four focused emitted Chromium journeys with zero retries; Docker build, workspace/parity types, architecture and docs | Same-session edit/resend with independent copy and no rollback of accepted navigation. Sessions 3/4 DONE; 43/56 DONE overall. |
 
 ## 7. Glossary and Prefixes
 
@@ -540,6 +541,7 @@ This maps only APIs material to the findings, not endpoint compatibility. AiHarn
 | Function | Pi Web contract | AiHarness counterpart / distinction |
 |---|---|---|
 | User-driven detour | `POST /api/sessions/[id]/fork` with `side: true` | Native copy/fork facilities exist; no side relation/flag contract established (SES-02) |
+| History edit and resend | Pi Web navigates before the original user entry, then prompts via Pi RPC | Native `GET/POST /api/agent/sessions/:sessionId/history` and separately guarded `POST /api/agent/runs`; independent clone stays under `/api/sessions/:id/clone` (SES-01, §232) |
 | Account quota/balance | `POST /api/provider-usage/query` | Native `GET /api/provider-usage/connections` for passive choice metadata, and explicit `POST /api/provider-usage/query` with fixed recipients and native credentials capability (MOD-02, §227) |
 | Prompt/context | `GET /api/sessions/[id]/context`, agent debug route | Native `GET /api/agent/sessions/:sessionId/capabilities` and session context APIs; explicit prompt snapshot semantics verified in §§205–206, without complete final-wire equivalence |
 | Worktrees | `GET/POST/DELETE /api/worktrees` | Native `/api/workspaces/worktrees` GET/POST/DELETE with capability/trust controls; BASE-03 |
@@ -4438,3 +4440,15 @@ Commits: `5000da25` (durable), `b0365558` / `a350f4f5` (Server and restart), `d6
 **Evidence.** `0a618788`: real sandbox PNG as non-root in `--network none`; `97a2424a`: actual emitted Server/Web Chromium EN/FR, only explicit exact-source requests, real decoded blob PNG, literal clipboard, invalid source, refused SVG, late response across navigation (same and changed source), no external requests and unchanged journal. `bced34c8`: child memory bound. Final test image `ai-harness:chat01-final` (`sha256:bf165410f90f5c1e7dc3ebe72e8b71da8f1040313b42d37cf0043ddb68dfb3eb`): **20 tests in four owner files, 2 live Chromium cases and 11 Markdown regression cases with zero retries**; build, unchanged bundle budgets, workspace/parity types and architecture. Production image `ai-harness:prod-latest` (`sha256:595b054d10c9697ebe1ce04ed5105d63187773970a28d8b0447593772f880a36`) starts the actual `ai-harness-web` binary in network-none as UID 999 and returns PNGs for two authenticated sequence/class requests. The first test image build lacked the new allowlisted Docker context files. The first unprivileged launcher smoke refused OpenJDK's required anonymous UNIX socket pair; the qualified filter admits only that local pair while verifying IP and named socket creation remain blocked. No external-service, non-Linux sandbox, general SVG, or emulator/browser parity beyond the recorded scope.
 
 **CHAT-01: DONE. Web presentation and diagnostics: 3/5 DONE. Audit: IN PROGRESS — 42/56 closed (75.0%), 14 open (five PARTIAL, nine TO BE DEFINED), none ABSENT.**
+
+## 232. SES-01 — Edit and resend in the same Web conversation (2026-11-30)
+
+**Decision: reproduce the Pi Web branch/edit behavior.** Pinned Pi Web `hooks/useAgentSession.ts` stages the edit locally, then navigates and prompts separately. Pinned Pi `packages/coding-agent/src/core/agent-session.ts` resolves a user entry to its parent, including an empty root. AiHarness uses the native journal and `branchBeforeEntry`, not that RPC or file format. **Edit from here** stages text and eligible inline images without moving the leaf. Native Cancel restores the prior draft and attachments. **Send** switches to just before the user entry and submits a normal prompt on the new branch in the same session and URL. The old entries remain intact and searchable/reopenable under **Branches → Conversation history**. **New chat from here** remains an independent copy.
+
+**Admission and partial success.** The authenticated history request checks the exact active leaf, canonical trusted workspace, runtime/session and executable ownership, existing pending work and branch vetoes; the branch publication uses the existing durable owner. The later run request is bound to the accepted leaf and process-local tree revision, including leaving and returning to the same leaf through native tree navigation. A failed navigation keeps the staged edit and draft. Once navigation succeeds, failure to admit the prompt leaves the new leaf in place and retains the unsent draft. A pending edit cannot enter a live steering/follow-up queue, and retiring a browser view cannot turn a late navigation response into a prompt. Current model selection continues on the new branch; old usage is neither removed nor rebilled. No cross-process CAS, upstream runtime or foreign renderer/store interchange is claimed.
+
+**Evidence.** `f5f967f3`, Docker `ai-harness:ses01-qualified` (`sha256:c3d98747d5d585dee2868a38fb9cea33b368f006360ad7b4548c2e71b1fbcfd8`): **179 tests across ten complete Core/Server/Web owners**, including native branch hooks, navigation ordering, runtime admission, authenticated HTTP and Web hydration. Four focused emitted Chromium cases, zero retries, exercised root/non-root resends, exact inline image transport, changed model at the loopback supplier, unchanged original entries, branch search and cold reopen, independent copy, one new six-token reply (nine cumulative tokens), live busy refusal with empty queues, branch hook veto, prompt refusal after accepted navigation, obsolete tree receipt and retirement of a late navigation response. Docker build, workspace/parity typecheck, architecture, documentation lint and an independent inventory against `d409cde7` verify the release boundary and show only SES-01 changing among 56 IDs across 11 surfaces.
+
+**Attempt receipts.** Early builds exposed a missing React ref initializer and a private Core method reference. Separate bundle checks reported 184,562, 184,554 and 184,462 eager gzip bytes against 184,320; the history assets and existing transcript minimap now load on demand with the unchanged 135/180 KiB limits. The first browser run passed ten cases and failed both image resends after accepted navigation: the draft estimated the whole data URL instead of sending the exact decoded byte size required by HTTP. The corrected flow counts the base64 payload and padding. A final-image Vitest invocation exited 139 before any results; the separate exact owner control completed without changed limits or retries.
+
+**SES-01: DONE. Sessions: 3/4 DONE. Audit: IN PROGRESS — 43/56 closed (76.8%), 13 open (four PARTIAL, nine TO BE DEFINED), none ABSENT.**
