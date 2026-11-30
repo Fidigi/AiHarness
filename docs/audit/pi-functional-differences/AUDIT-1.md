@@ -2,7 +2,7 @@
 
 > **Status: IN PROGRESS** (2026-11-30)
 >
-> 50 of 56 criteria are closed (49 verified, one accepted gap); 6 remain open. See §241 for the bounded Anthropic context-recovery result.
+> 51 of 56 criteria are closed (50 verified, one accepted gap); 5 remain open. See §242 for Anthropic's preventive terminal warning.
 
 ## 1. Audit Reference
 
@@ -36,18 +36,18 @@
 
 | Status | Count | Details |
 |---|---:|---|
-| `DONE` | 49 | Six shared capabilities, two narrow non-gaps, eleven native plugin-package criteria, executable terminal/headless UI, native extension impact, both prompt-inspection findings, Stop settlement, native SSE reconnect, shared read receipts, proven-owner lock recovery, agent retries, all six Files and previews criteria, all four Terminal criteria, both Web side-chat criteria, same-conversation Web history edits, llama.cpp router management, local Web launcher controls, configured Node SDK, Web session idle retention, idle cache-warming default, bounded Anthropic context recovery, all ten on-demand account integrations and offline PlantUML preview verified |
+| `DONE` | 50 | Six shared capabilities, two narrow non-gaps, eleven native plugin-package criteria, executable terminal/headless UI, native extension impact, both prompt-inspection findings, Stop settlement, native SSE reconnect, shared read receipts, proven-owner lock recovery, agent retries, all six Files and previews criteria, all four Terminal criteria, both Web side-chat criteria, same-conversation Web history edits, llama.cpp router management, local Web launcher controls, configured Node SDK, Web session idle retention, idle cache-warming default, bounded Anthropic context recovery, preventive Anthropic terminal warning, all ten on-demand account integrations and offline PlantUML preview verified |
 | `PARTIAL` | 0 | No remaining criterion classified PARTIAL |
 | `ABSENT` | 0 | No remaining criterion classified ABSENT |
-| `TO BE DEFINED` | 6 | Product/security/capability scope arbitration required |
+| `TO BE DEFINED` | 5 | Product/security/capability scope arbitration required |
 | `BLOCKED` | 0 | No audit-wide external blocker |
 | `IN PROGRESS` | 0 | No criterion separately classified IN PROGRESS |
 | `GAP ACCEPTED` | 1 | SES-03: Pi/Pi Web journal formats stay separate (§240) |
-| **Total** | **56** | **89.3% closed: (49 + 1) / 56 × 100** |
+| **Total** | **56** | **91.1% closed: (50 + 1) / 56 × 100** |
 
 This percentage is **not a functional parity score**. It measures closure of this report's deliberately bounded criteria, including unresolved decisions.
 
-**Latest closure checkpoint — §241:** MOD-04 is DONE in the selected Anthropic Messages context-token overflow scope. Global: IN PROGRESS, 50/56 closed (89.3%), 6 TO BE DEFINED and none PARTIAL or ABSENT.
+**Latest closure checkpoint — §242:** RUN-02 is DONE for the approved Anthropic-only preventive terminal warning, without telemetry. Global: IN PROGRESS, 51/56 closed (91.1%), 5 TO BE DEFINED and none PARTIAL or ABSENT.
 
 **Historical implementation checkpoint — §44:** Private optional package-state watermarks use existing locks/atomic writes, never note bodies or catalogue fields. Passive status GET is distinct from silent initialization and receipt-bound acknowledgement. Both CLI hosts acknowledge only after filtered/redacted output and flush; resumed/forked/print/JSON/RPC paths stay silent. Web literal pre/details content has unread counts, cold reconstruction, explicit Mark as read and workspace/trust/lifetime guards. No AiHarness changelog authoring/generation/human review, automatic assets, telemetry or plugin browser code is introduced.
 
@@ -61,7 +61,7 @@ This percentage is **not a functional parity score**. It measures closure of thi
 | Models and economics | 5 | 0 | 0 | 1 | 0 | 0 | 0 | 6 |
 | Sessions | 3 | 0 | 0 | 0 | 0 | 0 | 1 | 4 |
 | Extensions | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 2 |
-| Operations and SDK | 5 | 0 | 0 | 1 | 0 | 0 | 0 | 6 |
+| Operations and SDK | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 6 |
 | Web presentation and diagnostics | 3 | 0 | 0 | 2 | 0 | 0 | 0 | 5 |
 | Shared baseline | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 6 |
 | Files and previews | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 6 |
@@ -111,7 +111,7 @@ Each row states observed behavior, the bounded delta and evidence needed to clos
 | ID | Status | Pi / Pi Web versus AiHarness; evidence and completion criterion |
 |---|---|---|
 | RUN-01 | DONE | Approved B delivers `ai-harness-web status`, `open`, `stop` for verified local Unix launcher instances and explicit official-source `update --check`. Installed PATH, reused-port/stale receipt and different-UID tests qualify the native boundary. No public shutdown API, arbitrary PID signaling, service-manager takeover, automatic update/installation or Windows lifecycle claim. Sources P2/W6/A9; see §234. |
-| RUN-02 | TO BE DEFINED | Pi documents install telemetry, optional analytics and paid-extra-usage warnings. AiHarness's CLI explicitly marks corresponding settings unsupported. Sources P1/A1. Treat privacy reporting and actionable billing warnings as separate choices: do not enable telemetry merely for parity. Close with an explicit outbound-data policy and tests or rejection; billing warnings need independent credential/account authority. |
+| RUN-02 | DONE | Approved B: an Anthropic-only preventive notice in the native interactive terminal when the actual selected adapter is the native subscription OAuth adapter. On by default, once per terminal, disable with `warnings.anthropicExtraUsage:false`. No account/credential lookup for the notice, no telemetry or analytics, and no Print/JSON/RPC changes. Sources P1/A1; see §242. |
 | RUN-03 | DONE | Zero-argument native Node SDK composes the approved group-only workspace trust, configured resources, provider/auth catalogue, model selection and native persistent sessions. Creation, resume, fork and native import replace the outgoing handle after durable settlement; model fallback and owned OAuth refresh are qualified. Explicit options remain default-denied. Native Docker and genuine npm-installed Node evidence in §§235–236; no Pi ABI, journal or live-account compatibility. Sources P4/A6. |
 
 ### Web presentation and diagnostics
@@ -227,6 +227,7 @@ Only DONE and GAP ACCEPTED count toward closure. Implementation proposals need s
 | ID | Dated decision | Justification | Re-examination trigger |
 |---|---|---|---|
 | SES-03 | 2026-11-30: user chose A to keep the journal formats separate | No cross-format importer or shared writable store. Keep the verified native v2 import without taking on a foreign journal's private fields, ancestry and lifecycle semantics. This is not a decision on SEC-01 or credential interoperability. | An explicit future migration requirement opens a new criterion, scoped to read-only input, provenance and private-field policy. |
+| RUN-02 | 2026-11-30: user chose revised B after checking the pinned Pi source | Deliver only the Anthropic preventive warning, not a provider error alert, telemetry, analytics or an account query. Authority is the selected native subscription adapter, not a string prefix. | A new provider warning or outbound telemetry would require separate explicit scope and evidence. |
 | All open criteria | 2026-11-23: user requests the closest possible functional behavior to Pi and Pi Web, with explicit plugin implementation verification | Functional proximity is the preferred direction, replacing a neutral integrate-or-not stance. No individual implementation, foreign ABI compatibility promise, lifecycle-script permission, security weakening or accepted exclusion follows automatically | Concrete native capability/security contract and scoped acceptance evidence before implementation |
 | EXT-02, PLG-01–PLG-11 | 2026-11-23: user explicitly wants equivalent plugin impact, not compatibility with Pi plugins | Use native AiHarness contracts to achieve comparable application effects. Pi import/manifest/API adapters and unchanged upstream plugin execution are not acceptance requirements. Existing findings are reframed; this is not acceptance of reduced plugin capability | A demonstrated missing native effect or an explicit later request for interoperability |
 | EXT-02 / PLG-10 scoped tool-result behavior | 2026-11-23: user explicitly approves alignment with Pi on both identified points | Tool-result hooks may change bounded JSON details and normalized usage; handler failures preserve the last valid result and allow later handlers. Explicit veto/cancellation and host execution-capability ownership remain separate; no global permissive-hook policy | Scoped implementation/validation in §12; wider hooks/UI/session capabilities remain open |
@@ -281,7 +282,7 @@ Earlier recommendations below remain proposals and safety cautions, not decision
 | 5 | TERM-01–TERM-04 | Select terminal improvements individually: navigation and display usability before a general custom TUI/protocol stack | Medium to large; terminal capability/fallback matrix and PTYs |
 | 6 | RUN-01, RUN-03 | Verified local launcher control (§234) and configured Node startup with group-only trust, provider selection and session replacement (§§235–236) | Both closed in their native scopes; managed deployments and explicit SDK composition retain their existing authority |
 | 7 | CHAT-01, PREF-01 | Local PlantUML is delivered (§231); additional localization remains driven by user demand | CHAT-01 closed; PREF-01 needs locale/translation scope |
-| Preserve pending decision | EXT-01, EXT-02, MOD-03, RUN-02, SEC-01 | Preserve native identity, security, privacy and billable defaults. Do not adopt foreign stores/ABIs, Radius or telemetry without explicit scope; idle warming is separately approved in §237 | Potentially large compatibility burden; explicit scope/trust/economic decision first |
+| Preserve pending decision | EXT-01, EXT-02, MOD-03, SEC-01 | Preserve native identity, security, privacy and billable defaults. Do not adopt foreign stores/ABIs, Radius or telemetry without explicit scope; idle warming is separately approved in §237 | Potentially large compatibility burden; explicit scope/trust/economic decision first |
 | No duplicate work | BASE-01–BASE-06 | Keep existing native capabilities; investigate only reproducible functional deltas | No feature implementation recommended by this inventory |
 
 Upstream side-chat ADR still lists reply-back/promotion and empty-detour persistence follow-ups. They are not delivered upstream capabilities to count as AiHarness gaps.
@@ -447,6 +448,7 @@ Qualitative ordering only: no measured effort, performance benefit, exploit seve
 | 2026-11-30 | RUN-04; §239 | PARTIAL → DONE | `e872095b`: retire idle isolated instances and reactivate admitted factories on a new authorized run | 114 Docker tests in seven files and six focused Chromium cases, zero retries; build/types/architecture/docs | No passive factory execution or credential bootstrap, module rediscovery, shared-host eviction or external-writer interoperability; 48/56 DONE overall. |
 | 2026-11-30 | SES-03; §240 | TO BE DEFINED → GAP ACCEPTED | User chose A; §5 decision, native import boundary in `docs/ai/topics/session-sdk.md` and prior §236 receipt | Source review, 56-ID reconciliation, `make lint-docs`, `git diff --check` | Documentation only; no code change or new runtime claim. 49/56 closed, including one accepted gap. |
 | 2026-11-30 | MOD-04; §241 | PARTIAL → DONE | `414cdc3f`: native Anthropic HTTP token-overflow witness; scoped comparison to pinned Pi classifier and recovery source | 52 Docker tests in five owner files, isolated classifier comparison, `make lint-docs`, `git diff --check` | No runtime/default change. HTTP 413 request-size behavior is not covered by the closure. 50/56 closed including one accepted gap. |
+| 2026-11-30 | RUN-02; §242 | TO BE DEFINED → DONE | `b5dc0487`: approved Anthropic subscription notice only, native adapter identity, no telemetry | 34 Docker tests in five owners, including real regular/fullscreen PTYs and print/JSON/RPC process controls; build, types, architecture and docs | No other-provider, browser, real-account or invoice claim; 51/56 closed including one accepted gap. |
 
 ## 7. Glossary and Prefixes
 
@@ -4551,3 +4553,13 @@ Commits: `5000da25` (durable), `b0365558` / `a350f4f5` (Server and restart), `d6
 **Validation and limits.** `ai-harness:run04-close` (`sha256:bc8d47a6b9b47cb5f5f7479677d13521af27d193e5f563e5a0ea87963f6c91a0`) with the new test copied in, `--network none`: **52 tests passed in five owners**. Initial fixture attempts distinguished threshold compaction from explicit recovery and Anthropic `system` from `messages`; no runtime code or default changed. A separate synthetic HTTP 413 `request_too_large` classified as overflow in Pi but not as a typed context error in AiHarness; that concerns request size in bytes, not the selected context-token refusal. No 413 policy change, other provider/reasoning policy, real invoice, live account or whole-runtime parity claim.
 
 **MOD-04: DONE in the selected scope. Models and economics: 5/6 DONE. Audit: IN PROGRESS — 50/56 closed (89.3%), 6 TO BE DEFINED, none PARTIAL or ABSENT.**
+
+## 242. RUN-02 — Preventive Anthropic subscription warning, no telemetry (2026-11-30)
+
+**Pinned reference and decision.** Pi `packages/coding-agent/src/modes/interactive/interactive-mode.ts` (`maybeWarnAboutAnthropicSubscriptionAuth`) warns once in the interactive UI at startup or selection for Anthropic OAuth or a resolved `sk-ant-oat` prefix. This is preventive, not a provider overage response, quota query or proof of charges. `settings-defaults.ts` enables the warning and install telemetry separately; analytics defaults off. The user chose revised B: reproduce the preventive Anthropic effect only, without outbound reporting, analytics, account checks or warning-triggered credential refresh. No claim about other providers' billing rules.
+
+**Native delivery.** `b5dc0487` displays one local warning at startup or the next prompt boundary after selecting `anthropic` with the genuine native subscription OAuth adapter. It uses passive adapter provenance, never a key prefix, arbitrary raw bearer token or an extension label. Existing auth/transport decisions are unchanged. The linked account page is not requested or opened by the warning. `warnings.anthropicExtraUsage:false` opts out; the warning is not stored in the model transcript, session journal or Print/JSON/RPC output. Installed-reporting and analytics settings remain stored-only; no telemetry or usage service was added.
+
+**Qualification.** `ai-harness:run02-warning` (`sha256:21d81a2e5369d8ed79c78d954698de86d8f19eb595b173fc13dbfe626e84db97`) under `--network none`: **34 tests passed in five owners**, including five emitted regular/fullscreen PTY cases, one appearance after switching away/back, explicit opt-out, a prefix-shaped API key that does not warn, and three emitted Print/JSON/RPC OAuth process controls. Initial PTY fixture waited for `Switched to` instead of the native `Set model to` marker; the accepted run copies the corrected test only. Build, workspace/parity types, architecture and docs passed. All credentials and provider transports were synthetic; no browser, installed archive or live billing claim.
+
+**RUN-02: DONE. Operations and SDK: 6/6 DONE. Audit: IN PROGRESS — 51/56 closed (91.1%), 5 TO BE DEFINED, none PARTIAL or ABSENT.**
