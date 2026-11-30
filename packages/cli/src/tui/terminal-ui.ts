@@ -14,6 +14,7 @@ import { clipTerminalText, TerminalTextFilter, terminalText, wrapTerminalText } 
 import { terminalLink } from './terminal-presentation.js';
 import { graphicsSequence, sizePreview, type TerminalImageOptions } from './terminal-graphics.js';
 import type { TerminalLayoutSettings } from './terminal-settings.js';
+import { MermaidStream, TerminalMermaid, type MermaidMode } from './terminal-mermaid.js';
 
 interface TerminalTextRedactor {
   push(chunk: string): string;
@@ -79,6 +80,13 @@ export class TerminalUI {
   private readonly terminalLinks?: () => boolean;
   protected readonly terminalImage?: () => TerminalImageOptions | undefined;
   protected readonly layoutSettings?: () => TerminalLayoutSettings;
+  protected readonly mermaid = new TerminalMermaid();
+  protected mermaidMode(): MermaidMode { return this.layoutSettings ? this.layoutSettings().markdown?.mermaid ?? 'streaming' : 'off'; }
+
+  async projectMermaid(text: string, signal?: AbortSignal): Promise<string> {
+    if (this.mermaidMode() === 'off') return text;
+    return this.mermaid.project(this.safeText(text), Math.max(1, (process.stdout.columns ?? 80) - 4), signal);
+  }
   protected nextImageId(): number { return randomInt(1, 2 ** 32); }
   protected terminalStatus?: TerminalStatus;
 
@@ -262,16 +270,19 @@ export class TerminalUI {
   }
 
   /** Start a streaming response and return control for adding chunks */
-  startStreaming(workingFrame?: (step?: number) => string | undefined, _animated?: boolean): {
-    write: (text: string) => void;
+  startStreaming(workingFrame?: (step?: number) => string | undefined, _animated?: boolean, runSignal?: AbortSignal): {
+    write: (text: string) => void | Promise<void>;
     showHiddenThinking: (frame: () => string | undefined) => void;
-    finish: () => void;
+    finish: () => void | Promise<void>;
     cancel: () => void;
   } {
     this.isStreaming = true;
     const border = chalk.hex(this.theme.colors.borderMuted);
     const redactor = this.createSafeTextRedactor();
     const label = workingFrame?.();
+    const mode = this.mermaidMode(), lifetime = new AbortController();
+    const signal = runSignal ? AbortSignal.any([runSignal, lifetime.signal]) : lifetime.signal;
+    const stream = this.layoutSettings ? new MermaidStream(mode, this.mermaid, () => Math.max(1, (process.stdout.columns ?? 80) - 4), signal, () => this.codeIndent()) : undefined;
     process.stdout.write(this.padOutput(border(`┌─ Assistant${label ? ` · ${this.safeText(label)}` : ''}\n│ `)));
     const write = (text: string): void => {
       if (!text) return;
@@ -296,19 +307,30 @@ export class TerminalUI {
       }
       write(this.presentLinks(value));
     };
+    const project = (value: string, done = false): void | Promise<void> => {
+      if (!stream) { if (!signal.aborted) present(value, done); return; }
+      return stream.feed(value, done).then(next => { if (!signal.aborted) present(next, done); });
+    };
+    const settle = (): void => {
+      if (signal.aborted) return;
+      console.log('\n' + border('└──────────────'));
+      this.isStreaming = false;
+      lifetime.abort();
+    };
     return {
-      write: (text: string) => present(redactor.push(text)),
+      write: (text: string) => project(redactor.push(text)),
       showHiddenThinking: frame => {
         const label = this.isStreaming && !this.layoutSettings?.().hideThinkingBlock && frame();
         if (label) present(`\n${this.safeText(label)}\n`);
       },
-      finish: () => {
-        present(redactor.flush(), true);
-        console.log('\n' + border('└──────────────'));
-        this.isStreaming = false;
+      finish: (): void | Promise<void> => {
+        const projected = project(redactor.flush(), true);
+        if (projected) return projected.then(settle);
+        settle();
       },
       cancel: () => {
-        present(redactor.flush(), true);
+        lifetime.abort();
+        present((stream?.cancel() ?? '') + redactor.flush(), true);
         console.log(chalk.hex(this.theme.colors.warning)('[Interrupted]'));
         this.isStreaming = false;
       },

@@ -69,6 +69,9 @@ export class FullscreenUI extends TerminalUI {
   private inputBusy = false;
   private status = 'Prêt';
   private streamingContent = '';
+  private streamingDiagram?: { text: string; width: number };
+  private streamEpoch?: object;
+  private readonly diagramFrames = new Map<string, { text: string; width: number }>();
   private workingFrame?: (step?: number) => string | undefined;
   private workingStep = 0;
   private workingTimer?: NodeJS.Timeout;
@@ -356,8 +359,11 @@ export class FullscreenUI extends TerminalUI {
     this.workingTimer = undefined;
   }
 
-  startStreaming(workingFrame?: (step?: number) => string | undefined, animated = false): ReturnType<TerminalUI['startStreaming']> {
+  startStreaming(workingFrame?: (step?: number) => string | undefined, animated = false, runSignal?: AbortSignal): ReturnType<TerminalUI['startStreaming']> {
     this.stopWorkingAnimation();
+    const epoch = {};
+    this.streamEpoch = epoch;
+    this.streamingDiagram = undefined;
     this.workingFrame = workingFrame;
     this.workingStep = 0;
     if (animated && this.active) this.workingTimer = setInterval(() => {
@@ -383,6 +389,8 @@ export class FullscreenUI extends TerminalUI {
       append(redactor.flush());
       this.isStreaming = false;
       this.streamingContent = '';
+      this.streamingDiagram = undefined;
+      this.streamEpoch = undefined;
       this.stopWorkingAnimation();
       this.workingFrame = undefined;
       this.hiddenThinkingFrame = undefined;
@@ -390,9 +398,15 @@ export class FullscreenUI extends TerminalUI {
       this.render();
     };
     return {
-      write: (text: string) => {
-        if (!this.isStreaming) return;
+      write: async (text: string) => {
+        if (!this.isStreaming || this.streamEpoch !== epoch || runSignal?.aborted) return;
         append(redactor.push(text));
+        const raw = this.streamingContent, width = this.diagramWidth();
+        if (this.mermaidMode() === 'streaming' && /mermaid/iu.test(raw)) {
+          const projected = await this.mermaid.project(raw, width, runSignal);
+          if (this.streamEpoch !== epoch || raw !== this.streamingContent || runSignal?.aborted) return;
+          this.streamingDiagram = width === this.diagramWidth() && projected !== raw ? { text: projected, width } : undefined;
+        }
         this.render();
       },
       showHiddenThinking: frame => {
@@ -403,6 +417,17 @@ export class FullscreenUI extends TerminalUI {
       finish: () => finish('Réponse terminée'),
       cancel: () => finish('Réponse interrompue'),
     };
+  }
+
+  private diagramWidth(): number { return Math.max(1, (this.configuredColumns ?? this.output.columns ?? 80) - 2); }
+
+  async rememberMermaid(content: string, signal: AbortSignal, current: () => boolean): Promise<void> {
+    if (this.mermaidMode() === 'off' || !current() || !/mermaid/iu.test(content)) return;
+    const raw = this.safeText(content), width = this.diagramWidth();
+    const text = await this.mermaid.project(raw, width, signal);
+    if (text === raw || signal.aborted || !current()) return;
+    this.diagramFrames.set(raw, { text, width });
+    if (this.diagramFrames.size > 16) this.diagramFrames.delete(this.diagramFrames.keys().next().value!);
   }
 
   scrollUp(lines = 3): void { this.viewport.scroll(-lines); }
@@ -449,8 +474,10 @@ export class FullscreenUI extends TerminalUI {
     const title = this.fit(` ${this.safeText(status ? `${heading} · ${status}` : heading).replace(/\s+/g, ' ')} `, width);
     const transcript = view
       ? { lines: view.map(line => this.safeText(line)) } : this.getRenderedTranscriptLines(viewportHeight, outputPad);
-    const streaming = !view && this.streamingContent
-      ? this.wrap(`Assistant: ${this.indentCodeFences(this.streamingContent)}`, innerWidth)
+    const streamText = this.mermaidMode() === 'streaming' && this.streamingDiagram && this.streamingDiagram.width <= innerWidth
+      ? this.streamingDiagram.text : this.streamingContent;
+    const streaming = !view && streamText
+      ? this.wrap(`Assistant: ${this.indentCodeFences(streamText)}`, innerWidth)
           .map(line => ' '.repeat(outputPad) + chalk.hex(this.theme.colors.text)(line))
       : [];
     const thinking = !view && this.isStreaming && !layout?.hideThinkingBlock ? this.hiddenThinkingFrame?.() : undefined;
@@ -568,7 +595,12 @@ export class FullscreenUI extends TerminalUI {
           : entry.type === 'command'
             ? this.theme.colors.toolOutput
             : this.theme.colors.muted;
-      const body = this.stripAnsi(this.displayText(entry));
+      let body = this.stripAnsi(this.displayText(entry));
+      if (this.mermaidMode() !== 'off' && this.diagramFrames.size && /mermaid/iu.test(body)) {
+        const raw = this.stripAnsi(this.displayText({ ...entry, hiddenThinking: undefined }));
+        const projected = this.diagramFrames.get(raw);
+        if (projected && projected.width <= width && body.endsWith(raw)) body = body.slice(0, body.length - raw.length) + projected.text;
+      }
       if (!body && entry.hiddenThinking && this.layoutSettings?.().hideThinkingBlock) continue;
       for (const line of this.wrap(`${prefix}${this.indentCodeFences(body)}`, width)) lines.push(' '.repeat(pad) + chalk.hex(color)(line));
       if (options && tool?.entry === entry) {

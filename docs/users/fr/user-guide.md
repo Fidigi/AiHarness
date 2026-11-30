@@ -201,6 +201,8 @@ Sans sélecteur de session, chaque invocation démarre une nouvelle session. `--
 
 La variable `AI_HARNESS_TUI_MODE=regular|fullscreen` permet aussi de définir le mode. L’option en ligne de commande reste prioritaire sur les réglages.
 
+`editorPaddingX`, `outputPad` et `autocompleteMaxVisible` règlent les marges et le nombre de suggestions visibles. `showHardwareCursor: true` utilise le curseur du terminal en plein écran ; `hideThinkingBlock: true` masque le raisonnement affiché sans modifier la conversation. `markdown.codeBlockIndent` règle l’indentation des blocs de code et `markdown.mermaid` accepte `streaming` (par défaut), `final` ou `off`. Les blocs Mermaid complets d’une réponse sont rendus localement s’ils tiennent dans le terminal ; un diagramme invalide ou trop large reste lisible comme code source. Aucun diagramme n’est envoyé à un service externe.
+
 En plein écran, faites défiler le transcript à la molette, avec Alt+molette pour de plus grands déplacements, ou en faisant glisser la barre. Faites glisser le pointeur pour sélectionner du texte ; un double clic sélectionne un mot et un triple clic une ligne affichée. Avec `fullscreenCopyOnSelect: false`, utilisez Ctrl+X pour copier la sélection. La prise en charge du presse-papiers dépend du terminal et du système. Réglez `fullscreenScrollbar` sur `auto` (par défaut), `always` ou `hidden`, et `fullscreenWheelScrollLines` sur `auto` (par défaut) ou sur un entier de 1 à 100.
 
 Par défaut, quitter le plein écran remet l’historique affichable du transcript dans le défilement principal du terminal, sans le brouillon ni les panneaux. Avec `fullscreenExitOutput: "resume-hint"`, seuls le message de sortie et, si elle est disponible, la commande de reprise sont affichés.

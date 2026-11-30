@@ -30,7 +30,6 @@ export function boundedCompletionCandidates(candidates: string[], max: number): 
 
 export function unsupportedCliSettings(settings: AgentSettings): string[] {
   return [...UNSUPPORTED_CLI_SETTINGS.filter(field => settings[field] !== undefined),
-    ...(settings.markdown?.mermaid === undefined ? [] : ['markdown.mermaid']),
     ...(['clearOnShrink', 'trueColor'] as const)
       .filter(field => settings.terminal?.[field] !== undefined).map(field => `terminal.${field}`)];
 }

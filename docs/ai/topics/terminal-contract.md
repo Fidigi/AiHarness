@@ -97,7 +97,8 @@ The following inventory covers every canonical `AgentSettings` top-level field; 
 | `terminal.hyperlinks` | `auto` (default) detects a known direct terminal; `false` disables, `true` explicitly opts in where not blocked by a multiplexer. Only host-constructed complete HTTP(S) links with no credentials or controls. No URL is opened or fetched by AiHarness. |
 | `terminal.showTerminalProgress` | `false` by default. Opt-in OSC 9;4 indeterminate progress for owned Main agent runs, refreshed once a second and cleared at settlement, handoff or exit. Terminal/emulator support is independent of the native footer. |
 | `terminal.showImages`, `terminal.images`, `terminal.imageWidthCells` | Current admitted tool image preview only; `showImages: false` or `images: false` keeps text, `images: auto` detects a direct known terminal, explicit `kitty`/`iterm2` selects the encoder (multiplexers stay off). Width defaults to 60 cells and is clamped to the viewport and 80 cells. |
-| `terminal.clearOnShrink`, `terminal.trueColor`, `markdown.mermaid` | Unsupported stored-only fields |
+| `markdown.mermaid` | `streaming` (default) projects a completed assistant Mermaid fence during the response; `final` waits for settlement; `off` keeps the source and does not start a renderer. See [local diagram presentation](#local-diagram-presentation). |
+| `terminal.clearOnShrink`, `terminal.trueColor` | Unsupported stored-only fields; existing native clear and color detection remain |
 | `cacheWarming` | Consumed per provider turn; default `streaming`, optional `off`/`idle`, potentially billable economic/time-bounded replay; see [dispatch policies](./model-dispatch-policies.md) |
 | `showCacheMissNotices` | Consumed for bounded active-branch historical cache notices at startup and idle prompt boundaries in both hosts; reload affects subsequent presentation, never erases regular scrollback or disables billable warming |
 | `collapseChangelog` | Consumed for fresh-session package notes in both real TTY hosts: condensed package/version lines versus inert full text; silent initial baseline, acknowledge after output/flush, no resumed/forked or print/JSON/RPC output. Future-startup preference only; no AiHarness changelog authoring |
@@ -136,6 +137,12 @@ Each configured unsupported field produces a fixed value-free warning on interac
 - Add an editor operation in `editor-state.ts`, declare its native action/default in `terminal-actions.ts`, and exercise both actual PTYs; update the 29-action inventory/page expectations deliberately, not by weakening assertions.
 - Support a stored-only setting by implementing its actual consumer and lifecycle in both applicable hosts, removing only its matching unsupported entry, then testing dispatch/reload/negative authority. Never equate JSON-schema acceptance with implementation.
 - Extend terminal protocols only with explicit negotiation, bounds, cancellation and cleanup tests; keep terminal-generated input separate from pasted or untrusted provider text.
+
+## Local Diagram Presentation
+
+On a physical Main TTY, assistant fences render as inert Unicode using `lovely-mermaid` 0.3.3. Only complete backtick/tilde Mermaid fences outside another code fence are eligible. No network, browser, link directive execution, remote renderer or raw OSC/CSI from the diagram. The owned worker accepts at most 8 KiB and 64 source lines per diagram, four diagrams per response, a one-second deadline, bounded heap and a bounded plain-text result. A refusal, warning, oversized or over-wide result preserves the source. Print/JSON/RPC, journals, export and provider input retain literal source; cached fullscreen presentation is not restored from or written to the journal.
+
+Regular terminal scrollback cannot repaint emitted bytes: it holds only a bounded fenced suffix (at most 64 KiB) to preserve output order. In `streaming`, a completed fence can appear before the run ends. In `final`, any earlier ordinary text can stream while the held suffix is emitted at settlement. Fullscreen `final` can show the literal source during streaming and replace it only after the accepted response. Resize to a narrower viewport can withdraw a previous projection without re-running the diagram during repaint. Stop/failure/retired owners do not publish a late rendered result.
 
 ## Related Domains
 

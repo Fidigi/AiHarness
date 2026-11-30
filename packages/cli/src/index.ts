@@ -2606,16 +2606,16 @@ async function main(): Promise<void> {
             if (shuttingDown || operationController.signal.aborted) return;
             const workingFrame = printMode ? undefined : await captureStreamFrame('working', operationController.signal);
             if (shuttingDown || operationController.signal.aborted) return;
-            streamWriter = printMode ? null : terminal.startStreaming(workingFrame?.read, workingFrame?.animated);
+            streamWriter = printMode ? null : terminal.startStreaming(workingFrame?.read, workingFrame?.animated, operationController.signal);
             isStreaming = true;
             keyBindings.setStreaming(true);
             return jsonOutput?.events.startAssistant(effectiveProvider, effectiveModel);
           },
-          onTextDelta: chunk => {
+          onTextDelta: async chunk => {
             partialContent += chunk;
             streamedAssistantContent = partialContent;
             if (!isStreaming) return;
-            streamWriter?.write(chunk);
+            await streamWriter?.write(chunk);
             return jsonOutput?.events.textDelta(chunk);
           },
           onReasoningDelta: async delta => {
@@ -2633,12 +2633,12 @@ async function main(): Promise<void> {
           onComplete: () => {
             isStreaming = false;
             keyBindings.setStreaming(false);
-            streamWriter?.finish();
+            return streamWriter?.finish();
           },
           onError: async error => {
             isStreaming = false;
             keyBindings.setStreaming(false);
-            if (fullscreenTerminal?.isCurrentlyStreaming()) streamWriter?.cancel();
+            if (terminal.isCurrentlyStreaming()) streamWriter?.cancel();
             // The shared loop cannot save a response from a rejected turn. Retain
             // only delivered, already-redacted output; never pending tool calls,
             // invented usage, cancelled work or an automatic compaction request.
@@ -2677,11 +2677,12 @@ async function main(): Promise<void> {
           if (jsonOutput) void jsonOutput.events.codemodeProgress(progress).catch(error => reportError(String(error)));
           else reportOutput(`[codemode ${progress.call.id}] ${progress.call.name}: ${progress.call.state}`);
         },
-        onAssistantResponse: response => {
+        onAssistantResponse: async response => {
           // Regular output cannot rewrite previously streamed lines. Show the
           // accepted final replacement explicitly; fullscreen redraws history.
           if (!printMode && !fullscreenTerminal && response.content !== streamedAssistantContent) {
-            terminal.displayAssistantMessage(response.content);
+            const display = await terminal.projectMermaid(response.content, operationController.signal);
+            if (!operationController.signal.aborted && !shuttingDown) terminal.displayAssistantMessage(display);
           }
           return jsonOutput?.events.finishAssistant(response);
         },
@@ -2740,6 +2741,11 @@ async function main(): Promise<void> {
               const owned = view?.current() ? view.display : undefined;
               const hiddenThinking = messageId && hasReasoning && !operationController.signal.aborted ? turnThinking : undefined;
               if (!content && !hiddenThinking) return;
+              if (fullscreenTerminal && content) {
+                const id = currentSessionId, source = sessionManager.get(id), epoch = hostControlLifetime.signal;
+                await fullscreenTerminal.rememberMermaid(owned?.text ?? content, operationController.signal,
+                  () => !shuttingDown && !epoch.aborted && conversationRun === ownedRun && currentSessionId === id && sessionManager.get(id) === source);
+              }
               terminal.addTranscriptEntry({type:'assistant',content,...(owned?{display:owned}:{}),hiddenThinking});
               if(owned&&owned.revision===extensionRegistry.getMarkdownRevision()&&!fullscreenTerminal&&owned.text!==content)terminal.displayAssistantMessage(owned.text);
             }

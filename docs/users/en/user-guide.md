@@ -201,6 +201,8 @@ Without a session selector, each invocation starts a new session. `--resume` req
 
 The `AI_HARNESS_TUI_MODE=regular|fullscreen` variable also sets the mode. The command-line option takes priority over settings.
 
+For terminal presentation, `editorPaddingX`, `outputPad` and `autocompleteMaxVisible` control margins and the visible completion list. `showHardwareCursor: true` uses the terminal caret in fullscreen, and `hideThinkingBlock: true` hides the reasoning display without changing the conversation. Set `markdown.codeBlockIndent` for fenced code and `markdown.mermaid` to `streaming` (default), `final` or `off`. Complete assistant Mermaid fences are rendered locally when they fit the terminal; invalid or wide diagrams remain readable source. The diagram renderer does not send data to any service.
+
 In fullscreen, scroll the transcript with the wheel, use Alt+wheel for larger steps, or drag the scrollbar. Drag to select transcript text; double-click selects a word and triple-click a rendered line. With `fullscreenCopyOnSelect: false`, use Ctrl+X to copy the selection instead. Clipboard support depends on your terminal and platform. Set `fullscreenScrollbar` to `auto` (default), `always`, or `hidden`, and `fullscreenWheelScrollLines` to `auto` (default) or 1–100.
 
 By default, leaving fullscreen copies the visible transcript history to the terminal’s main scrollback, but not the draft or panels. Set `fullscreenExitOutput: "resume-hint"` to leave the conversation out of scrollback and show only the exit message and resume command when available.
