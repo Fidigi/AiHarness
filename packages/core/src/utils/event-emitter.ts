@@ -7,9 +7,9 @@ import type { ExtensionProviderResponseEvent, ExtensionProviderStreamEvent } fro
 export type EventHandler<T = void> = (data: T) => void | Promise<void>;
 
 export interface EventMap {
-  'session:activate': { sessionId: string; reason: 'startup' | 'reload' }
+  'session:activate': { sessionId: string; reason: 'startup' | 'reload' | 'resume' }
     | { sessionId: string; reason: 'new' | 'switch' | 'fork' | 'clone'; previousSessionId: string };
-  'session:deactivate': { sessionId: string; reason: 'quit' | 'reload' }
+  'session:deactivate': { sessionId: string; reason: 'quit' | 'reload' | 'idle' }
     | { sessionId: string; reason: 'new' | 'switch' | 'fork' | 'clone'; nextSessionId: string };
   'session:create': { sessionId: string; title?: string };
   'session:delete': { sessionId: string };

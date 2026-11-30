@@ -236,7 +236,7 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>, rea
     const disconnected = () => { if (!response.writableEnded) controller.abort(); };
     response.once('close', disconnected);
     const reloadCaller=request.body?.acceptSessionReload===true?capturePackageCaller(request):undefined;
-    let projectLease:AbortSignal|undefined;
+    let projectLease:AbortSignal|undefined, releaseActivity: (() => void) | undefined;
     const retireProjectCommand=()=>controller.abort();
     try {
       const services = await servicesPromise;
@@ -244,6 +244,11 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>, rea
       const requestInteraction = services.agentRuntime.createExtensionInteractionRequester(request.params.sessionId);
       const requestTerminalComponent = services.agentRuntime.createTerminalComponentRequester(request.params.sessionId, controller.signal);
       const intentSource = services.sessionManager.get(request.params.sessionId);
+      if (intentSource) {
+        if (services.isSessionExtensionDormant?.(intentSource)) {
+          response.status(409).json({ code: 'SESSION_EXTENSIONS_INACTIVE', error: 'Send a prompt to resume the session extensions.' }); return;
+        }
+      }
       const registry = services.agentRuntime.getSessionExtensionRegistry(request.params.sessionId);
       const isolated = registry !== services.extensionRegistry;
       const ownsRegistry = () => services.agentRuntime.getSessionExtensionRegistry(request.params.sessionId) === registry;
@@ -305,6 +310,7 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>, rea
           response.status(409).json({error:'Extension command context changed.',code:'EXTENSION_COMMAND_CHANGED'});
           return;
         }
+        releaseActivity = services.retainSessionActivity?.(session);
         const viewEligible = !!intentCwd && !!hostControl && projectTrusted && current();
         const acceptsIntent = request.body?.acceptDraftText === true && viewEligible;
         const acceptsPaste = request.body?.acceptEditorPaste === true && viewEligible;
@@ -455,6 +461,7 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>, rea
     } catch (error) {
       next(error);
     } finally {
+      releaseActivity?.();
       projectLease?.removeEventListener('abort',retireProjectCommand);
       controller.abort(); response.off('close', disconnected);
     }
@@ -614,6 +621,7 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>, rea
   }));
 
   router.post('/runs', operation(async (request: Request, response: Response, next): Promise<void> => {
+    let releaseActivity: (() => void) | undefined;
     const lifetime = sessionCopyRequest(request, response);
     const current = (): void => lifetime.signal.throwIfAborted();
     try {
@@ -682,7 +690,19 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>, rea
       );
       const explicitOverrideProtocol = Array.isArray(body.settingOverrides);
       checkBranch();
-      if (session) checkSessionReload(services,session.id);
+      if (session) {
+        checkSessionReload(services, session.id);
+        if (session.cwd === cwd && session.workspaceId === workspace.id) releaseActivity = services.retainSessionActivity?.(session);
+        if (services.isSessionExtensionDormant?.(session)) {
+          const source = session;
+          const live = () => !lifetime.signal.aborted && services.sessionManager.get(source.id) === source
+            && source.cwd === cwd && source.workspaceId === workspace.id && (!sameTree || sameTree());
+          if (!live() || !await services.resumeSessionExtensions?.(source, lifetime.signal, live)) {
+            throw Object.assign(new Error('Session extensions could not be resumed.'), { status: 409, code: 'SESSION_EXTENSIONS_INACTIVE' });
+          }
+          current(); checkBranch();
+        }
+      }
       const side = session ? readSideChat(session) : undefined;
       if (side === false) { response.status(409).json({ code: 'SIDE_CHAT_UNAVAILABLE', error: 'Invalid side chat policy.' }); return; }
       if (!session) {
@@ -757,6 +777,7 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>, rea
     } catch (error) {
       next(error);
     } finally {
+      releaseActivity?.();
       lifetime.dispose();
     }
   }));

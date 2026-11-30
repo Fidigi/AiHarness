@@ -76,6 +76,9 @@ export interface RuntimeServices {
   captureSelectionChange?(session: Session, caller: AbortSignal): (() => Promise<void>) | undefined;
   reloadSessionExtensions?(source:Session, signal:AbortSignal, current:()=>boolean, commit:()=>void):Promise<boolean>;
   isSessionExtensionReloading?(sessionId:string):boolean;
+  isSessionExtensionDormant?(source:Session):boolean;
+  resumeSessionExtensions?(source:Session, signal:AbortSignal, current:()=>boolean):Promise<boolean>;
+  retainSessionActivity?(source:Session):()=>void;
   readWorkspaceCommands(cwd?:string,projectId?:string,sessionId?:string):Promise<ReturnType<ExtensionRegistry['getCommands']>>;
   sessionManager: SessionManager;
   sessionStore: JsonlSessionStore;
@@ -252,10 +255,14 @@ export async function createRuntimeServices(
     skillCatalog,
     dataDir,
   );
-  const sessionGenerations = new Map<Session, {
+  type SessionGeneration = {
     registry: ExtensionRegistry; authorize(): Promise<boolean>; authorizeRoot(): Promise<boolean>;
-    detachJournal(): void; retire(): Promise<void>;
-  }>();
+    detachJournal(): void; retire(): Promise<void>; stopIdle?(): void; touch?(): void;
+  };
+  const sessionGenerations = new Map<Session, SessionGeneration>();
+  const dormantGenerations = new Map<Session, { cwd: string; workspaceId: string; dev: number; ino: number;
+    replay: ReturnType<ExtensionRegistry['captureFactoryReplay']> }>();
+  const sessionActivity = new WeakMap<Session, number>();
   extensionRegistry.attachSessionManager(sessionManager, async cwd =>
     await workspaceManager.resolve(cwd,{kind:'directory'})===cwd&&await trustManager.isTrusted(cwd),
     session => sessionGenerations.get(session));
@@ -643,7 +650,9 @@ export async function createRuntimeServices(
     }).values.autoCompaction !== false;
   });
   sessionManager.on('session:delete', async ({ sessionId }) => {
-    if (!sessionManager.get(sessionId)) await mcpHost.releaseSession(sessionId);
+    const live = sessionManager.get(sessionId);
+    for (const source of dormantGenerations.keys()) if (source.id === sessionId && source !== live) dormantGenerations.delete(source);
+    if (!live) await mcpHost.releaseSession(sessionId);
   });
   sessionManager.on('compaction:start', event => {
     if (event.automatic) agentRuntime.publishSessionEvent(event.sessionId, 'compaction.started', event);
@@ -742,23 +751,26 @@ export async function createRuntimeServices(
   };
   const pendingSessionReloads = new Map<string, Promise<boolean>>();
   const closing = new AbortController();
-  const reloadSessionExtensions: NonNullable<RuntimeServices['reloadSessionExtensions']> = (source,caller,current,commit) => {
+  const reloadSessionExtensions = (source: Session, caller: AbortSignal, current: () => boolean, commit: () => void, resume = false): Promise<boolean> => {
     const {id,cwd,workspaceId,activeLeafId}=source, previous=sessionGenerations.get(source);
+    const dormant = dormantGenerations.get(source);
+    if (resume && (!dormant || dormant.cwd !== cwd || dormant.workspaceId !== workspaceId)) return Promise.resolve(!dormant);
     if (exclusiveHost || closing.signal.aborted || caller.aborted || !cwd || !workspaceId || !current()
       || pendingSessionReloads.size>=16 || pendingSessionReloads.has(id) || commandRuntime.hasPendingSessionCommand(id)
-      || !previous && sessionGenerations.size+pendingSessionReloads.size>=128) return Promise.resolve(false);
+      || !previous && !dormant && sessionGenerations.size+dormantGenerations.size+pendingSessionReloads.size>=128) return Promise.resolve(false);
     const reservation=agentRuntime.reserveSessionExtensionReload(source);
     if (!reservation) return Promise.resolve(false);
     const reload = async ():Promise<boolean> => {
       const signal=AbortSignal.any([caller,closing.signal]);
       const owns=()=>!signal.aborted && current() && sessionManager.get(id)===source
         && source.cwd===cwd && source.workspaceId===workspaceId && source.activeLeafId===activeLeafId
-        && sessionGenerations.get(source)===previous && !commandRuntime.hasPendingSessionCommand(id);
+        && sessionGenerations.get(source)===previous && dormantGenerations.get(source)===dormant && !commandRuntime.hasPendingSessionCommand(id);
       const trusted=async()=>await workspaceManager.resolve(cwd,{kind:'directory'})===cwd && await trustManager.isTrusted(cwd);
       const candidate=new ExtensionRegistry({providerFactories:'local'});
       let published=false,detachJournal:(()=>void)|undefined;
       try {
         const identity=await lstat(cwd);
+        if (resume && (identity.dev !== dormant?.dev || identity.ino !== dormant.ino)) return false;
         const check=async()=>{
           if (!owns() || !await trusted()) throw new Error('Session extension reload admission changed.');
           const root=await lstat(cwd);
@@ -768,18 +780,21 @@ export async function createRuntimeServices(
         };
         await check();
         if ((await workspaceManager.describe(cwd,true)).id!==workspaceId) return false;
-        const packages=await pluginService.getEnabledResourceLocations('extension',{cwd,projectId:workspaceId},{rejectInvalid:true});
-        await check();
-        await registerWorkspaceTools(candidate,workspaceManager);
-        await candidate.load('builtin:skills',registerSkills);
-        await candidate.load('builtin:subagents',registerSubagents);
-        const loader=new ExtensionModuleLoader(candidate,{
-          cwd,includeGlobalLocation:false,includeProjectLocation:true,
-          paths:[...packages.map(row=>row.path),path.join(dataDir,'extensions')+path.sep],
-          isolatedPackageFiles:()=>packages,isProjectTrusted:trusted,
-        });
-        const result=await loader.reload(cwd,check);
-        if (!result.committed || result.errors.length) return false;
+        if (resume && dormant) await dormant.replay(candidate, check);
+        else {
+          const packages=await pluginService.getEnabledResourceLocations('extension',{cwd,projectId:workspaceId},{rejectInvalid:true});
+          await check();
+          await registerWorkspaceTools(candidate,workspaceManager);
+          await candidate.load('builtin:skills',registerSkills);
+          await candidate.load('builtin:subagents',registerSubagents);
+          const loader=new ExtensionModuleLoader(candidate,{
+            cwd,includeGlobalLocation:false,includeProjectLocation:true,
+            paths:[...packages.map(row=>row.path),path.join(dataDir,'extensions')+path.sep],
+            isolatedPackageFiles:()=>packages,isProjectTrusted:trusted,
+          });
+          const result=await loader.reload(cwd,check);
+          if (!result.committed || result.errors.length) return false;
+        }
         await check();
         proxy.bindSessionProviders(candidate);
         await check();
@@ -796,10 +811,12 @@ export async function createRuntimeServices(
         commit();
         if (!reservation.publish(candidate)) return false;
         published=true;
-        const generation={registry:candidate,detachJournal,authorizeRoot,
+        dormantGenerations.delete(source);
+        const generation: SessionGeneration={registry:candidate,detachJournal,authorizeRoot,
           authorize:async()=>currentGeneration()&&await authorizeRoot()&&currentGeneration(),retire:async()=>{
           if (sessionGenerations.get(source)!==generation) return;
           sessionGenerations.delete(source);
+          generation.stopIdle?.();
           await Promise.all([disposeSessionRegistry(candidate),...(!sessionManager.get(id)?[mcpHost.releaseSession(id)]:[])]);
         }};
         sessionGenerations.set(source,generation);
@@ -810,6 +827,7 @@ export async function createRuntimeServices(
         const retirePrevious=async()=>{
           if (!previous) return;
           try {
+            previous.stopIdle?.();
             previous.detachJournal();
             await previous.registry.emitScoped('session:deactivate',{cwd,current:currentPublication,authorize:previous.authorizeRoot},
               {sessionId:id,reason:'reload'});
@@ -818,7 +836,8 @@ export async function createRuntimeServices(
         await Promise.allSettled([mcpHost.releaseSession(id),retirePrevious()]);
         await candidate.emitScoped('session:activate',{
           cwd,requireAuthorization:true,authorize:generation.authorize,current:currentPublication,
-        },{sessionId:id,reason:'reload'});
+        },{sessionId:id,reason:resume ? 'resume' : 'reload'});
+        if (idleMs) armIsolatedIdle(source, generation, { cwd, workspaceId, dev: identity.dev, ino: identity.ino });
         return true;
       } catch { return false; }
       finally {
@@ -829,6 +848,49 @@ export async function createRuntimeServices(
     pendingSessionReloads.set(id,pending);
     return pending;
   };
+  function armIsolatedIdle(source: Session, generation: SessionGeneration, root: { cwd: string; workspaceId: string; dev: number; ino: number }): void {
+    const { id } = source;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const owns = () => !closing.signal.aborted && sessionGenerations.get(source) === generation
+      && sessionManager.get(id) === source && source.cwd === root.cwd && source.workspaceId === root.workspaceId;
+    const touch = () => {
+      if (timer) clearTimeout(timer);
+      if (!owns()) return;
+      timer = setTimeout(expire, idleMs);
+      timer.unref?.();
+    };
+    function expire() {
+      if (!owns()) return;
+      if (sessionActivity.get(source) || pendingSessionReloads.has(id) || commandRuntime.hasPendingSessionCommand(id)) { touch(); return; }
+      const reservation = agentRuntime.reserveSessionExtensionReload(source);
+      if (!reservation) { touch(); return; }
+      const empty = new ExtensionRegistry({ providerFactories: 'local' });
+      const dormant = { ...root, replay: generation.registry.captureFactoryReplay() };
+      if (!reservation.publish(empty, true)) { reservation.release(); touch(); return; }
+      dormantGenerations.set(source, dormant);
+      sessionGenerations.delete(source);
+      generation.stopIdle?.();
+      generation.detachJournal();
+      const current = () => !closing.signal.aborted && dormantGenerations.get(source) === dormant
+        && sessionManager.get(id) === source && agentRuntime.getSessionExtensionRegistry(id) === empty;
+      const pending = Promise.resolve().then(async () => {
+        try {
+          await generation.registry.emitScoped('session:deactivate', { cwd: root.cwd, current, authorize: generation.authorizeRoot },
+            { sessionId: id, reason: 'idle' });
+        } finally {
+          await Promise.allSettled([disposeSessionRegistry(generation.registry), mcpHost.releaseSession(id)]);
+        }
+        return true;
+      }).catch(() => false).finally(() => { reservation.release(); pendingSessionReloads.delete(id); });
+      pendingSessionReloads.set(id, pending);
+    }
+    const detach = agentRuntime.journal.subscribe(id, event => {
+      if (event.type === 'run.completed' || event.type === 'run.stopped' || event.type === 'run.failed') touch();
+    });
+    generation.touch = touch;
+    generation.stopIdle = () => { if (timer) clearTimeout(timer); detach(); };
+    touch();
+  }
   const close = createRuntimeCloser({
     terminal: terminalRuntime,
     subagents: subagentRuntime,
@@ -836,8 +898,8 @@ export async function createRuntimeServices(
     extensions: { shutdown:async()=>{
       closing.abort();
       await Promise.allSettled(pendingSessionReloads.values());
-      await Promise.allSettled([...sessionGenerations.values()].map(({registry})=>disposeSessionRegistry(registry)));
-      sessionGenerations.clear();await extensionRegistry.shutdown();
+      await Promise.allSettled([...sessionGenerations.values()].map(({registry,stopIdle})=>{stopIdle?.();return disposeSessionRegistry(registry);}));
+      sessionGenerations.clear();dormantGenerations.clear();await extensionRegistry.shutdown();
     } },
     agents: agentRuntime,
   });
@@ -862,7 +924,10 @@ export async function createRuntimeServices(
       const owns = () => !signal.aborted && !closing.signal.aborted && sessionManager.get(id) === session
         && session.cwd === cwd && session.workspaceId === workspaceId;
       if (cwd && owns() && await workspaceManager.resolve(cwd, { kind: 'directory' }).catch(() => undefined) === cwd
-        && await trustManager.isTrusted(cwd) && owns()) mcpHost.renewIdleRetention(id, cwd);
+        && await trustManager.isTrusted(cwd) && owns()) {
+        mcpHost.renewIdleRetention(id, cwd);
+        sessionGenerations.get(session)?.touch?.();
+      }
       return Math.min(60_000, Math.floor(idleMs / 3));
     },
     mcpInventory,
@@ -881,7 +946,21 @@ export async function createRuntimeServices(
     subagentRuntime,
     terminalRuntime,
     reloadResources,
-    ...(!exclusiveHost?{captureSelectionChange,reloadSessionExtensions,isSessionExtensionReloading:(id:string)=>pendingSessionReloads.has(id)}:{}),
+    ...(!exclusiveHost?{captureSelectionChange,reloadSessionExtensions,isSessionExtensionReloading:(id:string)=>pendingSessionReloads.has(id),
+      isSessionExtensionDormant: (source: Session) => dormantGenerations.has(source),
+      resumeSessionExtensions: (source: Session, signal: AbortSignal, current: () => boolean) =>
+        reloadSessionExtensions(source, signal, current, () => {}, true),
+      retainSessionActivity(source: Session) {
+        if (!idleMs || !sessionGenerations.has(source) && !dormantGenerations.has(source)) return () => {};
+        sessionActivity.set(source, (sessionActivity.get(source) ?? 0) + 1);
+        return () => {
+          const count = sessionActivity.get(source) ?? 1;
+          if (count > 1) sessionActivity.set(source, count - 1);
+          else sessionActivity.delete(source);
+          sessionGenerations.get(source)?.touch?.();
+        };
+      },
+    }:{}),
     resolvePackages,
     createDirectChatHost,
     captureExtensionWorkspace,

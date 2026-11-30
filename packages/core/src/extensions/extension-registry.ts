@@ -701,6 +701,13 @@ export class ExtensionRegistry {
     }
   }
 
+  /** Capture only the admitted factories, not their live registrations or a disk reload recipe. */
+  captureFactoryReplay(): (target: ExtensionRegistry, checkAdmission: () => Promise<void>) => Promise<void> {
+    const factories = [...this.loaded.values()].map(({ id, factory, source, packageContributions }) =>
+      ({ id, factory, source, packageContributions }));
+    return async (target, checkAdmission) => target.replaceManaged([], factories, { checkAdmission });
+  }
+
   /** Host-only snapshot for an in-place loader. Retired observers receive only a committed reload receipt. */
   captureReloadDeparture(ids:ReadonlySet<string>) {
     const observations=[...this.loaded.values()].filter(owner=>ids.has(owner.id)).flatMap(owner=>

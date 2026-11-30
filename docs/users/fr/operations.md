@@ -32,7 +32,7 @@ En développement, API3099 et Vite3080 sont deux processus ; le lanceur de produ
 | `AI_HARNESS_MASTER_KEY` | Credentials fournisseur/MCP chiffrés durables. Séparez-la des sauvegardes et fichiers projet. |
 | `AI_HARNESS_ALLOWED_ORIGINS` | Origines supplémentaires acceptées, sans remplacer l’authentification ou HTTPS. |
 | `AI_HARNESS_DEFAULT_PROVIDER`, `AI_HARNESS_DEFAULT_MODEL`, `AI_HARNESS_DEFAULT_THINKING`, `AI_HARNESS_DEFAULT_TOOL_PRESET`, `AI_HARNESS_AUTO_COMPACTION` | Overrides d’environnement serveur, visibles comme valeurs effectives verrouillées plutôt que préférences navigateur modifiables. |
-| `AI_HARNESS_WEB_SESSION_IDLE_TIMEOUT_MS` | Rétention des connexions MCP des sessions Web inactives : 600 000 ms par défaut, 0 pour désactiver l’expiration. Valeurs positives de 1 000 à 2 147 483 647 ms. Lu au démarrage du serveur. |
+| `AI_HARNESS_WEB_SESSION_IDLE_TIMEOUT_MS` | Rétention des connexions MCP et des instances d’extensions isolées des sessions Web inactives : 600 000 ms par défaut, 0 pour désactiver l’expiration. Valeurs positives de 1 000 à 2 147 483 647 ms. Lu au démarrage du serveur. |
 | `AI_HARNESS_OFFLINE` / CLI `--offline` | Supprime découverte et travail automatique sur les credentials du CLI. **Ni pare-feu réseau, ni mode hors ligne du Web**. |
 
 La grammaire exacte, les valeurs par défaut et les contrôles supplémentaires restent dans le [guide utilisateur](./user-guide.md). Les clés propres aux fournisseurs ne doivent apparaître ni dans les captures ni dans les rapports d’incident.
@@ -57,7 +57,7 @@ La grammaire exacte, les valeurs par défaut et les contrôles supplémentaires 
 
 Administration CLI et rafraîchissement passif partagent les contrats Core :
 
-Un chat visible prolonge les connexions MCP déjà ouvertes pour sa session. Sans renouvellement, elles expirent après le délai configuré. Un run actif n’est pas évincé. Rouvrir le chat ne reconnecte pas MCP : le prochain run autorisé le fait. Le journal et le brouillon ne sont pas modifiés, mais les téléchargements MCP conservés peuvent expirer avec leur connexion.
+Un chat visible prolonge les connexions MCP déjà ouvertes pour sa session. Sans renouvellement, elles expirent après le délai configuré. Un run actif n’est pas évincé. Rouvrir le chat ne reconnecte pas MCP : le prochain run autorisé le fait. Le journal et le brouillon de l’onglet ne sont pas modifiés, mais les téléchargements MCP conservés peuvent expirer avec leur connexion. Les instances d’extensions isolées sont aussi libérées. Le prochain prompt autorisé les recrée à partir des fabriques déjà admises, pas des fichiers modifiés depuis. Rouvrir le chat ne les réactive pas. Le registre d’extensions partagé n’est pas évincé.
 
 ```sh
 ai-harness mcp login documentation --no-open --timeout 120

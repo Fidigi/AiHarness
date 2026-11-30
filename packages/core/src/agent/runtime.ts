@@ -303,7 +303,7 @@ export class AgentRuntime {
   private detachComponentEvents?: () => void;
   private readonly sessionManager: SessionManager;
   private readonly extensionRegistry: ExtensionRegistry;
-  private readonly sessionRegistries = new Map<Session, {registry:ExtensionRegistry;cwd:string;workspaceId?:string;detach():void}>();
+  private readonly sessionRegistries = new Map<Session, {registry:ExtensionRegistry;cwd:string;workspaceId?:string;suspended:boolean;detach():void}>();
   private readonly resolveProvider: AgentRuntimeOptions['resolveProvider'];
   private readonly specializedProviders?: SpecializedProviderSource;
   private readonly resolveThinking: NonNullable<AgentRuntimeOptions['resolveThinking']>;
@@ -397,6 +397,9 @@ export class AgentRuntime {
     if (this.starting.has(session.id) || (existing && (
       !existing.settled))) {
       throw Object.assign(new Error('Un agent est déjà actif pour cette session.'), { status: 409, code: 'SESSION_BUSY' });
+    }
+    if (this.sessionRegistries.get(session)?.suspended) {
+      throw Object.assign(new Error('Session extensions must be resumed first.'), { status: 409, code: 'SESSION_EXTENSIONS_INACTIVE' });
     }
     const effectiveRequest: StartAgentRunRequest = {
       ...request,
@@ -957,18 +960,18 @@ export class AgentRuntime {
     return this.publishSessionExtensionRegistry(source,registry);
   }
 
-  reserveSessionExtensionReload(source:Session): {publish(registry:ExtensionRegistry):boolean;release():void}|undefined {
+  reserveSessionExtensionReload(source:Session): {publish(registry:ExtensionRegistry, suspended?:boolean):boolean;release():void}|undefined {
     const release=this.reserveManualCompaction(source);
     if(!release)return;
     const pending=this.starting.get(source.id);
     let published=false;
-    return {release,publish:registry=>{
+    return {release,publish:(registry,suspended)=>{
       if(published || this.starting.get(source.id)!==pending)return false;
-      return published=this.publishSessionExtensionRegistry(source,registry);
+      return published=this.publishSessionExtensionRegistry(source,registry,suspended);
     }};
   }
 
-  private publishSessionExtensionRegistry(source:Session,registry:ExtensionRegistry):boolean {
+  private publishSessionExtensionRegistry(source:Session,registry:ExtensionRegistry,suspended=false):boolean {
     const cwd=source.cwd, previous=this.sessionRegistries.get(source);
     if(!cwd || this.hostControlsClosed || this.sessionManager.get(source.id)!==source
       || source.commands?.some(row=>row.status==='running'||row.status==='queued') || registry===this.extensionRegistry
@@ -978,7 +981,7 @@ export class AgentRuntime {
     const detachUI=this.markdownEnabled?registry.onUIChange(()=>this.clearWidgets(registry)):undefined;
     const detachMarkdown=this.markdownEnabled?registry.onMarkdownChange(()=>this.clearMarkdown(registry)):undefined;
     previous?.detach();
-    this.sessionRegistries.set(source,{registry,cwd,workspaceId,detach:()=>{detachUI?.();detachMarkdown?.();}});
+    this.sessionRegistries.set(source,{registry,cwd,workspaceId,suspended,detach:()=>{detachUI?.();detachMarkdown?.();}});
     return this.retireSessionExtensionInteractions(source);
   }
 

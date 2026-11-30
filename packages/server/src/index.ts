@@ -659,7 +659,8 @@ export function createApp(config?: ServerConfig): express.Application {
     if ((request.method === 'GET' && request.path === '/mcp')
       || (['GET','HEAD'].includes(request.method) && /^\/provider-registry\/extension-oauth\/?$/i.test(request.path))
       || (request.method === 'GET' && /^\/plugins\/release-notes\/?$/i.test(request.path))
-      || (request.method === 'POST' && /^\/plugins\/release-notes\/(initialize|acknowledge)\/?$/i.test(request.path))
+      || (request.method === 'POST' && (/^\/plugins\/release-notes\/(initialize|acknowledge)\/?$/i.test(request.path)
+        || /^\/agent\/sessions\/[^/]+\/lease\/?$/i.test(request.path)))
       || /^\/sessions\/ui-state(?:\/read)?\/?$/i.test(request.path)) {
       next();
       return;
