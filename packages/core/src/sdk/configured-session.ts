@@ -33,7 +33,8 @@ export interface ConfiguredSessionComposition {
   skillCommands: boolean;
   theme: TerminalTheme;
   themes: ThemeInventoryItem[];
-  controls: WeakMap<AgentSession, Pick<ConfiguredAgentSession, 'models' | 'setModel' | 'cycleModel' | 'theme' | 'themes'>>;
+  controls: WeakMap<AgentSession, Pick<ConfiguredAgentSession,
+    'models' | 'setModel' | 'cycleModel' | 'theme' | 'themes' | 'newSession' | 'switchSession' | 'forkSession'>>;
   models(): ConfiguredAgentModel[];
   authorizeProvider(name: string, signal?: AbortSignal): Promise<AiProvider | undefined>;
   thinking(model: ConfiguredAgentModel): ConfiguredAgentModel['thinkingLevel'];

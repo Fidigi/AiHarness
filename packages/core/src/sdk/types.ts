@@ -117,6 +117,12 @@ export interface ConfiguredAgentSession extends Omit<AgentSession, 'capabilities
   themes(): readonly ThemeInventoryItem[];
   setModel(model: string | Pick<ConfiguredAgentModel, 'provider' | 'id'>, options?: { persist?: boolean }): Promise<void>;
   cycleModel(direction?: 'forward' | 'backward', options?: { persist?: boolean }): Promise<ConfiguredAgentModel | undefined>;
+  /** Replace this handle after settling its run. A hook veto leaves it untouched. */
+  newSession(): Promise<ConfiguredAgentSession | undefined>;
+  /** Resume an entry in the configured store for this workspace, not an arbitrary file. */
+  switchSession(sessionId: string): Promise<ConfiguredAgentSession | undefined>;
+  /** Fork and retire this handle. The independent-copy fork() remains available. */
+  forkSession(entryId: string, options?: { title?: string; before?: boolean }): Promise<ConfiguredAgentSession | undefined>;
   fork(entryId: string, options?: { title?: string; before?: boolean }): Promise<ConfiguredAgentSession>;
   clone(title?: string): Promise<ConfiguredAgentSession>;
 }

@@ -22,6 +22,10 @@ it('composes the default trusted SDK group from native project and user settings
     observed.push({ body, authorization: request.headers.authorization });
     if (request.method !== 'POST' || request.url !== '/v1/chat/completions') { response.writeHead(404).end(); return; }
     response.writeHead(200, { 'content-type': 'text/event-stream' });
+    if (body.includes('held-runtime-replacement')) {
+      response.write(`data: ${JSON.stringify({ choices: [{ delta: { content: 'partial outgoing' } }] })}\n\n`);
+      return;
+    }
     response.end(`data: ${JSON.stringify({ choices: [{ delta: { content: JSON.parse(body).model === 'sibling-model' ? 'sibling reply' : 'configured reply' }, finish_reason: 'stop' }] })}\n\ndata: [DONE]\n\n`);
   });
   try {
@@ -43,6 +47,7 @@ it('composes the default trusted SDK group from native project and user settings
         api.registerCommand('configured-local-command', { description: 'Synthetic configured command',
           handler: args => { appendFileSync(new URL('../../command.log', import.meta.url), args); return 'Handled locally'; } });
         api.before('before:agent', event => ({ input: event.input + ' CONFIGURED_EXTENSION_EFFECT' }));
+        api.before('before:session:select', event => { if (event.reason === 'new' && existsSync(new URL('../../veto-new', import.meta.url))) return { cancel: true }; });
         return () => { if (existsSync(log)) appendFileSync(log, 'cleanup\\n'); };
       };`);
     const result = await run(process.execPath, ['--no-maglev', fixture, entry], { cwd, timeout: 20_000, env: {
@@ -51,7 +56,8 @@ it('composes the default trusted SDK group from native project and user settings
       LOCAL_BASE_URL: url,
     } });
     expect(result.stdout).toContain('configured SDK startup witness');
-    expect(observed).toHaveLength(2);
+    expect(observed).toHaveLength(3);
+    expect(observed[2]?.body).toContain('held-runtime-replacement');
     expect(observed[1]?.authorization).toBe('Bearer other-sdk-disposable-credential');
     expect(JSON.parse(observed[1]!.body).model).toBe('sibling-model');
     expect(observed[1]?.body).toContain('configured reply');
