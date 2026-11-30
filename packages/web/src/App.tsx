@@ -8,7 +8,6 @@ import ChatView from './components/ChatView';
 import { Icon } from './components/Icon';
 import IconControlHints from './components/IconControlHints';
 import WorkspacePanelBoundary from './components/WorkspacePanelBoundary';
-import LoginView from './components/LoginView';
 import PwaStatus from './components/PwaStatus';
 import CommandPaletteBoundary from './components/CommandPaletteBoundary';
 import StatusCenter from './components/StatusCenter';
@@ -22,6 +21,7 @@ import { currentEscapeModal, keyboardComposing } from './services/escape-stack';
 import { useEscapeLayer } from './hooks/useEscapeLayer';
 import { InteractionViewLifetime } from './services/interaction-scope';
 
+const LoginView = lazy(() => import('./components/LoginView'));
 const SettingsView = lazy(() => import('./components/SettingsView'));
 const Sidebar = lazy(() => import('./components/Sidebar'));
 const TerminalPanel = lazy(() => import('./components/TerminalPanel'));
@@ -37,6 +37,7 @@ function App() {
   const [settingsModal, setSettingsModal] = useState<HTMLElement | null>(null);
   const [terminalWorkspaceId, setTerminalWorkspaceId] = useState<string>();
   const [authenticated, setAuthenticated] = useState<boolean | null>(null);
+  const [basicAuthAvailable, setBasicAuthAvailable] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
   const hydrateWorkspace = useSessionStore(state => state.hydrateWorkspace);
@@ -94,6 +95,7 @@ function App() {
   useEffect(() => {
     const check = async () => {
       const result = await getWebAuthStatus();
+      setBasicAuthAvailable(result.data?.basicAuthAvailable === true);
       // Keep the offline shell usable when the status endpoint itself is unreachable.
       setAuthenticated(result.success ? Boolean(result.data?.authenticated) : true);
     };
@@ -253,7 +255,9 @@ function App() {
   });
 
   if (authenticated === null) return <div className="app-loading" role="status">{t('common.loading')}…</div>;
-  if (!authenticated) return <LoginView onLogin={() => setAuthenticated(true)} />;
+  if (!authenticated) return <Suspense fallback={<div className="app-loading" role="status">{t('common.loading')}…</div>}>
+    <LoginView basicAuthAvailable={basicAuthAvailable} onLogin={() => setAuthenticated(true)} />
+  </Suspense>;
 
   const terminalControl = workspace && terminalWorkspaceId !== workspace.id
     ? <button type="button" className="terminal-launcher" onClick={() => window.dispatchEvent(new Event('aih-open-terminal'))}

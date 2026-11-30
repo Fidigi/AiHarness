@@ -37,6 +37,10 @@ En développement, API3099 et Vite3080 sont deux processus ; le lanceur de produ
 
 La grammaire exacte, les valeurs par défaut et les contrôles supplémentaires restent dans le [guide utilisateur](./user-guide.md). Les clés propres aux fournisseurs ne doivent apparaître ni dans les captures ni dans les rapports d’incident.
 
+**Basic Auth en option.** Laissez `AI_HARNESS_WEB_BASIC_USER` et `AI_HARNESS_WEB_BASIC_PASSWORD` non définies pour conserver le comportement actuel. Pour l’activer, définissez les deux variables côté serveur et redémarrez. Utilisez un mot de passe fort et généré (au moins 16 octets) ; une configuration invalide ou incomplète bloque le démarrage. Sur l’écran de connexion HTTPS, choisissez **Se connecter avec un nom d’utilisateur et un mot de passe**. La session a le rôle utilisateur, jamais administrateur ; l’administration reste accessible par jeton. Le mot de passe n’est pas une clé d’API. Se déconnecter révoque le cookie de session, mais le navigateur peut retenir les identifiants pour la prochaine connexion explicite.
+
+Pour le serveur HTTP distribué, placez un proxy inverse TLS sur le même hôte, dans le même espace réseau que le serveur lié à la boucle locale. Définissez `AI_HARNESS_TRUST_PROXY=1` et ajoutez l’origine publique exacte `https://…` à `AI_HARNESS_ALLOWED_ORIGINS`. Conservez le `Host` public, réécrivez `X-Forwarded-Proto` d’après la connexion réelle, ne journalisez pas `Authorization` et n’exposez pas le port du serveur interne. Cette option ne lit ni ne partage les identifiants de Pi ou Pi Web.
+
 ## 2. MCP : configurer, tester, autoriser, puis utiliser
 
 | Opération | N’implique pas |

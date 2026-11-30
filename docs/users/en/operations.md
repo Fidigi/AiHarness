@@ -37,6 +37,10 @@ For source development, API3099 and Vite3080 are separate processes; the product
 
 The exact grammar, defaults and additional controls remain in [configuration](./user-guide.md#agent-settings) and [network listening](./user-guide.md#network-listening). Provider-specific keys belong to the selected integration; do not put them in screenshots or issue reports.
 
+**Optional Basic Auth.** Leave `AI_HARNESS_WEB_BASIC_USER` and `AI_HARNESS_WEB_BASIC_PASSWORD` unset to keep current behavior. To enable it, set both in the server environment and restart. Use a strong, generated password (at least 16 bytes); invalid or incomplete settings prevent startup. On the HTTPS login screen, choose **Sign in with a username and password**. This creates a normal user session, never an admin session; administrators still sign in with their token. Basic credentials are not an API key. Sign-out revokes the session cookie, but the browser may remember the username and password for the next explicit sign-in.
+
+For the packaged HTTP server, put a TLS reverse proxy on the same host/network namespace in front of the loopback backend. Set `AI_HARNESS_TRUST_PROXY=1` and include the exact external `https://…` origin in `AI_HARNESS_ALLOWED_ORIGINS`. Preserve the public `Host`, overwrite `X-Forwarded-Proto` from the actual connection, do not log `Authorization`, and do not expose the backend port. This option does not read or share Pi/Pi Web credentials.
+
 ## 2. MCP: configure, test, authorize, then use
 
 | Operation | Does not imply |

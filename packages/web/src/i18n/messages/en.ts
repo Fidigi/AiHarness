@@ -166,6 +166,7 @@ export const enLocale: LocalePlugin = {
     'auth.token': 'Access token',
     'auth.login': 'Sign in',
     'auth.failed': 'Authentication failed.',
+    'auth.basicLogin': 'Sign in with a username and password',
     'auth.httpsNotice': 'Use HTTPS when accessing AiHarness over a network.',
     'chat.welcome': 'Welcome to AiHarness',
     'chat.selectOrCreate': 'Select a conversation or create a new one.',

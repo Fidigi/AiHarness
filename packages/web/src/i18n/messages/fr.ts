@@ -166,6 +166,7 @@ export const frLocale: LocalePlugin = {
     'auth.token': 'Token d’accès',
     'auth.login': 'Se connecter',
     'auth.failed': 'Échec de l’authentification.',
+    'auth.basicLogin': 'Se connecter avec un nom d’utilisateur et un mot de passe',
     'auth.httpsNotice': 'Utilisez HTTPS pour tout accès réseau à AiHarness.',
     'chat.welcome': 'Bienvenue dans AiHarness',
     'chat.selectOrCreate': 'Sélectionnez une conversation ou créez-en une nouvelle.',

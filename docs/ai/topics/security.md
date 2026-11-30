@@ -36,11 +36,13 @@ Use the [native security contract v1](./native-security-contract.md) for the fie
 | Anonymous when auth is configured | None; protected `/api` requests return 401 |
 | User token/session | `chat`, `sessions`, `workspace:read`, `files:read` |
 | Admin token/session | User capabilities plus workspace/file writes, terminal, configuration, credentials and packages |
-| No configured tokens | Local requests receive admin capabilities; bind policy still applies |
+| No configured web authentication | Local requests receive admin capabilities; bind policy still applies |
 
 `AI_HARNESS_AUTH_TOKEN` identifies a user when a distinct admin token is configured. `AI_HARNESS_ADMIN_TOKEN` identifies an admin and falls back to the user token when omitted, so a lone auth token has admin capabilities. Browser login exchanges a token for a random in-memory `aih_session` cookie with `HttpOnly`, `SameSite=Strict`, expiry, and `Secure` on HTTPS. The Settings compatibility path may instead keep an explicitly entered Bearer token in per-tab `sessionStorage`.
 
-Origin checks cover safe/mutating API requests and WebSocket upgrades. Without configured tokens, no-Origin requests additionally require a loopback or explicitly admitted Host, preventing anonymous DNS rebinding; forwarded Host/IP never authorize. Browser WebSockets use cookie auth or an encoded bearer subprotocol; any query string is rejected, the bearer protocol is never reflected, and only `aih.v1` may be negotiated.
+Optional Basic Auth is a startup-configured browser sign-in method, not an API identity. Both `AI_HARNESS_WEB_BASIC_USER` and `AI_HARNESS_WEB_BASIC_PASSWORD` must be set or both absent. When configured, the protected API no longer allows anonymous admin access even if tokens are absent. A same-origin HTTPS `GET /api/auth/basic` uses the existing login limiter and an explicit Basic challenge. TLS must terminate at the app socket or at an explicitly trusted loopback peer that sets `X-Forwarded-Proto: https`. The actual Host must match an admitted HTTPS origin and cross-site browser requests are refused. Success issues a native, revocable, `Secure` user cookie and redirects to `/`; Basic authorization on ordinary API routes grants nothing. Logout invalidates the cookie, not credentials cached by the browser. Existing Bearer/admin and origin/capability gates remain; this separate sign-in secret is not a Pi, provider or MCP credential.
+
+Origin checks apply before API authentication. Without configured tokens, no-Origin requests additionally require a loopback or explicitly admitted Host, preventing anonymous DNS rebinding; forwarded Host/IP never authorize. The retired stateless chat WebSocket route has no upgrade path.
 
 ## Workspace Boundary
 

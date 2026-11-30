@@ -60,9 +60,12 @@ import {
 import {
   authenticationMiddleware,
   clearWebSessions,
+  configureBasicWebAccess,
   createWebSession,
   credentialRedactionMiddleware,
+  loginWebWithBasic,
   originMiddleware,
+  permitsBasicWebLogin,
   publicRequestOrigin,
   rateLimit,
   requireCapability,
@@ -438,6 +441,10 @@ export function createApp(config?: ServerConfig): express.Application {
   if (webIndexFile && !existsSync(webIndexFile)) {
     throw new Error(`Web bundle introuvable : ${webIndexFile}. Exécutez npm run build.`);
   }
+  const redactor = new CredentialRedactor();
+  redactor.addEnvironment(process.env);
+  const basicWebAccess = configureBasicWebAccess(process.env, secret => redactor.add(secret));
+  const trustBasicProxy = process.env.AI_HARNESS_TRUST_PROXY === '1';
   const generation = ++applicationGeneration;
   const replacedServices = activeServices;
   const replacedProxy = proxyServer;
@@ -452,8 +459,6 @@ export function createApp(config?: ServerConfig): express.Application {
   sharedSessions.clear();
   activeProviderOAuth?.close();
   activeProviderOAuth = undefined;
-  const redactor = new CredentialRedactor();
-  redactor.addEnvironment(process.env);
 
   const applicationProxy = config?.proxy ?? new AiProxyServer({
     enableMockProvider: config?.enableMockProvider ?? true,
@@ -593,7 +598,26 @@ export function createApp(config?: ServerConfig): express.Application {
 
   const loginLimiter = rateLimit({ windowMs: 60_000, max: 10 });
   const authStatusLimiter = rateLimit({ windowMs: 60_000, max: 120 });
-  app.get('/api/auth/status', originMiddleware(), authStatusLimiter, (req, res) => res.json(webAuthenticationStatus(req)));
+  app.get('/api/auth/status', originMiddleware(), authStatusLimiter, (req, res) => {
+    if (basicWebAccess) res.setHeader('Cache-Control', 'no-store');
+    res.json({
+      ...webAuthenticationStatus(req, Boolean(basicWebAccess)),
+      ...(basicWebAccess && permitsBasicWebLogin(req, trustBasicProxy) ? { basicAuthAvailable: true } : {}),
+    });
+  });
+  if (basicWebAccess) app.get('/api/auth/basic', originMiddleware(), loginLimiter, (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    if (req.method !== 'GET') { res.setHeader('Allow', 'GET'); res.status(405).end(); return; }
+    if (!permitsBasicWebLogin(req, trustBasicProxy)) { res.status(403).json({ error: 'Basic Web login requires same-origin HTTPS.' }); return; }
+    const session = loginWebWithBasic(req, basicWebAccess, trustBasicProxy);
+    if (!session) {
+      res.setHeader('WWW-Authenticate', 'Basic realm="AiHarness", charset="UTF-8"');
+      res.status(401).json({ error: 'Identifiants invalides.' });
+      return;
+    }
+    res.cookie(WEB_SESSION_COOKIE, session.token, { httpOnly: true, sameSite: 'strict', secure: true, expires: session.expiresAt, path: '/' });
+    res.redirect(303, '/');
+  });
   app.post('/api/auth/login', originMiddleware(), loginLimiter, jsonBody, (req, res) => {
     if (typeof req.body?.token !== 'string' || Buffer.byteLength(req.body.token) > 10_000
       || /[\u0000-\u001f\u007f-\u009f]/u.test(req.body.token)) {
@@ -622,7 +646,7 @@ export function createApp(config?: ServerConfig): express.Application {
     res.json({ success: true });
   });
 
-  app.use('/api', originMiddleware(), authenticationMiddleware(), rateLimit());
+  app.use('/api', originMiddleware(), authenticationMiddleware(Boolean(basicWebAccess)), rateLimit());
   // Local raster rendering has its own bounded body and never triggers provider bootstrap.
   app.use('/api/diagrams/plantuml', createPlantUmlRouter(value => redactor.redact(value), credentialRuntime.controller.signal));
   app.use('/api', jsonBody);

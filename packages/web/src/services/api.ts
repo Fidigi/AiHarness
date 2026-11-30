@@ -47,6 +47,7 @@ const API_BASE = '/api';
 export interface WebAuthStatus {
   required: boolean;
   authenticated: boolean;
+  basicAuthAvailable?: true;
   role?: 'anonymous' | 'user' | 'admin';
   expiresAt?: string;
 }
