@@ -2,7 +2,7 @@
 
 > **Status: IN PROGRESS** (2026-11-30)
 >
-> 46 of 56 criteria are closed; 10 remain open. See §236 for the verified configured Node SDK.
+> 47 of 56 criteria are closed; 9 remain open. See §237 for the verified idle cache-warming default.
 
 ## 1. Audit Reference
 
@@ -36,18 +36,18 @@
 
 | Status | Count | Details |
 |---|---:|---|
-| `DONE` | 46 | Six shared capabilities, two narrow non-gaps, eleven native plugin-package criteria, executable terminal/headless UI, native extension impact, both prompt-inspection findings, Stop settlement, native SSE reconnect, shared read receipts, proven-owner lock recovery, agent retries, all six Files and previews criteria, all four Terminal criteria, both Web side-chat criteria, same-conversation Web history edits, llama.cpp router management, local Web launcher controls, configured Node SDK, all ten on-demand account integrations and offline PlantUML preview verified |
+| `DONE` | 47 | Six shared capabilities, two narrow non-gaps, eleven native plugin-package criteria, executable terminal/headless UI, native extension impact, both prompt-inspection findings, Stop settlement, native SSE reconnect, shared read receipts, proven-owner lock recovery, agent retries, all six Files and previews criteria, all four Terminal criteria, both Web side-chat criteria, same-conversation Web history edits, llama.cpp router management, local Web launcher controls, configured Node SDK, idle cache-warming default, all ten on-demand account integrations and offline PlantUML preview verified |
 | `PARTIAL` | 1 | Native foundations exist; specific semantic or verification gaps remain |
 | `ABSENT` | 0 | No remaining criterion classified ABSENT |
-| `TO BE DEFINED` | 9 | Product/security/capability scope arbitration required |
+| `TO BE DEFINED` | 8 | Product/security/capability scope arbitration required |
 | `BLOCKED` | 0 | No audit-wide external blocker |
 | `IN PROGRESS` | 0 | No criterion separately classified IN PROGRESS |
 | `GAP ACCEPTED` | 0 | No final exclusion approved |
-| **Total** | **56** | **82.1% closed: (46 + 0) / 56 × 100** |
+| **Total** | **56** | **83.9% closed: (47 + 0) / 56 × 100** |
 
 This percentage is **not a functional parity score**. It measures closure of this report's deliberately bounded criteria, including unresolved decisions.
 
-**Latest closure checkpoint — §236:** RUN-03 is DONE for configured startup, owned native provider/model selection, and session replacement in the installed Node SDK. Operations and SDK is 4/6 DONE. Global: IN PROGRESS, 46/56 closed (82.1%), 10 open (one PARTIAL, nine TO BE DEFINED), none ABSENT.
+**Latest closure checkpoint — §237:** MOD-05 is DONE for the approved `idle` cache-warming default. Models and economics is 4/6 DONE; broader provider-policy scope under MOD-04 remains PARTIAL. Global: IN PROGRESS, 47/56 closed (83.9%), 9 open (one PARTIAL, eight TO BE DEFINED), none ABSENT.
 
 **Historical implementation checkpoint — §44:** Private optional package-state watermarks use existing locks/atomic writes, never note bodies or catalogue fields. Passive status GET is distinct from silent initialization and receipt-bound acknowledgement. Both CLI hosts acknowledge only after filtered/redacted output and flush; resumed/forked/print/JSON/RPC paths stay silent. Web literal pre/details content has unread counts, cold reconstruction, explicit Mark as read and workspace/trust/lifetime guards. No AiHarness changelog authoring/generation/human review, automatic assets, telemetry or plugin browser code is introduced.
 
@@ -58,7 +58,7 @@ This percentage is **not a functional parity score**. It measures closure of thi
 | Surface | Done | Partial | Absent | To define | Blocked | In progress | Gap accepted | Total |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
 | Terminal | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 4 |
-| Models and economics | 3 | 1 | 0 | 2 | 0 | 0 | 0 | 6 |
+| Models and economics | 4 | 1 | 0 | 1 | 0 | 0 | 0 | 6 |
 | Sessions | 3 | 0 | 0 | 1 | 0 | 0 | 0 | 4 |
 | Extensions | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 2 |
 | Operations and SDK | 4 | 0 | 0 | 2 | 0 | 0 | 0 | 6 |
@@ -89,7 +89,7 @@ Each row states observed behavior, the bounded delta and evidence needed to clos
 | MOD-01 | DONE | In approved B, native Web manages an explicitly configured local llama.cpp router: list, load, unload, choose a Hugging Face GGUF, download and cancel the original caller's in-progress operation. Authenticated synthetic HTTP and emitted EN/FR Chromium verify the effects; ordinary local inference remains separate. No automatic install/start, foreign launcher or real router/account certification. Sources P3/W4/A3; see §233. |
 | MOD-02 | DONE | Pi Web W3 queries account quotas/balances/reset windows for selected providers. The approved native Web Settings flow covers all ten pinned integrations with exact stored-grant selection, explicit Check, fixed HTTPS recipients and server-only credential use. Ready/stale/unavailable/error presentation stays separate from transcript cost. All ten authenticated calls and the emitted Chromium journey use synthetic supplier transports only. See §227. |
 | MOD-03 | TO BE DEFINED | Pi includes Radius integration; AiHarness registry explicitly filters retired `radius` dialect metadata. Pi `/share` can choose Radius/gist; AiHarness uses its own temporary server share links. Sources P2/P4/A2/A3. Decide separately on gateway, identity and hosted sharing; a generic compatible provider is not native Radius support. Closure requires a documented trust/service decision, not restoring a retired dialect incidentally. |
-| MOD-04 | PARTIAL | Both have extensive providers, reasoning, retries, virtual models, cache policies and multimodal handling. No exhaustive request/profile/account equivalence was executed here. One concrete default difference: Pi documents `cacheWarming: idle`; AiHarness falls back to `streaming` in provider-turn. Sources P1/P4/A3. Close only a selected provider/policy scope using captured synthetic requests, observed accounting and explicit defaults; do not open a blanket catalogue-count parity project. |
+| MOD-04 | PARTIAL | Both have extensive providers, reasoning, retries, virtual models, cache policies and multimodal handling. No exhaustive request/profile/account equivalence was executed here. The concrete `cacheWarming` default difference is closed by MOD-05 (§237), not evidence of equivalence for other policies. Sources P1/P4/A3. Close only a selected provider/policy scope using captured synthetic requests, observed accounting and explicit defaults; do not open a blanket catalogue-count parity project. |
 
 ### Sessions
 
@@ -175,7 +175,7 @@ Each row states observed behavior, the bounded delta and evidence needed to clos
 
 | ID | Status | Observed difference and consequence | Completion evidence required |
 |---|---|---|---|
-| MOD-05 | TO BE DEFINED | **Idle warming is an economic default, not cosmetic preference.** P's actual `SETTINGS_DEFAULTS` uses `idle`; A's provider-turn uses `options.cacheWarming ?? 'streaming'`. E15 confirms MOD-04's documentation finding in executable defaults. With eligible provider/model/cache economics and no override, the modes permit different idle behavior and potentially billable requests; this does not mean every session always warms or incurs a charge. | Decide whether to preserve A's default. If changing, verify omission versus explicit off/streaming/idle, eligibility/economic gates, post-stop lifetime and observed warming accounting with synthetic transports. |
+| MOD-05 | DONE | Approved B aligns the omitted `cacheWarming` setting with Pi's `idle` default (E15). Explicit `off`, `streaming` and `idle` retain their policies; idle warming may be billable for eligible requests after successful settlement. | §237 verifies the native default/overrides, economic refusal, runtime Stop, once-only accounting and the CLI `/session` projection with synthetic transport. |
 | MOD-06 | DONE | **Confirmed non-gap: per-model compaction token overrides.** P and A both resolve reserve/keep-recent values by exact `provider/model`, independently per field, falling back to ordinary settings/defaults of 16,384 reserve and 20,000 recent tokens. E16. This closes only static existence and resolution order; trigger timing, summarizer routing and validation equivalence remain outside the criterion. | Source resolution/default paths inspected on both sides. No implementation proposed; test presence is not a new runtime pass. |
 
 ### Prompt inspection — refining CHAT-02
@@ -280,7 +280,7 @@ Earlier recommendations below remain proposals and safety cautions, not decision
 | 5 | TERM-01–TERM-04 | Select terminal improvements individually: navigation and display usability before a general custom TUI/protocol stack | Medium to large; terminal capability/fallback matrix and PTYs |
 | 6 | RUN-01, RUN-03 | Verified local launcher control (§234) and configured Node startup with group-only trust, provider selection and session replacement (§§235–236) | Both closed in their native scopes; managed deployments and explicit SDK composition retain their existing authority |
 | 7 | CHAT-01, PREF-01 | Local PlantUML is delivered (§231); additional localization remains driven by user demand | CHAT-01 closed; PREF-01 needs locale/translation scope |
-| Preserve pending decision | SES-03, EXT-01, EXT-02, MOD-03, MOD-04, RUN-02, SEC-01 | Preserve native identity, security, privacy and billable defaults. Do not adopt foreign stores/ABIs, Radius, telemetry or idle warming merely to match a checkbox | Potentially large compatibility burden; explicit scope/trust/economic decision first |
+| Preserve pending decision | SES-03, EXT-01, EXT-02, MOD-03, MOD-04, RUN-02, SEC-01 | Preserve native identity, security, privacy and billable defaults. Do not adopt foreign stores/ABIs, Radius or telemetry without explicit scope; idle warming is separately approved in §237 | Potentially large compatibility burden; explicit scope/trust/economic decision first |
 | No duplicate work | BASE-01–BASE-06 | Keep existing native capabilities; investigate only reproducible functional deltas | No feature implementation recommended by this inventory |
 
 Upstream side-chat ADR still lists reply-back/promotion and empty-detour persistence follow-ups. They are not delivered upstream capabilities to count as AiHarness gaps.
@@ -441,6 +441,7 @@ Qualitative ordering only: no measured effort, performance benefit, exploit seve
 | 2026-11-30 | RUN-01; §234 | PARTIAL → DONE | `e7cebe55`, `0b324750`: owner-verified `ai-harness-web` lifecycle and explicit official release check | 59 tests in four Docker owners, outside-checkout npm-installed PATH bin under network-none, non-root production/cross-UID smoke, build/types/architecture/docs | Approved B; graceful stop is local to the exact launcher, no installer or service-manager takeover. Operations and SDK 3/6 DONE; 45/56 DONE overall. |
 | 2026-11-30 | RUN-03; §235 | PARTIAL → PARTIAL | `fa00cdb8`, `81a121f7`, `f06fc2c8`, `6e605581`: configured SDK startup with process-owned implicit cwd trust, model selection, automatic resource input, themes and compaction | 94 Docker tests across six owners, actual packed Core installed and exercised outside the checkout in a network-none container, build/types/architecture/docs | Original explicit SDK mode unchanged; remaining configured provider/auth and session runtime scope not qualified. |
 | 2026-11-30 | RUN-03; §236 | PARTIAL → DONE | `f2d2aac9`, `478c60ff`, `600de9c5`, `980d2b49`: owned replacement, native provider and subscription composition, lifecycle observation, model fallback and native import | 529 Docker tests in 25 owner files, separate npm-installed declarations/runtime scenario outside checkout, build/types/architecture/docs | No foreign storage, implicit login, live-account confirmation or trust change in other hosts. Operations and SDK 4/6 DONE; 46/56 DONE overall. |
+| 2026-11-30 | MOD-05; §237 | TO BE DEFINED → DONE | `83e5a274`: approved B, `idle` on omission with unchanged explicit modes | 174 Docker tests in six files; pre-change omission/UI red controls, loopback requests, once-only usage and held Stop plus build/types/architecture/docs | Models and economics 4/6 DONE; MOD-04 remains PARTIAL; 47/56 DONE overall. |
 
 ## 7. Glossary and Prefixes
 
@@ -4503,3 +4504,11 @@ Commits: `5000da25` (durable), `b0365558` / `a350f4f5` (Server and restart), `d6
 **Qualification.** Final image `ai-harness:run03-close`, `sha256:e0c813b92fd15447c1116705436b7e2e49fdf36aa351f4154b6e2748c948d8d0`: **529 passing tests in 25 owner files** under Docker `--network none`. Emitted Node witnesses cover startup isolation, a held outgoing stream with veto and durable Stop, ordered lifecycle events, bad/native JSONL and reset-root cases, selection across six synthetic issuers, and a tool-free active-model summary with one 10-token receipt. The Anthropic path exercises a mocked issuer refresh and subsequent authenticated inference, with a separate held-refresh workspace-replacement refusal; issuer-specific regression suites are separate from that end-to-end witness. The focused archive case in `tests/functional-parity/installed-executable.test.ts` actually builds, packs and npm-installs Core outside the checkout; it typechecks the overload and exercises native subscription selection, refresh, journal import and fallback from the installed entry. Build, architecture, workspace/parity TypeScript and documentation checks passed. Initial attempts found missing retained CLI adapter imports and mistakenly expected the SDK history view to include the JSONL metadata header; the corrected checks distinguish public history from the on-disk header. No external service or real account was used.
 
 **RUN-03: DONE. Operations and SDK: 4/6 DONE. Audit: IN PROGRESS — 46/56 closed (82.1%), 10 open (one PARTIAL, nine TO BE DEFINED), none ABSENT.**
+
+## 237. MOD-05 — Idle cache-warming default (2026-11-30)
+
+**Decision and scope.** The user chose B: match the pinned Pi `packages/coding-agent/src/core/settings-defaults.ts` default of `idle`. `83e5a274` uses one native Core default in provider turns, the warmer and CLI `/session`. Omission now selects `idle`; explicit `off`, `streaming` and `idle` are unchanged. After a successful run, an eligible idle warming request can be billable. No change to eligibility, economic threshold, time horizons, credentials, retries, accounting format or ownership; no grant to warm a stopped/failed run.
+
+**Evidence.** The baseline (built `980d2b49` image with only the new tests copied in) fails the three omitted-mode assertions and `/session` default, while all three explicit modes pass. Final `ai-harness:mod05-qualified` (`sha256:721913185ee8e51f0985c89d50f818daf1f639bffddfa1d02b45dc68b65f6355`): **174 tests in six owners** under Docker `--network none`. The admitted loopback Anthropic run compares omission and explicit modes across settlement. High-savings omission and explicit `idle` each send one one-token replay, produce one usage record and one usage observation, and leave model context unchanged; explicit `streaming` and `off` produce no post-settlement replay. Low-savings omission and a Stop while settlement is held each leave zero replay requests and records. Existing controls cover physical-profile eligibility, transport withdrawal, non-retry and preservation of accounting for work already admitted. The CLI test verifies the reported default and explicit overrides. Build, architecture, workspace/parity TypeScript and docs checks passed. No real account, live billing or browser behavior claim.
+
+**MOD-05: DONE. MOD-04 remains PARTIAL. Models and economics: 4/6 DONE. Audit: IN PROGRESS — 47/56 closed (83.9%), 9 open (one PARTIAL, eight TO BE DEFINED), none ABSENT.**
