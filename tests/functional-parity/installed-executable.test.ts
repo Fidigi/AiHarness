@@ -616,6 +616,16 @@ describe('CLI-RUN-01 genuine locally packed installed executable', () => {
     }
     expect(cli.files.find(item => item.path === 'dist/index.js')!.mode & 0o111).not.toBe(0);
     expect(cli.files.some(item => item.path === 'scripts/copy-assets.mjs')).toBe(true);
+    expect(cli.files.some(item => item.path === 'dist/tui/mermaid-worker.js')).toBe(true);
+    const diagram = path.join(consumer, 'installed-diagram.mjs');
+    await writeFile(diagram, `import assert from 'node:assert/strict';
+      import { TerminalMermaid } from './node_modules/@ai-harness/cli/dist/tui/terminal-mermaid.js';
+      const source = ${JSON.stringify('```mermaid\nflowchart LR\n A[AlphaMarker] --> B[BetaMarker]\n```\n')};
+      const view = await new TerminalMermaid().project(source, 100);
+      assert.match(view, /│ *AlphaMarker *├/u);
+      assert(!view.includes('flowchart LR'));
+      console.log('installed Mermaid worker OK');`);
+    expect(await run(process.execPath, [diagram], consumer, environment)).toEqual({ code: 0, stdout: 'installed Mermaid worker OK\n', stderr: '' });
     const bin = path.join(consumer, 'node_modules', '.bin', 'ai-harness');
     expect(await realpath(bin)).toBe(path.join(consumer, 'node_modules', '@ai-harness', 'cli', 'dist', 'index.js'));
     const located = await succeed('/bin/sh', ['-c', 'command -v ai-harness'], workspace, environment);
@@ -1541,11 +1551,11 @@ describe('CLI-RUN-01 genuine locally packed installed executable', () => {
         await vi.waitFor(() => expect(output).toContain('\x1b]8;;https://example.invalid/installed\x1b\\'), { timeout: 2_000 });
         const selected = 'Installed assistant leaf';
         await wait(selected);
-        const frame = output.slice(output.lastIndexOf('\x1b[2J\x1b[H'));
-        const row = frame.split('\n').findIndex(line => line.includes(selected)) + 1;
+        const frame = stripVTControlCharacters(output.slice(output.lastIndexOf('\x1b[2J\x1b[H'))).split('\n');
+        const row = frame.findIndex(line => line.includes(selected)) + 1;
         expect(row).toBeGreaterThan(2);
-        const end = 11 + selected.length;
-        terminal.write(`\x1b[<0;12;${row}M\x1b[<32;${end};${row}M\x1b[<0;${end};${row}m`);
+        const start = frame[row - 1]!.indexOf(selected) + 1, end = start + selected.length - 1;
+        terminal.write(`\x1b[<0;${start};${row}M\x1b[<32;${end};${row}M\x1b[<0;${end};${row}m`);
         await vi.waitFor(() => expect(output).toContain(`\x1b]52;c;${Buffer.from(selected).toString('base64')}\x07`), { timeout: 2_000 });
       }
       output = ''; terminal.write(mode === 'regular' ? '\x1b\x1b' : '\x1b[27;1u\x1b[27;1u');
