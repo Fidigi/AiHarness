@@ -28,6 +28,7 @@ export interface ConfiguredSessionComposition {
   options: CreateAgentSessionOptions;
   store: JsonlSessionStore;
   resources: LoadedAgentResources;
+  skillCommands: boolean;
   controls: WeakMap<AgentSession, Pick<ConfiguredAgentSession, 'models' | 'setModel' | 'cycleModel'>>;
   models(): ConfiguredAgentModel[];
   authorizeProvider(name: string, signal?: AbortSignal): Promise<AiProvider | undefined>;
@@ -159,7 +160,7 @@ export async function composeConfiguredSession(initialCwd: string, env: NodeJS.P
     const sessionDirectory = settings.sessionDir ? resolveAgentSettingsPath(settings.sessionDir,
       resolved.projectSettings.sessionDir !== undefined ? path.dirname(resolved.paths.project) : agentDir, homeDir) : path.join(agentDir, 'sessions');
     const store = new JsonlSessionStore(sessionDirectory);
-    return { store, resources, close, models, thinking, controls: new WeakMap(),
+    return { store, resources, close, models, thinking, skillCommands: settings.enableSkillCommands !== false, controls: new WeakMap(),
       async authorizeProvider(name, signal) {
         if (signal?.aborted || !await trusted()) return undefined;
         const adapter = providers.get(name);

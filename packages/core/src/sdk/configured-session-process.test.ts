@@ -39,6 +39,8 @@ it('composes the default trusted SDK group from native project and user settings
       export default api => { appendFileSync(log, 'startup\\n');
         api.registerProvider('sdk-alternate', { defaultConfig: { model: 'sibling-model', baseUrl: ${JSON.stringify(url)}, apiKey: 'other-sdk-disposable-credential' },
           create: config => new LocalProvider({ ...config, type: 'local' }) });
+        api.registerCommand('configured-local-command', { description: 'Synthetic configured command',
+          handler: args => { appendFileSync(new URL('../../command.log', import.meta.url), args); return 'Handled locally'; } });
         api.before('before:agent', event => ({ input: event.input + ' CONFIGURED_EXTENSION_EFFECT' }));
         return () => { if (existsSync(log)) appendFileSync(log, 'cleanup\\n'); };
       };`);
@@ -55,6 +57,7 @@ it('composes the default trusted SDK group from native project and user settings
     expect(observed[0]?.authorization).toBe('Bearer configured-sdk-disposable-credential');
     expect(JSON.parse(observed[0]!.body).model).toBe('configured-project-model');
     expect(observed[0]?.body).toContain('CONFIGURED_PROJECT_INSTRUCTIONS');
+    expect(observed[0]?.body).toContain('Configured template configured sdk input');
     expect(observed[0]?.body).toContain('CONFIGURED_EXTENSION_EFFECT');
   } finally {
     upstream.closeAllConnections(); await new Promise<void>(resolve => upstream.close(() => resolve()));

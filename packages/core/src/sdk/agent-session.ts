@@ -3,12 +3,13 @@ import type { InputMessageBlock } from '../sessions/message-blocks.js';
 import { AgentRuntime } from '../agent/runtime.js';
 import { AgentAbortError } from '../agent/tool-loop.js';
 import { AGENT_EVENT_PROTOCOL_VERSION, type AgentRunSnapshot } from '../agent/events.js';
-import { ExtensionRegistry } from '../extensions/extension-registry.js';
+import { ExtensionRegistry, type ExtensionLogLevel } from '../extensions/extension-registry.js';
 import { disposeSessionCacheWarmers } from '../providers/cache-warmer.js';
 import { CredentialRedactor } from '../providers/credentials.js';
 import { ProviderFactory, type AiProvider } from '../providers/index.js';
 import { closeProviderNetworkDispatchers, createProviderNetworkScope, PROVIDER_NETWORK_SCOPE } from '../providers/provider-network.js';
 import { AI_HARNESS_CORE_API_VERSION } from '../public-api-version.js';
+import { parseResourceCommandLine } from '../resources/resource-manager.js';
 import { WorkspaceManager } from '../security/workspace-manager.js';
 import { SessionManager } from '../sessions/session-manager.js';
 import { readSideChat } from '../sessions/side-chat.js';
@@ -219,9 +220,47 @@ async function createOwnedSession(options: CreateAgentSessionOptions, configured
     };
     const preflight = async (content:string,blocks:InputMessageBlock[]|undefined,signal:AbortSignal,delivery?:'steer'|'followUp') => {
       const captured=current();
-      return processExtensionInput(registry,{sessionId,cwd,source:'sdk',signal,...(delivery?{delivery}:{}),input:{content,...(blocks?{blocks}:{})},
-        context:{sessionManager:manager,currentSessionId:sessionId,cwd,notify:()=>{}}},async()=>
-        !disposed&&manager.get(sessionId)===captured&&await workspace.resolve(cwd,{kind:'directory'})===cwd&&await trust(cwd)===true&&!disposed);
+      const owns = () => !signal.aborted && !disposed && manager.get(sessionId) === captured;
+      const authorized = async () => owns() && await workspace.resolve(cwd, { kind: 'directory' }) === cwd && await trust(cwd) === true && owns();
+      if (configured && !delivery) {
+        const intent = /^\/([\w:-]+)(?:\s+([\s\S]*))?$/u.exec(content.trim());
+        const command = intent && registry.getCommand(intent[1]!);
+        if (command && intent) {
+          if (!await authorized()) throw new Error('Configured SDK command workspace is no longer authorized.');
+          const name = providerFor(captured), provider = await configured.authorizeProvider(name, signal);
+          if (!await authorized() || registry.getCommand(intent[1]!) !== command) throw new Error('Configured SDK command was retired.');
+          const notify = (message: string, level: ExtensionLogLevel = 'info') => {
+            void authorized().then(valid => {
+              if (valid && owns()) runtime.publishSessionEvent(sessionId, 'notice', { message: redactor.redact(message), level });
+            }).catch(() => {});
+          };
+          const result = await command.handler(intent[2] ?? '', {
+            sessionManager: manager, currentSessionId: sessionId, cwd, projectTrusted: true,
+            isProjectTrusted: directory => directory === cwd && authorized(), provider, providerName: name, notify,
+          });
+          if (typeof result === 'string' && await authorized()) runtime.publishSessionEvent(sessionId, 'notice', { message: redactor.redact(result), level: 'info' });
+          return { status: 'handled' as const };
+        }
+      }
+      const processed = await processExtensionInput(registry,{sessionId,cwd,source:'sdk',signal,...(delivery?{delivery}:{}),input:{content,...(blocks?{blocks}:{})},
+        context:{sessionManager:manager,currentSessionId:sessionId,cwd,notify:()=>{}}},authorized);
+      if (!configured || delivery || processed.status === 'handled' || !processed.input.content.startsWith('/')) return processed;
+      const [name = '', ...args] = parseResourceCommandLine(processed.input.content.slice(1));
+      const skill = name.startsWith('skill:');
+      if (!skill && !loaded?.inventory().some(item => item.kind === 'prompt' && item.name === name)) return processed;
+      if (skill && !configured.skillCommands) throw new Error('Configured SDK skill commands are disabled.');
+      if (!await authorized()) throw new Error('Configured SDK resource workspace is no longer authorized.');
+      const resources = await loadResources();
+      if (!await authorized()) throw new Error('Configured SDK resource workspace is no longer authorized.');
+      const expanded = skill ? resources.invokeSkill(name.slice(6), args.join(' ')) : resources.expandPrompt(name, args);
+      let replaced = false;
+      const expandedBlocks = processed.input.blocks?.flatMap((block): InputMessageBlock[] => {
+        if (block.type !== 'text') return [block];
+        if (replaced) return [];
+        replaced = true;
+        return [{ type: 'text', text: expanded }];
+      });
+      return { ...processed, input: { content: expanded, ...(expandedBlocks ? { blocks: expandedBlocks } : {}) } };
     };
     const api: AgentSession = {
       id: sessionId, cwd, capabilities, ownership,
