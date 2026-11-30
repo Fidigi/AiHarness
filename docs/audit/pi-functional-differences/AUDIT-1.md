@@ -2,7 +2,7 @@
 
 > **Status: IN PROGRESS** (2026-11-30)
 >
-> 54 of 56 criteria are closed (50 verified, four accepted gaps); 2 remain open. See §246 for the decision to keep native skill registry installation.
+> 55 of 56 criteria are closed (51 verified, four accepted gaps); MOD-03 remains open. See §247 for bounded Code Mode queueing.
 
 ## 1. Audit Reference
 
@@ -36,18 +36,18 @@
 
 | Status | Count | Details |
 |---|---:|---|
-| `DONE` | 50 | Six shared capabilities, two narrow non-gaps, eleven native plugin-package criteria, executable terminal/headless UI, native extension impact, both prompt-inspection findings, Stop settlement, native SSE reconnect, shared read receipts, proven-owner lock recovery, agent retries, all six Files and previews criteria, all four Terminal criteria, both Web side-chat criteria, same-conversation Web history edits, llama.cpp router management, local Web launcher controls, configured Node SDK, Web session idle retention, idle cache-warming default, bounded Anthropic context recovery, preventive Anthropic terminal warning, all ten on-demand account integrations and offline PlantUML preview verified |
+| `DONE` | 51 | Six shared capabilities, two narrow non-gaps, eleven native plugin-package criteria, executable terminal/headless UI, native extension impact, both prompt-inspection findings, Stop settlement, native SSE reconnect, shared read receipts, proven-owner lock recovery, agent retries, all six Files and previews criteria, all four Terminal criteria, both Web side-chat criteria, same-conversation Web history edits, llama.cpp router management, local Web launcher controls, configured Node SDK, Web session idle retention, idle cache-warming default, bounded Anthropic context recovery, preventive Anthropic terminal warning, all ten on-demand account integrations, offline PlantUML preview and bounded Code Mode FIFO admission verified |
 | `PARTIAL` | 0 | No remaining criterion classified PARTIAL |
 | `ABSENT` | 0 | No remaining criterion classified ABSENT |
-| `TO BE DEFINED` | 2 | MOD-03 and TOOL-02 require scope arbitration |
+| `TO BE DEFINED` | 1 | MOD-03 requires scope arbitration |
 | `BLOCKED` | 0 | No audit-wide external blocker |
 | `IN PROGRESS` | 0 | No criterion separately classified IN PROGRESS |
 | `GAP ACCEPTED` | 4 | SES-03: separate journal formats (§240); PREF-01: English/French Web interface (§243); SEC-01: separate credential and configuration stores (§245); TOOL-03: native skill registry only (§246) |
-| **Total** | **56** | **96.4% closed: (50 + 4) / 56 × 100** |
+| **Total** | **56** | **98.2% closed: (51 + 4) / 56 × 100** |
 
 This percentage is **not a functional parity score**. It measures closure of this report's deliberately bounded criteria, including unresolved decisions.
 
-**Latest closure checkpoint — §246:** TOOL-03 is GAP ACCEPTED; native skill registry installation remains the supported path without an external installer. Global: IN PROGRESS, 54/56 closed (96.4%), 2 TO BE DEFINED and none PARTIAL or ABSENT.
+**Latest closure checkpoint — §247:** TOOL-02 is DONE for bounded FIFO Code Mode admission under the existing deadline. Global: IN PROGRESS, 55/56 closed (98.2%), only MOD-03 TO BE DEFINED and none PARTIAL or ABSENT.
 
 **Historical implementation checkpoint — §44:** Private optional package-state watermarks use existing locks/atomic writes, never note bodies or catalogue fields. Passive status GET is distinct from silent initialization and receipt-bound acknowledgement. Both CLI hosts acknowledge only after filtered/redacted output and flush; resumed/forked/print/JSON/RPC paths stay silent. Web literal pre/details content has unread counts, cold reconstruction, explicit Mark as read and workspace/trust/lifetime guards. No AiHarness changelog authoring/generation/human review, automatic assets, telemetry or plugin browser code is introduced.
 
@@ -66,7 +66,7 @@ This percentage is **not a functional parity score**. It measures closure of thi
 | Shared baseline | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 6 |
 | Files and previews | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 6 |
 | Shared state and reconnect | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 3 |
-| Tool/configuration/resource contracts | 1 | 0 | 0 | 1 | 0 | 0 | 1 | 3 |
+| Tool/configuration/resource contracts | 2 | 0 | 0 | 0 | 0 | 0 | 1 | 3 |
 | Plugin package implementation | 11 | 0 | 0 | 0 | 0 | 0 | 0 | 11 |
 
 ## 3. Traceability by Surface
@@ -160,7 +160,7 @@ Each row states observed behavior, the bounded delta and evidence needed to clos
 | ID | Status | Observed difference and consequence | Completion evidence required |
 |---|---|---|---|
 | TOOL-01 | DONE | **Confirmed non-gap, and a comparison trap: CLI grammar is not stored-setting grammar.** P's `getToolListError` and A's `cliToolListError` both reject mixing plain names/patterns with modifiers in CLI selections; modifier lists cannot contain `*`. P's settings documentation permits mixing in stored `defaultTools`, which must not be mistaken for a CLI allowance. E9. `--tools read,+grep,-bash` is not an upstream feature missing from A. | Narrow static validation of both validators and P's CLI reference complete. Deferred MCP selection, no-tools precedence and stored-setting merge semantics remain separate, unverified criteria; no runtime compatibility claimed. |
-| TOOL-02 | TO BE DEFINED | **Code mode budgets/admission differ substantially.** P's built-in runner caps the VM heap at 256 MiB, defaults to two workers and queues for a slot up to 60 seconds. W sets the worker default to eight when unset/empty. A's defaults are absolute ceilings: 32 MiB VM, 10 seconds, 64 tool calls, concurrency four and bounded I/O/source; it refuses beyond eight active sandboxes rather than that waiting policy. E10. A script succeeding in W can legitimately refuse in A. The 60 seconds above is worker admission wait, not an asserted universal script runtime default. | Decide budgets, queueing and nested-call policy as one resource contract. Test saturation, cancellation while queued, nested deadlock, output/memory limits and tool authorization. Do not infer process RSS from a VM heap limit or loosen ceilings for nominal parity. |
+| TOOL-02 | DONE | User-approved Pi-style FIFO worker admission (§247, E10), adapted to eight active workers and eight waiters per process. Preparation and waiting spend the existing deadline; Stop or expiry prevents queued execution. No increases to time, memory, calls, concurrency or I/O ceilings. | Physical exit precedes handoff; real workers and emitted Server verify saturation, Stop, remaining deadline, live authorization and singular result replay. No upstream 60-second allowance, worker tuning, unbounded queue or new nested authority. |
 | TOOL-03 | GAP ACCEPTED | The user chose to keep the native skill registry. It fetches bounded HTTPS Markdown, refuses redirects and verifies the declared SHA-256; installation retains its explicit scope and capability checks. Pi Web delegates to `npx skills add … -y --agent pi` (E11). | No external skill installer or general multi-file package workflow is added to this registry path. Plugin package support is separate. A named catalogue or specific skill that the existing path cannot serve can justify a new criterion (§246). |
 
 ### Runtime lifecycle — refining RUN-01/BASE-01
@@ -295,7 +295,7 @@ Upstream side-chat ADR still lists reply-back/promotion and empty-detour persist
 
 1. **Highest clarity value:** RUN-06 (cross-host retries), CHAT-03 (prompt provenance), FILE-06 (UTF-16 readability). They are concrete user-facing distinctions, not a request for a new subsystem. Reproduce before declaring a native bug.
 2. **High workflow value:** FILE-02 (progressive log/source reading), DATA-01 (cross-device read receipts). Specify data/version/time ownership before UI changes.
-3. **Explicit security/resource choices:** FILE-03 (HTML execution), TOOL-02 (sandbox ceilings/admission), DATA-02 (stale-lock recovery), RUN-04 (retention). Do not adopt upstream defaults indiscriminately. TOOL-03 is settled: retain native skill registry installation (§246).
+3. **Explicit security/resource choices:** FILE-03 (HTML execution), DATA-02 (stale-lock recovery), RUN-04 (retention). Do not adopt upstream defaults indiscriminately. TOOL-02 and TOOL-03 are settled: bounded FIFO under native ceilings and native skill registry installation (§§246–247).
 4. **Fidelity rather than feature count:** FILE-01/04/05. Agree on expected sizes, document content and language coverage before adding dependencies or raising limits.
 5. **Protect existing native boundaries:** DATA-03/RUN-05 for reconnect/settlement; SES-04 if side chats are selected; MOD-05 for idle cost. An adapter must not translate only event/field names while discarding guarantees.
 6. **No new work justified by this comparison:** TOOL-01 and MOD-06. Neither mixed CLI tool lists nor per-model compaction resolution establish a missing native feature.
@@ -457,6 +457,7 @@ Qualitative ordering only: no measured effort, performance benefit, exploit seve
 | 2026-11-30 | SEC-01; §244 | TO BE DEFINED → TO BE DEFINED; approved sign-in increment delivered | `ce8b1050`: Server `request-security.ts` and `index.ts`, browser `LoginView.tsx`, HTTP/TLS Chromium owners and operator docs | Docker build, 112 tests in seven owners, TypeScript and architecture, one emitted-host TLS Chromium scenario with zero retries, docs and inventory checks | No direct Basic API access, admin grant, or foreign credential/store interoperability decision. |
 | 2026-11-30 | SEC-01; §245 | TO BE DEFINED → GAP ACCEPTED | Explicit user decision, §5 decision record and `docs/ai/topics/security.md` | Source review, 56-ID reconciliation, `make lint-docs`, `git diff --check` | Documentation only; no runtime behavior changed. 53/56 closed including three accepted gaps. |
 | 2026-11-30 | TOOL-03; §246 | TO BE DEFINED → GAP ACCEPTED | Explicit user decision, §5 decision record, E11 (`skill-routes.ts`, `skill-registry.ts`, pinned Pi Web install route) | Source review, 56-ID reconciliation, `make lint-docs`, `git diff --check` | Documentation only; native installation unchanged, no external installer. 54/56 closed including four accepted gaps. |
+| 2026-11-30 | TOOL-02; §247 | TO BE DEFINED → DONE | `246c5ad6`: Core `codemode.ts`, `codemode-worker.ts`, `tool-search.ts`, actual worker/Server/browser owners | Docker build, 133 tests in six owners (three pre-existing image failures separated), six live Playwright scenarios with zero retries, typecheck, architecture and docs | FIFO waits within the native deadline. No budget or nested authority expansion. 55/56 closed. |
 
 ## 7. Glossary and Prefixes
 
@@ -4599,3 +4600,13 @@ Commits: `5000da25` (durable), `b0365558` / `a350f4f5` (Server and restart), `d6
 **Accepted gap.** The user chose the native registry unless a specific unmet catalogue or skill need is identified. The native Server installer fetches a bounded `SKILL.md` over HTTPS, rejects redirects, compares the bytes to the registry's declared SHA-256 and publishes within the admitted scope; registry installation does not run an external program. The pinned Pi Web install route delegates installation to `npx skills add` (E11). AiHarness is not adding that installer path or its broader multi-file package workflow for parity. The checksum verifies the downloaded bytes against the registry entry, not the trustworthiness of the registry or of the skill itself. Existing plugin packages and native skill discovery are unchanged. A concrete unmet need can open a new criterion with a separate installation trust decision. No application code changed or new runtime evidence is claimed.
 
 **TOOL-03: GAP ACCEPTED. Audit: IN PROGRESS — 54/56 closed (96.4%), 2 TO BE DEFINED (MOD-03, TOOL-02), none PARTIAL or ABSENT.**
+
+## 247. TOOL-02 — FIFO Code Mode admission within the existing deadline (2026-11-30)
+
+**Decision and delivery.** The user chose B, like Pi/Pi Web, after confirming that waiting spends the existing deadline. The pinned Pi runner queues FIFO and caps the wait at 60 seconds or the remaining script deadline; Pi defaults to two workers and Pi Web sets eight when unset. AiHarness `246c5ad6` keeps eight physical workers and adds eight FIFO waiters per process. The ninth waiter is refused. Preparation in hosted runs and queueing share the original monotonic deadline with Worker execution (10 seconds by default, reducible by trusted settings). Stop removes an admitted waiter, and both deadline and cancellation are rechecked before Worker startup. No worker starts for a retired waiter, and only physical Worker termination releases a running slot. Live tools are reselected after admission and rechecked for each nested dispatch; recursive and subagent controls remain excluded. No new resource knobs, durable queue, permission, tool call, or rollback of admitted effects is added. Pi's larger VM heap and worker-wait allowance are not adopted.
+
+**Evidence.** A test-only overlay on `ai-harness:sec01-qualified` reproduced the old immediate capacity refusal. `make build-test IMAGE_TEST=ai-harness:tool02-final` passed (135/180 KiB gzip budgets). Docker `--network none`: 133 tests passed in six owning files (`codemode`, `codemode-intrinsics`, `tool-search`, `codemode-limits`, `codemode-intrinsics-process`, `tool-settings`), with three pre-existing emitted CLI image cases excluded from the final focused selector. An earlier unfiltered control failed those three with `Custom session data is invalid.`; the same Print/JSON/RPC failures reproduced on `ai-harness:sec01-qualified`. The initial build's TypeScript return-path diagnostic was fixed before qualification. `npm run typecheck`, `node scripts/check-architecture.mjs`, `make lint-docs` and `git diff --check` passed.
+
+The observed real Workers establish the eight-worker ceiling through exit, FIFO start order, expiry and cancellation without a new Worker, queue overflow and the original deadline at launch. `e2e/codemode-live.spec.ts` passed six emitted-Server Playwright scenarios with Chromium and `--retries=0`. Eight independent HTTP runs occupy the workers; two further runs wait, one is stopped without its fixture write, and the other executes exactly one write after a holder is stopped and then replays one result in the built browser after reload. The other scenarios cover successful and failed image/accounting replay and the existing output/deadline/Stop bounds. This is native behavior with synthetic tools/provider, not cross-process fairness or upstream runtime certification.
+
+**TOOL-02: DONE. Audit: IN PROGRESS — 55/56 closed (98.2%); only MOD-03 remains TO BE DEFINED.**
