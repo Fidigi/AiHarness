@@ -2,7 +2,7 @@
 
 > **Status: IN PROGRESS** (2026-11-30)
 >
-> 44 of 56 criteria are closed; 12 remain open. See §233 for native llama.cpp router management.
+> 45 of 56 criteria are closed; 11 remain open. See §234 for verified local Web launcher commands.
 
 ## 1. Audit Reference
 
@@ -36,18 +36,18 @@
 
 | Status | Count | Details |
 |---|---:|---|
-| `DONE` | 44 | Six shared capabilities, two narrow non-gaps, eleven native plugin-package criteria, executable terminal/headless UI, native extension impact, both prompt-inspection findings, Stop settlement, native SSE reconnect, shared read receipts, proven-owner lock recovery, agent retries, all six Files and previews criteria, all four Terminal criteria, both Web side-chat criteria, same-conversation Web history edits, llama.cpp router management, all ten on-demand account integrations and offline PlantUML preview verified |
-| `PARTIAL` | 3 | Native foundations exist; specific semantic or verification gaps remain |
+| `DONE` | 45 | Six shared capabilities, two narrow non-gaps, eleven native plugin-package criteria, executable terminal/headless UI, native extension impact, both prompt-inspection findings, Stop settlement, native SSE reconnect, shared read receipts, proven-owner lock recovery, agent retries, all six Files and previews criteria, all four Terminal criteria, both Web side-chat criteria, same-conversation Web history edits, llama.cpp router management, local Web launcher controls, all ten on-demand account integrations and offline PlantUML preview verified |
+| `PARTIAL` | 2 | Native foundations exist; specific semantic or verification gaps remain |
 | `ABSENT` | 0 | No remaining criterion classified ABSENT |
 | `TO BE DEFINED` | 9 | Product/security/capability scope arbitration required |
 | `BLOCKED` | 0 | No audit-wide external blocker |
 | `IN PROGRESS` | 0 | No criterion separately classified IN PROGRESS |
 | `GAP ACCEPTED` | 0 | No final exclusion approved |
-| **Total** | **56** | **78.6% closed: (44 + 0) / 56 × 100** |
+| **Total** | **56** | **80.4% closed: (45 + 0) / 56 × 100** |
 
 This percentage is **not a functional parity score**. It measures closure of this report's deliberately bounded criteria, including unresolved decisions.
 
-**Latest closure checkpoint — §233:** MOD-01 is DONE for explicit management of an operator-configured local llama.cpp router in native Web. Models and economics is 3/6 DONE. Global: IN PROGRESS, 44/56 closed (78.6%), 12 open (three PARTIAL, nine TO BE DEFINED), none ABSENT.
+**Latest closure checkpoint — §234:** RUN-01 is DONE for verified local Unix launcher controls and on-demand update checking. Operations and SDK is 3/6 DONE. Global: IN PROGRESS, 45/56 closed (80.4%), 11 open (two PARTIAL, nine TO BE DEFINED), none ABSENT.
 
 **Historical implementation checkpoint — §44:** Private optional package-state watermarks use existing locks/atomic writes, never note bodies or catalogue fields. Passive status GET is distinct from silent initialization and receipt-bound acknowledgement. Both CLI hosts acknowledge only after filtered/redacted output and flush; resumed/forked/print/JSON/RPC paths stay silent. Web literal pre/details content has unread counts, cold reconstruction, explicit Mark as read and workspace/trust/lifetime guards. No AiHarness changelog authoring/generation/human review, automatic assets, telemetry or plugin browser code is introduced.
 
@@ -61,7 +61,7 @@ This percentage is **not a functional parity score**. It measures closure of thi
 | Models and economics | 3 | 1 | 0 | 2 | 0 | 0 | 0 | 6 |
 | Sessions | 3 | 0 | 0 | 1 | 0 | 0 | 0 | 4 |
 | Extensions | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 2 |
-| Operations and SDK | 2 | 2 | 0 | 2 | 0 | 0 | 0 | 6 |
+| Operations and SDK | 3 | 1 | 0 | 2 | 0 | 0 | 0 | 6 |
 | Web presentation and diagnostics | 3 | 0 | 0 | 2 | 0 | 0 | 0 | 5 |
 | Shared baseline | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 6 |
 | Files and previews | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 6 |
@@ -110,7 +110,7 @@ Each row states observed behavior, the bounded delta and evidence needed to clos
 
 | ID | Status | Pi / Pi Web versus AiHarness; evidence and completion criterion |
 |---|---|---|
-| RUN-01 | PARTIAL | Pi has installer/self-update facilities; Pi Web CLI adds `status`, `stop`, `open`, `update --check`. AiHarness Web launcher starts, opens the browser and handles signals, without that external running-instance command suite. Sources P2/W6/A9. Close after deciding service-manager versus native CLI ownership; selected commands need installed-bin, stale-process and privilege tests. In-app version information is not an updater. |
+| RUN-01 | DONE | Approved B delivers `ai-harness-web status`, `open`, `stop` for verified local Unix launcher instances and explicit official-source `update --check`. Installed PATH, reused-port/stale receipt and different-UID tests qualify the native boundary. No public shutdown API, arbitrary PID signaling, service-manager takeover, automatic update/installation or Windows lifecycle claim. Sources P2/W6/A9; see §234. |
 | RUN-02 | TO BE DEFINED | Pi documents install telemetry, optional analytics and paid-extra-usage warnings. AiHarness's CLI explicitly marks corresponding settings unsupported. Sources P1/A1. Treat privacy reporting and actionable billing warnings as separate choices: do not enable telemetry merely for parity. Close with an explicit outbound-data policy and tests or rejection; billing warnings need independent credential/account authority. |
 | RUN-03 | PARTIAL | Pi SDK composes its configured runtime/resources; AiHarness public SDK deliberately requires explicit provider/trust/resource ownership and passive reads, with declarative Markdown resource loading. Sources P4/A6. Core loop functionality exists; configured startup/provider switching/discovery are not interchangeable SDK methods. Close only a named embedding use case with installed declaration/runtime and disposal tests, or accept explicit composition. |
 
@@ -278,7 +278,7 @@ Earlier recommendations below remain proposals and safety cautions, not decision
 | 3 | MOD-02 | Delivered on-demand account quota/balance panels for all ten approved integrations (§227); token-cost estimates remain separate | Closed for the verified Web Settings/API scope |
 | 4 | MOD-01 | Delivered B: trusted local router management and explicit GGUF selection/download/cancellation (§233). Inference remains separate | Closed for the verified Server/Web scope |
 | 5 | TERM-01–TERM-04 | Select terminal improvements individually: navigation and display usability before a general custom TUI/protocol stack | Medium to large; terminal capability/fallback matrix and PTYs |
-| 6 | RUN-01, RUN-03 | Prefer documented service-manager/manual update and explicit SDK recipes first; add automation only for an identified deployment/embedding gap | Medium to large; installed distributions and lifecycle ownership |
+| 6 | RUN-01, RUN-03 | RUN-01 B is delivered for the local Web launcher (§234); managed deployments retain their service manager. Prefer explicit SDK recipes before adding composition automation for RUN-03 | RUN-01 closed in the verified native scope; RUN-03 remains open |
 | 7 | CHAT-01, PREF-01 | Local PlantUML is delivered (§231); additional localization remains driven by user demand | CHAT-01 closed; PREF-01 needs locale/translation scope |
 | Preserve pending decision | SES-03, EXT-01, EXT-02, MOD-03, MOD-04, RUN-02, SEC-01 | Preserve native identity, security, privacy and billable defaults. Do not adopt foreign stores/ABIs, Radius, telemetry or idle warming merely to match a checkbox | Potentially large compatibility burden; explicit scope/trust/economic decision first |
 | No duplicate work | BASE-01–BASE-06 | Keep existing native capabilities; investigate only reproducible functional deltas | No feature implementation recommended by this inventory |
@@ -438,6 +438,7 @@ Qualitative ordering only: no measured effort, performance benefit, exploit seve
 | 2026-11-30 | CHAT-01; §231 | ABSENT → DONE | `0a618788`, `97a2424a`, `bced34c8`: isolated native renderer/API, Web preview, and production memory bound | 20 tests across four owners; two live EN/FR and eleven Markdown Chromium cases, zero retries; production UID-999 loopback smoke, build/types/architecture/docs | Approved A; no third-party rendering or data disclosure. Web presentation is 3/5 DONE; 42/56 DONE overall. |
 | 2026-11-30 | SES-01; §232 | PARTIAL → DONE | `f5f967f3`: `agent-routes.ts`, `AgentRuntime`, native Web composer/history, `e2e/conversation-live.spec.ts` | 179 Docker tests across ten owners; four focused emitted Chromium journeys and 41 full regression cases, each with zero retries; Docker build, workspace/parity types, architecture and docs | Same-session edit/resend with independent copy and no rollback of accepted navigation. Sessions 3/4 DONE; 43/56 DONE overall. |
 | 2026-11-30 | MOD-01; §233 | PARTIAL → DONE | `2c024da9`, `31b35fa6`, `008ab77e`: scoped native router controls, Hub metadata and owned transfers, EN/FR Web Settings | 12 Docker owner tests, six LocalProvider controls, 23 Chromium cases with zero retries including two emitted EN/FR journeys, build/types/architecture/docs | Approved B; only an already configured local router receives commands. Models and economics 3/6 DONE; 44/56 DONE overall. |
+| 2026-11-30 | RUN-01; §234 | PARTIAL → DONE | `e7cebe55`, `0b324750`: owner-verified `ai-harness-web` lifecycle and explicit official release check | 59 tests in four Docker owners, outside-checkout npm-installed PATH bin under network-none, non-root production/cross-UID smoke, build/types/architecture/docs | Approved B; graceful stop is local to the exact launcher, no installer or service-manager takeover. Operations and SDK 3/6 DONE; 45/56 DONE overall. |
 
 ## 7. Glossary and Prefixes
 
@@ -4466,3 +4467,17 @@ Commits: `5000da25` (durable), `b0365558` / `a350f4f5` (Server and restart), `d6
 **Attempt receipts.** The first owner invocation exited 139 without test results. A separate Node `--no-maglev` suite showed the same two generic provider WebSocket failures on both the candidate and pre-MOD-01 image; 87 other tests in that owner passed, including the unchanged local controls. The scoped final owner suites are recorded separately. The first Chromium suite passed all 21 Settings-navigation cases but timed out in both new journeys at a label-text locator for the quantization picker. The DOM reported the correct named combobox; the corrected fixture selects it by accessible role without relaxing deadlines or changing snapshots.
 
 **MOD-01: DONE. Models and economics: 3/6 DONE. Audit: IN PROGRESS — 44/56 closed (78.6%), 12 open (three PARTIAL, nine TO BE DEFINED), none ABSENT.**
+
+## 234. RUN-01 — Verified local Web launcher controls and explicit update check (2026-11-30)
+
+**Decision B.** Pinned Pi Web `bin/{pi-web-commands,run-records,pi-web-update}.js` establishes the reference effects and explicit selection when multiple instances are running. Native `ai-harness-web status` lists verified launcher instances. `open [--port]` revalidates the selected URL and calls the existing shell-free opener; `stop [--port]` requests and reports graceful shutdown only after the selected launcher confirms. Neither command guesses between matches. `status` and the two control commands work within the same Unix account, temporary directory and network namespace. Docker/systemd remain the owners of their supervised services. Ordinary Windows launch is unchanged; Windows local lifecycle commands are unavailable in this lot.
+
+**Instance authority.** Successful physical launcher startup publishes a private, non-reused receipt with a random per-instance key in a checked owner-only directory. The ephemeral IPv4 loopback control listener is not Express or the public HTTP port. It uses deadline- and size-bounded challenge and response MACs scoped to action and exact connection. An unauthenticated proof, stale receipt, malformed target or recycled control port does not authorize a stop. PIDs are display-only; no process discovery, scanning, OS signal sent to a recorded PID or remote shutdown endpoint is added. Normal shutdown removes the owned receipt; stale receipts are skipped without deletion. An admitted shutdown continues if its caller disappears; timeout or refusal is never reported as confirmed shutdown.
+
+**Update authority.** `ai-harness-web update --check` reads the installed launcher's manifest, makes one explicitly requested, credential-free GET to the fixed official GitHub Releases endpoint, and compares only stable release metadata. It refuses redirects and oversized replies (256 KiB), uses a four-second lifetime and derives the link from the validated tag. No external response text, binary or package-manager execution, installation, service start or stop. `AI_HARNESS_OFFLINE=1` or `AI_HARNESS_DISABLE_UPDATE_CHECK=1` refuses before transport. The existing About cache and endpoint override are separate.
+
+**Evidence.** `e7cebe55`: 52 tests across three owners for launcher flags, real emitted processes and existing Web Server regressions. `0b324750`: final Docker `ai-harness:run01-release` (`sha256:25d91890fb820bb1d660075d1f9eeef6e306f11a4633507eee211d9d1ebf8485`), **59 tests across four owners**, workspace/parity types, architecture and build. Emitted processes exercise multiple-instance selection, exact signal and CLI settlement, denied invalid stop proof, retained receipts and no command to the recycled listener, shell-free opener without launcher secrets, and explicit synthetic release checks. A separate network-none Docker probe packs the exact staged Core/Server/Web manifests and emitted assets, installs those archives via offline npm outside `/app`, and executes the genuine `node_modules/.bin` PATH launcher from an independent cwd. It verifies Web HTML, selected open/stop versus a retained second server, and offline/refused versus one mocked official check. The separate production image candidate (`sha256:8b7e04c7c29630c4401e9601d086494792d5c2d25fb6eea9144a105310ed7f61`) proves actual PATH `status`/`stop` as UID 999, empty status and denied stop for UID 10002 in the same network namespace, and offline update refusal. No real release request, registry publish, browser-pixel or GUI launch claim. Docs lint and independent inventory reconcile all 56 IDs and 11 surfaces.
+
+**Attempt receipts.** An early integrated owner process exited 139 without per-test receipts, separately from the 59-pass final control. The first architecture check reported a stale `installedVersions` exception because a namespace import expanded the apparent export use; the corrected named import preserves the pre-existing About owner. Independent installation probes first encountered a missing offline registry manifest and then a missing `dist/index.js` when packing straight from the checkout (inherited `dist/` ignore). The qualified fixture seeds unlinked dependencies from genuine installed lock records, stages the real emitted assets outside the checkout and verifies each archive manifest/bin without modifying repository metadata or using a network. The initial attempted bind-mounted temporary script was not present in the container; subsequent probes used a fixture-only `docker cp`.
+
+**RUN-01: DONE. Operations and SDK: 3/6 DONE. Audit: IN PROGRESS — 45/56 closed (80.4%), 11 open (two PARTIAL, nine TO BE DEFINED), none ABSENT.**
