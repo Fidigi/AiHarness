@@ -80,7 +80,8 @@ static int network(void) {
 
 int main(void) {
     const struct rlimit core = { 0, 0 }, cpu = { 4, 4 }, tempfile = { 8 * 1024 * 1024, 8 * 1024 * 1024 };
-    if (setrlimit(RLIMIT_CORE, &core) || setrlimit(RLIMIT_CPU, &cpu) || setrlimit(RLIMIT_FSIZE, &tempfile)
+    const struct rlimit memory = { 2ULL * 1024 * 1024 * 1024, 2ULL * 1024 * 1024 * 1024 };
+    if (setrlimit(RLIMIT_CORE, &core) || setrlimit(RLIMIT_CPU, &cpu) || setrlimit(RLIMIT_FSIZE, &tempfile) || setrlimit(RLIMIT_AS, &memory)
         || prctl(PR_SET_NO_NEW_PRIVS, 1, 0, 0, 0) || files() || network()) return 125;
     // No input controls process arguments, environment, working directory or executable.
     char *argv[] = { "/usr/bin/java", "-Xmx128m", "-XX:+UseSerialGC", "-XX:ActiveProcessorCount=1", "-Djava.awt.headless=true",
