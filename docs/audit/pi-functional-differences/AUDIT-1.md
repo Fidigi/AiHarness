@@ -2,7 +2,7 @@
 
 > **Status: IN PROGRESS** (2026-11-30)
 >
-> 45 of 56 criteria are closed; 11 remain open. See §234 for verified local Web launcher commands and §235 for the configured SDK progress.
+> 46 of 56 criteria are closed; 10 remain open. See §236 for the verified configured Node SDK.
 
 ## 1. Audit Reference
 
@@ -36,18 +36,18 @@
 
 | Status | Count | Details |
 |---|---:|---|
-| `DONE` | 45 | Six shared capabilities, two narrow non-gaps, eleven native plugin-package criteria, executable terminal/headless UI, native extension impact, both prompt-inspection findings, Stop settlement, native SSE reconnect, shared read receipts, proven-owner lock recovery, agent retries, all six Files and previews criteria, all four Terminal criteria, both Web side-chat criteria, same-conversation Web history edits, llama.cpp router management, local Web launcher controls, all ten on-demand account integrations and offline PlantUML preview verified |
-| `PARTIAL` | 2 | Native foundations exist; specific semantic or verification gaps remain |
+| `DONE` | 46 | Six shared capabilities, two narrow non-gaps, eleven native plugin-package criteria, executable terminal/headless UI, native extension impact, both prompt-inspection findings, Stop settlement, native SSE reconnect, shared read receipts, proven-owner lock recovery, agent retries, all six Files and previews criteria, all four Terminal criteria, both Web side-chat criteria, same-conversation Web history edits, llama.cpp router management, local Web launcher controls, configured Node SDK, all ten on-demand account integrations and offline PlantUML preview verified |
+| `PARTIAL` | 1 | Native foundations exist; specific semantic or verification gaps remain |
 | `ABSENT` | 0 | No remaining criterion classified ABSENT |
 | `TO BE DEFINED` | 9 | Product/security/capability scope arbitration required |
 | `BLOCKED` | 0 | No audit-wide external blocker |
 | `IN PROGRESS` | 0 | No criterion separately classified IN PROGRESS |
 | `GAP ACCEPTED` | 0 | No final exclusion approved |
-| **Total** | **56** | **80.4% closed: (45 + 0) / 56 × 100** |
+| **Total** | **56** | **82.1% closed: (46 + 0) / 56 × 100** |
 
 This percentage is **not a functional parity score**. It measures closure of this report's deliberately bounded criteria, including unresolved decisions.
 
-**Latest closure checkpoint — §234:** RUN-01 is DONE for verified local Unix launcher controls and on-demand update checking. Operations and SDK is 3/6 DONE. Global: IN PROGRESS, 45/56 closed (80.4%), 11 open (two PARTIAL, nine TO BE DEFINED), none ABSENT.
+**Latest closure checkpoint — §236:** RUN-03 is DONE for configured startup, owned native provider/model selection, and session replacement in the installed Node SDK. Operations and SDK is 4/6 DONE. Global: IN PROGRESS, 46/56 closed (82.1%), 10 open (one PARTIAL, nine TO BE DEFINED), none ABSENT.
 
 **Historical implementation checkpoint — §44:** Private optional package-state watermarks use existing locks/atomic writes, never note bodies or catalogue fields. Passive status GET is distinct from silent initialization and receipt-bound acknowledgement. Both CLI hosts acknowledge only after filtered/redacted output and flush; resumed/forked/print/JSON/RPC paths stay silent. Web literal pre/details content has unread counts, cold reconstruction, explicit Mark as read and workspace/trust/lifetime guards. No AiHarness changelog authoring/generation/human review, automatic assets, telemetry or plugin browser code is introduced.
 
@@ -61,7 +61,7 @@ This percentage is **not a functional parity score**. It measures closure of thi
 | Models and economics | 3 | 1 | 0 | 2 | 0 | 0 | 0 | 6 |
 | Sessions | 3 | 0 | 0 | 1 | 0 | 0 | 0 | 4 |
 | Extensions | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 2 |
-| Operations and SDK | 3 | 1 | 0 | 2 | 0 | 0 | 0 | 6 |
+| Operations and SDK | 4 | 0 | 0 | 2 | 0 | 0 | 0 | 6 |
 | Web presentation and diagnostics | 3 | 0 | 0 | 2 | 0 | 0 | 0 | 5 |
 | Shared baseline | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 6 |
 | Files and previews | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 6 |
@@ -112,7 +112,7 @@ Each row states observed behavior, the bounded delta and evidence needed to clos
 |---|---|---|
 | RUN-01 | DONE | Approved B delivers `ai-harness-web status`, `open`, `stop` for verified local Unix launcher instances and explicit official-source `update --check`. Installed PATH, reused-port/stale receipt and different-UID tests qualify the native boundary. No public shutdown API, arbitrary PID signaling, service-manager takeover, automatic update/installation or Windows lifecycle claim. Sources P2/W6/A9; see §234. |
 | RUN-02 | TO BE DEFINED | Pi documents install telemetry, optional analytics and paid-extra-usage warnings. AiHarness's CLI explicitly marks corresponding settings unsupported. Sources P1/A1. Treat privacy reporting and actionable billing warnings as separate choices: do not enable telemetry merely for parity. Close with an explicit outbound-data policy and tests or rejection; billing warnings need independent credential/account authority. |
-| RUN-03 | PARTIAL | Zero-argument native SDK composition now performs the approved implicit cwd trust, configured startup, resource/extension activation, provider/model selection and automatic compaction, with installed Node evidence (§235). Explicit options retain their existing authority boundary. Full configured provider/auth catalogue, refresh and runtime-session replacement parity is not qualified. Sources P4/A6. |
+| RUN-03 | DONE | Zero-argument native Node SDK composes the approved group-only workspace trust, configured resources, provider/auth catalogue, model selection and native persistent sessions. Creation, resume, fork and native import replace the outgoing handle after durable settlement; model fallback and owned OAuth refresh are qualified. Explicit options remain default-denied. Native Docker and genuine npm-installed Node evidence in §§235–236; no Pi ABI, journal or live-account compatibility. Sources P4/A6. |
 
 ### Web presentation and diagnostics
 
@@ -278,7 +278,7 @@ Earlier recommendations below remain proposals and safety cautions, not decision
 | 3 | MOD-02 | Delivered on-demand account quota/balance panels for all ten approved integrations (§227); token-cost estimates remain separate | Closed for the verified Web Settings/API scope |
 | 4 | MOD-01 | Delivered B: trusted local router management and explicit GGUF selection/download/cancellation (§233). Inference remains separate | Closed for the verified Server/Web scope |
 | 5 | TERM-01–TERM-04 | Select terminal improvements individually: navigation and display usability before a general custom TUI/protocol stack | Medium to large; terminal capability/fallback matrix and PTYs |
-| 6 | RUN-01, RUN-03 | RUN-01 B is delivered for the local Web launcher (§234); managed deployments retain their service manager. RUN-03 now has an explicitly approved Pi-style implicit trust startup path; qualify the remaining configured SDK lifecycle and provider effects separately (§235) | RUN-01 closed in the verified native scope; RUN-03 remains PARTIAL |
+| 6 | RUN-01, RUN-03 | Verified local launcher control (§234) and configured Node startup with group-only trust, provider selection and session replacement (§§235–236) | Both closed in their native scopes; managed deployments and explicit SDK composition retain their existing authority |
 | 7 | CHAT-01, PREF-01 | Local PlantUML is delivered (§231); additional localization remains driven by user demand | CHAT-01 closed; PREF-01 needs locale/translation scope |
 | Preserve pending decision | SES-03, EXT-01, EXT-02, MOD-03, MOD-04, RUN-02, SEC-01 | Preserve native identity, security, privacy and billable defaults. Do not adopt foreign stores/ABIs, Radius, telemetry or idle warming merely to match a checkbox | Potentially large compatibility burden; explicit scope/trust/economic decision first |
 | No duplicate work | BASE-01–BASE-06 | Keep existing native capabilities; investigate only reproducible functional deltas | No feature implementation recommended by this inventory |
@@ -440,6 +440,7 @@ Qualitative ordering only: no measured effort, performance benefit, exploit seve
 | 2026-11-30 | MOD-01; §233 | PARTIAL → DONE | `2c024da9`, `31b35fa6`, `008ab77e`: scoped native router controls, Hub metadata and owned transfers, EN/FR Web Settings | 12 Docker owner tests, six LocalProvider controls, 23 Chromium cases with zero retries including two emitted EN/FR journeys, build/types/architecture/docs | Approved B; only an already configured local router receives commands. Models and economics 3/6 DONE; 44/56 DONE overall. |
 | 2026-11-30 | RUN-01; §234 | PARTIAL → DONE | `e7cebe55`, `0b324750`: owner-verified `ai-harness-web` lifecycle and explicit official release check | 59 tests in four Docker owners, outside-checkout npm-installed PATH bin under network-none, non-root production/cross-UID smoke, build/types/architecture/docs | Approved B; graceful stop is local to the exact launcher, no installer or service-manager takeover. Operations and SDK 3/6 DONE; 45/56 DONE overall. |
 | 2026-11-30 | RUN-03; §235 | PARTIAL → PARTIAL | `fa00cdb8`, `81a121f7`, `f06fc2c8`, `6e605581`: configured SDK startup with process-owned implicit cwd trust, model selection, automatic resource input, themes and compaction | 94 Docker tests across six owners, actual packed Core installed and exercised outside the checkout in a network-none container, build/types/architecture/docs | Original explicit SDK mode unchanged; remaining configured provider/auth and session runtime scope not qualified. |
+| 2026-11-30 | RUN-03; §236 | PARTIAL → DONE | `f2d2aac9`, `478c60ff`, `600de9c5`, `980d2b49`: owned replacement, native provider and subscription composition, lifecycle observation, model fallback and native import | 529 Docker tests in 25 owner files, separate npm-installed declarations/runtime scenario outside checkout, build/types/architecture/docs | No foreign storage, implicit login, live-account confirmation or trust change in other hosts. Operations and SDK 4/6 DONE; 46/56 DONE overall. |
 
 ## 7. Glossary and Prefixes
 
@@ -4491,4 +4492,14 @@ Commits: `5000da25` (durable), `b0365558` / `a350f4f5` (Server and restart), `d6
 
 **Evidence.** `fa00cdb8` qualifies initial startup, 68 tests in five owners; `81a121f7` proves two real synthetic provider requests in one conversation, exact auth and global-default separation; `f06fc2c8` qualifies local slash dispatch and prompt expansion. `6e605581`, Docker `ai-harness:run03-release` (`sha256:15290d5e126f7a7adf61b0a00d419805269eed8720bb73ab1c39587b5f4126d2`): **94 passing tests across six SDK owners**, including two fresh emitted Node processes, exact encrypted credential preservation, theme selection, saved-refusal nonmutation, stale-cwd refusal, final-handle cleanup, and a separate 10-token summary receipt. An independent native Core archive uses the real emitted manifest/assets and npm installs offline outside the checkout in `--network none`; the consumer typechecks both overloads and executes the configured pipeline with two loopback synthetic requests. No real account, upstream runtime or foreign store interoperability claim. Docker build, architecture, workspace/parity types and documentation lint were checked. Initial attempts rejected an incomplete Anthropic constructor call, a widened theme-selector type and unreviewed SCC membership; the accepted graph deliberately keeps the SDK configured-startup edge deferred.
 
-**Still open.** The delivered graph does not qualify the full native provider/model configuration and OAuth-refresh matrix, nor the configured runtime's full session-replacement/bootstrap lifecycle. Those remain distinct from the proved zero-argument trust and startup effects. **RUN-03 remains PARTIAL; overall closure remains 45/56 (80.4%).**
+**Historical status at this increment:** configured provider/auth and session replacement were still open. Closure is recorded separately in §236.
+
+## 236. RUN-03 — Configured SDK provider and session lifecycle closure (2026-11-30)
+
+**Reference and scope.** The pinned Pi `core/sdk.ts`, `core/model-runtime.ts`, `core/agent-session.ts` and `core/agent-session-runtime.ts` distinguish configured startup, authenticated model selection and session replacement. The approved implicit cwd grant is specific to the zero-argument SDK group (§235); explicit SDK composition and the CLI/Web trust stores remain unchanged. Session and model effects use native APIs rather than Pi session, model, auth or extension formats. Optional remote model catalogue refresh, login, foreign journal ingestion, cross-workspace switching and CLI-only services are not startup behavior copied into the SDK.
+
+**Native delivery.** `f2d2aac9` adds new/resume/fork replacement in the original workspace. A native selection veto does not stop an outgoing turn; an admitted replacement retires the old handle and returns only after exact run settlement. A second live owner for the same target is refused within the group; independent fork/clone retain their old semantics. `478c60ff` composes native Node provider adapters and stored issuer lanes for Anthropic, GitHub Copilot, Kimi Coding, Meta, OpenAI Codex and xAI. Catalogue reads and startup do not refresh; selection or an admitted native adapter may refresh under the run/group grant, with offline refusal and credential publication fenced against workspace replacement. `600de9c5` emits scoped native activation/deactivation and applies image blocking only to the provider projection. `980d2b49` restores saved selections or reports an unavailable model and uses the configured fallback without losing history; per-run model compaction uses its model override and once-only accounting. Native v2 JSONL import reads a stable file inside the workspace, refuses foreign or malformed journals, and creates a separate ID while retaining native history, the active leaf (including a reset root) and usage. It never mutates the source or transfers authority from its metadata.
+
+**Qualification.** Final image `ai-harness:run03-close`, `sha256:e0c813b92fd15447c1116705436b7e2e49fdf36aa351f4154b6e2748c948d8d0`: **529 passing tests in 25 owner files** under Docker `--network none`. Emitted Node witnesses cover startup isolation, a held outgoing stream with veto and durable Stop, ordered lifecycle events, bad/native JSONL and reset-root cases, selection across six synthetic issuers, and a tool-free active-model summary with one 10-token receipt. The Anthropic path exercises a mocked issuer refresh and subsequent authenticated inference, with a separate held-refresh workspace-replacement refusal; issuer-specific regression suites are separate from that end-to-end witness. The focused archive case in `tests/functional-parity/installed-executable.test.ts` actually builds, packs and npm-installs Core outside the checkout; it typechecks the overload and exercises native subscription selection, refresh, journal import and fallback from the installed entry. Build, architecture, workspace/parity TypeScript and documentation checks passed. Initial attempts found missing retained CLI adapter imports and mistakenly expected the SDK history view to include the JSONL metadata header; the corrected checks distinguish public history from the on-disk header. No external service or real account was used.
+
+**RUN-03: DONE. Operations and SDK: 4/6 DONE. Audit: IN PROGRESS — 46/56 closed (82.1%), 10 open (one PARTIAL, nine TO BE DEFINED), none ABSENT.**
