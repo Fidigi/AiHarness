@@ -2,7 +2,7 @@
 
 > **Status: IN PROGRESS** (2026-11-30)
 >
-> 52 of 56 criteria are closed (50 verified, two accepted gaps); 4 remain open. See §244 for optional Basic Web sign-in and the remaining SEC-01 decision.
+> 53 of 56 criteria are closed (50 verified, three accepted gaps); 3 remain open. See §245 for the decision to keep Pi/Pi Web data separate.
 
 ## 1. Audit Reference
 
@@ -39,15 +39,15 @@
 | `DONE` | 50 | Six shared capabilities, two narrow non-gaps, eleven native plugin-package criteria, executable terminal/headless UI, native extension impact, both prompt-inspection findings, Stop settlement, native SSE reconnect, shared read receipts, proven-owner lock recovery, agent retries, all six Files and previews criteria, all four Terminal criteria, both Web side-chat criteria, same-conversation Web history edits, llama.cpp router management, local Web launcher controls, configured Node SDK, Web session idle retention, idle cache-warming default, bounded Anthropic context recovery, preventive Anthropic terminal warning, all ten on-demand account integrations and offline PlantUML preview verified |
 | `PARTIAL` | 0 | No remaining criterion classified PARTIAL |
 | `ABSENT` | 0 | No remaining criterion classified ABSENT |
-| `TO BE DEFINED` | 4 | Product/security/capability scope arbitration required |
+| `TO BE DEFINED` | 3 | MOD-03, TOOL-02 and TOOL-03 require scope arbitration |
 | `BLOCKED` | 0 | No audit-wide external blocker |
 | `IN PROGRESS` | 0 | No criterion separately classified IN PROGRESS |
-| `GAP ACCEPTED` | 2 | SES-03: separate journal formats (§240); PREF-01: English/French Web interface (§243) |
-| **Total** | **56** | **92.9% closed: (50 + 2) / 56 × 100** |
+| `GAP ACCEPTED` | 3 | SES-03: separate journal formats (§240); PREF-01: English/French Web interface (§243); SEC-01: separate credential and configuration stores (§245) |
+| **Total** | **56** | **94.6% closed: (50 + 3) / 56 × 100** |
 
 This percentage is **not a functional parity score**. It measures closure of this report's deliberately bounded criteria, including unresolved decisions.
 
-**Latest closure checkpoint — §243:** PREF-01 is GAP ACCEPTED; the Web interface remains English/French. Global: IN PROGRESS, 52/56 closed (92.9%), 4 TO BE DEFINED and none PARTIAL or ABSENT.
+**Latest closure checkpoint — §245:** SEC-01 is GAP ACCEPTED for the remaining store interoperability scope. Optional Basic Web sign-in stays delivered (§244). Global: IN PROGRESS, 53/56 closed (94.6%), 3 TO BE DEFINED and none PARTIAL or ABSENT.
 
 **Historical implementation checkpoint — §44:** Private optional package-state watermarks use existing locks/atomic writes, never note bodies or catalogue fields. Passive status GET is distinct from silent initialization and receipt-bound acknowledgement. Both CLI hosts acknowledge only after filtered/redacted output and flush; resumed/forked/print/JSON/RPC paths stay silent. Web literal pre/details content has unread counts, cold reconstruction, explicit Mark as read and workspace/trust/lifetime guards. No AiHarness changelog authoring/generation/human review, automatic assets, telemetry or plugin browser code is introduced.
 
@@ -62,7 +62,7 @@ This percentage is **not a functional parity score**. It measures closure of thi
 | Sessions | 3 | 0 | 0 | 0 | 0 | 0 | 1 | 4 |
 | Extensions | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 2 |
 | Operations and SDK | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 6 |
-| Web presentation and diagnostics | 3 | 0 | 0 | 1 | 0 | 0 | 1 | 5 |
+| Web presentation and diagnostics | 3 | 0 | 0 | 0 | 0 | 0 | 2 | 5 |
 | Shared baseline | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 6 |
 | Files and previews | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 6 |
 | Shared state and reconnect | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 3 |
@@ -121,7 +121,7 @@ Each row states observed behavior, the bounded delta and evidence needed to clos
 | CHAT-01 | DONE | Approved local alternative to Pi Web W7's opt-in plantuml.com rendering: settled native chat `plantuml`/`puml` blocks retain copyable source and explicitly request a bounded same-origin PNG. Emitted Chromium and the production launcher verify preview, retirement, unavailable/invalid fallback and offline confinement. See §231. |
 | PREF-01 | GAP ACCEPTED | The user chose A: keep the AiHarness Web interface in English and French. Pi Web offers English, Simplified Chinese and Traditional Chinese; the additional Chinese locales are intentionally not added (§§5, 243). Sources W1/A7. |
 | CHAT-02 | DONE | Both expose context/system-prompt/tool information. The original native prompt-provenance gap is resolved by CHAT-03 (§205); §206 maps that evidence to this parent criterion. Capabilities/Web distinguish redacted configured text, current resolved pre-hook instructions and retained post-hook/pre-dispatch history with explicit temporal/provider/model/branch identity. The promised snapshot is verified in Core, authenticated HTTP and emitted Server/static-Web Chromium. Sources W8/A4/A5 remain the historical comparison. Neither panel is claimed to be a complete final wire capture; current tool information is not reclassified as a historical physical tool payload. |
-| SEC-01 | TO BE DEFINED | Web access option B delivered (§244): opt-in same-origin HTTPS Basic sign-in issues a native user cookie, not a direct API identity or an admin grant. Pi/Pi Web credential and configuration interoperability is a separate, outstanding decision; this increment reads no foreign stores. Sources W1/W9/A10. Preserve native encryption, capability and trust requirements. |
+| SEC-01 | GAP ACCEPTED | The user declined Pi/Pi Web data imports and shared stores (§245). AiHarness keeps independent configuration and provider credentials. Optional HTTPS Basic sign-in remains delivered (§244); it uses native user cookies, not Pi/Pi Web credentials. Sources W1/W9/A10. |
 
 ### Shared baseline — already present, not new integration proposals
 
@@ -229,6 +229,7 @@ Only DONE and GAP ACCEPTED count toward closure. Implementation proposals need s
 | SES-03 | 2026-11-30: user chose A to keep the journal formats separate | No cross-format importer or shared writable store. Keep the verified native v2 import without taking on a foreign journal's private fields, ancestry and lifecycle semantics. This is not a decision on SEC-01 or credential interoperability. | An explicit future migration requirement opens a new criterion, scoped to read-only input, provenance and private-field policy. |
 | RUN-02 | 2026-11-30: user chose revised B after checking the pinned Pi source | Deliver only the Anthropic preventive warning, not a provider error alert, telemetry, analytics or an account query. Authority is the selected native subscription adapter, not a string prefix. | A new provider warning or outbound telemetry would require separate explicit scope and evidence. |
 | PREF-01 | 2026-11-30: user chose A to keep the Web interface in English and French | Do not add Simplified or Traditional Chinese solely for parity. Keep the existing two-language scope and avoid maintaining two additional translations without a product requirement. | A concrete request to support a Chinese-speaking audience would open a new criterion covering translations, fallback, persistence and mobile layouts. |
+| SEC-01 | 2026-11-30: user explicitly declined imports from Pi or Pi Web | No dedicated import, discovery, migration or shared store for Pi/Pi Web configuration or provider credentials. Keep native encryption and trust; Basic Web sign-in is a separate, already delivered feature. SES-03 separately records journal isolation. | Only a new explicit product decision can open a new criterion; no migration work is authorized. |
 | All open criteria | 2026-11-23: user requests the closest possible functional behavior to Pi and Pi Web, with explicit plugin implementation verification | Functional proximity is the preferred direction, replacing a neutral integrate-or-not stance. No individual implementation, foreign ABI compatibility promise, lifecycle-script permission, security weakening or accepted exclusion follows automatically | Concrete native capability/security contract and scoped acceptance evidence before implementation |
 | EXT-02, PLG-01–PLG-11 | 2026-11-23: user explicitly wants equivalent plugin impact, not compatibility with Pi plugins | Use native AiHarness contracts to achieve comparable application effects. Pi import/manifest/API adapters and unchanged upstream plugin execution are not acceptance requirements. Existing findings are reframed; this is not acceptance of reduced plugin capability | A demonstrated missing native effect or an explicit later request for interoperability |
 | EXT-02 / PLG-10 scoped tool-result behavior | 2026-11-23: user explicitly approves alignment with Pi on both identified points | Tool-result hooks may change bounded JSON details and normalized usage; handler failures preserve the last valid result and allow later handlers. Explicit veto/cancellation and host execution-capability ownership remain separate; no global permissive-hook policy | Scoped implementation/validation in §12; wider hooks/UI/session capabilities remain open |
@@ -283,7 +284,8 @@ Earlier recommendations below remain proposals and safety cautions, not decision
 | 5 | TERM-01–TERM-04 | Select terminal improvements individually: navigation and display usability before a general custom TUI/protocol stack | Medium to large; terminal capability/fallback matrix and PTYs |
 | 6 | RUN-01, RUN-03 | Verified local launcher control (§234) and configured Node startup with group-only trust, provider selection and session replacement (§§235–236) | Both closed in their native scopes; managed deployments and explicit SDK composition retain their existing authority |
 | 7 | CHAT-01, PREF-01 | Local PlantUML is delivered (§231); English/French remains the approved Web locale scope (§243) | CHAT-01 DONE; PREF-01 GAP ACCEPTED |
-| Preserve pending decision | EXT-01, EXT-02, MOD-03, SEC-01 (store interoperability only) | Preserve native identity, security, privacy and billable defaults. Do not adopt foreign stores/ABIs, Radius or telemetry without explicit scope; idle warming is separately approved in §237 | Potentially large compatibility burden; explicit scope/trust/economic decision first |
+| Preserve pending decision | EXT-01, EXT-02, MOD-03 | Preserve native identity, security, privacy and billable defaults. Do not adopt foreign ABIs, Radius or telemetry without explicit scope; idle warming is separately approved in §237 | Potentially large compatibility burden; explicit scope/trust/economic decision first |
+| Keep independent stores | SES-03, SEC-01 | No imports or shared Pi/Pi Web stores; native v2 journal import and optional native Basic Web sign-in remain unchanged (§§240, 244–245) | Both remaining interoperability gaps accepted explicitly |
 | No duplicate work | BASE-01–BASE-06 | Keep existing native capabilities; investigate only reproducible functional deltas | No feature implementation recommended by this inventory |
 
 Upstream side-chat ADR still lists reply-back/promotion and empty-detour persistence follow-ups. They are not delivered upstream capabilities to count as AiHarness gaps.
@@ -452,6 +454,7 @@ Qualitative ordering only: no measured effort, performance benefit, exploit seve
 | 2026-11-30 | RUN-02; §242 | TO BE DEFINED → DONE | `b5dc0487`: approved Anthropic subscription notice only, native adapter identity, no telemetry | 34 Docker tests in five owners, including real regular/fullscreen PTYs and print/JSON/RPC process controls; build, types, architecture and docs | No other-provider, browser, real-account or invoice claim; 51/56 closed including one accepted gap. |
 | 2026-11-30 | PREF-01; §243 | TO BE DEFINED → GAP ACCEPTED | User chose A; §5 decision, native `packages/web/src/i18n/types.ts`, pinned Pi Web locale evidence | Source review, 56-ID reconciliation, `make lint-docs`, `git diff --check` | Documentation only; no new translations, code or runtime claim. 52/56 closed including two accepted gaps. |
 | 2026-11-30 | SEC-01; §244 | TO BE DEFINED → TO BE DEFINED; approved sign-in increment delivered | `ce8b1050`: Server `request-security.ts` and `index.ts`, browser `LoginView.tsx`, HTTP/TLS Chromium owners and operator docs | Docker build, 112 tests in seven owners, TypeScript and architecture, one emitted-host TLS Chromium scenario with zero retries, docs and inventory checks | No direct Basic API access, admin grant, or foreign credential/store interoperability decision. |
+| 2026-11-30 | SEC-01; §245 | TO BE DEFINED → GAP ACCEPTED | Explicit user decision, §5 decision record and `docs/ai/topics/security.md` | Source review, 56-ID reconciliation, `make lint-docs`, `git diff --check` | Documentation only; no runtime behavior changed. 53/56 closed including three accepted gaps. |
 
 ## 7. Glossary and Prefixes
 
@@ -4581,4 +4584,10 @@ Commits: `5000da25` (durable), `b0365558` / `a350f4f5` (Server and restart), `d6
 
 **Evidence.** `make build-test IMAGE_TEST=ai-harness:sec01-qualified` passed with the existing 135/180 KiB gzip budgets. Docker `--network none` tests: 112 in seven owners, including `basic-web-auth-http.test.ts` (disabled, incomplete, untrusted transport, denied origin/credentials, cookie exchange, retired WebSocket, denied config write, native admin login, logout), plus existing request security, Web server, retired WebSocket, MCP and locale owners. `npm run typecheck` and `node scripts/check-architecture.mjs` passed. `e2e/basic-web-auth-live.spec.ts` passed in Chromium (`node --no-maglev --no-turbofan …/cli.js test`, one worker, `--retries=0`) on the built UI and emitted Server with a temporary local TLS certificate: browser challenge, user session after reload, sign-out without silent reauthentication. An independent standalone Chromium invocation of the same journey also passed. The fixture signs in only with synthetic credentials. This is not a real proxy configuration, a cross-browser or live-account assertion. A previous image build stopped at a Web TypeScript V8 `SIGTRAP`; browser attempts separately stopped at no discovery with a bind-mounted spec, a process/worker `SIGSEGV`, or missing WebAssembly under `--jitless`. Those attempts are not counted as passes.
 
-**SEC-01 stays TO BE DEFINED** for credential/configuration interoperability. Web sign-in is delivered; no other criterion or count changes. Audit: IN PROGRESS — 52/56 closed (92.9%).
+**Checkpoint at delivery:** SEC-01 stayed TO BE DEFINED for credential/configuration interoperability. Web sign-in was delivered; no other criterion or count changed. Audit at that point: IN PROGRESS — 52/56 closed (92.9%). See §245 for the subsequent decision.
+
+## 245. SEC-01 — No Pi or Pi Web data imports (2026-11-30)
+
+**Accepted gap.** The user explicitly declined data imports from Pi or Pi Web. AiHarness does not add discovery, an importer, migration, or shared stores for those products' settings, keys, or OAuth credentials. Independent stores preserve native encryption, capability and project-trust boundaries without treating another application's files as authority. Journal interoperability stays excluded under SES-03 (§240); native v2 import and the Basic Web sign-in delivered in §244 are unchanged. This is a product boundary on interoperability, not a provenance filter on ordinary user-entered content. No application code changed or new runtime evidence is claimed. Only a new explicit product decision could open a new interoperability criterion.
+
+**SEC-01: GAP ACCEPTED. Audit: IN PROGRESS — 53/56 closed (94.6%), 3 TO BE DEFINED, none PARTIAL or ABSENT.**

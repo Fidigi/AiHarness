@@ -42,6 +42,8 @@ Use the [native security contract v1](./native-security-contract.md) for the fie
 
 Optional Basic Auth is a startup-configured browser sign-in method, not an API identity. Both `AI_HARNESS_WEB_BASIC_USER` and `AI_HARNESS_WEB_BASIC_PASSWORD` must be set or both absent. When configured, the protected API no longer allows anonymous admin access even if tokens are absent. A same-origin HTTPS `GET /api/auth/basic` uses the existing login limiter and an explicit Basic challenge. TLS must terminate at the app socket or at an explicitly trusted loopback peer that sets `X-Forwarded-Proto: https`. The actual Host must match an admitted HTTPS origin and cross-site browser requests are refused. Success issues a native, revocable, `Secure` user cookie and redirects to `/`; Basic authorization on ordinary API routes grants nothing. Logout invalidates the cookie, not credentials cached by the browser. Existing Bearer/admin and origin/capability gates remain; this separate sign-in secret is not a Pi, provider or MCP credential.
 
+AiHarness does not discover, import, migrate or share Pi/Pi Web settings, provider credentials or session journals. Native configuration, encrypted credential persistence, and workspace-scoped native journal import remain independent of those products.
+
 Origin checks apply before API authentication. Without configured tokens, no-Origin requests additionally require a loopback or explicitly admitted Host, preventing anonymous DNS rebinding; forwarded Host/IP never authorize. The retired stateless chat WebSocket route has no upgrade path.
 
 ## Workspace Boundary
