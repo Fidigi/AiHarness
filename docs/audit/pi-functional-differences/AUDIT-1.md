@@ -2,7 +2,7 @@
 
 > **Status: IN PROGRESS** (2026-11-30)
 >
-> 47 of 56 criteria are closed; 9 remain open. See §238 for the first verified Web idle-retention increment.
+> 48 of 56 criteria are closed; 8 remain open. See §§238–239 for verified Web session idle retention.
 
 ## 1. Audit Reference
 
@@ -36,18 +36,18 @@
 
 | Status | Count | Details |
 |---|---:|---|
-| `DONE` | 47 | Six shared capabilities, two narrow non-gaps, eleven native plugin-package criteria, executable terminal/headless UI, native extension impact, both prompt-inspection findings, Stop settlement, native SSE reconnect, shared read receipts, proven-owner lock recovery, agent retries, all six Files and previews criteria, all four Terminal criteria, both Web side-chat criteria, same-conversation Web history edits, llama.cpp router management, local Web launcher controls, configured Node SDK, idle cache-warming default, all ten on-demand account integrations and offline PlantUML preview verified |
-| `PARTIAL` | 2 | Native foundations exist; specific semantic or verification gaps remain |
+| `DONE` | 48 | Six shared capabilities, two narrow non-gaps, eleven native plugin-package criteria, executable terminal/headless UI, native extension impact, both prompt-inspection findings, Stop settlement, native SSE reconnect, shared read receipts, proven-owner lock recovery, agent retries, all six Files and previews criteria, all four Terminal criteria, both Web side-chat criteria, same-conversation Web history edits, llama.cpp router management, local Web launcher controls, configured Node SDK, Web session idle retention, idle cache-warming default, all ten on-demand account integrations and offline PlantUML preview verified |
+| `PARTIAL` | 1 | Native foundations exist; specific semantic or verification gaps remain |
 | `ABSENT` | 0 | No remaining criterion classified ABSENT |
 | `TO BE DEFINED` | 7 | Product/security/capability scope arbitration required |
 | `BLOCKED` | 0 | No audit-wide external blocker |
 | `IN PROGRESS` | 0 | No criterion separately classified IN PROGRESS |
 | `GAP ACCEPTED` | 0 | No final exclusion approved |
-| **Total** | **56** | **83.9% closed: (47 + 0) / 56 × 100** |
+| **Total** | **56** | **85.7% closed: (48 + 0) / 56 × 100** |
 
 This percentage is **not a functional parity score**. It measures closure of this report's deliberately bounded criteria, including unresolved decisions.
 
-**Latest checkpoint — §238:** RUN-04 option B is approved and the native Web MCP idle-retention increment is verified. RUN-04 and MOD-04 remain PARTIAL. Global: IN PROGRESS, 47/56 closed (83.9%), 9 open (two PARTIAL, seven TO BE DEFINED), none ABSENT.
+**Latest closure checkpoint — §239:** RUN-04 is DONE for native Web session-owned MCP and isolated extension retention. Global: IN PROGRESS, 48/56 closed (85.7%), 8 open (one PARTIAL, seven TO BE DEFINED), none ABSENT.
 
 **Historical implementation checkpoint — §44:** Private optional package-state watermarks use existing locks/atomic writes, never note bodies or catalogue fields. Passive status GET is distinct from silent initialization and receipt-bound acknowledgement. Both CLI hosts acknowledge only after filtered/redacted output and flush; resumed/forked/print/JSON/RPC paths stay silent. Web literal pre/details content has unread counts, cold reconstruction, explicit Mark as read and workspace/trust/lifetime guards. No AiHarness changelog authoring/generation/human review, automatic assets, telemetry or plugin browser code is introduced.
 
@@ -61,7 +61,7 @@ This percentage is **not a functional parity score**. It measures closure of thi
 | Models and economics | 4 | 1 | 0 | 1 | 0 | 0 | 0 | 6 |
 | Sessions | 3 | 0 | 0 | 1 | 0 | 0 | 0 | 4 |
 | Extensions | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 2 |
-| Operations and SDK | 4 | 1 | 0 | 1 | 0 | 0 | 0 | 6 |
+| Operations and SDK | 5 | 0 | 0 | 1 | 0 | 0 | 0 | 6 |
 | Web presentation and diagnostics | 3 | 0 | 0 | 2 | 0 | 0 | 0 | 5 |
 | Shared baseline | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 6 |
 | Files and previews | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 6 |
@@ -167,7 +167,7 @@ Each row states observed behavior, the bounded delta and evidence needed to clos
 
 | ID | Status | Observed difference and consequence | Completion evidence required |
 |---|---|---|---|
-| RUN-04 | PARTIAL | Approved B: native Web has a configurable ten-minute MCP idle window; visible selected views renew already-owned connections, and active work is protected (§238). Pi Web's wrapper owns more than MCP (E12). | MCP expiry, retained history/draft, multiple views and active runs are verified. Isolated executable extension generation expiry and reactivation remain open; no shared writable foreign journal. |
+| RUN-04 | DONE | Approved B: native Web has a configurable ten-minute idle window for session-owned MCP and isolated extension instances. Visible selected views renew, and active work is protected (E12, §§238–239). | Multiple views, retained history/draft, active runs, resource expiry, trusted same-workspace reactivation of the admitted factories and refusal of stale ownership verified. No shared-host eviction or shared writable foreign journal. |
 | RUN-05 | DONE | **Native Stop acknowledgement is separate from durable settlement.** Core acknowledges cancellation; HTTP returns authoritative terminal state only after settlement, or a nonterminal snapshot if its wait expires. Stop retires unsent queues and dialogs; Web recall to draft is explicit. Same-session start returns `409 SESSION_BUSY` until the existing run settles. E13 documents the historical Pi Web comparison; native draft, shutdown and wire policies are not copied. | §§207–210 verify provider/tool/dialog/MCP cancellation, recalled draft and unprocessed queues, repeated Stop during cleanup, a single durable terminal event, preserved interrupted usage and admission after release. Core, authenticated HTTP/real stdio, built-host controls and Chromium are distinct. |
 | RUN-06 | DONE | **Align the Server/Web agent retry count with native terminal settings.** The approved default is three retries (four attempts). Effective `retry.enabled: false` wins; otherwise an explicit HTTP count wins over trusted configured settings. E14 records the historical split. The native request-specific override and provider transport policies remain separate. | §213 verifies omitted, explicit and disabled/configured policies through actual HTTP, loopback physical counts and retained usage through emitted Server/Web Chromium, and terminal/SDK regression controls. |
 
@@ -443,6 +443,7 @@ Qualitative ordering only: no measured effort, performance benefit, exploit seve
 | 2026-11-30 | RUN-03; §236 | PARTIAL → DONE | `f2d2aac9`, `478c60ff`, `600de9c5`, `980d2b49`: owned replacement, native provider and subscription composition, lifecycle observation, model fallback and native import | 529 Docker tests in 25 owner files, separate npm-installed declarations/runtime scenario outside checkout, build/types/architecture/docs | No foreign storage, implicit login, live-account confirmation or trust change in other hosts. Operations and SDK 4/6 DONE; 46/56 DONE overall. |
 | 2026-11-30 | MOD-05; §237 | TO BE DEFINED → DONE | `83e5a274`: approved B, `idle` on omission with unchanged explicit modes | 174 Docker tests in six files; pre-change omission/UI red controls, loopback requests, once-only usage and held Stop plus build/types/architecture/docs | Models and economics 4/6 DONE; MOD-04 remains PARTIAL; 47/56 DONE overall. |
 | 2026-11-30 | RUN-04; §238 | TO BE DEFINED → PARTIAL | `4961f45c`: Web visibility leases renew native MCP resource retention without admitting execution | 27 Docker owner tests and five focused Chromium cases; build/typecheck/architecture/docs | Isolated executable extension generation expiry/reactivation not changed; 47/56 remain DONE. |
+| 2026-11-30 | RUN-04; §239 | PARTIAL → DONE | `e872095b`: retire idle isolated instances and reactivate admitted factories on a new authorized run | 114 Docker tests in seven files and six focused Chromium cases, zero retries; build/types/architecture/docs | No passive factory execution or credential bootstrap, module rediscovery, shared-host eviction or external-writer interoperability; 48/56 DONE overall. |
 
 ## 7. Glossary and Prefixes
 
@@ -4520,4 +4521,14 @@ Commits: `5000da25` (durable), `b0365558` / `a350f4f5` (Server and restart), `d6
 
 **Evidence.** `ai-harness:run04-mcp` (`sha256:b1ae56165d1441bfd441ae03e2c093ba2d4d1b4159c8ce7c6852df4926d32e42`): 27 Docker tests across Core MCP, settlement and HTTP owners; build, workspace/parity types, architecture, docs and unchanged 135/180 KiB bundle budgets passed. Five focused Chromium cases passed, zero retries, using the built app and a corrected test-only fixture copied into the container: two native views, remaining view renews past the original deadline, resource expiry with no selected view, same-tab draft and history intact, and a held active run still owns its resources past the configured timeout after the view leaves. The first Chromium attempt used a full document navigation for a view-local draft; the corrected scenario leaves via native SPA navigation. The combined regression pass had a mobile light sidebar screenshot mismatch, independently reproduced on the pre-change MOD-05 image; no snapshot or threshold was changed. Initial builds recorded the bundle overage and a lazy component return-type mismatch before the accepted lazy mount.
 
-**Still open.** The shared host registry and explicitly isolated executable extension generations are not retired or recreated by this timer. Qualify lifecycle for those isolated generations independently without making a passive lease an execution authority. **RUN-04: PARTIAL. Audit remains 47/56 closed (83.9%).**
+**Historical status:** the MCP increment did not retire isolated executable instances. See §239 for their qualification.
+
+## 239. RUN-04 — Idle expiry and reactivation of isolated Web extensions (2026-11-30)
+
+**Native effect.** `e872095b` applies the same Web timeout and renewal to an exact isolated session generation. An admitted command, reserved startup, active run or settling transaction protects its owner. Idle eviction withdraws the session's extension epoch, publishes an inactive registry instead of falling back to the shared one, delivers scoped `session:deactivate` with reason `idle`, and retires the old registrations, provider overlays and MCP resources. It does not stop an active run or remove journal rows or an in-tab draft. The shared registry is not evicted. `0` disables idle expiry, not ordinary explicit cleanup.
+
+**Reactivation boundary.** Only an authorized run resumes a dormant generation, rechecking the exact live session, workspace ID, canonical directory instance and saved trust. It registers fresh instances from the factories already admitted by that session and delivers `session:activate` with reason `resume`. It does not rediscover modules or import edited files; fresh instance state does not imply a fresh Node module cache. Passive state reads and lease requests do not resume a factory; leases also bypass credential initialization. Commands targeting a dormant generation and stale/untrusted resume requests refuse rather than borrow the shared registry. No external-writer detection or foreign journal mode is introduced.
+
+**Evidence.** `ai-harness:run04-close` (`sha256:bc8d47a6b9b47cb5f5f7479677d13521af27d193e5f563e5a0ea87963f6c91a0`): **114 Docker tests in seven owners**, including authenticated idle/held-run/lease and fresh-instance controls. The HTTP witness first denies a passive lease any credential-command effect (a normal admission runs its synthetic positive control), then checks cleanup, refusal of dormant command/Core fallback, no side effect on state/lease reads, revoked-trust refusal, resumption despite a changed module file, and refusal of a replaced cwd even after granting trust to the new directory. **Six Chromium cases** cover the same-tab draft/history and physical MCP retention path (§238), original resource controls and addressed native Web extension reload; isolated expiry/reactivation evidence is HTTP, not a separate browser claim. No retries, external provider I/O, live credentials or relaxed bundle ceilings. Build, architecture, workspace/parity TypeScript and docs checks passed.
+
+**RUN-04: DONE. Operations and SDK: 5/6 DONE. Audit: IN PROGRESS — 48/56 closed (85.7%), 8 open (one PARTIAL, seven TO BE DEFINED), none ABSENT.**
