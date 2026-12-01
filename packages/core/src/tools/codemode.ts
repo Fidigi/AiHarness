@@ -348,7 +348,8 @@ async function runAdmittedCodemode(options: RunCodemodeOptions, limits: Codemode
                 : message.operation === 'classifyQuestions' ? await models.classifyQuestions(input as QuestionClassificationRequest, { signal: controller.signal })
                 : await models.generateImages(input as ImageGenerationRequest, { signal: controller.signal });
               if (settled) return;
-              if (activity) activity.usage = (value as { usage?: TokenUsage }).usage;
+              const usage = (value as { usage?: TokenUsage }).usage;
+              if (activity && usage !== undefined) activity.usage = usage;
             } else throw new Error('Unknown sandbox operation.');
             const serialized = redact(JSON.stringify(value ?? null));
             resultBytes += Buffer.byteLength(serialized);
@@ -360,7 +361,7 @@ async function runAdmittedCodemode(options: RunCodemodeOptions, limits: Codemode
           } catch (failure) {
             error = redact(failure instanceof Error ? failure.message : 'Nested call failed.').slice(0, 2_000);
             if (!settled) {
-              if (activity && activity.kind !== 'tool' && failure instanceof SpecializedModelError) activity.usage = failure.usage;
+              if (activity && activity.kind !== 'tool' && failure instanceof SpecializedModelError && failure.usage !== undefined) activity.usage = failure.usage;
               if (activity) { activity.state = 'failed'; activity.isError = true; activity.durationMs = Math.max(0, Math.round(performance.now() - callStarted)); progress(activity); }
               worker.postMessage({ type: 'response', id: message.id, error });
             }
