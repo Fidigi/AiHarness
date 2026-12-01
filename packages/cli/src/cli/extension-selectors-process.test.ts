@@ -137,8 +137,13 @@ describe('emitted CLI extension settings selection', () => {
         assert.deepEqual(registry.getCommands(), []);
         console.log('public selector reload verified');
       `);
-      await promisify(execFile)(process.execPath, [path.resolve('node_modules/typescript/bin/tsc'), '--noEmit', '--strict', '--skipLibCheck',
-        '--module', 'NodeNext', '--moduleResolution', 'NodeNext', '--target', 'ES2022', '--typeRoots', path.resolve('node_modules/@types'), consumer], { timeout: 30_000 });
+      try {
+        await promisify(execFile)(process.execPath, ['--no-maglev', '--no-turbofan', path.resolve('node_modules/typescript/bin/tsc'), '--noEmit', '--strict', '--skipLibCheck',
+          '--module', 'NodeNext', '--moduleResolution', 'NodeNext', '--target', 'ES2022', '--typeRoots', path.resolve('node_modules/@types'), consumer], { timeout: 30_000 });
+      } catch (error) {
+        console.error('Public selector consumer compilation failed:', error);
+        throw error;
+      }
       const result = await run([consumer], test.root, { ...process.env, AI_HARNESS_EXTENSIONS: '' });
       expect(result, result.stderr).toMatchObject({ code: 0, signal: null, stdout: 'public selector reload verified\n' });
     } finally { await rm(test.root, { recursive: true, force: true }); }
