@@ -6,13 +6,15 @@
 
 | Domain | File to Modify |
 |---|---|
-| AI providers, models, OAuth | `topics/providers.md` |
-| Sessions, JSONL, compaction | `topics/sessions.md` |
-| Extensions, hooks, plugins | `topics/extensions.md` |
-| CLI commands, TUI modes | `topics/cli-reference.md` |
-| Server API endpoints | `topics/server-api.md` |
-| React components, stores | `topics/web-app-architecture.md` |
-| Security, trust, auth | `topics/security.md` |
+| AI providers, models, OAuth | `topics/providers/providers.md` |
+| Sessions, JSONL, compaction | `topics/sessions/sessions.md` |
+| Extensions, hooks, plugins | `topics/extensions/extensions.md` |
+| CLI commands, TUI modes | `topics/cli/cli-reference.md` |
+| Server API endpoints | `topics/server/server-api.md` |
+| React components, stores | `topics/web/web-app-architecture.md` |
+| Security, trust, auth | `topics/security/security.md` |
+
+Use the overview's `Focused Reading` table to select the owning subtopic. Keep additions in that theme; follow [the creation workflow](./create-topic-file.md) when a coherent split is needed.
 
 ## Step 2 — Read Current Content First
 
@@ -37,7 +39,7 @@ If your change affects how another domain interacts with this one:
 
 - [ ] Changes match actual code behavior (verify with source)
 - [ ] No unrelated domain content added
-- [ ] Line count still reasonable (<150 lines target, <200 hard limit)
+- [ ] Line count remains near 150; review a coherent thematic split before 200 lines
 - [ ] `make lint-docs` confirms all local links and versioning boundaries
 - [ ] Associated tests section updated if new test files were added
 

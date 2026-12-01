@@ -1,84 +1,91 @@
-# Workflow 1: Creating a New Topic File
+# Workflow 1: Creating or Splitting a Topic
 
-**When to use:** Adding documentation for a new functional domain (providers, sessions, CLI commands, etc.)
+**When to use:** Document a new implementation domain or split a reference that is difficult to load selectively.
 
-## Step 1 — Determine if a New File is Needed
+## Step 1 — Choose the Owning Theme
 
-### ✅ Create a new file in `docs/ai/topics/` when:
-- The existing topic file approaches **~200 lines**
-- A new subject has emerged that doesn't fit existing files
-- Documentation for a domain has become difficult to navigate
+Create topics at `docs/ai/topics/<theme>/<subject>.md`, never directly under `topics/`.
 
-### ❌ Do NOT create a new file when:
-- It's a minor update (modify the existing file instead)
-- The topic significantly overlaps with another domain
-- It is end-user or contributor documentation (use the matching language folder under `docs/users/` or `docs/contributors/`).
+| Theme | Owns | Starting reference |
+|---|---|---|
+| `providers/` | Provider execution, model policy, credentials and issuer-specific integration | [Providers](../topics/providers/providers.md) |
+| `sessions/` | Journals, context state, SDK and run lifecycle | [Sessions](../topics/sessions/sessions.md) |
+| `extensions/` | Extension loading, host effects, packages and code mode | [Extensions](../topics/extensions/extensions.md) |
+| `cli/` | Startup, automation protocols, terminal interaction and assets | [CLI](../topics/cli/cli-reference.md) |
+| `server/` | HTTP contracts, detached services and child-agent hosting | [Server](../topics/server/server-api.md) |
+| `web/` | Browser state, view lifetimes, reconstruction and static demo | [Web](../topics/web/web-app-architecture.md) |
+| `security/` | Cross-cutting trust, secret, resource and execution boundaries | [Security](../topics/security/security.md) |
 
-## Step 2 — Copy the Topic Structure
+1. Read the [index](../index.md), existing theme overview and related topics before choosing a destination.
+2. Reuse an existing theme. Create a new lowercase kebab-case folder only for a distinct ownership boundary that cannot fit these themes; explain that boundary in the index.
+3. Name subjects in lowercase kebab-case. Prefer contract names over `part-1`, `misc`, dates or numeric sequence names.
+4. Keep cross-package integration with its owning behavior: provider-specific OAuth belongs in `providers/`, not a duplicate Server or security topic.
+5. Put end-user and contributor guidance in `docs/users/` and `docs/contributors/`, not here.
 
-Use this as your starting structure:
+## Step 2 — Decide Whether to Split
+
+Target about 150 lines and review a document before 200 lines. Split by independently actionable contracts, flows or provider families, not arbitrary line counts. A coherent table may remain together when splitting would damage navigation.
+
+- Extend an existing topic for a minor correction or an overlapping contract.
+- Extract a focused topic when an agent can load it without reading unrelated material.
+- Retain the domain overview as the entry point, with a `Focused Reading` table linking its subtopics.
+- Keep shared contracts, entry points and test inventories in one owner; link from focused files instead of copying entire inventories.
+- Preserve warnings, security boundaries, historical evidence scope and failed qualification notes with the extracted behavior. Moving a section does not validate its claims anew.
+
+## Step 3 — Populate the Topic
+
+Read `project-map.md`, the owning implementation and colocated tests. Document current behavior from source, not intuition or changelog notes. Use this outline; combine sections where appropriate:
+
+| Section | Required content |
+|---|---|
+| Title and navigation | Link to `../../project-map.md` and the theme's overview |
+| Overview | Exact ownership and exclusions; distinguish related subtopics |
+| Architecture / Main Entry Points | Repository-root implementation paths and responsibilities, or an explicit link to the shared owning inventory |
+| Public Contracts / Invariants | Concrete types, fields, authority and refusal boundaries |
+| Critical Flows | Execution order, persistence, cancellation and cross-package integration |
+| Associated Tests | Exact existing test paths and what they prove; link to a shared inventory when it owns those tests |
+| Common Changes | At least two actionable changes with owning paths/contracts or precise shared guidance |
+| Related Domains | At least two linked, relevant domain topics |
+
+For example, `docs/ai/topics/providers/new-provider.md` starts with:
 
 ```markdown
-# [Domain Title]
+# New Provider Contract
 
-> **Navigation:** See [`project-map.md`](../project-map.md) for the complete project overview, package structure, and validation workflow.
-
-## Overview
-[1-2 paragraphs on this module's role]
-
-## Architecture
-[Relevant code diagram or description — only what's needed to work in this domain]
-
-## Main Entry Points
-| File | Responsibility |
-|---|---|
-| `path/to/main.ts` | Primary entry point |
-| `path/supporting.ts` | Supporting implementation |
-
-## Public Contracts and Interfaces
-[Key types, functions, interfaces with brief descriptions — not just file paths]
-
-## Critical Flows
-[1-3 most important execution sequences with step-by-step detail]
-
-## Associated Tests
-[Test files relevant to this domain — be specific about what they cover]
-
-## Common Changes
-[2-3 typical modification scenarios with exact file paths and steps]
-
-## Related Domains
-- [`other-topic.md`](./other-topic.md) — Brief description of relationship
+> **Navigation:** Read [project-map.md](../../project-map.md) and the [provider overview](./providers.md) first.
 ```
 
-## Step 3 — Populate from Source Code
+A focused topic plus its explicitly linked shared reference and `project-map.md` must provide enough context to begin safe work. Do not duplicate unrelated domains to make a file superficially self-contained.
 
-1. Read the actual implementation files listed in `project-map.md` §3 for this domain
-2. Extract entry points, types, and interfaces directly from code (not intuition)
-3. Identify test files by searching for `*.test.ts` or `*.spec.ts` next to source
-4. Document only what's necessary for an agent to modify this domain
+## Step 4 — Migrate Links and Navigation
 
-**Validation:** Can another agent understand and safely modify code in this domain by reading ONLY this file + project-map.md? If not, add missing context.
+1. Move complete conceptual sections, including their constraints and evidence; remove the original bodies to avoid two competing owners.
+2. Update incoming file links **and heading anchors** throughout tracked Markdown, including README, audits and human documentation. Restrict changes outside `docs/ai/` to the required link migration.
+3. Rebase outgoing relative links from the new directory. Siblings use `./subject.md`; another theme uses `../theme/subject.md`; the project map uses `../../project-map.md`.
+4. Add focused reading routes to the owning overview and reciprocal related-topic links where useful.
+5. List every topic exactly once in `docs/ai/index.md`, grouped by theme, with measured line counts.
+6. Update topic references in `project-map.md`; change package/validation facts only if they actually changed.
+7. Update workflow examples and acceptance rules if introducing a new directory convention. Do not retain obsolete flat-path examples.
 
-## Step 4 — Add Cross-References
+## Step 5 — Validate
 
-1. Update `docs/ai/index.md` — Add the new topic to the navigation table
-2. Update `docs/ai/project-map.md` §3 — Ensure package boundaries are accurate
-3. In related domain files, add a link to your new file in their "Related Domains" section
+```bash
+find docs/ai/topics -type f -name '*.md' -exec wc -l {} +
+make lint-docs
+git diff --check
+```
 
-## Step 5 — Validate Before Committing
-
-Run through these checks:
-- [ ] File is under ~150 lines (split if approaching limit)
-- [ ] Navigation banner links correctly to project-map.md
-- [ ] Entry points table includes at least main file + supporting files
-- [ ] Related domains section lists 2+ connected topics
-- [ ] All relative links resolve (`make lint-docs`)
-- [ ] No whitespace errors remain (`git diff --check`)
-- [ ] Prose is entirely English (review language scans manually)
+- [ ] Every topic lives in its owning thematic directory and appears once in the index.
+- [ ] Navigation banners, shared inventories and related domains resolve.
+- [ ] Each extracted section has one owner; no contract, warning or evidence caveat was lost.
+- [ ] Source/test references support new or modified behavioral claims.
+- [ ] No unresolved placeholders remain outside reusable templates; prose is English.
+- [ ] Context counts are within 10% and oversized topics have been reviewed.
+- [ ] Link/versioning and whitespace checks pass; report any unavailable validation.
+- [ ] Run Docker validation from the project map if runtime or build behavior changed.
 
 ## Related Rules
 
-- [`../acceptance/documentation-rules.md`](../acceptance/documentation-rules.md) — topic acceptance
-- [`../AGENTS.md`](../AGENTS.md) — language and maintenance conventions
-- [`../project-map.md`](../project-map.md) — package boundaries and entry points
+- [Documentation acceptance](../acceptance/documentation-rules.md) — topic and navigation criteria.
+- [Maintenance conventions](../AGENTS.md) — audience and authority boundaries.
+- [Navigation workflow](./update-navigation-files.md) — inventories and context counts.

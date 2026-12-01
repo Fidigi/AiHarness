@@ -6,7 +6,7 @@ Apply these rules to every file in `docs/ai/`. Audit reports additionally follow
 
 | Type | Location | Purpose | Target size |
 |---|---|---|---:|
-| Topic | `topics/*.md` | One implementation domain | About 150 lines; review before 200 |
+| Topic | `topics/<theme>/*.md` | One implementation domain | About 150 lines; review before 200 |
 | Navigation | `index.md`, `project-map.md` | Context routing and repository authority | About 500 lines |
 | Conventions | `AGENTS.md` | Actionable maintenance rules | About 150 lines |
 | Acceptance/workflow | `acceptance/`, `workflows/` | Executable criteria and procedures | No fixed limit |
@@ -39,7 +39,9 @@ Leave no unresolved task placeholders such as `[TODO]`, `[nb]`, fake counts, or 
 
 ### U-05 — Cross-reference integrity
 
-- Start each topic with a link to `../project-map.md`.
+- Store each topic in `topics/<theme>/<subject>.md`, using an existing theme from the index unless a distinct ownership boundary requires another.
+- Start each topic with a link to `../../project-map.md` and, for an extracted subtopic, its shared domain overview.
+- Keep an overview's focused reading links current; migrate incoming file and heading links when splitting.
 - End each topic with at least two linked related domains.
 - Add inline links where a cross-domain contract affects the described flow.
 - Link instead of duplicating another topic’s details.
@@ -59,7 +61,7 @@ Examples:
 
 ### U-07 — Self-containment
 
-A topic plus `project-map.md` must be enough to begin safe work. Include:
+A topic plus its explicitly linked shared reference and `project-map.md` must be enough to begin safe work. Include directly or through a precise owning inventory link:
 
 1. owning entry points and responsibilities;
 2. concrete public contracts and invariants;
@@ -103,11 +105,11 @@ A versioned document may actively link only to content that is tracked or is a n
 
 ## Topic Acceptance
 
-A valid `topics/*.md` file contains:
+A valid `topics/<theme>/*.md` file contains:
 
 ```markdown
 # Domain Title
-> **Navigation:** See [`project-map.md`](../project-map.md) ...
+> **Navigation:** See [`project-map.md`](../../project-map.md) ...
 ## Overview
 ## Architecture or Main Entry Points
 ## Public Contracts / Invariants
@@ -133,7 +135,8 @@ Checklist:
 
 ### `index.md`
 
-- List every topic exactly once.
+- Group topics by thematic folder and state each folder's ownership.
+- List every topic exactly once, including extracted subtopics.
 - Give line-count estimates within 10%.
 - Provide task-oriented loading paths.
 - Keep local-only audits as plain paths.

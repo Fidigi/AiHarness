@@ -1,6 +1,6 @@
 # AiHarness TypeScript session SDK
 
-Import the high-level facade from the genuine built `@ai-harness/core` root entry (Core API major 2). The [complete bilingual SDK reference and mock example](../../../packages/core/src/sdk/README.md) describes all supported options/methods; [agent ownership guide](../../ai/topics/session-sdk.md) identifies implementation and validation.
+Import the high-level facade from the genuine built `@ai-harness/core` root entry (Core API major 2). The [complete bilingual SDK reference and mock example](../../../packages/core/src/sdk/README.md) describes all supported options/methods; [agent ownership guide](../../ai/topics/sessions/session-sdk.md) identifies implementation and validation.
 
 Compose an explicit built-in config or borrowed `AiProvider`, canonical workspace roots and an independently owned fresh trust policy. Omit `store` for actual memory; supply `JsonlSessionStore` or the structural six-operation `SessionStore` for persistence/resume. The factory performs no discovery, executable/MCP loading, credential command or provider request. Cloud credentials may be used by an explicit prompt, not at factory time.
 
@@ -20,7 +20,7 @@ Existing facade fork/branchBefore/clone now use Core ordered cancellation throug
 
 ## Native embedding adaptation
 
-Use the [host/SDK adaptation map](../../ai/topics/native-extension-contract.md), not foreign method aliases. The explicit registry can provide bounded output/turn/settlement hooks; `prompt(text,{trigger:{kind:'custom',type:'automation:review'}})` persists custom model-visible context instead of a user message. Continuations share the existing round budget and durable stop/ownership rules. Constructor/reads remain passive; provider switching, executable/auth/MCP discovery and custom renderers are not silently added. The genuine public declaration/runtime consumer covers these additions alongside existing queue/copy/compaction/borrowed-resource controls.
+Use the [host/SDK adaptation map](../../ai/topics/extensions/native-extension-contract.md), not foreign method aliases. The explicit registry can provide bounded output/turn/settlement hooks; `prompt(text,{trigger:{kind:'custom',type:'automation:review'}})` persists custom model-visible context instead of a user message. Continuations share the existing round budget and durable stop/ownership rules. Constructor/reads remain passive; provider switching, executable/auth/MCP discovery and custom renderers are not silently added. The genuine public declaration/runtime consumer covers these additions alongside existing queue/copy/compaction/borrowed-resource controls.
 
 ## Scoped Markdown resources
 

@@ -32,7 +32,7 @@ Owners: `packages/core/src/mcp/config-inventory.ts`, `packages/core/src/mcp/conf
 
 **Consequences.** Hidden, model-only and recursive control capabilities cannot be smuggled through a helper. MCP annotations are untrusted safety hints. Trusted extensions and MCP processes keep their actual host rights. Branch-local sandbox store changes publish only on success, but host side effects and billed model helpers already executed are not rolled back. Persist normalized outer nested usage once; unknown cost stays incomplete, not zero. Running progress is not promised crash-durable.
 
-Owners: `packages/core/src/tools/tool-search.ts`, `packages/core/src/tools/codemode.ts`, `packages/core/src/tools/codemode-worker.ts`. Tests: `packages/core/src/tools/codemode.test.ts`, `packages/core/src/tools/tool-search.test.ts`, `e2e/codemode.spec.ts`. See [code-mode implementation boundary](../../ai/topics/codemode.md) and [operator procedure](../../users/en/operations.md#3-tools-and-code-mode).
+Owners: `packages/core/src/tools/tool-search.ts`, `packages/core/src/tools/codemode.ts`, `packages/core/src/tools/codemode-worker.ts`. Tests: `packages/core/src/tools/codemode.test.ts`, `packages/core/src/tools/tool-search.test.ts`, `e2e/codemode.spec.ts`. See [code-mode implementation boundary](../../ai/topics/extensions/codemode.md) and [operator procedure](../../users/en/operations.md#3-tools-and-code-mode).
 
 ## ADR-04 — Path reach, project trust and request capability are separate
 
@@ -62,7 +62,7 @@ Owners: `packages/core/src/sessions/session-manager.ts`, `packages/core/src/sess
 
 **Consequences.** Unknown limits/media/costs are not zero. Ordinary CLI/RPC budget composition, initial unknown→known authority, effective post-hook model/media admission and useful overflow rebuild remain incomplete. Refusal before dispatch for an impossible known request does not certify all transports or solve once-per-actual-settled-attempt accounting. Native/subclass/extension dialects retain their own compatibility boundaries; never infer support from a model name alone.
 
-Owners: `packages/core/src/providers/model-catalog.ts`, `packages/core/src/providers/model-metadata.ts`, `packages/core/src/agent/provider-request-estimate.ts`, `packages/core/src/providers/anthropic-thinking.ts`, `packages/core/src/sessions/session-accounting.ts`. Tests: `packages/core/src/agent/provider-request-budget.test.ts`, `packages/core/src/providers/provider-output-budget.test.ts`, `packages/core/src/sessions/session-accounting.test.ts`. See [provider implementation](../../ai/topics/providers.md) and [model/settings operations](../../users/en/operations.md#6-models-settings-and-reload-scope).
+Owners: `packages/core/src/providers/model-catalog.ts`, `packages/core/src/providers/model-metadata.ts`, `packages/core/src/agent/provider-request-estimate.ts`, `packages/core/src/providers/anthropic-thinking.ts`, `packages/core/src/sessions/session-accounting.ts`. Tests: `packages/core/src/agent/provider-request-budget.test.ts`, `packages/core/src/providers/provider-output-budget.test.ts`, `packages/core/src/sessions/session-accounting.test.ts`. See [provider implementation](../../ai/topics/providers/providers.md) and [model/settings operations](../../users/en/operations.md#6-models-settings-and-reload-scope).
 
 ## ADR-07 — Scoped settings, passive catalogs and explicit executable reload
 
@@ -82,7 +82,7 @@ Owners: `packages/core/src/config/agent-settings.ts`, `packages/core/src/extensi
 
 **Consequences.** Protect data and master key separately; back up coherently after stopping writers. A lone auth token is administrative. Remote deployments require independent HTTPS/proxy/origin/limit configuration. OAuth/logout do not replace tool authorization or issuer revocation. A failed HTTP response or stable-file write may follow publication. Preserve uncertain outcomes instead of inventing rollback. HTTP200, clean process exit, local preview and an available Pages workflow do not prove deployment health or remote publication.
 
-Owners: `packages/server/src/security/request-security.ts`, `packages/core/src/providers/credentials.ts`, `packages/cli/src/cli/offline-mode.ts`, `packages/server/src/web-cli.ts`. Tests: `packages/server/src/security/request-security.test.ts`, `packages/core/src/providers/offline-policy.test.ts`, `packages/server/src/web-cli.test.ts`. See [security implementation](../../ai/topics/security.md) and [host preparation](../../users/en/operations.md#1-prepare-and-verify-the-host).
+Owners: `packages/server/src/security/request-security.ts`, `packages/core/src/providers/credentials.ts`, `packages/cli/src/cli/offline-mode.ts`, `packages/server/src/web-cli.ts`. Tests: `packages/server/src/security/request-security.test.ts`, `packages/core/src/providers/offline-policy.test.ts`, `packages/server/src/web-cli.test.ts`. See [security implementation](../../ai/topics/security/security.md) and [host preparation](../../users/en/operations.md#1-prepare-and-verify-the-host).
 
 ## ADR-09 — Optional Web assets retain a small authoritative boundary
 
