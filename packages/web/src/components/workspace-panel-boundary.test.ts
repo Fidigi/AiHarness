@@ -35,7 +35,7 @@ describe('workspace pane load boundary', () => {
     const app = source('../App.tsx');
     const entry = source('../index.tsx');
     expect(app).not.toContain("from './components/WorkspacePanel'");
-    expect(app).toContain('filesOpen && <WorkspacePanelBoundary');
+    expect(app).toContain('filesOpen && (isNarrow || !sidebarVisible || explorerHost !== null) && <WorkspacePanelBoundary');
     expect(app).toContain('&& workspace && filesOpen');
     expect(app).toContain('workspace?.id, workspace?.cwd, activeSessionId, location.key');
     expect(entry).not.toContain('workspace-panel.css');
