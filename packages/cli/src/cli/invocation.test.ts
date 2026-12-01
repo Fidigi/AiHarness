@@ -243,7 +243,7 @@ describe('CLI invocation contract', () => {
         api.registerTool({ name: 'review_values', description: 'Read review values', parameters: { type: 'object', properties: {} },
           execute: async () => ({ content: JSON.stringify(values()) }) });
         api.registerProvider('option-probe', { defaultConfig: { model: 'option-model' }, create(config) {
-          return { config, validateConfig() { return true; }, getProviderType() { return 'option-probe'; },
+          return { config, validateConfig() { return true; }, canDiscoverModels() { return false; }, getProviderType() { return 'option-probe'; },
             getConfiguredModel() { return this.config.model; }, setConfiguredModel(model) { this.config.model = model; },
             async chat() { return { content: 'unused' }; },
             async streamChat(messages, onChunk, onComplete, onError, options) {
@@ -713,6 +713,7 @@ describe('CLI invocation contract', () => {
           return {
             config,
             validateConfig() { return true; },
+            canDiscoverModels() { return false; },
             getProviderType() { return 'slow'; },
             getConfiguredModel() { return this.config.model || 'slow-model'; },
             setConfiguredModel(model) { this.config.model = model; },
@@ -882,7 +883,7 @@ describe('CLI invocation contract', () => {
           execute: async input => ({ content: 'nested:' + input.value }) });
         api.registerProvider('sandbox', {
           defaultConfig: { model: 'sandbox-model' }, create(config) {
-            return { config, validateConfig() { return true; }, getProviderType() { return 'sandbox'; },
+            return { config, validateConfig() { return true; }, canDiscoverModels() { return false; }, getProviderType() { return 'sandbox'; },
               getConfiguredModel() { return this.config.model; }, setConfiguredModel(model) { this.config.model = model; },
               getSpecializedModels() { return [
                 { id: 'classifier', type: 'classifier', model: 'sandbox-model', provider: 'sandbox' },

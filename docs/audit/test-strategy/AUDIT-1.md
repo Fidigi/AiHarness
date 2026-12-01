@@ -2,7 +2,7 @@
 
 > **Status: IN PROGRESS** (2026-12-01)
 >
-> Source review and the first authenticated GitHub CI failure inventory are recorded. Twenty repair criteria now complement the strategy work; no fix has been implemented or qualified. Repeated-run reliability, complete cost baselines and coverage publication remain open.
+> Source review and the first authenticated GitHub CI failure inventory are recorded. The first FIX-01 fixture repair is implemented, with source/emitted and installed reproduction and local Docker validation recorded in §12. No repair criterion is closed by this bounded batch. Repeated-run reliability, complete cost baselines and coverage publication remain open.
 
 ## 1. Audit Reference
 
@@ -22,7 +22,7 @@
 - Existing local `test-results/e2e-suites.json` contains only a successful `focused` process receipt, without commit/environment/timing provenance. It cannot establish complete-suite health. Existing generated reports are not linked as versioned evidence.
 - Remote access was unavailable during the initial review. Authenticated `gh` access now supplies run `46592046842`, attempt 1, all eleven job logs and four Playwright artifacts (§11). Runner capacity/billing and a controlled historical comparison remain unavailable. GitHub is user-confirmed; no GitLab integration or migration is in scope.
 - Historical native/compiler failures in `docs/ai/project-map.md` remain separate evidence. A signal, an ordinary assertion, quota waiting and an application timeout are different observations; none diagnoses the others.
-- No application/test/CI configuration or assertion was changed. No rerun was used to convert a failure into success. Any later runtime campaign must pin source, image, tool versions, resources and all attempts.
+- The initial review changed no application/test/CI configuration or assertion. The later §12 batch changes only four synthetic provider declarations in two test/fixture files; original failures and candidate outcomes remain separate. No unchanged retry replaces a failed gate. Any later runtime campaign must pin source, image, tool versions, resources and all attempts.
 
 ## 2. Result
 
@@ -34,8 +34,8 @@ These statuses describe improvement criteria, not the percentage of tests passin
 | `PARTIAL` | 30 | Ten strategy foundations, including single-run timing evidence, plus twenty CI repair criteria remain incomplete |
 | `ABSENT` | 3 | Pinned coverage baseline, repeated-run dataset and GitHub coverage publication are missing |
 | `TO BE DEFINED` | 0 | Hosting scope resolved by the user's correction |
-| `BLOCKED` | 0 | No audit-wide blocker; runtime execution remains outstanding |
-| `IN PROGRESS` | 0 | No implementation batch has begun |
+| `BLOCKED` | 0 | No audit-wide blocker; complete runtime qualification remains outstanding |
+| `IN PROGRESS` | 0 | The first bounded FIX-01 batch is recorded in §12; its criterion remains PARTIAL pending complete qualification |
 | `GAP ACCEPTED` | 0 | No improvement has been declined by an explicit final decision |
 | **Total** | **35** | **5.7% closed: (2 + 0) / 35 × 100** |
 
@@ -91,7 +91,7 @@ Every FIX criterion below is **PARTIAL**: a concrete failure is observed and own
 
 | ID | Status | Priority | Observed failure, first owner and completion evidence |
 |---|---|---|---|
-| FIX-01 | PARTIAL | P0 | CLI/RPC startup reports `provider.canDiscoverModels is not a function` in invocation and held-overflow probes, including installed consumption. Inspect `packages/core/src/providers/model-catalog.ts`, the public provider contract and synthetic providers in `packages/cli/src/cli/fixtures/rpc-input-probe.mjs`/invocation fixtures. Establish whether the structural fixture or runtime admission is wrong; preserve contributed options, pure channels and installed ABI. Pass affected invocation/input/installed paths without disabling discovery globally. |
+| FIX-01 | PARTIAL | P0 | CLI/RPC startup reported `provider.canDiscoverModels is not a function`. §12 reproduces six source/emitted failures and one installed failure, identifies four incomplete synthetic providers against the required public method and repairs only those fixtures. All 21 invocation/emitted cases and both selected installed RPC cases now pass; catalogue/publication controls retain genuine discovery. Complete-suite/CI qualification remains outstanding; no global discovery suppression or runtime/ABI change. |
 | FIX-02 | PARTIAL | P0 | Module-entry/manifest cases show `Package install-failed`, missing import evidence and unknown `--entry-probe`/`--manifest-probe`; a TypeScript-extension case unexpectedly finds package state. Start with `packages/cli/src/cli/{module-entry,extension-manifests,typescript-extensions}-process.test.ts`, Core `plugins/plugin-service.ts` and module resolution. Capture the underlying bounded install outcome before changing the loader; retain offline/install-script/trust/duplicate-suppression boundaries and reload recovery. |
 | FIX-03 | PARTIAL | P0 | RPC compaction has 76/79 failing cases, with latches never reached/5s timeouts; navigation summaries are not called, and Core preparation/admission negatives also fail. Inspect CLI `rpc/rpc-controller.ts`, Core `sessions/{session-manager,compaction-generation,compaction-preparation}.ts` and named owning tests. First identify pre-provider admission/refusal, not merely the last timeout. Preserve native/structural/memory cancellation, getter nonexecution, captured writes, branch summaries and terminal branch-veto evidence. |
 | FIX-04 | PARTIAL | P0 | QuickJS image cases and all four browser child-lifecycle variants surface `Custom session data is invalid.`; NVIDIA guest execution also errors but its cause is not yet established. Trace actual values/builders through Core `sessions/session-custom-data.ts`, `session-manager.ts`, code-mode store and Server subagent composition. Reconcile valid host data with bounded own-JSON admission, including omitted versus undefined fields; never relax prototype/getter/cycle/secret limits just to pass. Retain emitted, installed and child-browser proofs independently. |
@@ -147,6 +147,7 @@ No accepted gaps. No permission is inferred to increase deadlines, enable blanke
 | 2026-12-01 | All 15 IDs | States unchanged | This report, `docs/audit/README.md`, `docs/ai/project-map.md` | `make lint-docs` PASS (162 files / 2,133 links); `git diff --check` PASS; date-placeholder scan empty; Node count/unique-ID/path checks PASS | Proposed campaigns and example YAML are not executed validation. |
 | 2026-12-01 | CI-02; CI-03 scope and all summary counts | CI-02 TO BE DEFINED → DONE; CI-03 remains ABSENT | User explicitly corrects GitLab to GitHub; §5/§9 and both navigation entries updated | GitHub documentation queried through Context7; `make lint-docs` PASS (162 files / 2,133 links); `git diff --check` PASS; Node checks PASS (15 unique IDs, 2 DONE / 9 PARTIAL / 4 ABSENT, 13.3% closure, report whitespace) | No CI implementation, external coverage service, broader token permissions or runtime credit; original review/query history retained. |
 | 2026-12-01 | PERF-01; FIX-01–FIX-20; all summary counts | PERF-01 ABSENT → PARTIAL; twenty new FIX criteria → PARTIAL | Run46592046842 attempt1, eleven job logs, four browser artifacts; sanitized inventory §11/E7; pinned source/PR-merge tree comparison | `gh run view`, direct job-log/run/artifact GitHub APIs and `gh run download` completed; source reads and bounded data-only report parsing; `make lint-docs` PASS (162 files / 2,136 links); `git diff --check` PASS; Node checks PASS (35 unique IDs, 2 DONE / 30 PARTIAL / 3 ABSENT, 5.7% closure, complete outcome reconciliation and retry0) | No tests rerun or code/CI fixed. The workflow's date-pattern scan reports only the known `GITHUB_STEP_SUMMARY` substring false positive; no unresolved date placeholders. Raw artifacts expire2026-12-08; no secrets/raw logs/image binaries versioned. |
+| 2026-12-01 | FIX-01 | PARTIAL → PARTIAL; first fixture repair delivered | §12: clean `ebd7a7ac`, four synthetic provider declarations, separate baseline/candidate Docker images and source/emitted/installed outcomes | Baseline: 15 PASS/6 FAIL source+emitted, 1 PASS/1 FAIL installed; candidate: all 21 source+emitted and two selected installed cases PASS, workspace/parity types PASS; broader controls retain two FIX-06 failures; docs lint and diff check PASS | No runtime, ABI, assertion, deadline, retry, quota, golden or CI change. Full-suite/CI qualification remains open; counts unchanged. |
 
 ## 7. Inventory and Prefixes
 
@@ -188,6 +189,7 @@ Inventory is **tracked files**, obtained from `git ls-files` and suffix/path fil
 | E5 | `tests/functional-parity/{installed-executable.test,installed-process,installed-process.test}.ts`, `packages/cli/src/cli/anthropic-tool-history-process.test.ts` | Outside-checkout rebuild/pack/install, 120s setup hook, installed declaration warmup/cache, bounded child output and differing deadline/close evidence |
 | E6 | `e2e/fixtures/{test-budget,api-budget}.ts`, `e2e/linked-directories.spec.ts`, `e2e/tool-progress.spec.ts` | Genuine quota reservation, serial linked-directory lifetime and explicit 61s wait, bounded poll/retirement fixtures; not proof of flaky execution |
 | E7 | [CI evidence inventory](./evidence/ci-46592046842.json), remote run/job links in §11 | Eleven raw job logs and four browser artifacts retrieved read-only; all failure headings, case totals, framework timings, raw-log/HTML hashes and artifact expiration preserved without raw secrets or local-only links |
+| E8 | §12; `packages/cli/src/cli/invocation.test.ts`, `packages/cli/src/cli/fixtures/rpc-input-probe.mjs`, Core `providers/{index,provider-model-metadata}.ts` and `extensions/provider-host.ts` | Required discovery capability is captured during explicit provider-host binding, including offline startup; four synthetic fixtures lacked that method. Bounded before/after Docker evidence is distinct from full-suite qualification |
 
 ### Coverage Is Not All-Boundary Evidence
 
@@ -323,4 +325,65 @@ Do not change original assertions, case budgets, retry counts, output ceilings, 
 
 ### Validation Receipt
 
-No local runtime tests, repeated-run performance campaign, coverage collection, pipeline modification or visual baseline update was executed during this audit. The original source-only review and hosting correction validated15 criteria at6.7%/13.3% closure; those journal entries remain historical. The latest read-only CI review validates35 unique criteria at5.7% closure (2 DONE /30 PARTIAL /3 ABSENT), all186 failed Vitest headings, all70 unexpected browser identities,825 expected cases and15 unexecuted cases, retry0 and existing failure paths. `make lint-docs` passes with162 Markdown files and2,136 links; `git diff --check` passes. The literal workflow date scan now matches `GITHUB_STEP_SUMMARY` only (a reviewed substring false positive, not a date placeholder). These checks validate source-bound evidence/report consistency, not a local reproduction, implemented correction or fresh passing CI.
+No local runtime tests, repeated-run performance campaign, coverage collection, pipeline modification or visual baseline update was executed during the §11 read-only review. The original source-only review and hosting correction validated15 criteria at6.7%/13.3% closure; those journal entries remain historical. The latest read-only CI review validates35 unique criteria at5.7% closure (2 DONE /30 PARTIAL /3 ABSENT), all186 failed Vitest headings, all70 unexpected browser identities,825 expected cases and15 unexecuted cases, retry0 and existing failure paths. `make lint-docs` passes with162 Markdown files and2,136 links; `git diff --check` passes. The literal workflow date scan now matches `GITHUB_STEP_SUMMARY` only (a reviewed substring false positive, not a date placeholder). These checks validate source-bound evidence/report consistency, not a local reproduction, implemented correction or fresh passing CI.
+
+## 12. First Implementation Batch — FIX-01 Synthetic Provider Capability
+
+### Scope and Diagnosis
+
+Started from clean `ebd7a7ac0e79f4fffaaec636bc69a3663b7f17f5` (tree `ebc6f9e2ac05dac220ccde8ab4f17920539e93e1`), whose tracked changes since the original audit source are documentation only. Existing invocation, emitted RPC input and installed RPC input scenarios already exercise the required behavior; no new scenario or assertion was needed.
+
+`ExtensionProvider.create` returns the public `AiProvider` contract, whose `canDiscoverModels()` is required. `bindExtensionProviderHost` calls `captureProviderMetadata` during explicit binding, before passive catalogue use; that snapshot captures the capability even for an offline invocation. The JavaScript fixtures `option-probe`, `slow`, `sandbox` and `held` returned partial objects without this method. Their startup exceptions therefore prevented the assertions from reaching the actual option/tool/queue/overflow behavior. This is a fixture-contract defect, not evidence that live discovery should be disabled in production or that offline catalogue reads should execute discovery.
+
+Only those four fixture declarations now implement `canDiscoverModels() { return false; }`: these synthetic providers have no discovery endpoint or callback. Changes are confined to `packages/cli/src/cli/invocation.test.ts` and `packages/cli/src/cli/fixtures/rpc-input-probe.mjs`. Product providers, registration/publication, offline policy and the public ABI are unchanged. Options, channel-purity, accounting, cleanup, journal, 32/64-MiB input limits and existing deadlines/assertions remain intact.
+
+### Frozen Inputs and Commands
+
+Both images were built through `.docker/Dockerfile.test` using the Makefile workflow; each completed the four workspace builds and existing image controls. Runtime: Linux x64, Node24.15.0/npm12.1.0, lockfile Vitest5.0.3, `CI=true` with one Vitest worker. Runs were sequential, with no unchanged retries or resource/engine/deadline overrides. This is not a controlled performance or repeatability campaign.
+
+| Input | SHA256 |
+|---|---|
+| Baseline Docker image ID (`ai-harness:fix01-before`) | `e540dcd1517d747b2b7ea16b0ceba72d8b37f74efce59ec66d21f9d7f068bffa` |
+| Candidate Docker image ID (`ai-harness:fix01-after`) | `c414790362457c3be9af82bdd9904d6f4e5e2a3037e4ff3bf4849006e0581185` |
+| Candidate `invocation.test.ts` | `88dfbec5afd3ab3d97b49c9f251b164de273b0f4d15a183be925ff4f0f908a2d` |
+| Candidate `rpc-input-probe.mjs` | `1d87ca779981cce0601fc8407520df500faea53ff1eb189f9e4cb0cf6c78ae40` |
+| Two-file `git diff --binary` | `6db03ea39b1063d8640980d417194e3d3a090d6d898b64ad96453d3eb346e9de` |
+
+Executed commands, in order (shell variables below abbreviate the literal path lists):
+
+```bash
+FIX01_TESTS='packages/cli/src/cli/invocation.test.ts packages/cli/src/cli/rpc-input-process.test.ts'
+FIX01_CONTROLS='packages/core/src/providers/model-catalog.test.ts packages/core/src/providers/offline-policy.test.ts packages/core/src/extensions/provider-host.test.ts packages/cli/src/providers/configured-providers.test.ts'
+make test IMAGE_TEST_RUN=ai-harness:fix01-before TEST_ARGS="$FIX01_TESTS"
+docker run --rm --name aih-fix01-installed-before -e CI=true ai-harness:fix01-before npm test -- tests/functional-parity/installed-executable.test.ts -t 'enforces the installed RPC input contract'
+# Apply only the four fixture capability declarations, then freeze test inputs.
+make test IMAGE_TEST_RUN=ai-harness:fix01-after TEST_ARGS="$FIX01_TESTS $FIX01_CONTROLS"
+make typecheck IMAGE_TYPECHECK=ai-harness:fix01-after
+make test IMAGE_TEST_RUN=ai-harness:fix01-after TEST_ARGS="tests/functional-parity/installed-executable.test.ts -t 'enforces the installed RPC input contract'"
+```
+
+### Outcomes and Limits
+
+| Attempt | Outcome | Framework duration / scope |
+|---|---|---|
+| Baseline invocation + emitted RPC | FAIL: 15 PASS / 6 FAIL; all six report missing `canDiscoverModels` | 38.76s; 21 cases, two files |
+| Baseline installed RPC | FAIL: 1 PASS / 1 FAIL; held-overflow reports the same missing method | 57.58s; two selected cases, 457 filter-unselected |
+| Candidate invocation/emitted + controls | FAIL overall: 93 PASS / 2 FAIL; all 21 invocation/emitted cases PASS | 42.93s; 95 cases, six files |
+| Candidate workspace/parity types | PASS | Core build, all workspace typechecks and parity typecheck |
+| Candidate installed RPC | PASS: both boundary and held-overflow | 55.87s; two selected cases, 457 filter-unselected |
+
+The candidate's two failures are precisely the memory/encrypted offline credential cases throwing `Must not read refresh settings` at the options spread in `credentials.ts:949` (FIX-06). They are retained, not repaired or excluded to make this command green. The catalogue (11), provider-host publication (7), configured-provider (50) and four remaining offline controls pass, including actual online discovery and offline zero-discovery checks. All three sandbox invocation modes now pass their original authenticated-accounting assertions; this gives no closure credit to the distinct FIX-04 custom-data scenarios.
+
+The installed selection still performs the existing genuine outside-checkout Core/CLI rebuild, offline pack/install, byte/isolation checks and installed-declaration warmup. Its 457 filtered cases are not passed, runtime skips or complete installed qualification. The original source-bound failures remain failed; the candidate is a changed-fixture run, not a successful retry of unchanged inputs.
+
+Raw logs remain local, not versioned secret-bearing payloads. These hashes identify the five completed command logs; the outcome table is the durable sanitized receipt, not delivery of OBS-01 structured publication:
+
+| Command log | SHA256 |
+|---|---|
+| Baseline invocation/emitted | `62689cbd807a0462f016e5cdf5870c39cfa6ef35fc18163b8f6b6c0d93414584` |
+| Baseline installed | `75ba9656398624b8d851df0e9097dd22a3819c2c038ef243b8eec8ffb20e3c8b` |
+| Candidate invocation/emitted + controls | `7f637f200d6d76bc82554cc269bc16cd784c3a34cc4ab3f7d6dfdb7c968b2579` |
+| Candidate typecheck | `10500e3382c81acb88eb77282446acbd6df9feb7c64377b399721bf470aa40e9` |
+| Candidate installed | `cd7ac76a3f0bcee9dc170d9e97fc5dceb785949c38083d80b2679d9232f0e1d5` |
+
+**Status:** FIX-01 remains PARTIAL. The bounded startup correction is verified locally, but no complete root/parity/browser campaign or fresh GitHub CI was run. No other FIX criterion, historical failure, coverage baseline, flake-rate estimate or speedup is closed by this batch. The next independent repair is FIX-06; no product/security arbitration was required for these fixture declarations. Documentation validation: `make lint-docs` PASS (162 files / 2,136 links) and `git diff --check` PASS.
