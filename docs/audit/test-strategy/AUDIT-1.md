@@ -2,7 +2,7 @@
 
 > **Status: IN PROGRESS** (2026-12-01)
 >
-> Source review and the first authenticated GitHub CI failure inventory are recorded. Bounded Docker repair increments are recorded in §12–37, including the strict-JSON child snapshot producer (§18); its four browser captures still fail. FIX-02 now follows the already approved PLG-03 package precedence (§20), with173 owning cases passing; its final expanded command retains a native SIGSEGV. FIX-15 now has all42 affected browser variants passing in one zero-retry campaign (§22), alongside the earlier31 HTTP/store controls; pre-existing Settings strict-test diagnostics remain. No repair criterion is closed by these owning-scope batches. Repeated-run reliability, complete cost baselines and coverage publication remain open.
+> Source review and the first authenticated GitHub CI failure inventory are recorded. Bounded Docker repair increments are recorded in §12–38, including the strict-JSON child snapshot producer (§18); its four browser captures still fail. FIX-02 now follows the already approved PLG-03 package precedence (§20), with173 owning cases passing; its final expanded command retains a native SIGSEGV. FIX-15 now has all42 affected browser variants passing in one zero-retry campaign (§22), alongside the earlier31 HTTP/store controls; pre-existing Settings strict-test diagnostics remain. No repair criterion is closed by these owning-scope batches. Repeated-run reliability, complete cost baselines and coverage publication remain open.
 
 ## 1. Audit Reference
 
@@ -35,7 +35,7 @@ These statuses describe improvement criteria, not the percentage of tests passin
 | `ABSENT` | 3 | Pinned coverage baseline, repeated-run dataset and GitHub coverage publication are missing |
 | `TO BE DEFINED` | 0 | Hosting scope resolved by the user's correction |
 | `BLOCKED` | 0 | No audit-wide blocker; complete runtime qualification remains outstanding |
-| `IN PROGRESS` | 0 | Bounded repair increments are recorded in §12–37; all affected criteria remain PARTIAL pending complete qualification |
+| `IN PROGRESS` | 0 | Bounded repair increments are recorded in §12–38; all affected criteria remain PARTIAL pending complete qualification |
 | `GAP ACCEPTED` | 0 | No improvement has been declined by an explicit final decision |
 | **Total** | **35** | **5.7% closed: (2 + 0) / 35 × 100** |
 
@@ -987,3 +987,25 @@ make build-test IMAGE_TEST=ai-harness:integration-final-2
 Frozen manifest **`20f388978a35a16bfab483b277b98eeae2f72ff12253c8f4ab124caca015c6d2`** gives **all3 affected browser cases PASS/24.8s**, one worker/zero retries, original mock/loopback-only synthetic flows. The Make E2E cleanup removes its ephemeral image before attempted follow-up Docker checks:both exit125 without running tests. Preserve these artifact-lifetime failures. `make build-test` reexports the **identical immutable manifest**, retained as `ai-harness:integration-final-2`, not another-image substitution. New checks on it give **all3 Settings strict roots PASS**, with existing `packages/web/src/vite-env.d.ts` and all strict/no-unused options; workspace/parity PASS. All seven original diagnostics are absent, without ignoring assertions or importing a live account/service. Build/emitted-entry/bundle controls pass. This remains focused browser/typing evidence, not the complete nine-configuration/root/fresh-CI campaign.
 
 One-test-file diff SHA256 `6fc997435a164bd4a09a59ec087824275aaa4f935e9cb2e3d2d5972697dd5c82`. Logs SHA256: browser `c2380473726023a87b371166cd76a6f7ce83bc680c82ef80ac9ff637d55fc6c6`; strict roots empty/exit0; workspace types `05a0c5c20da0602a4eb6833d8ae44871b6ebb60530ec61c9f5ea28fb302e13ec`. Root/native/child-PNG/CI issues remain distinct; all criteria remain PARTIAL.
+
+## 38. Retain Every Predeclared Native Repeat and Start the Frozen Integrated Gates
+
+Source code `8148afee`, clean tree, immutable image **`20f388978a35a16bfab483b277b98eeae2f72ff12253c8f4ab124caca015c6d2`**. No further source change is made to obtain native greens. Predeclare exactly **three** iterations, retaining all six commands/outcomes rather than retrying to a desired result:
+
+```bash
+docker run --rm --network none -e CI=true ai-harness:integration-final-2 npm test -- packages/core/src/providers/cerebras.test.ts packages/cli/src/utils/settings-schema.test.ts packages/cli/src/cli/codemode-intrinsics-process.test.ts
+docker run --rm --network none -e CI=true ai-harness:integration-final-2 npm test -- tests/functional-parity/installed-executable.test.ts -t 'extension-default-only.*minimax/rpc/MiniMax-M2.7-highspeed'
+```
+
+All three owner invocations pass **53 cases/three files** each (25.28/24.02/23.11s), including both previously aborted files and all34 genuine emitted intrinsics vectors. All three genuine installed MiniMax RPC invocations pass **one case each/458 unselected** (72.15/67.89/67.55s). **162 case executions PASS, six exits0; no failed invocation omitted**, no new scenario or application/Vitest JIT flag, compiler bound, fallback or transport change. Versioned sanitized receipts/hashes: [fixed native-repeat matrix](./evidence/local-native-repeat-20f38897.json). These are bounded fresh-process results alongside the independent full campaigns, not an isolated performance comparison, evidence of a native cause/fix, or replacement for the failed older root.
+
+Also run the actual architecture gate anew on this exact final image: **eight policy controls PASS,546-module scan `errors:[]`**. An initial Node-control command mistakenly names nonexistent `scripts/run-typescript.test.mjs` as a third path; Node still reports27 passing actual controls. It provides **no** compiler-helper coverage and is not reported as such. Inspect the missing path, correct it to the real `.docker/test-build.test.mjs`, then run **all36 launcher/architecture/build/helper controls PASS**. Preserve both receipts, not an invented count for the unmatched path. Final architecture log SHA256 `d5cc7083599fe714c930f1ee26663ddb85893f811d23997d14228b8fa0658ead`; initial27-control receipt `aa5408759f03f8159928429e4ceb825475a8acb0aad100d160020f3c779a3744`; corrected36-control receipt `bde173b13699d44ac12ae016ba939e69bdaff59d09f529f192ec153766ce51a8`.
+
+At17:45UTC launch the new, separate **unfiltered root and all-nine-configuration browser** campaigns on the same retained image:
+
+```bash
+make test IMAGE_TEST_RUN=ai-harness:integration-final-2 TEST_ARGS=
+make test-e2e IMAGE_TEST=ai-harness:integration-final-2 E2E_ARGS=
+```
+
+Both reexport the same frozen manifest; builds/entry/bundle controls pass. Browser actually starts the703-case standard suite, with eight owning configurations still to follow; control-test dispatcher output is not counted as real browser execution. At this receipt both full campaigns are **running with no terminal result**. Do not assign success, terminate on a known failure, transfer these repeated focused passes, or infer fresh CI. Preserve every eventual outcome. Child references remain unchanged and fresh GitHub actions/push still await authorization; no criterion is closed.
