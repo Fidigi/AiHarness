@@ -70,10 +70,23 @@ for (const [locale, theme, width] of [['en', 'light', 1280], ['fr', 'dark', 390]
         usage: { inputTokens: 100_000, outputTokens: 1 } });
       const last = session.messages.at(-1)!.id;
       await page.setViewportSize({ width, height: 900 });
-      await page.addInitScript(({ locale, theme }) => {
+      await page.addInitScript(({ locale, theme, sessionId }) => {
         localStorage.setItem('ai-harness-locale', locale);
         localStorage.setItem('ai-harness-preferences-v4', JSON.stringify({ version: 4, theme }));
-      }, { locale, theme });
+        const nativeFetch = window.fetch.bind(window), streams = new Set<AbortController>();
+        window.fetch = (input, init) => {
+          const url = new URL(input instanceof Request ? input.url : String(input), location.href);
+          if (url.origin !== location.origin || url.pathname !== `/api/agent/sessions/${sessionId}/events`) return nativeFetch(input, init);
+          const transport = new AbortController(); streams.add(transport);
+          const caller = init?.signal ?? (input instanceof Request ? input.signal : undefined);
+          return nativeFetch(input, { ...init, signal: caller ? AbortSignal.any([caller, transport.signal]) : transport.signal });
+        };
+        (window as unknown as { closeCacheSessionStream: () => number }).closeCacheSessionStream = () => {
+          const count = streams.size;
+          for (const stream of streams) stream.abort();
+          streams.clear(); return count;
+        };
+      }, { locale, theme, sessionId: session.id });
       const chat = `${base}/chat/${session.id}?cwd=${encodeURIComponent(cwd)}`;
       await page.goto(chat);
       await expect(page.locator('.cache-notice')).toHaveCount(2);
@@ -89,8 +102,8 @@ for (const [locale, theme, width] of [['en', 'light', 1280], ['fr', 'dark', 390]
       for (const enabled of [false, true]) {
         const beforeReconnect = stateReads;
         await page.context().setOffline(true);
-        // Offline emulation alone leaves an established SSE response open in Chromium.
-        await page.evaluate(() => window.stop());
+        // Interrupt only the fixture's real session stream; document Stop does not own fetch SSE.
+        expect(await page.evaluate(() => (window as unknown as { closeCacheSessionStream: () => number }).closeCacheSessionStream())).toBeGreaterThan(0);
         await expect.poll(() => stateReads).toBeGreaterThan(beforeReconnect);
         await services.configurationStore.patch('global', { showCacheMissNotices: enabled });
         const reconnected = page.waitForResponse(isSessionStream);
