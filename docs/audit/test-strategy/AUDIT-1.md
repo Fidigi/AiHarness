@@ -2,7 +2,7 @@
 
 > **Status: IN PROGRESS** (2026-12-01)
 >
-> Source review and the first authenticated GitHub CI failure inventory are recorded. Bounded Docker repair increments are recorded in §12–45, including the strict-JSON child snapshot producer (§18); its four browser captures still fail. FIX-02 now follows the already approved PLG-03 package precedence (§20), with173 owning cases passing; its final expanded command retains a native SIGSEGV. FIX-15 now has all42 affected browser variants passing in one zero-retry campaign (§22), alongside the earlier31 HTTP/store controls; pre-existing Settings strict-test diagnostics remain. No repair criterion is closed by these owning-scope batches. Repeated-run reliability, complete cost baselines and coverage publication remain open.
+> Source review and the first authenticated GitHub CI failure inventory are recorded. Bounded Docker repair increments are recorded in §12–46, including the strict-JSON child snapshot producer (§18); its four browser captures still fail. FIX-02 now follows the already approved PLG-03 package precedence (§20), with173 owning cases passing; its final expanded command retains a native SIGSEGV. FIX-15 now has all42 affected browser variants passing in one zero-retry campaign (§22), alongside the earlier31 HTTP/store controls; its seven Settings strict-test diagnostics are subsequently resolved in §37. Fresh authorized CI46722960161 finishes with12321 unit PASS/one FAIL and906 browser PASS/six FAIL; §46 records all outcomes, three bounded locally verified fixture corrections and four unchanged child PNGs. No repair criterion is closed by these owning-scope batches. Repeated-run reliability, complete cost baselines and coverage publication remain open.
 
 ## 1. Audit Reference
 
@@ -35,7 +35,7 @@ These statuses describe improvement criteria, not the percentage of tests passin
 | `ABSENT` | 3 | Pinned coverage baseline, repeated-run dataset and GitHub coverage publication are missing |
 | `TO BE DEFINED` | 0 | Hosting scope resolved by the user's correction |
 | `BLOCKED` | 0 | No audit-wide blocker; complete runtime qualification remains outstanding |
-| `IN PROGRESS` | 0 | Bounded repair increments are recorded in §12–45; all affected criteria remain PARTIAL pending complete qualification |
+| `IN PROGRESS` | 0 | Bounded repair increments are recorded in §12–46; all affected criteria remain PARTIAL pending complete qualification |
 | `GAP ACCEPTED` | 0 | No improvement has been declined by an explicit final decision |
 | **Total** | **35** | **5.7% closed: (2 + 0) / 35 × 100** |
 
@@ -1125,3 +1125,54 @@ One separate bounded semantic/unclassified CLI diagnostic executes the complete 
 Review of the complete older20f38897 raw log also finds its earlier invocation signal receipt at line1061:SIGSEGV for the exact failed contributed-RPC case. Correct the sanitized root inventory's previous unknown classification from that **same original log**, not a passing rerun. Keep the remaining unprinted status/startup gaps unclassified. No assertions, parser, provider or runtime flag is changed to obtain these observations.
 
 At this receipt the new full root and independent all-nine browser plan are **running**, not qualified; the standard browser has already reported a Chromium target crash and a worker SIGSEGV. Preserve all eventual failures/blocked/aborted outcomes and never promote static or focused results into complete qualification. Authorization for push/fresh GitHub CI and any child PNG regeneration remains outstanding; every criterion stays PARTIAL.
+
+## 46. Fresh Authorized CI: Seven Failures and Three Bounded Fixture Corrections
+
+The user subsequently authorizes push/fresh CI. Plain Git push fails128 because the HTTPS credential prompt is unavailable; a command-local authenticated Git helper pushes `0416ea85` without changing repository credential configuration. PR #7 launches CI **[46722960161](https://github.com/Fidigi/AiHarness/actions/runs/46722960161)**, attempt1, without an unchanged rerun. The PR head `0416ea85fab08df2889456e6353d3bc41b810af6` and actual checked-out merge `446cfe2a180a9374b0b9c54c4ad85b00c9aaa96c` both have tree **`3f83d51dff11906ac36d3d598588269f67170aa5`**, verified through GitHub's Git API. This supersedes §45's push-authorization checkpoint, **not** its separate PNG restriction.
+
+Terminal job logs are obtained through the GitHub job-log API after `gh run view --log` produces empty captures; failing browser artifacts are retained separately. The sanitized [fresh CI inventory](./evidence/ci-46722960161.json) records every partition, suite total, failing case, job ID and raw-log hash:
+
+| Boundary | Terminal result |
+|---|---|
+| Four Vitest partitions | **12321 PASS/one FAIL of12322**,700 passed/one failed file of701 |
+| Standard browser, all four shards | **697 PASS/six FAIL of703** |
+| All eight additional browser configurations | **209 PASS**, no blocked owner |
+| Combined browser plan | **906 PASS/six FAIL of912**, all nine configurations completed |
+| Typecheck/architecture and production-image jobs | **PASS** |
+| Aggregate CI gate | **FAIL**, not an eighth failed test |
+| Separate automatic Static Demo PR workflow46722960193 | **PASS**, not a deployment |
+
+The seven failed cases are one installed RPC parent timeout, Muse sending, mobile root navigation, and the same four unchanged child captures at **3/62/1/1 pixels**. No native failure is reported by these terminal CI test results; that observation does not resolve separate local native failures.
+
+Existing coverage already owns the actual installed RPC messages/stop sequence, the synthetic Muse Device/import/send/disconnect flow, and real mobile keyboard journeys. Do not add a new scenario/framework. The missing conditions are parent/child budget containment, actual Send admission, and root-session restoration before opening a mobile drawer:
+
+1. **Installed RPC parent only:** the CI5000ms parent expires while the existing subprocess cap is20000ms. The unchanged healthy case already measured4912ms in d0,4687ms in20f and4892ms in e660. Give this one parent25000ms, matching its emitted owner and allowing the unchanged20s child to report its own result. No inner wait, child cap, cancellation assertion or other parent changes.
+2. **Muse fixture only:** CI's snapshot contains `Muse Web probe` still in the composer, with no user/assistant message. Wait for the real Send button to be enabled before the original Enter action, as in §33; preserve exact native transport calls, disconnect authority and secret-storage assertions. All accounts/credentials remain synthetic with loopback service transport.
+3. **Mobile fixture only:** CI restores an existing server session after the fixture's early drawer click, correctly closing the drawer on navigation; New chat then stays hidden. Observe the actual initial canonical `/api/sessions?messageLimit=0` GET response, validate its array, and when nonempty await the real `/chat/…` navigation **before** the original drawer/New chat journey. The existing integrated test now creates one synthetic session through the disposable server's real API using its reported default cwd, so this restoration branch is always exercised. No request interception, fake browser signal, route forcing, navigation retry or production state change is introduced.
+
+Freeze these three included-input changes in Make-built `ai-harness:ci46722960161-fixes`, manifest **`5ee79a9a5e99c7f9e69fb1f0efaf2f09dae3053fd27d7d5df7de94f93081e9f3`**. Bounded gates on that exact image:
+
+| Gate | Result |
+|---|---|
+| Complete emitted extension-session owner | **14 PASS**,23.24s |
+| Genuine packed/installed RPC PATH-bin case | **one PASS**,61.97s including package setup; body4749ms;458 other cases explicitly unselected |
+| Standard dispatcher, two affected browser files | **FAIL before cases**: Web TypeScript build reports code=null/signal=SIGSEGV |
+| Direct existing Playwright config on the already Make-built image, same two files/one worker/zero retries | **19 PASS**,1.3min; Muse uses the production Web assets and its loopback server, keyboard uses the existing real Vite/server configuration |
+| Workspace/parity typecheck | **PASS** |
+| Both modified browser strict/no-unused roots plus existing Vite declarations | **PASS** |
+
+The direct browser command explicitly omits only the failed dispatcher's redundant whole-workspace rebuild; it does not rerun or replace that failed build. Existing Playwright transform-host flags remain exactly the scoped pair from §33; application, Chromium and ordinary Vitest profiles are unchanged. No browser assertion, stylesheet, pixel tolerance or reference image changes.
+
+```bash
+make test IMAGE_TEST_RUN=ai-harness:ci46722960161-fixes \
+  TEST_ARGS='packages/cli/src/cli/extension-session-state-process.test.ts'
+# Within a separate disposable container on that retained image:
+node --no-maglev --no-turbofan node_modules/@playwright/test/cli.js test \
+  e2e/meta-oauth-live.spec.ts e2e/mobile-keyboard.spec.ts --workers=1 --retries=0
+```
+
+Raw log SHA256: emitted `c122efb00a067d9e5a4a866049cc3591128297824dfaf6cca0a444b1047f0cf0`; installed `4031eabc4c9c7ca58b0cb7cb4095c1936d6a9812cfdd1d5e4f7fce6d669972ef`; failed browser-preparation `aa7f271d01f5787903934f33d928bee65759e2f4b15a3797d8b145bd8283fe28`; direct browser `7af4aa3d9b44a7640a5c584e1c77d0ec1382316bee6eced60124e336560745a4`; workspace/parity `05a0c5c20da0602a4eb6833d8ae44871b6ebb60530ec61c9f5ea28fb302e13ec`. Strict roots have exit0/empty output.
+
+Meanwhile §45's older unfiltered local e660 root finishes **12315 PASS/seven FAIL**,696 passed/five failed files of701,3810.63s/Make2. Its distinct [sanitized local inventory](./evidence/local-root-e660372f.json) retains three explicit native child exits (Vertex RPC SIGSEGV, MiniMax print SIGTRAP with V8 fatal check, Nvidia print SIGSEGV), an unclassified installed-summary observation deadline, reversed OpenRouter SDK private-array arrival order, a still-invalid keybinding shutdown-readiness observation and a resource-discovery PTY marker mismatch. No successful CI case replaces these failed local outcomes. The isolated local all-nine browser plan has not yet supplied a terminal aggregate receipt.
+
+**All criteria remain PARTIAL.** These three focused fixes are not a fresh passing CI or complete-root qualification. The four child PNGs remain unchanged and need separate causal review/explicit regeneration authorization; neither push approval nor the small pixel counts imply it. Native/runtime/observability and integrated qualification requirements remain open.

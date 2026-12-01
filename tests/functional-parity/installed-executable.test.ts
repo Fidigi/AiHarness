@@ -1094,7 +1094,7 @@ await sdk.newSession();`);
     const result = await run(process.execPath, [worker, 'durable'], consumer, { ...environment, AIH_STATE_COMMAND: 'ai-harness', AIH_TEST_MCP_PEER:peer });
     expect(result.code, result.stderr).toBe(0); expect(result.stderr).toBe('');
     expect(result.stdout).toContain('EXTENSION_HOST_RPC_OK');
-  });
+  }, 25_000); // Outlive the unchanged20s child cap; healthy RPC already measured4.69–4.91s.
 
   it.each(['print','regular','fullscreen'])('executes owned OAuth through the genuinely installed Main (%s)',async mode=>{
     const worker=path.join(consumer,'extension-oauth-native.mjs');
