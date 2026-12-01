@@ -946,7 +946,26 @@ export class ProviderCredentialService {
   }
 
   async resolve(provider: string, options: ResolveProviderCredentialOptions = {}): Promise<ResolvedProviderCredential | undefined> {
-    options = { ...options };
+    // Capture policy and lifetime before awaiting, without reading disabled refresh settings.
+    const allowRefresh = options.allowRefresh;
+    options = {
+      env: options.env,
+      subscriptionProvider: options.subscriptionProvider,
+      kimiOAuthHost: options.kimiOAuthHost,
+      cwd: options.cwd,
+      signal: options.signal,
+      commandTimeoutMs: options.commandTimeoutMs,
+      allowCommands: options.allowCommands,
+      allowRefresh,
+      now: options.now,
+      ...(allowRefresh === false ? {} : {
+        oauthRefresh: options.oauthRefresh,
+        refreshTimeoutMs: options.refreshTimeoutMs,
+        authorizeRefresh: options.authorizeRefresh,
+        oauth: options.oauth,
+        fetcher: options.fetcher,
+      }),
+    };
     const id = providerId(provider);
     const generation = this.generations.get(id) ?? 0;
     const env = options.env ?? process.env;

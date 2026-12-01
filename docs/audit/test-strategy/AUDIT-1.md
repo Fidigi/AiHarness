@@ -2,7 +2,7 @@
 
 > **Status: IN PROGRESS** (2026-12-01)
 >
-> Source review and the first authenticated GitHub CI failure inventory are recorded. The first FIX-01 fixture repair is implemented, with source/emitted and installed reproduction and local Docker validation recorded in §12. No repair criterion is closed by this bounded batch. Repeated-run reliability, complete cost baselines and coverage publication remain open.
+> Source review and the first authenticated GitHub CI failure inventory are recorded. FIX-01 fixture repair (§12) and FIX-06 passive credential resolution (§13) are implemented with bounded local Docker validation. No repair criterion is closed by these owning-scope batches. Repeated-run reliability, complete cost baselines and coverage publication remain open.
 
 ## 1. Audit Reference
 
@@ -22,7 +22,7 @@
 - Existing local `test-results/e2e-suites.json` contains only a successful `focused` process receipt, without commit/environment/timing provenance. It cannot establish complete-suite health. Existing generated reports are not linked as versioned evidence.
 - Remote access was unavailable during the initial review. Authenticated `gh` access now supplies run `46592046842`, attempt 1, all eleven job logs and four Playwright artifacts (§11). Runner capacity/billing and a controlled historical comparison remain unavailable. GitHub is user-confirmed; no GitLab integration or migration is in scope.
 - Historical native/compiler failures in `docs/ai/project-map.md` remain separate evidence. A signal, an ordinary assertion, quota waiting and an application timeout are different observations; none diagnoses the others.
-- The initial review changed no application/test/CI configuration or assertion. The later §12 batch changes only four synthetic provider declarations in two test/fixture files; original failures and candidate outcomes remain separate. No unchanged retry replaces a failed gate. Any later runtime campaign must pin source, image, tool versions, resources and all attempts.
+- The initial review changed no application/test/CI configuration or assertion. The later §12 batch changes only four synthetic provider declarations in two test/fixture files; §13 repairs passive option capture in Core and strengthens its owning tests. Original failures and candidate outcomes remain separate. No unchanged retry replaces a failed gate. Any later runtime campaign must pin source, image, tool versions, resources and all attempts.
 
 ## 2. Result
 
@@ -35,7 +35,7 @@ These statuses describe improvement criteria, not the percentage of tests passin
 | `ABSENT` | 3 | Pinned coverage baseline, repeated-run dataset and GitHub coverage publication are missing |
 | `TO BE DEFINED` | 0 | Hosting scope resolved by the user's correction |
 | `BLOCKED` | 0 | No audit-wide blocker; complete runtime qualification remains outstanding |
-| `IN PROGRESS` | 0 | The first bounded FIX-01 batch is recorded in §12; its criterion remains PARTIAL pending complete qualification |
+| `IN PROGRESS` | 0 | Bounded FIX-01/FIX-06 batches are recorded in §12–13; both criteria remain PARTIAL pending complete qualification |
 | `GAP ACCEPTED` | 0 | No improvement has been declined by an explicit final decision |
 | **Total** | **35** | **5.7% closed: (2 + 0) / 35 × 100** |
 
@@ -96,7 +96,7 @@ Every FIX criterion below is **PARTIAL**: a concrete failure is observed and own
 | FIX-03 | PARTIAL | P0 | RPC compaction has 76/79 failing cases, with latches never reached/5s timeouts; navigation summaries are not called, and Core preparation/admission negatives also fail. Inspect CLI `rpc/rpc-controller.ts`, Core `sessions/{session-manager,compaction-generation,compaction-preparation}.ts` and named owning tests. First identify pre-provider admission/refusal, not merely the last timeout. Preserve native/structural/memory cancellation, getter nonexecution, captured writes, branch summaries and terminal branch-veto evidence. |
 | FIX-04 | PARTIAL | P0 | QuickJS image cases and all four browser child-lifecycle variants surface `Custom session data is invalid.`; NVIDIA guest execution also errors but its cause is not yet established. Trace actual values/builders through Core `sessions/session-custom-data.ts`, `session-manager.ts`, code-mode store and Server subagent composition. Reconcile valid host data with bounded own-JSON admission, including omitted versus undefined fields; never relax prototype/getter/cycle/secret limits just to pass. Retain emitted, installed and child-browser proofs independently. |
 | FIX-05 | PARTIAL | P1 | Fifteen `provider-request-options-flow.test.ts` cases observe zero legacy `registry.emit` start calls; implementation uses `emitScoped`. Align observation with scoped lifecycle semantics in `agent/provider-turn.ts` and the test, not a redundant product emission. Confirm refusal timing, signal/option identity, no getter execution, exact once-only start/error/completion and no retry. |
-| FIX-06 | PARTIAL | P0 | Two offline credential tests throw `Must not read refresh settings`; `credentials.ts:949` spreads the options object before the passive gate, eagerly invoking its getter. Capture required data without evaluating forbidden refresh configuration under `allowRefresh:false`, retaining lifetime/provenance checks. Owning memory/encrypted tests must prove zero getter/fetch/command/store mutation and explicit later online refresh. |
+| FIX-06 | PARTIAL | P0 | §13 reproduces both `Must not read refresh settings` failures and replaces the eager spread with explicit pre-await capture, omitting all five refresh-only options under `allowRefresh:false`. Memory/encrypted resolve/reveal getter controls, later online refresh, captured policy/signal, issuer/CAS/lifecycle, emitted CLI and HTTP controls pass (168 cases), plus 108 issuer cases, one selected installed policy case and workspace/owning-test types. Complete-suite/CI qualification remains outstanding; no credential schema, source priority, deadline, retry or assertion weakening. |
 | FIX-07 | PARTIAL | P1 | Two Core Responses WebSocket tests report request-failed/incorrect expected error, including reuse and no-SSE-after-event. Inspect `providers/index.test.ts`, transport selection and loopback fetch/WebSocket fixtures before assuming a network incident. Pass actual requested transport, socket reuse/delta and post-event no-replay controls without accepting an SSE fallback as equivalent. |
 | FIX-08 | PARTIAL | P0 | Four emitted SSE-boundary cases and four corresponding installed cases fail response/persisted-error assertions. Inspect `cli/fixtures/stream-error-probe.mjs`, `stream-error-process.test.ts` and shared provider-turn/persistence. Preserve pre-output retry versus delivered-prefix terminal failure, one tool effect, redaction and restart framing. Do not equate these ordinary assertions with an observed native signal. |
 | FIX-09 | PARTIAL | P1 | PTY editor-theme, keybinding, statistics and extension execution probes fail output/exit/reload expectations; some installed PTY cases exhaust the outer 5s budget despite longer child budgets. Inspect the exact fixture phase, locale, editor protocol, captured exit and evidence predicates. Retain real regular/fullscreen behavior and independent installed execution; change deadlines only after phase timing proves an invalid nesting, never by blanket increase. |
@@ -148,6 +148,7 @@ No accepted gaps. No permission is inferred to increase deadlines, enable blanke
 | 2026-12-01 | CI-02; CI-03 scope and all summary counts | CI-02 TO BE DEFINED → DONE; CI-03 remains ABSENT | User explicitly corrects GitLab to GitHub; §5/§9 and both navigation entries updated | GitHub documentation queried through Context7; `make lint-docs` PASS (162 files / 2,133 links); `git diff --check` PASS; Node checks PASS (15 unique IDs, 2 DONE / 9 PARTIAL / 4 ABSENT, 13.3% closure, report whitespace) | No CI implementation, external coverage service, broader token permissions or runtime credit; original review/query history retained. |
 | 2026-12-01 | PERF-01; FIX-01–FIX-20; all summary counts | PERF-01 ABSENT → PARTIAL; twenty new FIX criteria → PARTIAL | Run46592046842 attempt1, eleven job logs, four browser artifacts; sanitized inventory §11/E7; pinned source/PR-merge tree comparison | `gh run view`, direct job-log/run/artifact GitHub APIs and `gh run download` completed; source reads and bounded data-only report parsing; `make lint-docs` PASS (162 files / 2,136 links); `git diff --check` PASS; Node checks PASS (35 unique IDs, 2 DONE / 30 PARTIAL / 3 ABSENT, 5.7% closure, complete outcome reconciliation and retry0) | No tests rerun or code/CI fixed. The workflow's date-pattern scan reports only the known `GITHUB_STEP_SUMMARY` substring false positive; no unresolved date placeholders. Raw artifacts expire2026-12-08; no secrets/raw logs/image binaries versioned. |
 | 2026-12-01 | FIX-01 | PARTIAL → PARTIAL; first fixture repair delivered | §12: clean `ebd7a7ac`, four synthetic provider declarations, separate baseline/candidate Docker images and source/emitted/installed outcomes | Baseline: 15 PASS/6 FAIL source+emitted, 1 PASS/1 FAIL installed; candidate: all 21 source+emitted and two selected installed cases PASS, workspace/parity types PASS; broader controls retain two FIX-06 failures; docs lint and diff check PASS | No runtime, ABI, assertion, deadline, retry, quota, golden or CI change. Full-suite/CI qualification remains open; counts unchanged. |
+| 2026-12-01 | FIX-06 | PARTIAL → PARTIAL; passive option-capture repair delivered | §13: clean `bd2bd559`, Core resolver and owning offline tests, separate baseline/candidate Docker images | Baseline: 67 PASS/2 FAIL; candidate: 168 owning/host + 108 issuer cases PASS, one selected installed policy case PASS; workspace/parity and explicit owning-test types PASS; docs lint/diff checks PASS | Captured policy/issuer/signal and encrypted generation/CAS remain intact. Full-suite/CI qualification deferred; no permission/deadline/retry/CI change, counts unchanged. |
 
 ## 7. Inventory and Prefixes
 
@@ -190,6 +191,7 @@ Inventory is **tracked files**, obtained from `git ls-files` and suffix/path fil
 | E6 | `e2e/fixtures/{test-budget,api-budget}.ts`, `e2e/linked-directories.spec.ts`, `e2e/tool-progress.spec.ts` | Genuine quota reservation, serial linked-directory lifetime and explicit 61s wait, bounded poll/retirement fixtures; not proof of flaky execution |
 | E7 | [CI evidence inventory](./evidence/ci-46592046842.json), remote run/job links in §11 | Eleven raw job logs and four browser artifacts retrieved read-only; all failure headings, case totals, framework timings, raw-log/HTML hashes and artifact expiration preserved without raw secrets or local-only links |
 | E8 | §12; `packages/cli/src/cli/invocation.test.ts`, `packages/cli/src/cli/fixtures/rpc-input-probe.mjs`, Core `providers/{index,provider-model-metadata}.ts` and `extensions/provider-host.ts` | Required discovery capability is captured during explicit provider-host binding, including offline startup; four synthetic fixtures lacked that method. Bounded before/after Docker evidence is distinct from full-suite qualification |
+| E9 | §13; Core `providers/{credentials.ts,offline-policy.test.ts}` and existing credential/lifecycle/issuer, CLI offline, HTTP recovery and installed-policy owners | Explicit option capture preserves pre-await lifetime/policy while refusing refresh-only getter evaluation under the passive gate; source/emitted/HTTP/installed evidence remains separately scoped |
 
 ### Coverage Is Not All-Boundary Evidence
 
@@ -387,3 +389,55 @@ Raw logs remain local, not versioned secret-bearing payloads. These hashes ident
 | Candidate installed | `cd7ac76a3f0bcee9dc170d9e97fc5dceb785949c38083d80b2679d9232f0e1d5` |
 
 **Status:** FIX-01 remains PARTIAL. The bounded startup correction is verified locally, but no complete root/parity/browser campaign or fresh GitHub CI was run. No other FIX criterion, historical failure, coverage baseline, flake-rate estimate or speedup is closed by this batch. The next independent repair is FIX-06; no product/security arbitration was required for these fixture declarations. Documentation validation: `make lint-docs` PASS (162 files / 2,136 links) and `git diff --check` PASS.
+
+## 13. Second Implementation Batch — FIX-06 Passive Credential Options
+
+### Scope and Existing Coverage
+
+Started from clean `bd2bd5593bfbb560e0ca7831a14cae9a4582ed7f` (tree `28a817d057594fcf6e3016ff9668ec009d1be462`), retaining the committed FIX-01 increment. The existing memory/encrypted offline cases reproduced both getter failures before any product change (67 PASS / 2 FAIL across offline policy, credentials and credential lifecycle).
+
+The unconditional spread at entry to `ProviderCredentialService.resolve` evaluated refresh configuration before `resolveStored` could enforce `allowRefresh:false`. Simply removing the snapshot would expose pending encrypted loads to later changes of the caller's policy/signal. The resolver now explicitly captures its typed options before awaiting, but does not read `oauth`, `oauthRefresh`, `authorizeRefresh`, `refreshTimeoutMs` or `fetcher` when refresh is prohibited. Source priority, issuer/realm admission, command policy, generation/revision/CAS, cancellation and online refresh paths are otherwise unchanged; no schema, public option, deadline or retry is added.
+
+The prior two offline cases covered only the `oauth` getter. They now reuse the same fixtures/assertions for each of the five refresh-only getters through both `resolve` and `reveal`, preserving zero getter/fetch work, exact encrypted bytes/descriptors and explicit later online refresh. Two new event-latched encrypted-load cases cover the missing snapshot invariant: changing `allowRefresh` and replacing `signal` on the caller's options cannot enable refresh or evade the original caller's cancellation. No sleeps, real accounts, external service transports or generalized fixture framework were added.
+
+### Frozen Inputs and Executed Validation
+
+All runtime/type checks ran sequentially in Docker with the existing Makefile image/build workflow, Node24.15.0/npm12.1.0, lockfile Vitest5.0.3 and `CI=true`/one Vitest worker. Both images completed all four workspace builds and image controls. Candidate source/test hashes were read back from the image and match the checkout. No failed attempt was replaced by an unchanged retry.
+
+| Input | SHA256 |
+|---|---|
+| Baseline image (`ai-harness:fix06-before`, identical to the §12 candidate image) | `c414790362457c3be9af82bdd9904d6f4e5e2a3037e4ff3bf4849006e0581185` |
+| Candidate image (`ai-harness:fix06-after`) | `2abcb764c32eab9a16cff17bfdf61359a426d376bf3955fd5d55a8f10d235410` |
+| Candidate `credentials.ts` | `82c724c4cc5b87391f8a05eabd6ca4ff9ba098b23b2b129e5b5c45cc18fbea05` |
+| Candidate `offline-policy.test.ts` | `57fed68baad4dce0347267112ad45f7e1f803a01c30bd73ab3692f8e3b94300d` |
+| Two-file `git diff --binary` | `9352b5cedf5a082ea3e6703c0c218a7bf46aca3b506eeaeb6c74a62f586956d8` |
+
+Executed commands, in order (variables abbreviate the literal path lists):
+
+```bash
+FIX06_TESTS='packages/core/src/providers/offline-policy.test.ts packages/core/src/providers/credentials.test.ts packages/core/src/providers/credential-lifecycle.test.ts'
+FIX06_CONTROLS='packages/core/src/security/credential-store.test.ts packages/cli/src/providers/provider-runtime.test.ts packages/cli/src/cli/offline-mode-process.test.ts packages/server/src/api/provider-credential-recovery-http.test.ts'
+FIX06_ISSUERS='packages/core/src/providers/github-copilot-oauth.test.ts packages/core/src/providers/openai-codex-oauth.test.ts packages/core/src/providers/kimi-coding-oauth.test.ts packages/core/src/providers/anthropic-oauth.test.ts packages/core/src/providers/meta-oauth.test.ts packages/core/src/providers/xai-oauth.test.ts'
+make test IMAGE_TEST_RUN=ai-harness:fix06-before TEST_ARGS="$FIX06_TESTS"
+# Apply only the Core option snapshot and focused owning-test changes, then freeze inputs.
+make test IMAGE_TEST_RUN=ai-harness:fix06-after TEST_ARGS="$FIX06_TESTS $FIX06_CONTROLS"
+make typecheck IMAGE_TYPECHECK=ai-harness:fix06-after
+make test IMAGE_TEST_RUN=ai-harness:fix06-after TEST_ARGS="tests/functional-parity/installed-executable.test.ts -t 'retains explicit passive provider policies'"
+make test IMAGE_TEST_RUN=ai-harness:fix06-after TEST_ARGS="$FIX06_ISSUERS"
+docker run --rm --network none -e CI=true ai-harness:fix06-after node scripts/run-typescript.mjs --noEmit --strict --skipLibCheck --target ES2022 --module ESNext --moduleResolution Bundler --resolveJsonModule --esModuleInterop --noUnusedLocals --noUnusedParameters --noImplicitReturns packages/core/src/providers/offline-policy.test.ts
+```
+
+| Attempt | Outcome | Framework duration / scope |
+|---|---|---|
+| Baseline Core owners | FAIL: 67 PASS / 2 FAIL, precisely the original memory/encrypted getter failures | 13.81s; 69 cases, three files |
+| Candidate Core/host owners | PASS: 168 cases, seven files | 67.18s; offline8, credentials26, lifecycle37, encrypted store5, CLI runtime61, emitted offline CLI29, actual HTTP recovery2 |
+| Candidate workspace/parity types | PASS | Core build, all workspace typechecks and parity typecheck |
+| Candidate genuine installed policy | PASS: one selected case; 458 filter-unselected, not passed | 57.74s; public declarations, installed Core runtime and PATH-bin passive controls, with genuine outside-checkout rebuild/pack/install/isolation prerequisites |
+| Candidate issuer regressions | PASS: 108 cases, six files | 7.61s; Copilot, Codex, Kimi, Anthropic, Meta and xAI synthetic issuer/refresh controls |
+| Candidate explicit offline-test types | PASS, no diagnostics | Owning test root checked separately because normal Core workspace types exclude `.test.ts` |
+
+The CLI controls retain actual print/JSON/RPC and regular/fullscreen offline/online behavior: suppressed automatic HTTP/credential commands/expired-store writes remain distinct from explicit permitted turns. The HTTP cases retain failed cold-admission recovery and host-retired refresh refusal. Existing lifecycle/issuer cases retain source provenance, stale writer/ABA, cancellation and private publication checks. This is not new browser, real-account, complete installed or all-profile evidence.
+
+Raw logs stay local; durable sanitized outcomes above and these SHA256 receipts preserve all six completed attempts: baseline `f44e6311a2fbcaf4b30b25c21baf3ec4833da2f7f7a948efb86058bb250df369`; candidate owners `dc3421cbc858b4ea1505e99654b8c54a89a079a7136c6bd8c6a062f6362ce337`; workspace types `cf241f0a5b2e22b26f611dee3c3ca90cf3df72280e217923be2e1f4732dfa73a`; installed `be942e158e878fff90aed67f63cd7fc9ee9bea18cf8fd8cfb17a610823f1a95d`; issuers `a94131e24becee76eba6c4746117f5beb44ed69f2c0fe7d7961e750875061da1`; explicit test types had empty output and exit0. No OBS-01 reporter/publication credit or performance/flake estimate follows.
+
+**Status:** FIX-06 remains PARTIAL pending integrated qualification. This owning-scope batch does not run the complete root/parity/browser campaign or fresh GitHub CI while the wider repair backlog remains open. The earlier failed commands remain failed; no historical §12/CI result is retrospectively green. Next proposed independent batch: FIX-02 startup package/module admission. Documentation validation: `make lint-docs` PASS (162 files / 2,136 links) and `git diff --check` PASS.
