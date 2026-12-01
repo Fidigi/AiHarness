@@ -237,7 +237,9 @@ for (const scenario of [{ locale: 'en', width: 1280 }, { locale: 'fr', width: 39
     expect(connected).toBe(true); await expect(prompt).toHaveCount(0); await expect(page).toHaveURL(retiredAddress);
     await expect(token).toHaveValue(''); await page.goBack(); await expect(page).toHaveURL(chatAddress);
     expect(native).toEqual([]);
-    expect(api.requests.filter(request => request.method !== 'GET'
+    const leases = api.requests.filter(request => request.method === 'POST' && request.path === '/api/agent/sessions/history-draft-source/lease');
+    expect(leases.length).toBeGreaterThan(0); expect(leases.map(request => request.body)).toEqual(leases.map(() => undefined));
+    expect(api.requests.filter(request => request.method !== 'GET' && !leases.includes(request)
       && !['/api/workspaces/validate', '/api/mcp/oauth/status'].includes(request.path))).toEqual([]);
     expect(await page.evaluate(() => JSON.stringify({ local: { ...localStorage }, session: { ...sessionStorage } }))).not.toContain('SYNTHETIC_HISTORY_');
   });
@@ -350,7 +352,9 @@ test('Pending palette Escape does not ask to discard Settings drafts', async ({ 
     await expect(page.locator('.settings-dialog')).toHaveCount(0);
     expect(await page.evaluate(async path => (await import(path)).useSessionStore.getState().sessions.map((session: { id: string }) => session.id), '/src/store/session-store.ts')).toHaveLength(2);
     await expect(page).toHaveURL(/\/chat\/(?!palette-draft-target)[^?]+\?cwd=/);
-    expect(api.requests.filter(request => request.method !== 'GET'
+    const leases = api.requests.filter(request => request.method === 'POST' && request.path === `/api/agent/sessions/${target.id}/lease`);
+    expect(leases.length).toBeGreaterThan(0); expect(leases.map(request => request.body)).toEqual(leases.map(() => undefined));
+    expect(api.requests.filter(request => request.method !== 'GET' && !leases.includes(request)
       && !['/api/workspaces/validate', '/api/mcp/oauth/status'].includes(request.path))).toEqual([]);
     expect(await page.evaluate(() => JSON.stringify({ local: { ...localStorage }, session: { ...sessionStorage } }))).not.toContain('SYNTHETIC_PENDING_PALETTE_SECRET');
   } finally { release(); }
