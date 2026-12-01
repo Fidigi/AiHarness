@@ -17,10 +17,10 @@ function host() {
 it.each(['command', 'tool'] as const)('retires actual %s component work on unload, without granting a retained requester to a replacement generation', async kind => {
   const registry = new ExtensionRegistry(), h = host(), dispose = vi.fn();
   let retained!: TerminalComponentRequester;
-  const invoke = async (context: ExtensionRuntimeContext) => {
+  const invoke = vi.fn(async (context: ExtensionRuntimeContext) => {
     retained = context.requestTerminalComponent!;
     return JSON.stringify(await retained(() => ({ render: () => ['owned'], dispose }), { title: 'Owned' }));
-  };
+  });
   await registry.load('owner', api => {
     api.registerCommand('owned', { description: 'Owned', handler: (_args, context) => invoke(context) });
     api.registerTool({ name: 'owned', description: 'Owned', execute: async (_args, context) => ({ content: await invoke(context) }) });
@@ -35,7 +35,8 @@ it.each(['command', 'tool'] as const)('retires actual %s component work on unloa
   const factory = vi.fn(() => ({ render: () => ['forbidden'] }));
   expect(await retained(factory, { title: 'Late' })).toEqual({ status: 'cancelled' });
   expect(factory).not.toHaveBeenCalled(); expect(h.sessions).toHaveLength(1);
-  await command.handler('', h.context); expect(h.sessions).toHaveLength(1);
+  await expect(command.handler('', h.context)).rejects.toThrow('Extension registration has been retired.');
+  expect(invoke).toHaveBeenCalledTimes(1); expect(h.sessions).toHaveLength(1); expect(dispose).toHaveBeenCalledTimes(1);
   await registry.unloadAll();
 });
 

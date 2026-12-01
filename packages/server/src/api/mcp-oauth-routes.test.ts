@@ -61,7 +61,9 @@ function application(
 ) {
   const current = target();
   const disconnect = overrides.disconnect ?? vi.fn(async () => undefined);
+  const readWorkspaceCommands = vi.fn(async () => []);
   const services = {
+    readWorkspaceCommands,
     mcpInventory: {
       getOverview: overrides.getOverview ?? vi.fn(async () => ({ files: [], servers: [] })),
       resolveServerTarget: vi.fn(async (input: { expectedConfigKey?: string }) => {
@@ -76,7 +78,7 @@ function application(
   const app = express();
   app.use(express.json());
   app.use('/api/mcp', createMcpRouter(Promise.resolve(services), { getOAuthRuntime }));
-  return { app, getOAuthRuntime, disconnect };
+  return { app, getOAuthRuntime, disconnect, readWorkspaceCommands };
 }
 
 afterEach(async () => {
@@ -87,11 +89,12 @@ describe('MCP OAuth routes', () => {
   it('keeps the inventory GET passive', async () => {
     const oauth = runtime(async () => ({}));
     const getOverview = vi.fn(async () => ({ files: [], servers: [] }));
-    const { app, getOAuthRuntime } = application(oauth, { getOverview });
+    const { app, getOAuthRuntime, disconnect, readWorkspaceCommands } = application(oauth, { getOverview });
 
     await request(app).get('/api/mcp').expect(200, { files: [], servers: [], command: { owner: 'builtin', conflict: false } });
     expect(getOverview).toHaveBeenCalledTimes(1);
-    expect(getOAuthRuntime).not.toHaveBeenCalled();
+    expect(readWorkspaceCommands).toHaveBeenCalledExactlyOnceWith(undefined);
+    expect(getOAuthRuntime).not.toHaveBeenCalled(); expect(disconnect).not.toHaveBeenCalled();
   });
 
   it('polls an explicit flow, accepts a pasted redirect, exposes no tokens, and signs out', async () => {

@@ -39,6 +39,12 @@ const vertexCredentials = {
   ],
 };
 
+// The login link is an explicit eager addition, not a Settings relocation.
+const basicLogin = {
+  en: "    'auth.basicLogin': 'Sign in with a username and password',\n",
+  fr: "    'auth.basicLogin': 'Se connecter avec un nom d’utilisateur et un mot de passe',\n",
+};
+
 // AUDIT-1 explorer feedback is an explicit eager addition, not a Settings relocation.
 const explorerFeedback = {
   en: [
@@ -89,7 +95,8 @@ describe('Settings locale allocation', () => {
       const projected = inventory.original[locale].lines.filter(line => !retired.includes(line)
         && !line.startsWith("    'chat.systemPrompt':")).flatMap(line =>
         line.startsWith("    'settings.mcp.exposureLabel':") ? [mcpExposureHelp[locale], mcpRegistrationHelp[locale], line] : [line]).flatMap(withVertexCredentials)
-        .flatMap(line => line.startsWith("    'files.search':") ? [line, ...explorerFeedback[locale]] : [line]);
+        .flatMap(line => line.startsWith("    'files.search':") ? [line, ...explorerFeedback[locale]] : [line])
+        .flatMap(line => line.startsWith("    'auth.failed':") ? [line, basicLogin[locale]] : [line]);
       expect([...eager, ...lazy].sort()).toEqual([...projected, ...additions, ...promptLines].sort());
       expect(eager.filter(line => !promptLines.includes(line))).toEqual(projected.filter(line => !moved.includes(line)));
     }
