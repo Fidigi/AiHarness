@@ -2,7 +2,7 @@
 
 > **Status: IN PROGRESS** (2026-12-01)
 >
-> Source review and the first authenticated GitHub CI failure inventory are recorded. Bounded Docker repair increments are recorded in §12–21, including the strict-JSON child snapshot producer (§18); its four browser captures still fail. FIX-02 now follows the already approved PLG-03 package precedence (§20), with173 owning cases passing; its final expanded command retains a native SIGSEGV. FIX-15's six reproduced browser cases and31 HTTP/store controls now pass (§21), with pre-existing Settings strict-test diagnostics retained. No repair criterion is closed by these owning-scope batches. Repeated-run reliability, complete cost baselines and coverage publication remain open.
+> Source review and the first authenticated GitHub CI failure inventory are recorded. Bounded Docker repair increments are recorded in §12–22, including the strict-JSON child snapshot producer (§18); its four browser captures still fail. FIX-02 now follows the already approved PLG-03 package precedence (§20), with173 owning cases passing; its final expanded command retains a native SIGSEGV. FIX-15 now has all42 affected browser variants passing in one zero-retry campaign (§22), alongside the earlier31 HTTP/store controls; pre-existing Settings strict-test diagnostics remain. No repair criterion is closed by these owning-scope batches. Repeated-run reliability, complete cost baselines and coverage publication remain open.
 
 ## 1. Audit Reference
 
@@ -35,7 +35,7 @@ These statuses describe improvement criteria, not the percentage of tests passin
 | `ABSENT` | 3 | Pinned coverage baseline, repeated-run dataset and GitHub coverage publication are missing |
 | `TO BE DEFINED` | 0 | Hosting scope resolved by the user's correction |
 | `BLOCKED` | 0 | No audit-wide blocker; complete runtime qualification remains outstanding |
-| `IN PROGRESS` | 0 | Bounded repair increments are recorded in §12–21; all affected criteria remain PARTIAL pending complete qualification |
+| `IN PROGRESS` | 0 | Bounded repair increments are recorded in §12–22; all affected criteria remain PARTIAL pending complete qualification |
 | `GAP ACCEPTED` | 0 | No improvement has been declined by an explicit final decision |
 | **Total** | **35** | **5.7% closed: (2 + 0) / 35 × 100** |
 
@@ -105,7 +105,7 @@ Every FIX criterion below is **PARTIAL**: a concrete failure is observed and own
 | FIX-12 | PARTIAL | P1 | §14 supplies the missing readonly `readWorkspaceCommands` dependency to the route fixture and asserts its exact passive call, with no OAuth initialization or disconnect. Four owning route cases and three actual MCP inheritance HTTP controls pass; no product route changed. Integrated qualification remains open. |
 | FIX-13 | PARTIAL | P1 | §16 traces the finite-guest failure to assigning unknown estimated cost as an own `costUsd:undefined` property, rejected by strict JSON copying. Both classifier facades now omit that field when no price exists, with explicit own-data regression assertions. Actual two-start NVIDIA HTTP/QuickJS/cold-credential/accounting controls pass within 247 cases; global JSON limits and FIX-04's distinct child/browser cases are unchanged. Integrated qualification remains open. |
 | FIX-14 | PARTIAL | P1 | §14 identifies the missing explicit post-inventory eager key `auth.basicLogin`, used by LoginView, and binds its exact EN/FR literals in the projection. All seven locale cases pass with the historical inventory, full equality and lazy Settings ownership unchanged; no production copy or screenshot changed. Integrated qualification remains open. |
-| FIX-15 | PARTIAL | P1 | §21 reproduces six representative failures and separates session-scoped bodyless POST leases and exact cwd/session/message/server-epoch read receipts from forbidden mutations. All six zero-retry browser cases and31 HTTP/store controls pass, retaining exact clone writes, history, trust, draft and quota assertions without runtime/PNG/budget changes. Workspace/parity and two native browser roots typecheck; the combined strict check retains the same seven pre-existing Settings errors as baseline. The complete35 native-link/four row-copy/three Settings journeys remain unqualified. |
+| FIX-15 | PARTIAL | P1 | §21 separates session-scoped bodyless POST leases and exact cwd/session/message/server-epoch read receipts from forbidden mutations after six reproduced failures. §22 qualifies all42 affected browser variants in one zero-retry run:35 native-link/four row-copy/three Settings journeys, on the same frozen image. Exact clone writes, history, trust, draft, quota and PNG assertions remain unchanged. Earlier31 HTTP/store controls, workspace/parity and two native browser roots pass; seven Settings strict errors match baseline. Complete root/browser/CI qualification remains open. |
 | FIX-16 | PARTIAL | P1 | Two model-cache cases see two notices instead of one after reload; a session-event lifetime case cannot find its initial reading projection. Inspect `e2e/{model-cache-live,session-event-lifetime}.spec.ts` and canonical window/notice ownership. Establish actual branch/window/API state before changing expected counts. Preserve once-only historical notices and terminal-frame reconciliation; these are two symptom families, not a proven single cause. |
 | FIX-17 | PARTIAL | P1 | Six Settings administration cases miss expected uncertain-save alerts or time out, and six plugin-catalog captures differ from references. Inspect `components/PluginSettings.tsx`, package readback/error state and `e2e/{settings-administration,settings-administration-live,visual}.spec.ts`. Preserve withdrawal of stale controls, exact scoped writes and explicit recovery. Review actual/diff PNGs before any baseline decision; this review has not visually approved them. |
 | FIX-18 | PARTIAL | P0 | Pending optional-form Stop is physically intercepted by `.session-info`; six message-metadata visual cases also time out on click, and one linked-directory revocation detaches while clicking. Inspect `agent.css`, `ExtensionInteractionBoundary.tsx`, message metadata markup and linked-modal owner independently. Restore real pointer/keyboard usability, scope retirement and focus; no `force:true` click or hidden-overlay removal merely in tests. Serial skips after linked failure remain unqualified. |
@@ -158,6 +158,8 @@ No accepted gaps. No permission is inferred to increase deadlines, enable blanke
 | 2026-12-01 | FIX-02 | PARTIAL → PARTIAL | §20: prior PLG-03 decision recovered; three test-only fixture/type corrections | Baseline146 PASS/27 FAIL; first expanded314 PASS; final173 owning + one selected installed PASS, workspace/parity/three strict roots PASS; final expanded command retains pre-result SIGSEGV | No runtime, roots, precedence, assertion budget, golden or CI change; original native failures remain separate. |
 
 | 2026-12-01 | FIX-15 subset | PARTIAL → PARTIAL | §21: four test/fixture files distinguish exact scoped reading metadata from forbidden mutations | Six zero-retry Chromium cases FAIL before/PASS after;31 HTTP/store controls, workspace/parity and two strict native roots PASS; seven unchanged Settings strict errors retained | No runtime, quota, timeout, retry, screenshot or global mutation exemption; remaining owning variants and full campaign not run. |
+
+| 2026-12-01 | FIX-15 owning browser scope | PARTIAL → PARTIAL | §22: unchanged `f7d01b46` source and identical §21 image | All42 affected variants PASS in one20.2min zero-retry Chromium command; process code0/signal null, no failed tests or PNG changes | Extends six-case evidence to35 native links/four row copies/three Settings journeys, not entire selected files or fresh CI; existing type diagnostics remain. |
 
 ## 7. Inventory and Prefixes
 
@@ -666,3 +668,26 @@ docker run --rm -e CI=true ai-harness:fix15-final npm run typecheck
 Additional explicit test-root checking uses `node scripts/run-typescript.mjs --noEmit --strict --skipLibCheck --target ES2022 --lib ES2023,DOM,DOM.Iterable --module ESNext --moduleResolution Bundler --resolveJsonModule --esModuleInterop --jsx react-jsx --noUnusedLocals --noUnusedParameters --noImplicitReturns` in Docker with `CI=true`/network none. The three spec roots fail on seven existing Settings diagnostics: four custom-provider dialect diagnostics and three Vite `/src/store/session-store.ts` imports. The same check against the unchanged baseline image reports exactly the same seven diagnostics after normalizing only source coordinates. No diagnostic is introduced by this lot, but the combined gate remains FAIL. The separate native-links/row-copy two-root check (including its changed fixture) passes without diagnostics. Unrelated Settings typing is not rewritten or suppressed.
 
 FIX-15 remains PARTIAL: only these six cases, not the complete35 native-link/four row-copy/three affected Settings set or a full root/browser/CI campaign, are qualified here. No unchanged retry replaces a failed gate. Local log SHA256: browser baseline `b7d24854ffca4a012067c88193c693c5f4d7ea37cba45a0f00802d9b4fa11b9f`; browser candidate `657d50ada4642988ca0f6b174e614d3649a7f3f4c452ae5031306ae79cdff7d8`; HTTP/store `93880f1524eaa08333f8ced9978f5e0057a1466cb66f7ee125c8c77aa0a07a45`; workspace types `05a0c5c20da0602a4eb6833d8ae44871b6ebb60530ec61c9f5ea28fb302e13ec`; combined strict baseline `7d01c306794a97fcf3d58c2b4388fd0fe9596a2dc617b783df8ca666a0379bdc`; combined strict candidate `67851d376d26fa2acf87ebf1949b8b67bc351612c73e383ebf5a9ef218738f4b`; two native roots empty output/exit0.
+
+## 22. Complete Affected FIX-15 Browser Matrix
+
+Following clean `f7d01b468762f8b26c4991bde869883cebc207b2`, qualify the remaining affected variants without changing product, tests, fixtures, baselines, quotas or invocation policy. The Make build exports the **same** image manifest as §21, `a3c45499adee68bbd70c0a3e315e89314e3dc29b31136f2401f71ac3ac7baea4`; the prior four-file hash receipts therefore remain applicable. Source stayed clean throughout the campaign. Observed container versions: Node24.15.0, npm12.1.0, Chromium156.0.8078.114 on Debian12.
+
+```bash
+make test-e2e IMAGE_TEST=ai-harness:fix15-owning E2E_ARGS='e2e/native-session-links-live.spec.ts e2e/session-row-copy-live.spec.ts e2e/settings-drafts.spec.ts --grep "actual native links conserve identity and history|real Vite /navigation/ base|real row copy captures non-message leaf|Settings history departure keeps drafts until admitted|Pending palette Escape" --retries=0'
+```
+
+**42/42 PASS, one worker, zero retries,20.2min**, in a single completed invocation:
+
+| Affected family | Qualified cases |
+|---|---:|
+| Canonical native links: seven activation kinds × four EN/FR/light/dark/desktop/mobile scenes | 28 |
+| Genuine Vite `/navigation/` base and real HTTP relay: all seven activation kinds | 7 |
+| Native row-copy/menu/screenshot/accessibility/history conservation: all four scenes | 4 |
+| Settings history departure: EN desktop and FR mobile | 2 |
+| Pending palette Escape/draft admission | 1 |
+| **Total** | **42** |
+
+The elapsed time includes the existing real-quota reservation waits between cases; it is not a controlled performance comparison with the earlier six-case run. No in-case429, failed-case retry, quota/deadline increase or PNG update is accepted. `test-results/.last-run.json` records `status:passed,failedTests:[]`; the suite receipt records `focused,status:0,code:0,signal:null`. Make exits0 and `git status --short` remains empty after artifact collection. Local raw log SHA256: `db2cc8771632352e0142f589ceba41089c8438ed6decaa7871f042be81d151a7`.
+
+This supersedes §21's six-case-only browser coverage limitation, not its retained failures or strict-type diagnostics. The31 HTTP/store controls and workspace/two-native-root checks remain their separate §21 same-image evidence; they were not redundantly rerun. The seven pre-existing Settings strict errors remain open. FIX-15 stays PARTIAL pending integrated root/browser/CI qualification. This command covers the entire35/4/3 affected matrix, not every case in the row-copy/Settings files, other FIX groups, complete browser suite or a fresh GitHub run. No historical green union or native-instability diagnosis is claimed.
