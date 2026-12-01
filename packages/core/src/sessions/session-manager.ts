@@ -1767,10 +1767,11 @@ export class SessionManager {
     const redactText = this.redactText.bind(this);
     if (!session || !settings || !settings.enabled || !summarize || isCompactionAborted(signal)) return false;
     if (session.autoCompaction === false) return false;
-    const source=this.lifecycleSource(session);
+    let source!: ReturnType<SessionManager['lifecycleSource']>;
     let started = false;
     try {
       const admission = this.compactionAdmission(sessionId);
+      source=this.lifecycleSource(session);
       const activeLeafId = session.activeLeafId;
       const isCurrent = (): boolean => {
         const current = ownedCompactionSettings(this.getCompactionSettings(sessionId));
