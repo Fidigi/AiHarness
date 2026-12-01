@@ -35,7 +35,22 @@ test('matching terminal frame reconciles once after canonical discovery observed
   const id = 'terminal-watermark';
   const partial = mockSession(id, 'Terminal watermark', [{ role: 'assistant', content: 'Earlier reading projection' }]);
   const final = mockSession(id, 'Terminal watermark', [{ role: 'assistant', content: 'Canonical terminal history' }]);
+  // Match the revision/window contract of the canonical list in installMockApi.
+  for (const session of [partial, final]) session.messagePage = {
+    start: 0, end: session.messages.length, total: session.messages.length,
+    hasMoreBefore: false, hasMoreAfter: false, revision: Date.parse(session.updatedAt),
+  };
   await installMockApi(page, { sessions: [partial], holdAgentRun: true });
+  let releaseListing!: () => void;
+  const listingGate = new Promise<void>(resolve => { releaseListing = resolve; });
+  await page.route('**/api/sessions?*', async route => {
+    if (new URL(route.request().url()).searchParams.get('messageLimit') === '0') await listingGate;
+    await route.fallback();
+  });
+  const listing = page.waitForResponse(response => {
+    const url = new URL(response.url());
+    return url.pathname === '/api/sessions' && url.searchParams.get('messageLimit') === '0';
+  });
   const run = { id: 'terminal-run', sessionId: id, cwd: '/workspace', provider: 'mock', phase: 'completed',
     steerQueue: [], followUpQueue: [], lastSequence: 22 };
   const snapshot = { sessionId: id, run, lastSequence: 22 };
@@ -62,7 +77,10 @@ test('matching terminal frame reconciles once after canonical discovery observed
   }, { id, snapshot });
   await page.goto(`/chat/${id}?cwd=%2Fworkspace`);
   await expect(page.getByText('Earlier reading projection', { exact: true })).toBeVisible();
+  releaseListing();
+  await (await listing).finished();
   await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+  await expect(page.getByText('Earlier reading projection', { exact: true })).toBeVisible();
   const before = reads; released = true;
   await page.evaluate(() => Reflect.get(window, '__releaseTerminalControl')());
   await expect(page.getByText('Canonical terminal history', { exact: true })).toBeVisible();

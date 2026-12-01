@@ -2,7 +2,7 @@
 
 > **Status: IN PROGRESS** (2026-12-01)
 >
-> Source review and the first authenticated GitHub CI failure inventory are recorded. Bounded Docker repair increments are recorded in §12–47, including the strict-JSON child snapshot producer (§18); its four browser references are subsequently regenerated under explicit §47 authorization. FIX-02 now follows the already approved PLG-03 package precedence (§20), with173 owning cases passing; its final expanded command retains a native SIGSEGV. FIX-15 now has all42 affected browser variants passing in one zero-retry campaign (§22), alongside the earlier31 HTTP/store controls; its seven Settings strict-test diagnostics are subsequently resolved in §37. Fresh authorized CI46722960161 finishes with12321 unit PASS/one FAIL and906 browser PASS/six FAIL; §46 records all outcomes and three bounded locally verified fixture corrections. §47 records the subsequent explicit authorization and narrowly scoped regeneration of those four child PNGs. No repair criterion is closed by these owning-scope batches. Repeated-run reliability, complete cost baselines and coverage publication remain open.
+> Source review and the first authenticated GitHub CI failure inventory are recorded. Bounded Docker repair increments are recorded in §12–48, including the strict-JSON child snapshot producer (§18); its four browser references are subsequently regenerated under explicit §47 authorization. FIX-02 now follows the already approved PLG-03 package precedence (§20), with173 owning cases passing; its final expanded command retains a native SIGSEGV. FIX-15 now has all42 affected browser variants passing in one zero-retry campaign (§22), alongside the earlier31 HTTP/store controls; its seven Settings strict-test diagnostics are subsequently resolved in §37. Fresh authorized CI46722960161 finishes with12321 unit PASS/one FAIL and906 browser PASS/six FAIL; §46 records all outcomes and three bounded locally verified fixture corrections. §47 records the subsequent explicit authorization and narrowly scoped regeneration of those four child PNGs. Fresh CI46739416247 then passes all12322 unit cases and911 of912 browser cases; §48 retains its one failure and a controlled, locally verified fixture correction. No repair criterion is closed by these owning-scope batches. Repeated-run reliability, complete cost baselines and coverage publication remain open.
 
 ## 1. Audit Reference
 
@@ -35,7 +35,7 @@ These statuses describe improvement criteria, not the percentage of tests passin
 | `ABSENT` | 3 | Pinned coverage baseline, repeated-run dataset and GitHub coverage publication are missing |
 | `TO BE DEFINED` | 0 | Hosting scope resolved by the user's correction |
 | `BLOCKED` | 0 | No audit-wide blocker; complete runtime qualification remains outstanding |
-| `IN PROGRESS` | 0 | Bounded repair increments are recorded in §12–47; all affected criteria remain PARTIAL pending complete qualification |
+| `IN PROGRESS` | 0 | Bounded repair increments are recorded in §12–48; all affected criteria remain PARTIAL pending complete qualification |
 | `GAP ACCEPTED` | 0 | No improvement has been declined by an explicit final decision |
 | **Total** | **35** | **5.7% closed: (2 + 0) / 35 × 100** |
 
@@ -1216,3 +1216,31 @@ All three predefined owning-file checks return **exit0/five PASS each:15 executi
 Raw log SHA256: canonical update `dc59b07f0ec34665175d7f0acb41ade1a890e2616d28f261aad6c4a67f348e7e`; failed combined no-update gate `d9511f1b16b77f3f52d2d7003403b07e47721e0ac9b02eb34ec119e8b11a46c5`; owning iteration1 `913fc48ab9a22aa6be585a80d8acc75739b04264f45e589c27bc3fe2c71b6d0d`; iterations2/3 have identical stdout hash `12a628359315cd968f5a373b9536ea84c1f8b15fa3c88e8c00baf21e69a285c9` but distinct retained container receipts; raw Sharp review `4e6c981b504251ff468d729b962b988b6e9ffccd1365a5ac0944dd85bcb0964c`.
 
 The failed combined gate, historical CI and local full-root outcomes remain failed. **All criteria remain PARTIAL.** No fresh GitHub CI, passing complete campaign or whole-audit closure is inferred.
+
+## 48. Second Fresh CI: One Remaining Browser Failure, Controlled Fixture Revision Repair
+
+The user authorizes pushing both validated commits; branch/PR #7 advances to `d26f4c3a0b6a15cc3b899a539ffd3ce485407148` and automatically starts **[CI46739416247](https://github.com/Fidigi/AiHarness/actions/runs/46739416247)**, attempt1. Checkout logs identify actual merge `8ca5d2699b303cfee8c76a61f34b5c71dca8438d`; both head and merge have Git tree **`a4706ced2792a9262eefafb7ffafdc13c879cfdd`**, independently verified through GitHub's Git API. No unchanged workflow rerun is performed.
+
+The [sanitized complete CI inventory](./evidence/ci-46739416247.json) preserves all eight test partitions, suite totals, job IDs and log hashes: **12322 unit PASS/zero FAIL in701 files;911 browser PASS/one FAIL of912**, with all nine owning configurations completed. Typecheck/architecture and production-image jobs pass. All seven distinct failures from46722960161 are absent on this new source; no native test exit is reported here, without resolving older local native failures.
+
+The sole failing browser case is `e2e/session-event-lifetime.spec.ts`, **matching terminal frame reconciles once after canonical discovery observed its watermark**. Its initial `Earlier reading projection` disappears before the fixture releases any terminal event. This is not a stale-terminal admission failure inferred from the final timeout:
+
+- The real Server state route serializes a paginated session. The isolated test instead returns full mock sessions with **no `messagePage`** from `/state`, while `installMockApi`'s canonical zero-message session list supplies revision/total/window metadata.
+- If that metadata list arrives after the unversioned full state, `mergeStoredSession` cannot establish the same message window and correctly withdraws the incompatible cached messages. Preserve that production guard. Existing `session-store.integration.test.ts` already requires invalidation when the server revision changes and separation of same-clock branch tails.
+- Existing browser coverage owns both first-frame/title variants and the once-only terminal reconciliation; the missing controlled ordering is **metadata list after initial transcript**. Strengthen this same case, not a new scenario/framework.
+
+First copy an ordering-only diagnostic into a disposable container on retained66f57b9d: hold the actual canonical metadata-list route until the initial projection is visible, release it, wait its response completion and the existing two-frame settling boundary, then require that projection again. **Reproduced FAIL at the new post-list visibility assertion**, after the earlier assertion passes; exit1, no production or deadline changes. Diagnostic log SHA256 **`5a32ca26d415a40f0f11a4e90287c91e81b74a2c0464a36302d25ba874a30442`**. This overlay is negative evidence, not final-image qualification.
+
+The permanent correction supplies both existing synthetic state projections with the same full-window metadata and `Date.parse(updatedAt)` revision that the owning mock paginator uses. Retain the deliberately late list and both visibility assertions. Preserve the original real terminal-frame release, exact one extra state read, duplicate-frame zero-extra-read assertions, open stream and unchanged waits. No application/store code, authority rule, API policy, snapshot or tolerance changes.
+
+Freeze the included test change in Make-built `ai-harness:terminal-window-final`, manifest **`6a0714a3d2c5c61b83389428179fe7f0f078966b532a869869e22a5888b1669f`**:
+
+```bash
+make test IMAGE_TEST_RUN=ai-harness:terminal-window-final \
+  TEST_ARGS='packages/web/src/store/session-store.integration.test.ts packages/web/src/store/session-store.queue-reconciliation.test.ts'
+make test-e2e E2E_ARGS='e2e/session-event-lifetime.spec.ts --update-snapshots=none --retries=0'
+```
+
+**52 store integration/authority cases PASS**,307ms, including the unchanged invalidation controls. **All three complete owning browser cases PASS**,7.9s, through the canonical Make/dispatcher path with zero retries and no snapshot updates. Workspace/parity typecheck **PASS**; the modified browser strict/no-unused root with existing Vite declarations **PASS**. The browser build reexports the same immutable manifest. Log SHA256: owning `02cf39d478a064b52e76cdd030c6da57683282d2c644ae0618ecfbf34edbf823`; browser `9a3c74a5cc36d39df9812cbe6a820a26cc3745086e86181a18d60caf13c8836c`; workspace/parity `05a0c5c20da0602a4eb6833d8ae44871b6ebb60530ec61c9f5ea28fb302e13ec`; strict root exits0 with empty output.
+
+**All criteria remain PARTIAL.** The one-failure CI remains failed; this later bounded correction is not a passing fresh CI, native cure, full-root success or closure of coverage/cost/reliability/reporting requirements.
