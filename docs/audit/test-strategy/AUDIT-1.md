@@ -2,7 +2,7 @@
 
 > **Status: IN PROGRESS** (2026-12-01)
 >
-> Source review and the first authenticated GitHub CI failure inventory are recorded. Bounded Docker repair increments are recorded in §12–46, including the strict-JSON child snapshot producer (§18); its four browser captures still fail. FIX-02 now follows the already approved PLG-03 package precedence (§20), with173 owning cases passing; its final expanded command retains a native SIGSEGV. FIX-15 now has all42 affected browser variants passing in one zero-retry campaign (§22), alongside the earlier31 HTTP/store controls; its seven Settings strict-test diagnostics are subsequently resolved in §37. Fresh authorized CI46722960161 finishes with12321 unit PASS/one FAIL and906 browser PASS/six FAIL; §46 records all outcomes, three bounded locally verified fixture corrections and four unchanged child PNGs. No repair criterion is closed by these owning-scope batches. Repeated-run reliability, complete cost baselines and coverage publication remain open.
+> Source review and the first authenticated GitHub CI failure inventory are recorded. Bounded Docker repair increments are recorded in §12–47, including the strict-JSON child snapshot producer (§18); its four browser references are subsequently regenerated under explicit §47 authorization. FIX-02 now follows the already approved PLG-03 package precedence (§20), with173 owning cases passing; its final expanded command retains a native SIGSEGV. FIX-15 now has all42 affected browser variants passing in one zero-retry campaign (§22), alongside the earlier31 HTTP/store controls; its seven Settings strict-test diagnostics are subsequently resolved in §37. Fresh authorized CI46722960161 finishes with12321 unit PASS/one FAIL and906 browser PASS/six FAIL; §46 records all outcomes and three bounded locally verified fixture corrections. §47 records the subsequent explicit authorization and narrowly scoped regeneration of those four child PNGs. No repair criterion is closed by these owning-scope batches. Repeated-run reliability, complete cost baselines and coverage publication remain open.
 
 ## 1. Audit Reference
 
@@ -35,7 +35,7 @@ These statuses describe improvement criteria, not the percentage of tests passin
 | `ABSENT` | 3 | Pinned coverage baseline, repeated-run dataset and GitHub coverage publication are missing |
 | `TO BE DEFINED` | 0 | Hosting scope resolved by the user's correction |
 | `BLOCKED` | 0 | No audit-wide blocker; complete runtime qualification remains outstanding |
-| `IN PROGRESS` | 0 | Bounded repair increments are recorded in §12–46; all affected criteria remain PARTIAL pending complete qualification |
+| `IN PROGRESS` | 0 | Bounded repair increments are recorded in §12–47; all affected criteria remain PARTIAL pending complete qualification |
 | `GAP ACCEPTED` | 0 | No improvement has been declined by an explicit final decision |
 | **Total** | **35** | **5.7% closed: (2 + 0) / 35 × 100** |
 
@@ -1176,3 +1176,43 @@ Raw log SHA256: emitted `c122efb00a067d9e5a4a866049cc3591128297824dfaf6cca0a444b
 Meanwhile §45's older unfiltered local e660 root finishes **12315 PASS/seven FAIL**,696 passed/five failed files of701,3810.63s/Make2. Its distinct [sanitized local inventory](./evidence/local-root-e660372f.json) retains three explicit native child exits (Vertex RPC SIGSEGV, MiniMax print SIGTRAP with V8 fatal check, Nvidia print SIGSEGV), an unclassified installed-summary observation deadline, reversed OpenRouter SDK private-array arrival order, a still-invalid keybinding shutdown-readiness observation and a resource-discovery PTY marker mismatch. No successful CI case replaces these failed local outcomes. The isolated local all-nine browser plan has not yet supplied a terminal aggregate receipt.
 
 **All criteria remain PARTIAL.** These three focused fixes are not a fresh passing CI or complete-root qualification. The four child PNGs remain unchanged and need separate causal review/explicit regeneration authorization; neither push approval nor the small pixel counts imply it. Native/runtime/observability and integrated qualification requirements remain open.
+
+## 47. Explicitly Authorized Four-Reference Child-Panel Regeneration
+
+The user answers **yes** to the explicit request to regenerate the four child references. This permission supersedes the reference-only restriction in §46; it does not waive native failures, relax assertions/tolerances, establish a rasterization cause, authorize other goldens or close the global qualification criteria.
+
+Existing coverage already owns all four EN/FR/light/dark desktop/mobile lifecycle scenes. Reuse those exact scenarios without adding tests, changing capture positioning or shortening post-capture checks. The canonical Docker update selects only their common lifecycle title:
+
+```bash
+make test-e2e E2E_ARGS='e2e/subagent-lifecycle-live.spec.ts -g "delegates sync/background" --update-snapshots=all --retries=0'
+```
+
+**Four PASS,56.7s**, including the later Settings profile checks in EN/light/desktop and the cold-Server child-history reopening in each scene. The bounded Make collector exports exactly the four authorized PNG changes. No TypeScript, fixture, application code, CSS, timeout, screenshot tolerance or other reference changes.
+
+Review all four generated images visually: failed/stopped/completed cards, translated labels, detail actions and panel bounds remain present. A Docker Sharp inspection verifies unchanged dimensions and records exact RGBA byte-level pixel differences against the previous tracked references; these raw counts are **not** Playwright's thresholded3/62/1/1 incident counts:
+
+| Reference stem | PNG dimensions | Exact RGBA pixels changed | New SHA256 |
+|---|---|---:|---|
+| `children-en-light-1280` | 448×523 | 5407 | `7c5dc8a400170bb43f7bb731bb7c6c01fd9be72c05a42b935749186a0210ee8d` |
+| `children-fr-dark-1280` | 448×523 | 4879 | `52d1cac11a3c4632a535365765a923227c043ea7b2448414cf7b30be0fb7ba5d` |
+| `children-en-dark-390` | 371×523 | 4 | `2ce201a5300727c2b19e2110ea7f9993e189365f679a09d5f500053757d6605f` |
+| `children-fr-light-390` | 371×523 | 11 | `dd367ab8b69740b317ec619599c042ce32d400dd62a545ea0827544b6b2fa483` |
+
+Rebuild the settled reference inputs through Make and retain the result as `ai-harness:authorized-child-final`, manifest **`66f57b9d01c2dbe1f6c731295a89d95517f9b4bf86f094b7fb7f949625ed79f8`**. The build used `make build-test`'s actual `IMAGE_TEST` output and was retagged without rebuilding; its copied PNG hashes match the table. The following canonical no-update gate exports that identical manifest but fails **before any test is listed**, with the actual Playwright child code=null/signal=SIGSEGV and Make2:
+
+```bash
+make test-e2e E2E_ARGS='e2e/subagent-lifecycle-live.spec.ts e2e/meta-oauth-live.spec.ts e2e/mobile-keyboard.spec.ts --update-snapshots=none --retries=0'
+```
+
+Preserve that failed combined gate without crediting its24 intended cases or replacing it with a focused green. Predeclare exactly **three** direct owning-file checks, each in a fresh disposable container on the retained image, with the original config, one worker/zero retries, the existing scoped transform-host flags and Make's1GiB shared memory. Capture every exit and remove each container before the next; there is no retry-until-green loop:
+
+```bash
+node --no-maglev --no-turbofan node_modules/@playwright/test/cli.js test \
+  e2e/subagent-lifecycle-live.spec.ts --update-snapshots=none --workers=1 --retries=0
+```
+
+All three predefined owning-file checks return **exit0/five PASS each:15 executions**, including12 complete lifecycle/capture journeys and three refused-asset controls. Durations are1.0min/58.1s/58.1s. Each uses a different disposable container; all four working-tree reference hashes remain identical to the frozen image after the checks. This is bounded reference repeatability evidence, not a flake-rate estimate or native fix.
+
+Raw log SHA256: canonical update `dc59b07f0ec34665175d7f0acb41ade1a890e2616d28f261aad6c4a67f348e7e`; failed combined no-update gate `d9511f1b16b77f3f52d2d7003403b07e47721e0ac9b02eb34ec119e8b11a46c5`; owning iteration1 `913fc48ab9a22aa6be585a80d8acc75739b04264f45e589c27bc3fe2c71b6d0d`; iterations2/3 have identical stdout hash `12a628359315cd968f5a373b9536ea84c1f8b15fa3c88e8c00baf21e69a285c9` but distinct retained container receipts; raw Sharp review `4e6c981b504251ff468d729b962b988b6e9ffccd1365a5ac0944dd85bcb0964c`.
+
+The failed combined gate, historical CI and local full-root outcomes remain failed. **All criteria remain PARTIAL.** No fresh GitHub CI, passing complete campaign or whole-audit closure is inferred.
