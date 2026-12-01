@@ -49,7 +49,7 @@ test('default executes every owning configuration with zero retries, one worker 
   const browser = calls.filter(call => call.args.includes('node_modules/@playwright/test/cli.js'));
   assert.equal(browser.length, suites.length);
   for (const call of browser) {
-    assert.equal(call.args[0], '--no-maglev');
+    assert.deepEqual(call.args.slice(0, 3), ['--no-maglev', '--no-turbofan', 'node_modules/@playwright/test/cli.js']);
     assert.ok(call.args.includes('--workers=1')); assert.ok(call.args.includes('--retries=0'));
     assert.ok(call.args.some(arg => arg.startsWith('--output=test-results/')));
   }

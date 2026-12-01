@@ -276,6 +276,7 @@ for (const lifecycle of ['disable','update-remove','configured','scope-mask','bu
         await composer.press('Enter');
         await expect(composer).toHaveValue('Native extension continuation proof');
       } else await composer.fill('Native extension continuation proof');
+      await expect(page.getByRole('button', {name:'Send',exact:true})).toBeEnabled();
       await composer.press('Enter');
       const start = await reply;
       expect(start.status()).toBe(202);
