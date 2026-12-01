@@ -228,12 +228,12 @@ export class SubagentRuntime {
       id,
       parentSessionId: parent.id,
       childSessionId: child.id,
-      workspaceId: parent.workspaceId,
+      ...(parent.workspaceId === undefined ? {} : { workspaceId: parent.workspaceId }),
       profileId: profile.id,
       profileName: this.redactText(profile.name),
       task: safeTask.trim(),
       provider: this.redactText(request.provider),
-      model: model ? this.redactText(model) : undefined,
+      ...(model ? { model: this.redactText(model) } : {}),
       status: 'queued',
       phase: 'queued',
       background,
@@ -281,7 +281,7 @@ export class SubagentRuntime {
       snapshot.status = controller.signal.aborted ? 'stopped' : 'failed';
       snapshot.phase = snapshot.status;
       snapshot.completedAt = new Date().toISOString();
-      snapshot.error = controller.signal.aborted ? undefined : this.redactText(error instanceof Error ? error.message : String(error)).slice(0, 16_384);
+      if (!controller.signal.aborted) snapshot.error = this.redactText(error instanceof Error ? error.message : String(error)).slice(0, 16_384);
       snapshot.attention = true;
       unsubscribe();
       this.unsubscribers.delete(id);
@@ -334,9 +334,9 @@ export class SubagentRuntime {
     const output = outputFor(this.sessionManager.get(run.childSessionId));
     const safeOutput = output === undefined ? undefined : this.redactText(output);
     const suffix = '\n[Truncated; open the child session for complete output.]';
-    run.output = safeOutput && safeOutput.length > 16_384
+    if (safeOutput !== undefined) run.output = safeOutput.length > 16_384
       ? safeOutput.slice(0, 16_384 - suffix.length) + suffix : safeOutput;
-    run.error = agent?.error?.slice(0, 16_384);
+    if (agent?.error !== undefined) run.error = agent.error.slice(0, 16_384);
     run.attention = true;
     this.unsubscribers.get(id)?.();
     this.unsubscribers.delete(id);
