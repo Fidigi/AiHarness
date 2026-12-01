@@ -2,7 +2,7 @@
 
 > **Status: IN PROGRESS** (2026-12-01)
 >
-> Source review and the first authenticated GitHub CI failure inventory are recorded. Bounded Docker repair increments are recorded in §12–43, including the strict-JSON child snapshot producer (§18); its four browser captures still fail. FIX-02 now follows the already approved PLG-03 package precedence (§20), with173 owning cases passing; its final expanded command retains a native SIGSEGV. FIX-15 now has all42 affected browser variants passing in one zero-retry campaign (§22), alongside the earlier31 HTTP/store controls; pre-existing Settings strict-test diagnostics remain. No repair criterion is closed by these owning-scope batches. Repeated-run reliability, complete cost baselines and coverage publication remain open.
+> Source review and the first authenticated GitHub CI failure inventory are recorded. Bounded Docker repair increments are recorded in §12–44, including the strict-JSON child snapshot producer (§18); its four browser captures still fail. FIX-02 now follows the already approved PLG-03 package precedence (§20), with173 owning cases passing; its final expanded command retains a native SIGSEGV. FIX-15 now has all42 affected browser variants passing in one zero-retry campaign (§22), alongside the earlier31 HTTP/store controls; pre-existing Settings strict-test diagnostics remain. No repair criterion is closed by these owning-scope batches. Repeated-run reliability, complete cost baselines and coverage publication remain open.
 
 ## 1. Audit Reference
 
@@ -35,7 +35,7 @@ These statuses describe improvement criteria, not the percentage of tests passin
 | `ABSENT` | 3 | Pinned coverage baseline, repeated-run dataset and GitHub coverage publication are missing |
 | `TO BE DEFINED` | 0 | Hosting scope resolved by the user's correction |
 | `BLOCKED` | 0 | No audit-wide blocker; complete runtime qualification remains outstanding |
-| `IN PROGRESS` | 0 | Bounded repair increments are recorded in §12–43; all affected criteria remain PARTIAL pending complete qualification |
+| `IN PROGRESS` | 0 | Bounded repair increments are recorded in §12–44; all affected criteria remain PARTIAL pending complete qualification |
 | `GAP ACCEPTED` | 0 | No improvement has been declined by an explicit final decision |
 | **Total** | **35** | **5.7% closed: (2 + 0) / 35 × 100** |
 
@@ -1092,3 +1092,18 @@ Final retained owner image **`45bea3a9c3861ce375901455bf8afc87ed1d1bd08221829836
 Predeclare exactly three independent complete actual-asset invocations on that same image, not retries until green: **45/45 PASS in each** (3.3/3.2/3.2min),135 executions/all three exits0, every outcome retained. This executes the strengthened intent case and all original close, retirement, traps, failed assets and focus/refusal controls with default application profiles. It supplies bounded semantic coverage, not a native-cause fix or replacement for either failed gate. No production trust/path/reading policy, model transport, wait/deadline, screenshot reference or tolerance change.
 
 Logs SHA256: old held-host loss `e27f06a4b66bec57fdd21ab9a6fd11690ca488656f16eb469bfb349e4e7fe293`; initial artifact collision `c14295ba940750f0513d408ecd05d0ed622929aa847dd4ec8550d5a71523eb61`; initial reader/native failures `33b854d06397fa37f47e231ed4341deb2f227e5941956af37351d8c93c7858fd`; final unit `7f38720275173dfb4f88f53c8b22d4eecfb16d19b5e858a0d81465adacc6afe0`; final Vite `7ee0e11869d518ac9bd75b77f9e318f895cc3c56ac1b7dd1a76956cc0fe25eda`; failed final asset start `617fb5bc0943a719ad6074b1c5f3a864aa4da3c016ad2b9290d311630231f2bf`; failed linked/preview start `4b8197370f9e33356ddd196377234d1b9ccdf3f41ea3fefc9b10db1a8e8dee61`; fixed three-run receipts `b129126c20ca0ebe72c324834620a4cef99dc09433fc6ea3b60d888c8316de36`/`9a788380097468958ac1acca908d4c6ff66aae76bc0e9d68c0c3be9b02c78a69`/`5dfc272fce48ae0120cf314ca60e81e9be907c278f15f932b716f305b1c85f8b`; workspace types `05a0c5c20da0602a4eb6833d8ae44871b6ebb60530ec61c9f5ea28fb302e13ec`; strict output empty/exit0. Complete-root/browser/CI qualification and four child captures remain separate; FIX-18 stays PARTIAL.
+
+## 44. Reuse the Existing Compiler-Only Launcher in Demo Preparation
+
+Delta against `147b6dc2`; source image includes the independently validated Sidebar/keybinding/cache changes, not their broader qualification. The failed20f38897 all-nine command completes Demo's policy/font controls then its **direct unguarded** TypeScript child terminates SIGSEGV before selected-base build/browser. No causal claim about the native crash is inferred, but this preparation bypasses the repository's existing compiler launch policy.
+
+Existing dispatcher controls cover preparation ordering and child-failure propagation, not this compiler's exact owner. Strengthen that same CI preparation case to require `scripts/run-typescript.mjs --noEmit -p demo/tsconfig.json` between policy and selected-base build; retain the shared helper as a required container input. Negative test-only overlay on the old runner gives **18 PASS/one FAIL**, exposing the direct `node_modules/typescript/bin/tsc` launch. Correct exactly that one invocation to reuse the existing helper. Keep its original type/module inputs, build order, native-exit failure behavior, base selection, one browser worker/zero retries, application profiles, ports, CI ownership and screenshot policy. No new launcher abstraction or `reuseExistingServer` bypass.
+
+```bash
+make build-test IMAGE_TEST=ai-harness:demo-compiler-final
+docker run --rm --network none -e CI=true ai-harness:demo-compiler-final node --test .docker/e2e-suites.test.mjs scripts/check-architecture.test.mjs .docker/test-build.test.mjs
+```
+
+Retained image **`e660372f304453d9b740899dc622614848085624e7e0b2bd7b92900f3f2efc3a`**; two-file diff SHA256 `0b07e59d2c525dafbecafaa592eab3aea4ee0bf98a30d3abb05e96684d788f4f`. **All36 launcher/architecture/build/helper controls PASS**. A separate disposable-container whole `demo/playwright.config.ts` command on that exact Make-built image then executes the actual preparation and static browser:policy8/font2 PASS, guarded compiler and selected-base build PASS, **all8 real Chromium journeys PASS/35.5s**, unchanged responsive/axe/visual/offline/keyboard assertions and references. Unique temporary exports avoid the previously observed host Make cleanup collision. This is actual Demo evidence, not simulated dispatcher output; no deploy/Pages workflow is invoked.
+
+The helper preserves/logs raw compiler code/signal and keeps the wrapper nonzero on native failure; it is not a universal native fix. Original20f38897 Demo failure and its seven port-blocked sibling configurations remain failed/unexecuted. No installed/workspace/full-root/all-nine/fresh-CI success is inferred. Logs SHA256: negative control `dc8d1a42d0463bfdac0b7984a1324dcdbfdfe4f6cefcd3e62e9651a1da71c14f`;36 controls `e990c5526ea12c55cc11353c7628b8c3ce1bbcacf35838e40d6e594b29310737`; actual preparation/browser `0946a15ef143cc6eae29e5b2de6a3c80b7577bc9cb299b61045def0a24f743bb`. Every criterion remains PARTIAL.

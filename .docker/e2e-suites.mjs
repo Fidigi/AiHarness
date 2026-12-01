@@ -95,7 +95,7 @@ export async function runE2e(args, run = execute) {
       const preparation = [
         [process.execPath, ['--test', 'demo/tests/demo.test.mjs']],
         [process.execPath, ['--test', '.docker/test-fonts.test.mjs']],
-        [process.execPath, ['node_modules/typescript/bin/tsc', '--noEmit', '-p', 'demo/tsconfig.json']],
+        [process.execPath, ['scripts/run-typescript.mjs', '--noEmit', '-p', 'demo/tsconfig.json']],
         [process.execPath, ['demo/scripts/build.mjs']],
       ];
       let failed;

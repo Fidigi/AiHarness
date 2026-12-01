@@ -20,7 +20,7 @@ test('container E2E entry point and preparation inputs survive the Docker build 
     '.docker/e2e-suites.mjs', '.docker/e2e-suites.d.mts', '.docker/run-e2e.mjs',
     '.docker/baseline-artifacts.mjs', '.docker/test-fonts.test.mjs', '.docker/test-fonts.conf',
     'playwright.config.ts', 'demo/tests/demo.test.mjs', 'demo/scripts/build.mjs',
-    'demo/tsconfig.json', '.github/workflows/demo-pages.yml', '.github/workflows/ci.yml',
+    'demo/tsconfig.json', 'scripts/run-typescript.mjs', '.github/workflows/demo-pages.yml', '.github/workflows/ci.yml',
   ]) assert.ok((await readFile(file)).length > 0, `Missing container input: ${file}`);
 });
 
@@ -155,9 +155,11 @@ test('CI discovery and reporter flags retain all ownership and demo preparation 
     assert.ok(!call.args.some(arg => arg.startsWith('--ci-partition')));
   }
   const policy = calls.findIndex(call => call.args.includes('demo/tests/demo.test.mjs'));
+  const typecheck = calls.findIndex(call => call.args.includes('demo/tsconfig.json'));
   const build = calls.findIndex(call => call.args.includes('demo/scripts/build.mjs'));
   const browser = calls.findIndex(call => call.args.includes('--config=demo/playwright.config.ts'));
-  assert.ok(policy > 0 && build > policy && browser > build);
+  assert.deepEqual(calls[typecheck].args, ['scripts/run-typescript.mjs', '--noEmit', '-p', 'demo/tsconfig.json']);
+  assert.ok(policy > 0 && typecheck > policy && build > typecheck && browser > build);
 });
 
 test('GitHub matrix matches the dispatcher and retains every result and artifact', async () => {
