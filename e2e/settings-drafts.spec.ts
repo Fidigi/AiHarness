@@ -1,4 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
+import type { ProviderType } from '@ai-harness/core';
+import type * as SessionStoreModule from '../packages/web/src/store/session-store';
 import { expect, test } from './fixtures/test-budget';
 import { expectContrast } from './fixtures/contrast';
 import { installMockApi, mockSession } from './fixtures/mock-api';
@@ -583,7 +585,7 @@ test('Clearing an applied Access token is an unsaved edit until explicit Apply',
 });
 
 test('Provider editor drafts guard dismissal without retargeting the original save', async ({ page }) => {
-  const provider = { id: 'fixture-a', name: 'Fixture A', baseUrl: 'https://provider.example.test/v1', dialect: 'openai-completions',
+  const provider = { id: 'fixture-a', name: 'Fixture A', baseUrl: 'https://provider.example.test/v1', dialect: 'openai-completions' as const,
     headerNames: [], configured: true, modelCount: 1, createdAt: '', updatedAt: '', revision: 'a'.repeat(64) };
   const api = await installMockApi(page, { customProviders: [provider, { ...provider, id: 'fixture-b', name: 'Fixture B' }] });
   const section = page.locator('#provider-lifecycle'), form = section.locator('.custom-resource-editor form');
@@ -722,9 +724,12 @@ test('Provider editor drafts guard dismissal without retargeting the original sa
   await selectProviderCredential(page, 'OpenAI'); await activeProvider.focus(); await activeProvider.selectOption(nextProvider);
   await expect(prompt).toBeVisible();
   const available = await page.evaluate(async next => {
-    const store = (await import('/src/store/session-store.ts')).useSessionStore;
+    const storeModuleUrl = '/src/store/session-store.ts';
+    const store = (await import(storeModuleUrl) as typeof SessionStoreModule).useSessionStore;
     const providers = store.getState().providers, available = providers.available;
-    store.setState({ providers: { ...providers, available: Object.fromEntries(Object.entries(available).filter(([id]) => id !== next)) } });
+    const unavailable = { ...available };
+    Reflect.deleteProperty(unavailable, next);
+    store.setState({ providers: { ...providers, available: unavailable } });
     [...document.querySelectorAll<HTMLButtonElement>('[role="alertdialog"] button')].find(button => button.textContent === 'Discard edits')!.click();
     return available;
   }, nextProvider);
@@ -732,7 +737,8 @@ test('Provider editor drafts guard dismissal without retargeting the original sa
   await selectProviderConnection(page, 'custom', 'fixture-a');
   await expect(form.getByLabel('API key', { exact: true })).toHaveValue('SYNTHETIC_PROVIDER_ACTIVE_NOT_SAVED');
   await page.evaluate(async available => {
-    const store = (await import('/src/store/session-store.ts')).useSessionStore;
+    const storeModuleUrl = '/src/store/session-store.ts';
+    const store = (await import(storeModuleUrl) as typeof SessionStoreModule).useSessionStore;
     store.setState({ providers: { ...store.getState().providers, available } });
   }, available);
   await selectProviderCredential(page, 'OpenAI'); await activeProvider.focus(); await activeProvider.selectOption(nextProvider);
@@ -742,9 +748,10 @@ test('Provider editor drafts guard dismissal without retargeting the original sa
   await expect(form.getByLabel('API key', { exact: true })).toHaveValue('');
   await selectProviderCredential(page, 'OpenAI'); await activeProvider.focus(); await activeProvider.selectOption(previousProvider);
   await expect(prompt).toHaveCount(0); await expect(activeProvider).toHaveValue(previousProvider);
-  const externalProvider = previousProvider === 'google' ? 'mock' : 'google';
+  const externalProvider = (previousProvider === 'google' ? 'mock' : 'google') as ProviderType;
   await page.evaluate(async ({ externalProvider, nextProvider }) => {
-    const store = (await import('/src/store/session-store.ts')).useSessionStore;
+    const storeModuleUrl = '/src/store/session-store.ts';
+    const store = (await import(storeModuleUrl) as typeof SessionStoreModule).useSessionStore;
     const control = document.querySelector<HTMLSelectElement>('#providers > select')!;
     store.getState().setProvider(externalProvider);
     control.value = nextProvider; control.dispatchEvent(new Event('change', { bubbles: true }));
@@ -1420,7 +1427,7 @@ test('Child profile editor drafts survive declined outer dismissal without chang
 });
 
 test('Collapsed provider rename drafts still guard dismissal without renaming', async ({ page }) => {
-  const provider = { id: 'rename-fixture', name: 'Rename fixture', baseUrl: 'https://provider.example.test/v1', dialect: 'openai-completions',
+  const provider = { id: 'rename-fixture', name: 'Rename fixture', baseUrl: 'https://provider.example.test/v1', dialect: 'openai-completions' as const,
     headerNames: [], configured: true, modelCount: 1, createdAt: '', updatedAt: '', revision: 'a'.repeat(64) };
   const api = await installMockApi(page, { customProviders: [provider] });
   await page.route('**/api/provider-registry/custom', route => route.fulfill({ json: [provider], headers: {
@@ -1465,7 +1472,7 @@ test('Collapsed provider rename drafts still guard dismissal without renaming', 
 });
 
 test('OAuth callback drafts guard outer dismissal without acknowledgement', async ({ page }) => {
-  const provider = { id: 'oauth-fixture', name: 'OAuth fixture', baseUrl: 'https://provider.example.test/v1', dialect: 'openrouter',
+  const provider = { id: 'oauth-fixture', name: 'OAuth fixture', baseUrl: 'https://provider.example.test/v1', dialect: 'openrouter' as const,
     headerNames: [], configured: false, modelCount: 0, createdAt: '', updatedAt: '', revision: 'a'.repeat(64) };
   const api = await installMockApi(page, { customProviders: [provider] });
   const flow = { id: 'fixture-draft-flow', provider: provider.id, state: 'pending', userCode: '', verificationUri: 'https://oauth.example.test/authorize',
