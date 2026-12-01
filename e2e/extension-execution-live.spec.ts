@@ -442,9 +442,9 @@ for (const lifecycle of ['disable','update-remove','configured','scope-mask','bu
       expect(await invoke('host-custom')).toBe(id);await expect.poll(async()=>{const current=await state();return current.run?.id!==first.run.id&&current.run?.phase==='completed';}).toBe(true);
       await expect(page.locator('.message.assistant')).toHaveCount(2);expect((await state()).session.messages.filter((message:{role:string})=>message.role==='user')).toHaveLength(1);
       expect(await effects()).toContain('rich-image-omitted');expect(clientModelPosts).toBe(1);await expect(page.locator('.message script')).toHaveCount(0);expect(await page.evaluate(()=>Boolean((window as any).hostControlExecuted))).toBe(false);
-      await expect(page.locator('.extension-custom-message')).not.toContainText('HOST_BROWSER_CUSTOM');
+      await expect(page.locator('.extension-custom-message').filter({hasText:'HOST_BROWSER_CUSTOM'})).toHaveCount(0);
       expect(JSON.stringify(await state())).not.toMatch(/HOST_BROWSER_CUSTOM|BROWSER_JOURNAL_DETAILS/);
-      await page.reload();await expect(page.locator('.message.assistant')).toHaveCount(2);await expect(page.locator('.extension-custom-message')).not.toContainText('HOST_BROWSER_CUSTOM');await expect(page.getByLabel('Select the model',{exact:true})).toHaveValue('mock-model');
+      await page.reload();await expect(page.locator('.message.assistant')).toHaveCount(2);await expect(page.locator('.extension-custom-message').filter({hasText:'HOST_BROWSER_CUSTOM'})).toHaveCount(0);await expect(page.getByLabel('Select the model',{exact:true})).toHaveValue('mock-model');
       expect(await invoke('provider-on')).toBe(id);const metadataCalls=(await effects()).filter(value=>value==='provider-metadata').length;expect(metadataCalls).toBe(1);
       const modelInput=page.getByLabel('Select the model',{exact:true});await modelInput.click();await expect(page.locator('#model-suggestions option[value="browser-overlay-model"]')).toHaveCount(1);expect((await effects()).filter(value=>value==='provider-metadata')).toHaveLength(metadataCalls);
       const selectionReceipt='selected-model:'+id+':browser-overlay-model';expect(await effects()).not.toContain(selectionReceipt);
