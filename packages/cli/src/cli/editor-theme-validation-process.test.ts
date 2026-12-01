@@ -2,7 +2,7 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { stripVTControlCharacters } from 'node:util';
+import { stripVTControlCharacters } from './fixtures/terminal-output.mjs';
 import { spawn as spawnPty } from 'node-pty';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -35,14 +35,32 @@ for (const mode of ['regular', 'fullscreen'] as const) describe(`native ${mode} 
       terminal.onData(text => { output += text; complete += text; }); terminal.onExit(value => { exited = value; });
       const visible = () => stripVTControlCharacters(output);
       const wait = (text: string) => vi.waitFor(() => expect(visible()).toContain(text), { timeout: 10_000 });
+      const frame = () => stripVTControlCharacters(mode === 'fullscreen' ? output.slice(output.lastIndexOf('\x1b[2J\x1b[H')) : output);
+      let reloads = 0, inventories = 0;
+      const reload = async () => {
+        output = ''; terminal!.write('/reload\r'); reloads++;
+        await vi.waitFor(() => {
+          const current = frame();
+          expect(current.match(/Reloaded \d+ extension\(s\)\./g) ?? []).toHaveLength(mode === 'fullscreen' ? reloads : 1);
+          expect(current.slice(current.lastIndexOf('Reloaded '))).toContain('schema-theme: ');
+        }, { timeout: 10_000 });
+      };
+      const inventory = async (selected: string) => {
+        output = ''; terminal!.write('/theme\r'); inventories++;
+        await vi.waitFor(() => {
+          const current = frame(), latest = current.slice(current.lastIndexOf('● '));
+          expect(current.match(/● (?:dark|NATIVE_SCHEMA_GOOD) \(/g) ?? []).toHaveLength(mode === 'fullscreen' ? inventories : 1);
+          expect(latest).toContain(`● ${selected}`); expect(latest).toContain('schema-theme: ');
+        }, { timeout: 10_000 });
+      };
       await wait(diagnostic); await wait('schema-theme: ');
-      output = ''; terminal.write('/theme\r'); await wait('● dark'); await wait('schema-theme: ');
+      await inventory('dark');
       await writeFile(target, JSON.stringify(good));
-      output = ''; terminal.write('/reload\r'); await wait('Reloaded '); await wait('schema-theme: ');
-      output = ''; terminal.write('/theme\r'); await wait('● NATIVE_SCHEMA_GOOD'); await wait('schema-theme: ');
+      await reload();
+      await inventory('NATIVE_SCHEMA_GOOD');
       await writeFile(target, JSON.stringify(malformed));
-      output = ''; terminal.write('/reload\r'); await wait(diagnostic); await wait('Reloaded '); await wait('schema-theme: ');
-      output = ''; terminal.write('/theme\r'); await wait('● NATIVE_SCHEMA_GOOD'); await wait('schema-theme: ');
+      await reload(); await wait(diagnostic);
+      await inventory('NATIVE_SCHEMA_GOOD');
       expect(stripVTControlCharacters(complete)).not.toContain('PRIVATE_SCHEMA_VALUE');
       terminal.write('/quit\r'); await vi.waitFor(() => expect(exited).toMatchObject({ exitCode: 0 }), { timeout: 10_000 });
     } finally {

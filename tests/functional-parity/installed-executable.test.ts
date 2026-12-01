@@ -272,6 +272,7 @@ beforeAll(async () => {
       expect(await readFile(path.join(installed, file.path))).toEqual(await readFile(path.join(build, 'packages', name, file.path)));
     }
   }
+  await cp(path.join(checkout, 'packages/cli/src/cli/fixtures/terminal-output.mjs'), path.join(consumer, 'terminal-output.mjs'));
   // Prime unchanged installed declarations once, without skipping any checks or
   // moving per-case source assertions out of their existing five-second budgets.
   await writeFile(path.join(consumer, 'typecheck-warmup.ts'), "import '@ai-harness/core';");
@@ -1084,7 +1085,7 @@ await sdk.newSession();`);
     const result = await run(process.execPath, [worker, mode], consumer, { ...environment, AIH_EXT_COMMAND: 'ai-harness', AIH_TEST_MODULES_ROOT: path.join(checkout, 'node_modules'), AIH_TEST_MCP_PEER:peer });
     expect(result.code, result.stderr).toBe(0); expect(result.stderr).toBe('');
     expect(result.stdout).toContain('EXTENSION_HOST_MAIN_OK');
-  });
+  }, 25_000); // The real fullscreen path takes about5s; keep its existing20s child cap.
 
   it('executes owned session messages and stop through the actual installed RPC PATH-bin', async () => {
     const worker = path.join(consumer, 'extension-host-control-rpc.mjs'),peer=path.join(consumer,'extension-host-control-rpc-peer.mjs');
@@ -1116,7 +1117,7 @@ await sdk.newSession();`);
     await cp(path.join(checkout,'packages','cli','src','cli','fixtures','extension-host-control-main.mjs'),worker);
     const result=await run(process.execPath,[worker,mode,'completion'],consumer,{...environment,AIH_EXT_COMMAND:'ai-harness',AIH_TEST_MODULES_ROOT:path.join(checkout,'node_modules'),AIH_TEST_MCP_PEER:peer});
     expect(result.code,result.stderr).toBe(0);expect(result.stderr).toBe('');expect(result.stdout).toContain('EXTENSION_HOST_COMPLETION_MAIN_OK');
-  });
+  },25_000); // Outlive the unchanged20s child cap, as in the emitted completion probe.
 
   it.each(['regular','fullscreen'])('executes owned executable reload through the actual installed PATH-bin (%s)',async mode=>{
     const peer=path.join(consumer,`reload-peer-${mode}.mjs`),worker=path.join(consumer,`reload-host-${mode}.mjs`);
