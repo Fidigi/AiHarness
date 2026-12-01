@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { getSessionCacheWarmingStatus, MockProvider } from '../packages/core/dist/index.js';
@@ -20,6 +20,9 @@ for (const [locale, theme, width] of [['en', 'light', 1280], ['fr', 'dark', 390]
     let services!: Awaited<ReturnType<typeof createRuntimeServices>>;
     await mkdir(cwd);
     try {
+      // This fixture counts one in-flight refresh; idle continuation has separate coverage.
+      await mkdir(path.join(root, 'agent'));
+      await writeFile(path.join(root, 'agent/settings.json'), JSON.stringify({ cacheWarming: 'streaming' }));
       const server = await start({ port: 0, host: '127.0.0.1', dataDir: path.join(root, 'data'), defaultCwd: cwd, allowedRoots: [cwd],
         webRoot: path.resolve('packages/web/dist'), enableMockProvider: true, runtimeServicesFactory: async (proxy, options) => {
           services = await createRuntimeServices(proxy, options);

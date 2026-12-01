@@ -2,7 +2,7 @@
 
 > **Status: IN PROGRESS** (2026-12-01)
 >
-> Source review and the first authenticated GitHub CI failure inventory are recorded. Bounded Docker repair increments are recorded in §12–22, including the strict-JSON child snapshot producer (§18); its four browser captures still fail. FIX-02 now follows the already approved PLG-03 package precedence (§20), with173 owning cases passing; its final expanded command retains a native SIGSEGV. FIX-15 now has all42 affected browser variants passing in one zero-retry campaign (§22), alongside the earlier31 HTTP/store controls; pre-existing Settings strict-test diagnostics remain. No repair criterion is closed by these owning-scope batches. Repeated-run reliability, complete cost baselines and coverage publication remain open.
+> Source review and the first authenticated GitHub CI failure inventory are recorded. Bounded Docker repair increments are recorded in §12–23, including the strict-JSON child snapshot producer (§18); its four browser captures still fail. FIX-02 now follows the already approved PLG-03 package precedence (§20), with173 owning cases passing; its final expanded command retains a native SIGSEGV. FIX-15 now has all42 affected browser variants passing in one zero-retry campaign (§22), alongside the earlier31 HTTP/store controls; pre-existing Settings strict-test diagnostics remain. No repair criterion is closed by these owning-scope batches. Repeated-run reliability, complete cost baselines and coverage publication remain open.
 
 ## 1. Audit Reference
 
@@ -35,7 +35,7 @@ These statuses describe improvement criteria, not the percentage of tests passin
 | `ABSENT` | 3 | Pinned coverage baseline, repeated-run dataset and GitHub coverage publication are missing |
 | `TO BE DEFINED` | 0 | Hosting scope resolved by the user's correction |
 | `BLOCKED` | 0 | No audit-wide blocker; complete runtime qualification remains outstanding |
-| `IN PROGRESS` | 0 | Bounded repair increments are recorded in §12–22; all affected criteria remain PARTIAL pending complete qualification |
+| `IN PROGRESS` | 0 | Bounded repair increments are recorded in §12–23; all affected criteria remain PARTIAL pending complete qualification |
 | `GAP ACCEPTED` | 0 | No improvement has been declined by an explicit final decision |
 | **Total** | **35** | **5.7% closed: (2 + 0) / 35 × 100** |
 
@@ -106,7 +106,7 @@ Every FIX criterion below is **PARTIAL**: a concrete failure is observed and own
 | FIX-13 | PARTIAL | P1 | §16 traces the finite-guest failure to assigning unknown estimated cost as an own `costUsd:undefined` property, rejected by strict JSON copying. Both classifier facades now omit that field when no price exists, with explicit own-data regression assertions. Actual two-start NVIDIA HTTP/QuickJS/cold-credential/accounting controls pass within 247 cases; global JSON limits and FIX-04's distinct child/browser cases are unchanged. Integrated qualification remains open. |
 | FIX-14 | PARTIAL | P1 | §14 identifies the missing explicit post-inventory eager key `auth.basicLogin`, used by LoginView, and binds its exact EN/FR literals in the projection. All seven locale cases pass with the historical inventory, full equality and lazy Settings ownership unchanged; no production copy or screenshot changed. Integrated qualification remains open. |
 | FIX-15 | PARTIAL | P1 | §21 separates session-scoped bodyless POST leases and exact cwd/session/message/server-epoch read receipts from forbidden mutations after six reproduced failures. §22 qualifies all42 affected browser variants in one zero-retry run:35 native-link/four row-copy/three Settings journeys, on the same frozen image. Exact clone writes, history, trust, draft, quota and PNG assertions remain unchanged. Earlier31 HTTP/store controls, workspace/parity and two native browser roots pass; seven Settings strict errors match baseline. Complete root/browser/CI qualification remains open. |
-| FIX-16 | PARTIAL | P1 | Two model-cache cases see two notices instead of one after reload; a session-event lifetime case cannot find its initial reading projection. Inspect `e2e/{model-cache-live,session-event-lifetime}.spec.ts` and canonical window/notice ownership. Establish actual branch/window/API state before changing expected counts. Preserve once-only historical notices and terminal-frame reconciliation; these are two symptom families, not a proven single cause. |
+| FIX-16 | PARTIAL | P1 | §23 reproduces both cache journeys failing on a third physical request `[undefined,1,1]`, rather than the historical notice-count assertion. Their omitted mode now legitimately continues warming after settlement under the approved idle default. Explicitly select streaming only in this bounded in-flight-refresh fixture; retain exact counts, pricing, visibility and idle-default policy. All five browser cases/98 owning controls, workspace/parity and two strict browser roots PASS. All three event-lifetime cases already pass before edits and remain unchanged; their historical failure is not diagnosed. Integrated qualification remains open. |
 | FIX-17 | PARTIAL | P1 | Six Settings administration cases miss expected uncertain-save alerts or time out, and six plugin-catalog captures differ from references. Inspect `components/PluginSettings.tsx`, package readback/error state and `e2e/{settings-administration,settings-administration-live,visual}.spec.ts`. Preserve withdrawal of stale controls, exact scoped writes and explicit recovery. Review actual/diff PNGs before any baseline decision; this review has not visually approved them. |
 | FIX-18 | PARTIAL | P0 | Pending optional-form Stop is physically intercepted by `.session-info`; six message-metadata visual cases also time out on click, and one linked-directory revocation detaches while clicking. Inspect `agent.css`, `ExtensionInteractionBoundary.tsx`, message metadata markup and linked-modal owner independently. Restore real pointer/keyboard usability, scope retirement and focus; no `force:true` click or hidden-overlay removal merely in tests. Serial skips after linked failure remain unqualified. |
 | FIX-19 | PARTIAL | P0 | Live package-extension journey receives HTTP429 while polling actual session state (expected200). Inspect `e2e/extension-execution-live.spec.ts` and its disposable-server/read-budget ownership. Budget/isolate the journey with real limiter headers and bounded waits; do not raise production quotas, retry an in-case429, disable endpoints or accept failure as success. |
@@ -160,6 +160,8 @@ No accepted gaps. No permission is inferred to increase deadlines, enable blanke
 | 2026-12-01 | FIX-15 subset | PARTIAL → PARTIAL | §21: four test/fixture files distinguish exact scoped reading metadata from forbidden mutations | Six zero-retry Chromium cases FAIL before/PASS after;31 HTTP/store controls, workspace/parity and two strict native roots PASS; seven unchanged Settings strict errors retained | No runtime, quota, timeout, retry, screenshot or global mutation exemption; remaining owning variants and full campaign not run. |
 
 | 2026-12-01 | FIX-15 owning browser scope | PARTIAL → PARTIAL | §22: unchanged `f7d01b46` source and identical §21 image | All42 affected variants PASS in one20.2min zero-retry Chromium command; process code0/signal null, no failed tests or PNG changes | Extends six-case evidence to35 native links/four row copies/three Settings journeys, not entire selected files or fresh CI; existing type diagnostics remain. |
+
+| 2026-12-01 | FIX-16 cache subset | PARTIAL → PARTIAL | §23: recover approved MOD-05 idle policy; one fixture explicitly selects its intended streaming mode | Baseline three browser PASS/two FAIL on third refresh; candidate five browser and98 Core/HTTP/store cases PASS, workspace/parity/two strict roots PASS | No runtime, count, retry, pricing or deadline change; event-lifetime historical failure not reproduced or patched. |
 
 ## 7. Inventory and Prefixes
 
@@ -691,3 +693,42 @@ make test-e2e IMAGE_TEST=ai-harness:fix15-owning E2E_ARGS='e2e/native-session-li
 The elapsed time includes the existing real-quota reservation waits between cases; it is not a controlled performance comparison with the earlier six-case run. No in-case429, failed-case retry, quota/deadline increase or PNG update is accepted. `test-results/.last-run.json` records `status:passed,failedTests:[]`; the suite receipt records `focused,status:0,code:0,signal:null`. Make exits0 and `git status --short` remains empty after artifact collection. Local raw log SHA256: `db2cc8771632352e0142f589ceba41089c8438ed6decaa7871f042be81d151a7`.
 
 This supersedes §21's six-case-only browser coverage limitation, not its retained failures or strict-type diagnostics. The31 HTTP/store controls and workspace/two-native-root checks remain their separate §21 same-image evidence; they were not redundantly rerun. The seven pre-existing Settings strict errors remain open. FIX-15 stays PARTIAL pending integrated root/browser/CI qualification. This command covers the entire35/4/3 affected matrix, not every case in the row-copy/Settings files, other FIX groups, complete browser suite or a fresh GitHub run. No historical green union or native-instability diagnosis is claimed.
+
+## 23. Explicit Streaming Cache Fixture — FIX-16 Subset
+
+Base: clean `b53b34a6`. Read the owning browser fixtures, Core notice/warmer derivation, canonical session publication and the [already approved MOD-05 decision](../pi-functional-differences/AUDIT-1.md#237-mod-05--idle-cache-warming-default-2026-11-30). Omitted `cacheWarming` now means `idle`; explicit `streaming` stops at successful settlement, while eligible idle continuation remains intentionally billable. This settled policy must not be changed merely to satisfy an older browser scenario.
+
+### Reproduction and Scope
+
+Against the unchanged §22 image, all three `session-event-lifetime.spec.ts` cases PASS, including the initial reading projection and once-only matching terminal-frame reconciliation. Do not patch this unreproduced historical failure or invent a common root cause with cache notices.
+
+Both EN/light and FR/dark cache journeys FAIL at their final exact request-count assertion: expected two, received three, with actual max-token calls `[undefined,1,1]`. They reach the original one-notice/reload assertions successfully in this attempt; the historical CI two-notices-versus-one failure is **not** reproduced at that same assertion. The current trace instead exposes the fixture's reliance on the former streaming default: one held foreground request, one one-token refresh, then another legitimate one-token refresh after foreground settlement while the browser finishes visibility/scroll/capture checks.
+
+This journey intends one refresh during a held foreground turn and exact once-only usage/pricing, not post-settlement idle scheduling. Write only `{cacheWarming:'streaming'}` to its existing disposable operator agent directory before starting the synthetic Server. Add the necessary filesystem import/directory setup and explanatory comment; no other source changes. The scheduler, default idle behavior, retention/economics, tokens, `maxRetries:0`, exact two-call accounting/cost, historical notice counts, hide/show behavior, router dispatch, stream privacy and all waits/assertions remain unchanged. No PNG reference or UI changes.
+
+Existing coverage already binds the relevant contracts, so no scenario is added: the native Core file separately compares omitted mode, explicit idle/streaming/off, unprofitable omission and Stop using loopback transport. Other controls bind notice derivation, authenticated branch/page/privacy/global visibility and store page/terminal ownership. Reuse those files rather than weakening a count or creating another scheduling framework.
+
+### Frozen Evidence and Validation
+
+Baseline image manifest `a3c45499adee68bbd70c0a3e315e89314e3dc29b31136f2401f71ac3ac7baea4`; candidate browser manifest and retained `ai-harness:fix16-final` image both equal `629097c90e5c735a6ffcd0a8fbeed9317e6eca10f11362b018d0c3eb58c7ba17`. The only changed file is `e2e/model-cache-live.spec.ts`, SHA256 `a4a684260a5acca293c476c15989b2a96e006a49512de4678e0e517e558c43bb`, identical when read back from Docker. One-file binary diff SHA256 `818fe1e545e747a6d06477099d64710d8526abd89bf1e44b978d9b7dec82c79f`. Workspace builds/image controls pass. Sequential Docker commands use Node24.15.0/npm12.1.0, lockfile Vitest5.0.3/one CI worker and zero browser retries:
+
+```bash
+make test-e2e IMAGE_TEST=ai-harness:fix16-before E2E_ARGS='e2e/model-cache-live.spec.ts e2e/session-event-lifetime.spec.ts --retries=0'
+# Apply only the explicit streaming fixture policy, then freeze inputs.
+make test-e2e IMAGE_TEST=ai-harness:fix16-after E2E_ARGS='e2e/model-cache-live.spec.ts e2e/session-event-lifetime.spec.ts --retries=0'
+make test IMAGE_TEST_RUN=ai-harness:fix16-final TEST_ARGS='packages/core/src/providers/cache-warmer.test.ts packages/core/src/providers/cache-warming-native.test.ts packages/core/src/providers/cache-notices.test.ts packages/server/src/api/cache-notices-http.test.ts packages/web/src/store/session-store.integration.test.ts packages/web/src/store/session-store.queue-reconciliation.test.ts'
+docker run --rm -e CI=true ai-harness:fix16-final npm run typecheck
+docker run --rm --network none -e CI=true ai-harness:fix16-final node scripts/run-typescript.mjs --noEmit --strict --skipLibCheck --target ES2022 --lib ES2023,DOM,DOM.Iterable --module ESNext --moduleResolution Bundler --resolveJsonModule --esModuleInterop --jsx react-jsx --noUnusedLocals --noUnusedParameters --noImplicitReturns e2e/model-cache-live.spec.ts e2e/session-event-lifetime.spec.ts
+```
+
+| Gate | Outcome |
+|---|---|
+| Baseline complete two-file browser selection | Three PASS/two FAIL;33.5s, exact third-request assertion failures |
+| Candidate complete two-file browser selection | **Five PASS**,32.2s; all original exact assertions retained |
+| Core/HTTP/store controls | **98 PASS/six files**,4.36s, including all25 native cache-warming cases |
+| Workspace/parity types | PASS |
+| Two explicit browser test roots | PASS:no diagnostics |
+
+FIX-16 remains PARTIAL. The original CI notice-count failure and separate event-lifetime failure remain historical evidence, not retrospectively green or causally diagnosed from this run. This qualifies the bounded fixture-mode correction and unchanged current owning cases, not a complete root/browser/installed campaign, remote service/account behavior or fresh CI. No failed gate is replaced by an unchanged retry.
+
+Local log SHA256: browser baseline `64576adc252bde4579dba6214321353482869870a561364686d6ce3db253361e`; browser candidate `eb3034d3acfd1eb95b6b16e1545d13b22fd6a64f146b69264ca3b2ba0e906159`; Core/HTTP/store `3c2d50166720faa73ea59a1584fd86ad53212a815db80b43eefa930498d9605f`; workspace types `05a0c5c20da0602a4eb6833d8ae44871b6ebb60530ec61c9f5ea28fb302e13ec`; strict output empty/exit0.
