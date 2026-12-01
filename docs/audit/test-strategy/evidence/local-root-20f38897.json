@@ -32,8 +32,10 @@
         "file": "packages/cli/src/cli/invocation.test.ts",
         "failedCases": 1,
         "scenario": "contributed-value real RPC process, invalid argument admission",
-        "kind": "code=null with empty channels; helper does not print raw signal",
-        "repairStatus": "unclassified; no native/deadline cause inferred"
+        "kind": "native child exit; early stderr CLI_SIGNAL_EXIT supplies signal omitted from the final tuple",
+        "code": null,
+        "signal": "SIGSEGV",
+        "repairStatus": "open; classification corrected from the full raw log, not a later passing run"
       },
       {
         "file": "packages/cli/src/cli/keybindings-process.test.ts",
