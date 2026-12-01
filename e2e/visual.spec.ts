@@ -902,7 +902,8 @@ test.describe('Régression visuelle des métadonnées de message', () => {
         { role: 'user', content: 'Create the generated module.' },
         { role: 'assistant', content: 'The generated module is ready.' },
       ]);
-      session.providerConfig = { type: 'openai', model: 'mock-rich-model' };
+      // Historical message accounting is independent from this unsupported-image composer.
+      session.providerConfig = { type: 'mock', model: 'mock-model' };
       session.messages[1]!.model = 'mock-rich-model';
       session.messages[1]!.usage = {
         inputTokens: 1_000, outputTokens: 250, cacheReadTokens: 500,
@@ -912,7 +913,7 @@ test.describe('Régression visuelle des métadonnées de message', () => {
         { type: 'text', text: session.messages[1]!.content },
         { type: 'tool_call', id: 'visual-write', name: 'write', input: { path: 'src/generated.ts', content: 'export {};' } },
       ];
-      await installMockApi(page, { sessions: [session], providers: [{ type: 'openai', configured: true }] });
+      await installMockApi(page, { sessions: [session], providers: [{ type: 'mock', configured: true }] });
 
       await page.goto('/chat/visual-message-meta');
       if (scenario.width > 959) await expect(page.locator('.sidebar-files-slot').getByRole('region', { name: 'Workspace explorer' })).toBeVisible();
