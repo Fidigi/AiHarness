@@ -11,7 +11,7 @@ const source = (path: string) => readFileSync(new URL(path, import.meta.url), 'u
 describe('workspace pane load boundary', () => {
   it('renders a labelled, cancellable local loading pane before importing', () => {
     const html = renderToStaticMarkup(createElement(I18nProvider, null,
-      createElement(WorkspacePanelBoundary, { onRequestClose() {} })));
+      createElement(WorkspacePanelBoundary, { onRequestClose() {}, placementReady: true })));
     expect(html).toContain('aria-label="Workspace explorer"');
     expect(html).toContain('aria-busy="true"');
     expect(html).toContain('Loading the file pane…');
@@ -23,8 +23,10 @@ describe('workspace pane load boundary', () => {
   it('owns both actual imports and gates ready/failure on its mount lifetime', () => {
     const gate = source('./WorkspacePanelBoundary.tsx');
     expect(gate).toContain("Promise.all([import('./WorkspacePanel'), import('../workspace-panel.css')])");
-    expect(gate).toContain('if (current) setPanel');
+    expect(gate).toContain('if (current && placementReady) setPanel');
     expect(gate).toContain('if (current) setFailed');
+    expect(gate).toContain('}, [placementReady])');
+    expect(gate).toContain('if (Panel) return <Panel');
     expect(gate).toContain('current = false');
     expect(gate).toContain('window.clearTimeout(timer)');
     expect(gate).toContain("window.removeEventListener('aih-open-file', supersede)");
@@ -35,7 +37,8 @@ describe('workspace pane load boundary', () => {
     const app = source('../App.tsx');
     const entry = source('../index.tsx');
     expect(app).not.toContain("from './components/WorkspacePanel'");
-    expect(app).toContain('filesOpen && (isNarrow || !sidebarVisible || explorerHost !== null) && <WorkspacePanelBoundary');
+    expect(app).toContain('filesOpen && <WorkspacePanelBoundary');
+    expect(app).toContain('placementReady={isNarrow || !sidebarVisible || explorerHost !== null}');
     expect(app).toContain('&& workspace && filesOpen');
     expect(app).toContain('workspace?.id, workspace?.cwd, activeSessionId, location.key');
     expect(entry).not.toContain('workspace-panel.css');

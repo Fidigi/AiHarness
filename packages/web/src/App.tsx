@@ -286,8 +286,8 @@ function App() {
           }><SettingsView leaveRef={settingsDiscard} onClose={() => navigate(lastChatAddress.current)} onEscape={close => paletteOpen ? setPaletteOpen(false) : close()} onModalChange={setSettingsModal} suspended={paletteModal} /></Suspense>} />
         </Routes>
       </main>
-      {/* Mount in the final destination; moving a live explorer portal retires its focused dialogs. */}
-      {!location.pathname.startsWith('/settings') && workspace && filesOpen && (isNarrow || !sidebarVisible || explorerHost !== null) && <WorkspacePanelBoundary key={JSON.stringify([workspace?.id, workspace?.cwd, activeSessionId, location.key, location.pathname, location.search, location.hash])} explorerHost={isNarrow ? null : explorerHost} onRequestClose={() => {
+      {/* Keep intent capture live; mount the interactive pane only in its final destination. */}
+      {!location.pathname.startsWith('/settings') && workspace && filesOpen && <WorkspacePanelBoundary key={JSON.stringify([workspace?.id, workspace?.cwd, activeSessionId, location.key, location.pathname, location.search, location.hash])} placementReady={isNarrow || !sidebarVisible || explorerHost !== null} explorerHost={isNarrow ? null : explorerHost} onRequestClose={() => {
         setFilesOpen(false);
         setPreferences({ filesOpen: false });
       }} />}

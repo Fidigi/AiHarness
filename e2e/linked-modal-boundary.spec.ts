@@ -194,12 +194,23 @@ test('latest Sidebar/pane activation during import owns one modal and one focus 
 
 test('pane waits for the real Sidebar destination before mounting linked-modal invokers', async ({ page }) => {
   let held: Route | undefined;
+  let fileReads = 0;
+  const file = 'waiting-for-sidebar.txt', content = 'Retained file intent before the Sidebar host';
   await page.route(/\/assets\/Sidebar-[^/]+\.js$/, route => { held = route; });
   const setup = product(page, 'panel');
   try {
     await expect.poll(() => Boolean(held)).toBe(true);
     await expect(composer(page)).toBeVisible();
     await expect(page.getByRole('button', { name: 'File options', exact: true })).toHaveCount(0);
+    await page.route('**/api/files/content?*', route => {
+      const url = new URL(route.request().url());
+      expect(url.searchParams.get('path')).toBe(file); expect(url.searchParams.get('cwd')).toBe('/workspace');
+      fileReads++;
+      return route.fulfill({ json: { path: file, name: file, content, size: content.length, lineCount: 1,
+        language: 'text', binary: false, modifiedAt: '2024-01-01T00:00:00.000Z' } });
+    });
+    await page.evaluate(path => window.dispatchEvent(new CustomEvent('aih-open-file', { detail: path })), file);
+    expect(fileReads).toBe(0);
     await composer(page).fill('The Sidebar destination must not suspend Stop');
     await composer(page).press('Enter');
     await expect(page.locator('.stop-button')).toBeEnabled();
@@ -209,6 +220,10 @@ test('pane waits for the real Sidebar destination before mounting linked-modal i
     await setup;
   }
   const { invoker, requests, errors } = await setup;
+  const reader = page.getByRole('complementary', { name: 'File reader', exact: true });
+  await expect(reader.locator('.viewer-path')).toHaveText(file);
+  await expect(reader.locator('.source-view')).toContainText(content);
+  expect(fileReads).toBe(1);
   await activate(page, 'panel');
   await expect(dialog(page).getByRole('button', { name: 'Close', exact: true })).toBeFocused();
   expect(requests).toHaveLength(1);
