@@ -9,8 +9,9 @@ test.describe.configure({mode:'serial'}); // These cases replace the same host-o
 // The scoped filter/toggle chain needs nearly a fresh protected-read window.
 // Reserve it before the case; do not retry a request or relax the server limiter.
 test.use({protectedReadReserve:290});
-for (const lifecycle of ['disable','update-remove','configured','scope-mask','bulk-global','release-notes','host-control','wire','wire-compact','markdown'] as const) test(`native package Settings ${lifecycle} actions reach real output hooks and withdraw only after reload`, async ({ page }, testInfo) => {
+for (const lifecycle of ['disable','update-remove','configured','scope-mask','bulk-global','bulk-global-recovery','release-notes','host-control','wire','wire-compact','markdown'] as const) test(`native package Settings ${lifecycle} actions reach real output hooks and withdraw only after reload`, async ({ page }, testInfo) => {
   const wire=lifecycle==='wire'||lifecycle==='wire-compact';
+  const bulkRecovery=lifecycle==='bulk-global-recovery',bulkGlobal=lifecycle==='bulk-global'||bulkRecovery;
   await page.goto('/');
   const workspace = await page.request.get('/api/workspaces/default').then(response => response.json()) as { cwd: string; id: string };
   const packageRoot = path.join(workspace.cwd, '.ai-harness/packages/execution-live');
@@ -169,7 +170,7 @@ for (const lifecycle of ['disable','update-remove','configured','scope-mask','bu
     await expect(section.locator('.plugin-catalog-footer')).toBeVisible();
     expect(await effects()).toEqual([]);
     if(lifecycle!=='configured') {
-    if(lifecycle==='scope-mask'||lifecycle==='bulk-global') {
+    if(lifecycle==='scope-mask'||bulkGlobal) {
       await section.getByLabel('Package source').fill(packageRoot);
       await section.getByLabel('Install scope').selectOption('global');
       const reply=page.waitForResponse(response=>response.url().endsWith('/api/plugins')&&response.request().method()==='POST');
@@ -190,7 +191,7 @@ for (const lifecycle of ['disable','update-remove','configured','scope-mask','bu
     expect(pkg.counts).toEqual({extensions:1,skills:1,prompts:1,themes:1});
     await expect(section.getByLabel('Package source')).toHaveValue('');
     expect(await effects()).toEqual([]); // Real Settings installation/catalogue stays passive.
-    if(lifecycle==='scope-mask'||lifecycle==='bulk-global') {
+    if(lifecycle==='scope-mask'||bulkGlobal) {
       // Filter configuration belongs to the native CLI, not the Settings API.
       // Prepare it through the real command, then exercise browser scope toggles.
       const dataDir=testInfo.config.metadata.liveDataDir as string;expect(dataDir).toBeTruthy();
@@ -207,7 +208,9 @@ for (const lifecycle of ['disable','update-remove','configured','scope-mask','bu
           expect(JSON.parse(toggled.stdout).packages.find((pkg:{key:string})=>pkg.key===key)).toMatchObject({enabled:action==='enable',resourceFilters:filters});
         }
       }
-      if(lifecycle==='bulk-global') await promisify(execFile)(process.execPath,[path.resolve('packages/cli/dist/index.js'),'package','disable',packageKey!,'--project','--approve','--json'],
+      if(bulkGlobal) await promisify(execFile)(process.execPath,[path.resolve('packages/cli/dist/index.js'),'package','disable',packageKey!,'--project','--approve','--json'],
+        {cwd:workspace.cwd,env:{...process.env,AI_HARNESS_AGENT_DIR:dataDir},timeout:20_000});
+      if(bulkRecovery) await promisify(execFile)(process.execPath,[path.resolve('packages/cli/dist/index.js'),'package','disable',globalKey!,'--global','--approve','--json'],
         {cwd:workspace.cwd,env:{...process.env,AI_HARNESS_AGENT_DIR:dataDir},timeout:20_000});
       expect(await effects()).toEqual([]);
     }
@@ -471,18 +474,24 @@ for (const lifecycle of ['disable','update-remove','configured','scope-mask','bu
       await expect(section.getByText('Executable extension changes are pending.',{exact:false})).toBeVisible();
       await reloadFromSettings(false);await expect(section.getByText('Executable extension changes are pending.',{exact:false})).toHaveCount(0);
       await closeSettings(page);
-    } else if(lifecycle==='bulk-global') {
-      expect(await effects()).toEqual(['import','factory']);await runProof(true);
-      await page.getByRole('button',{name:'Settings',exact:true}).click();await toggleScope('global',false);await closeSettings(page);
-      await expect(page.locator('.extension-widgets pre')).toContainText('BROWSER_PACKAGE_ACTIVE'); // Bulk metadata alone does not withdraw the admitted widget.
-      await page.getByRole('button',{name:'Settings',exact:true}).click();await selectSettingsCategory(page,'plugins');
-      await reloadFromSettings();await runProof(false);
-      await page.getByRole('button',{name:'Settings',exact:true}).click();await toggleScope('global',true);
-      const beforeRecovery=await effects();await reloadFromSettings(false);
-      expect(await effects()).toEqual([...beforeRecovery,'import','factory']);
-      await expect(section.getByText('Executable extension changes are pending.',{exact:false})).toHaveCount(0);
-      await toggleScope('global',false);
-      await reloadFromSettings();
+    } else if(bulkGlobal) {
+      // Retirement and recovery each own a fresh admitted read window. Both keep
+      // their existing-session generation/history checks and the real limiter.
+      if(bulkRecovery) {
+        expect(await effects()).toEqual([]);await runProof(false);
+        await page.getByRole('button',{name:'Settings',exact:true}).click();await toggleScope('global',true);
+        const beforeRecovery=await effects();await reloadFromSettings(false);
+        expect(await effects()).toEqual([...beforeRecovery,'import','factory']);
+        await expect(section.getByText('Executable extension changes are pending.',{exact:false})).toHaveCount(0);
+        await toggleScope('global',false);
+        await reloadFromSettings();
+      } else {
+        expect(await effects()).toEqual(['import','factory']);await runProof(true);
+        await page.getByRole('button',{name:'Settings',exact:true}).click();await toggleScope('global',false);await closeSettings(page);
+        await expect(page.locator('.extension-widgets pre')).toContainText('BROWSER_PACKAGE_ACTIVE'); // Bulk metadata alone does not withdraw the admitted widget.
+        await page.getByRole('button',{name:'Settings',exact:true}).click();await selectSettingsCategory(page,'plugins');
+        await reloadFromSettings();
+      }
     } else {
     expect(await effects()).toEqual(['import','factory']);
     const updatedSource = source.replace('NATIVE-EXTENSION-ANSWER','UPDATED-EXTENSION-ANSWER');
@@ -535,7 +544,7 @@ for (const lifecycle of ['disable','update-remove','configured','scope-mask','bu
     expect(await effects()).toEqual(retired);
     await page.reload();
     await expect(page.locator('.message.assistant')).toHaveCount(assistantCount);
-    await expect(page.locator('.message.assistant').first()).toContainText(lifecycle==='scope-mask'?'[Mock AI Response]':'NATIVE-EXTENSION-ANSWER');
+    await expect(page.locator('.message.assistant').first()).toContainText(lifecycle==='scope-mask'||bulkRecovery?'[Mock AI Response]':'NATIVE-EXTENSION-ANSWER');
     await expect(page.locator('.message.assistant').last()).toContainText('[Mock AI Response]');
     await expect(page.locator('.extension-widgets')).toHaveCount(0);
     await expect(page.locator('.message.assistant script')).toHaveCount(0);
