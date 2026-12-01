@@ -46,7 +46,7 @@ async function fixture(source: Source) {
     };`;
   await file(entry, body); await file(helper, 'export const value: string = "first";');
   await file(path.join(directory, 'entry.d.ts'), 'declare const api: unknown;');
-  const env = { ...process.env, HOME: path.join(root, 'home'), AI_HARNESS_AGENT_DIR: agent, AI_HARNESS_EXTENSIONS: source === 'environment' ? entry : '', NO_COLOR: '1' };
+  const env: NodeJS.ProcessEnv = { ...process.env, HOME: path.join(root, 'home'), AI_HARNESS_AGENT_DIR: agent, AI_HARNESS_EXTENSIONS: source === 'environment' ? entry : '', NO_COLOR: '1' };
   if (source === 'settings') await file(path.join(agent, 'settings.json'), JSON.stringify({ extensions: ['configured/**/entry.ts'] }));
   if (source === 'package') {
     const pkg = path.join(cwd, 'package');
@@ -279,7 +279,8 @@ describe('emitted TypeScript extension startup and ownership',()=>{
           terminal.write('\u0004');await vi.waitFor(()=>expect(exited).toMatchObject({exitCode:0}),{timeout:10_000});
         }finally{if(!exited)terminal.kill();}
       }
-      await expect(readFile(path.join(test.agent,'plugins.json'))).rejects.toMatchObject({code:'ENOENT'});
+      // Release-note receipts may create state, but temporary packages never register permanently.
+      expect(JSON.parse(await readFile(path.join(test.agent,'plugins.json'),'utf8'))).toMatchObject({version:1,generation:0,packages:[]});
       const installed=await run([cli,'package','install','npm:@demo/runtime@2.0.0','--project','--approve','--json'],test.cwd,{...test.env,PATH:bin+path.delimiter+test.env.PATH});
       expect(installed,installed.stderr).toMatchObject({code:0,signal:null});
       await execute(['--offline','--model','package-runtime/mock-model'],'PACKAGE_2.0.0:TOOL_2.0.0');
