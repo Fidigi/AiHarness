@@ -1,0 +1,88 @@
+{
+  "scope": "Terminal unfiltered local Docker campaign, not later-source qualification or fresh CI. Default application/Vitest runtime flags. Raw channels, credentials, personal paths and screenshots excluded. Aborted workers and the printed-total discrepancy are not converted into invented passes/skips.",
+  "run": {
+    "command": "make test IMAGE_TEST_RUN=ai-harness:integration-final-2 TEST_ARGS=",
+    "imageSha256": "20f388978a35a16bfab483b277b98eeae2f72ff12253c8f4ab124caca015c6d2",
+    "conclusion": "failure",
+    "makeExitCode": 2,
+    "durationSeconds": 3732.25,
+    "logSha256": "65c071364bde4923cbc6a2ae5b09f889b24b03da77fbfad69f62590562d34b68"
+  },
+  "vitest": {
+    "files": { "passed": 689, "failed": 8, "aborted": 4, "total": 701 },
+    "cases": { "passed": 12229, "failed": 10, "printedTotal": 12241, "unclassifiedInPrintedTotal": 2 },
+    "workerErrors": 4,
+    "failedGroups": [
+      {
+        "file": "tests/functional-parity/installed-executable.test.ts",
+        "failedCases": 1,
+        "scenario": "native run delivery/recovery/results, json/tools",
+        "kind": "12000ms semantic deadline, attempts=1, both parallel tool starts but no completed batch",
+        "focusedRepairEvidence": { "commit": "e8d37036", "auditSection": 40 },
+        "repairStatus": "controlled reverse-entry fixture defect repaired independently; no full-root or unique causal attribution"
+      },
+      {
+        "file": "packages/cli/src/cli/extension-execution-process.test.ts",
+        "failedCases": 1,
+        "scenario": "owned session host control, emitted fullscreen",
+        "kind": "semantic provider iteration failure: Iterator result [object Unknown] is not an object",
+        "repairStatus": "open; not classified as a native signal"
+      },
+      {
+        "file": "packages/cli/src/cli/invocation.test.ts",
+        "failedCases": 1,
+        "scenario": "contributed-value real RPC process, invalid argument admission",
+        "kind": "code=null with empty channels; helper does not print raw signal",
+        "repairStatus": "unclassified; no native/deadline cause inferred"
+      },
+      {
+        "file": "packages/cli/src/cli/keybindings-process.test.ts",
+        "failedCases": 1,
+        "scenario": "regular help native pass-through without old-draft submission",
+        "kind": "fixture sends quit after next-tick receipt but before final UI readiness; command correctly refused",
+        "focusedRepairEvidence": { "auditSection": 42 },
+        "repairStatus": "focused-only; original root remains failed"
+      },
+      {
+        "file": "packages/cli/src/cli/length-stop-process.test.ts",
+        "failedCases": 3,
+        "cases": [
+          { "scenario": "print/empty-length", "kind": "native child exit", "code": null, "signal": "SIGSEGV" },
+          { "scenario": "print/empty-normal", "kind": "native child exit", "code": null, "signal": "SIGSEGV" },
+          { "scenario": "json/normal", "kind": "probe status=null; signal assertion not reached/printed" }
+        ],
+        "repairStatus": "open; unprinted signal not invented"
+      },
+      {
+        "file": "packages/cli/src/cli/run-contract-process.test.ts",
+        "failedCases": 1,
+        "scenario": "emitted json/tools durable contract",
+        "kind": "12000ms semantic deadline, attempts=1, both parallel tool starts but no completed batch",
+        "focusedRepairEvidence": { "commit": "e8d37036", "auditSection": 40 },
+        "repairStatus": "controlled reverse-entry fixture defect repaired independently; no full-root or unique causal attribution"
+      },
+      {
+        "file": "packages/cli/src/cli/session-navigation-pty.test.ts",
+        "failedCases": 1,
+        "scenario": "fullscreen tree selector",
+        "kind": "no visible initial readiness text; no exit receipt in printed failure",
+        "repairStatus": "unclassified"
+      },
+      {
+        "file": "packages/cli/src/cli/stream-error-process.test.ts",
+        "failedCases": 1,
+        "scenario": "rpc/queued",
+        "kind": "native child exit",
+        "code": null,
+        "signal": "SIGABRT",
+        "repairStatus": "open"
+      }
+    ],
+    "abortedWorkers": [
+      { "file": "packages/cli/src/providers/provider-runtime.test.ts", "state": "started", "signal": "SIGSEGV" },
+      { "file": "packages/core/src/providers/openrouter-oauth.test.ts", "state": "started", "signal": "SIGSEGV" },
+      { "file": "packages/server/src/api/bedrock-converse-stream-http.test.ts", "state": "started", "signal": "SIGSEGV" },
+      { "file": "packages/cli/src/cli/startup-display.test.ts", "state": "started", "signal": "SIGSEGV" }
+    ]
+  }
+}
