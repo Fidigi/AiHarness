@@ -192,6 +192,31 @@ test('latest Sidebar/pane activation during import owns one modal and one focus 
   await expect(dialog(page)).toHaveCount(0);
 });
 
+test('pane waits for the real Sidebar destination before mounting linked-modal invokers', async ({ page }) => {
+  let held: Route | undefined;
+  await page.route(/\/assets\/Sidebar-[^/]+\.js$/, route => { held = route; });
+  const setup = product(page, 'panel');
+  try {
+    await expect.poll(() => Boolean(held)).toBe(true);
+    await expect(composer(page)).toBeVisible();
+    await expect(page.getByRole('button', { name: 'File options', exact: true })).toHaveCount(0);
+    await composer(page).fill('The Sidebar destination must not suspend Stop');
+    await composer(page).press('Enter');
+    await expect(page.locator('.stop-button')).toBeEnabled();
+    await page.locator('.stop-button').click();
+  } finally {
+    await held?.continue();
+    await setup;
+  }
+  const { invoker, requests, errors } = await setup;
+  await activate(page, 'panel');
+  await expect(dialog(page).getByRole('button', { name: 'Close', exact: true })).toBeFocused();
+  expect(requests).toHaveLength(1);
+  await page.keyboard.press('Escape');
+  await expect(invoker).toBeFocused();
+  expect(errors).toEqual([]);
+});
+
 // Preserve the original production boundary contracts across grouped file controls.
 for (const owner of ['sidebar', 'panel'] as const) {
   test(owner + ' pending linked focus: composing Escape is inert', async ({ page }) => {
