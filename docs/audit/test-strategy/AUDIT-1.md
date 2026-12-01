@@ -2,7 +2,7 @@
 
 > **Status: IN PROGRESS** (2026-12-01)
 >
-> Source review and the first authenticated GitHub CI failure inventory are recorded. Bounded Docker repair increments are recorded in §12–18, including the strict-JSON child snapshot producer (§18); its four browser captures still fail. FIX-02 has a documented admission-precedence decision pending. No repair criterion is closed by these owning-scope batches. Repeated-run reliability, complete cost baselines and coverage publication remain open.
+> Source review and the first authenticated GitHub CI failure inventory are recorded. Bounded Docker repair increments are recorded in §12–19, including the strict-JSON child snapshot producer (§18); its four browser captures still fail. FIX-02 has a documented admission-precedence decision pending. No repair criterion is closed by these owning-scope batches. Repeated-run reliability, complete cost baselines and coverage publication remain open.
 
 ## 1. Audit Reference
 
@@ -35,7 +35,7 @@ These statuses describe improvement criteria, not the percentage of tests passin
 | `ABSENT` | 3 | Pinned coverage baseline, repeated-run dataset and GitHub coverage publication are missing |
 | `TO BE DEFINED` | 0 | Hosting scope resolved by the user's correction |
 | `BLOCKED` | 0 | No audit-wide blocker; complete runtime qualification remains outstanding |
-| `IN PROGRESS` | 0 | Bounded repair increments are recorded in §12–18; all affected criteria remain PARTIAL pending complete qualification |
+| `IN PROGRESS` | 0 | Bounded repair increments are recorded in §12–19; all affected criteria remain PARTIAL pending complete qualification |
 | `GAP ACCEPTED` | 0 | No improvement has been declined by an explicit final decision |
 | **Total** | **35** | **5.7% closed: (2 + 0) / 35 × 100** |
 
@@ -110,7 +110,7 @@ Every FIX criterion below is **PARTIAL**: a concrete failure is observed and own
 | FIX-17 | PARTIAL | P1 | Six Settings administration cases miss expected uncertain-save alerts or time out, and six plugin-catalog captures differ from references. Inspect `components/PluginSettings.tsx`, package readback/error state and `e2e/{settings-administration,settings-administration-live,visual}.spec.ts`. Preserve withdrawal of stale controls, exact scoped writes and explicit recovery. Review actual/diff PNGs before any baseline decision; this review has not visually approved them. |
 | FIX-18 | PARTIAL | P0 | Pending optional-form Stop is physically intercepted by `.session-info`; six message-metadata visual cases also time out on click, and one linked-directory revocation detaches while clicking. Inspect `agent.css`, `ExtensionInteractionBoundary.tsx`, message metadata markup and linked-modal owner independently. Restore real pointer/keyboard usability, scope retirement and focus; no `force:true` click or hidden-overlay removal merely in tests. Serial skips after linked failure remain unqualified. |
 | FIX-19 | PARTIAL | P0 | Live package-extension journey receives HTTP429 while polling actual session state (expected200). Inspect `e2e/extension-execution-live.spec.ts` and its disposable-server/read-budget ownership. Budget/isolate the journey with real limiter headers and bounded waits; do not raise production quotas, retry an in-case429, disable endpoints or accept failure as success. |
-| FIX-20 | PARTIAL | P1 | Functional parity `rpc-bash` expects streamed `parity`/exit0 but gets cancelled/exit130 without output. Inspect `tests/functional-parity/functional-parity.test.ts`, RPC fixture EOF/lifetime and shell settlement. Preserve genuine command execution, streaming and exact golden semantics; do not regenerate the golden to accept premature cancellation. |
+| FIX-20 | PARTIAL | P1 | §19 reproduces the cancelled/exit130 golden mismatch: the success fixture closes stdin before shell admission, whose authority EOF correctly withdraws. Keep stdin open until the exact correlated response using the existing output parser; retain unchanged real-command/stream/exit0 goldens and add an event-latched EOF-before-admission refusal with zero tool execution. All113 focused cases, two strict roots and standalone parity types pass. Full workspace types fail by native compiler SIGTRAP, without retry; integrated/installed qualification remains open. |
 
 ## 4. Convention for Future Audits
 
@@ -557,3 +557,26 @@ docker run --rm -e CI=true ai-harness:audit-child-final npm run typecheck
 **Final41 PASS / four files (6.24s); two strict test roots and workspace/parity types PASS.** This qualifies the bounded producer correction, not the failed browser gate, original QuickJS image incidents, complete installed/root campaign or fresh CI. FIX-04 stays PARTIAL. The failed strict and browser commands remain recorded; neither is an unchanged green retry.
 
 Retained local log SHA256: baseline `cce7aeaf42bf08506e28a01d8023f04a40d4f9d123b4d7a15ae06928baaa552a`; first candidate `b9024b5a5abc357db35f1892af341191ced0ddcb1ebff5b7c3a03e7dac4c25cc`; browser `b2d0bc3cd7dcb33a6945561ec2ab2b3cef32d423e47ed99496aecd3e38eeb8d1`; initial strict check `74536239fd21c42574f2353f4333cd5a4db6dad769aa3fb3479647ec27cc6b4d`; final cases `b0b19f9bba31cfb8bced749efb13bb4ea1a6f3c176a1d8b97a3b12063018c3e1`; workspace types `05a0c5c20da0602a4eb6833d8ae44871b6ebb60530ec61c9f5ea28fb302e13ec`; final strict check emits no diagnostics/exit0.
+
+## 19. RPC Shell Success Versus Pre-admission EOF — FIX-20
+
+Base: clean `45ecf250`. Against the §18 final image, the unchanged public `rpc-bash` selection reproduces the exact golden mismatch: no update, empty output, `cancelled:true`, exit130 (one FAIL/26 filter-unselected,2.45s). The command's description intends successful trusted shell streaming; the scenario was not an explicit EOF-cancellation test.
+
+`runProcessScenario` ended stdin immediately after writing the request. The controller captures its host-control admission signal before awaiting private output-file creation; clean EOF calls `abortNavigation`, retiring that authority before `executeOperatorShell`. Thus the frame was received but shell work was not admitted. Core intentionally refuses the withdrawn operator admission. Do not remove EOF retirement, weaken trust/hooks or change cancellation to a successful shell result.
+
+Reuse the harness's existing correlated-output parser and open-input path: one optional `waitForResponseId` in the process fixture selects `bash-contract`, ending stdin only when that exact response arrives. Other scenarios keep their EOF policy; extension UI keeps its original correlated interaction path. The original command, streaming/response goldens,20s process deadline and30s test deadline are unchanged. Existing controller shell tests already bind chunks, partial abort and retained output; one new event-latched case covers the missing distinct EOF-before-admission behavior: hold `before:tool`, retire navigation, require cancelled/130 with empty output, zero tool calls and zero output events, then release/join cleanup. No sleeps, production change or general fixture-framework rewrite.
+
+Candidate `ai-harness:audit-bash` image ID `95553ce6fbf5a29afcb38ad817092d9bc5bbe653130ef9d2ab892079e6f77994`; three-file binary diff SHA256 `dd61925dc95c0e164bc6d9811025db50aa62d26b08df2b46fb5f8266818657f4`. Changed harness/manifest/test hashes read back from Docker match the checkout; image construction passes all four workspace builds/controls. Sequential Node24.15.0/npm12.1.0/Vitest5.0.3/one-worker commands:
+
+```bash
+docker run --rm -e CI=true ai-harness:audit-child-final npm test -- tests/functional-parity/functional-parity.test.ts -t 'rpc-bash'
+# Apply only the test/harness/manifest correction and freeze the candidate inputs.
+make test IMAGE_TEST_RUN=ai-harness:audit-bash TEST_ARGS='tests/functional-parity/functional-parity.test.ts packages/cli/src/rpc/rpc-controller.test.ts packages/cli/src/rpc/rpc-host-control.test.ts packages/cli/src/rpc/run-lifetime.test.ts packages/cli/src/cli/shell-controller.test.ts'
+docker run --rm -e CI=true ai-harness:audit-bash npm run typecheck
+docker run --rm --network none -e CI=true ai-harness:audit-bash node scripts/run-typescript.mjs --noEmit --strict --skipLibCheck --target ES2022 --lib ES2023,DOM,DOM.Iterable --module ESNext --moduleResolution Bundler --resolveJsonModule --esModuleInterop --noUnusedLocals --noUnusedParameters --noImplicitReturns packages/cli/src/rpc/rpc-controller.test.ts tests/functional-parity/harness.ts
+docker run --rm --network none -e CI=true ai-harness:audit-bash npm run typecheck:parity
+```
+
+**113 PASS / five files (15.96s)**, including all27 public process/session/SDK parity cases with unchanged exact goldens and scoped host-control/settlement regressions. Both explicit strict roots PASS and the distinct standalone parity typecheck PASS. **Full workspace typecheck FAIL** during its initial Core build: Node/V8 `Fatal JavaScript invalid array length 0`, compiler receipt `code=null, signal=SIGTRAP, spawnFailed=false`, wrapper exit1. Later workspace/parity steps of that command did not run. No unchanged retry, JIT flag or compiler argument change replaces this failure; the later scoped checks are distinct gates, not a repaired full-typecheck claim. The successful image build and earlier product types do not retroactively close it or establish a cause.
+
+FIX-20 remains PARTIAL. No new emitted-only, genuine installed, browser, complete-root or fresh CI qualification is claimed. Native signal triage (FIX-09) remains separate. Local log SHA256: reproduction `136800db8db87080e868d8718d11bf8cd67d656ef57e89445efb235247618793`; candidate `9616080b51b36d5e154bbd022cf517cd602b121047e911456cfc6e5c740e21f6`; failed workspace types `3cc8a1e604b6f175be736a2d0bd02e0f1d2b7f17f20c24cb15d74c07ad64e6bc`; standalone parity types `24898d8498443740b4fe06639cf300587ee1e04d0a24825898a8f26799fdf05f`; strict roots emit no diagnostics/exit0.

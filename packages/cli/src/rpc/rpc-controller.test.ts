@@ -692,6 +692,31 @@ describe('RPC command controller', () => {
     ]);
   });
 
+  it('withdraws direct bash admission on EOF without executing the shell', async () => {
+    const { controller, context, records } = createController();
+    let entered!: () => void, release!: () => void;
+    const admission = new Promise<void>(resolve => { entered = resolve; });
+    const held = new Promise<void>(resolve => { release = resolve; });
+    const execute = vi.fn(async () => ({ content: 'must not execute' }));
+    await context.extensionRegistry.load('test:pending-bash', api => {
+      api.registerTool({ name: 'bash', description: 'test shell', parameters: { type: 'object' }, execute });
+      api.before('before:tool', async () => { entered(); await held; });
+    });
+    context.tools = [{ name: 'bash', description: 'test shell', parameters: { type: 'object' } }];
+    await controller.initialize();
+    const pending = controller.handle({ type: 'bash', id: 'bash-eof', command: 'ignored' });
+    try {
+      await admission;
+      controller.abortNavigation();
+      await expect(pending).resolves.toMatchObject({
+        id: 'bash-eof', success: true,
+        data: { output: '', exitCode: 130, cancelled: true, truncated: false },
+      });
+      expect(execute).not.toHaveBeenCalled();
+      expect(records).toEqual([]);
+    } finally { release(); await pending; await controller.close(); }
+  });
+
   it('retains complete bash output in a private temporary file when the result is truncated', async () => {
     const { controller, context } = createController();
     await context.extensionRegistry.load('test:truncated-bash', api => {
