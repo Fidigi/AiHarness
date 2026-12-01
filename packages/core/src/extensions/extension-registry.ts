@@ -34,6 +34,8 @@ import { EventEmitter, type EventHandler, type EventMap, type SessionLifecycleEv
 import { validateExtensionOption, type ExtensionOption, type ExtensionOptionDescriptor, type ExtensionOptionValue } from './startup-options.js';
 export type { ExtensionOption, ExtensionOptionDescriptor, ExtensionOptionValue } from './startup-options.js';
 
+const directChatAborted = Object.getOwnPropertyDescriptor(AbortSignal.prototype, 'aborted')!.get!;
+
 /** Explicit native authority for direct/summary model calls, never inferred from ChatOptions. */
 export interface ExtensionDirectChatHost {
   sessionManager: SessionManager;
@@ -466,7 +468,7 @@ export class ExtensionRegistry {
     const selectionProvider = host?.selectionProvider ?? providerName;
     const manager=host?.sessionManager,authorize=host?.authorize,enroll=host?.enroll,signal=options.signal,sessionId=options.sessionId;
     const source=sessionId?manager?.get(sessionId):undefined,cwd=source?.cwd,lease=host?this.captureProviderLease(provider):()=>{};
-    const current=()=>{lease();if(signal?.aborted||manager?.get(sessionId!)!==source||source?.cwd!==cwd)throw new AgentAbortError();};
+    const current=()=>{lease();if(signal && directChatAborted.call(signal)||manager?.get(sessionId!)!==source||source?.cwd!==cwd)throw new AgentAbortError();};
     if(host&&(!signal||!source||!sessionId||!cwd))throw new AgentAbortError();
     if (this.virtualModels.get(selectionProvider, model)) return streamProviderTurn({ ...options, provider, providerName: selectionProvider, model, messages, tools: options.tools ?? [],
       extensionRegistry: this, resolveProvider, routeReason: 'direct', maxRetries: 0,
