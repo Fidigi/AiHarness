@@ -2,25 +2,25 @@
 
 > **Status: IN PROGRESS** (2026-12-01)
 >
-> Static assessment completed. GitHub Actions confirmed by the user; runtime baselines, repeated-run reliability measurements and coverage publication remain open. This report does not implement the recommendations.
+> Source review and the first authenticated GitHub CI failure inventory are recorded. Twenty repair criteria now complement the strategy work; no fix has been implemented or qualified. Repeated-run reliability, complete cost baselines and coverage publication remain open.
 
 ## 1. Audit Reference
 
 | Element | Value |
 |---|---|
 | Target observed | Repository test discovery/coverage, timeouts, reproducibility, parallel CI and report publication; lockfile-resolved Vitest/coverage-v8 5.0.3 and Playwright 1.63.0 |
-| Audited instance | `09880957ae373987793dd878892796c2f7945ae5`; initially clean working tree. Changes during this audit are this report and audit navigation only |
+| Audited instance | Original source `09880957ae373987793dd878892796c2f7945ae5`; CI PR checkout `e9ef825e36f87b3128bb62b6d58328775e404d0f` has the same tree `8aa2069fdea61b90f8c07ee9d41b1bedf4494493`. Follow-up review starts at clean local `4d7d3655474c39f9bcd1708128a861258e76db1e`, whose changes since the original source are audit documentation only |
 | Audit date | 2026-12-01 |
 | Pinned source | Internal checkout; origin `https://github.com/Fidigi/AiHarness.git` at the commit above |
-| Detailed references | Source register in §8; tracked-file inventory in §7; external reporter contracts in §9 |
+| Detailed references | Source register in §8; inventory in §7; reporter contracts in §9; authenticated CI run and versioned sanitized evidence in §11 |
 
 **Objective:** Identify actionable improvements to test signal, useful coverage, wall time and reporting without removing CLI/API/browser/installed evidence or masking failures through retries, larger deadlines or reduced assertions. Interpret “more files in CI” as more independently schedulable jobs/partitions, not simply more test files.
 
 ### Known Limitations
 
-- This is source/configuration review plus tracked-file enumeration, not a fresh full-suite run, coverage collection or performance benchmark. No current percentage, slowest-test ranking, flake probability, speedup or root cause is asserted.
+- Initial work was source/configuration review plus tracked-file enumeration. Follow-up adds read-only analysis of one completed CI attempt, not a new local full-suite run, reproduction, coverage collection or controlled benchmark. Its timings/failures are source-bound observations, not a flake probability, stable performance baseline or causal diagnosis.
 - Existing local `test-results/e2e-suites.json` contains only a successful `focused` process receipt, without commit/environment/timing provenance. It cannot establish complete-suite health. Existing generated reports are not linked as versioned evidence.
-- No remote pipeline history, runner capacity, billing quota or authenticated CI analytics was available. On 2026-12-01 the user corrected the original GitLab wording and confirmed GitHub, matching the configured origin and checked-in GitHub Actions CI. No GitLab integration or migration is in scope.
+- Remote access was unavailable during the initial review. Authenticated `gh` access now supplies run `46592046842`, attempt 1, all eleven job logs and four Playwright artifacts (§11). Runner capacity/billing and a controlled historical comparison remain unavailable. GitHub is user-confirmed; no GitLab integration or migration is in scope.
 - Historical native/compiler failures in `docs/ai/project-map.md` remain separate evidence. A signal, an ordinary assertion, quota waiting and an application timeout are different observations; none diagnoses the others.
 - No application/test/CI configuration or assertion was changed. No rerun was used to convert a failure into success. Any later runtime campaign must pin source, image, tool versions, resources and all attempts.
 
@@ -31,13 +31,13 @@ These statuses describe improvement criteria, not the percentage of tests passin
 | Status | Count | Details |
 |---|---:|---|
 | `DONE` | 2 | Static discovery inventory recorded and GitHub Actions hosting confirmed |
-| `PARTIAL` | 9 | Existing mechanisms need measurement, completion or alignment |
-| `ABSENT` | 4 | Pinned coverage baseline, repeated-run dataset, cost telemetry and GitHub coverage publication are missing |
+| `PARTIAL` | 30 | Ten strategy foundations, including single-run timing evidence, plus twenty CI repair criteria remain incomplete |
+| `ABSENT` | 3 | Pinned coverage baseline, repeated-run dataset and GitHub coverage publication are missing |
 | `TO BE DEFINED` | 0 | Hosting scope resolved by the user's correction |
 | `BLOCKED` | 0 | No audit-wide blocker; runtime execution remains outstanding |
 | `IN PROGRESS` | 0 | No implementation batch has begun |
 | `GAP ACCEPTED` | 0 | No improvement has been declined by an explicit final decision |
-| **Total** | **15** | **13.3% closed: (2 + 0) / 15 × 100** |
+| **Total** | **35** | **5.7% closed: (2 + 0) / 35 × 100** |
 
 ### Summary by Surface
 
@@ -47,8 +47,9 @@ These statuses describe improvement criteria, not the percentage of tests passin
 | Coverage | 0 | 1 | 1 | 0 | 0 | 0 | 0 | 2 |
 | Observability | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 1 |
 | Reliability | 0 | 4 | 1 | 0 | 0 | 0 | 0 | 5 |
-| Runtime cost | 0 | 1 | 1 | 0 | 0 | 0 | 0 | 2 |
+| Runtime cost | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 2 |
 | CI distribution/publication | 1 | 1 | 1 | 0 | 0 | 0 | 0 | 3 |
+| CI failure repair | 0 | 20 | 0 | 0 | 0 | 0 | 0 | 20 |
 
 ## 3. Traceability by Surface
 
@@ -78,11 +79,38 @@ Priority is proposed implementation order, not measured incident frequency. Ever
 
 | ID | Status | Priority | Finding and completion evidence |
 |---|---|---|---|
-| PERF-01 | ABSENT | P0 | Current suite receipts omit durations and main CI has no persisted timing history. Measure queue/build/setup/body/cleanup/quota/artifact/merge cost and critical path before predicting savings. Complete with at least one full baseline plus a bounded repeated comparison on the same runner class; report both wall time and total runner-minutes (§10). |
+| PERF-01 | PARTIAL | P0 | §11 now preserves one failed CI attempt's framework timings: unit partition2 takes 2,472.22s, including 1,471.682s for installed-package tests. This demonstrates imbalance, not a stable baseline or achievable speedup. Suite process receipts still omit durations. Complete with separate queue/build/setup/body/cleanup/quota/export/merge measurements and bounded same-runner comparisons; report wall time and runner-minutes (§10). |
 | PERF-02 | PARTIAL | P1 | Nine main test/typecheck matrix jobs each invoke test-image construction; E2E then runs the full workspace build again, standard Playwright rebuilds Core, and installed tests separately rebuild/pack/install Core+CLI. Some rebuilds are redundant candidates, while independent installed-source proof is intentional. Evaluate content-addressed image/cache reuse and prerequisite separation with unchanged witness bytes, fork security and failure propagation (§8 E2–E5). |
 | CI-01 | PARTIAL | P1 | Four isolated Vitest shards and four E2E partitions already exist with fail-fast=false. Unit work is file-sharded, with one 5,835-line installed test file; dedicated E2E lifetimes stay whole and the dispatcher hardcodes four partitions. Measure stragglers, then compare 4/6/8 jobs and cost; update matrix/dispatcher/guard tests together and prove exhaustive ownership. More workers in the same constrained container is not equivalent to more isolated jobs (§8 E2–E4). |
 | CI-02 | DONE | P0 | On 2026-12-01 the user explicitly corrected GitLab to GitHub. GitHub Actions is the sole requested publication target, consistent with the existing origin/workflow. No mirror or migration is required. This closes only the hosting decision, not reporting delivery (§5). |
 | CI-03 | ABSENT | P1 | Main GitHub CI does not collect/publish code coverage. Produce persistent HTML/JSON and useful line-detail data such as LCOV, plus a workflow summary with aggregate/per-package percentages and gaps. Publish test results separately (JUnit/structured data); raw artifact upload alone is not a PR coverage check. Export out of Docker, merge all shards correctly, enforce aggregate thresholds and include any required aggregate job in `ci-success`; use minimal permissions for fork PRs (§9). |
+
+### CI Failure Repair Backlog
+
+Every FIX criterion below is **PARTIAL**: a concrete failure is observed and owned, but cause/correction/qualification is not complete. Groups are investigation units, not twenty proven independent root causes; one repair may resolve several. The [sanitized CI inventory](./evidence/ci-46592046842.json) preserves all 186 Vitest failure headings and 70 unexpected browser cases, including exact job/file identities. A matching symptom alone does not establish a shared cause.
+
+| ID | Status | Priority | Observed failure, first owner and completion evidence |
+|---|---|---|---|
+| FIX-01 | PARTIAL | P0 | CLI/RPC startup reports `provider.canDiscoverModels is not a function` in invocation and held-overflow probes, including installed consumption. Inspect `packages/core/src/providers/model-catalog.ts`, the public provider contract and synthetic providers in `packages/cli/src/cli/fixtures/rpc-input-probe.mjs`/invocation fixtures. Establish whether the structural fixture or runtime admission is wrong; preserve contributed options, pure channels and installed ABI. Pass affected invocation/input/installed paths without disabling discovery globally. |
+| FIX-02 | PARTIAL | P0 | Module-entry/manifest cases show `Package install-failed`, missing import evidence and unknown `--entry-probe`/`--manifest-probe`; a TypeScript-extension case unexpectedly finds package state. Start with `packages/cli/src/cli/{module-entry,extension-manifests,typescript-extensions}-process.test.ts`, Core `plugins/plugin-service.ts` and module resolution. Capture the underlying bounded install outcome before changing the loader; retain offline/install-script/trust/duplicate-suppression boundaries and reload recovery. |
+| FIX-03 | PARTIAL | P0 | RPC compaction has 76/79 failing cases, with latches never reached/5s timeouts; navigation summaries are not called, and Core preparation/admission negatives also fail. Inspect CLI `rpc/rpc-controller.ts`, Core `sessions/{session-manager,compaction-generation,compaction-preparation}.ts` and named owning tests. First identify pre-provider admission/refusal, not merely the last timeout. Preserve native/structural/memory cancellation, getter nonexecution, captured writes, branch summaries and terminal branch-veto evidence. |
+| FIX-04 | PARTIAL | P0 | QuickJS image cases and all four browser child-lifecycle variants surface `Custom session data is invalid.`; NVIDIA guest execution also errors but its cause is not yet established. Trace actual values/builders through Core `sessions/session-custom-data.ts`, `session-manager.ts`, code-mode store and Server subagent composition. Reconcile valid host data with bounded own-JSON admission, including omitted versus undefined fields; never relax prototype/getter/cycle/secret limits just to pass. Retain emitted, installed and child-browser proofs independently. |
+| FIX-05 | PARTIAL | P1 | Fifteen `provider-request-options-flow.test.ts` cases observe zero legacy `registry.emit` start calls; implementation uses `emitScoped`. Align observation with scoped lifecycle semantics in `agent/provider-turn.ts` and the test, not a redundant product emission. Confirm refusal timing, signal/option identity, no getter execution, exact once-only start/error/completion and no retry. |
+| FIX-06 | PARTIAL | P0 | Two offline credential tests throw `Must not read refresh settings`; `credentials.ts:949` spreads the options object before the passive gate, eagerly invoking its getter. Capture required data without evaluating forbidden refresh configuration under `allowRefresh:false`, retaining lifetime/provenance checks. Owning memory/encrypted tests must prove zero getter/fetch/command/store mutation and explicit later online refresh. |
+| FIX-07 | PARTIAL | P1 | Two Core Responses WebSocket tests report request-failed/incorrect expected error, including reuse and no-SSE-after-event. Inspect `providers/index.test.ts`, transport selection and loopback fetch/WebSocket fixtures before assuming a network incident. Pass actual requested transport, socket reuse/delta and post-event no-replay controls without accepting an SSE fallback as equivalent. |
+| FIX-08 | PARTIAL | P0 | Four emitted SSE-boundary cases and four corresponding installed cases fail response/persisted-error assertions. Inspect `cli/fixtures/stream-error-probe.mjs`, `stream-error-process.test.ts` and shared provider-turn/persistence. Preserve pre-output retry versus delivered-prefix terminal failure, one tool effect, redaction and restart framing. Do not equate these ordinary assertions with an observed native signal. |
+| FIX-09 | PARTIAL | P1 | PTY editor-theme, keybinding, statistics and extension execution probes fail output/exit/reload expectations; some installed PTY cases exhaust the outer 5s budget despite longer child budgets. Inspect the exact fixture phase, locale, editor protocol, captured exit and evidence predicates. Retain real regular/fullscreen behavior and independent installed execution; change deadlines only after phase timing proves an invalid nesting, never by blanket increase. |
+| FIX-10 | PARTIAL | P0 | All six `packages/cli/src/cli/tool-progress-child.test.ts` cases fail reading the `started` marker after the bounded wait. Inspect child disposition and readiness before the file read; determine whether startup failed or progress never began. Preserve producer backpressure, partial-failure persistence, abort acknowledgement versus settlement and exactly one durable result; no replacement with a fabricated marker. |
+| FIX-11 | PARTIAL | P1 | Two terminal-component ownership tests call a retained old command after unload/replacement and receive `Extension registration has been retired.` Inspect `extensions/extension-registry.ts` and `terminal-component-ownership.test.ts`; align refusal expectations with generation authority while proving zero new component/factory work and one disposal. Do not re-enable a retired handler to satisfy the old assertion. |
+| FIX-12 | PARTIAL | P1 | Passive `GET /api/mcp` unit route case receives500 instead of200. Inspect `packages/server/src/api/mcp-oauth-routes.test.ts`, its fake services and real route dependency contract. Restore the passive inventory proof with complete readonly fixtures or fix the route if it violates that contract; listing must still never acquire OAuth/runtime connections or execute commands. |
+| FIX-13 | PARTIAL | P1 | `packages/server/src/api/nvidia-http.test.ts:82` receives `tool.isError=true` in the finite-guest path. Inspect the actual tool error plus host/credential/QuickJS composition; FIX-04 is a candidate dependency, not a proven cause. Preserve native request/accounting, safe store data, private provider retirement and encrypted cold restart with no borrowed host authority. |
+| FIX-14 | PARTIAL | P1 | `settings-locale.test.ts` compares776 inventoried literals with775 expected. Identify the exact added/removed key and its eager/lazy EN/FR owner before updating the inventory. Preserve byte/placeholder equality, complete locale switching and feature allocation; do not replace exact equality with a subset assertion. |
+| FIX-15 | PARTIAL | P1 | Thirty-five native-link, four row-copy and three Settings-draft cases reject actual lease/read-receipt POSTs as unexpected mutations. Their trackers currently broadly treat non-GET API requests as writes. Review `e2e/{native-session-links-live,session-row-copy-live,settings-drafts}.spec.ts`, `services/sidebar-state.ts` and the session lease route; assert exact approved metadata operations separately while retaining strict zero configuration/model/command side effects. Do not blanket-ignore POSTs or assume leases are read-only without checking authority. |
+| FIX-16 | PARTIAL | P1 | Two model-cache cases see two notices instead of one after reload; a session-event lifetime case cannot find its initial reading projection. Inspect `e2e/{model-cache-live,session-event-lifetime}.spec.ts` and canonical window/notice ownership. Establish actual branch/window/API state before changing expected counts. Preserve once-only historical notices and terminal-frame reconciliation; these are two symptom families, not a proven single cause. |
+| FIX-17 | PARTIAL | P1 | Six Settings administration cases miss expected uncertain-save alerts or time out, and six plugin-catalog captures differ from references. Inspect `components/PluginSettings.tsx`, package readback/error state and `e2e/{settings-administration,settings-administration-live,visual}.spec.ts`. Preserve withdrawal of stale controls, exact scoped writes and explicit recovery. Review actual/diff PNGs before any baseline decision; this review has not visually approved them. |
+| FIX-18 | PARTIAL | P0 | Pending optional-form Stop is physically intercepted by `.session-info`; six message-metadata visual cases also time out on click, and one linked-directory revocation detaches while clicking. Inspect `agent.css`, `ExtensionInteractionBoundary.tsx`, message metadata markup and linked-modal owner independently. Restore real pointer/keyboard usability, scope retirement and focus; no `force:true` click or hidden-overlay removal merely in tests. Serial skips after linked failure remain unqualified. |
+| FIX-19 | PARTIAL | P0 | Live package-extension journey receives HTTP429 while polling actual session state (expected200). Inspect `e2e/extension-execution-live.spec.ts` and its disposable-server/read-budget ownership. Budget/isolate the journey with real limiter headers and bounded waits; do not raise production quotas, retry an in-case429, disable endpoints or accept failure as success. |
+| FIX-20 | PARTIAL | P1 | Functional parity `rpc-bash` expects streamed `parity`/exit0 but gets cancelled/exit130 without output. Inspect `tests/functional-parity/functional-parity.test.ts`, RPC fixture EOF/lifetime and shell settlement. Preserve genuine command execution, streaming and exact golden semantics; do not regenerate the golden to accept premature cancellation. |
 
 ## 4. Convention for Future Audits
 
@@ -118,6 +146,7 @@ No accepted gaps. No permission is inferred to increase deadlines, enable blanke
 | 2026-12-01 | PERF-01, PERF-02, CI-01–CI-03 | Unassessed → ABSENT / PARTIAL / PARTIAL / TO BE DEFINED / ABSENT respectively | E2–E5, external docs §9 | `.github`/GitLab-path inventory; source reads; Context7 queries for Vitest5.0.3 and GitLab reporting | Existing four-way partitioning retained. No CI or runner changes. |
 | 2026-12-01 | All 15 IDs | States unchanged | This report, `docs/audit/README.md`, `docs/ai/project-map.md` | `make lint-docs` PASS (162 files / 2,133 links); `git diff --check` PASS; date-placeholder scan empty; Node count/unique-ID/path checks PASS | Proposed campaigns and example YAML are not executed validation. |
 | 2026-12-01 | CI-02; CI-03 scope and all summary counts | CI-02 TO BE DEFINED → DONE; CI-03 remains ABSENT | User explicitly corrects GitLab to GitHub; §5/§9 and both navigation entries updated | GitHub documentation queried through Context7; `make lint-docs` PASS (162 files / 2,133 links); `git diff --check` PASS; Node checks PASS (15 unique IDs, 2 DONE / 9 PARTIAL / 4 ABSENT, 13.3% closure, report whitespace) | No CI implementation, external coverage service, broader token permissions or runtime credit; original review/query history retained. |
+| 2026-12-01 | PERF-01; FIX-01–FIX-20; all summary counts | PERF-01 ABSENT → PARTIAL; twenty new FIX criteria → PARTIAL | Run46592046842 attempt1, eleven job logs, four browser artifacts; sanitized inventory §11/E7; pinned source/PR-merge tree comparison | `gh run view`, direct job-log/run/artifact GitHub APIs and `gh run download` completed; source reads and bounded data-only report parsing; `make lint-docs` PASS (162 files / 2,136 links); `git diff --check` PASS; Node checks PASS (35 unique IDs, 2 DONE / 30 PARTIAL / 3 ABSENT, 5.7% closure, complete outcome reconciliation and retry0) | No tests rerun or code/CI fixed. The workflow's date-pattern scan reports only the known `GITHUB_STEP_SUMMARY` substring false positive; no unresolved date placeholders. Raw artifacts expire2026-12-08; no secrets/raw logs/image binaries versioned. |
 
 ## 7. Inventory and Prefixes
 
@@ -144,6 +173,7 @@ Inventory is **tracked files**, obtained from `git ls-files` and suffix/path fil
 | REL-* | Repeatability, deadlines, lifecycle, diagnostics and environment |
 | PERF-* | Measured critical-path/runtime cost and reuse |
 | CI-* | Job distribution, hosting decisions and publication |
+| FIX-* | CI-observed failure family, owning investigation and correction/qualification criterion |
 | Flake | Different outcomes under a documented controlled execution protocol; mechanism/cause still needs diagnosis |
 | File versus case | One source file can expand to many tests; file-based shards cannot divide a single heavy file |
 
@@ -157,6 +187,7 @@ Inventory is **tracked files**, obtained from `git ls-files` and suffix/path fil
 | E4 | `.docker/{run-e2e,e2e-suites,e2e-suites.test}.mjs`, `playwright.config.ts`, `demo/playwright.config.ts` | Nine suites, explicit four-partition plan, protected whole-suite ownership, zero canonical retries, repeated build, reporter/trace mismatch and process receipts |
 | E5 | `tests/functional-parity/{installed-executable.test,installed-process,installed-process.test}.ts`, `packages/cli/src/cli/anthropic-tool-history-process.test.ts` | Outside-checkout rebuild/pack/install, 120s setup hook, installed declaration warmup/cache, bounded child output and differing deadline/close evidence |
 | E6 | `e2e/fixtures/{test-budget,api-budget}.ts`, `e2e/linked-directories.spec.ts`, `e2e/tool-progress.spec.ts` | Genuine quota reservation, serial linked-directory lifetime and explicit 61s wait, bounded poll/retirement fixtures; not proof of flaky execution |
+| E7 | [CI evidence inventory](./evidence/ci-46592046842.json), remote run/job links in §11 | Eleven raw job logs and four browser artifacts retrieved read-only; all failure headings, case totals, framework timings, raw-log/HTML hashes and artifact expiration preserved without raw secrets or local-only links |
 
 ### Coverage Is Not All-Boundary Evidence
 
@@ -216,7 +247,7 @@ GitHub does not consume GitLab's `coverage_report` YAML. A workflow summary, dow
 
 | Phase | Deliverable | Acceptance / stop condition |
 |---|---|---|
-| 0 — Observe on GitHub | CI-02 resolved; structured per-case/setup/child/suite reports and first-failure traces | Failed cases, skips and missing workers stay visible; no added retries, assertions/deadlines unchanged; artifacts survive failure and do not expose secrets |
+| 0 — Observe on GitHub | CI-02 resolved; preserve §11 failure inventory and address FIX-* alongside structured reports/first-failure traces | Failed cases, skips and missing workers stay visible; no added retries, assertions/deadlines unchanged; artifacts survive failure and do not expose secrets |
 | 1 — Correct coverage | TSX-inclusive inventory, current package/branch baseline, persisted JSON/HTML/LCOV and test reports, native GitHub workflow summary | Unimported source counted; report paths survive Docker; no false claim of browser/subprocess instrumentation; reviewed threshold transition |
 | 2 — Establish cost baseline | Build/setup/test/cleanup/quota/export/queue timings on a frozen full run | Pin source/context/image, browser versions, resources and worker count; full inventory and failures retained; no ranking from file size |
 | 3 — Diagnose instability | Small declared sample of implicated tests, independent fixture lifetimes, then same-source order/load controls | Suggested initial sample: ten fresh attempts per selected candidate at fixed worker count; retain all ten, report counts and uncertainty, expand only when useful. Ten passes are not proof of no flakiness; reproduction is not a gate retry |
@@ -226,6 +257,70 @@ GitHub does not consume GitLab's `coverage_report` YAML. A workflow summary, dow
 
 Separate fast unit/pure-policy work from process/HTTP/installed, browser preview/live, production build and opt-in native-AT lanes. Selective PR lanes may be added only with a reviewed dependency map and a complete required baseline/scheduled campaign; do not omit authentication/security/session/installed tests because a file name looks unrelated. Review duplicated scenarios by the distinct boundary they prove, not by repeated assertion text.
 
+## 11. Authenticated GitHub CI Failure Baseline
+
+### Provenance and Retrieval
+
+Reviewed [run46592046842](https://github.com/Fidigi/AiHarness/actions/runs/46592046842), attempt1, `pull_request`, created2026-12-01T06:38:45Z, completed/updated07:24:41Z. Run API `head_sha` is `09880957`; checkout logs show the PR merge commit `e9ef825e36f87b3128bb62b6d58328775e404d0f`, with parents `b0797f5d` and `09880957`. Git object API and local `git rev-parse 09880957^{tree}` both give `8aa2069fdea61b90f8c07ee9d41b1bedf4494493`. This is evidence of equal tracked trees, not a claim that the two commit identities or environments are interchangeable.
+
+The local follow-up commit `4d7d3655` adds audit documentation only since `09880957`; no product/test repair is hidden in this comparison. The CI failed before this follow-up; this review does not mark its failures corrected.
+
+`gh run view --log-failed` returned only the final aggregate step, and `gh run view --job ... --log` returned an empty log for a failed unit job. Direct `gh api repos/Fidigi/AiHarness/actions/jobs/<job-id>/logs` returned the full individual logs. Do not infer missing failures from the initial abbreviated CLI result. All eleven job logs and the run log archive were then retrieved; four Playwright artifacts were downloaded without executing their HTML/scripts. Their embedded ZIP/JSON was read as bounded data to reconcile case outcomes and zero retry indices.
+
+The [sanitized, versioned inventory](./evidence/ci-46592046842.json) is the durable reference: raw log SHA256/bytes, remote IDs/URLs, all186 failed Vitest headings, all70 unexpected browser identities and twelve HTML report totals/digests. Original source-language titles remain literal evidence; some Vitest names were truncated by its own output. No raw channels, request headers, environment, session payloads or image binaries are committed. Raw browser artifacts are currently scheduled to expire on **2026-12-08**; their API digests/IDs and the source-bound summary remain recorded, but later readers must not assume remote attachments persist forever.
+
+### Unit/Process/Installed Results
+
+| Partition / job | Files failed / passed | Cases failed / passed | Vitest duration |
+|---|---:|---:|---:|
+| [1/4 —142452023457](https://github.com/Fidigi/AiHarness/actions/runs/46592046842/job/142452023457) | 6 /169 | 99 /2,896 | 1,193.26s |
+| [2/4 —142452023054](https://github.com/Fidigi/AiHarness/actions/runs/46592046842/job/142452023054) | 10 /165 | 40 /3,338 | 2,472.22s |
+| [3/4 —142452023413](https://github.com/Fidigi/AiHarness/actions/runs/46592046842/job/142452023413) | 5 /170 | 15 /3,560 | 1,037.51s |
+| [4/4 —142452023331](https://github.com/Fidigi/AiHarness/actions/runs/46592046842/job/142452023331) | 5 /170 | 32 /2,331 | 1,128.85s |
+| **Total** | **26 /674 (700)** | **186 /12,125 (12,311)** | Separate processes; do not add durations to claim critical-path wall time |
+
+`installed-executable.test.ts` alone reports459 cases,16 failures and **1,471.682s (~24.5min)** in partition2: approximately59.5% of that partition's framework duration. It is longer than every other entire unit partition in this attempt. This substantiates the file-shard bottleneck; it does not prove splitting it will save24.5min because independent consumer setup and shared prerequisites must remain valid.
+
+### Browser Results
+
+Counts come from twelve downloaded report payloads, cross-checked against job output. `unexpected` means failed in this attempt; every recorded result uses retry0. A `flaky:0` report with retries disabled does not prove repeatability.
+
+| Partition / job | Suite | Passed | Failed | Skipped / did not run |
+|---|---|---:|---:|---:|
+| [1/4 —142452023633](https://github.com/Fidigi/AiHarness/actions/runs/46592046842/job/142452023633) | Standard | 159 | 2 | 15 |
+| 1/4 | Interactions | 69 | 1 | 0 |
+| [2/4 —142452023395](https://github.com/Fidigi/AiHarness/actions/runs/46592046842/job/142452023395) | Standard | 139 | 37 | 0 |
+| 2/4 | Pane | 19 | 0 | 0 |
+| 2/4 | Linked owning suite | 44 | 0 | 0 |
+| [3/4 —142452023461](https://github.com/Fidigi/AiHarness/actions/runs/46592046842/job/142452023461) | Standard | 161 | 14 | 0 |
+| 3/4 | Locale | 11 | 0 | 0 |
+| 3/4 | Workspace | 17 | 0 | 0 |
+| 3/4 | Title | 2 | 0 | 0 |
+| [4/4 —142452023540](https://github.com/Fidigi/AiHarness/actions/runs/46592046842/job/142452023540) | Standard | 159 | 16 | 0 |
+| 4/4 | Progress | 37 | 0 | 0 |
+| 4/4 | Demo | 8 | 0 | 0 |
+| **Total** | **910 cases** | **825** | **70** | **15** |
+
+All four unit and four browser jobs fail. Typecheck/architecture job142452023363 and production build job142452023486 succeed. Final `CI success` job142472194727 fails because its dependencies fail; that aggregate refusal is correct, not a separate application defect. The15 serially unexecuted cases comprise **6 package-extension cases** in `extension-execution-live.spec.ts` and **9 linked-directory cases** in `linked-directories.spec.ts`. Both groups must be exercised after repair; neither is credited from the separate44-case linked host suite.
+
+### Evidence Interpretation and Implementation Order
+
+1. **Start with high-fan-out semantic blockers:** FIX-01/02 startup and fixture/provider contracts; FIX-03 summary admission/latches; FIX-04 valid custom-data construction; FIX-06 passive getter refusal. Some causes may overlap, but preserve each case family until proved resolved.
+2. **Reconcile stale evidence owners without weakening contracts:** FIX-05 uses legacy `emit` while production uses `emitScoped`; FIX-11 retained command refusal needs generation-aware expectations; FIX-15 must distinguish approved metadata POSTs from actual configuration/model mutations. The report's targeted source reads support these concrete mismatch candidates, not a license to rewrite all failing tests.
+3. **Investigate independent failures:** transport/SSE boundaries, PTY/frame/exit timing, progress readiness, MCP inventory, locale allocation and NVIDIA finite guests retain separate acceptance. Error strings are not a native-crash diagnosis; raw failure code1/null-signal is not SIGSEGV.
+4. **Repair actual usability and quota evidence:** Stop's pointer interception is visible in the Playwright call log; extending timeout or force-clicking would hide it. Real429 in the package journey requires fixture quota isolation/admission, not production-policy relaxation. Screenshot failures require original expected/actual/diff review; no visual cause or baseline update is approved here.
+5. **Validate locally in Docker, then in CI:** reproduce a selected family against the pinned source with retained first-failure evidence, apply one focused correction, and rerun its owning unit/emitted/installed/browser controls. Preserve original full-run failures and all subsequent commands. Final qualification must include the complete standard/dedicated suites, the15 previously unexecuted cases and both build/typecheck boundaries; a targeted green does not close an entire FIX criterion.
+
+Example future commands, **not run by this review**:
+
+```bash
+make test TEST_ARGS='packages/core/src/providers/offline-policy.test.ts'
+make test TEST_ARGS='packages/cli/src/rpc/session-compaction-lifecycle.test.ts'
+make test-e2e E2E_ARGS='--config=e2e/interaction-queue.config.ts -g "pending optional form"'
+```
+
+Do not change original assertions, case budgets, retry counts, output ceilings, secrets policy or golden/screenshot references merely to make the current failures disappear. Any necessary fixture/oracle correction must identify the new authoritative contract and retain the original safety invariant. No application/test/CI files were changed during this evidence review.
+
 ### Validation Receipt
 
-No runtime tests, performance campaign, coverage collection, pipeline modification or visual baseline update was executed during this audit. `make lint-docs` passed with 162 Markdown files and 2,133 local links; `git diff --check` passed. The date-placeholder scan returned no matches. Initial Node checks verified 15 unique traceability IDs and the then-current 6.7% closure, concrete source/test references, whitespace and lockfile versions. The user correction subsequently closes CI-02 and raises current closure to 13.3%; follow-up validation is journaled separately. These checks validate report consistency and links, not runtime test reliability or performance.
+No local runtime tests, repeated-run performance campaign, coverage collection, pipeline modification or visual baseline update was executed during this audit. The original source-only review and hosting correction validated15 criteria at6.7%/13.3% closure; those journal entries remain historical. The latest read-only CI review validates35 unique criteria at5.7% closure (2 DONE /30 PARTIAL /3 ABSENT), all186 failed Vitest headings, all70 unexpected browser identities,825 expected cases and15 unexecuted cases, retry0 and existing failure paths. `make lint-docs` passes with162 Markdown files and2,136 links; `git diff --check` passes. The literal workflow date scan now matches `GITHUB_STEP_SUMMARY` only (a reviewed substring false positive, not a date placeholder). These checks validate source-bound evidence/report consistency, not a local reproduction, implemented correction or fresh passing CI.
