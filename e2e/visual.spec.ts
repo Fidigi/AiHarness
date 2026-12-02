@@ -835,13 +835,15 @@ test.describe('Régression visuelle des historiques paginés', () => {
       await page.goto('/chat/visual-history');
       await page.addStyleTag({ content: '*, *::before, *::after { animation: none !important; transition: none !important; caret-color: transparent !important; scroll-behavior: auto !important; }' });
       const loadEarlier = page.getByRole('button', { name: 'Load earlier messages' });
-      // Measure at the actual pagination click, after native reveal and any
-      // in-flight initial scrolling, but before React admits the older page.
+      // Measure within the messages viewport at the actual pagination click,
+      // before React admits the older page. Header reflow may move the viewport
+      // itself without moving the reading anchor inside it.
       const [priorAnchor] = await Promise.all([
         loadEarlier.evaluate(element => new Promise<number>(resolve => {
-          element.addEventListener('click', () => resolve(
-            document.getElementById('visual-history-message-101')!.getBoundingClientRect().top,
-          ), { capture: true, once: true });
+          element.addEventListener('click', () => {
+            const anchor = document.getElementById('visual-history-message-101')!;
+            resolve(anchor.getBoundingClientRect().top - anchor.closest('.messages-container')!.getBoundingClientRect().top);
+          }, { capture: true, once: true });
         })),
         loadEarlier.click(),
       ]);
@@ -863,7 +865,8 @@ test.describe('Régression visuelle des historiques paginés', () => {
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(scenario.width);
       await page.evaluate(() => document.fonts.ready);
       await expect.poll(async () => Math.abs(
-        await page.locator('#visual-history-message-101').evaluate(element => element.getBoundingClientRect().top) - priorAnchor,
+        await page.locator('#visual-history-message-101').evaluate(element => element.getBoundingClientRect().top
+          - element.closest('.messages-container')!.getBoundingClientRect().top) - priorAnchor,
       )).toBeLessThan(3);
       // The real pagination assertion above retains its measured user anchor.
       // Retire pagination's settling lease with real input before framing the capture.
