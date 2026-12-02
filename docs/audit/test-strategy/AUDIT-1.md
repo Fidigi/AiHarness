@@ -2,7 +2,7 @@
 
 > **Status: IN PROGRESS** (2026-12-02)
 >
-> Source review and the first authenticated GitHub CI failure inventory are recorded. Bounded Docker repair and reliability receipts are recorded in §12–51, including the strict-JSON child snapshot producer (§18); its four browser references are subsequently regenerated under explicit §47 authorization. FIX-02 now follows the already approved PLG-03 package precedence (§20), with173 owning cases passing; its final expanded command retains a native SIGSEGV. FIX-15 now has all42 affected browser variants passing in one zero-retry campaign (§22), alongside the earlier31 HTTP/store controls; its seven Settings strict-test diagnostics are subsequently resolved in §37. Fresh authorized CI46722960161 finishes with12321 unit PASS/one FAIL and906 browser PASS/six FAIL; §46 records all outcomes and three bounded locally verified fixture corrections. §47 records the subsequent explicit authorization and narrowly scoped regeneration of those four child PNGs. Fresh CI46739416247 then passes all12322 unit cases and911 of912 browser cases; §48 retains its one failure and a controlled, locally verified fixture correction. The third fresh CI46755060337 then fails16 unit cases and one browser case, plus one cleanup error, across unchanged incident owners (§49). The prior focused greens and one-failure CI do not establish a stable residual defect list or reproducibility. No repair criterion is closed by these owning-scope batches. §50 now records a predeclared165-execution fixed-artifact owner sample, including two failures/one pass of the same CLI case, retained first-failure traces and a separate network-profile control. REL-01 advances to PARTIAL, not suite qualification. §51 then captures a raw-versus-decoded exit-guard bypass and corrects only the fixture condition;29 owning/decoder cases and a fixed three-slot147-execution comparison pass, without global qualification. Controlled repeatability, first-failure observability and settled isolation remain priorities; cost baselines and coverage publication also remain open.
+> Source review and the first authenticated GitHub CI failure inventory are recorded. Bounded Docker repair and reliability receipts are recorded in §12–52, including the strict-JSON child snapshot producer (§18); its four browser references are subsequently regenerated under explicit §47 authorization. FIX-02 now follows the already approved PLG-03 package precedence (§20), with173 owning cases passing; its final expanded command retains a native SIGSEGV. FIX-15 now has all42 affected browser variants passing in one zero-retry campaign (§22), alongside the earlier31 HTTP/store controls; its seven Settings strict-test diagnostics are subsequently resolved in §37. Fresh authorized CI46722960161 finishes with12321 unit PASS/one FAIL and906 browser PASS/six FAIL; §46 records all outcomes and three bounded locally verified fixture corrections. §47 records the subsequent explicit authorization and narrowly scoped regeneration of those four child PNGs. Fresh CI46739416247 then passes all12322 unit cases and911 of912 browser cases; §48 retains its one failure and a controlled, locally verified fixture correction. The third fresh CI46755060337 then fails16 unit cases and one browser case, plus one cleanup error, across unchanged incident owners (§49). The prior focused greens and one-failure CI do not establish a stable residual defect list or reproducibility. No repair criterion is closed by these owning-scope batches. §50 now records a predeclared165-execution fixed-artifact owner sample, including two failures/one pass of the same CLI case, retained first-failure traces and a separate network-profile control. REL-01 advances to PARTIAL, not suite qualification. §51 then captures a raw-versus-decoded exit-guard bypass and corrects only the fixture condition;29 owning/decoder cases and a fixed three-slot147-execution comparison pass, without global qualification. §52 reproduces native upload ownership surviving a test timeout and poisoning the next case with429; the fixture now propagates owner cancellation and joins native scopes. The deliberately timed-out case remains failed while its neighbour passes, alongside17 owning controls/types and36 fixed-sample executions. Controlled repeatability, first-failure observability and settled isolation remain priorities; cost baselines and coverage publication also remain open.
 
 ## 1. Audit Reference
 
@@ -35,7 +35,7 @@ These statuses describe improvement criteria, not the percentage of tests passin
 | `ABSENT` | 2 | Pinned coverage baseline and GitHub coverage publication are missing |
 | `TO BE DEFINED` | 0 | Hosting scope resolved by the user's correction |
 | `BLOCKED` | 0 | No audit-wide blocker; complete runtime qualification remains outstanding |
-| `IN PROGRESS` | 0 | Bounded repair/reliability receipts are recorded in §12–51; all affected criteria remain PARTIAL pending complete qualification |
+| `IN PROGRESS` | 0 | Bounded repair/reliability receipts are recorded in §12–52; all affected criteria remain PARTIAL pending complete qualification |
 | `GAP ACCEPTED` | 0 | No improvement has been declined by an explicit final decision |
 | **Total** | **35** | **5.7% closed: (2 + 0) / 35 × 100** |
 
@@ -1362,3 +1362,61 @@ Preserve measurement setup limits: an initially premature matrix launcher refuse
 Owning log SHA256 **`a74fa5e46ada04528fae4e717c9928b7d5163fe5d9f38a9f5e37b1d3a7a3f3c7`**; workspace/parity **`05a0c5c20da0602a4eb6833d8ae44871b6ebb60530ec61c9f5ea28fb302e13ec`**; strict roots exit0/empty output. All before/after case, raw capture, report and telemetry hashes appear in the versioned inventory.
 
 **All20 FIX criteria remain PARTIAL.** This is a captured owner-scoped fixture correction, not a passing full-root/all-nine/fresh-CI campaign, native cure or diagnosis of the unreproduced HTTP/cleanup/anchor incidents. No workflow is rerun in this increment.
+
+## 52. Controlled HTTP Timeout Cascade: Cancel and Retire the Owning Transfer
+
+Continue with the transfer family rather than interpreting its12 CI failures as12 independent defects. Existing `file-transfer-http.test.ts` owns all12 native size/batch/envelope/count/privacy/auth/path/collision/cancellation scenarios. Its explicit cancellation case already binds a manual controller, but ordinary upload/read helpers have no owning test signal and the shared Server persists between cases. The missing coverage boundary is **framework timeout followed by next-case admission**.
+
+### Controlled Negative, Not Historical Load Reproduction
+
+Predeclare one diagnostic on retained Make-built3213d630, selecting only the existing104857599/104857600-byte single-upload cases. Keep5000ms parents and201 assertions. A test-only spy calls the real native multipart parser and holds the first result before publication; while held, it honors the actual Server cancellation signal. Only the next case's cleanup otherwise releases it and joins the first body before suite teardown. No production source, admission guard, byte limit or runtime profile changes. The [sanitized ownership/candidate inventory](./evidence/file-transfer-timeout-c5c8afaa.json) records all declarations, outcomes and phase/report/log hashes.
+
+The corrected negative probe **reproduces two selected failures**,10 other cases unselected:
+
+1. First case reaches its unchanged5000ms parent; Vitest aborts its test signal. Its **actual request signal is not aborted** and its body has not finished.
+2. The next case begins while that upload remains owned. The real response is **429**, with body **`{"error":"Un téléversement est déjà actif."}`**, not an inferred generic quota incident.
+3. Only after deliberate gate release from second-case cleanup does the first request finish with **201** and its body/finally complete, **after its framework test has ended**.
+
+The initial transfer latency in CI is **not** reproduced or diagnosed by this controlled delay. What is established is the unowned-request→active-upload→later-case-failure mechanism. The earlier12 failed CI assertions remain failed, not reclassified as twelve proven root causes.
+
+Preserve setup failures separately: the first diagnostic incorrectly attempted to receive `TestContext` as an extra `it.each` argument, producing a TypeError and cleanup error rather than valid transfer evidence. Vitest5 documents `it.for` for this purpose; primitive rows and `%i` names stay unchanged. The corrected probe is separately declared and recorded, not promoted from the invalid attempt.
+
+### Owning Fixture Correction
+
+Change only `packages/server/src/api/file-transfer-http.test.ts`:
+
+- Pass the owning test's actual `AbortSignal` explicitly into upload/read fetch, the header-only Node HTTP request,100MiB write pipeline and streamed file hashing. Combine an explicit per-request signal with the owner signal instead of permitting it to detach ownership.
+- Wrap the real `sessionCopyRequest` scope transparently: preserve its signal/dispose behaviour, track its disposal promise and join active native scopes in `afterEach`. Do not assume a client-side abort has already retired the Server's admission lease. The wrapper never sets the production upload flag or fakes cancellation.
+- Make the existing explicit-cancellation scenario's admission/settlement gates observe owner cancellation, so `finally` can release the held producer and restore its parser observer even on framework timeout.
+- Use `it.for` for the two primitive parameter tables to obtain test context; preserve every original row, case name, assertion and count. Discard unused native parser results when resolving the existing void settlement marker to satisfy strict callback variance.
+
+No new framework or permanent test case is introduced. All12 scenarios and original production100MiB/concurrency/privacy controls remain; no test/hook timeout, status expectation, screenshot, tolerance or application code is changed.
+
+### Same Controlled Fault After the Correction
+
+Exactly one candidate invocation repeats the same two held-upload cases. It returns **one failed/one passed**,10 unselected, exit1:
+
+- The first test **still fails at5000ms** (framework duration5010ms). Do not waive that timeout or present this diagnostic as a green command.
+- Owner cancellation now reaches the actual request. The client body ends; then the **first native lifetime is disposed before the second case starts**. Phase ordering shows why both cancellation and retirement are required.
+- The second case receives its original **201** and passes (2514ms). This occurs before second-case cleanup manually releases the old fault gate. No first201 response is observed after the timeout.
+
+Phase JSON uses `Date.now` wall timestamps. Use append order/state for these lifecycle conclusions and retain framework-reported durations separately; do not derive fine elapsed-time or CI latency claims from wall-clock deltas.
+
+### Frozen Qualification
+
+The final Make-built image is **`c5c8afaaaebb23ae2e5691f6d0a7e860e0948e2fe9c0ed63f264a756bc6e295d`**, retained as `ai-harness:file-transfer-owned-final-2`. Its owning test hash matches the checkout; emitted CLI/Core/Server entry JavaScript and Web index are byte-identical to3213d630, with hashes in the inventory.
+
+```bash
+make test IMAGE_TEST_RUN=ai-harness:file-transfer-owned-final-2 \
+  TEST_ARGS='packages/server/src/api/file-transfer-http.test.ts packages/server/src/api/session-copy-request.test.ts'
+```
+
+**17 owning/native-signal cases PASS**,20.40s. Workspace/parity typecheck **PASS**. The modified strict/no-unused root **PASS**, using actual supported `ES2024,DOM,DOM.Iterable,DOM.AsyncIterable` libraries with targetES2022. Preserve the earlier invalid ES2023/missing async-iterator invocation; correcting its libraries exposed a pre-existing void-marker callback variance diagnostic. That small fixture correction is included in the freshly rebuilt final image, not waived or qualified with the earlier710cdc55 image's greens.
+
+Exactly three predefined ordinary12-case owner slots on the same final digest/resources return **12 PASS each:36 executions**, all exits0, no OOM/external safety stop, with raw JSON/CPU/memory/I/O evidence retained. These normal slots do not erase either fault-injected command's expected timeout failure. Resource limits stay2CPUs/8GiB/no extra swap/1GiB-shm/network-none, one worker/zero retries; fixture services and credentials remain synthetic/loopback.
+
+Owning log SHA256 **`b523090657889f67939e89dbed4d25903aeceac9ed35f9b2985d0351549a7c7f`**; workspace/parity **`05a0c5c20da0602a4eb6833d8ae44871b6ebb60530ec61c9f5ea28fb302e13ec`**; strict root exits0/empty output. Every controlled/sample report, phase and telemetry hash is recorded in the versioned inventory.
+
+Docker validation matches the sanitized inventory to both original reports/phase orders and all36 sample outcomes. `make lint-docs` passes162 Markdown/2149 local links; `git diff --check` passes. The first validator bind-mount attempt is retained as a setup failure (the external daemon cannot see the harness path); explicit `docker cp` inputs validate successfully without rerunning application tests.
+
+**All20 FIX criteria remain PARTIAL.** This qualifies the captured transfer-fixture isolation boundary, not the initial CI slowdown, configuration-defaults mock recursion/cleanup, PlantUML timeout, browser anchor drift, native incidents or whole-suite reliability. No workflow is rerun.
