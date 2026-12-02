@@ -44,6 +44,15 @@ jobs:
       - name: Run isolated Vitest partition (Docker)
         run: make test TEST_ARGS='--shard=${{ matrix.partition }}/4'
 
+      - name: Upload available unit results and container disposition
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v6
+        with:
+          name: unit-results-partition-${{ matrix.partition }}-attempt-${{ github.run_attempt }}
+          path: unit-test-results/
+          retention-days: 7
+          if-no-files-found: warn
+
   test-e2e:
     name: E2E tests (partition ${{ matrix.partition }}/4)
     runs-on: ubuntu-latest

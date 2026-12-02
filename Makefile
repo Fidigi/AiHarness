@@ -142,11 +142,9 @@ test: ## Lancer tous les tests unitaires dans Docker (rebuild inclus)
 		--target test-runner \
 		-t $(IMAGE_TEST_RUN) \
 		.
-	docker run --rm \
-		--name $(CONTAINER_PREFIX)-unit-$(RUN_ID) \
-		-e CI=true \
-		$(IMAGE_TEST_RUN) \
-		npm test -- $(TEST_ARGS)
+	bash .docker/run-unit.sh $(IMAGE_TEST_RUN) \
+		$(CONTAINER_PREFIX)-unit-$(RUN_ID) \
+		unit-test-results/$(RUN_ID) $(TEST_ARGS)
 
 test-watch: ## Lancer les tests en mode watch dans Docker (rebuild inclus)
 	@printf "$(GREEN)[TEST] Mode watch...$(NC)\n"

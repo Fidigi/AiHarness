@@ -35,6 +35,7 @@ yarn-error.log*
 # E2E test reports
 playwright-report/
 test-results/
+unit-test-results/
 
 # Temporary files
 tmp/
