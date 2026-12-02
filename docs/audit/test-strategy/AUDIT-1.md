@@ -2,7 +2,7 @@
 
 > **Status: IN PROGRESS** (2026-12-02)
 >
-> Source review and the first authenticated GitHub CI failure inventory are recorded. Bounded Docker repair and reliability receipts are recorded in §12–49, including the strict-JSON child snapshot producer (§18); its four browser references are subsequently regenerated under explicit §47 authorization. FIX-02 now follows the already approved PLG-03 package precedence (§20), with173 owning cases passing; its final expanded command retains a native SIGSEGV. FIX-15 now has all42 affected browser variants passing in one zero-retry campaign (§22), alongside the earlier31 HTTP/store controls; its seven Settings strict-test diagnostics are subsequently resolved in §37. Fresh authorized CI46722960161 finishes with12321 unit PASS/one FAIL and906 browser PASS/six FAIL; §46 records all outcomes and three bounded locally verified fixture corrections. §47 records the subsequent explicit authorization and narrowly scoped regeneration of those four child PNGs. Fresh CI46739416247 then passes all12322 unit cases and911 of912 browser cases; §48 retains its one failure and a controlled, locally verified fixture correction. The third fresh CI46755060337 then fails16 unit cases and one browser case, plus one cleanup error, across unchanged incident owners (§49). The prior focused greens and one-failure CI do not establish a stable residual defect list or reproducibility. No repair criterion is closed by these owning-scope batches. Controlled repeatability, first-failure observability and settled isolation now take priority; cost baselines and coverage publication also remain open.
+> Source review and the first authenticated GitHub CI failure inventory are recorded. Bounded Docker repair and reliability receipts are recorded in §12–50, including the strict-JSON child snapshot producer (§18); its four browser references are subsequently regenerated under explicit §47 authorization. FIX-02 now follows the already approved PLG-03 package precedence (§20), with173 owning cases passing; its final expanded command retains a native SIGSEGV. FIX-15 now has all42 affected browser variants passing in one zero-retry campaign (§22), alongside the earlier31 HTTP/store controls; its seven Settings strict-test diagnostics are subsequently resolved in §37. Fresh authorized CI46722960161 finishes with12321 unit PASS/one FAIL and906 browser PASS/six FAIL; §46 records all outcomes and three bounded locally verified fixture corrections. §47 records the subsequent explicit authorization and narrowly scoped regeneration of those four child PNGs. Fresh CI46739416247 then passes all12322 unit cases and911 of912 browser cases; §48 retains its one failure and a controlled, locally verified fixture correction. The third fresh CI46755060337 then fails16 unit cases and one browser case, plus one cleanup error, across unchanged incident owners (§49). The prior focused greens and one-failure CI do not establish a stable residual defect list or reproducibility. No repair criterion is closed by these owning-scope batches. §50 now records a predeclared165-execution fixed-artifact owner sample, including two failures/one pass of the same CLI case, retained first-failure traces and a separate network-profile control. REL-01 advances to PARTIAL, not suite qualification. Controlled repeatability, first-failure observability and settled isolation remain priorities; cost baselines and coverage publication also remain open.
 
 ## 1. Audit Reference
 
@@ -31,11 +31,11 @@ These statuses describe improvement criteria, not the percentage of tests passin
 | Status | Count | Details |
 |---|---:|---|
 | `DONE` | 2 | Static discovery inventory recorded and GitHub Actions hosting confirmed |
-| `PARTIAL` | 30 | Ten strategy foundations, including single-run timing evidence, plus twenty CI repair criteria remain incomplete |
-| `ABSENT` | 3 | Pinned coverage baseline, repeated-run dataset and GitHub coverage publication are missing |
+| `PARTIAL` | 31 | Eleven strategy foundations, including bounded owner repeatability evidence, plus twenty CI repair criteria remain incomplete |
+| `ABSENT` | 2 | Pinned coverage baseline and GitHub coverage publication are missing |
 | `TO BE DEFINED` | 0 | Hosting scope resolved by the user's correction |
 | `BLOCKED` | 0 | No audit-wide blocker; complete runtime qualification remains outstanding |
-| `IN PROGRESS` | 0 | Bounded repair/reliability receipts are recorded in §12–49; all affected criteria remain PARTIAL pending complete qualification |
+| `IN PROGRESS` | 0 | Bounded repair/reliability receipts are recorded in §12–50; all affected criteria remain PARTIAL pending complete qualification |
 | `GAP ACCEPTED` | 0 | No improvement has been declined by an explicit final decision |
 | **Total** | **35** | **5.7% closed: (2 + 0) / 35 × 100** |
 
@@ -46,7 +46,7 @@ These statuses describe improvement criteria, not the percentage of tests passin
 | Discovery and test boundaries | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 2 |
 | Coverage | 0 | 1 | 1 | 0 | 0 | 0 | 0 | 2 |
 | Observability | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 1 |
-| Reliability | 0 | 4 | 1 | 0 | 0 | 0 | 0 | 5 |
+| Reliability | 0 | 5 | 0 | 0 | 0 | 0 | 0 | 5 |
 | Runtime cost | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 2 |
 | CI distribution/publication | 1 | 1 | 1 | 0 | 0 | 0 | 0 | 3 |
 | CI failure repair | 0 | 20 | 0 | 0 | 0 | 0 | 0 | 20 |
@@ -69,7 +69,7 @@ Priority is proposed implementation order, not measured incident frequency. Ever
 | ID | Status | Priority | Finding and completion evidence |
 |---|---|---|---|
 | OBS-01 | PARTIAL | P0 | E2E has HTML/artifact collection and suite process receipts, but the canonical Playwright reporter is GitHub+HTML, not JSON/JUnit. Setting `PLAYWRIGHT_JSON_OUTPUT_NAME` does not activate a JSON reporter. Vitest jobs have neither configured machine-readable result export nor uploaded reports. Complete with case/setup durations, attempt identity, skipped/unreported distinction and reports retained for failed jobs (§8 E2–E4). |
-| REL-01 | ABSENT | P0 | No suite-level fixed-artifact repeatability campaign or controlled repeated-run dataset establishes the reported “same test, different result” rate; earlier bounded matrices qualify only their selected owners. §49 now records observed PASS→FAIL changes in unchanged owners across fresh CI sources, not a flake-rate estimate. Collect a bounded, predeclared repeated-run sample on fixed artifacts, retaining every outcome and order/seed/load condition. Report failure classes and sample uncertainty; do not claim a flaky-test list from searches or historical signals (§10). |
+| REL-01 | PARTIAL | P0 | §50 supplies a predeclared fixed-image165-execution owner dataset, retaining all six slot outcomes, case JSON, order/profile/resource receipts and first-failure traces; one identical CLI case fails twice and passes once. Its network-none browser profile also induces offline presentation, isolated by a separately declared bridge control. This is bounded evidence, not a suite-level/CI flake-rate estimate. Broader fixed-artifact/load qualification, phase/root-cause isolation and sample uncertainty remain open; historical signals or isolated greens do not close them (§10,§49–50). |
 | REL-02 | PARTIAL | P1 | Several deadline layers coexist: process helpers, test/hook timeouts, 120s web-server readiness and 70s quota reservation fixtures. A linked-directory case explicitly waits 61s inside a 95s test. Audit each owner and measure setup/body/cleanup/quota separately. Complete with event-based readiness where appropriate and inner deadline + cleanup margin below its enclosing deadline; preserve tests whose elapsed time is itself the requirement (§8 E4–E6). |
 | REL-03 | PARTIAL | P0 | Existing helpers preserve some code/signal evidence, but `installed-process.ts` rejects on its deadline immediately after `child.kill('SIGKILL')`, before observing close; signal metadata is logged separately and not in its public legacy result shape. Other process fixtures duplicate helpers with differing receipts. Verify process-tree retirement, settled cleanup and bounded value-free timeout/phase diagnostics for the actual affected helpers; do not infer leaked descendants merely from this static risk (§8 E5). |
 | REL-04 | PARTIAL | P0 | Canonical E2E forces `--retries=0`, while base config says CI retries=2 and `trace: 'on-first-retry'`. Thus the normal base-inheriting canonical path produces no retry-triggered trace. Demo independently uses `retain-on-failure`. Align documented/direct/canonical policy and retain useful first-failure evidence without adding success-masking retries; qualify artifact bounds and failure paths (§8 E4). |
@@ -1279,3 +1279,43 @@ These runs are **not a controlled same-artifact repetition**: they have differen
 4. Treat owner-scoped fixes as owner-scoped evidence only. Requalify the affected full boundaries after controlled corrections; neither a focused pass nor a high aggregate pass percentage closes suite reliability.
 
 This increment changes **audit/evidence only**: no tests, runtime/CI configuration, references, deadlines or assertions are modified; no application test or workflow is rerun. REL-01 remains **ABSENT** for the controlled campaign, the other reliability/reporting criteria remain open, and **all20 FIX criteria remain PARTIAL**. The dataset above motivates that work; it does not complete it.
+
+## 50. Predeclared Fixed-Artifact Owner Sample and a Network-Profile Control
+
+The user asks to continue with the revised reproducibility priority. Do not repair tests or rerun GitHub CI first. Retain the existing Make-built **`6a0714a3d2c5c61b83389428179fe7f0f078966b532a869869e22a5888b1669f`** by digest, with included source `cbfa8300` and documentary review head `25c4734f`. No rebuild, source/fixture overlay or application/runtime flag change occurs.
+
+Before execution, declare exactly **three repetitions** of the four unchanged implicated unit-owner files (49 cases) and all six existing paged-history browser scenes. The six-slot order is unit1/browser1/unit2/browser2/unit3/browser3, with fresh containers, one worker/zero retries, original test sequencing, unchanged deadlines/tolerances and no snapshot updates. Each slot has a2-CPU quota,8GiB memory/no additional swap,1GiB shared memory and network=none with loopback available; CPU affinity/other host workloads are not eliminated. Capture other-container snapshots and streaming CPU/memory/I/O telemetry. A900s external whole-container safety bound has a10s retirement allowance; it never fires. This is **not** a claim of GitHub-host equivalence.
+
+The complete [sanitized fixed-image dataset](./evidence/reliability-6a0714a3.json) retains declaration/driver hashes, exact versions, every slot disposition, case-report/log/telemetry hashes, selected per-case durations and the separately declared follow-up. Execution spans2026-12-02T05:59:28Z–06:05:36Z:
+
+| Declared slot | Passed | Failed | Actual failure |
+|---|---:|---:|---|
+| unit1 | 48 | 1 | Regular native help/pass-through `/quit` refusal |
+| browser1 | 4 | 2 | Mobile dark/light screenshot with offline banner |
+| unit2 | 48 | 1 | Same regular native help/pass-through case |
+| browser2 | 4 | 2 | Same two mobile captures |
+| unit3 | 49 | 0 | None; do not use this green to replace unit1/2 |
+| browser3 | 4 | 2 | Same two mobile captures |
+| **Declared sample** | **157** | **8** | **All165 planned cases reported; zero skips/unreported** |
+
+No setup/native/OOM exit occurs. Raw Vitest JSON contains all49 case results per slot and file timing; do not mistake its nested-suite counter for four distinct files. Raw Playwright JSON retains every attempt and attaches **six first-failure traces** under `--trace=retain-on-failure` with zero retries. The normal application/Chromium profiles are unchanged; Playwright's transform host retains its existing scoped two flags. Reporters/trace collection differ from historical CI, so they are fixed measurement inputs, not an assertion of zero observation overhead.
+
+**Actual same-artifact variation:** the identical regular help/pass-through case returns FAIL/FAIL/PASS, with body durations10774/10726/823ms. Both failures retain the correct runtime refusal of `/quit` during an active response and the unchanged10s exit poll. This reproduces the CI failure family without changing that owner. The visual readiness marker is not a sufficient command-admission receipt; its precise lifecycle cause/fix remains open. Do not turn two failures in three selected repetitions into a general CI failure probability.
+
+All PlantUML, configuration-defaults and transfer cases pass in this sample. That does **not** resolve their CI failures or the timeout→mock/HTTP429/cleanup cascade hypotheses. The six numeric-budget cases repeatedly measure4482–4599ms under their unchanged5000ms parent; this is a measured narrow margin, not proof of invalid parent/child nesting or permission to enlarge deadlines.
+
+### Separate Network Control: Do Not Repair Measurement-Induced Screenshots
+
+All three original browser slots pass the desktop-dark pagination anchor assertion that failed in CI, but fail mobile screenshots containing **Offline — server actions are temporarily unavailable**. Keep those six failed comparisons; do not regenerate references, loosen the2% ceiling or classify them as the historical44.78125px anchor incident.
+
+After the sample completes, declare a **separate** three-probe diagnostic on the same image and resource limits: one blank Chromium online-state observation per network mode, then one unchanged six-case browser run with network=bridge as the only intentionally changed execution factor. Keep the existing synthetic/mocked APIs and loopback application servers; no real-account or live-service mode is introduced.
+
+- Chromium reports **`navigator.onLine=false` with network=none**, **true with bridge**, in the same156.0.8078.114 binary. Production `PwaStatus` initializes from that real signal.
+- The bridge-only application control returns **six PASS/zero FAIL**, with identical assertions and references. Its log/report/telemetry hashes are recorded separately in the dataset.
+- This controls the measurement-induced offline presentation, **not** every possible layout cause, historical CI anchor drift, suite health or the original campaign's failures. It is not a fourth successful repetition or a retry-until-green replacement.
+
+### Qualification Boundary
+
+**REL-01 advances ABSENT→PARTIAL** because a bounded, predeclared fixed-artifact dataset now exists for these owners. Closed count stays2/35; all20 FIX criteria remain PARTIAL. OBS-01/REL-04 improve only for this operational sample: built-in JSON/first-failure traces are actually retained here, but canonical CI still lacks complete unit exports and first-failure browser tracing. No complete-suite/CI qualification, stable performance baseline or native cure follows.
+
+The next implicated boundary is now concrete: instrument/correlate actual CLI agent settlement and command admission, rather than adding sleeps, trusting an old rendered hint, changing refusal policy or raising the exit timeout. Preserve the unreproduced HTTP/cleanup/anchor incidents independently. No production/test/CI configuration or screenshot file changes in this increment.
