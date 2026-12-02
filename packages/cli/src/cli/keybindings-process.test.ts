@@ -75,7 +75,7 @@ async function interactive(test: Awaited<ReturnType<typeof fixture>>, mode: Mode
     }, { timeout: 10_000 });
   };
   const exit = async () => {
-    if (original.includes('[Mock AI Response]')) await vi.waitFor(async () => {
+    if (stripVTControlCharacters(original).includes('[Mock AI Response]')) await vi.waitFor(async () => {
       expect(await readFile(test.turnMarker, 'utf8')).toBe('observed');
       const text = stripVTControlCharacters(original);
       expect(text.lastIndexOf('editor ready · Enter send')).toBeGreaterThan(text.lastIndexOf('[Mock AI Response]'));

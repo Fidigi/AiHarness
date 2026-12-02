@@ -2,7 +2,7 @@
 
 > **Status: IN PROGRESS** (2026-12-02)
 >
-> Source review and the first authenticated GitHub CI failure inventory are recorded. Bounded Docker repair and reliability receipts are recorded in §12–50, including the strict-JSON child snapshot producer (§18); its four browser references are subsequently regenerated under explicit §47 authorization. FIX-02 now follows the already approved PLG-03 package precedence (§20), with173 owning cases passing; its final expanded command retains a native SIGSEGV. FIX-15 now has all42 affected browser variants passing in one zero-retry campaign (§22), alongside the earlier31 HTTP/store controls; its seven Settings strict-test diagnostics are subsequently resolved in §37. Fresh authorized CI46722960161 finishes with12321 unit PASS/one FAIL and906 browser PASS/six FAIL; §46 records all outcomes and three bounded locally verified fixture corrections. §47 records the subsequent explicit authorization and narrowly scoped regeneration of those four child PNGs. Fresh CI46739416247 then passes all12322 unit cases and911 of912 browser cases; §48 retains its one failure and a controlled, locally verified fixture correction. The third fresh CI46755060337 then fails16 unit cases and one browser case, plus one cleanup error, across unchanged incident owners (§49). The prior focused greens and one-failure CI do not establish a stable residual defect list or reproducibility. No repair criterion is closed by these owning-scope batches. §50 now records a predeclared165-execution fixed-artifact owner sample, including two failures/one pass of the same CLI case, retained first-failure traces and a separate network-profile control. REL-01 advances to PARTIAL, not suite qualification. Controlled repeatability, first-failure observability and settled isolation remain priorities; cost baselines and coverage publication also remain open.
+> Source review and the first authenticated GitHub CI failure inventory are recorded. Bounded Docker repair and reliability receipts are recorded in §12–51, including the strict-JSON child snapshot producer (§18); its four browser references are subsequently regenerated under explicit §47 authorization. FIX-02 now follows the already approved PLG-03 package precedence (§20), with173 owning cases passing; its final expanded command retains a native SIGSEGV. FIX-15 now has all42 affected browser variants passing in one zero-retry campaign (§22), alongside the earlier31 HTTP/store controls; its seven Settings strict-test diagnostics are subsequently resolved in §37. Fresh authorized CI46722960161 finishes with12321 unit PASS/one FAIL and906 browser PASS/six FAIL; §46 records all outcomes and three bounded locally verified fixture corrections. §47 records the subsequent explicit authorization and narrowly scoped regeneration of those four child PNGs. Fresh CI46739416247 then passes all12322 unit cases and911 of912 browser cases; §48 retains its one failure and a controlled, locally verified fixture correction. The third fresh CI46755060337 then fails16 unit cases and one browser case, plus one cleanup error, across unchanged incident owners (§49). The prior focused greens and one-failure CI do not establish a stable residual defect list or reproducibility. No repair criterion is closed by these owning-scope batches. §50 now records a predeclared165-execution fixed-artifact owner sample, including two failures/one pass of the same CLI case, retained first-failure traces and a separate network-profile control. REL-01 advances to PARTIAL, not suite qualification. §51 then captures a raw-versus-decoded exit-guard bypass and corrects only the fixture condition;29 owning/decoder cases and a fixed three-slot147-execution comparison pass, without global qualification. Controlled repeatability, first-failure observability and settled isolation remain priorities; cost baselines and coverage publication also remain open.
 
 ## 1. Audit Reference
 
@@ -35,7 +35,7 @@ These statuses describe improvement criteria, not the percentage of tests passin
 | `ABSENT` | 2 | Pinned coverage baseline and GitHub coverage publication are missing |
 | `TO BE DEFINED` | 0 | Hosting scope resolved by the user's correction |
 | `BLOCKED` | 0 | No audit-wide blocker; complete runtime qualification remains outstanding |
-| `IN PROGRESS` | 0 | Bounded repair/reliability receipts are recorded in §12–50; all affected criteria remain PARTIAL pending complete qualification |
+| `IN PROGRESS` | 0 | Bounded repair/reliability receipts are recorded in §12–51; all affected criteria remain PARTIAL pending complete qualification |
 | `GAP ACCEPTED` | 0 | No improvement has been declined by an explicit final decision |
 | **Total** | **35** | **5.7% closed: (2 + 0) / 35 × 100** |
 
@@ -1319,3 +1319,46 @@ After the sample completes, declare a **separate** three-probe diagnostic on the
 **REL-01 advances ABSENT→PARTIAL** because a bounded, predeclared fixed-artifact dataset now exists for these owners. Closed count stays2/35; all20 FIX criteria remain PARTIAL. OBS-01/REL-04 improve only for this operational sample: built-in JSON/first-failure traces are actually retained here, but canonical CI still lacks complete unit exports and first-failure browser tracing. No complete-suite/CI qualification, stable performance baseline or native cure follows.
 
 The next implicated boundary is now concrete: instrument/correlate actual CLI agent settlement and command admission, rather than adding sleeps, trusting an old rendered hint, changing refusal policy or raising the exit timeout. Preserve the unreproduced HTTP/cleanup/anchor incidents independently. No production/test/CI configuration or screenshot file changes in this increment.
+
+## 51. Captured CLI Exit-Guard Bypass: Project Before Testing Readiness
+
+Continue the now-specific CLI investigation without changing application admission or deadlines. A source-level hypothesis is narrower than the preliminary phase suspicion in §50: the helper decides whether to execute its readiness wait with **raw** `original.includes('[Mock AI Response]')`, although `visible()` and the assertions inside that wait use decoded terminal text.
+
+Before execution, declare exactly **three** diagnostic repetitions of the existing regular native help/pass-through case on the retained6a0714a3 image, one worker/zero retries,2-CPU/8GiB/no-swap/1GiB-shm/network-none profile. Enable only the fixture's already existing `AIH_KEYBINDING_EVIDENCE_DIR` export, which writes raw/plain PTY/configuration/exit evidence in `finally`; no source overlay, application flags or assertions change. Each probe selects one case and explicitly leaves22 unselected. The [sanitized diagnosis/candidate inventory](./evidence/keybinding-raw-guard-3213d630.json) retains declaration hashes, every outcome and capture/report/log hashes:
+
+| Before probe | Selected case | Raw reply literal present | Decoded reply present | Busy `/quit` refusal |
+|---|---|---|---|---|
+| 1 | **FAIL**,10827ms | false | true | true |
+| 2 | PASS,783ms | false | true | false |
+| 3 | PASS,884ms | false | true | false |
+
+Actual raw reply fragments include **`[Moc\x1b[<1uk AI Response]`** and **`[Mock\x1b[<1u AI Response]`**. A complete valid Kitty restoration CSI frame interrupts the printable literal. The outer raw condition is false in **all three actual captures**, so neither the next-tick receipt nor the fresh-render readiness assertion runs. The failing capture then sends `/quit` during active-response admission, which correctly refuses it. Two passing captures also skip the wait but happen to close successfully; those greens are not evidence that the fence worked.
+
+This explains the captured fixture failure mechanism without claiming that every historical CLI failure had identical framing. It also narrows §50's provisional inference: the demonstrated issue is **bypassing the existing wait**, not proof that the runtime's command refusal is wrong or that a checked fresh-render receipt necessarily failed. §42's strengthened readiness assertions were not always reached.
+
+### Minimal Owning Correction and Coverage
+
+Existing five-vector terminal projection coverage already binds private CSI/OSC handling, including acquisition inside a printable reply. It does not contain the observed restoration frame bisecting `Mock`. Reuse that table for **one** additional observed-byte vector; do not add a new helper/framework or weaken the raw evidence.
+
+Change only the exit condition to `stripVTControlCharacters(original).includes(...)`, using the existing projection consistently before deciding whether to execute the **unchanged** readiness wait. Keep the original marker/freshness checks, exact exit-code assertion, raw teardown assertions,10s inner polls and30s owning parents. No application/store/security code, global deadline, runtime profile, screenshot or tolerance changes. The test/decoder inputs in the checkout match the frozen candidate image hashes, and the emitted CLI/Core/Server entry JavaScript plus Web index are byte-identical between before/after images; their hashes are retained in the inventory.
+
+### Frozen Candidate Qualification
+
+Make builds and retains `ai-harness:keybinding-raw-guard-final`, manifest **`3213d6305978891e1d419c57e2556c55922c18cfcb1a086640e936f80299a40b`**:
+
+```bash
+make test IMAGE_TEST_RUN=ai-harness:keybinding-raw-guard-final \
+  TEST_ARGS='packages/cli/src/cli/keybindings-process.test.ts packages/cli/src/cli/terminal-output.test.ts'
+```
+
+**All29 owning/decoder cases PASS**,26.63s. Workspace/parity typecheck **PASS**; both modified strict/no-unused roots **PASS**. No fixture/source edits occur after this image is frozen.
+
+Predeclare exactly three follow-up49-case unit-owner slots matching §50's four files, CLI arguments/default sequencer, metadata prelude and bounded resources; no raw-export environment is added to this matrix. Every slot uses that one new digest in a fresh container and retains JSON/CPU/memory/I/O evidence. Outcomes are **49/49 PASS in each slot:147 executions**, all exits0, with no OOM or external safety stop. The formerly failing regular help case measures825/821/821ms. The earlier failed before slots remain failed; this finite selected-scope comparison is not a reliability-rate estimate or a replacement for complete CI.
+
+One separately declared candidate raw-export probe selects the same regular help case: **PASS,830ms**,22 other cases unselected. Its raw reply still contains the splitting restoration frame, its decoded reply is intact, and no busy refusal occurs. The corrected condition now reaches the original readiness checks instead of relying on the absence/timing of a legitimate protocol frame.
+
+Preserve measurement setup limits: an initially premature matrix launcher refuses to start while type gates are pending, with zero case executions; it is not counted as a repetition. A metadata summarizer's first version mistakenly treated Vitest5 `skipped` rows as executed; correcting that parser against unchanged raw JSON preserves all22 unselected rows per focused probe, never fictitious passes. No application-test result is replaced by either metadata-tool correction.
+
+Owning log SHA256 **`a74fa5e46ada04528fae4e717c9928b7d5163fe5d9f38a9f5e37b1d3a7a3f3c7`**; workspace/parity **`05a0c5c20da0602a4eb6833d8ae44871b6ebb60530ec61c9f5ea28fb302e13ec`**; strict roots exit0/empty output. All before/after case, raw capture, report and telemetry hashes appear in the versioned inventory.
+
+**All20 FIX criteria remain PARTIAL.** This is a captured owner-scoped fixture correction, not a passing full-root/all-nine/fresh-CI campaign, native cure or diagnosis of the unreproduced HTTP/cleanup/anchor incidents. No workflow is rerun in this increment.
