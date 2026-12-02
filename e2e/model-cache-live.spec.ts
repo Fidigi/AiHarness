@@ -131,8 +131,13 @@ for (const [locale, theme, width] of [['en', 'light', 1280], ['fr', 'dark', 390]
       if (width < 600) await page.getByRole('button', { name: 'Afficher ou masquer la navigation', exact: true }).click();
       await page.getByRole('button', { name: locale === 'fr' ? 'Nouvelle conversation' : 'New chat', exact: true }).click();
       await page.getByRole('textbox', { name: locale === 'fr' ? 'Zone de rédaction' : 'Message composer' }).fill('Route this browser request');
+      const physicalAdmission = page.waitForResponse(response => response.url() === `${base}/api/agent/runs`
+        && response.request().method() === 'POST' && response.status() === 202);
       await page.getByRole('button', { name: locale === 'fr' ? 'Envoyer' : 'Send', exact: true }).click();
       await expect(page.locator('.message.assistant')).toContainText('Physical browser response.');
+      const { run: physicalRun } = await (await physicalAdmission).json();
+      // Streamed text can be visible before the assistant's durable terminal append.
+      expect((await services.agentRuntime.wait(physicalRun.id))?.phase).toBe('completed');
       expect(calls).toBe(1); expect(routes).toBe(1);
       await page.reload(); await expect(page.locator('.message.assistant')).toContainText('Physical browser response.');
       const id = new URL(page.url()).pathname.split('/').at(-1)!;
@@ -142,9 +147,13 @@ for (const [locale, theme, width] of [['en', 'light', 1280], ['fr', 'dark', 390]
       expect(calls).toBe(1); expect(routes).toBe(1);
       await services.extensionRegistry.unload('browser-router');
       await page.getByRole('textbox', { name: locale === 'fr' ? 'Zone de rédaction' : 'Message composer' }).fill('Continue without the router');
+      const resumedAdmission = page.waitForResponse(response => response.url() === `${base}/api/agent/runs`
+        && response.request().method() === 'POST' && response.status() === 202);
       await page.getByRole('button', { name: locale === 'fr' ? 'Envoyer' : 'Send', exact: true }).click();
       await expect(page.locator('.message.assistant')).toHaveCount(2);
       await expect(page.locator('.message.assistant').last()).toContainText('Physical browser response.');
+      const { run: resumedRun } = await (await resumedAdmission).json();
+      expect((await services.agentRuntime.wait(resumedRun.id))?.phase).toBe('completed');
       await page.reload(); await expect(page.locator('.message.assistant')).toHaveCount(2);
       const resumed = await page.request.get(`${base}/api/sessions/${id}`).then(response => response.json());
       expect(resumed.messages.at(-1)).toMatchObject({ provider: 'physical-proof', model: 'physical-proof',
