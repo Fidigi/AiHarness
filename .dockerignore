@@ -35,6 +35,8 @@ yarn-debug.log*
 playwright-report/
 test-results/
 unit-test-results/
+repro-results/
+repro-image/
 
 # Fichiers de configuration Docker (non nécessaires dans le contexte)
 .docker/*
@@ -52,6 +54,8 @@ unit-test-results/
 !.docker/run-e2e.mjs
 !.docker/run-unit.sh
 !.docker/run-unit.test.mjs
+!.docker/run-repro.mjs
+!.docker/run-repro.test.mjs
 !.docker/test-fonts.conf
 !.docker/test-fonts.test.mjs
 !.docker/install-plantuml.mjs

@@ -1,0 +1,124 @@
+import assert from 'node:assert/strict';
+import { mkdtemp, mkdir, writeFile, readFile, rm } from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import test from 'node:test';
+import { prepare, campaign } from './run-repro.mjs';
+import { ciPartitions } from './e2e-suites.mjs';
+
+const image = `sha256:${'a'.repeat(64)}`;
+async function probe(options, check) {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'aih-repro-')), output = path.join(root, 'results');
+  const calls = []; let pass = 0, inspections = 0;
+  const status = () => options.exits?.[pass - 1] ?? 0;
+  const run = async (command, args) => {
+    calls.push({ command, args });
+    if (command === 'bash') {
+      pass++; const dir = args[3]; await mkdir(dir);
+      await writeFile(path.join(dir, 'container.json'), JSON.stringify({ imageId: image, exitCode: status() }));
+      await writeFile(path.join(dir, 'export.json'), JSON.stringify({ runnerExitCode: status(), report: status() === 139 ? 'unavailable' : 'copied' }));
+      if (status() !== 139) await writeFile(path.join(dir, 'vitest.json'), '{"numTotalTests":1}');
+      return { status: status(), output: '' };
+    }
+    if (args[0] === 'image') return { status: 0, output: ++inspections === options.disappearAt ? 'unavailable' : image };
+    if (args[0] === 'info') return { status: 0, output: '{"cpus":4,"memoryBytes":7000000000}' };
+    if (args[0] === 'create') { pass++; return { status: options.createExit ?? 0, output: '' }; }
+    if (args[0] === 'start') return { status: status(), output: '' };
+    if (args[0] === 'inspect') return { status: 0, output: JSON.stringify({ imageId: options.mismatch ? 'other-image' : image, exitCode: status() }) };
+    if (args[0] === 'cp') {
+      const dir = args.at(-1); await mkdir(dir, { recursive: true });
+      if (args[1].endsWith('/test-results')) {
+        await writeFile(path.join(dir, 'e2e-suites.json'), '{"status":0}');
+        for (const name of ['standard', ...ciPartitions[(options.partition ?? 1) - 1].suites]) {
+          const report = path.join(dir, `partition-${options.partition ?? 1}/${name}`); await mkdir(report, { recursive: true });
+          if (!(options.missing && name === 'standard')) await writeFile(path.join(report, 'report.json'), '{"stats":{"expected":1}}');
+        }
+      }
+      return { status: 0, output: '' };
+    }
+    return { status: 0, output: '' };
+  };
+  try { await check({ root, output, calls, run }); }
+  finally { await rm(root, { recursive: true, force: true }); }
+}
+
+test('unit first failure survives two later greens on the exact frozen image', async () => {
+  await probe({ exits: [1, 0, 0] }, async ({ output, calls, run }) => {
+    await prepare(image, 'unit', '3', output, run); assert.equal(await campaign(output, run), 1);
+    const result = JSON.parse(await readFile(path.join(output, 'campaign.json')));
+    assert.deepEqual(result.passes.map(p => p.runnerExitCode), [1, 0, 0]);
+    const units = calls.filter(c => c.command === 'bash'); assert.equal(units.length, 3);
+    assert(units.every(c => c.args[1] === image));
+    assert(units.every(c => c.args.slice(-2).join(' ') === '--shard=3/4 --retry=0'));
+    assert.equal(new Set(units.map(c => c.args[2])).size, 3);
+    assert(result.passes.every(p => p.resourcesUnavailable && p.resourceSamples === 0));
+  });
+});
+
+test('simulated native139 keeps unavailable evidence and cannot become a green campaign', async () => {
+  await probe({ exits: [139, 0, 0] }, async ({ output, run }) => {
+    await prepare(image, 'unit', 1, output, run); assert.equal(await campaign(output, run), 1);
+    const result = JSON.parse(await readFile(path.join(output, 'campaign.json')));
+    assert.deepEqual(result.passes.map(p => p.exitCode), [139, 0, 0]);
+    assert.equal(result.passes[0].collectionFailed, true);
+    assert(result.passes.slice(1).every(p => !p.collectionFailed));
+    assert.equal(JSON.parse(await readFile(path.join(output, 'pass-1/unit/export.json'))).report, 'unavailable');
+  });
+});
+
+test('all four E2E partitions use complete canonical ownership in three fresh containers', async () => {
+  for (const partition of [1, 2, 3, 4]) await probe({ partition }, async ({ output, calls, run }) => {
+    await prepare(image, 'e2e', partition, output, run); assert.equal(await campaign(output, run), 0);
+    const creates = calls.filter(c => c.args[0] === 'create'); assert.equal(creates.length, 3);
+    assert(creates.every(c => c.args.includes('--pull=never') && c.args.includes('--shm-size=1g')));
+    assert(creates.every(c => c.args.slice(-3).join(' ') === `node .docker/run-e2e.mjs --ci-partition=${partition}/4`));
+    assert(creates.every(c => c.args.includes(image) && !c.args.some(a => /--grep|--last-failed|--update/.test(a))));
+    assert.equal(calls.filter(c => c.args[0] === 'rm').length, 3);
+  });
+});
+
+test('E2E missing report or wrong container identity fails even nominal runner success', async () => {
+  for (const failure of [{ missing: true }, { mismatch: true }]) await probe(failure, async ({ output, run }) => {
+    await prepare(image, 'e2e', 1, output, run); assert.equal(await campaign(output, run), 1);
+    const result = JSON.parse(await readFile(path.join(output, 'campaign.json')));
+    assert(result.passes.every(p => p.runnerExitCode === 0 && p.collectionFailed && p.exitCode === 1));
+  });
+});
+
+test('immutable identity loss stops safely and records remaining passes as not-run', async () => {
+  await probe({ disappearAt: 2 }, async ({ output, calls, run }) => {
+    await prepare(image, 'unit', 1, output, run); assert.equal(await campaign(output, run), 1);
+    const result = JSON.parse(await readFile(path.join(output, 'campaign.json')));
+    assert(result.passes.every(p => p.status === 'not-run')); assert.equal(result.passes[0].reason, 'image-unavailable');
+    assert(!calls.some(c => c.command === 'bash' || c.args[0] === 'create'));
+  });
+});
+
+test('invalid selectors and stale plan/ledger never overwrite earlier evidence', async () => {
+  await probe({}, async ({ root, output, run }) => {
+    for (const args of [['mutable:tag', 'unit', 1], [image, 'other', 1], [image, 'unit', 0]]) {
+      await assert.rejects(prepare(...args, output, run));
+    }
+    await prepare(image, 'unit', 1, output, run); const original = await readFile(path.join(output, 'plan.json'));
+    await assert.rejects(prepare(image, 'unit', 1, output, run)); assert.deepEqual(await readFile(path.join(output, 'plan.json')), original);
+    assert.equal(await campaign(output, run), 0); const result = await readFile(path.join(output, 'campaign.json'));
+    await assert.rejects(campaign(output, run)); assert.deepEqual(await readFile(path.join(output, 'campaign.json')), result);
+    assert(output.startsWith(root));
+  });
+});
+
+test('manual workflow freezes one archive, publishes plans first and preserves failed matrices', async () => {
+  const source = await readFile('.github/workflows/ci.yml', 'utf8');
+  assert.match(source, /reproducibility:\n[\s\S]*type: boolean\n        default: false/);
+  assert.match(source, /contents: read/); assert.doesNotMatch(source, /pull_request_target|contents: write/);
+  const ordinary = source.slice(0, source.indexOf('  repro-image:'));
+  assert.equal((ordinary.match(/if: \$\{\{ !inputs.reproducibility \}\}/g) ?? []).length, 4);
+  assert.match(ordinary, /Excluded ordinary CI gate/);
+  const repeated = source.slice(source.indexOf('  repro-test:'), source.indexOf('  repro-success:'));
+  assert.match(repeated, /fail-fast: false/); assert.match(repeated, /kind: \[unit, e2e\]/); assert.match(repeated, /partition: \[1, 2, 3, 4\]/);
+  assert.match(repeated, /sha256sum --check archive.sha256/); assert.doesNotMatch(repeated, /docker build|make test-e2e|make test /);
+  assert(repeated.indexOf('Publish plan before') < repeated.indexOf('Execute exactly three'));
+  assert.match(repeated, /if: \$\{\{ !cancelled\(\) \}\}/); assert.match(repeated, /github.run_attempt/);
+  assert.match(source, /needs: \[repro-image, repro-test\]/);
+  for (const file of ['.docker/run-repro.mjs', '.docker/run-repro.test.mjs']) assert((await readFile(file)).length > 0);
+});

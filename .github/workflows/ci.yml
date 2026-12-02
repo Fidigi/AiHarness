@@ -6,17 +6,23 @@ on:
   pull_request:
     branches: [main, develop]
   workflow_dispatch:
+    inputs:
+      reproducibility:
+        description: 'Run three complete test passes on one frozen image (about 3x test cost)'
+        type: boolean
+        default: false
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}-${{ inputs.reproducibility && github.run_id || 'normal' }}
+  cancel-in-progress: ${{ !inputs.reproducibility }}
 
 permissions:
   contents: read
 
 jobs:
   typecheck:
-    name: Typecheck
+    if: ${{ !inputs.reproducibility }}
+    name: ${{ inputs.reproducibility && 'Excluded ordinary Typecheck' || 'Typecheck' }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -29,7 +35,8 @@ jobs:
         run: make test-architecture
 
   test:
-    name: Unit tests (partition ${{ matrix.partition }}/4)
+    if: ${{ !inputs.reproducibility }}
+    name: ${{ inputs.reproducibility && 'Excluded ordinary unit tests' || 'Unit tests' }} (partition ${{ matrix.partition }}/4)
     runs-on: ubuntu-latest
     strategy:
       # Report every partition's result even if a sibling fails.
@@ -54,7 +61,8 @@ jobs:
           if-no-files-found: warn
 
   test-e2e:
-    name: E2E tests (partition ${{ matrix.partition }}/4)
+    if: ${{ !inputs.reproducibility }}
+    name: ${{ inputs.reproducibility && 'Excluded ordinary E2E tests' || 'E2E tests' }} (partition ${{ matrix.partition }}/4)
     runs-on: ubuntu-latest
     strategy:
       # Keep every partition's failures and artifacts; do not cancel siblings.
@@ -81,7 +89,8 @@ jobs:
           if-no-files-found: ignore
 
   build-prod:
-    name: Production image build
+    if: ${{ !inputs.reproducibility }}
+    name: ${{ inputs.reproducibility && 'Excluded ordinary production build' || 'Production image build' }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -91,8 +100,8 @@ jobs:
         run: make build-prod
 
   ci-success:
-    name: CI success
-    if: always()
+    name: ${{ inputs.reproducibility && 'Excluded ordinary CI gate' || 'CI success' }}
+    if: ${{ always() && !inputs.reproducibility }}
     needs: [typecheck, test, test-e2e, build-prod]
     runs-on: ubuntu-latest
     steps:
@@ -103,3 +112,95 @@ jobs:
             exit 1
           fi
           echo "All required jobs succeeded."
+
+  repro-image:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.reproducibility }}
+    name: Freeze reproducibility image
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - name: Record campaign scope before building
+        run: |
+          mkdir repro-image
+          git rev-parse HEAD > repro-image/source.commit
+          git rev-parse 'HEAD^{tree}' > repro-image/source.tree
+          printf '%s\n' '{"passes":[1,2,3],"kinds":["unit","e2e"],"partitions":[1,2,3,4],"plannedInvocations":24,"retries":0}' > repro-image/campaign.json
+      - name: Build once and retain immutable image archive
+        run: |
+          set -euo pipefail
+          image="ai-harness:repro-${{ github.run_id }}-${{ github.run_attempt }}"
+          make build-test IMAGE_TEST="$image"
+          docker image inspect "$image" --format '{{.Id}}' > repro-image/image.id
+          docker save "$image" | gzip -1 > repro-image/image.tar.gz
+          (cd repro-image && sha256sum image.tar.gz > archive.sha256)
+      - name: Upload frozen image and initial plan
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v6
+        with:
+          name: repro-image-attempt-${{ github.run_attempt }}
+          path: repro-image/
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: error
+
+  repro-test:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.reproducibility }}
+    needs: repro-image
+    name: Repro ${{ matrix.kind }} partition ${{ matrix.partition }}/4
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        kind: [unit, e2e]
+        partition: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v6
+        with:
+          name: repro-image-attempt-${{ github.run_attempt }}
+          path: repro-image/
+      - name: Verify and load the shared image
+        run: |
+          set -euo pipefail
+          (cd repro-image && sha256sum --check archive.sha256)
+          docker load --input repro-image/image.tar.gz
+          rm repro-image/image.tar.gz
+      - name: Prepare partition plan and resource provenance
+        run: |
+          node .docker/run-repro.mjs prepare "$(<repro-image/image.id)" '${{ matrix.kind }}' '${{ matrix.partition }}' repro-results
+          cp repro-image/source.commit repro-image/source.tree repro-image/archive.sha256 repro-results/
+      - name: Publish plan before tests can crash
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v6
+        with:
+          name: repro-plan-${{ matrix.kind }}-${{ matrix.partition }}-attempt-${{ github.run_attempt }}
+          path: repro-results/
+          retention-days: 7
+          if-no-files-found: error
+      - name: Execute exactly three fresh-container passes
+        run: node .docker/run-repro.mjs run repro-results
+      - name: Upload every pass including failures
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v6
+        with:
+          name: repro-results-${{ matrix.kind }}-${{ matrix.partition }}-attempt-${{ github.run_attempt }}
+          path: repro-results/
+          retention-days: 7
+          if-no-files-found: error
+
+  repro-success:
+    name: Reproducibility campaign result
+    if: ${{ always() && github.event_name == 'workflow_dispatch' && inputs.reproducibility }}
+    needs: [repro-image, repro-test]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require all passes and all partitions
+        run: |
+          if [[ '${{ needs.repro-image.result }}' != success || '${{ needs.repro-test.result }}' != success ]]; then
+            echo 'Campaign failed or incomplete; earlier failures remain failures.'
+            exit 1
+          fi
+          echo 'All three declared passes completed successfully; this is a finite campaign, not a flake-rate estimate.'
