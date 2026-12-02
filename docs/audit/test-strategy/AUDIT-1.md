@@ -2,7 +2,7 @@
 
 > **Status: IN PROGRESS** (2026-12-02)
 >
-> Source review and the first authenticated GitHub CI failure inventory are recorded. Bounded Docker repair and reliability receipts are recorded in §12–52, including the strict-JSON child snapshot producer (§18); its four browser references are subsequently regenerated under explicit §47 authorization. FIX-02 now follows the already approved PLG-03 package precedence (§20), with173 owning cases passing; its final expanded command retains a native SIGSEGV. FIX-15 now has all42 affected browser variants passing in one zero-retry campaign (§22), alongside the earlier31 HTTP/store controls; its seven Settings strict-test diagnostics are subsequently resolved in §37. Fresh authorized CI46722960161 finishes with12321 unit PASS/one FAIL and906 browser PASS/six FAIL; §46 records all outcomes and three bounded locally verified fixture corrections. §47 records the subsequent explicit authorization and narrowly scoped regeneration of those four child PNGs. Fresh CI46739416247 then passes all12322 unit cases and911 of912 browser cases; §48 retains its one failure and a controlled, locally verified fixture correction. The third fresh CI46755060337 then fails16 unit cases and one browser case, plus one cleanup error, across unchanged incident owners (§49). The prior focused greens and one-failure CI do not establish a stable residual defect list or reproducibility. No repair criterion is closed by these owning-scope batches. §50 now records a predeclared165-execution fixed-artifact owner sample, including two failures/one pass of the same CLI case, retained first-failure traces and a separate network-profile control. REL-01 advances to PARTIAL, not suite qualification. §51 then captures a raw-versus-decoded exit-guard bypass and corrects only the fixture condition;29 owning/decoder cases and a fixed three-slot147-execution comparison pass, without global qualification. §52 reproduces native upload ownership surviving a test timeout and poisoning the next case with429; the fixture now propagates owner cancellation and joins native scopes. The deliberately timed-out case remains failed while its neighbour passes, alongside17 owning controls/types and36 fixed-sample executions. Controlled repeatability, first-failure observability and settled isolation remain priorities; cost baselines and coverage publication also remain open.
+> Source review and the first authenticated GitHub CI failure inventory are recorded. Bounded Docker repair and reliability receipts are recorded in §12–53, including the strict-JSON child snapshot producer (§18); its four browser references are subsequently regenerated under explicit §47 authorization. FIX-02 now follows the already approved PLG-03 package precedence (§20), with173 owning cases passing; its final expanded command retains a native SIGSEGV. FIX-15 now has all42 affected browser variants passing in one zero-retry campaign (§22), alongside the earlier31 HTTP/store controls; its seven Settings strict-test diagnostics are subsequently resolved in §37. Fresh authorized CI46722960161 finishes with12321 unit PASS/one FAIL and906 browser PASS/six FAIL; §46 records all outcomes and three bounded locally verified fixture corrections. §47 records the subsequent explicit authorization and narrowly scoped regeneration of those four child PNGs. Fresh CI46739416247 then passes all12322 unit cases and911 of912 browser cases; §48 retains its one failure and a controlled, locally verified fixture correction. The third fresh CI46755060337 then fails16 unit cases and one browser case, plus one cleanup error, across unchanged incident owners (§49). The prior focused greens and one-failure CI do not establish a stable residual defect list or reproducibility. No repair criterion is closed by these owning-scope batches. §50 now records a predeclared165-execution fixed-artifact owner sample, including two failures/one pass of the same CLI case, retained first-failure traces and a separate network-profile control. REL-01 advances to PARTIAL, not suite qualification. §51 then captures a raw-versus-decoded exit-guard bypass and corrects only the fixture condition;29 owning/decoder cases and a fixed three-slot147-execution comparison pass, without global qualification. §52 reproduces native upload ownership surviving a test timeout and poisoning the next case with429; the fixture now propagates owner cancellation and joins native scopes. The deliberately timed-out case remains failed while its neighbour passes, alongside17 owning controls/types and36 fixed-sample executions. §53 separately controls the numeric-defaults timeout→fetch-spy self-capture→actualFetch recursion mechanism. A local finally-retirement hook retains the first failure but admits the next case only after mock/files/config cleanup;24 owning/store controls,types and33 fixed-sample executions pass. Initial latency and historical ENOTEMPTY are not diagnosed. Controlled repeatability, first-failure observability and settled isolation remain priorities; cost baselines and coverage publication also remain open.
 
 ## 1. Audit Reference
 
@@ -35,7 +35,7 @@ These statuses describe improvement criteria, not the percentage of tests passin
 | `ABSENT` | 2 | Pinned coverage baseline and GitHub coverage publication are missing |
 | `TO BE DEFINED` | 0 | Hosting scope resolved by the user's correction |
 | `BLOCKED` | 0 | No audit-wide blocker; complete runtime qualification remains outstanding |
-| `IN PROGRESS` | 0 | Bounded repair/reliability receipts are recorded in §12–52; all affected criteria remain PARTIAL pending complete qualification |
+| `IN PROGRESS` | 0 | Bounded repair/reliability receipts are recorded in §12–53; all affected criteria remain PARTIAL pending complete qualification |
 | `GAP ACCEPTED` | 0 | No improvement has been declined by an explicit final decision |
 | **Total** | **35** | **5.7% closed: (2 + 0) / 35 × 100** |
 
@@ -1420,3 +1420,55 @@ Owning log SHA256 **`b523090657889f67939e89dbed4d25903aeceac9ed35f9b2985d0351549
 Docker validation matches the sanitized inventory to both original reports/phase orders and all36 sample outcomes. `make lint-docs` passes162 Markdown/2149 local links; `git diff --check` passes. The first validator bind-mount attempt is retained as a setup failure (the external daemon cannot see the harness path); explicit `docker cp` inputs validate successfully without rerunning application tests.
 
 **All20 FIX criteria remain PARTIAL.** This qualifies the captured transfer-fixture isolation boundary, not the initial CI slowdown, configuration-defaults mock recursion/cleanup, PlantUML timeout, browser anchor drift, native incidents or whole-suite reliability. No workflow is rerun.
+
+## 53. Numeric Defaults: Join the Timed-Out Owner Before Reusing Its Fetch Spy
+
+Continue with `packages/server/src/api/configuration-defaults.test.ts`, not another fresh CI. Its existing11 cases already bind configuration precedence, six numeric profiles, all15 admitted wire projections per model, trust refusals, hidden-field rejection and unreadable-settings safety. The missing boundary is **timeout before asynchronous body/finally retirement**, while the next row reuses global fetch and the same files/store. Historical CI46755060337 times out the first sonnet row and immediately fails the next with recursive `actualFetch`; it separately reports `ENOTEMPTY` during suite teardown (§49).
+
+### One Controlled Negative
+
+Predeclare one before/one after diagnostic selecting those same two sonnet rows, with5000ms parents/zero retries and nine other cases unselected. Retain the full-context Make-built c5c8afaa image for the negative. A test-only overlay awaits the first real loopback POST's202 response **and the admitted run's actual completed settlement**, then holds delivery of that response. The actual test signal's timeout schedules gate rejection250ms later in both versions, safely sending the old body through its existing finally without issuing further provider calls. No production response, vendor transport or account is substituted. Diagnostic `it.for` supplies context solely for observation; the permanent table stays `it.each`.
+
+The [sanitized configuration-retirement inventory](./evidence/configuration-retirement-17fd4581.json) records the source/overlay/driver/plan hashes, monotonic phase receipts, raw reports and resources. The negative returns **two failed cases**, exit1:
+
+1. First row reaches its unchanged5000ms parent. At its `afterEach` boundary, its fetch mock and shared-state cleanup are **not retired**.
+2. Next row enters before the first finally. Its captured delegate is a mock; `vi.spyOn` returns **the same spy object** (`delegate === transport`, **`selfCapture=true`**).
+3. The new implementation forwards loopback requests to its captured `actualFetch`, which is that same newly reconfigured spy: **`RangeError: Maximum call stack size exceeded`**, matching the historical stack's recursive call site.
+4. Second cleanup ends **before first cleanup even starts**. Only after the declared250ms gate retirement does the old finally restore the mock and finish its trust/files/config writes.
+
+This confirms the self-capture mechanism under a controlled overlap, not the original slow operation. For diagnostic safety, the second-case observer joins first cleanup **after** the second failure and before suite teardown. Therefore it deliberately does **not** reproduce historical `ENOTEMPTY`, and that error is not causally closed.
+
+### Minimal Owning Correction, Not a Detached-Run Policy Change
+
+Only the numeric-table fixture changes: import Vitest's existing `onTestFinished`, register a local retirement promise immediately before the asynchronous scenario, and resolve it in an outer finally **after the original cleanup has exited**. Vitest awaits that promise before advancing to another case or suite teardown, even when the parent has timed out. The inner original cleanup still restores the transport and awaits trust/file/config writes; errors propagate, while retirement itself cannot hang solely because cleanup threw.
+
+Do not merely capture native fetch once outside the rows: that could hide the recursive delegate symptom while leaving the first mock restoration and shared file/config writes racing the next case. Do not copy the transfer fixture's cancellation solution indiscriminately: these are intentionally detached Server runs. Joining their existing body/finally preserves run semantics and all original `agentRuntime.wait` calls rather than inventing request-disconnect cancellation.
+
+Permanent `it.each` rows/names/count, actualFetch capture location, all assertions, test/hook deadlines, profiles and production source remain unchanged. No new framework, test case, retry, pause or golden update is added. Vitest5.0.3 documents async `onTestFinished` after `afterEach`; this serial owner uses its standard global API, not an unsupported extra `it.each` argument.
+
+### Same Fault, First Failure Preserved
+
+The single candidate diagnostic returns **one failed/one passed**, nine unselected, exit1:
+
+- First still reports **`Test timed out in5000ms`**. Its framework duration5300ms includes the now-awaited cleanup; this is **not** a raised5000ms deadline or a green command.
+- First spy restoration and complete cleanup exit now precede the next row's entry. At entry, both first-retirement receipts are true; the captured delegate is native/non-mock and **`selfCapture=false`**.
+- The next sonnet row passes all original wire/policy checks,4498ms, with no recursion. Both bodies' cleanup exits precede diagnostic teardown.
+
+Before reports5004ms for the timeout and282ms for the recursive case, whose reported duration includes diagnostic safe retirement. Phase receipts use `performance.now` and an append sequence; distinguish body timeout, `afterEach`, finally completion and terminal framework duration.
+
+### Frozen Qualification and Remaining Scope
+
+Final Make-built image **`17fd4581f979e8466e91a670d4f510a35ddd25260444371df0c8b0fd6b1fe010`**, retained as `ai-harness:configuration-retirement-final`, matches the checkout's owning input hash. Emitted CLI/Core/Server entries and Web index are byte-identical to c5c8afaa; hashes are in the inventory.
+
+```bash
+make test IMAGE_TEST_RUN=ai-harness:configuration-retirement-final \
+  TEST_ARGS='packages/server/src/api/configuration-defaults.test.ts packages/server/src/config/config-store.test.ts'
+```
+
+**24 owning/store controls PASS**,31.35s. Workspace/parity and the modified strict/no-unused root **PASS**, unchanged targetES2022/actual supported runtime libraries. Exactly three predeclared ordinary11-case slots on that fixed digest return **33 PASS**, all exits0, zero unselected/unreported/OOM/external safety stops. Two-CPU quota/8GiB/no extra swap/1GiB-shm/network-none, one worker/zero retries; host-before and CPU/memory/I/O records remain retained. Numeric rows still take **4457–4546ms** in these samples under their original5000ms parents: narrow budget margin remains an observation, **not** authorization to increase deadlines or a diagnosis of the initial CI slowdown.
+
+Owning log SHA256 **`626f2ef06fd2abecbe31c486d2c6568a084fada59912d7a87c5479f182bf7d85`**; workspace/parity **`05a0c5c20da0602a4eb6833d8ae44871b6ebb60530ec61c9f5ea28fb302e13ec`**; strict exits0/empty output. Every diagnostic/sample report, phase and telemetry hash is recorded separately. Ordinary greens do not replace the two deliberately failed diagnostic commands.
+
+Docker inventory validation matches both preserved timeouts, recursive spy identity, cleanup/next-entry ordering, raw hashes and all33 sample outcomes. `make lint-docs` passes162 Markdown/2150 local links; `git diff --check` passes after removing an extra final blank line.
+
+**All20 FIX criteria remain PARTIAL.** The captured row-isolation/recursive-spy mechanism is qualified; original latency, historical teardown `ENOTEMPTY`, PlantUML timeout, browser anchor drift, native incidents, canonical reporting and full-root reliability remain open. No push or workflow rerun.
