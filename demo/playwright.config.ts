@@ -12,7 +12,7 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   retries: 0,
   workers: 1,
-  reporter: [['list'], ['html', { outputFolder: 'demo/playwright-report', open: 'never' }]],
+  reporter: [['list'], ['html', { outputFolder: 'demo/playwright-report', open: 'never' }], ['json']],
   use: {
     baseURL: `http://127.0.0.1:4173${base}`,
     trace: 'retain-on-failure',

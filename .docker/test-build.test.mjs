@@ -96,7 +96,7 @@ test('Vite dev owning host keeps its cwd and options while disabling Maglev', as
   assert.equal(host.command, 'node --no-maglev ../../node_modules/vite/bin/vite.js');
   assert.equal(host.cwd, path.join(root, 'packages/web'));
   assert.equal(host.timeout, 120 * 1000);
-  assert.equal(host.reuseExisting, false);
+  assert.equal(host.reuseExistingServer, false);
 });
 
 test('Web build stops at the first failed phase without retries or lost termination evidence', () => {

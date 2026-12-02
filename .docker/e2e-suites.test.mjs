@@ -55,6 +55,28 @@ test('default executes every owning configuration with zero retries, one worker 
   }
 });
 
+test('all owning configs retain active JSON and retry-zero failure traces', async () => {
+  const previous = { CI: process.env.CI, DEMO_E2E: process.env.DEMO_E2E };
+  process.env.CI = 'true';
+  try {
+    for (const file of ['../playwright.config.ts', '../demo/playwright.config.ts']) {
+      const { default: config } = await import(file);
+      assert.ok(config.reporter.some(([name]) => name === 'json'));
+      assert.ok(config.reporter.some(([name]) => name === 'html'));
+      assert.equal(config.use.trace, 'retain-on-failure');
+    }
+    for (const { config } of suites.filter(row => !['standard', 'demo'].includes(row.name))) {
+      const source = await readFile(config, 'utf8');
+      assert.match(source, /\.\.\.base/);
+      assert.doesNotMatch(source, /\breporter\s*:|\btrace\s*:/);
+    }
+  } finally {
+    for (const [key, value] of Object.entries(previous)) {
+      if (value === undefined) delete process.env[key]; else process.env[key] = value;
+    }
+  }
+});
+
 test('failed suite remains a failure and does not erase sibling lifetimes', async () => {
   const { run } = recorder(call => call.args.includes('--config=e2e/interaction-queue.config.ts') ? 7 : 0);
   const result = await runE2e([], run);
@@ -169,7 +191,7 @@ test('GitHub matrix matches the dispatcher and retains every result and artifact
   assert.deepEqual(matrix, ciPartitions.map(partition => partition.index));
   assert.match(job, /fail-fast: false/); assert.match(job, /max-parallel: 4/);
   assert.ok(job.includes("make test-e2e E2E_ARGS='--ci-partition=${{ matrix.partition }}/4'"));
-  assert.ok(job.includes('name: playwright-report-partition-${{ matrix.partition }}'));
+  assert.ok(job.includes('name: playwright-report-partition-${{ matrix.partition }}-attempt-${{ github.run_attempt }}'));
   assert.match(job, /if: \$\{\{ !cancelled\(\) \}\}/);
   assert.match(workflow, /needs: \[typecheck, test, test-e2e, build-prod\]/);
   for (const name of ['typecheck', 'test', 'test-e2e', 'build-prod']) {

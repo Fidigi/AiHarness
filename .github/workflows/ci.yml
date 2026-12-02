@@ -73,7 +73,7 @@ jobs:
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v6
         with:
-          name: playwright-report-partition-${{ matrix.partition }}
+          name: playwright-report-partition-${{ matrix.partition }}-attempt-${{ github.run_attempt }}
           path: |
             playwright-report/
             test-results/

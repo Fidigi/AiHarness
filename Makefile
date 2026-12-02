@@ -214,6 +214,7 @@ test-e2e: ## Lancer les tests e2e Playwright dans Docker (rebuild inclus)
 			mkdir -p playwright-report test-results; \
 			docker cp "$${container}:/app/playwright-report/." playwright-report/ 2>/dev/null || true; \
 			docker cp "$${container}:/app/test-results/." test-results/ 2>/dev/null || true; \
+			docker inspect --format '{"imageId":{{json .Image}},"status":{{json .State.Status}},"exitCode":{{json .State.ExitCode}},"oomKilled":{{json .State.OOMKilled}},"startedAt":{{json .State.StartedAt}},"finishedAt":{{json .State.FinishedAt}}}' "$$container" > test-results/e2e-container.json 2>/dev/null || rm -f test-results/e2e-container.json; \
 			docker cp "$${container}:/app/.e2e-updated-baselines/." . 2>/dev/null || true; \
 			docker rm -f "$$container" >/dev/null 2>&1 || true; \
 			docker image rm "$$image" >/dev/null 2>&1 || true; \
