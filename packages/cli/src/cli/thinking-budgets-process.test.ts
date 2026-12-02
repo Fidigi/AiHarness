@@ -7,22 +7,26 @@ import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { spawn as spawnPty } from 'node-pty';
 import { describe, expect, it, vi } from 'vitest';
+import { stripVTControlCharacters } from './fixtures/terminal-output.mjs';
 
 const cli = fileURLToPath(new URL('../../dist/index.js', import.meta.url));
 const core = fileURLToPath(new URL('../../../core/dist/index.js', import.meta.url));
 async function fixture() {
   const root = await mkdtemp(path.join(os.tmpdir(), 'aih-budget-process-'));
-  const cwd = path.join(root, 'project'); const agent = path.join(root, 'agent'); const trace = path.join(root, 'trace');
+  const cwd = path.join(root, 'project'); const agent = path.join(root, 'agent'); const trace = path.join(root, 'trace'), settled = path.join(root, 'settled');
   const file = async (name: string, text: string) => { await mkdir(path.dirname(name), { recursive: true }); await writeFile(name, text); };
   await file(path.join(agent, 'extensions/probe.mjs'), `import { appendFileSync } from 'node:fs';
-    export default api => api.before('before:provider', data => {
-      appendFileSync(${JSON.stringify(trace)}, JSON.stringify({ budgets: data.options.thinkingBudgets }) + '\\n');
-    });`);
+    export default api => {
+      api.on('agent:end', () => { setImmediate(() => appendFileSync(${JSON.stringify(settled)}, 'settled\\n')); });
+      return api.before('before:provider', data => {
+        appendFileSync(${JSON.stringify(trace)}, JSON.stringify({ budgets: data.options.thinkingBudgets }) + '\\n');
+      });
+    };`);
   await file(path.join(agent, 'settings.json'), JSON.stringify({ thinkingBudgets: { low: 2000, medium: 4000 } }));
   await file(path.join(cwd, '.ai-harness/settings.json'), JSON.stringify({ thinkingBudgets: { low: 3000, high: 10000 } }));
   const env = { ...process.env, HOME: path.join(root, 'home'), AI_HARNESS_AGENT_DIR: agent, AI_HARNESS_EXTENSIONS: '', NO_COLOR: '1' };
   const records = async () => (await readFile(trace, 'utf8')).trim().split('\n').map(line => JSON.parse(line) as { budgets?: Record<string, number> });
-  return { root, cwd, agent, trace, file, env, records };
+  return { root, cwd, agent, trace, settled, file, env, records };
 }
 function run(args: string[], cwd: string, env: NodeJS.ProcessEnv, input = '') {
   return new Promise<{ code: number | null; signal: NodeJS.Signals | null; stdout: string; stderr: string }>((resolve, reject) => {
@@ -91,19 +95,28 @@ describe('emitted CLI thinking-budget composition', () => {
       terminal = spawnPty(process.execPath, [cli, '--approve', '--no-session', '--name', 'budget-probe', '--model', 'mock/mock-model', '--tui-mode', 'regular'], {
         cwd: test.cwd, cols: 100, rows: 30, name: 'xterm-256color', env: test.env,
       });
-      let output = ''; terminal.onData(text => { output += text; }); terminal.onExit(result => { exited = result; });
-      await vi.waitFor(() => expect(output).toContain('budget-probe: '), { timeout: 10_000 });
+      let output = '', turns = 0; terminal.onData(text => { output += text; }); terminal.onExit(result => { exited = result; });
+      const visible = () => stripVTControlCharacters(output);
+      await vi.waitFor(() => expect(visible()).toContain('budget-probe: '), { timeout: 10_000 });
+      const readyAfter = async (marker: string) => vi.waitFor(() => {
+        const text = visible(), start = text.lastIndexOf(marker);
+        expect(start).toBeGreaterThanOrEqual(0);
+        expect(text.indexOf('editor ready · Enter send', start)).toBeGreaterThan(start);
+        expect(text.slice(start)).toContain('budget-probe: ');
+      }, { timeout: 10_000 });
       const prompt = async () => {
         output = ''; terminal!.write('Probe budgets.\r');
-        await vi.waitFor(() => expect(output).toContain('editor ready · Enter send'), { timeout: 10_000 });
-        await vi.waitFor(() => expect(output).toContain('budget-probe: '), { timeout: 10_000 });
+        const expected = ++turns;
+        await vi.waitFor(async () => expect((await readFile(test.settled, 'utf8').catch(error => {
+          if (error.code === 'ENOENT') return ''; throw error;
+        })).trim().split('\n').filter(Boolean)).toHaveLength(expected), { timeout: 10_000 });
+        await readyAfter('[Mock AI Response]');
       };
       await prompt();
       await test.file(path.join(test.cwd, '.ai-harness/settings.json'), JSON.stringify({ thinkingBudgets: { low: 6000, high: 12000 } }));
       await prompt(); // Disk edits alone do not replace the active settings generation.
       output = ''; terminal.write('/reload\r');
-      await vi.waitFor(() => expect(output).toContain('Reloaded '), { timeout: 10_000 });
-      await vi.waitFor(() => expect(output).toContain('budget-probe: '), { timeout: 10_000 });
+      await readyAfter('Reloaded ');
       await prompt();
       expect(await test.records()).toEqual([
         { budgets: { low: 3000, medium: 4000, high: 10000 } },
@@ -111,7 +124,7 @@ describe('emitted CLI thinking-budget composition', () => {
         { budgets: { low: 6000, medium: 4000, high: 12000 } },
       ]);
       terminal.write('/quit\r');
-      await vi.waitFor(() => expect(exited).toMatchObject({ exitCode: 0 }), { timeout: 10_000 });
+      await vi.waitFor(() => expect(exited, visible()).toMatchObject({ exitCode: 0 }), { timeout: 10_000 });
     } finally { if (terminal && !exited) terminal.kill(); await rm(test.root, { recursive: true, force: true }); }
   }, 45_000);
 
