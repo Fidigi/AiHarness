@@ -49,6 +49,7 @@ it('returns a decoded, metadata-free PNG under ordinary auth, without bootstrapp
   await expect(access(path.join(root, 'unexpected-bootstrap'))).rejects.toMatchObject({ code: 'ENOENT' });
 });
 
+// Contain the renderer's unchanged 5s deadline plus HTTP admission/response cleanup.
 it('enforces origin, auth, request budgets and safe failures without reflecting source or credentials', async () => {
   expect((await post(source, { Authorization: '' })).status).toBe(401);
   expect((await post(source, { Origin: 'https://untrusted.invalid' })).status).toBe(403);
@@ -59,4 +60,4 @@ it('enforces origin, auth, request budgets and safe failures without reflecting 
     expect(response.status).toBe(422);
     expect(await response.text()).toBe('{"code":"PLANTUML_INVALID"}');
   }
-});
+}, 10_000);

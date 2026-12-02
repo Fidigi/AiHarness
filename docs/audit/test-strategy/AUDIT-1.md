@@ -2,7 +2,7 @@
 
 > **Status: IN PROGRESS** (2026-12-02)
 >
-> Source review and the first authenticated GitHub CI failure inventory are recorded. Bounded Docker repair and reliability receipts are recorded in §12–53, including the strict-JSON child snapshot producer (§18); its four browser references are subsequently regenerated under explicit §47 authorization. FIX-02 now follows the already approved PLG-03 package precedence (§20), with173 owning cases passing; its final expanded command retains a native SIGSEGV. FIX-15 now has all42 affected browser variants passing in one zero-retry campaign (§22), alongside the earlier31 HTTP/store controls; its seven Settings strict-test diagnostics are subsequently resolved in §37. Fresh authorized CI46722960161 finishes with12321 unit PASS/one FAIL and906 browser PASS/six FAIL; §46 records all outcomes and three bounded locally verified fixture corrections. §47 records the subsequent explicit authorization and narrowly scoped regeneration of those four child PNGs. Fresh CI46739416247 then passes all12322 unit cases and911 of912 browser cases; §48 retains its one failure and a controlled, locally verified fixture correction. The third fresh CI46755060337 then fails16 unit cases and one browser case, plus one cleanup error, across unchanged incident owners (§49). The prior focused greens and one-failure CI do not establish a stable residual defect list or reproducibility. No repair criterion is closed by these owning-scope batches. §50 now records a predeclared165-execution fixed-artifact owner sample, including two failures/one pass of the same CLI case, retained first-failure traces and a separate network-profile control. REL-01 advances to PARTIAL, not suite qualification. §51 then captures a raw-versus-decoded exit-guard bypass and corrects only the fixture condition;29 owning/decoder cases and a fixed three-slot147-execution comparison pass, without global qualification. §52 reproduces native upload ownership surviving a test timeout and poisoning the next case with429; the fixture now propagates owner cancellation and joins native scopes. The deliberately timed-out case remains failed while its neighbour passes, alongside17 owning controls/types and36 fixed-sample executions. §53 separately controls the numeric-defaults timeout→fetch-spy self-capture→actualFetch recursion mechanism. A local finally-retirement hook retains the first failure but admits the next case only after mock/files/config cleanup;24 owning/store controls,types and33 fixed-sample executions pass. Initial latency and historical ENOTEMPTY are not diagnosed. Controlled repeatability, first-failure observability and settled isolation remain priorities; cost baselines and coverage publication also remain open.
+> Source review and the first authenticated GitHub CI failure inventory are recorded. Bounded Docker repair and reliability receipts are recorded in §12–54, including the strict-JSON child snapshot producer (§18); its four browser references are subsequently regenerated under explicit §47 authorization. FIX-02 now follows the already approved PLG-03 package precedence (§20), with173 owning cases passing; its final expanded command retains a native SIGSEGV. FIX-15 now has all42 affected browser variants passing in one zero-retry campaign (§22), alongside the earlier31 HTTP/store controls; its seven Settings strict-test diagnostics are subsequently resolved in §37. Fresh authorized CI46722960161 finishes with12321 unit PASS/one FAIL and906 browser PASS/six FAIL; §46 records all outcomes and three bounded locally verified fixture corrections. §47 records the subsequent explicit authorization and narrowly scoped regeneration of those four child PNGs. Fresh CI46739416247 then passes all12322 unit cases and911 of912 browser cases; §48 retains its one failure and a controlled, locally verified fixture correction. The third fresh CI46755060337 then fails16 unit cases and one browser case, plus one cleanup error, across unchanged incident owners (§49). The prior focused greens and one-failure CI do not establish a stable residual defect list or reproducibility. No repair criterion is closed by these owning-scope batches. §50 now records a predeclared165-execution fixed-artifact owner sample, including two failures/one pass of the same CLI case, retained first-failure traces and a separate network-profile control. REL-01 advances to PARTIAL, not suite qualification. §51 then captures a raw-versus-decoded exit-guard bypass and corrects only the fixture condition;29 owning/decoder cases and a fixed three-slot147-execution comparison pass, without global qualification. §52 reproduces native upload ownership surviving a test timeout and poisoning the next case with429; the fixture now propagates owner cancellation and joins native scopes. The deliberately timed-out case remains failed while its neighbour passes, alongside17 owning controls/types and36 fixed-sample executions. §53 separately controls the numeric-defaults timeout→fetch-spy self-capture→actualFetch recursion mechanism. A local finally-retirement hook retains the first failure but admits the next case only after mock/files/config cleanup;24 owning/store controls,types and33 fixed-sample executions pass. Initial latency and historical ENOTEMPTY are not diagnosed. §54 then measures invalid PlantUML safety-parent/child containment with a real stopped child:only that parent becomes10s around the unchanged5s renderer. The same fault still fails,but now on actual504 versus unchanged expected422 before teardown,not parent timeout.11 owning/security controls,types and nine ordinary executions pass;the original slow operation is still unknown. Controlled repeatability, first-failure observability and settled isolation remain priorities; cost baselines and coverage publication also remain open.
 
 ## 1. Audit Reference
 
@@ -35,7 +35,7 @@ These statuses describe improvement criteria, not the percentage of tests passin
 | `ABSENT` | 2 | Pinned coverage baseline and GitHub coverage publication are missing |
 | `TO BE DEFINED` | 0 | Hosting scope resolved by the user's correction |
 | `BLOCKED` | 0 | No audit-wide blocker; complete runtime qualification remains outstanding |
-| `IN PROGRESS` | 0 | Bounded repair/reliability receipts are recorded in §12–53; all affected criteria remain PARTIAL pending complete qualification |
+| `IN PROGRESS` | 0 | Bounded repair/reliability receipts are recorded in §12–54; all affected criteria remain PARTIAL pending complete qualification |
 | `GAP ACCEPTED` | 0 | No improvement has been declined by an explicit final decision |
 | **Total** | **35** | **5.7% closed: (2 + 0) / 35 × 100** |
 
@@ -1472,3 +1472,55 @@ Owning log SHA256 **`626f2ef06fd2abecbe31c486d2c6568a084fada59912d7a87c5479f182b
 Docker inventory validation matches both preserved timeouts, recursive spy identity, cleanup/next-entry ordering, raw hashes and all33 sample outcomes. `make lint-docs` passes162 Markdown/2150 local links; `git diff --check` passes after removing an extra final blank line.
 
 **All20 FIX criteria remain PARTIAL.** The captured row-isolation/recursive-spy mechanism is qualified; original latency, historical teardown `ENOTEMPTY`, PlantUML timeout, browser anchor drift, native incidents, canonical reporting and full-root reliability remain open. No push or workflow rerun.
+
+## 54. PlantUML: Measure Child Containment Without Turning Its Timeout Green
+
+The historical failure is the existing safety case in `packages/server/src/api/plantuml-http.test.ts`, not its successful PNG journey (§49). Read the complete owner, route, renderer and fixed Linux launcher. Its original evidence does not locate the outstanding operation. `renderPlantUml` already has a nominal **5000ms wall timer**, process-group retirement, scoped temp cleanup and a **504** route result; the launcher's4s CPU/2GiB address-space/seccomp/Landlock/network/source/PNG limits are separate and unchanged. The safety case also has a5000ms parent, starting before six ordinary HTTP refusals and the last genuine invalid-diagram render.
+
+### Observations Before Fault Injection
+
+Predeclare exactly three full-owner source-overlay observations on retained Make-built17fd4581, with no fault, one worker/zero retries,2-CPU quota/8GiB/no extra swap/1GiB-shm/network-none. Temporary overlays record monotonic HTTP/body/sharp/test/teardown and actual spawn/retire/close/temp-cleanup phases, without source/credential/argument/environment values. Every result and declaration/overlay/driver/report/phase/telemetry hash is in the [sanitized containment inventory](./evidence/plantuml-containment-f16df952.json).
+
+**All nine executions PASS.** Each run observes200/401/403/415/413/422/422/422 headers. The success child exits0; the genuine invalid-diagram child exits200 with no signal, which is an **expected invalid-source result**, not a native crash. Safety-case framework durations are562/583/616ms. The original CI slowdown is **not reproduced**, and these instrumented observations are not a performance A/B baseline.
+
+### Separately Declared Real-Child Control
+
+After reviewing those observations, declare one selected safety-case control, two other cases unselected. Immediately after actual native spawn, SIGSTOP only that detached child group. Do not pause Node/Server, fabricate a response, change Java flags, remove sandboxing or alter the inner5000ms timer.
+
+The command returns **one failed/two unselected**, exit1, reporting **`Test timed out in5000ms`**,5004ms:
+
+1. Six ordinary HTTP refusals finish. The real child spawns about36ms after case entry and is stopped.
+2. The parent expires with only about4967ms of the child's unchanged5000ms wall budget available. **No child-deadline event or504 response occurs.**
+3. Framework case completion begins suite teardown, which aborts the real renderer through the existing application lifetime. Child closes with **SIGKILL**, retirement reason **`aborted`**, and private temp cleanup finishes.
+4. The client/case body remains pending until the Server's existing5s forced connection close. Its fetch then rejects `TypeError` and its finally exits during teardown.
+
+This measures **invalid parent/child containment** and lost failure classification; it does not identify why the historical Java/HTTP operation was slow. Controlled SIGKILL is not grouped with unexplained historical SIGSEGV/SIGTRAP incidents.
+
+### One Parent, Unchanged Inner Limit and Assertion
+
+Change only the measured safety-case parent to **10000ms**, with one explanatory comment. Keep the renderer at5000ms and all422/security/privacy/source/PNG assertions unchanged. Other test/hook parents, production runtime, profiles and policies stay untouched. The other PNG-success parent is **not** claimed qualified for stopped-child containment by this increment.
+
+Exactly one matching stopped-child probe on the candidate returns **one failed/two unselected**, exit1, now **`expected504 to be422`**,5064ms:
+
+- The original child wall timer fires; actual retirement reason is **`timeout`**, followed by SIGKILL/child close and temp cleanup.
+- Actual HTTP **504** reaches the caller while the request signal remains live. The original expected422 assertion still **fails**; no expected-failure waiver or green command is introduced.
+- Case-body finally and terminal failure precede teardown. No parent test abort occurs, and Server stop completes after the response instead of forcing the pending connection closed.
+
+The renderer overlay is byte-identical between controls; only the measured test parent differs. Failure evidence remains failure evidence. This change permits the test to observe the allowed inner deadline; it does **not** make Java faster or establish that deadline as the original CI cause.
+
+### Frozen Qualification
+
+Final Make-built image **`f16df952f63d11fac0f653053ad2429fdd0fedca3b04a29205b4082bf8e01b82`**, retained as `ai-harness:plantuml-parent-final`, matches the checkout's owner/runtime hashes. Runtime PlantUML and emitted CLI/Core/Server entries plus Web index are unchanged; hashes are recorded in the inventory. No temporary observer or SIGSTOP switch is committed.
+
+```bash
+make test IMAGE_TEST_RUN=ai-harness:plantuml-parent-final \
+  TEST_ARGS='packages/server/src/api/plantuml-http.test.ts packages/server/src/security/request-security.test.ts'
+```
+
+**11 owning/security controls PASS**,4.15s; workspace/parity and the modified strict/no-unused root **PASS**. Exactly three predeclared **uninstrumented**, complete three-case slots on that digest return **nine PASS**, all exits0, zero unselected/unreported/OOM/external safety stops. They are separate from the nine earlier instrumented observations and do not replace either failed stopped-child control.
+
+Owning log SHA256 **`eb162dd367d65c626b75c5b5868b7e90937eff803c56b6089211c3aff0ba9a75`**; workspace/parity **`05a0c5c20da0602a4eb6833d8ae44871b6ebb60530ec61c9f5ea28fb302e13ec`**; strict exits0/empty output. Every diagnostic/sample report and telemetry hash is recorded separately.
+
+Docker inventory validation matches the nine baseline observations, both preserved failed real-child controls, cancellation/deadline/504 ordering, all hashes and nine ordinary final outcomes. `make lint-docs` passes162 Markdown/2151 local links; `git diff --check` passes.
+
+**All20 FIX criteria remain PARTIAL.** This qualifies only the measured safety-parent containment/reporting boundary. The original PlantUML slow operation, historical `ENOTEMPTY`, browser anchor drift, native instability, canonical reporting and whole-root reliability remain open. No push or workflow rerun.
