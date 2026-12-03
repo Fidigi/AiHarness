@@ -1,0 +1,879 @@
+{
+  "recordedOn": "2026-12-03",
+  "sourceStart": "55f56ba0",
+  "scope": "Terminal unit-result accounting and bounded native sidecar export. No new complete-root/browser/manual product campaign,no automatic retry,push or remote dispatch.",
+  "inputs": [
+    {
+      "file": ".docker/unit-outcomes.mjs",
+      "sha256": "39a39177d79db8a20c9dbec166596d96e6a9ff5b33b698bc62f5f6be4f295490"
+    },
+    {
+      "file": ".docker/unit-inventory.mjs",
+      "sha256": "b221b9545471ef834b65238d68cc5ca8d98f7f1a1c9903951e551b7940cb1906"
+    },
+    {
+      "file": ".docker/unit-inventory.test.mjs",
+      "sha256": "06fa33fb88ee8568a3574928c64112bf1e26866e8a98dcdcac1bb8de43f559f3"
+    },
+    {
+      "file": ".docker/run-unit.sh",
+      "sha256": "892b0464ad6226e1eaa5b5983ef3d7d8009d3e1d1452e75442911add4570d5f2"
+    },
+    {
+      "file": ".docker/run-unit.test.mjs",
+      "sha256": "bc7eb16364fec98da9c09f84ca817ddc1b977e639e528787e79b4fea06db034e"
+    },
+    {
+      "file": ".docker/run-repro.mjs",
+      "sha256": "4088d947c54914839d5c1eb8f8a9023d495f3a5e8604214275b1c1b5815d0e7b"
+    },
+    {
+      "file": ".docker/run-repro.test.mjs",
+      "sha256": "2d8e4370416eda3b063a3659910e75e815cf3dcb66611da58ec890292a15b1d5"
+    },
+    {
+      "file": ".dockerignore",
+      "sha256": "af7c773f5027416ba8d6b7038fcdc5b4482c652ad4ca5256cce5860407075627"
+    }
+  ],
+  "plans": {
+    "initial": {
+      "objective": "Separate native terminal results from JSON pending placeholders,retaining real skip/todo/runtime-skip semantics and missing results. No global/retry-until-green campaign.",
+      "baseImage": "sha256:e102bc8ff3c296b99c85478d7fd9e39f1220f0dff51d56827729f885f6d3e303",
+      "preprobe": "Two separate fresh containers,one synthetic6-case normal/failure/skip/todo/runtime-skip fixture then one4-case deliberate own-worker SIGKILL fixture. Both expect native1 for explicit reasons. Public TestCase.result at run-end compared with untouched native JSON and pre-body collected identities. Normal Node flags/CI1worker/retry0/default bridge,60s outer safety,all disposable/no network services. No original product-case rerun.",
+      "stoppingRule": "Unexpected native/assertion/setup/OOM/watchdog ends product-test scope;expected controlled assertion/worker-loss exits remain failures. No unchanged retries. Metadata/docs verification is separate.",
+      "repairBoundary": "Use small native public-API terminal-state sidecar,not buffered case-ready notifications or JSONsuccess. Reconcile only corroborated terminal results,keep pending unresolved. Existing bounded exporter must preserve both original exits and required artifact collection failures. Validate duplicate names,real skip/todo/context.skip,unknown/malformed/missing sidecars and actual controlled worker loss.",
+      "pushBoundary": "Commit locally verified changes,then request user push when ordinary CI integration/publication is the remaining required boundary. No assistant push/dispatch/manual three-pass launch. Preserve unrelated untracked PNG;frozen image includes its existing bytes unless deliberately excluded by current policy,no image-content equality assumption."
+    },
+    "qualification": {
+      "coverage": "Reuse native dynamic-collection fixture for two controlled modes:6cases (2duplicate passes,1declared skip,1todo,1runtime skip,1intentional assertion failure) and4cases (skip,todo,2unfinished after own-worker SIGKILL). Two new Node controls total:one extra native fixture mode and one pending regression. Existing transport/controller fixtures extended,not a new framework.",
+      "sequence": [
+        "Run23focused tool controls once in retained Make image with changed tool files overlaid,not product tests.",
+        "Fresh Make build-test image,expected43launcher controls plus existing10packaging controls;normal application/compiler policies unchanged.",
+        "One Make test on complete terminal-output owner,7original real cases expected,NativeJSON+terminal states+receipts.",
+        "One separate collection-only container on4temporary parity module fixtures (5planned cases) then one fresh-container Make parity worker-loss fixture check on same immutable image. Expected3synthetic pass+2pending/unreported,native1/Make2,not product passes. Reconcile against independently collected5identities.",
+        "One three-pass manual-controller synthetic transport check with nominal0+pending placeholder eachpass;expectedcampaign1,allknownrun cases unreported. This tests controller orchestration,not a product campaign.",
+        "Docker metadata/status verification,docs checks,commit and request ordinary CI push;no remote actions."
+      ],
+      "stop": "Stop product diagnostics at first unexpected native/OOM/watchdog/setup failure,no unchanged retry. Expected controlled fixture failures remain failures. Do not equate copied artifacts with valid terminal results.",
+      "inputs": "Preserve existing untracked PNG;capture its bytes hash outsideGit before/after image build because current Dockerignore includes it. It is not staged/published. Root docs excluded;new unit-outcomes reporter intentionally included. Source/selected emitted entry identity claims stay separate from whole context/image identity."
+    },
+    "controllerReview": {
+      "firstQualifiedImage": "e32528b4d9375d40372d8fd25c75dc396eb8bbedcc0d36220e6c24e8b64d6c85",
+      "firstResults": "43controls,7actual decoder cases,and independent5-case fixture collection/worker-loss export all qualify on this image.",
+      "reviewGap": "Code review finds an additional contradictory nominal0 transport with paired failed final cases must fail campaign without calling valid report collection failed. Add reportedFailures and gate only aggregate exit,retaining original0 and collectionFailed:false. Extend the existing controller fixture,not a new test or product scenario.",
+      "finalQualification": "One fresh final Make image for this two-file controller delta,43controls expected. Reporter/exporter/reconciler and product inputs unchanged from first qualified image;do not replay7product cases or actual5-case worker-loss diagnostic. Retain both source/image qualifications separately and verify selected emitted entries remain identical. No remote action."
+    }
+  },
+  "preprobes": [
+    {
+      "mode": "normal",
+      "nativeExit": 1,
+      "container": {
+        "imageId": "sha256:e102bc8ff3c296b99c85478d7fd9e39f1220f0dff51d56827729f885f6d3e303",
+        "exitCode": 1,
+        "oomKilled": false
+      },
+      "nativeReport": {
+        "numTotalTestSuites": 2,
+        "numPassedTestSuites": 0,
+        "numFailedTestSuites": 2,
+        "numPendingTestSuites": 0,
+        "numTotalTests": 6,
+        "numPassedTests": 2,
+        "numFailedTests": 1,
+        "numPendingTests": 2,
+        "numTodoTests": 1,
+        "snapshot": {
+          "added": 0,
+          "failure": false,
+          "filesAdded": 0,
+          "filesRemoved": 0,
+          "filesRemovedList": [],
+          "filesUnmatched": 0,
+          "filesUpdated": 0,
+          "matched": 0,
+          "total": 0,
+          "unchecked": 0,
+          "uncheckedKeysByFile": [],
+          "unmatched": 0,
+          "updated": 0,
+          "didUpdate": false
+        },
+        "startTime": 1796327753236,
+        "success": false,
+        "testResults": [
+          {
+            "assertionResults": [
+              {
+                "ancestorTitles": [
+                  "literal > suite"
+                ],
+                "fullName": "literal > suite same 1",
+                "status": "passed",
+                "title": "same 1",
+                "duration": 0.9719809999999995,
+                "failureMessages": [],
+                "meta": {},
+                "tags": [],
+                "benchmarks": []
+              },
+              {
+                "ancestorTitles": [
+                  "literal > suite"
+                ],
+                "fullName": "literal > suite same 1",
+                "status": "passed",
+                "title": "same 1",
+                "duration": 0.13003900000001067,
+                "failureMessages": [],
+                "meta": {},
+                "tags": [],
+                "benchmarks": []
+              },
+              {
+                "ancestorTitles": [
+                  "literal > suite"
+                ],
+                "fullName": "literal > suite declared skip",
+                "status": "skipped",
+                "title": "declared skip",
+                "failureMessages": [],
+                "meta": {},
+                "tags": [],
+                "benchmarks": []
+              },
+              {
+                "ancestorTitles": [
+                  "literal > suite"
+                ],
+                "fullName": "literal > suite declared todo",
+                "status": "todo",
+                "title": "declared todo",
+                "failureMessages": [],
+                "meta": {},
+                "tags": [],
+                "benchmarks": []
+              },
+              {
+                "ancestorTitles": [
+                  "literal > suite"
+                ],
+                "fullName": "literal > suite runtime skip",
+                "status": "skipped",
+                "title": "runtime skip",
+                "duration": 0.17774999999998897,
+                "failureMessages": [],
+                "meta": {},
+                "tags": [],
+                "benchmarks": []
+              },
+              {
+                "ancestorTitles": [
+                  "literal > suite"
+                ],
+                "fullName": "literal > suite controlled assertion failure",
+                "status": "failed",
+                "title": "controlled assertion failure",
+                "duration": 3.6128300000000024,
+                "failureMessages": [
+                  "AssertionError: expected 'actual' to be 'expected' // Object.is equality\n    at /app/tests/functional-parity/provider-coverage.test.mjs:6:57\n    at file:///app/node_modules/vitest/dist/chunks/run.BTlFXlnv.js:1628:35\n    at file:///app/node_modules/vitest/dist/chunks/run.BTlFXlnv.js:2783:26\n    at file:///app/node_modules/vitest/dist/chunks/run.BTlFXlnv.js:3321:20\n    at new Promise (<anonymous>)\n    at runWithCancel (file:///app/node_modules/vitest/dist/chunks/run.BTlFXlnv.js:3316:10)\n    at file:///app/node_modules/vitest/dist/chunks/run.BTlFXlnv.js:3301:20\n    at new Promise (<anonymous>)\n    at runWithTimeout (file:///app/node_modules/vitest/dist/chunks/run.BTlFXlnv.js:3259:10)\n    at file:///app/node_modules/vitest/dist/chunks/run.BTlFXlnv.js:3882:64"
+                ],
+                "meta": {},
+                "tags": [],
+                "benchmarks": []
+              }
+            ],
+            "startTime": 1796327753330,
+            "endTime": 1796327753334.6128,
+            "status": "failed",
+            "message": "",
+            "name": "/app/tests/functional-parity/provider-coverage.test.mjs"
+          }
+        ]
+      },
+      "collectedInventory": {
+        "complete": true,
+        "partition": 1,
+        "modules": [
+          {
+            "file": "/app/tests/functional-parity/provider-coverage.test.mjs",
+            "collectionFailed": false,
+            "cases": [
+              {
+                "id": "-89239178_0_0",
+                "name": "literal > suite > same 1",
+                "mode": "run"
+              },
+              {
+                "id": "-89239178_0_1",
+                "name": "literal > suite > same 1",
+                "mode": "run"
+              },
+              {
+                "id": "-89239178_0_2",
+                "name": "literal > suite > declared skip",
+                "mode": "skip"
+              },
+              {
+                "id": "-89239178_0_3",
+                "name": "literal > suite > declared todo",
+                "mode": "todo"
+              },
+              {
+                "id": "-89239178_0_4",
+                "name": "literal > suite > runtime skip",
+                "mode": "run"
+              },
+              {
+                "id": "-89239178_0_5",
+                "name": "literal > suite > controlled assertion failure",
+                "mode": "run"
+              }
+            ]
+          }
+        ]
+      },
+      "publicFinalStates": {
+        "version": 1,
+        "unhandledErrors": 0,
+        "cases": [
+          {
+            "file": "/app/tests/functional-parity/provider-coverage.test.mjs",
+            "id": "-89239178_0_0",
+            "name": "literal > suite > same 1",
+            "mode": "run",
+            "state": "passed"
+          },
+          {
+            "file": "/app/tests/functional-parity/provider-coverage.test.mjs",
+            "id": "-89239178_0_1",
+            "name": "literal > suite > same 1",
+            "mode": "run",
+            "state": "passed"
+          },
+          {
+            "file": "/app/tests/functional-parity/provider-coverage.test.mjs",
+            "id": "-89239178_0_2",
+            "name": "literal > suite > declared skip",
+            "mode": "skip",
+            "state": "skipped"
+          },
+          {
+            "file": "/app/tests/functional-parity/provider-coverage.test.mjs",
+            "id": "-89239178_0_3",
+            "name": "literal > suite > declared todo",
+            "mode": "todo",
+            "state": "skipped"
+          },
+          {
+            "file": "/app/tests/functional-parity/provider-coverage.test.mjs",
+            "id": "-89239178_0_4",
+            "name": "literal > suite > runtime skip",
+            "mode": "run",
+            "state": "skipped"
+          },
+          {
+            "file": "/app/tests/functional-parity/provider-coverage.test.mjs",
+            "id": "-89239178_0_5",
+            "name": "literal > suite > controlled assertion failure",
+            "mode": "run",
+            "state": "failed"
+          }
+        ]
+      }
+    },
+    {
+      "mode": "loss",
+      "nativeExit": 1,
+      "container": {
+        "imageId": "sha256:e102bc8ff3c296b99c85478d7fd9e39f1220f0dff51d56827729f885f6d3e303",
+        "exitCode": 1,
+        "oomKilled": false
+      },
+      "nativeReport": {
+        "numTotalTestSuites": 1,
+        "numPassedTestSuites": 0,
+        "numFailedTestSuites": 0,
+        "numPendingTestSuites": 1,
+        "numTotalTests": 4,
+        "numPassedTests": 0,
+        "numFailedTests": 0,
+        "numPendingTests": 1,
+        "numTodoTests": 1,
+        "snapshot": {
+          "added": 0,
+          "failure": false,
+          "filesAdded": 0,
+          "filesRemoved": 0,
+          "filesRemovedList": [],
+          "filesUnmatched": 0,
+          "filesUpdated": 0,
+          "matched": 0,
+          "total": 0,
+          "unchecked": 0,
+          "uncheckedKeysByFile": [],
+          "unmatched": 0,
+          "updated": 0,
+          "didUpdate": false
+        },
+        "startTime": 1796327754366,
+        "success": true,
+        "testResults": [
+          {
+            "assertionResults": [
+              {
+                "ancestorTitles": [],
+                "fullName": "declared skip",
+                "status": "skipped",
+                "title": "declared skip",
+                "failureMessages": [],
+                "meta": {},
+                "tags": [],
+                "benchmarks": []
+              },
+              {
+                "ancestorTitles": [],
+                "fullName": "declared todo",
+                "status": "todo",
+                "title": "declared todo",
+                "failureMessages": [],
+                "meta": {},
+                "tags": [],
+                "benchmarks": []
+              },
+              {
+                "ancestorTitles": [],
+                "fullName": "controlled worker loss",
+                "status": "pending",
+                "title": "controlled worker loss",
+                "failureMessages": [],
+                "meta": {},
+                "tags": [],
+                "benchmarks": []
+              },
+              {
+                "ancestorTitles": [],
+                "fullName": "unreported after worker loss",
+                "status": "pending",
+                "title": "unreported after worker loss",
+                "failureMessages": [],
+                "meta": {},
+                "tags": [],
+                "benchmarks": []
+              }
+            ],
+            "startTime": 1796327754366,
+            "endTime": 1796327754366,
+            "status": "passed",
+            "message": "",
+            "name": "/app/tests/functional-parity/provider-coverage.test.mjs"
+          }
+        ]
+      },
+      "collectedInventory": {
+        "complete": true,
+        "partition": 1,
+        "modules": [
+          {
+            "file": "/app/tests/functional-parity/provider-coverage.test.mjs",
+            "collectionFailed": false,
+            "cases": [
+              {
+                "id": "-89239178_0",
+                "name": "declared skip",
+                "mode": "skip"
+              },
+              {
+                "id": "-89239178_1",
+                "name": "declared todo",
+                "mode": "todo"
+              },
+              {
+                "id": "-89239178_2",
+                "name": "controlled worker loss",
+                "mode": "run"
+              },
+              {
+                "id": "-89239178_3",
+                "name": "unreported after worker loss",
+                "mode": "run"
+              }
+            ]
+          }
+        ]
+      },
+      "publicFinalStates": {
+        "version": 1,
+        "unhandledErrors": 1,
+        "cases": [
+          {
+            "file": "/app/tests/functional-parity/provider-coverage.test.mjs",
+            "id": "-89239178_0",
+            "name": "declared skip",
+            "mode": "skip",
+            "state": "skipped"
+          },
+          {
+            "file": "/app/tests/functional-parity/provider-coverage.test.mjs",
+            "id": "-89239178_1",
+            "name": "declared todo",
+            "mode": "todo",
+            "state": "skipped"
+          },
+          {
+            "file": "/app/tests/functional-parity/provider-coverage.test.mjs",
+            "id": "-89239178_2",
+            "name": "controlled worker loss",
+            "mode": "run",
+            "state": "pending"
+          },
+          {
+            "file": "/app/tests/functional-parity/provider-coverage.test.mjs",
+            "id": "-89239178_3",
+            "name": "unreported after worker loss",
+            "mode": "run",
+            "state": "pending"
+          }
+        ]
+      }
+    }
+  ],
+  "regression": {
+    "nativeNodeExit": 1,
+    "failure": "Old reconciliation reports4terminal cases instead of2 when two run-mode pending placeholders are unfinished. Expected4!==2 assertion retained.",
+    "logSha256": "6f9801a31e3d2f6d57f226ec38297ce292243b16bd47da51206f5a64a3b46c44"
+  },
+  "repair": {
+    "nativeJsonUntouched": true,
+    "publicApi": "Vitest5 TestCase.result().state at onTestRunEnd,not buffered case-ready/reason.",
+    "sidecar": "unit-outcomes.mjs writes version1/unhandled-error count/native case id,file,fullName,mode,state;no errors/env/argv/notes/body values.",
+    "export": "Both raw JSON and terminal metadata use existing regular/nonsymlink/nonempty64MiB bounds;native failures retained,nominal0+missing/unsafe sidecar is collection failure with original0 retained.",
+    "reconciliation": "Match native id/file to pre-body inventory and corroborate name/state against raw JSON multisets. pending never consumes planned identity or a skip/pass result. Declared skip/todo and runtime context.skip require native skipped state.",
+    "missing": "Either invalid/missing artifact leaves paired reported:null,all planned identities unreported,rawReported separately retained;not a claim that no bodies executed.",
+    "gate": "Native0 with pending/missing/unhandled evidence fails collection;corroborated failed cases fail aggregate even under contradictory0 while collectionFailed remainsfalse. Original runner exits retained."
+  },
+  "qualification": {
+    "overlayFocusedControls": {
+      "exit": 0,
+      "passed": 23
+    },
+    "firstImage": {
+      "id": "sha256:e32528b4d9375d40372d8fd25c75dc396eb8bbedcc0d36220e6c24e8b64d6c85",
+      "makeBuildExit": 0,
+      "launcherControlsPassed": 43,
+      "packagingControlsPassed": 9,
+      "toolManifest": [
+        "892b0464ad6226e1eaa5b5983ef3d7d8009d3e1d1452e75442911add4570d5f2  /app/.docker/run-unit.sh",
+        "bc7eb16364fec98da9c09f84ca817ddc1b977e639e528787e79b4fea06db034e  /app/.docker/run-unit.test.mjs",
+        "b221b9545471ef834b65238d68cc5ca8d98f7f1a1c9903951e551b7940cb1906  /app/.docker/unit-inventory.mjs",
+        "06fa33fb88ee8568a3574928c64112bf1e26866e8a98dcdcac1bb8de43f559f3  /app/.docker/unit-inventory.test.mjs",
+        "39a39177d79db8a20c9dbec166596d96e6a9ff5b33b698bc62f5f6be4f295490  /app/.docker/unit-outcomes.mjs",
+        "48c4dd30deffe0dc3c73d55084698b060130ae98b94d6272dd4c8b1c326b2401  /app/.docker/run-repro.mjs",
+        "f1619f28e72a98e59defa88fe15d7693649f9d64d87b0ff9d513ce57f7b4af63  /app/.docker/run-repro.test.mjs",
+        "af7c773f5027416ba8d6b7038fcdc5b4482c652ad4ca5256cce5860407075627  /app/.dockerignore"
+      ]
+    },
+    "reviewedImage": {
+      "id": "sha256:52431260ef32cb8240b313442ccd31b9f6ef2d65321d217edeed87e23672fbd6",
+      "makeBuildExit": 0,
+      "launcherControlsPassed": 43,
+      "packagingControlsPassed": 9,
+      "toolManifest": [
+        "892b0464ad6226e1eaa5b5983ef3d7d8009d3e1d1452e75442911add4570d5f2  /app/.docker/run-unit.sh",
+        "bc7eb16364fec98da9c09f84ca817ddc1b977e639e528787e79b4fea06db034e  /app/.docker/run-unit.test.mjs",
+        "b221b9545471ef834b65238d68cc5ca8d98f7f1a1c9903951e551b7940cb1906  /app/.docker/unit-inventory.mjs",
+        "06fa33fb88ee8568a3574928c64112bf1e26866e8a98dcdcac1bb8de43f559f3  /app/.docker/unit-inventory.test.mjs",
+        "39a39177d79db8a20c9dbec166596d96e6a9ff5b33b698bc62f5f6be4f295490  /app/.docker/unit-outcomes.mjs",
+        "4088d947c54914839d5c1eb8f8a9023d495f3a5e8604214275b1c1b5815d0e7b  /app/.docker/run-repro.mjs",
+        "2d8e4370416eda3b063a3659910e75e815cf3dcb66611da58ec890292a15b1d5  /app/.docker/run-repro.test.mjs",
+        "af7c773f5027416ba8d6b7038fcdc5b4482c652ad4ca5256cce5860407075627  /app/.dockerignore"
+      ],
+      "delta": "Only run-repro.mjs and its existing controller fixture change after first qualification,adding reportedFailures/contradictory0 protection. No product diagnostics repeated."
+    },
+    "originalOwner": {
+      "file": "packages/cli/src/cli/terminal-output.test.ts",
+      "nativePassed": 7,
+      "failed": 0,
+      "container": {
+        "imageId": "sha256:e32528b4d9375d40372d8fd25c75dc396eb8bbedcc0d36220e6c24e8b64d6c85",
+        "status": "exited",
+        "exitCode": 0,
+        "oomKilled": false,
+        "startedAt": "2026-12-03T20:06:58.315781497Z",
+        "finishedAt": "2026-12-03T20:06:58.91089124Z"
+      },
+      "export": {
+        "runnerExitCode": 0,
+        "report": "copied",
+        "outcomes": "copied",
+        "exportFailed": false
+      },
+      "outcomes": {
+        "version": 1,
+        "unhandledErrors": 0,
+        "cases": [
+          {
+            "file": "/app/packages/cli/src/cli/terminal-output.test.ts",
+            "id": "1110766924_0",
+            "name": "projects Kitty acquisition without inventing or removing printable suffixes",
+            "mode": "run",
+            "state": "passed"
+          },
+          {
+            "file": "/app/packages/cli/src/cli/terminal-output.test.ts",
+            "id": "1110766924_1",
+            "name": "projects Kitty restoration without inventing or removing printable suffixes",
+            "mode": "run",
+            "state": "passed"
+          },
+          {
+            "file": "/app/packages/cli/src/cli/terminal-output.test.ts",
+            "id": "1110766924_2",
+            "name": "projects Kitty restoration during response without inventing or removing printable suffixes",
+            "mode": "run",
+            "state": "passed"
+          },
+          {
+            "file": "/app/packages/cli/src/cli/terminal-output.test.ts",
+            "id": "1110766924_3",
+            "name": "projects Kitty restoration after response bracket without inventing or removing printable suffixes",
+            "mode": "run",
+            "state": "passed"
+          },
+          {
+            "file": "/app/packages/cli/src/cli/terminal-output.test.ts",
+            "id": "1110766924_4",
+            "name": "projects terminal version query without inventing or removing printable suffixes",
+            "mode": "run",
+            "state": "passed"
+          },
+          {
+            "file": "/app/packages/cli/src/cli/terminal-output.test.ts",
+            "id": "1110766924_5",
+            "name": "projects literal suffix and color without inventing or removing printable suffixes",
+            "mode": "run",
+            "state": "passed"
+          },
+          {
+            "file": "/app/packages/cli/src/cli/terminal-output.test.ts",
+            "id": "1110766924_6",
+            "name": "projects OSC title without inventing or removing printable suffixes",
+            "mode": "run",
+            "state": "passed"
+          }
+        ]
+      },
+      "image": "firstImage"
+    },
+    "independentFixtureCollection": {
+      "container": {
+        "imageId": "sha256:e32528b4d9375d40372d8fd25c75dc396eb8bbedcc0d36220e6c24e8b64d6c85",
+        "exitCode": 0,
+        "oomKilled": false
+      },
+      "inventory": {
+        "complete": true,
+        "partition": 1,
+        "unhandledErrors": 0,
+        "modules": [
+          {
+            "file": "/app/tests/functional-parity/functional-parity.test.ts",
+            "collectionFailed": false,
+            "cases": [
+              {
+                "id": "137935074_0",
+                "name": "synthetic exporter fixture only,not a product qualification",
+                "mode": "run"
+              }
+            ]
+          },
+          {
+            "file": "/app/tests/functional-parity/installed-executable.test.ts",
+            "collectionFailed": false,
+            "cases": [
+              {
+                "id": "989839312_0",
+                "name": "synthetic exporter fixture only,not a product qualification",
+                "mode": "run"
+              }
+            ]
+          },
+          {
+            "file": "/app/tests/functional-parity/installed-process.test.ts",
+            "collectionFailed": false,
+            "cases": [
+              {
+                "id": "-622743523_0",
+                "name": "synthetic exporter fixture only,not a product qualification",
+                "mode": "run"
+              }
+            ]
+          },
+          {
+            "file": "/app/tests/functional-parity/provider-coverage.test.mjs",
+            "collectionFailed": false,
+            "cases": [
+              {
+                "id": "-89239178_0",
+                "name": "synthetic exporter fault:own-worker SIGKILL,not historical SIGSEGV",
+                "mode": "run"
+              },
+              {
+                "id": "-89239178_1",
+                "name": "synthetic exporter fault:second body must remain unreported",
+                "mode": "run"
+              }
+            ]
+          }
+        ]
+      },
+      "bodiesExecuted": false,
+      "image": "firstImage"
+    },
+    "actualWorkerLossFixture": {
+      "makeExit": 2,
+      "container": {
+        "imageId": "sha256:e32528b4d9375d40372d8fd25c75dc396eb8bbedcc0d36220e6c24e8b64d6c85",
+        "status": "exited",
+        "exitCode": 1,
+        "oomKilled": false,
+        "startedAt": "2026-12-03T20:07:00.455917251Z",
+        "finishedAt": "2026-12-03T20:07:01.14696094Z"
+      },
+      "export": {
+        "runnerExitCode": 1,
+        "report": "copied",
+        "outcomes": "copied",
+        "exportFailed": false
+      },
+      "nativeReport": {
+        "numTotalTestSuites": 4,
+        "numPassedTestSuites": 3,
+        "numFailedTestSuites": 0,
+        "numPendingTestSuites": 1,
+        "numTotalTests": 5,
+        "numPassedTests": 3,
+        "numFailedTests": 0,
+        "numPendingTests": 0,
+        "numTodoTests": 0,
+        "snapshot": {
+          "added": 0,
+          "failure": false,
+          "filesAdded": 0,
+          "filesRemoved": 0,
+          "filesRemovedList": [],
+          "filesUnmatched": 0,
+          "filesUpdated": 0,
+          "matched": 0,
+          "total": 0,
+          "unchecked": 0,
+          "uncheckedKeysByFile": [],
+          "unmatched": 0,
+          "updated": 0,
+          "didUpdate": false
+        },
+        "startTime": 1796328420782,
+        "success": true,
+        "testResults": [
+          {
+            "assertionResults": [
+              {
+                "ancestorTitles": [],
+                "fullName": "synthetic exporter fixture only,not a product qualification",
+                "status": "passed",
+                "title": "synthetic exporter fixture only,not a product qualification",
+                "duration": 0.9366870000000063,
+                "failureMessages": [],
+                "meta": {},
+                "tags": [],
+                "benchmarks": []
+              }
+            ],
+            "startTime": 1796328420942,
+            "endTime": 1796328420942.9368,
+            "status": "passed",
+            "message": "",
+            "name": "/app/tests/functional-parity/functional-parity.test.ts"
+          },
+          {
+            "assertionResults": [
+              {
+                "ancestorTitles": [],
+                "fullName": "synthetic exporter fixture only,not a product qualification",
+                "status": "passed",
+                "title": "synthetic exporter fixture only,not a product qualification",
+                "duration": 0.8934679999999986,
+                "failureMessages": [],
+                "meta": {},
+                "tags": [],
+                "benchmarks": []
+              }
+            ],
+            "startTime": 1796328421012,
+            "endTime": 1796328421012.8936,
+            "status": "passed",
+            "message": "",
+            "name": "/app/tests/functional-parity/installed-executable.test.ts"
+          },
+          {
+            "assertionResults": [
+              {
+                "ancestorTitles": [],
+                "fullName": "synthetic exporter fixture only,not a product qualification",
+                "status": "passed",
+                "title": "synthetic exporter fixture only,not a product qualification",
+                "duration": 0.875544000000005,
+                "failureMessages": [],
+                "meta": {},
+                "tags": [],
+                "benchmarks": []
+              }
+            ],
+            "startTime": 1796328421083,
+            "endTime": 1796328421083.8755,
+            "status": "passed",
+            "message": "",
+            "name": "/app/tests/functional-parity/installed-process.test.ts"
+          },
+          {
+            "assertionResults": [
+              {
+                "ancestorTitles": [],
+                "fullName": "synthetic exporter fault:own-worker SIGKILL,not historical SIGSEGV",
+                "status": "pending",
+                "title": "synthetic exporter fault:own-worker SIGKILL,not historical SIGSEGV",
+                "failureMessages": [],
+                "meta": {},
+                "tags": [],
+                "benchmarks": []
+              },
+              {
+                "ancestorTitles": [],
+                "fullName": "synthetic exporter fault:second body must remain unreported",
+                "status": "pending",
+                "title": "synthetic exporter fault:second body must remain unreported",
+                "failureMessages": [],
+                "meta": {},
+                "tags": [],
+                "benchmarks": []
+              }
+            ],
+            "startTime": 1796328420782,
+            "endTime": 1796328420782,
+            "status": "passed",
+            "message": "",
+            "name": "/app/tests/functional-parity/provider-coverage.test.mjs"
+          }
+        ]
+      },
+      "publicFinalStates": {
+        "version": 1,
+        "unhandledErrors": 1,
+        "cases": [
+          {
+            "file": "/app/tests/functional-parity/functional-parity.test.ts",
+            "id": "137935074_0",
+            "name": "synthetic exporter fixture only,not a product qualification",
+            "mode": "run",
+            "state": "passed"
+          },
+          {
+            "file": "/app/tests/functional-parity/installed-executable.test.ts",
+            "id": "989839312_0",
+            "name": "synthetic exporter fixture only,not a product qualification",
+            "mode": "run",
+            "state": "passed"
+          },
+          {
+            "file": "/app/tests/functional-parity/installed-process.test.ts",
+            "id": "-622743523_0",
+            "name": "synthetic exporter fixture only,not a product qualification",
+            "mode": "run",
+            "state": "passed"
+          },
+          {
+            "file": "/app/tests/functional-parity/provider-coverage.test.mjs",
+            "id": "-89239178_0",
+            "name": "synthetic exporter fault:own-worker SIGKILL,not historical SIGSEGV",
+            "mode": "run",
+            "state": "pending"
+          },
+          {
+            "file": "/app/tests/functional-parity/provider-coverage.test.mjs",
+            "id": "-89239178_1",
+            "name": "synthetic exporter fault:second body must remain unreported",
+            "mode": "run",
+            "state": "pending"
+          }
+        ]
+      },
+      "accounting": {
+        "planned": 5,
+        "rawReported": 5,
+        "reported": 3,
+        "matched": 3,
+        "missing": [
+          {
+            "file": "/app/tests/functional-parity/provider-coverage.test.mjs",
+            "id": "-89239178_0",
+            "name": "synthetic exporter fault:own-worker SIGKILL,not historical SIGSEGV",
+            "mode": "run"
+          },
+          {
+            "file": "/app/tests/functional-parity/provider-coverage.test.mjs",
+            "id": "-89239178_1",
+            "name": "synthetic exporter fault:second body must remain unreported",
+            "mode": "run"
+          }
+        ],
+        "unexpected": [],
+        "statuses": {
+          "passed": 3
+        },
+        "unhandledErrors": 1,
+        "invalidReport": false
+      },
+      "bodyWitness": [
+        {
+          "event": "first-body-enter"
+        }
+      ],
+      "productQualification": false,
+      "image": "firstImage"
+    },
+    "controllerNominal0": "Existing controller scenario in both43-control gates simulates three passes each with pending,missing sidecar,partial or unhandled evidence and remainscampaign1. Reviewed gate additionally tests valid failed outcomes under nominal0 without claiming collection failed. These are synthetic transports,not product campaigns."
+  },
+  "productIntegrity": {
+    "packageSourceDelta": "",
+    "firstSelectedEntriesUnchanged": true,
+    "reviewedSelectedEntriesUnchanged": true,
+    "selectedEntries": [
+      "c4f47e8eeb90d8dc72f29226f44217028d26461959e464387065331243bc6acd  /app/packages/cli/dist/index.js",
+      "46be7d6ad06f022f9f4d3154d8535515f3d662eec9644b8dff6826f1d2eba1d3  /app/packages/core/dist/index.js",
+      "b9292dc0ebe17e75057876dbf17b3b07c58891666b8afcda72f0be6ae104e9fb  /app/packages/server/dist/index.js",
+      "66b42650b61699e00ba4cf5c4a1f7771871250e18dd1e61b616404dbf230d24c  /app/packages/web/dist/index.html"
+    ],
+    "unrelatedPngUnchangedDuringBothBuilds": true,
+    "contextLimit": "Existing untracked PNG is included by current Docker context policy but left untouched/unstaged/unpublished. CI checkout will not include it;no whole-image/context equivalence claimed.",
+    "separateWorkspaceTypecheckOrProductionImage": false,
+    "normalFlagsAssertionsTrustQuotasDeadlinesUnchanged": true
+  },
+  "remaining": [
+    "Historical spontaneous SIGSEGV phase/cause remains unknown;controlled SIGKILL is not a diagnosis.",
+    "Full unit census still lacks complete shard3/4 qualification and detailed unhandled collection cause;ordinary CI still has no independent planned-case census.",
+    "Browser census/complete cross-phase aggregation,standalone Demo publication,coverage and cost remain open.",
+    "Missing sidecar/report cannot recover a terminal outcome;raw bytes retained without fabricating passes/skips."
+  ],
+  "status": {
+    "done": 22,
+    "partial": 11,
+    "absent": 2,
+    "total": 35,
+    "closurePercent": 62.9,
+    "changed": false
+  },
+  "packagingCountCorrection": "Qualification plan assumed10existing packaging controls;both native logs and unchanged test-build.test.mjs actually enumerate9,allpassed. No tenth result/skip fabricated.43launcher count is independently exact.",
+  "nextBoundary": "User push required for ordinary CI integration and actual4unit artifact terminal-sidecar publication. Do not dispatch manual reproducibility campaign without separate authorization.",
+  "rawEvidenceDirectory": "/tmp/aih-close-fix/terminal-accounting-ciEW8r"
+}

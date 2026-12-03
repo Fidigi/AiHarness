@@ -137,7 +137,7 @@ export async function campaign(output, run = execute) {
         status = result.status;
         const receipt = JSON.parse(await readFile(path.join(dir, 'unit/container.json'), 'utf8'));
         const exported = JSON.parse(await readFile(path.join(dir, 'unit/export.json'), 'utf8'));
-        if (receipt.imageId !== plan.image || exported.exportFailed || exported.report !== 'copied') collected = false;
+        if (receipt.imageId !== plan.image || exported.exportFailed || exported.report !== 'copied' || exported.outcomes !== 'copied') collected = false;
       } else {
         const creation = await run('docker', ['create', '--pull=never', '--name', name, '-e', 'CI=true', '--shm-size=1g',
           plan.image, 'node', '.docker/run-e2e.mjs', `--ci-partition=${plan.partition}/4`]);
@@ -168,19 +168,23 @@ export async function campaign(output, run = execute) {
       if (created && (await run('docker', ['rm', '-f', name])).status) collected = false;
     }
     if (inventory) {
-      let report;
+      let report, outcomes;
       if (await availableReport(path.join(dir, 'unit/vitest.json'))) {
         try { report = JSON.parse(await readFile(path.join(dir, 'unit/vitest.json'), 'utf8')); } catch { /* Retain invalid native bytes,not fabricated case results. */ }
       }
-      const accounting = reconcileUnits(inventory, report);
+      if (await availableReport(path.join(dir, 'unit/outcomes.json'))) {
+        try { outcomes = JSON.parse(await readFile(path.join(dir, 'unit/outcomes.json'), 'utf8')); } catch { /* Missing final states leave cases unreported. */ }
+      }
+      const accounting = reconcileUnits(inventory, report, outcomes);
       await save(path.join(dir, 'unit-accounting.json'), accounting);
-      row.plannedCases = accounting.planned; row.reportedCases = accounting.reported;
+      row.plannedCases = accounting.planned; row.rawReportedCases = accounting.rawReported; row.reportedCases = accounting.reported;
       row.unreportedCases = accounting.missing.length; row.unexpectedCases = accounting.unexpected.length;
-      if (accounting.invalidReport || accounting.missing.length || accounting.unexpected.length) collected = false;
+      row.reportedFailures = accounting.statuses.failed ?? 0;
+      if (accounting.invalidReport || accounting.unhandledErrors || accounting.missing.length || accounting.unexpected.length) collected = false;
     }
     row.status = 'finished'; row.runnerExitCode = status; row.collectionFailed = !collected;
     row.resourceSamples = resourceSamples; row.resourcesUnavailable = resourceSamples === 0;
-    row.exitCode = status || (collected ? 0 : 1);
+    row.exitCode = status || (collected && !row.reportedFailures ? 0 : 1);
     failed ||= row.exitCode !== 0;
     await save(ledgerPath, ledger);
   }

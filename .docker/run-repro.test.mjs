@@ -16,10 +16,16 @@ async function probe(options, check) {
     if (command === 'bash') {
       pass++; const dir = args[3]; await mkdir(dir);
       await writeFile(path.join(dir, 'container.json'), JSON.stringify({ imageId: image, exitCode: status() }));
-      await writeFile(path.join(dir, 'export.json'), JSON.stringify({ runnerExitCode: status(), report: status() === 139 ? 'unavailable' : 'copied' }));
+      await writeFile(path.join(dir, 'export.json'), JSON.stringify({ runnerExitCode: status(), report: status() === 139 ? 'unavailable' : 'copied',
+        outcomes: status() === 139 || options.missingOutcomes ? 'unavailable' : 'copied' }));
       if (status() !== 139) await writeFile(path.join(dir, 'vitest.json'), JSON.stringify({ numTotalTests: 1,
         testResults: [{ name: '/app/synthetic.test.ts', assertionResults: options.partial ? []
-          : [{ ancestorTitles: [], title: 'synthetic', status: status() ? 'failed' : 'passed' }] }] }));
+          : [{ ancestorTitles: [], title: 'synthetic', status: options.pending ? 'pending' : status() || options.failedCases ? 'failed' : 'passed' }] }] }));
+      if (status() !== 139 && !options.missingOutcomes) await writeFile(path.join(dir, 'outcomes.json'), JSON.stringify({
+        version: 1, unhandledErrors: options.unhandled ? 1 : 0, cases: options.partial ? []
+          : [{ file: '/app/synthetic.test.ts', id: 'one', name: 'synthetic', mode: 'run',
+            state: options.pending ? 'pending' : status() || options.failedCases ? 'failed' : 'passed' }],
+      }));
       return { status: status(), output: '' };
     }
     if (args[0] === 'image') return { status: 0, output: ++inspections === options.disappearAt ? 'unavailable' : image };
@@ -92,10 +98,22 @@ test('unit discovery failure stops before bodies and partial nominal success rem
     await assert.rejects(lstat(path.join(output, 'unit-inventory.json')));
     assert(!calls.some(c => c.command === 'bash'));
   });
-  await probe({ partial: true }, async ({ output, run }) => {
+  for (const failure of [{ partial: true }, { pending: true }, { missingOutcomes: true }]) await probe(failure, async ({ output, run }) => {
     await prepare(image, 'unit', 1, output, run); assert.equal(await campaign(output, run), 1);
     const result = JSON.parse(await readFile(path.join(output, 'campaign.json')));
     assert(result.passes.every(p => p.runnerExitCode === 0 && p.unreportedCases === 1 && p.collectionFailed));
+    if (failure.pending) assert(result.passes.every(p => p.rawReportedCases === 1 && p.reportedCases === 0));
+    if (failure.missingOutcomes) assert(result.passes.every(p => p.reportedCases === null));
+  });
+  await probe({ failedCases: true }, async ({ output, run }) => {
+    await prepare(image, 'unit', 1, output, run); assert.equal(await campaign(output, run), 1);
+    const result = JSON.parse(await readFile(path.join(output, 'campaign.json')));
+    assert(result.passes.every(p => p.runnerExitCode === 0 && p.reportedFailures === 1 && !p.collectionFailed && p.exitCode === 1));
+  });
+  await probe({ unhandled: true }, async ({ output, run }) => {
+    await prepare(image, 'unit', 1, output, run); assert.equal(await campaign(output, run), 1);
+    const result = JSON.parse(await readFile(path.join(output, 'campaign.json')));
+    assert(result.passes.every(p => p.runnerExitCode === 0 && p.reportedCases === 1 && p.collectionFailed));
   });
 });
 

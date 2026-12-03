@@ -13,63 +13,110 @@ const inventory = { complete: true, partition: 1, modules: [{ file: '/app/a.test
     .map(([id, title, mode]) => ({ id, name: `literal > suite > ${title}`, mode })) }] };
 const report = titles => ({ numTotalTests: titles.length, testResults: [{ name: '/app/a.test.ts',
   assertionResults: titles.map(([title, status]) => ({ ancestorTitles: ['literal > suite'], title, status })) }] });
+const outcomes = states => ({ version: 1, unhandledErrors: 0,
+  cases: inventory.modules[0].cases.slice(0, states.length).map((c, i) => ({ file: '/app/a.test.ts', ...c, state: states[i] })) });
 
-test('public Vitest collection expands all modes without running hooks/bodies', async () => {
+for (const loss of [false, true]) test(`native collection and final states preserve ${loss ? 'worker-loss uncertainty' : 'duplicates,skip,todo,runtime-skip and failure'}`, async () => {
   const root = await mkdtemp(path.join(os.tmpdir(), 'aih-native-inventory-'));
   try {
     await writeFile(path.join(root, 'package.json'), '{"type":"module"}');
     await symlink(path.resolve('node_modules'), path.join(root, 'node_modules'), 'dir');
-    const source = `import {describe,it,beforeAll} from 'vitest';
+    const marker = name => JSON.stringify(path.join(root, name));
+    const source = `import {describe,it,beforeAll,expect} from 'vitest';
 import {writeFileSync} from 'node:fs';
-writeFileSync(${JSON.stringify(path.join(root, 'imported'))}, 'yes');
-beforeAll(()=>writeFileSync(${JSON.stringify(path.join(root, 'hook-ran'))}, 'unexpected'));
-describe('literal > suite',()=>{
- it.each([1,1])('same %s',()=>writeFileSync(${JSON.stringify(path.join(root, 'body-ran'))}, 'unexpected'));
+writeFileSync(${marker('imported')}, 'yes');
+beforeAll(()=>writeFileSync(${marker('hook-ran')}, 'yes'));
+${loss ? `it.skip('skip',()=>{});it.todo('todo');
+it('controlled own-worker SIGKILL',()=>{writeFileSync(${marker('kill-enter')},'yes');process.kill(process.pid,'SIGKILL');});
+it('unreported after worker loss',()=>writeFileSync(${marker('late-body')},'unexpected'));`
+      : `describe('literal > suite',()=>{
+ it.each([1,1])('same %s',()=>writeFileSync(${marker('body-ran')},'yes'));
  it.skip('skip',()=>{});it.todo('todo');
-});`;
+ it('runtime skip',context=>context.skip());
+ it('controlled assertion failure',()=>expect(1).toBe(2));
+});`}`;
     // Native sharding rejects fewer input files than the four declared shards.
     for (let n = 0; n < 4; n++) await writeFile(path.join(root, `fixture-${n}.test.mjs`), source);
     const output = path.join(root, 'inventory.json');
-    await promisify(execFile)(process.execPath, [fileURLToPath(new URL('./unit-inventory.mjs', import.meta.url)), '1', output],
-      { cwd: root, env: { ...process.env, CI: 'true' }, timeout: 30000 });
+    const execute = promisify(execFile), options = { cwd: root, env: { ...process.env, CI: 'true' }, timeout: 30000 };
+    await execute(process.execPath, [fileURLToPath(new URL('./unit-inventory.mjs', import.meta.url)), '1', output], options);
     const result = validateInventory(JSON.parse(await readFile(output, 'utf8')));
-    assert.equal(result.modules.length, 1); assert.equal(result.modules[0].cases.length, 4);
-    assert.deepEqual(result.modules[0].cases.map(c => c.mode), ['run', 'run', 'skip', 'todo']);
-    assert.equal(result.modules[0].cases[0].name, result.modules[0].cases[1].name);
+    assert.equal(result.modules.length, 1); assert.equal(result.modules[0].cases.length, loss ? 4 : 6);
+    assert.deepEqual(result.modules[0].cases.map(c => c.mode), loss ? ['skip', 'todo', 'run', 'run'] : ['run', 'run', 'skip', 'todo', 'run', 'run']);
+    if (!loss) assert.equal(result.modules[0].cases[0].name, result.modules[0].cases[1].name);
     await access(path.join(root, 'imported'));
     await assert.rejects(access(path.join(root, 'hook-ran'))); await assert.rejects(access(path.join(root, 'body-ran')));
+    const nativeExit = await execute(process.execPath, [path.resolve('node_modules/vitest/vitest.mjs'), 'run', '--shard=1/4',
+      '--maxWorkers=1', '--retry=0', '--reporter=json', `--reporter=${fileURLToPath(new URL('./unit-outcomes.mjs', import.meta.url))}`,
+      `--outputFile.json=${path.join(root, 'native.json')}`], options).then(() => 0, error => error.code);
+    assert.equal(nativeExit, 1); // Actual controlled assertion/worker-loss failures remain failures.
+    const native = JSON.parse(await readFile(path.join(root, 'native.json'), 'utf8'));
+    const terminal = JSON.parse(await readFile(path.join(root, 'test-results/unit/outcomes.json'), 'utf8'));
+    const accounting = reconcileUnits(result, native, terminal);
+    assert.equal(accounting.invalidReport, false); assert.deepEqual(accounting.unexpected, []);
+    await access(path.join(root, 'hook-ran'));
+    if (loss) {
+      assert.equal(native.success, true); assert.equal(terminal.unhandledErrors, 1);
+      assert.equal(accounting.rawReported, 4); assert.equal(accounting.reported, 2);
+      assert.deepEqual(accounting.statuses, { skipped: 1, todo: 1 });
+      assert.equal(accounting.missing.length, 2); assert(accounting.missing.every(c => c.mode === 'run'));
+      await access(path.join(root, 'kill-enter')); await assert.rejects(access(path.join(root, 'late-body')));
+    } else {
+      assert.equal(accounting.rawReported, 6); assert.equal(accounting.reported, 6);
+      assert.deepEqual(accounting.statuses, { passed: 2, skipped: 2, todo: 1, failed: 1 });
+      assert.deepEqual(accounting.missing, []); assert.equal(accounting.unhandledErrors, 0);
+      await access(path.join(root, 'body-ran'));
+    }
   } finally { await rm(root, { recursive: true, force: true }); }
 });
 
-test('native identity multisets retain duplicate occurrences and actual skipped/todo dispositions', () => {
+test('native identities retain duplicate names and confirmed skipped/todo dispositions', () => {
   const actual = report([['same', 'passed'], ['same', 'failed'], ['skip', 'pending'], ['todo', 'todo']]);
-  const result = reconcileUnits(inventory, actual);
+  const result = reconcileUnits(inventory, actual, outcomes(['passed', 'failed', 'skipped', 'skipped']));
   assert.equal(result.planned, 4); assert.equal(result.reported, 4); assert.equal(result.matched, 4);
   assert.equal(result.invalidReport, false); assert.deepEqual(result.missing, []); assert.deepEqual(result.unexpected, []);
-  assert.deepEqual(result.statuses, { passed: 1, failed: 1, pending: 1, todo: 1 });
+  assert.deepEqual(result.statuses, { passed: 1, failed: 1, skipped: 1, todo: 1 });
 });
 
-test('unavailable or malformed reports preserve planned cases as unreported,never invented passes/skips', () => {
-  for (const native of [undefined, {}, { testResults: [{ name: '/app/a.test.ts' }] }]) {
-    const result = reconcileUnits(inventory, native);
+test('JSON pending placeholders never become terminal results or invented skips', () => {
+  const actual = report([['same', 'pending'], ['same', 'pending'], ['skip', 'pending'], ['todo', 'pending']]);
+  const result = reconcileUnits(inventory, actual, outcomes(['pending', 'pending', 'skipped', 'skipped']));
+  assert.equal(result.reported, 2); assert.equal(result.rawReported, 4); assert.equal(result.matched, 2);
+  assert.deepEqual(result.missing.map(c => c.id), ['one', 'two']);
+  assert.deepEqual(result.statuses, { skipped: 1, todo: 1 });
+  assert.equal(result.invalidReport, false);
+});
+
+test('unavailable or malformed reports/final states preserve planned cases as unreported', () => {
+  const actual = report([['same', 'passed'], ['same', 'passed'], ['skip', 'pending'], ['todo', 'pending']]);
+  for (const [native, terminal] of [[undefined, outcomes([])], [{}, outcomes([])],
+    [{ testResults: [{ name: '/app/a.test.ts' }] }, outcomes([])], [actual, undefined], [actual, {}],
+    [actual, { ...outcomes(['passed']), cases: [{ state: 'unknown' }] }]]) {
+    const result = reconcileUnits(inventory, native, terminal);
     assert.equal(result.reported, null); assert.equal(result.invalidReport, true);
     assert.equal(result.missing.length, 4); assert.deepEqual(result.statuses, {});
     assert.equal(result.missing[1].id, 'two'); assert.equal(result.missing[2].mode, 'skip');
   }
 });
 
-test('partial,extra and contradictory native results cannot hide a missing duplicate or changed scope', () => {
-  const partial = reconcileUnits(inventory, report([['same', 'passed']]));
+test('partial,extra,duplicated or contradictory native states cannot change scope', () => {
+  const partial = reconcileUnits(inventory, report([['same', 'passed']]), outcomes(['passed']));
   assert.equal(partial.matched, 1); assert.equal(partial.missing.length, 3); assert.equal(partial.missing[0].id, 'two');
-  const extra = reconcileUnits(inventory, report([['same', 'passed'], ['same', 'passed'], ['same', 'passed']]));
+  const extraStates = outcomes(['passed', 'passed']);
+  extraStates.cases.push({ ...extraStates.cases[0], id: 'extra' });
+  const extra = reconcileUnits(inventory, report([['same', 'passed'], ['same', 'passed'], ['same', 'passed']]), extraStates);
   assert.equal(extra.matched, 2); assert.equal(extra.unexpected.length, 1); assert.equal(extra.missing.length, 2);
+  extraStates.cases[2].id = 'one';
+  assert.equal(reconcileUnits(inventory, report([['same', 'passed'], ['same', 'passed'], ['same', 'passed']]), extraStates).invalidReport, true);
   const contradictory = report([['same', 'passed']]); contradictory.numTotalTests = 4;
-  assert.equal(reconcileUnits(inventory, contradictory).invalidReport, true);
+  assert.equal(reconcileUnits(inventory, contradictory, outcomes(['passed'])).invalidReport, true);
+  assert.equal(reconcileUnits(inventory, report([['same', 'passed']]), outcomes(['failed'])).invalidReport, true);
 });
 
 test('incomplete,empty or malformed discovery is not accepted as an executable case manifest', () => {
   for (const value of [undefined, { ...inventory, complete: false }, { complete: true, modules: [] },
     { complete: true, modules: [{ file: '/app/a.test.ts', cases: [] }] },
-    { complete: true, modules: [{ file: '/app/a.test.ts', cases: [{}] }] }]) assert.throws(() => validateInventory(value));
+    { complete: true, modules: [{ file: '/app/a.test.ts', cases: [{}] }] },
+    { ...inventory, modules: [inventory.modules[0], inventory.modules[0]] }]) assert.throws(() => validateInventory(value));
   assert.equal(validateInventory(inventory), inventory);
 });

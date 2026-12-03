@@ -31,7 +31,7 @@ switch (command) {
   case 'inspect':
     process.stdout.write(JSON.stringify({ imageId: 'sha256:synthetic', status: 'exited', exitCode: Number(process.env.TEST_EXIT || 0), oomKilled: false })); break;
   case 'cp': {
-    const file = args.at(-1), mode = process.env.REPORT_MODE;
+    const file = args.at(-1), mode = args[1].endsWith('/outcomes.json') ? process.env.OUTCOMES_MODE : process.env.REPORT_MODE;
     if (mode === 'missing') process.exit(1);
     if (mode === 'symlink') symlinkSync('/nonexistent/synthetic-credential-store', file);
     else { writeFileSync(file, '{"numTotalTests":1}'); if (mode === 'oversized') truncateSync(file, 67108865); }
@@ -50,7 +50,8 @@ switch (command) {
       : [runner, 'synthetic-image', 'synthetic-container', output, '--shard=3/4', 'path with spaces.test.ts'];
     const result = await execute(command, args, { cwd: root,
       env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, PROBE_LOG: log,
-        CREATE_EXIT: String(options.createExit ?? 0), TEST_EXIT: String(options.exit ?? 0), REPORT_MODE: options.report ?? 'present' },
+        CREATE_EXIT: String(options.createExit ?? 0), TEST_EXIT: String(options.exit ?? 0), REPORT_MODE: options.report ?? 'present',
+        OUTCOMES_MODE: options.outcomes ?? options.report ?? 'present' },
     }).then(value => ({ ...value, code: 0 }), error => ({ code: error.code, stderr: error.stderr }));
     const read = name => readFile(path.join(output, name), 'utf8');
     const calls = await readFile(log, 'utf8').then(text => text.trim().split('\n').map(JSON.parse), () => []);
@@ -58,6 +59,7 @@ switch (command) {
       receipt: await read('export.json').then(JSON.parse, () => undefined),
       container: await read('container.json').then(JSON.parse, () => undefined),
       report: await read('vitest.json').catch(() => undefined),
+      outcomes: await read('outcomes.json').catch(() => undefined),
       prior: await read('prior').catch(() => undefined) };
   } finally { await rm(root, { recursive: true, force: true }); }
 }
@@ -65,10 +67,11 @@ switch (command) {
 test('success retains JSON, selected container identity and exact unchanged test arguments', async () => {
   const result = await probe();
   assert.equal(result.code, 0);
-  assert.deepEqual(result.receipt, { runnerExitCode: 0, report: 'copied', exportFailed: false });
+  assert.deepEqual(result.receipt, { runnerExitCode: 0, report: 'copied', outcomes: 'copied', exportFailed: false });
+  assert.ok(result.outcomes);
   assert.equal(result.container.imageId, 'sha256:synthetic');
   const create = result.calls.find(args => args[0] === 'create');
-  assert.deepEqual(create.slice(create.indexOf('npm')), ['npm', 'test', '--', '--shard=3/4', 'path with spaces.test.ts', '--reporter=default', '--reporter=json', '--outputFile.json=/app/test-results/unit/vitest.json']);
+  assert.deepEqual(create.slice(create.indexOf('npm')), ['npm', 'test', '--', '--shard=3/4', 'path with spaces.test.ts', '--reporter=default', '--reporter=json', '--reporter=/app/.docker/unit-outcomes.mjs', '--outputFile.json=/app/test-results/unit/vitest.json']);
   assert.ok(!create.includes('--rm'));
   assert.ok(result.calls.findIndex(args => args[0] === 'cp') < result.calls.findIndex(args => args[0] === 'rm'));
   assert.doesNotMatch(result.calls.find(args => args[0] === 'inspect')[2], /\.Env|\.Args|\.Config/);
@@ -85,7 +88,7 @@ test('Make parity retains its full scope and exports simulated success/failure b
     assert.equal(result.receipt.report, 'copied');
     const create = result.calls.find(args => args[0] === 'create');
     assert.deepEqual(create.slice(create.indexOf('npm')), ['npm', 'test', '--', 'tests/functional-parity',
-      '--reporter=default', '--reporter=json', '--outputFile.json=/app/test-results/unit/vitest.json']);
+      '--reporter=default', '--reporter=json', '--reporter=/app/.docker/unit-outcomes.mjs', '--outputFile.json=/app/test-results/unit/vitest.json']);
     assert.ok(create.includes('synthetic-parity-fixture'));
     assert.ok(result.calls.findIndex(args => args[0] === 'cp') < result.calls.findIndex(args => args[0] === 'rm'));
     assert.ok(!result.calls.some(args => args[0] === 'run'));
@@ -101,7 +104,7 @@ test('ordinary failure still exports its report and preserves the failing exit',
 test('missing report after a simulated137 disposition never invents results or erases that exit', async () => {
   const result = await probe({ exit: 137, report: 'missing' });
   assert.equal(result.code, 137);
-  assert.deepEqual(result.receipt, { runnerExitCode: 137, report: 'unavailable', exportFailed: true });
+  assert.deepEqual(result.receipt, { runnerExitCode: 137, report: 'unavailable', outcomes: 'unavailable', exportFailed: true });
   assert.equal(result.report, undefined); assert.equal(result.container.exitCode, 137);
 });
 
@@ -110,6 +113,10 @@ test('missing, linked or oversized reports fail an otherwise successful export',
     const result = await probe({ report });
     assert.equal(result.code, 1); assert.equal(result.receipt.runnerExitCode, 0);
     assert.equal(result.receipt.exportFailed, true); assert.equal(result.report, undefined);
+    const sidecar = await probe({ outcomes: report });
+    assert.equal(sidecar.code, 1); assert.equal(sidecar.receipt.runnerExitCode, 0);
+    assert.equal(sidecar.receipt.report, 'copied'); assert.ok(sidecar.report);
+    assert.equal(sidecar.receipt.exportFailed, true); assert.equal(sidecar.outcomes, undefined);
   }
 });
 
