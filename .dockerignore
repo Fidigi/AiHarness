@@ -64,7 +64,7 @@ repro-image/
 !.docker/plantuml-sandbox.c
 Dockerfile*
 docker-compose*
-Makefile
+# Keep Makefile: the parity export control executes its actual target.
 
 # Documentation et autres
 docs/

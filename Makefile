@@ -187,11 +187,9 @@ test-parity: ## Lancer le harnais de parité fonctionnelle dans Docker
 		--target test-runner \
 		-t $(IMAGE_TEST_RUN) \
 		.
-	docker run --rm \
-		--name $(CONTAINER_PREFIX)-parity-$(RUN_ID) \
-		-e CI=true \
-		$(IMAGE_TEST_RUN) \
-		npm run test:parity
+	bash .docker/run-unit.sh $(IMAGE_TEST_RUN) \
+		$(CONTAINER_PREFIX)-parity-$(RUN_ID) \
+		unit-test-results/parity-$(RUN_ID) tests/functional-parity
 
 # =============================================================================
 # TESTS E2E (Playwright)

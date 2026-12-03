@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
-import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { copyFile, mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
@@ -11,13 +11,21 @@ const runner = path.join(import.meta.dirname, 'run-unit.sh');
 async function probe(options = {}) {
   const root = await mkdtemp(path.join(os.tmpdir(), 'aih-unit-export-'));
   try {
-    const bin = path.join(root, 'bin'), output = path.join(root, 'results'), log = path.join(root, 'docker.jsonl');
+    const bin = path.join(root, 'bin'), log = path.join(root, 'docker.jsonl');
+    const output = options.parity ? path.join(root, 'unit-test-results', 'parity-fixture') : path.join(root, 'results');
     await mkdir(bin);
+    if (options.parity) {
+      await mkdir(path.join(root, '.docker'));
+      await copyFile(runner, path.join(root, '.docker', 'run-unit.sh'));
+      await copyFile(new URL('../Makefile', import.meta.url), path.join(root, 'Makefile'));
+    }
     await writeFile(path.join(bin, 'docker'), `#!/usr/bin/env node
 import { appendFileSync, writeFileSync, symlinkSync, truncateSync } from 'node:fs';
 const args = process.argv.slice(2), [command] = args;
 appendFileSync(process.env.PROBE_LOG, JSON.stringify(args) + '\\n');
 switch (command) {
+  case 'build': break;
+  case 'run': process.exit(Number(process.env.TEST_EXIT || 0)); break;
   case 'create': process.exit(Number(process.env.CREATE_EXIT || 0)); break;
   case 'start': process.exit(Number(process.env.TEST_EXIT || 0)); break;
   case 'inspect':
@@ -36,7 +44,11 @@ switch (command) {
     // The executable mock is ESM without relying on the fixture directory's package type.
     await writeFile(path.join(root, 'package.json'), '{"type":"module"}');
     if (options.existing) { await mkdir(output); await writeFile(path.join(output, 'prior'), 'unchanged'); }
-    const result = await execute('bash', [runner, 'synthetic-image', 'synthetic-container', output, '--shard=3/4', 'path with spaces.test.ts'], {
+    const command = options.parity ? 'make' : 'bash';
+    const args = options.parity
+      ? ['test-parity', 'IMAGE_TEST_RUN=synthetic-image', 'CONTAINER_PREFIX=synthetic', 'RUN_ID=fixture']
+      : [runner, 'synthetic-image', 'synthetic-container', output, '--shard=3/4', 'path with spaces.test.ts'];
+    const result = await execute(command, args, { cwd: root,
       env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, PROBE_LOG: log,
         CREATE_EXIT: String(options.createExit ?? 0), TEST_EXIT: String(options.exit ?? 0), REPORT_MODE: options.report ?? 'present' },
     }).then(value => ({ ...value, code: 0 }), error => ({ code: error.code, stderr: error.stderr }));
@@ -60,6 +72,24 @@ test('success retains JSON, selected container identity and exact unchanged test
   assert.ok(!create.includes('--rm'));
   assert.ok(result.calls.findIndex(args => args[0] === 'cp') < result.calls.findIndex(args => args[0] === 'rm'));
   assert.doesNotMatch(result.calls.find(args => args[0] === 'inspect')[2], /\.Env|\.Args|\.Config/);
+});
+
+test('Make parity retains its full scope and exports simulated success/failure before removal', async () => {
+  const manifest = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'));
+  assert.equal(manifest.scripts.test, 'vitest run');
+  assert.equal(manifest.scripts['test:parity'], 'vitest run tests/functional-parity');
+  for (const exit of [0, 1]) {
+    const result = await probe({ parity: true, exit });
+    assert.equal(result.code, exit === 0 ? 0 : 2);
+    assert.equal(result.receipt?.runnerExitCode, exit);
+    assert.equal(result.receipt.report, 'copied');
+    const create = result.calls.find(args => args[0] === 'create');
+    assert.deepEqual(create.slice(create.indexOf('npm')), ['npm', 'test', '--', 'tests/functional-parity',
+      '--reporter=default', '--reporter=json', '--outputFile.json=/app/test-results/unit/vitest.json']);
+    assert.ok(create.includes('synthetic-parity-fixture'));
+    assert.ok(result.calls.findIndex(args => args[0] === 'cp') < result.calls.findIndex(args => args[0] === 'rm'));
+    assert.ok(!result.calls.some(args => args[0] === 'run'));
+  }
 });
 
 test('ordinary failure still exports its report and preserves the failing exit', async () => {
