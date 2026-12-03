@@ -1,9 +1,10 @@
 import { spawn } from 'node:child_process';
 import { createWriteStream } from 'node:fs';
-import { mkdir, readFile, writeFile, lstat, statfs } from 'node:fs/promises';
+import { mkdir, readFile, writeFile, lstat, statfs, rm } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ciPartitions } from './e2e-suites.mjs';
+import { validateInventory, reconcileUnits } from './unit-inventory.mjs';
 
 const receiptFormat = '{"imageId":{{json .Image}},"status":{{json .State.Status}},"exitCode":{{json .State.ExitCode}},"oomKilled":{{json .State.OOMKilled}},"startedAt":{{json .State.StartedAt}},"finishedAt":{{json .State.FinishedAt}}}';
 function execute(command, args, log) {
@@ -41,13 +42,43 @@ export async function prepare(image, kind, partition, output, run = execute) {
     order: 'Passes 1,2,3 regardless of assertion/native failure; immutable image and ordinary native sequencers. OS cache/load are not reset.',
     preparation: 'Existing E2E product/Demo preparation remains part of each invocation; image is never rebuilt.',
     scope: kind === 'unit' ? `Complete Vitest shard ${partition}/4` : ['standard', ...ciPartitions[values.partition - 1].suites],
-    inventory: 'Three planned partition invocations,not independent per-case discovery. Missing native reports stay unavailable.' };
+    inventory: kind === 'unit' ? 'Native case collection in a separate container before all three passes;hooks/bodies not executed. Import side effects remain isolated.'
+      : 'Three planned partition invocations,not independent browser case discovery. Missing native reports stay unavailable.' };
   await save(path.join(output, 'plan.json'), plan);
   const identity = await run('docker', ['image', 'inspect', image, '--format', '{{.Id}}']);
   if (identity.status || identity.output.trim() !== image) throw new Error('Frozen image is unavailable or mismatched.');
   const host = await run('docker', ['info', '--format', '{"serverVersion":{{json .ServerVersion}},"kernel":{{json .KernelVersion}},"os":{{json .OperatingSystem}},"architecture":{{json .Architecture}},"cpus":{{json .NCPU}},"memoryBytes":{{json .MemTotal}}}']);
   if (host.status) throw new Error('Cannot retain runner resource provenance.');
   await writeFile(path.join(output, 'host.json'), host.output);
+  if (kind === 'unit') {
+    const name = `aih-repro-inventory-${partition}-${process.pid}`;
+    let status = 125, created = false, collected = true;
+    try {
+      status = (await run('docker', ['create', '--pull=never', '--name', name, '-e', 'CI=true', image,
+        'node', '.docker/unit-inventory.mjs', String(partition), '/app/test-results/unit-inventory.json'])).status;
+      if (!status) {
+        created = true;
+        status = (await run('docker', ['start', '--attach', name], path.join(output, 'inventory-console.log'))).status;
+        const receipt = await run('docker', ['inspect', '--format', receiptFormat, name]);
+        if (receipt.status) collected = false;
+        else {
+          await writeFile(path.join(output, 'inventory-container.json'), receipt.output);
+          if (JSON.parse(receipt.output).imageId !== image) collected = false;
+        }
+        if ((await run('docker', ['cp', `${name}:/app/test-results/unit-inventory.json`,
+          path.join(output, 'unit-inventory.json')])).status) collected = false;
+      }
+    } catch { collected = false; }
+    finally { if (created && (await run('docker', ['rm', '-f', name])).status) collected = false; }
+    if (!await availableReport(path.join(output, 'unit-inventory.json'))) {
+      collected = false;
+      await rm(path.join(output, 'unit-inventory.json'), { recursive: true, force: true });
+    }
+    await save(path.join(output, 'inventory-export.json'), { runnerExitCode: status, collectionFailed: !collected });
+    if (status || !collected) throw new Error('Unit discovery failed before any planned test invocation.');
+    const inventory = validateInventory(JSON.parse(await readFile(path.join(output, 'unit-inventory.json'), 'utf8')));
+    if (inventory.partition !== Number(partition)) throw new Error('Unit inventory partition mismatch.');
+  }
 }
 
 export async function campaign(output, run = execute) {
@@ -61,6 +92,8 @@ export async function campaign(output, run = execute) {
   const expectedScope = plan.kind === 'unit' ? `Complete Vitest shard ${plan.partition}/4`
     : ['standard', ...ciPartitions[plan.partition - 1].suites];
   if (JSON.stringify(plan.scope) !== JSON.stringify(expectedScope)) throw new Error('Campaign scope does not match the canonical partition.');
+  const inventory = plan.kind === 'unit'
+    ? validateInventory(JSON.parse(await readFile(path.join(output, 'unit-inventory.json'), 'utf8'))) : undefined;
   let failed = false;
   for (const row of ledger.passes) {
     const dir = path.join(output, `pass-${row.pass}`);
@@ -133,6 +166,17 @@ export async function campaign(output, run = execute) {
       // Let an in-flight metadata sample finish before publishing this pass.
       while (sampling) await new Promise(resolve => setTimeout(resolve, 10));
       if (created && (await run('docker', ['rm', '-f', name])).status) collected = false;
+    }
+    if (inventory) {
+      let report;
+      if (await availableReport(path.join(dir, 'unit/vitest.json'))) {
+        try { report = JSON.parse(await readFile(path.join(dir, 'unit/vitest.json'), 'utf8')); } catch { /* Retain invalid native bytes,not fabricated case results. */ }
+      }
+      const accounting = reconcileUnits(inventory, report);
+      await save(path.join(dir, 'unit-accounting.json'), accounting);
+      row.plannedCases = accounting.planned; row.reportedCases = accounting.reported;
+      row.unreportedCases = accounting.missing.length; row.unexpectedCases = accounting.unexpected.length;
+      if (accounting.invalidReport || accounting.missing.length || accounting.unexpected.length) collected = false;
     }
     row.status = 'finished'; row.runnerExitCode = status; row.collectionFailed = !collected;
     row.resourceSamples = resourceSamples; row.resourcesUnavailable = resourceSamples === 0;

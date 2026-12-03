@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtemp, mkdir, writeFile, readFile, rm } from 'node:fs/promises';
+import { mkdtemp, mkdir, writeFile, readFile, rm, symlink, lstat } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
@@ -9,7 +9,7 @@ import { ciPartitions } from './e2e-suites.mjs';
 const image = `sha256:${'a'.repeat(64)}`;
 async function probe(options, check) {
   const root = await mkdtemp(path.join(os.tmpdir(), 'aih-repro-')), output = path.join(root, 'results');
-  const calls = []; let pass = 0, inspections = 0;
+  const calls = []; let pass = 0, inspections = 0, discovering = false;
   const status = () => options.exits?.[pass - 1] ?? 0;
   const run = async (command, args) => {
     calls.push({ command, args });
@@ -17,16 +17,30 @@ async function probe(options, check) {
       pass++; const dir = args[3]; await mkdir(dir);
       await writeFile(path.join(dir, 'container.json'), JSON.stringify({ imageId: image, exitCode: status() }));
       await writeFile(path.join(dir, 'export.json'), JSON.stringify({ runnerExitCode: status(), report: status() === 139 ? 'unavailable' : 'copied' }));
-      if (status() !== 139) await writeFile(path.join(dir, 'vitest.json'), '{"numTotalTests":1}');
+      if (status() !== 139) await writeFile(path.join(dir, 'vitest.json'), JSON.stringify({ numTotalTests: 1,
+        testResults: [{ name: '/app/synthetic.test.ts', assertionResults: options.partial ? []
+          : [{ ancestorTitles: [], title: 'synthetic', status: status() ? 'failed' : 'passed' }] }] }));
       return { status: status(), output: '' };
     }
     if (args[0] === 'image') return { status: 0, output: ++inspections === options.disappearAt ? 'unavailable' : image };
     if (args[0] === 'info') return { status: 0, output: '{"cpus":4,"memoryBytes":7000000000}' };
-    if (args[0] === 'create') { pass++; return { status: options.createExit ?? 0, output: '' }; }
-    if (args[0] === 'start') return { status: status(), output: '' };
+    if (args[0] === 'create') {
+      discovering = args.includes('.docker/unit-inventory.mjs');
+      if (!discovering) pass++;
+      return { status: options.createExit ?? 0, output: '' };
+    }
+    if (args[0] === 'start') return { status: discovering ? options.discoveryExit ?? 0 : status(), output: '' };
     if (args[0] === 'inspect') return { status: 0, output: JSON.stringify({ imageId: options.mismatch ? 'other-image' : image, exitCode: status() }) };
     if (args[0] === 'cp') {
-      const dir = args.at(-1); await mkdir(dir, { recursive: true });
+      const dir = args.at(-1);
+      if (args[1].endsWith('/unit-inventory.json')) {
+        if (options.inventoryLink) { await symlink('/nonexistent/synthetic-credential-store', dir); return { status: 0, output: '' }; }
+        await writeFile(dir, JSON.stringify({ complete: true, partition: options.partition ?? 1,
+          modules: [{ file: '/app/synthetic.test.ts', collectionFailed: false,
+            cases: [{ id: 'one', name: 'synthetic', mode: 'run' }] }] }));
+        return { status: 0, output: '' };
+      }
+      await mkdir(dir, { recursive: true });
       if (args[1].endsWith('/test-results')) {
         await writeFile(path.join(dir, 'e2e-suites.json'), '{"status":0}');
         for (const name of ['standard', ...ciPartitions[(options.partition ?? 1) - 1].suites]) {
@@ -43,7 +57,7 @@ async function probe(options, check) {
 }
 
 test('unit first failure survives two later greens on the exact frozen image', async () => {
-  await probe({ exits: [1, 0, 0] }, async ({ output, calls, run }) => {
+  await probe({ exits: [1, 0, 0], partition: 3 }, async ({ output, calls, run }) => {
     await prepare(image, 'unit', '3', output, run); assert.equal(await campaign(output, run), 1);
     const result = JSON.parse(await readFile(path.join(output, 'campaign.json')));
     assert.deepEqual(result.passes.map(p => p.runnerExitCode), [1, 0, 0]);
@@ -61,8 +75,27 @@ test('simulated native139 keeps unavailable evidence and cannot become a green c
     const result = JSON.parse(await readFile(path.join(output, 'campaign.json')));
     assert.deepEqual(result.passes.map(p => p.exitCode), [139, 0, 0]);
     assert.equal(result.passes[0].collectionFailed, true);
-    assert(result.passes.slice(1).every(p => !p.collectionFailed));
+    assert.equal(result.passes[0].reportedCases, null); assert.equal(result.passes[0].unreportedCases, 1);
+    assert(result.passes.slice(1).every(p => !p.collectionFailed && p.reportedCases === 1));
     assert.equal(JSON.parse(await readFile(path.join(output, 'pass-1/unit/export.json'))).report, 'unavailable');
+  });
+});
+
+test('unit discovery failure stops before bodies and partial nominal success remains failed', async () => {
+  await probe({ discoveryExit: 139 }, async ({ output, calls, run }) => {
+    await assert.rejects(prepare(image, 'unit', 1, output, run));
+    const receipt = JSON.parse(await readFile(path.join(output, 'inventory-export.json')));
+    assert.equal(receipt.runnerExitCode, 139); assert(!calls.some(c => c.command === 'bash'));
+  });
+  await probe({ inventoryLink: true }, async ({ output, calls, run }) => {
+    await assert.rejects(prepare(image, 'unit', 1, output, run));
+    await assert.rejects(lstat(path.join(output, 'unit-inventory.json')));
+    assert(!calls.some(c => c.command === 'bash'));
+  });
+  await probe({ partial: true }, async ({ output, run }) => {
+    await prepare(image, 'unit', 1, output, run); assert.equal(await campaign(output, run), 1);
+    const result = JSON.parse(await readFile(path.join(output, 'campaign.json')));
+    assert(result.passes.every(p => p.runnerExitCode === 0 && p.unreportedCases === 1 && p.collectionFailed));
   });
 });
 
@@ -90,7 +123,8 @@ test('immutable identity loss stops safely and records remaining passes as not-r
     await prepare(image, 'unit', 1, output, run); assert.equal(await campaign(output, run), 1);
     const result = JSON.parse(await readFile(path.join(output, 'campaign.json')));
     assert(result.passes.every(p => p.status === 'not-run')); assert.equal(result.passes[0].reason, 'image-unavailable');
-    assert(!calls.some(c => c.command === 'bash' || c.args[0] === 'create'));
+    assert(!calls.some(c => c.command === 'bash' || (c.args[0] === 'create' && !c.args.includes('.docker/unit-inventory.mjs'))));
+    assert.equal(calls.filter(c => c.args[0] === 'create' && c.args.includes('.docker/unit-inventory.mjs')).length, 1);
   });
 });
 

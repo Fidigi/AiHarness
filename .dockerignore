@@ -56,6 +56,8 @@ repro-image/
 !.docker/run-unit.test.mjs
 !.docker/run-repro.mjs
 !.docker/run-repro.test.mjs
+!.docker/unit-inventory.mjs
+!.docker/unit-inventory.test.mjs
 !.docker/test-fonts.conf
 !.docker/test-fonts.test.mjs
 !.docker/install-plantuml.mjs
