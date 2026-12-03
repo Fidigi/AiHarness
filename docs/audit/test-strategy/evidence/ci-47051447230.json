@@ -1,0 +1,1117 @@
+{
+  "run": {
+    "id": 47051447230,
+    "url": "https://github.com/Fidigi/AiHarness/actions/runs/47051447230",
+    "event": "pull_request",
+    "attempt": 1,
+    "status": "completed",
+    "conclusion": "failure",
+    "head": "493d69b2717d1124a02103b08c57fc3261a144a6",
+    "merge": "41023066ca0de8dc5d28a92f4c53f1af64a3b61a",
+    "tree": "bf3358cd106d03e3822f6d4f6bc652ade0bce727"
+  },
+  "units": [
+    {
+      "partition": 1,
+      "path": "run-47051447230/artifacts/unit-results-partition-1-attempt-1/1796279854469137151/vitest.json",
+      "sha256": "f84b39fbc07cb5daec1706ca21cc5d62ddd33f5fef2a91c66411aae73de917b8",
+      "total": 3010,
+      "passed": 3010,
+      "failed": 0,
+      "files": 176,
+      "failedFiles": 0,
+      "receipt": {
+        "imageId": "sha256:47b8b4753479153f946456c2fe93fa33896fe0a191b63f52c99cdadbaa629786",
+        "status": "exited",
+        "exitCode": 0,
+        "oomKilled": false,
+        "startedAt": "2026-12-03T06:42:12.3086852Z",
+        "finishedAt": "2026-12-03T06:56:14.835366222Z"
+      },
+      "export": {
+        "runnerExitCode": 0,
+        "report": "copied",
+        "exportFailed": false
+      },
+      "failures": [],
+      "terminalTextCases": []
+    },
+    {
+      "partition": 2,
+      "path": "run-47051447230/artifacts/unit-results-partition-2-attempt-1/1796279852477317363/vitest.json",
+      "sha256": "b5502e26e2bfc221902bc1d3311effa2ccdd48e5ef6aeb2546454cc78e0f91ee",
+      "total": 3370,
+      "passed": 3370,
+      "failed": 0,
+      "files": 175,
+      "failedFiles": 0,
+      "receipt": {
+        "imageId": "sha256:3d3cfa9dfe1fc9e9dd74688ab011af3b91b21fbef495fe0166038caac622d6c3",
+        "status": "exited",
+        "exitCode": 0,
+        "oomKilled": false,
+        "startedAt": "2026-12-03T06:41:33.652484008Z",
+        "finishedAt": "2026-12-03T07:14:24.353819875Z"
+      },
+      "export": {
+        "runnerExitCode": 0,
+        "report": "copied",
+        "exportFailed": false
+      },
+      "failures": [],
+      "terminalTextCases": []
+    },
+    {
+      "partition": 3,
+      "path": "run-47051447230/artifacts/unit-results-partition-3-attempt-1/1796279852813195631/vitest.json",
+      "sha256": "7ec6df693923a98f258672ec9511a876520bcd13dff76223326cc0358fea430e",
+      "total": 3580,
+      "passed": 3579,
+      "failed": 1,
+      "files": 175,
+      "failedFiles": 1,
+      "receipt": {
+        "imageId": "sha256:df7b639f16cee40e8fbeb70c441929fcbbdee87e78e531a9fc17c882b4ad436d",
+        "status": "exited",
+        "exitCode": 1,
+        "oomKilled": false,
+        "startedAt": "2026-12-03T06:42:04.083587922Z",
+        "finishedAt": "2026-12-03T07:01:30.240926233Z"
+      },
+      "export": {
+        "runnerExitCode": 1,
+        "report": "copied",
+        "exportFailed": false
+      },
+      "failures": [
+        {
+          "file": "/app/packages/cli/src/cli/invocation.test.ts",
+          "title": "CLI invocation contract administers shared packages without starting the agent and loads enabled package resources",
+          "status": "failed",
+          "duration": 5020.358519999998,
+          "failureMessages": [
+            "Error: Test timed out in 5000ms.\nIf this is a long-running test, pass a timeout value as the last argument or configure it globally with \"testTimeout\".\n    at task (file:///app/node_modules/vitest/dist/chunks/run.BTlFXlnv.js:2681:43)\n    at Object.<anonymous> (file:///app/node_modules/vitest/dist/chunks/run.BTlFXlnv.js:2698:16)\n    at Object.<anonymous> (file:///app/node_modules/vitest/dist/chunks/run.BTlFXlnv.js:2471:28)\n    at chain (file:///app/node_modules/vitest/dist/chunks/run.BTlFXlnv.js:1859:14)\n    at /app/packages/cli/src/cli/invocation.test.ts:331:3\n    at file:///app/node_modules/vitest/dist/chunks/run.BTlFXlnv.js:2763:52\n    at runWithSuite (file:///app/node_modules/vitest/dist/chunks/run.BTlFXlnv.js:3250:8)\n    at Object.collect (file:///app/node_modules/vitest/dist/chunks/run.BTlFXlnv.js:2763:22)\n    at Object.collect (file:///app/node_modules/vitest/dist/chunks/run.BTlFXlnv.js:2768:51)\n    at processTicksAndRejections (node:internal/process/task_queues:104:5)"
+          ]
+        }
+      ],
+      "terminalTextCases": [
+        {
+          "file": "/app/packages/cli/src/tui/terminal-text.test.ts",
+          "title": "terminal text safety discards OSC clipboard/title/link, cursor, alternate-screen and string controls",
+          "status": "passed",
+          "duration": 2.192103999999972
+        },
+        {
+          "file": "/app/packages/cli/src/tui/terminal-text.test.ts",
+          "title": "terminal text safety filters escape sequences across every possible split without buffering payloads",
+          "status": "passed",
+          "duration": 41.382926
+        },
+        {
+          "file": "/app/packages/cli/src/tui/terminal-text.test.ts",
+          "title": "terminal text safety handles one huge combining cluster without spreading it into call arguments",
+          "status": "passed",
+          "duration": 122.04756499999996
+        },
+        {
+          "file": "/app/packages/cli/src/tui/terminal-text.test.ts",
+          "title": "terminal text safety measures conventional two-cell emoji 🇺🇸 in every layout helper",
+          "status": "passed",
+          "duration": 0.7615890000000718
+        },
+        {
+          "file": "/app/packages/cli/src/tui/terminal-text.test.ts",
+          "title": "terminal text safety measures conventional two-cell emoji 🇯🇵 in every layout helper",
+          "status": "passed",
+          "duration": 0.46702000000004773
+        },
+        {
+          "file": "/app/packages/cli/src/tui/terminal-text.test.ts",
+          "title": "terminal text safety measures conventional two-cell emoji 1️⃣ in every layout helper",
+          "status": "passed",
+          "duration": 0.522171999999955
+        },
+        {
+          "file": "/app/packages/cli/src/tui/terminal-text.test.ts",
+          "title": "terminal text safety measures conventional two-cell emoji #️⃣ in every layout helper",
+          "status": "passed",
+          "duration": 0.3739070000000311
+        },
+        {
+          "file": "/app/packages/cli/src/tui/terminal-text.test.ts",
+          "title": "terminal text safety measures conventional two-cell emoji *⃣ in every layout helper",
+          "status": "passed",
+          "duration": 0.29107199999998556
+        },
+        {
+          "file": "/app/packages/cli/src/tui/terminal-text.test.ts",
+          "title": "terminal text safety measures conventional two-cell emoji ©️ in every layout helper",
+          "status": "passed",
+          "duration": 0.35496100000000297
+        },
+        {
+          "file": "/app/packages/cli/src/tui/terminal-text.test.ts",
+          "title": "terminal text safety measures conventional two-cell emoji ♥️ in every layout helper",
+          "status": "passed",
+          "duration": 0.5005619999999453
+        },
+        {
+          "file": "/app/packages/cli/src/tui/terminal-text.test.ts",
+          "title": "terminal text safety measures conventional two-cell emoji ☀️ in every layout helper",
+          "status": "passed",
+          "duration": 0.28877799999997933
+        },
+        {
+          "file": "/app/packages/cli/src/tui/terminal-text.test.ts",
+          "title": "terminal text safety measures conventional two-cell emoji ⌚ in every layout helper",
+          "status": "passed",
+          "duration": 0.2924749999999676
+        },
+        {
+          "file": "/app/packages/cli/src/tui/terminal-text.test.ts",
+          "title": "terminal text safety keeps narrow text presentation and combining-only clusters narrow",
+          "status": "passed",
+          "duration": 0.23626000000001568
+        },
+        {
+          "file": "/app/packages/cli/src/tui/terminal-text.test.ts",
+          "title": "terminal text safety preserves trusted styling and measures/clips graphemes in terminal cells",
+          "status": "passed",
+          "duration": 11.565286000000015
+        }
+      ]
+    },
+    {
+      "partition": 4,
+      "path": "run-47051447230/artifacts/unit-results-partition-4-attempt-1/1796279853110230337/vitest.json",
+      "sha256": "091e15ca40d6d2735000bffecfb23f06ff878fa4092ce14deebdc8d4cdc86e25",
+      "total": 2365,
+      "passed": 2365,
+      "failed": 0,
+      "files": 175,
+      "failedFiles": 0,
+      "receipt": {
+        "imageId": "sha256:99b2340e0e55f6d8f7091f11d191591ac4147763c6dc45f9116565e414f56775",
+        "status": "exited",
+        "exitCode": 0,
+        "oomKilled": false,
+        "startedAt": "2026-12-03T06:41:58.891320272Z",
+        "finishedAt": "2026-12-03T07:05:14.001731032Z"
+      },
+      "export": {
+        "runnerExitCode": 0,
+        "report": "copied",
+        "exportFailed": false
+      },
+      "failures": [],
+      "terminalTextCases": []
+    }
+  ],
+  "browsers": [
+    {
+      "partition": 1,
+      "suite": "interactions",
+      "path": "run-47051447230/artifacts/playwright-report-partition-1-attempt-1/test-results/partition-1/interactions/report.json",
+      "sha256": "dd58d13df0c054346bacdf50d2a88253c60564dcff1c6ce09d8e833c4511c4db",
+      "cases": 70,
+      "stats": {
+        "startTime": "2026-12-03T07:16:49.913Z",
+        "duration": 86390.94200000001,
+        "expected": 70,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      },
+      "receipt": {
+        "imageId": "sha256:0729cfc407b07b8a146a129adc9b6c61627b91807f5d97235c689796fca7bdb7",
+        "status": "exited",
+        "exitCode": 0,
+        "oomKilled": false,
+        "startedAt": "2026-12-03T06:41:59.843881249Z",
+        "finishedAt": "2026-12-03T07:18:16.570390567Z"
+      },
+      "dispatcher": {
+        "status": 0,
+        "results": [
+          {
+            "name": "standard",
+            "status": 0,
+            "code": 0,
+            "signal": null,
+            "shard": "1/4"
+          },
+          {
+            "name": "interactions",
+            "status": 0,
+            "code": 0,
+            "signal": null
+          }
+        ],
+        "partition": {
+          "index": 1,
+          "total": 4
+        }
+      }
+    },
+    {
+      "partition": 1,
+      "suite": "standard",
+      "path": "run-47051447230/artifacts/playwright-report-partition-1-attempt-1/test-results/partition-1/standard/report.json",
+      "sha256": "c69ca6373e6ed6b93eac64a398716d083322739a1ba8d778d17dbfc12b5cf136",
+      "cases": 176,
+      "stats": {
+        "startTime": "2026-12-03T06:43:01.246Z",
+        "duration": 2026809.5620000002,
+        "expected": 176,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      },
+      "receipt": {
+        "imageId": "sha256:0729cfc407b07b8a146a129adc9b6c61627b91807f5d97235c689796fca7bdb7",
+        "status": "exited",
+        "exitCode": 0,
+        "oomKilled": false,
+        "startedAt": "2026-12-03T06:41:59.843881249Z",
+        "finishedAt": "2026-12-03T07:18:16.570390567Z"
+      },
+      "dispatcher": {
+        "status": 0,
+        "results": [
+          {
+            "name": "standard",
+            "status": 0,
+            "code": 0,
+            "signal": null,
+            "shard": "1/4"
+          },
+          {
+            "name": "interactions",
+            "status": 0,
+            "code": 0,
+            "signal": null
+          }
+        ],
+        "partition": {
+          "index": 1,
+          "total": 4
+        }
+      }
+    },
+    {
+      "partition": 2,
+      "suite": "linked",
+      "path": "run-47051447230/artifacts/playwright-report-partition-2-attempt-1/test-results/partition-2/linked/report.json",
+      "sha256": "ec007f97c835d69e7b08aba63fec90cb9e1bc6f064530704c0ac48bc237057ab",
+      "cases": 45,
+      "stats": {
+        "startTime": "2026-12-03T07:17:32.155Z",
+        "duration": 207270.556,
+        "expected": 45,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      },
+      "receipt": {
+        "imageId": "sha256:f1025874e28cd01203f29e60802e8daba7edde758392b21c98fcd5c6be99acc2",
+        "status": "exited",
+        "exitCode": 0,
+        "oomKilled": false,
+        "startedAt": "2026-12-03T06:42:29.95093076Z",
+        "finishedAt": "2026-12-03T07:20:59.744346261Z"
+      },
+      "dispatcher": {
+        "status": 0,
+        "results": [
+          {
+            "name": "standard",
+            "status": 0,
+            "code": 0,
+            "signal": null,
+            "shard": "2/4"
+          },
+          {
+            "name": "pane",
+            "status": 0,
+            "code": 0,
+            "signal": null
+          },
+          {
+            "name": "linked",
+            "status": 0,
+            "code": 0,
+            "signal": null
+          }
+        ],
+        "partition": {
+          "index": 2,
+          "total": 4
+        }
+      }
+    },
+    {
+      "partition": 2,
+      "suite": "pane",
+      "path": "run-47051447230/artifacts/playwright-report-partition-2-attempt-1/test-results/partition-2/pane/report.json",
+      "sha256": "4be012a402a3551ba34c0df9f20edf243a383c9d72ce2ca39d34c63e63a1d838",
+      "cases": 19,
+      "stats": {
+        "startTime": "2026-12-03T07:16:44.948Z",
+        "duration": 46465.922,
+        "expected": 19,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      },
+      "receipt": {
+        "imageId": "sha256:f1025874e28cd01203f29e60802e8daba7edde758392b21c98fcd5c6be99acc2",
+        "status": "exited",
+        "exitCode": 0,
+        "oomKilled": false,
+        "startedAt": "2026-12-03T06:42:29.95093076Z",
+        "finishedAt": "2026-12-03T07:20:59.744346261Z"
+      },
+      "dispatcher": {
+        "status": 0,
+        "results": [
+          {
+            "name": "standard",
+            "status": 0,
+            "code": 0,
+            "signal": null,
+            "shard": "2/4"
+          },
+          {
+            "name": "pane",
+            "status": 0,
+            "code": 0,
+            "signal": null
+          },
+          {
+            "name": "linked",
+            "status": 0,
+            "code": 0,
+            "signal": null
+          }
+        ],
+        "partition": {
+          "index": 2,
+          "total": 4
+        }
+      }
+    },
+    {
+      "partition": 2,
+      "suite": "standard",
+      "path": "run-47051447230/artifacts/playwright-report-partition-2-attempt-1/test-results/partition-2/standard/report.json",
+      "sha256": "64cff4279460b6adc21d1236c28268b97d0e7194d03766109e3f505097f16f9f",
+      "cases": 176,
+      "stats": {
+        "startTime": "2026-12-03T06:43:30.960Z",
+        "duration": 1992011.7950000002,
+        "expected": 176,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      },
+      "receipt": {
+        "imageId": "sha256:f1025874e28cd01203f29e60802e8daba7edde758392b21c98fcd5c6be99acc2",
+        "status": "exited",
+        "exitCode": 0,
+        "oomKilled": false,
+        "startedAt": "2026-12-03T06:42:29.95093076Z",
+        "finishedAt": "2026-12-03T07:20:59.744346261Z"
+      },
+      "dispatcher": {
+        "status": 0,
+        "results": [
+          {
+            "name": "standard",
+            "status": 0,
+            "code": 0,
+            "signal": null,
+            "shard": "2/4"
+          },
+          {
+            "name": "pane",
+            "status": 0,
+            "code": 0,
+            "signal": null
+          },
+          {
+            "name": "linked",
+            "status": 0,
+            "code": 0,
+            "signal": null
+          }
+        ],
+        "partition": {
+          "index": 2,
+          "total": 4
+        }
+      }
+    },
+    {
+      "partition": 3,
+      "suite": "locale",
+      "path": "run-47051447230/artifacts/playwright-report-partition-3-attempt-1/test-results/partition-3/locale/report.json",
+      "sha256": "66e4e5f472bea481a209de32822f89db9c21ec08c8a1c3181a65533c4f2488b9",
+      "cases": 11,
+      "stats": {
+        "startTime": "2026-12-03T06:57:13.829Z",
+        "duration": 36395.555,
+        "expected": 11,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      },
+      "receipt": {
+        "imageId": "sha256:3fb0db57c0227a9b61280c8d7aa54dc30c3c769180e366e43d538e008dbe28bb",
+        "status": "exited",
+        "exitCode": 0,
+        "oomKilled": false,
+        "startedAt": "2026-12-03T06:40:40.816144057Z",
+        "finishedAt": "2026-12-03T06:58:15.963062322Z"
+      },
+      "dispatcher": {
+        "status": 0,
+        "results": [
+          {
+            "name": "standard",
+            "status": 0,
+            "code": 0,
+            "signal": null,
+            "shard": "3/4"
+          },
+          {
+            "name": "locale",
+            "status": 0,
+            "code": 0,
+            "signal": null
+          },
+          {
+            "name": "workspace",
+            "status": 0,
+            "code": 0,
+            "signal": null
+          },
+          {
+            "name": "title",
+            "status": 0,
+            "code": 0,
+            "signal": null
+          }
+        ],
+        "partition": {
+          "index": 3,
+          "total": 4
+        }
+      }
+    },
+    {
+      "partition": 3,
+      "suite": "standard",
+      "path": "run-47051447230/artifacts/playwright-report-partition-3-attempt-1/test-results/partition-3/standard/report.json",
+      "sha256": "e7b57d30baf9a323058635e5356beccca30566d048dc691402acf8d78f57149d",
+      "cases": 176,
+      "stats": {
+        "startTime": "2026-12-03T06:41:14.378Z",
+        "duration": 958490.151,
+        "expected": 176,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      },
+      "receipt": {
+        "imageId": "sha256:3fb0db57c0227a9b61280c8d7aa54dc30c3c769180e366e43d538e008dbe28bb",
+        "status": "exited",
+        "exitCode": 0,
+        "oomKilled": false,
+        "startedAt": "2026-12-03T06:40:40.816144057Z",
+        "finishedAt": "2026-12-03T06:58:15.963062322Z"
+      },
+      "dispatcher": {
+        "status": 0,
+        "results": [
+          {
+            "name": "standard",
+            "status": 0,
+            "code": 0,
+            "signal": null,
+            "shard": "3/4"
+          },
+          {
+            "name": "locale",
+            "status": 0,
+            "code": 0,
+            "signal": null
+          },
+          {
+            "name": "workspace",
+            "status": 0,
+            "code": 0,
+            "signal": null
+          },
+          {
+            "name": "title",
+            "status": 0,
+            "code": 0,
+            "signal": null
+          }
+        ],
+        "partition": {
+          "index": 3,
+          "total": 4
+        }
+      }
+    },
+    {
+      "partition": 3,
+      "suite": "title",
+      "path": "run-47051447230/artifacts/playwright-report-partition-3-attempt-1/test-results/partition-3/title/report.json",
+      "sha256": "0f9bf7331654c737eb3ac103f4c06104e86665a4200577229d9f897be0f7a8d8",
+      "cases": 2,
+      "stats": {
+        "startTime": "2026-12-03T06:58:12.960Z",
+        "duration": 2905.706,
+        "expected": 2,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      },
+      "receipt": {
+        "imageId": "sha256:3fb0db57c0227a9b61280c8d7aa54dc30c3c769180e366e43d538e008dbe28bb",
+        "status": "exited",
+        "exitCode": 0,
+        "oomKilled": false,
+        "startedAt": "2026-12-03T06:40:40.816144057Z",
+        "finishedAt": "2026-12-03T06:58:15.963062322Z"
+      },
+      "dispatcher": {
+        "status": 0,
+        "results": [
+          {
+            "name": "standard",
+            "status": 0,
+            "code": 0,
+            "signal": null,
+            "shard": "3/4"
+          },
+          {
+            "name": "locale",
+            "status": 0,
+            "code": 0,
+            "signal": null
+          },
+          {
+            "name": "workspace",
+            "status": 0,
+            "code": 0,
+            "signal": null
+          },
+          {
+            "name": "title",
+            "status": 0,
+            "code": 0,
+            "signal": null
+          }
+        ],
+        "partition": {
+          "index": 3,
+          "total": 4
+        }
+      }
+    },
+    {
+      "partition": 3,
+      "suite": "workspace",
+      "path": "run-47051447230/artifacts/playwright-report-partition-3-attempt-1/test-results/partition-3/workspace/report.json",
+      "sha256": "3a628e0294b773c326b7d6d5219189f8e30d865dde8716fee4540252a229a0c1",
+      "cases": 17,
+      "stats": {
+        "startTime": "2026-12-03T06:57:50.617Z",
+        "duration": 21958.79,
+        "expected": 17,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      },
+      "receipt": {
+        "imageId": "sha256:3fb0db57c0227a9b61280c8d7aa54dc30c3c769180e366e43d538e008dbe28bb",
+        "status": "exited",
+        "exitCode": 0,
+        "oomKilled": false,
+        "startedAt": "2026-12-03T06:40:40.816144057Z",
+        "finishedAt": "2026-12-03T06:58:15.963062322Z"
+      },
+      "dispatcher": {
+        "status": 0,
+        "results": [
+          {
+            "name": "standard",
+            "status": 0,
+            "code": 0,
+            "signal": null,
+            "shard": "3/4"
+          },
+          {
+            "name": "locale",
+            "status": 0,
+            "code": 0,
+            "signal": null
+          },
+          {
+            "name": "workspace",
+            "status": 0,
+            "code": 0,
+            "signal": null
+          },
+          {
+            "name": "title",
+            "status": 0,
+            "code": 0,
+            "signal": null
+          }
+        ],
+        "partition": {
+          "index": 3,
+          "total": 4
+        }
+      }
+    },
+    {
+      "partition": 4,
+      "suite": "demo",
+      "path": "run-47051447230/artifacts/playwright-report-partition-4-attempt-1/test-results/partition-4/demo/report.json",
+      "sha256": "f4ea957a16ea13d50ead08b02b6d74e3b1ec1f8bd6e3687406f34b7d8a3b0413",
+      "cases": 8,
+      "stats": {
+        "startTime": "2026-12-03T07:12:33.362Z",
+        "duration": 47111.435,
+        "expected": 8,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      },
+      "receipt": {
+        "imageId": "sha256:bd8d9d25c762c5328e77079b0fdc0059fb53823ab3e090da879bb056750227d4",
+        "status": "exited",
+        "exitCode": 0,
+        "oomKilled": false,
+        "startedAt": "2026-12-03T06:41:26.816931746Z",
+        "finishedAt": "2026-12-03T07:13:20.642899578Z"
+      },
+      "dispatcher": {
+        "status": 0,
+        "results": [
+          {
+            "name": "standard",
+            "status": 0,
+            "code": 0,
+            "signal": null,
+            "shard": "4/4"
+          },
+          {
+            "name": "progress",
+            "status": 0,
+            "code": 0,
+            "signal": null
+          },
+          {
+            "name": "demo",
+            "status": 0,
+            "code": 0,
+            "signal": null
+          }
+        ],
+        "partition": {
+          "index": 4,
+          "total": 4
+        }
+      }
+    },
+    {
+      "partition": 4,
+      "suite": "progress",
+      "path": "run-47051447230/artifacts/playwright-report-partition-4-attempt-1/test-results/partition-4/progress/report.json",
+      "sha256": "9a8ac695f5c72e8af15fcf429ced646379f4572178dfef5ec5af142f964bf58d",
+      "cases": 37,
+      "stats": {
+        "startTime": "2026-12-03T06:55:44.212Z",
+        "duration": 990199.664,
+        "expected": 37,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      },
+      "receipt": {
+        "imageId": "sha256:bd8d9d25c762c5328e77079b0fdc0059fb53823ab3e090da879bb056750227d4",
+        "status": "exited",
+        "exitCode": 0,
+        "oomKilled": false,
+        "startedAt": "2026-12-03T06:41:26.816931746Z",
+        "finishedAt": "2026-12-03T07:13:20.642899578Z"
+      },
+      "dispatcher": {
+        "status": 0,
+        "results": [
+          {
+            "name": "standard",
+            "status": 0,
+            "code": 0,
+            "signal": null,
+            "shard": "4/4"
+          },
+          {
+            "name": "progress",
+            "status": 0,
+            "code": 0,
+            "signal": null
+          },
+          {
+            "name": "demo",
+            "status": 0,
+            "code": 0,
+            "signal": null
+          }
+        ],
+        "partition": {
+          "index": 4,
+          "total": 4
+        }
+      }
+    },
+    {
+      "partition": 4,
+      "suite": "standard",
+      "path": "run-47051447230/artifacts/playwright-report-partition-4-attempt-1/test-results/partition-4/standard/report.json",
+      "sha256": "bc5d5e08a0298203eef2a9f8e698ac04cb653da6bde51aec923aed496121a9f0",
+      "cases": 175,
+      "stats": {
+        "startTime": "2026-12-03T06:42:12.561Z",
+        "duration": 810635.147,
+        "expected": 175,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      },
+      "receipt": {
+        "imageId": "sha256:bd8d9d25c762c5328e77079b0fdc0059fb53823ab3e090da879bb056750227d4",
+        "status": "exited",
+        "exitCode": 0,
+        "oomKilled": false,
+        "startedAt": "2026-12-03T06:41:26.816931746Z",
+        "finishedAt": "2026-12-03T07:13:20.642899578Z"
+      },
+      "dispatcher": {
+        "status": 0,
+        "results": [
+          {
+            "name": "standard",
+            "status": 0,
+            "code": 0,
+            "signal": null,
+            "shard": "4/4"
+          },
+          {
+            "name": "progress",
+            "status": 0,
+            "code": 0,
+            "signal": null
+          },
+          {
+            "name": "demo",
+            "status": 0,
+            "code": 0,
+            "signal": null
+          }
+        ],
+        "partition": {
+          "index": 4,
+          "total": 4
+        }
+      }
+    }
+  ],
+  "totals": {
+    "unitPassed": 12324,
+    "unitFailed": 1,
+    "unitTotal": 12325,
+    "unitFiles": 701,
+    "unitFailedFiles": 1,
+    "browserPassed": 912,
+    "browserFailed": 0,
+    "browserSkipped": 0,
+    "browserFlaky": 0,
+    "browserReports": 12,
+    "allNineBrowserOwners": true
+  },
+  "failure": {
+    "file": "/app/packages/cli/src/cli/invocation.test.ts",
+    "title": "CLI invocation contract administers shared packages without starting the agent and loads enabled package resources",
+    "status": "failed",
+    "duration": 5020.358519999998,
+    "failureMessages": [
+      "Error: Test timed out in 5000ms.\nIf this is a long-running test, pass a timeout value as the last argument or configure it globally with \"testTimeout\".\n    at task (file:///app/node_modules/vitest/dist/chunks/run.BTlFXlnv.js:2681:43)\n    at Object.<anonymous> (file:///app/node_modules/vitest/dist/chunks/run.BTlFXlnv.js:2698:16)\n    at Object.<anonymous> (file:///app/node_modules/vitest/dist/chunks/run.BTlFXlnv.js:2471:28)\n    at chain (file:///app/node_modules/vitest/dist/chunks/run.BTlFXlnv.js:1859:14)\n    at /app/packages/cli/src/cli/invocation.test.ts:331:3\n    at file:///app/node_modules/vitest/dist/chunks/run.BTlFXlnv.js:2763:52\n    at runWithSuite (file:///app/node_modules/vitest/dist/chunks/run.BTlFXlnv.js:3250:8)\n    at Object.collect (file:///app/node_modules/vitest/dist/chunks/run.BTlFXlnv.js:2763:22)\n    at Object.collect (file:///app/node_modules/vitest/dist/chunks/run.BTlFXlnv.js:2768:51)\n    at processTicksAndRejections (node:internal/process/task_queues:104:5)"
+    ],
+    "classification": "Original5000ms parent test timeout;reported5020.3585ms is framework duration,not isolated operation latency. No failing assertion/child signal/unique slow phase established.",
+    "source": "packages/cli/src/cli/invocation.test.ts:331",
+    "selectedSourceBlob": "1ed0a123382e665aaa20eacfcb57950261aefc58",
+    "sameBlobAt": [
+      "ce0ab70f54a55236826b1c398886c351f4257f31",
+      "493d69b2717d1124a02103b08c57fc3261a144a6"
+    ],
+    "previousSameCase": [
+      {
+        "pass": 1,
+        "status": "passed",
+        "durationMs": 3474.3322579999985
+      },
+      {
+        "pass": 2,
+        "status": "passed",
+        "durationMs": 3360.8393200000028
+      },
+      {
+        "pass": 3,
+        "status": "passed",
+        "durationMs": 3392.980961999998
+      }
+    ],
+    "structure": "Seven sequential genuine emitted CLI children in one default5000ms test;helper uses15000ms per-child cap. That static mismatch does not identify which phase exceeded the CI budget or authorize a larger parent without measured containment/contract review.",
+    "lifetimeRisk": "The helper kills/rejects at its deadline without joining close;framework timeout can precede async body retirement. No such leaked-child/cleanup cascade is proved by this CI receipt."
+  },
+  "boundaries": {
+    "typecheckArchitecture": "success",
+    "productionBuild": "success",
+    "aggregate": "failure correctly follows failed unit partition",
+    "manualCampaign": "All manual repeat jobs skipped;new full unit census is not executed by ordinary CI.",
+    "terminalText": "All14 TUI cases pass in this unit run;not a replay or resolution of local failed discovery.",
+    "imageIds": [
+      "sha256:47b8b4753479153f946456c2fe93fa33896fe0a191b63f52c99cdadbaa629786",
+      "sha256:3d3cfa9dfe1fc9e9dd74688ab011af3b91b21fbef495fe0166038caac622d6c3",
+      "sha256:df7b639f16cee40e8fbeb70c441929fcbbdee87e78e531a9fc17c882b4ad436d",
+      "sha256:99b2340e0e55f6d8f7091f11d191591ac4147763c6dc45f9116565e414f56775",
+      "sha256:0729cfc407b07b8a146a129adc9b6c61627b91807f5d97235c689796fca7bdb7",
+      "sha256:f1025874e28cd01203f29e60802e8daba7edde758392b21c98fcd5c6be99acc2",
+      "sha256:3fb0db57c0227a9b61280c8d7aa54dc30c3c769180e366e43d538e008dbe28bb",
+      "sha256:bd8d9d25c762c5328e77079b0fdc0059fb53823ab3e090da879bb056750227d4"
+    ],
+    "meaning": "Eight independently built partition images,not same-artifact repetition or a new reliability-rate sample."
+  },
+  "demo": {
+    "id": 47051447271,
+    "url": "https://github.com/Fidigi/AiHarness/actions/runs/47051447271",
+    "conclusion": "success",
+    "head": "493d69b2717d1124a02103b08c57fc3261a144a6",
+    "passed": 8,
+    "deploy": "skipped",
+    "nativeJsonLocation": "Recovered from original successful job console;no native JSON file in downloaded demo-test-evidence.",
+    "htmlExport": "Original log explicitly reports optional demo/playwright-report export unavailable.",
+    "artifacts": [
+      {
+        "id": 15693437262,
+        "name": "github-pages",
+        "bytes": 1581440
+      },
+      {
+        "id": 15693277999,
+        "name": "demo-test-evidence",
+        "bytes": 2103778
+      }
+    ],
+    "logSha256": "fd1bfc6f7c317306f810d3cfaaf2fbab23ea7dbbcd124793a767bf5aa579051c",
+    "nativeJsonSha256": "9fc9b04d039a5f9febf1855a5dfd2589a8a005415b4d40e05de3258628ed2189",
+    "meaning": "Demo browser/build success is real;standalone structured/HTML artifact publication has a separate OBS-01 gap. Do not repair it as part of this CLI failure."
+  },
+  "artifacts": [
+    {
+      "id": 15695870107,
+      "name": "playwright-report-partition-2-attempt-1",
+      "bytes": 12897540
+    },
+    {
+      "id": 15695403311,
+      "name": "playwright-report-partition-1-attempt-1",
+      "bytes": 5415089
+    },
+    {
+      "id": 15695133542,
+      "name": "unit-results-partition-2-attempt-1",
+      "bytes": 120590
+    },
+    {
+      "id": 15695115730,
+      "name": "unit-results-partition-4-attempt-1",
+      "bytes": 94629
+    },
+    {
+      "id": 15694719802,
+      "name": "playwright-report-partition-4-attempt-1",
+      "bytes": 11173214
+    },
+    {
+      "id": 15694246316,
+      "name": "playwright-report-partition-3-attempt-1",
+      "bytes": 18124724
+    },
+    {
+      "id": 15694036295,
+      "name": "unit-results-partition-1-attempt-1",
+      "bytes": 115549
+    },
+    {
+      "id": 15693777271,
+      "name": "unit-results-partition-3-attempt-1",
+      "bytes": 128388
+    }
+  ],
+  "jobLogs": [
+    {
+      "jobId": 144064108786,
+      "name": "Typecheck",
+      "conclusion": "success",
+      "sha256": "2d0cf0eec875ec9d7da2f3f79c0c7f1284557cc0c8ed5ee908d49a90afbd9d47",
+      "uploads": []
+    },
+    {
+      "jobId": 144064109050,
+      "name": "E2E tests (partition 4/4)",
+      "conclusion": "success",
+      "sha256": "fd933eb111d1df6dea851652ee2a0ddd612e2ff8ffd9ee7b78a2abbc59603cc8",
+      "uploads": [
+        {
+          "name": "Upload Playwright report",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "jobId": 144064109114,
+      "name": "E2E tests (partition 2/4)",
+      "conclusion": "success",
+      "sha256": "1a9b52b74af6a1610fca2f3ac11189df56112f5cce219ea105844d0ab1a09ca2",
+      "uploads": [
+        {
+          "name": "Upload Playwright report",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "jobId": 144064109127,
+      "name": "Unit tests (partition 4/4)",
+      "conclusion": "success",
+      "sha256": "70c0ab8816795929d5cd077124068cd5dedded0bb5f3c614534f1113a0ba0b3d",
+      "uploads": [
+        {
+          "name": "Upload available unit results and container disposition",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "jobId": 144064109163,
+      "name": "E2E tests (partition 3/4)",
+      "conclusion": "success",
+      "sha256": "a3322cfa7ba60116760ea97c387bed333d9bbfca8328ab6c93d262eba1f0db58",
+      "uploads": [
+        {
+          "name": "Upload Playwright report",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "jobId": 144064109203,
+      "name": "Unit tests (partition 2/4)",
+      "conclusion": "success",
+      "sha256": "73a5a92670c560e88b9437cd59c12e299ed610026329cab18579a92f6bce0e42",
+      "uploads": [
+        {
+          "name": "Upload available unit results and container disposition",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "jobId": 144064109231,
+      "name": "Unit tests (partition 1/4)",
+      "conclusion": "success",
+      "sha256": "8db6bd648469f51560ce889a0fe3253a55954fd3a527fedf6a0a82c7cd6ec272",
+      "uploads": [
+        {
+          "name": "Upload available unit results and container disposition",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "jobId": 144064109272,
+      "name": "E2E tests (partition 1/4)",
+      "conclusion": "success",
+      "sha256": "28c800fb4a1ee640749f1ac301d7b643946e7cdbc8783f8d760fae7e26b171d7",
+      "uploads": [
+        {
+          "name": "Upload Playwright report",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "jobId": 144064109274,
+      "name": "Production image build",
+      "conclusion": "success",
+      "sha256": "eb973f7a3e3d1ecb77af8648356106dc53682ea50ebc0ec11e72ff8150fad59b",
+      "uploads": []
+    },
+    {
+      "jobId": 144064109329,
+      "name": "Unit tests (partition 3/4)",
+      "conclusion": "failure",
+      "sha256": "d868803f879e86cefe826c63cc241187572e1b40c22ef4671b3db03714a5934a",
+      "uploads": [
+        {
+          "name": "Upload available unit results and container disposition",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "jobId": 144083508425,
+      "name": "CI success",
+      "conclusion": "failure",
+      "sha256": "f83e125ff9ceaa3cfa165313f9ff7c26b015e0a0a2b1be2ebba43692d5a989a5",
+      "uploads": []
+    }
+  ],
+  "metadataReceipts": [
+    {
+      "path": "source-commit.json",
+      "sha256": "1bac0e2225998017ceeb526bcf266aa69e23d21c0d4d1b7e04e85c64a7a4e9aa"
+    },
+    {
+      "path": "merge-commit.json",
+      "sha256": "4400aa734e455457ef2aa4362410f32f70628d4b62d60ce4aa0bc87c3fa80689"
+    },
+    {
+      "path": "run-47051447230/terminal.json",
+      "sha256": "385e4a2a29b57488c38ed2c17d39603ce71c20b09c357e97a28cc4c3996bbdd3"
+    },
+    {
+      "path": "run-47051447230/jobs-terminal.json",
+      "sha256": "f5bf23a01c7ed41802dea1f49705e279402e6c3c1263fc07d43f8cddb4c24abd"
+    },
+    {
+      "path": "run-47051447230/artifacts-terminal.json",
+      "sha256": "bbc75f616a08d73434c5d4fa01194765e54d79a876f636d44d889fe8ee488219"
+    },
+    {
+      "path": "run-47051447271/terminal.json",
+      "sha256": "c4f1372bbff7007d9f780480c2a02a04d5502303a39f5bda8a32c86b5a1240cf"
+    }
+  ],
+  "interpretation": "Three completed green fixed-image passes remain valid finite evidence. This later single timeout on an unchanged owner shows broader reliability is not guaranteed. Neither repeat until green nor turn all20 FIX families into current residual defects. A targeted phase/settlement diagnostic is needed before choosing a latency,containment or lifecycle correction.",
+  "changes": "Read-only review/evidence/docs only,no application tests/workflow retry/push/assertion/deadline/PNG change.",
+  "rawRoot": "/tmp/aih-close-fix/authorized-ci-493d69b2-dbV2bC"
+}

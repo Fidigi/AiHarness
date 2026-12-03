@@ -2,7 +2,7 @@
 
 > **Status: IN PROGRESS** (2026-12-03)
 >
-> Three complete fixed-image Linux test passes are verified; native/discovery diagnostics, complete phase accounting, coverage and cost baselines remain open. The ordinary CI and Demo runs on `493d69b2` are pending in the timestamped checkpoint below.
+> Three complete fixed-image Linux test passes are verified; native/discovery diagnostics, complete phase accounting, coverage and cost baselines remain open. The ordinary CI on `493d69b2` finishes with one CLI package-administration timeout;all912 browser cases,types/architecture,production and standalone Demo pass. §66 preserves that failure without rerunning it or invalidating the earlier finite repeat sample.
 
 <details>
 <summary>Historical progress digest through §65 — not the current CI status</summary>
@@ -21,7 +21,7 @@ Source review and the first authenticated GitHub CI failure inventory are record
 | Current reviewed source | PR head `493d69b2717d1124a02103b08c57fc3261a144a6`, branch `feature/v0.1.2` → `develop`; this increment changes only this audit document. Do not equate PR head with an unreviewed execution merge commit |
 | Verified repeat input | `ce0ab70f54a55236826b1c398886c351f4257f31`, tree `58181cc351cd8e0f1ca17ea376d4390e2101f808`; manual campaign46945452424, independently reconciled in §64 |
 | Pinned source | Origin `https://github.com/Fidigi/AiHarness.git`; original baseline `09880957ae373987793dd878892796c2f7945ae5`,current reviewed PR head `493d69b2717d1124a02103b08c57fc3261a144a6` |
-| Detailed references | Current checkpoint in §2 and priorities in §10; source register in §8; dated inventories in §7; reporter contracts in §9; original CI evidence in §11 and subsequent scoped receipts in §12–65 |
+| Detailed references | Current checkpoint in §2 and priorities in §10; source register in §8; dated inventories in §7; reporter contracts in §9; original CI evidence in §11 and subsequent scoped receipts in §12–66 |
 
 **Objective:** Identify actionable improvements to test signal, useful coverage, wall time and reporting without removing CLI/API/browser/installed evidence or masking failures through retries, larger deadlines or reduced assertions. Interpret “more files in CI” as more independently schedulable jobs/partitions, not simply more test files.
 
@@ -29,7 +29,7 @@ Source review and the first authenticated GitHub CI failure inventory are record
 
 - §7 and §11 retain the original dated static inventory/failed-CI baseline. Later controlled repairs, failed native campaigns, actual remote publication and the complete fixed-image repeat sample are separate receipts in §12–65; their outcomes must not be collapsed into one current failure list or benchmark.
 - Qualified results use the versioned native inventories linked in §64–65, not an unproven host-generated `test-results/e2e-suites.json` or a later focused export. The §64 sample demonstrates finite full-test repeatability, not a global flake rate, cold-machine equivalence or native root cause.
-- The current ordinary CI/Demo snapshot is pending, not qualified. Its terminal logs, actual PR merge/tree, native reports and artifact delivery still require review. The manual three-pass mode intentionally skipped ordinary typecheck/architecture/production jobs; it is not three complete ordinary CI validations.
+- §66 now reconciles the terminal ordinary CI/Demo on493d69b2:12324 unit PASS/one parent timeout,912 browser PASS,types/architecture/production and Demo PASS. That failed ordinary CI is not replaced by §64's three green manual test passes. The manual mode intentionally skipped ordinary typecheck/architecture/production jobs;it is not three complete ordinary CI validations.
 - Exact billing, a controlled normal-CI cost/speedup comparison, fresh-build variance and sustained-load qualification remain unavailable. The earlier Python witness losses invalidate those load comparisons. GitHub is the sole requested host; no GitLab migration or extra service is in scope.
 - Historical native/compiler failures in `docs/ai/project-map.md` remain separate evidence. A signal, an ordinary assertion, quota waiting and an application timeout are different observations; none diagnoses the others.
 - The initial review changed no application/test/CI configuration or assertion. The later §12 batch changes only four synthetic provider declarations in two test/fixture files; §13 repairs passive option capture in Core and strengthens its owning tests. Original failures and candidate outcomes remain separate. No unchanged retry replaces a failed gate. Any later runtime campaign must pin source, image, tool versions, resources and all attempts.
@@ -38,19 +38,21 @@ Source review and the first authenticated GitHub CI failure inventory are record
 
 These statuses describe improvement criteria, not the percentage of tests passing, fixes implemented or code covered. `ABSENT` means the specified deliverable is absent from the reviewed checkout/configuration, not that no developer has ever produced it elsewhere. The **5.7% closure is not a test pass rate** and does not mean only5.7% of the repairs are implemented.
 
-### Current Qualification Checkpoint — 2026-12-03T06:39:39Z
+### Current Qualification Checkpoint — 2026-12-03T17:37:45Z
 
 | Boundary / input | Established evidence | Still not established |
 |---|---|---|
 | Complete manual test campaign46945452424 / `ce0ab70f` (§64) | Three passes,each **12325 unit +912 browser PASS**;39711 native case executions,24/24 invocations,one shared image,17 artifacts and48 native reports verified;zero failed/skipped/retried cases | Universal reliability, native causation, sustained load, post-preparation emitted-byte identity or three ordinary CI/typecheck/production validations |
 | Manual-unit pre-execution census / `493d69b2` (§65) | **40 launcher controls PASS**;two complete catalogs covering6380 cases;missing/partial reports retain explicit unreported identities and original exits | Third collection fails with one unclassified error/14 registrations absent;fourth not run. Complete four-shard/remote census and independent browser census remain open |
-| [Ordinary CI47051447230](https://github.com/Fidigi/AiHarness/actions/runs/47051447230) / PR head `493d69b2` | Attempt1,`pull_request`,**in_progress**,conclusion:null at this snapshot;normal typecheck/architecture,four unit shards,four browser partitions and production build selected | No terminal outcome or native case totals credited yet;the manual repeat jobs are skipped |
-| [Static Demo47051447271](https://github.com/Fidigi/AiHarness/actions/runs/47051447271) / PR head `493d69b2` | Attempt1,`pull_request`,**in_progress**,conclusion:null at this snapshot;independent static-demo validation | No terminal result credited;PR execution cannot deploy Pages. Publication remains main-only under the workflow's deployment conditions |
+| [Ordinary CI47051447230](https://github.com/Fidigi/AiHarness/actions/runs/47051447230) / PR head `493d69b2` (§66) | Attempt1,**failure**:12324 unit PASS/one5000ms CLI package-administration timeout;all912 browser cases/types/architecture/production PASS. Eight artifacts/12 browser JSON verified | Actual slow phase/child retirement and cause remain unknown;no deadline change justified. Manual repeat/full census jobs were skipped |
+| [Static Demo47051447271](https://github.com/Fidigi/AiHarness/actions/runs/47051447271) / PR head `493d69b2` (§66) | Attempt1,**success**,eight browser journeys in original console JSON;deployment skipped | Standalone artifact has captures but no native JSON file;original log reports optional HTML export unavailable. This OBS-01 gap is separate from the CLI failure |
 | Coverage / cost | TSX denominator gap confirmed;§64 measures113.25min wall time and620.317 successful-job minutes | No pinned current coverage report,aggregate coverage publication,complete phase budget or controlled speedup/billing claim |
 
-The current push **does not automatically start another three-pass campaign**. Ordinary CI also does not execute the full new census:that preparation belongs only to manual mode. Its image build does run the focused launcher controls. Keep the pending CI result separate from the failed local census;neither is a substitute for the other.
+The current push **does not automatically start another three-pass campaign**. Ordinary CI also does not execute the full new census:that preparation belongs only to manual mode. Its image build does run the focused launcher controls. Keep the terminal ordinary CLI timeout separate from the failed local census;all14 TUI cases pass in this ordinary CI,but that does not resolve the earlier collection error.
 
 ### Criterion Closure
+
+The tracker below retains its last classified states;it is not a completed per-FIX closure reassessment. A specific FIX may close when its own correction and required boundaries are verified,without proving universal reliability or diagnosing every historical signal. Any remaining PARTIAL needs a concrete criterion-specific gap,not merely an unrelated red aggregate.
 
 | Status | Count | Details |
 |---|---:|---|
@@ -58,7 +60,7 @@ The current push **does not automatically start another three-pass campaign**. O
 | `PARTIAL` | 31 | Eleven strategy foundations plus twenty repair criteria have delivered evidence but remain open;§64 now includes finite complete-suite repetition,not only owner-local greens |
 | `ABSENT` | 2 | Pinned coverage baseline and GitHub coverage publication are missing |
 | `TO BE DEFINED` | 0 | Hosting scope resolved by the user's correction |
-| `BLOCKED` | 0 | No audit-wide blocker;remaining native/census/coverage/phase qualification is explicit,not inferred from pending CI |
+| `BLOCKED` | 0 | No audit-wide blocker;remaining native/census/coverage/phase qualification is explicit,not inferred from aggregate CI color |
 | `IN PROGRESS` | 0 | Bounded repair/reliability receipts are recorded in §12–65; all affected criteria remain PARTIAL pending complete qualification |
 | `GAP ACCEPTED` | 0 | No improvement has been declined by an explicit final decision |
 | **Total** | **35** | **5.7% closed: (2 + 0) / 35 × 100** |
@@ -111,7 +113,7 @@ Priority is proposed implementation order, not measured incident frequency. Ever
 
 ### CI Failure Repair Backlog
 
-Every FIX criterion below remains **PARTIAL** in the improvement tracker,not because twenty current failures are still observed. Owner corrections and their negative/positive controls are delivered in the dated receipts;§64 additionally verifies three complete integrated unit/browser passes. These are historical failure families,not twenty proven independent active root causes. Completion has not been reclassified from a pass percentage or the pending ordinary CI.
+Every FIX criterion below remains **PARTIAL** in the improvement tracker,not because twenty current failures are still observed. Owner corrections and their negative/positive controls are delivered in the dated receipts;§64 additionally verifies three complete integrated unit/browser passes. These are historical failure families,not twenty proven independent active root causes. Completion has not been reclassified from a pass percentage. §66's one later timeout does not justify holding every unrelated FIX open:perform criterion-by-criterion closure against the existing owner/integrated evidence,keeping cross-cutting native/coverage/discovery gaps with their actual REL/OBS/COV owners.
 
 **Read dated qualification statements historically:** clauses below saying complete root/browser/CI qualification was pending describe their owning checkpoint. §47 supersedes the four child-reference restriction,§59 resolves the pagination coordinate decision,and§64 supplies the finite full-test integration result. Earlier failed commands remain failed;strict-root debt,native causes and the later census gap remain separately open. Groups are investigation units, not twenty proven independent root causes; one repair may resolve several. The [sanitized CI inventory](./evidence/ci-46592046842.json) preserves all 186 Vitest failure headings and 70 unexpected browser cases, including exact job/file identities. A matching symptom alone does not establish a shared cause.
 
@@ -196,6 +198,7 @@ No accepted gaps. No permission is inferred to increase deadlines, enable blanke
 | 2026-12-03 | FIX-01–FIX-20,OBS-01,REL-01,REL-05,PERF-01/02 | PARTIAL → PARTIAL;finite full-test milestone consolidated | §64 and its versioned native inventory;source ce0ab70f | Previously executed Docker evidence verification:three complete12325-unit/912-browser passes,24 same-image dispositions,17 artifacts/48 reports and39711 native case executions reconciled | This row records established evidence,not new runtime execution. Ordinary typecheck/production were not repeated three times;historical failures/native causes stay separate |
 | 2026-12-03 | TST-02,OBS-01,REL-01/03 | PARTIAL → PARTIAL;manual-unit census boundary consolidated | §65 and its versioned census inventory;source493d69b2 | Previously executed40 controls,two complete6380-case catalogs,native/synthetic missing-report fixtures and production build;third collection fails/fourth not run | Failed complete collection is not replaced by the one-owner14-case diagnostic;no remote census qualification follows |
 | 2026-12-03 | All35 IDs | States/closure unchanged;current versus historical findings clarified | §§1–3/7–10 and timestamped CI/Demo links | Read-only `gh api` confirms both attempt1 PR workflows in_progress/conclusion:null at06:39:39UTC;tracked metadata recount gives701 root files/88 E2E specs/eight Docker controls. `make lint-docs` PASS(162 files/2163 links),`git diff --check` PASS;35 unique IDs reconcile to2 DONE/31 PARTIAL/2 ABSENT and5.7% closure | Pending workflows receive no passing-case/closure credit. This consolidation changes only this audit document;no push/dispatch/retry/test execution |
+| 2026-12-03 | OBS-01,REL-01/02/03;FIX qualification boundary | States unchanged;terminal §66 receipt replaces the pending checkpoint | CI47051447230,merge41023066/treebf3358cd;versioned native inventory and separate Demo47051447271 | Docker metadata verification reconciles12324 unit PASS/one parent timeout,912 browser PASS,eight main artifacts and Demo8 PASS;documentation162 files/2164 links and diff check PASS | No test/workflow retry or deadline patch. Original seven-child phase remains unknown;one red aggregate does not block unrelated FIX closure by itself |
 
 ## 7. Inventory and Prefixes
 
@@ -318,11 +321,12 @@ GitHub does not consume GitLab's `coverage_report` YAML. A workflow summary, dow
 
 | Priority | Criterion / next boundary | Required evidence / stopping rule |
 |---|---|---|
-| 1 | Review the pending ordinary CI/Demo on493d69b2 | Wait for terminal results,then reconcile actual merge/tree,all native reports,types/architecture/production and artifact delivery. Do not equate ordinary CI with manual census execution or start another campaign automatically |
-| 2 | OBS-01/TST-02/REL-03:classify the incomplete unit census | Preserve the third-partition exit1/unhandled error and14 missing registrations;capture bounded error/process dispositions at that boundary. The owner-only14-case success is not a replacement. No unchanged retry-until-green or inferred SIGSEGV |
-| 3 | Complete independent discovery/phase accounting | Qualify all four unit catalogs and their early publication/reconciliation on an expressly authorized scope;add independent browser discovery preserving all nine owning configs. Keep setup/native/absent results distinct and never fabricate passes/skips |
-| 4 | COV-01/02 and CI-03 | Correct the TS/TSX denominator with an unimported-source control;obtain a source-bound per-package baseline,persist failed/successful reports,and qualify aggregation/publication before setting a new gate. No blind threshold ratchet or implied browser/subprocess instrumentation |
-| 5 | PERF-01/02 and CI-01 | Measure queue/build/setup/body/cleanup/quota/export separately before comparing reuse,contract-family splits or6/8 jobs. §64's runner-minutes are a finite observation,not billed cost or an approved broader performance campaign |
+| 1 | Diagnose the §66 CLI package-administration timeout | Preserve the unchanged failing owner/5000ms parent;capture which of seven native child phases is pending,actual child close and body/cleanup retirement. A15000ms helper cap alone does not identify CI latency or authorize raising the parent. No unchanged retry-until-green |
+| 2 | Review individual FIX closure | Map each original defect to its correction,owner boundaries and §64 integration evidence;close fully verified FIX criteria and name any specific remaining gap. Do not require universal stability or hold all20 because one different case times out |
+| 3 | OBS-01/TST-02/REL-03:classify the incomplete unit census | Preserve the third-partition exit1/unhandled error and14 missing registrations;capture bounded error/process dispositions at that boundary. The owner-only14-case success is not a replacement. No unchanged retry-until-green or inferred SIGSEGV |
+| 4 | Complete independent discovery/phase accounting | Qualify all four unit catalogs and their early publication/reconciliation on an expressly authorized scope;add independent browser discovery preserving all nine owning configs. Keep setup/native/absent results distinct and never fabricate passes/skips |
+| 5 | COV-01/02 and CI-03 | Correct the TS/TSX denominator with an unimported-source control;obtain a source-bound per-package baseline,persist failed/successful reports,and qualify aggregation/publication before setting a new gate. No blind threshold ratchet or implied browser/subprocess instrumentation |
+| 6 | PERF-01/02 and CI-01 | Measure queue/build/setup/body/cleanup/quota/export separately before comparing reuse,contract-family splits or6/8 jobs. §64's runner-minutes are a finite observation,not billed cost or an approved broader performance campaign |
 
 Further pushes,manual campaigns or reference updates require their own authorization. Keep deadlines,assertions,trust/security/quota policy and normal application profiles unchanged.
 
@@ -2025,3 +2029,42 @@ All temporary fixture/transport/observer scripts remain outside Git. Initial imp
 Docker evidence-only verification passes:40 controls,two exact6380-case catalogs,the unreplaced third failure/fourth not-run,single-owner diagnostic,nine fixture/transport pass dispositions,raw/source hashes and selected emitted-entry equality reconcile. `make lint-docs` passes162 Markdown/2163 local links;`git diff --check` passes. These metadata checks do not rerun application cases.
 
 The four selected emitted Core/CLI/Server/Web entry hashes equal the preceding retained image;production build passes,no deployment. This demonstrates test-tool changes,not identical whole images or a native cure. The new census stops correctly on incomplete collection;complete four-shard local collection and remote publication/reconciliation remain unqualified. Independent browser case discovery,complete phase accounting,native causes and coverage remain open. No new workflow dispatch,push,application-suite replay,global runtime flags,deadline or PNG change. All20 FIX criteria,REL-01 and OBS-01 remain **PARTIAL**;closure2/35.
+
+## 66. Ordinary CI Ends With One CLI Lifecycle Timeout; Keep the Failure and the Earlier Greens
+
+The user reports the completed CI failure. Read-only review of [CI47051447230](https://github.com/Fidigi/AiHarness/actions/runs/47051447230),attempt1,verifies head **493d69b2717d1124a02103b08c57fc3261a144a6**,actual checkout merge **41023066ca0de8dc5d28a92f4c53f1af64a3b61a**,and equal Git tree **bf3358cd106d03e3822f6d4f6bc652ade0bce727**. The [sanitized terminal inventory](./evidence/ci-47051447230.json) preserves all native reports,failed identity,container/export receipts,artifact IDs and original job-log hashes. No workflow is rerun and no application tests execute during this review.
+
+| Boundary | Actual terminal outcome |
+|---|---|
+| Unit1/2/4 |3010/3370/2365 PASS respectively |
+| Unit3 |3579 PASS/one FAIL of3580;174 passed/one failed file |
+| Unit total |**12324 PASS/one FAIL of12325**,700 passed/one failed file of701;zero pending/todo |
+| Browser1/2/3/4 |246/240/206/220 PASS respectively |
+| Browser total |**912 PASS**,all12 native JSON reports/all9 owning configs,zero skipped/flaky,retry0 |
+| Typecheck/architecture/production |PASS |
+| Main aggregate |FAIL,correctly reflecting the unit failure,not another failed test |
+| Standalone Static Demo47051447271 |PASS,eight browser journeys;deployment skipped |
+
+All eight main partition artifacts actually upload and download. Unit export retains the original failed exit1 with copied JSON/no collection failure;browser process receipts keep code0/signal=null. Eight independently built partition image IDs differ,so this is not another same-artifact repetition. All manual repeat jobs are skipped:ordinary CI does not execute the full new pre-body census. The fourteen `terminal-text.test.ts` cases pass here;that does not replace §65's failed collection or reveal its unhandled error's cause.
+
+### Exact Failure: Seven Native CLI Processes Under a Five-Second Parent
+
+The only failed case is **`packages/cli/src/cli/invocation.test.ts:331` — `administers shared packages without starting the agent and loads enabled package resources`**. Its original parent expires at **5000ms**;the native report duration is **5020.36ms**,not an isolated package operation measurement. No failed semantic assertion,child signal or particular slow phase is established by this result.
+
+The fixture's seven sequential genuine emitted CLI invocations cover install,read-only list,active print,RPC resource inventory,filter configuration,disabled-extension print and removal. Its helper independently caps **each child at15000ms**,kills/rejects on its own deadline without joining close,and the case uses the default5000ms parent. This is a source-supported containment/lifetime risk,not proof that a child actually leaked or that raising the parent is the correct repair. The existing comment explicitly mentions fitting all seven processes into5s:resolve measured containment versus an intended performance constraint before changing it. Preserve all seven steps,original assertions and emitted/real-process authority.
+
+The failing owner is **blob-identical** at ce0ab70f and493d69b2:Git blob **1ed0a123382e665aaa20eacfcb57950261aefc58**. §64's three native reports pass this exact case in **3474.33/3360.84/3392.98ms**. Those greens remain valid;the later5000ms timeout remains failed. Different complete runs/profiles cannot establish a flake probability,a stable residual list or causation by the recent manual-census tool changes. A phase/abort/actual-close diagnostic is needed to distinguish startup/package latency,invalid parent containment and post-timeout retirement. No arbitrary delay,deadline increase,application optimization or unchanged retry is justified by this inventory alone.
+
+### Separate Demo Success and Its Artifact Boundary
+
+[Static Demo47051447271](https://github.com/Fidigi/AiHarness/actions/runs/47051447271) genuinely reports **eight PASS**,zero unexpected/skipped/flaky,retry0,in its original console JSON. Both available artifacts download:static Pages bundle and capture evidence. Deployment is correctly skipped for the PR.
+
+However,the standalone log says **`Optional demo/playwright-report export unavailable.`** Its downloaded test-evidence artifact contains captures but no native JSON file;the parsed JSON is recovered from the original job console,not invented or claimed as a downloaded report. This is a separate **OBS-01** standalone-publication gap,not the main CLI failure or a reason to change its tests. The main dispatcher-owned Demo report is present among the12 normal browser reports;keep those two evidence paths distinct. No adjacent Demo fix is included in this review.
+
+### Qualification and Next Boundary
+
+Docker evidence-only verification reconciles head/merge/tree,all native file/case totals,the original timeout,all12 retry0 browser reports,eight successful main uploads/downloads,image/export dispositions and the separate Demo console/HTML-publication boundary. `make lint-docs` passes162 Markdown/2164 local links;`git diff --check` passes. These checks do not execute application tests.
+
+The red aggregate neither invalidates §64's three complete successful test passes nor makes them a universal reliability guarantee. It also does **not** justify keeping every unrelated FIX open. Formal FIX closure must map each original defect,correction and required owner/integration evidence to a concrete remaining gap;native/discovery/coverage issues stay with their actual REL/OBS/COV owners. This terminal review does not itself perform that criterion-by-criterion reclassification.
+
+Next diagnose the one CLI lifecycle with bounded phase/settlement evidence while preserving the original timeout;do not launch another whole CI until green. This increment changes only evidence/audit/navigation,no runtime/test/CI configuration,deadline,assertion,policy,PNG or source fixture. Existing tracker classifications remain2 DONE/31 PARTIAL/2 ABSENT pending explicit individual reassessment,not because twenty current failures were observed.
