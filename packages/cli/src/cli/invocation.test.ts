@@ -7,6 +7,7 @@ import { spawn } from 'node:child_process';
 import { afterEach, describe, expect, it } from 'vitest';
 
 const temporaryDirectories: string[] = [];
+let packageLifecycleRetired = Promise.resolve();
 const entry = fileURLToPath(new URL('../index.ts', import.meta.url));
 const tsxImport = createRequire(import.meta.url).resolve('tsx');
 
@@ -20,10 +21,13 @@ async function invoke(
   environment: NodeJS.ProcessEnv = {},
   workingDirectory?: string,
   command: readonly string[] = ['--import', tsxImport, entry],
+  signal?: AbortSignal,
 ): Promise<{ code: number | null; stdout: string; stderr: string }> {
+  signal?.throwIfAborted();
   const cwd = workingDirectory ?? await mkdtemp(path.join(os.tmpdir(), 'aih-cli-invocation-'));
   if (!workingDirectory) temporaryDirectories.push(cwd);
   const home = path.join(cwd, 'home');
+  signal?.throwIfAborted();
   const child = spawn(process.execPath, [...command, ...args], {
     cwd,
     env: {
@@ -36,27 +40,38 @@ async function invoke(
     },
     stdio: ['pipe', 'pipe', 'pipe'],
   });
+  const closed = new Promise<void>(resolve => { child.once('close', () => resolve()); });
   let stdout = '';
   let stderr = '';
+  let timeout: ReturnType<typeof setTimeout> | undefined;
+  let abort: (() => void) | undefined;
   child.stdout.setEncoding('utf8').on('data', chunk => { stdout += chunk; });
   child.stderr.setEncoding('utf8').on('data', chunk => { stderr += chunk; });
   child.stdin.end(input);
-  const code = await new Promise<number | null>((resolve, reject) => {
-    const timeout = setTimeout(() => {
-      child.kill('SIGKILL');
-      reject(new Error('CLI invocation timed out.'));
-    }, 15_000);
-    child.once('error', reject);
-    child.once('close', (value, signal) => {
-      clearTimeout(timeout);
-      if (signal) console.error('CLI_SIGNAL_EXIT', JSON.stringify({ signal, node: process.version, argumentCount: args.length }));
-      resolve(value);
+  try {
+    const code = await new Promise<number | null>((resolve, reject) => {
+      timeout = setTimeout(() => {
+        child.kill('SIGKILL');
+        reject(new Error('CLI invocation timed out.'));
+      }, 15_000);
+      abort = () => { child.kill('SIGKILL'); reject(new Error('CLI invocation cancelled.')); };
+      if (signal?.aborted) abort(); else signal?.addEventListener('abort', abort, { once: true });
+      child.once('error', reject);
+      child.once('close', (value, exitSignal) => {
+        if (exitSignal) console.error('CLI_SIGNAL_EXIT', JSON.stringify({ signal: exitSignal, node: process.version, argumentCount: args.length }));
+        resolve(value);
+      });
     });
-  });
-  return { code, stdout, stderr };
+    return { code, stdout, stderr };
+  } finally {
+    clearTimeout(timeout);
+    if (abort) signal?.removeEventListener('abort', abort);
+    await closed;
+  }
 }
 
 afterEach(async () => {
+  await packageLifecycleRetired;
   await Promise.all(temporaryDirectories.splice(0).map(directory => rm(directory, { recursive: true, force: true })));
 });
 
@@ -328,84 +343,104 @@ describe('CLI invocation contract', () => {
     await expect(readFile(marker)).rejects.toMatchObject({ code: 'ENOENT' });
   }, 60_000);
 
-  it('administers shared packages without starting the agent and loads enabled package resources', async () => {
-    const cwd = await mkdtemp(path.join(os.tmpdir(), 'aih-cli-packages-'));
-    temporaryDirectories.push(cwd);
-    const agentDir = await mkdtemp(path.join(os.tmpdir(), 'aih-cli-packages-agent-'));
-    temporaryDirectories.push(agentDir);
-    const packageRoot = path.join(cwd, 'review-package');
-    const marker = path.join(cwd, 'package-extension-loaded');
-    await mkdir(path.join(packageRoot, 'extensions'), { recursive: true });
-    await mkdir(path.join(packageRoot, 'prompts'), { recursive: true });
-    await mkdir(path.join(packageRoot, 'skills', 'package-audit'), { recursive: true });
-    await writeFile(path.join(packageRoot, 'package.json'), JSON.stringify({
-      name: '@demo/cli-package',
-      version: '1.0.0',
-      aiHarness: { extensions: ['extensions/*.mjs'], skills: ['skills'], prompts: ['prompts/*.md'] },
-    }));
-    await writeFile(path.join(packageRoot, 'extensions', 'marker.mjs'), `
+  it('administers shared packages without starting the agent and loads enabled package resources', async context => {
+    let retire!: () => void;
+    packageLifecycleRetired = new Promise<void>(resolve => { retire = resolve; });
+    try {
+      const cwd = await mkdtemp(path.join(os.tmpdir(), 'aih-cli-packages-'));
+      temporaryDirectories.push(cwd);
+      const agentDir = await mkdtemp(path.join(os.tmpdir(), 'aih-cli-packages-agent-'));
+      temporaryDirectories.push(agentDir);
+      const packageRoot = path.join(cwd, 'review-package');
+      const marker = path.join(cwd, 'package-extension-loaded');
+      await mkdir(path.join(packageRoot, 'extensions'), { recursive: true });
+      await mkdir(path.join(packageRoot, 'prompts'), { recursive: true });
+      await mkdir(path.join(packageRoot, 'skills', 'package-audit'), { recursive: true });
+      await writeFile(path.join(packageRoot, 'package.json'), JSON.stringify({
+        name: '@demo/cli-package',
+        version: '1.0.0',
+        aiHarness: { extensions: ['extensions/*.mjs'], skills: ['skills'], prompts: ['prompts/*.md'] },
+      }));
+      await writeFile(path.join(packageRoot, 'extensions', 'marker.mjs'), `
       import { writeFileSync } from 'node:fs';
       writeFileSync(process.env.PACKAGE_MARKER, 'loaded');
       export default () => {};
     `);
-    await writeFile(path.join(packageRoot, 'prompts', 'review.md'), '---\nname: package-review\n---\nReview $@');
-    await writeFile(
-      path.join(packageRoot, 'skills', 'package-audit', 'SKILL.md'),
-      '---\nname: package-audit\ndescription: Audit a package\n---\nAudit instructions',
-    );
-    const environment = { AI_HARNESS_AGENT_DIR: agentDir, PACKAGE_MARKER: marker };
-    // This lifecycle needs seven fresh CLI processes within the same 5s case.
-    // Run the delivered entry built by the test image instead of reloading tsx
-    // seven times; retain real startup, Core state, discovery and process exits.
-    const command = [fileURLToPath(new URL('../../dist/index.js', import.meta.url))];
-    const run = (args: string[], input?: string) => invoke(args, input, environment, cwd, command);
+      await writeFile(path.join(packageRoot, 'prompts', 'review.md'), '---\nname: package-review\n---\nReview $@');
+      await writeFile(
+        path.join(packageRoot, 'skills', 'package-audit', 'SKILL.md'),
+        '---\nname: package-audit\ndescription: Audit a package\n---\nAudit instructions',
+      );
+      const environment = { AI_HARNESS_AGENT_DIR: agentDir, PACKAGE_MARKER: marker };
+      // Keep seven genuine delivered-entry starts; this is a functional lifecycle,
+      // not a five-second startup benchmark. Each child retains its 15s deadline.
+      const command = [fileURLToPath(new URL('../../dist/index.js', import.meta.url))];
+      const run = (args: string[], input?: string) => invoke(args, input, environment, cwd, command, context.signal);
 
-    const installed = await run(['package', 'install', packageRoot, '--approve', '--json']);
-    expect(installed).toMatchObject({ code: 0, stderr: '' });
-    expect(JSON.parse(installed.stdout)).toMatchObject({
-      packages: [expect.objectContaining({ packageName: '@demo/cli-package', scope: 'global', status: 'active' })],
-    });
+      const installed = await run(['package', 'install', packageRoot, '--approve', '--json']);
+      expect(installed).toMatchObject({ code: 0, stderr: '' });
+      expect(JSON.parse(installed.stdout)).toMatchObject({
+        packages: [expect.objectContaining({ packageName: '@demo/cli-package', scope: 'global', status: 'active' })],
+      });
 
-    await expect(readFile(marker, 'utf8')).rejects.toMatchObject({ code: 'ENOENT' });
-    const listed = await run(['list', '--approve', '--json']);
-    expect(listed.code).toBe(0);
-    expect(JSON.parse(listed.stdout).packages).toHaveLength(1);
-    await expect(readFile(marker, 'utf8')).rejects.toMatchObject({ code: 'ENOENT' });
+      await expect(readFile(marker, 'utf8')).rejects.toMatchObject({ code: 'ENOENT' });
+      const listed = await run(['list', '--approve', '--json']);
+      expect(listed.code).toBe(0);
+      expect(JSON.parse(listed.stdout).packages).toHaveLength(1);
+      await expect(readFile(marker, 'utf8')).rejects.toMatchObject({ code: 'ENOENT' });
 
-    const active = await run(['--approve', '--print', '--no-session', 'hello']);
-    expect(active).toEqual({ code: 0, stdout: '[Mock AI Response]\n', stderr: '' });
-    expect(await readFile(marker, 'utf8')).toBe('loaded');
+      const active = await run(['--approve', '--print', '--no-session', 'hello']);
+      expect(active).toEqual({ code: 0, stdout: '[Mock AI Response]\n', stderr: '' });
+      expect(await readFile(marker, 'utf8')).toBe('loaded');
 
-    const rpc = await run(
-      ['--approve', '--mode', 'rpc', '--no-session'],
-      '{"type":"get_commands","id":"packages"}\n',
-    );
-    expect(rpc.code).toBe(0);
-    expect(JSON.parse(rpc.stdout)).toMatchObject({
-      id: 'packages',
-      success: true,
-      data: { commands: expect.arrayContaining([
-        expect.objectContaining({ name: 'package-review', source: 'prompt' }),
-        expect.objectContaining({ name: 'skill:package-audit', source: 'skill' }),
-      ]) },
-    });
+      const rpc = await run(
+        ['--approve', '--mode', 'rpc', '--no-session'],
+        '{"type":"get_commands","id":"packages"}\n',
+      );
+      expect(rpc.code).toBe(0);
+      expect(JSON.parse(rpc.stdout)).toMatchObject({
+        id: 'packages',
+        success: true,
+        data: { commands: expect.arrayContaining([
+          expect.objectContaining({ name: 'package-review', source: 'prompt' }),
+          expect.objectContaining({ name: 'skill:package-audit', source: 'skill' }),
+        ]) },
+      });
 
-    const configured = await run([
-      'config', '@demo/cli-package', '--approve', '--extensions=', '--prompts=+prompts/review.md', '--json',
-    ]);
-    expect(configured.code).toBe(0);
-    expect(JSON.parse(configured.stdout).packages[0]).toMatchObject({
-      counts: { extensions: 0, prompts: 1 },
-      resourceFilters: { extensions: [], prompts: ['+prompts/review.md'] },
-    });
-    await rm(marker, { force: true });
-    expect((await run(['--approve', '--print', '--no-session', 'hello'])).code).toBe(0);
-    await expect(readFile(marker, 'utf8')).rejects.toMatchObject({ code: 'ENOENT' });
+      const configured = await run([
+        'config', '@demo/cli-package', '--approve', '--extensions=', '--prompts=+prompts/review.md', '--json',
+      ]);
+      expect(configured.code).toBe(0);
+      expect(JSON.parse(configured.stdout).packages[0]).toMatchObject({
+        counts: { extensions: 0, prompts: 1 },
+        resourceFilters: { extensions: [], prompts: ['+prompts/review.md'] },
+      });
+      await rm(marker, { force: true });
+      expect((await run(['--approve', '--print', '--no-session', 'hello'])).code).toBe(0);
+      await expect(readFile(marker, 'utf8')).rejects.toMatchObject({ code: 'ENOENT' });
 
-    const removed = await run(['remove', '@demo/cli-package', '--approve', '--json']);
-    expect(removed.code).toBe(0);
-    expect(JSON.parse(removed.stdout).packages).toEqual([]);
-  });
+      const removed = await run(['remove', '@demo/cli-package', '--approve', '--json']);
+      expect(removed.code).toBe(0);
+      expect(JSON.parse(removed.stdout).packages).toEqual([]);
+    } finally { retire(); }
+  }, 120_000); // Seven 15s child bounds plus fixture setup/retirement margin.
+
+  it('joins an aborted invocation before rejecting and retiring its fixtures', async () => {
+    const cwd = await mkdtemp(path.join(os.tmpdir(), 'aih-cli-owned-child-'));
+    temporaryDirectories.push(cwd);
+    const marker = path.join(cwd, 'pid');
+    const controller = new AbortController();
+    const result = invoke([], undefined, {}, cwd, ['-e',
+      `require('node:fs').writeFileSync(${JSON.stringify(marker)}, String(process.pid)); setInterval(() => {}, 1000);`,
+    ], controller.signal).then(() => null, error => error);
+    try {
+      await expect.poll(async () => Number(await readFile(marker, 'utf8')), { timeout: 3000 }).toBeGreaterThan(0);
+      const pid = Number(await readFile(marker, 'utf8'));
+      controller.abort();
+      expect(await result).toMatchObject({ message: 'CLI invocation cancelled.' });
+      expect(() => process.kill(pid, 0)).toThrowError(/ESRCH/);
+    } finally { controller.abort(); await result; }
+  }, 25_000);
 
   it('keeps print stdout pure for positional, piped, and @file input', async () => {
     const positional = await invoke(
