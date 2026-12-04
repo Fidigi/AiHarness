@@ -19,6 +19,7 @@ test('coverage scope admits TSX tests and uncovered sources without weakening th
   }
   assert.deepEqual(config.test.coverage.exclude, ['**/*.test.{ts,tsx}', '**/*.mock.{ts,tsx}', '**/*.d.ts', '**/tests/**']);
   assert.deepEqual(config.test.coverage.thresholds, { statements: 68, branches: 55, functions: 70, lines: 70 });
+  assert.equal(config.test.coverage.reportOnFailure, true);
 });
 
 test('Docker context excludes checkout Git metadata, whether a directory or pointer file', async () => {

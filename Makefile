@@ -169,11 +169,9 @@ test-coverage: ## Lancer les tests avec couverture dans Docker (rebuild inclus)
 		--target test-runner \
 		-t $(IMAGE_TEST_RUN) \
 		.
-	docker run --rm \
-		--name $(CONTAINER_PREFIX)-unit-cov-$(RUN_ID) \
-		-e CI=true \
-		$(IMAGE_TEST_RUN) \
-		npm run test:coverage
+	bash .docker/run-unit.sh $(IMAGE_TEST_RUN) \
+		$(CONTAINER_PREFIX)-unit-cov-$(RUN_ID) \
+		unit-test-results/coverage-$(RUN_ID) --coverage
 
 test-architecture: ## Vérifier les frontières architecturales dans Docker
 	docker build -f .docker/Dockerfile.test \

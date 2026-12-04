@@ -2,7 +2,7 @@
 
 > **Status: IN PROGRESS** (2026-12-04)
 >
-> Local §§80–82 advance three separate audit gaps without push:installed-helper failures join actual close(8owner cases/two compiler roots PASS);direct/canonical Playwright retries align at0(56controls PASS);**COV-01 DONE** after realV8denominator proof(all546eligible sources,all65TSX,unimportedTSXat0). OneJSXtest PASS,but unchangedcoverage thresholds deliberately keep that focused command native1—not a full baseline. Tracker **23DONE/10PARTIAL/2ABSENT;65.7% closure**. Latest remote maingreen/standalonered and local native failures retain their original scopes.
+> §83 qualifies persistent coverage collection:canonicalMakecoverage reuses unitexporter,JSON/HTMLsurvive actual container removal on native0/assertion1/threshold1,unsafe/missing/partial trees failclosed.60launcher/10packagingcontrols PASS;no whole-rootcampaign. **COV-02 ABSENT→PARTIAL**,not a completebaseline;CI-03remainsABSENT. Tracker **23DONE/11PARTIAL/1ABSENT;65.7%closure**. A full baseline requires explicit userarbitration;no push/dispatch/threshold reduction. Earlier main-green/standalone-red/local-nativefailed scopes stay distinct.
 
 <details>
 <summary>Historical progress digest through §65 — not the current CI status</summary>
@@ -18,10 +18,10 @@ Source review and the first authenticated GitHub CI failure inventory are record
 | Target observed | Repository test discovery/coverage, timeouts, reproducibility, parallel CI and report publication; lockfile-resolved Vitest/coverage-v8 5.0.3 and Playwright 1.63.0 |
 | Audited instance | Original source `09880957ae373987793dd878892796c2f7945ae5`; CI PR checkout `e9ef825e36f87b3128bb62b6d58328775e404d0f` has the same tree `8aa2069fdea61b90f8c07ee9d41b1bedf4494493`. Follow-up review starts at clean local `4d7d3655474c39f9bcd1708128a861258e76db1e`, whose changes since the original source are audit documentation only |
 | Audit date | Initial review2026-12-01; current terminal-CI review2026-12-04 |
-| Current reviewed source | Latest PR head `91097fc3ec6f6db80109e721ec5013301b25be47`;actual checkout merge `6950bb1e6c5eb8191ad29379b1710740bd71641f` confirmed by eleven producer/worker/build/typecheck logs. Both trees equal `d07254178d5e89fbedadec11ab2aed98787c1dd6`. §78 reviews terminalCI;local §79 changes only the synthetic Demo export fixture. Local §§80–82 start6d03b46e and qualify private helper/config/coverage changes on explicitly retained-image overlays;no new remote run. Earlier local Rolldown/native and remote failure scopes remain separate |
+| Current reviewed source | Latest PR head `91097fc3ec6f6db80109e721ec5013301b25be47`;actual checkout merge `6950bb1e6c5eb8191ad29379b1710740bd71641f` confirmed by eleven producer/worker/build/typecheck logs. Both trees equal `d07254178d5e89fbedadec11ab2aed98787c1dd6`. §78 reviews terminalCI;local §79 changes only the synthetic Demo export fixture. Local §§80–82 start6d03b46e and qualify private helper/config/coverage changes;§83 startsf19c804a and qualifies reporting/retention with explicit retained-image/source-overlay/syntheticMake profiles. No new remote run or whole-rootbaseline. Earlier local Rolldown/native and remote failure scopes remain separate |
 | Verified repeat input | `ce0ab70f54a55236826b1c398886c351f4257f31`, tree `58181cc351cd8e0f1ca17ea376d4390e2101f808`; manual campaign46945452424, independently reconciled in §64 |
 | Pinned source | Origin `https://github.com/Fidigi/AiHarness.git`; original baseline `09880957ae373987793dd878892796c2f7945ae5`,current reviewed PR head `91097fc3ec6f6db80109e721ec5013301b25be47` |
-| Detailed references | Current checkpoint in §2 and priorities in §10; source register in §8; dated inventories in §7; reporter contracts in §9; original CI evidence in §11 and subsequent scoped receipts in §12–82 |
+| Detailed references | Current checkpoint in §2 and priorities in §10; source register in §8; dated inventories in §7; reporter contracts in §9; original CI evidence in §11 and subsequent scoped receipts in §12–83 |
 
 **Objective:** Identify actionable improvements to test signal, useful coverage, wall time and reporting without removing CLI/API/browser/installed evidence or masking failures through retries, larger deadlines or reduced assertions. Interpret “more files in CI” as more independently schedulable jobs/partitions, not simply more test files.
 
@@ -39,13 +39,14 @@ Source review and the first authenticated GitHub CI failure inventory are record
 
 These statuses describe improvement criteria, not the percentage of tests passing, fixes implemented or code covered. `ABSENT` means the specified deliverable is absent from the reviewed checkout/configuration, not that no developer has ever produced it elsewhere. The **65.7% closure is not a test pass rate**:it counts23 verified criteria out of35,not passed cases or universal reliability.
 
-### Current Qualification Checkpoint — 2026-12-04 (§§80–82)
+### Current Qualification Checkpoint — 2026-12-04 (§83)
 
 | Boundary / input | Established evidence | Still not established |
 |---|---|---|
+| Canonical coverage persistence (§83) |4newcontrols/all60launcher/all10packaging PASS. ActualMake syntheticPASS(native0) andassertionFAIL(native1/Make2) retainJSON+HTML;actualrootfocusedTSXthresholdFAIL(native1) retains547-entryJSON/HTMLaftercontainerremoval. Nativefailuresnotrewritten |Not a fullrootquality/per-packagebaseline,freshcandidatebuild,browser/subprocesscoverage or hostedpublication. TreechecksafterDockerCPdo notboundcopyI/O/hardloss. Fullbaselineattempt needsuserarbitration |
 | Installed helper retirement (§80) |Olddeadline/bytecontrolsbothFAILclosed=false;correctedowner8PASS,parity+strictrootPASS. ActualSIGKILL/close/PIDESRCH checked;legacy6args/result/channels/20s/1MiB unchanged |Not all descendant/processgroup/caller cancellation or completeinstalled/freshimage qualification;REL-03remainsPARTIAL |
 | Direct/canonical retry alignment (§81) |OldCIconfig controlFAIL2!==0;rootnowretries0 likecanonical/Demo. Existing strengthenedcontrol and all56launcher controls PASS |No newbrowserexecution/nativecause/hardlossretentionbound;REL-04remainsPARTIAL |
-| COV-01 denominator (§82) |DONE:rootTS/TSXdiscovery/sourcescope match;10packagingcontrols PASS. Actual JSX.test.tsx nowdiscovers/executes;realV8JSONcontainsall546eligible tracked sources/all65TSX plus unimportedTSXcontrol(1statement/1function,all0). Tests/declarations excluded,thresholdsunchanged |Focusedcoveragecommand native1onunchanged68/55/70/70thresholds(0percent),not greenbaseline. COV-02/CI-03remainABSENT;no root/browser/subprocesscoverageclaim |
+| COV-01 denominator (§82) |DONE:rootTS/TSXdiscovery/sourcescope match;10packagingcontrols PASS. Actual JSX.test.tsx nowdiscovers/executes;realV8JSONcontainsall546eligible tracked sources/all65TSX plus unimportedTSXcontrol(1statement/1function,all0). Tests/declarations excluded,thresholdsunchanged |Focusedcoveragecommand native1onunchanged68/55/70/70thresholds(0percent),not greenbaseline. §83lateradvancesCOV-02toPARTIALonlyforretention;CI-03remainsABSENT. No root/browser/subprocesscoveragequalityclaim |
 | [MainCI47400582106](https://github.com/Fidigi/AiHarness/actions/runs/47400582106) /91097fc3 (§78) |Attempt1 **success**:12326unit PASS/701files/4paired sidecars,912browser PASS/12reports/all9owners/retry0,types/architecture/production PASS.9artifacts including exact pinnedJAR downloaded;56+9controls in9fresh test/type jobs. Cold producer/save/upload/offline consumer path succeeds |Not hosted warm-cache restore,permanent Mavenavailability,full prebodycensus,sharedimage repeat or prior native-cause diagnosis |
 | [StandaloneDemo47400582179](https://github.com/Fidigi/AiHarness/actions/runs/47400582179) /91097fc3 (§78) |Build56+9gates pass;then14policy cases10PASS/4FAIL,all four old wrapper fixtures exit2because new Make prerequisite was not mocked.0artifacts,deploy skipped |Expected8browser cases not-run. Main dispatcher-owned Demo8 is separate/passed;standalone workflow remains failed |
 | Local export-fixture correction (§79) |4original selected cases PASS;all14policy/2font/type/build checks PASS with unchanged assertion lines and one extra prep-failure vector inside existingcase |Normal retained-image Demo8command native1:7PASS/one mobile-dark workerSIGSEGVFAIL,container non-OOM. No unchanged retry/full freshimage or hosted standalone integration |
@@ -77,8 +78,8 @@ The ordinary pushes actually skip all manual three-pass jobs (§§71/74/76);they
 | Status | Count | Details |
 |---|---:|---|
 | `DONE` | 23 | Static discovery inventory,GitHub hosting,TS/TSX denominator COV-01 and20 individually verified original FIX criteria |
-| `PARTIAL` | 10 | Discovery/reporting,reliability,cost and CI-distribution criteria retain explicit unmet deliverables;§82 closes only COV-01 |
-| `ABSENT` | 2 | Pinned coverage baseline and GitHub coverage publication are missing |
+| `PARTIAL` | 11 | Discovery/reporting,coverage baseline,reliability,cost and CI-distribution retain unmet deliverables;§83 supplies coverage-retention foundation but no full baseline |
+| `ABSENT` | 1 | GitHub coverage publication remains absent;full pinned baseline is still an unmet deliverable inside partial COV-02 |
 | `TO BE DEFINED` | 0 | Hosting scope resolved by the user's correction |
 | `BLOCKED` | 0 | No audit-wide blocker;remaining native/census/coverage/phase qualification is explicit,not inferred from aggregate CI color |
 | `IN PROGRESS` | 0 | No criterion uses this intermediate state;the audit remains IN PROGRESS because12 criteria are still open |
@@ -90,7 +91,7 @@ The ordinary pushes actually skip all manual three-pass jobs (§§71/74/76);they
 | Surface | Done | Partial | Absent | To define | Blocked | In progress | Gap accepted | Total |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
 | Discovery and test boundaries | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 2 |
-| Coverage | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 2 |
+| Coverage | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 2 |
 | Observability | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 1 |
 | Reliability | 0 | 5 | 0 | 0 | 0 | 0 | 0 | 5 |
 | Runtime cost | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 2 |
@@ -107,8 +108,8 @@ Priority is proposed implementation order, not measured incident frequency. Ever
 |---|---|---|---|
 | TST-01 | DONE | P1 | §7 enumerates tracked test/source files and owning runners against root/workspace configs. Counts explicitly distinguish files from expanded/runtime cases; inventory is complete for this static scope only. |
 | TST-02 | PARTIAL | P1 | Root `npm test` includes true installed/process/HTTP tests as well as fast units. Node build/policy controls and browser/native accessibility have different runners. Define disjoint execution lanes with an exhaustive manifest; prove no missing/duplicate tests and retain source, emitted, installed, API and browser authority separately (§8 E1–E4). |
-| COV-01 | DONE | P0 | §82 delivers matching TS/TSX source/test globs for all4packages,consistent tests/mocks exclusions and explicit type-only declarations exclusion. ActualV8JSON contains every546eligible tracked source including all65productTSX,plus a never-imported JSXcontrol with zerostatement/function counters;test/declaration files are absent. An actual.test.tsx was undiscovered before and executes JSXnow.10packagingguards PASS;original68/55/70/70thresholds unchanged. Focusedcoverage native1is retained,not a full baseline or browser/subprocess instrumentation claim. COV-02/CI-03remainABSENT. |
-| COV-02 | ABSENT | P0 | Thresholds exist but main CI never invokes `test:coverage`; no pinned current coverage report is available. `make test-coverage` uses `docker run --rm` with no copy-out/mount, discarding generated reports at container exit. Complete with an actual source-bound run, persistent reports even on failure, per-package lines/branches/functions/statements and a reviewed baseline (§8 E1–E3). |
+| COV-01 | DONE | P0 | §82 delivers matching TS/TSX source/test globs for all4packages,consistent tests/mocks exclusions and explicit type-only declarations exclusion. ActualV8JSON contains every546eligible tracked source including all65productTSX,plus a never-imported JSXcontrol with zerostatement/function counters;test/declaration files are absent. An actual.test.tsx was undiscovered before and executes JSXnow.10packagingguards PASS;original68/55/70/70thresholds unchanged. Focusedcoverage native1is retained,not a full baseline or browser/subprocess instrumentation claim. §83lateradds canonical retention:COV-02nowPARTIAL,CI-03ABSENT. |
+| COV-02 | PARTIAL | P0 | §83 replaces Makecoverage --rm with existing unitcollector/uniquecoverage output,activates reportOnFailure,and retains bounded regularJSON/HTML trees plus test/final-state/container/native receipts before removal.4new/60launcher/10packagingcontrols and3actualboundedcollectorprofiles qualify success/assertionfailure/thresholdfailure with nativeexits intact. No whole-rootcurrentbaseline or per-package review is delivered;focused0percent is not that baseline. Complete with an explicitly authorized source-bound fullrun,per-package lines/branches/functions/statements and reviewed baseline;CIcoveragepublication remainsCI-03ABSENT (§8 E1–E3). |
 
 ### Observability and Reliability
 
@@ -217,6 +218,7 @@ No accepted gaps. No permission is inferred to increase deadlines, enable blanke
 |---|---|---|---|---|---|
 | 2026-12-03 | FIX-01–FIX-20,OBS-01,REL-01,REL-05,PERF-01/02 | PARTIAL → PARTIAL;finite full-test milestone consolidated | §64 and its versioned native inventory;source ce0ab70f | Previously executed Docker evidence verification:three complete12325-unit/912-browser passes,24 same-image dispositions,17 artifacts/48 reports and39711 native case executions reconciled | This row records established evidence,not new runtime execution. Ordinary typecheck/production were not repeated three times;historical failures/native causes stay separate |
 | 2026-12-03 | TST-02,OBS-01,REL-01/03 | PARTIAL → PARTIAL;manual-unit census boundary consolidated | §65 and its versioned census inventory;source493d69b2 | Previously executed40 controls,two complete6380-case catalogs,native/synthetic missing-report fixtures and production build;third collection fails/fourth not run | Failed complete collection is not replaced by the one-owner14-case diagnostic;no remote census qualification follows |
+| 2026-12-04 | COV-02,OBS-01 | COV-02 ABSENT → PARTIAL;23DONE/11PARTIAL/1ABSENT=35,65.7%closure |§83,coverage-retention-f19c804a.json;Make/collector/failure-reportingcontrols |OldactualMake retentionguardFAILmissingreceipt;candidate4new/60launcher/10packagingPASS. Actual syntheticMake success0/assertion1(Make2) and rootfocusedthreshold1 preserve native reports/HTMLafter removal. Unsafe/missing/incomplete collection negativevectors and simulated137retain originalcode |Not fullbaseline/per-package/CIpublication orhardlossIObound. Userarbitration needed before globalcoverageattempt;Docker source/native/persistence/status verifier PASS,make lint-docs162files/2181links PASS,diff check PASS |
 | 2026-12-04 | REL-02/03 | PARTIAL → PARTIAL;direct child failure retirement |§80,installed-process-retirement-6d03b46e.json;privatehelper+owner tests |Olddeadline/bytecases bothFAILclosed=false(6filteredskips);candidateowner8PASS,parity+strictmodifiedrootPASS. RealSIGKILL/close/PIDESRCH observed,firsterror/default20s/1MiB/argv/result/channels preserved |Not caller cancellation or descendant/process-tree/global installed proof;no push/hostedrun |
 | 2026-12-04 | REL-04 | PARTIAL → PARTIAL;direct/canonical retry policy aligned |§81,direct-retry-alignment-6d03b46e.json;rootconfig/existingNodeguard |OldCIconfig controlFAIL2!==0;candidate root0/selectedPASS/all56controlsPASS. Canonical/Demoalready0,traceunchanged,no newnamedNodecase/browserrun |Hardloss/retention bounds remain open;no retry of failedDemoSIGSEGV |
 | 2026-12-04 | COV-01 | PARTIAL → DONE;23DONE/10PARTIAL/2ABSENT=35,65.7%closure |§82,tsx-denominator-6d03b46e.json;actualV8JSON/config/10packagingcontrols |OldguardFAIL/actual.test.tsxNoTestFiles;candidateguard+10packagingPASS and JSXtestPASS. V8containsall546eligibletrackedsourcefiles/all65TSX plusunimportedTSXat0,no test/declarationentries. Nativecoverage1keeps unchangedthresholdFAIL at0percent. Docker evidence/status verification PASS;make lint-docs162files/2180links PASS;diff check PASS |Not fullbaseline/CIpublication;COV-02/CI-03remainABSENT. No push/fullroot/browsercampaign |
@@ -353,11 +355,11 @@ GitHub does not consume GitLab's `coverage_report` YAML. A workflow summary, dow
 
 ## 10. Proposed Rationalization Sequence
 
-### Current Next Actions After §82
+### Current Next Actions After §83
 
 | Priority | Criterion / next boundary | Required evidence / stopping rule |
 |---|---|---|
-| 1 | COV-02/CI-03:persistent canonical coverage outputs |COV-01 scope is now verified. Next local work can qualify bounded Dockercopyout/per-package summaries with syntheticsuccess/failure fixtures before proposing any complete baseline run. Fullroot coverage/body campaign is not authorized by these focused controls;retain thresholds/nativefailures and keep baseline/publicationABSENT until delivered |
+| 1 | Userarbitration:fullcoveragebaseline vs further local tooling |§83retention foundation qualifies,COV-02PARTIAL. A realcurrentroot/per-packagebaseline requires explicitauthorization for one completeMakecoverageattempt(cost/duration/nativefailures unmeasured,no retry),or user may prefer data-only per-package/publication toolingfirst. Do not silently run a globalcampaign,change thresholds or broaden permissions/storagelimits |
 | 2 | REL-02/03:remaining process ownership |§80 now fixes installed-process.ts direct-child earlyrejection with8owner/two compilerchecks;§67 fixes anothermeasuredhelper. Caller cancellation,descendant trees and other owner-specific helpers remain unqualified;preserve20s/1MiB/parent bounds and do not infer descendantsleaked fromstaticrisk |
 | 3 | OBS-01/TST-02/REL-03:classify the incomplete unit census | Preserve the third-partition exit1/unhandled error and14 missing registrations;capture bounded error/process dispositions at that boundary. The owner-only14-case success is not a replacement. No unchanged retry-until-green or inferred SIGSEGV |
 | 4 | Complete independent discovery/phase accounting | Qualify all four unit catalogs and their early publication/reconciliation on an expressly authorized scope;add independent browser discovery preserving all nine owning configs. Keep setup/native/absent results distinct and never fabricate passes/skips |
@@ -2498,3 +2500,42 @@ The JSXtest has **1confirmed terminalPASS/0failed/unhandled**. However,the fixtu
 | An unimported TSXcontrol appears uncovered |RealV8coverage-final.json contains never-imported JSXfunction/statement counters0 and all65original TSXentries |
 
 Therefore **COV-01 PARTIAL→DONE**. Tracker is now **23 DONE/10 PARTIAL/2 ABSENT=35;65.7%closure**,not a pass/coverage rate. **COV-02 and CI-03 remain ABSENT**:a focused0percent threshold-failed sample is not a source-bound whole-root/per-package baseline,and manual evidence copyout is not canonical Make retention or GitHub publication/merging. There is still no proof of browser/subprocess instrumentation. Broader REL-03/04 and native causes remain open. Docker source/native-result/denominator/status verification PASS;`make lint-docs` PASS(162files/2180links);`git diff --check` PASS. No push,CIretry,workflow dispatch,reference update or expensive global campaign is performed.
+
+## 83. Persist Canonical Coverage Reports Without Converting Failed Runs into Success
+
+The user selects the next task and requests arbitration when needed. The [coverage-retention receipt](./evidence/coverage-retention-f19c804a.json) starts **f19c804a** and qualifies local report generation/export only. It does not silently authorize a whole-root baseline or CI coverage job. Existing unit/parity retention controls did not cover coverage trees;old `make test-coverage` still used `docker run --rm` and lost its reports. A new selected actual-Make/fake-Docker control genuinely FAILS on a missing receipt after the old target returns0—not a setup failure.
+
+### Reuse the collector and retain native failure authority
+
+`make test-coverage` now calls the existing `.docker/run-unit.sh`,with the same complete default test scope via `npm test -- --coverage`,rather than a new runner. No filter/TEST_ARGS/shard/profile override is added to that target. The collector recognizes canonical --coverage,forces `/app/test-results/unit/coverage`,and copies the generated tree alongside raw testJSON,public terminal states and selected container/native receipts to a unique **unit-test-results/coverage-RUN_ID/** before removal. Other unit/parity calls keep their original argv and four-field receipt shape.
+
+`coverage.reportOnFailure:true` generates reports after an ordinary assertion failure;Vitest5defaultsfalse. Existing V8/text+JSON+HTMLreporters,TS/TSXdenominator,all68/55/70/70thresholds,test assertions,worker policy,deadlines,quotas,pins and runtime/JIT/screenshot policies stay unchanged. Failed native code always wins;missing/unsafe/incomplete collection also makes nominal0nonzero. `export.json` adds a coverage disposition only when requested:
+
+| Disposition | Meaning |
+|---|---|
+| copied |DockerCPsucceeds;tree satisfies retention bounds and contains nonempty coverage-final.json/index.html. This is bytes/shape retention,not parsed validity or a passing coverage claim |
+| unavailable |No tree available;original failing native exit preserved,nominal0fails collection |
+| incomplete |Safe partial bytes retained,including JSON-only or a tree from a failed copy;collection remains failed |
+| rejected |Unsafe/over-limit tree removed;collection failed,original runner status not replaced |
+
+The retained-tree policy permits **64MiB/file,256MiBaggregate,10000entries,24levels**,and rejects root/child symlinks,hardlinks and nonregular nodes. Its measured predecessor sample is600files/47973868bytes/maxfile21895527/depth5. These are collector limits,not reductions to product/test budgets;a future excess requires review rather than silently raising the cap. Validation happens **after DockerCP** and therefore is not a hard bound on copy-stream I/O or host-disk exposure. Hard-loss and full OBS/REL retention closure remain open. No arbitrary report HTML/JS is executed during verification.
+
+### Narrow fake transports and actual stopped-container proofs
+
+The existing Make/fake-Docker fixture is extended,not replaced by a framework. Four named controls cover exact full-scope argv,copy-before-remove on success/failure,missing/JSON-only/failed-copy partial results,all unsafe/size/depth/count/aggregate negatives,and preservation of simulated1/137native codes. No simulated137is called a realSIGSEGV. Existing ordinary/parity/setup/stale tests still pass. **4new/60complete launcher controls and10packaging controls PASS** on explicitly retained52431260Make-image/frozen-input/networknone overlays.
+
+Three actual collector profiles then run once. A temporary outside-Git Docker forwarder simulates only Make's image-build step and injects declared config/fixtures after actualcreate;start/copy/inspect/remove use realDocker. Thus this is a retained-image source-overlay/transport qualification,not a fresh candidate image or a whole-root positive run. The two Make profiles use an explicitly synthetic one-module config extending actual root thresholds/reporters/failure reporting. The third uses the actual root config and the earlier focused JSXfixture,without denominator/threshold overrides.
+
+| Actual bounded profile | Native test/coverage outcome | Collector and persistence outcome |
+|---|---|---|
+| Synthetic Make success |1testPASS,1fully covered source,native0/Make0 |JSON/HTML10files/50035bytes retained;coverage:copied,exportFailed:false |
+| Synthetic Make assertion failure |1testFAIL after covering the source,native1/Make2;reportOnFailure generates reports |Same JSON/HTML retained,case statefailed and native1unchanged;exportFailed:false means collection succeeded,not tests passed |
+| Actual root focused TSXthreshold refusal |1JSXtestPASS,all unchanged global thresholds fail0percent,native1 |547-entryJSON plus HTML600files/47973868bytes retained;native1unchanged,not a whole-root baseline |
+
+All three selected container receipts are non-OOM;actual container names are absent after cleanup while reports remain on disk. Raw testJSON/public terminal states corroborate the one-case results. Both expected negative commands stay failed. No hard loss,coverage quality,full-baseline/per-package summary or hosted publication is inferred. A fixture-directory copy initially omitted-rduring preparation;explicit copying of its two TSXfiles corrects it before any real validation invocation,without a test/build replay.
+
+### Criterion boundary and next arbitration
+
+**COV-02 ABSENT→PARTIAL** is justified by real source-wired canonical persistence and failure generation;it is not DONE because no complete current whole-root/per-package baseline has been executed/reviewed. **CI-03 remains ABSENT**:no coverage workflow,LCOV/summary/shard merge or aggregate gate is added. Tracker is **23 DONE/11 PARTIAL/1 ABSENT=35;65.7%closure**,not a pass/coverage rate. COV-01 remains DONE and earlier CI/native failures retain their separate scopes.
+
+Docker source/native/persistence/status verification PASS;`make lint-docs` PASS(162files/2181links);`git diff --check` PASS. Before the next costly step,**ask the user to arbitrate** one complete default Makecoverageattempt(no rerun,cost/duration/native outcomes unmeasured) versus further local per-package/publication tooling. No push,dispatch,expensive global campaign,threshold reduction or silent cap expansion is performed.

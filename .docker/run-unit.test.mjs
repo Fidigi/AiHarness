@@ -12,16 +12,17 @@ async function probe(options = {}) {
   const root = await mkdtemp(path.join(os.tmpdir(), 'aih-unit-export-'));
   try {
     const bin = path.join(root, 'bin'), log = path.join(root, 'docker.jsonl');
-    const output = options.parity ? path.join(root, 'unit-test-results', 'parity-fixture') : path.join(root, 'results');
+    const output = options.coverage ? path.join(root, 'unit-test-results', 'coverage-fixture')
+      : options.parity ? path.join(root, 'unit-test-results', 'parity-fixture') : path.join(root, 'results');
     await mkdir(bin);
-    if (options.parity || options.plantuml) {
+    if (options.parity || options.plantuml || options.coverage) {
       await mkdir(path.join(root, '.docker'));
       for (const file of ['run-unit.sh', 'prepare-plantuml.sh', 'install-plantuml.mjs', 'plantuml.sha256']) {
         await copyFile(new URL(file, import.meta.url), path.join(root, '.docker', file));
       }
       await copyFile(new URL('../Makefile', import.meta.url), path.join(root, 'Makefile'));
       await copyFile('/usr/local/share/ai-harness/plantuml.jar', path.join(root, 'reference.jar'));
-      if (options.parity || options.cache) {
+      if (options.parity || options.coverage || options.cache) {
         await mkdir(path.join(root, 'build-inputs'));
         const jar = path.join(root, 'build-inputs', 'plantuml.jar');
         if (options.cache === 'symlink') await symlink(path.join(root, 'reference.jar'), jar);
@@ -30,7 +31,7 @@ async function probe(options = {}) {
       }
     }
     await writeFile(path.join(bin, 'docker'), `#!/usr/bin/env node
-import { appendFileSync, readFileSync, writeFileSync, symlinkSync, truncateSync } from 'node:fs';
+import { appendFileSync, mkdirSync, readFileSync, writeFileSync, symlinkSync, linkSync, truncateSync } from 'node:fs';
 const args = process.argv.slice(2), [command] = args;
 appendFileSync(process.env.PROBE_LOG, JSON.stringify(args) + '\\n');
 switch (command) {
@@ -43,6 +44,22 @@ switch (command) {
   case 'cp': {
     if (process.env.PREPARE) {
       if (args[1].includes(':/usr/local/share/')) writeFileSync(args.at(-1), process.env.BAD_JAR ? 'synthetic corrupt export' : readFileSync(process.env.JAR_FILE));
+      break;
+    }
+    if (args[1].endsWith('/coverage')) {
+      const directory = args.at(-1), mode = process.env.COVERAGE_MODE;
+      if (mode === 'missing') process.exit(1);
+      if (mode === 'rootlink') { symlinkSync('/nonexistent/synthetic-coverage', directory); break; }
+      mkdirSync(directory);
+      writeFileSync(directory + '/coverage-final.json', '{"synthetic":true}');
+      if (mode !== 'partial') writeFileSync(directory + '/index.html', '<html>synthetic coverage</html>');
+      if (mode === 'symlink') symlinkSync('/nonexistent/synthetic-coverage', directory + '/linked');
+      if (mode === 'hardlink') linkSync(directory + '/coverage-final.json', directory + '/linked');
+      if (mode === 'oversized') truncateSync(directory + '/coverage-final.json', 67108865);
+      if (mode === 'deep') mkdirSync(directory + '/deep'.repeat(25), { recursive: true });
+      if (mode === 'entries') for (let i = 0; i < 10001; i++) writeFileSync(directory + '/entry-' + i, '');
+      if (mode === 'total') for (let i = 0; i < 4; i++) { const file = directory + '/large-' + i; writeFileSync(file, ''); truncateSync(file, 67108864); }
+      if (mode === 'copyfail') process.exit(1);
       break;
     }
     const file = args.at(-1), mode = args[1].endsWith('/outcomes.json') ? process.env.OUTCOMES_MODE : process.env.REPORT_MODE;
@@ -58,16 +75,17 @@ switch (command) {
     // The executable mock is ESM without relying on the fixture directory's package type.
     await writeFile(path.join(root, 'package.json'), '{"type":"module"}');
     if (options.existing) { await mkdir(output); await writeFile(path.join(output, 'prior'), 'unchanged'); }
-    const command = options.parity || options.plantuml ? 'make' : 'bash';
-    const args = options.plantuml ? [options.build ? 'build-test' : 'prepare-plantuml'] : options.parity
+    const command = options.parity || options.plantuml || options.coverage ? 'make' : 'bash';
+    const args = options.coverage ? ['test-coverage', 'IMAGE_TEST_RUN=synthetic-image', 'CONTAINER_PREFIX=synthetic', 'RUN_ID=fixture']
+      : options.plantuml ? [options.build ? 'build-test' : 'prepare-plantuml'] : options.parity
       ? ['test-parity', 'IMAGE_TEST_RUN=synthetic-image', 'CONTAINER_PREFIX=synthetic', 'RUN_ID=fixture']
       : [runner, 'synthetic-image', 'synthetic-container', output, '--shard=3/4', 'path with spaces.test.ts'];
     const run = () => execute(command, args, { cwd: root,
       env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, PROBE_LOG: log,
         CREATE_EXIT: String(options.createExit ?? 0), TEST_EXIT: String(options.exit ?? 0), REPORT_MODE: options.report ?? 'present',
-        OUTCOMES_MODE: options.outcomes ?? options.report ?? 'present',
+        OUTCOMES_MODE: options.outcomes ?? options.report ?? 'present', COVERAGE_MODE: options.coverageReport ?? 'present',
         PREPARE: options.plantuml ? '1' : '', JAR_FILE: path.join(root, 'reference.jar'), BAD_JAR: options.badExport ? '1' : '',
-        PLANTUML_OFFLINE: options.offline || options.parity ? '1' : '0' },
+        PLANTUML_OFFLINE: options.offline || options.parity || options.coverage ? '1' : '0' },
     }).then(value => ({ ...value, code: 0 }), error => ({ code: error.code, stderr: error.stderr }));
     const result = await run();
     if (options.twice && result.code === 0) assert.equal((await run()).code, 0);
@@ -79,6 +97,8 @@ switch (command) {
       container: await read('container.json').then(JSON.parse, () => undefined),
       report: await read('vitest.json').catch(() => undefined),
       outcomes: await read('outcomes.json').catch(() => undefined),
+      coverageJson: await read('coverage/coverage-final.json').catch(() => undefined),
+      coverageIndex: await read('coverage/index.html').catch(() => undefined),
       prior: await read('prior').catch(() => undefined) };
   } finally { await rm(root, { recursive: true, force: true }); }
 }
@@ -160,6 +180,52 @@ test('CI retains available per-attempt artifacts after failed unit jobs with rea
   assert.match(unit, /path: unit-test-results\//);
   assert.match(workflow, /permissions:\n  contents: read/);
   assert.doesNotMatch(workflow, /pull_request_target|contents: write/);
+});
+
+test('Make coverage retains full scope and generated reports after success or failure', async () => {
+  for (const exit of [0, 1]) {
+    const result = await probe({ coverage: true, exit });
+    assert.equal(result.code, exit === 0 ? 0 : 2);
+    assert.equal(result.receipt?.runnerExitCode, exit);
+    assert.equal(result.receipt.coverage, 'copied');
+    assert.equal(result.receipt.exportFailed, false);
+    assert.equal(result.coverageJson, '{"synthetic":true}');
+    assert.equal(result.coverageIndex, '<html>synthetic coverage</html>');
+    const create = result.calls.find(args => args[0] === 'create');
+    assert.deepEqual(create.slice(create.indexOf('npm')), ['npm', 'test', '--', '--coverage', '--reporter=default', '--reporter=json',
+      '--reporter=/app/.docker/unit-outcomes.mjs', '--outputFile.json=/app/test-results/unit/vitest.json',
+      '--coverage.reportsDirectory=/app/test-results/unit/coverage']);
+    assert.ok(!result.calls.some(args => args[0] === 'run'));
+    assert.ok(result.calls.findIndex(a => a[0] === 'cp' && a[1].endsWith('/coverage')) < result.calls.findIndex(a => a[0] === 'rm'));
+  }
+});
+
+test('missing or incomplete coverage fails nominal success while retaining safe partial bytes', async () => {
+  for (const [coverageReport, expected] of [['missing', 'unavailable'], ['partial', 'incomplete'], ['copyfail', 'incomplete']]) {
+    const result = await probe({ coverage: true, coverageReport });
+    assert.equal(result.code, 2); assert.equal(result.receipt.runnerExitCode, 0);
+    assert.equal(result.receipt.coverage, expected); assert.equal(result.receipt.exportFailed, true);
+    assert.equal(result.coverageJson, coverageReport === 'missing' ? undefined : '{"synthetic":true}');
+    assert.equal(result.coverageIndex, coverageReport === 'copyfail' ? '<html>synthetic coverage</html>' : undefined);
+  }
+});
+
+test('coverage rejects unsafe roots,links,oversized,deep,large or excessive trees without retaining them', async () => {
+  for (const coverageReport of ['rootlink', 'symlink', 'hardlink', 'oversized', 'deep', 'entries', 'total']) {
+    const result = await probe({ coverage: true, coverageReport });
+    assert.equal(result.code, 2); assert.equal(result.receipt.runnerExitCode, 0);
+    assert.equal(result.receipt.coverage, 'rejected'); assert.equal(result.receipt.exportFailed, true);
+    assert.equal(result.coverageJson, undefined); assert.equal(result.coverageIndex, undefined);
+  }
+});
+
+test('coverage absence never replaces the original simulated native failure', async () => {
+  for (const exit of [1, 137]) {
+    const result = await probe({ coverage: true, coverageReport: 'missing', exit });
+    assert.equal(result.code, 2); assert.equal(result.receipt.runnerExitCode, exit);
+    assert.equal(result.container.exitCode, exit); assert.equal(result.receipt.coverage, 'unavailable');
+    assert.equal(result.receipt.exportFailed, true); assert.equal(result.coverageJson, undefined);
+  }
 });
 
 test('verified PlantUML cache builds without an acquisition container', async () => {
