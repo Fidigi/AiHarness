@@ -1,0 +1,147 @@
+{
+  "recordedOn": "2026-12-04",
+  "sourceStart": "d266b381",
+  "scope": "HTTP failure visibility for the existing pinned build artifact,no availability cure,retry,mirror or asset update. Whole49-control overlay remains failed/incomplete;planned CLI smokes not-run.",
+  "inputs": [
+    {
+      "file": ".docker/install-plantuml.mjs",
+      "sha256": "4b77c0c2098cd5bfcdb0834d7909027d37a255d4a770043362717f225b2b2327"
+    },
+    {
+      "file": ".docker/install-plantuml.test.mjs",
+      "sha256": "3d38b961547c0c8aeb6a1a255db074601edf9ee58227ff4b0625ef60456fc4de"
+    },
+    {
+      "file": ".docker/Dockerfile.test",
+      "sha256": "fefccd9ed5eefb46394b83623ca2885899adc5185ca1811113dfe72f7523655a"
+    },
+    {
+      "file": ".dockerignore",
+      "sha256": "a9e95f451cb15a648a5c463db91570f21bfc6f502f0b534e317cf6416c2c16d5"
+    }
+  ],
+  "plan": {
+    "objective": "Preserve failed CI setup accurately and make pinned PlantUML HTTP rejection diagnosable without retries/fallback/policy changes.",
+    "source": "d266b381",
+    "ciFailure": "47278801038 attempt1,unit1build stops on response.okfalse for fixed Maven artifact;HTTPstatus absent,not a failed test case. Other workflow outcomes reviewed separately.",
+    "coverageGap": "Existing45launcher/9packaging controls do not exercise installer HTTPstatus/refusal/digest/transport propagation. Add4focused native Node controls,all synthetic fetch;reuse existing installed pinned JAR bytes for a real checksum-positive fixture. No live account/network test.",
+    "repair": "Private download function and CLI guard to test existing fixed download/digest boundary. Error adds numeric HTTPstatus only;no response body/headers/statusText/env/args dump. Keep version1.2026.10,SHA256,redirect:error,60000ms signal,one fetch,digest-before-write and fixed install path/mode unchanged.",
+    "sequence": [
+      "Run selected HTTPstatus control against old installer;failure must be missing HTTPstatus,not missing export/setup.",
+      "New4controls plus existing45standard launcher controls (49total) in retained52431260Makeimage with exact tool/config overlay;no application rebuild/Vite retry.",
+      "Two actual installer CLI invocations in separate retained-image containers with synthetic preload fetch:valid pinnedJAR must exit0/unchangedJAR,HTTP429 must exit1/includeHTTPstatus/readnobody/one request/unchangedJAR. These do not identify historical CI HTTPstatus.",
+      "Docker evidence/status/docs verification,update audit,commit. Ask user push for fresh hosted build/49control integration;no assistant push,CIrerun/dispatch/manualcampaign."
+    ],
+    "stoppingRule": "Any unexpected native/assertion/setup/OOM/watchdog ends product diagnostic scope. No same-source retry or live Maven availability probe;all new fetches mocked. Retained-image overlay evidence never replaces failed fresh builds or prior failedCI.",
+    "limits": "HTTPstatus exposes future cause but does not cure external availability. Do not waive missing unit1artifact/cases or count them as skipped/passed. Preserve unrelated untracked PNG unchanged/unstaged."
+  },
+  "historicalCi": {
+    "run": 47278801038,
+    "record": "ci-47278801038.json",
+    "failedPartition": 1,
+    "phase": "PlantUML download in test image setup",
+    "httpStatus": null,
+    "cause": "Unknown numeric non-success HTTP response;original code hid status. No429/503 attribution from synthetic probes.",
+    "unitCasesPassed": 9316,
+    "expectedUnit1NotInvoked": 3010,
+    "browserPassed": 912,
+    "hostedImagesWith45ControlsPassed": 8
+  },
+  "repair": {
+    "version": "1.2026.10",
+    "sha256": "71972b58fe9208a78bbed614c806042b8404ca5f24022581d986bd9a1cc9463e",
+    "source": "https://repo.maven.apache.org/maven2/net/sourceforge/plantuml/plantuml/1.2026.10/plantuml-1.2026.10.jar",
+    "redirect": "error",
+    "deadlineMs": 60000,
+    "requestsPerAttempt": 1,
+    "httpRejection": "Adds numeric HTTPstatus only;no response body/headers/statusText/env/args dump.",
+    "digestBeforeWrite": true,
+    "fixedInstallPath": "/usr/local/share/ai-harness/plantuml.jar",
+    "mode": "0644",
+    "testingBoundary": "Private download function and direct-CLI guard;no public runtime API change. Existing pinned installedJAR is checksum-positive test fixture,all fetches synthetic."
+  },
+  "regression": {
+    "nativeNodeExit": 1,
+    "failed": 1,
+    "reason": "Old code rejects with generic artifact-unavailable message instead of expected HTTP429;mockedfetch before dynamic import prevents live network. Not a missing-export/setup failure.",
+    "logSha256": "517868a89f98f1bdeb23271b0902d0e53585bcfd83097672a8e5e7d008b1ea26"
+  },
+  "qualification": {
+    "baseImage": "sha256:52431260ef32cb8240b313442ccd31b9f6ef2d65321d217edeed87e23672fbd6",
+    "overlayRecipe": [
+      "4b77c0c2098cd5bfcdb0834d7909027d37a255d4a770043362717f225b2b2327  .docker/install-plantuml.mjs",
+      "3d38b961547c0c8aeb6a1a255db074601edf9ee58227ff4b0625ef60456fc4de  .docker/install-plantuml.test.mjs",
+      "447b74fd55df492182bced79a0dc047900f330a30a7e75023042af64b33902cb  .docker/unit-inventory.mjs",
+      "2348cb9afae574cac71a92a5012058abe89e3838bc49f559493e5b41b93fff48  .docker/unit-inventory.test.mjs",
+      "fefccd9ed5eefb46394b83623ca2885899adc5185ca1811113dfe72f7523655a  .docker/Dockerfile.test",
+      "a9e95f451cb15a648a5c463db91570f21bfc6f502f0b534e317cf6416c2c16d5  .dockerignore"
+    ],
+    "wholeControlExit": 1,
+    "container": {
+      "imageId": "sha256:52431260ef32cb8240b313442ccd31b9f6ef2d65321d217edeed87e23672fbd6",
+      "status": "exited",
+      "exitCode": 1,
+      "oomKilled": false
+    },
+    "newHttpControlsPassed": 4,
+    "newControls": [
+      "Numeric429/503/404 rejection,no body read/retry",
+      "Fixed URL/redirect/60s signal and actual pinned JAR checksum",
+      "Digest mismatch remains fatal/one fetch",
+      "Original transport failure/cause preserved/one fetch"
+    ],
+    "declaredControlCount": 49,
+    "namedControlsPassed": 30,
+    "fileLevelFailure": ".docker/e2e-suites.test.mjs",
+    "fileFailureCause": null,
+    "missingDeclaredTerminalOutcomes": 19,
+    "defaultReporterLimit": "Node default reporter only says test failed for that child process;no exitCode/signal/cause retained. Do not label it SIGSEGV or an assertion regression.",
+    "consoleSha256": "6b3a30923f040d04d2e8f67693047a78e8073e37b99ec12e9212e38f53d6b702",
+    "stopped": {
+      "status": "stopped",
+      "reason": "Unexpected file-level failure in standard E2E launcher control process during49-control retained-image overlay. NativeNode rootexit1,container nonOOM. Default reporter provides no child code/signal/cause;do not infer SIGSEGV.",
+      "declaredControls": 49,
+      "namedControlsPassed": 30,
+      "fileLevelFailures": 1,
+      "declaredControlsWithoutFinalResult": 19,
+      "newHttpControlsPassed": 4,
+      "cliSmokes": [
+        {
+          "mode": "pinned-bytes-success",
+          "status": "not-run"
+        },
+        {
+          "mode": "HTTP429-failure",
+          "status": "not-run"
+        }
+      ],
+      "noUnchangedRetry": true
+    },
+    "freshCandidateImage": false,
+    "freshTestOrProductionBuild": false
+  },
+  "sourceScope": {
+    "packageSourceDelta": "",
+    "normalApplicationFlagsDeadlinesAssertionsSecurityQuotasUnchanged": true,
+    "existingArtifactPinAndRendererPolicyUnchanged": true,
+    "unrelatedPngUntouchedUnstaged": true
+  },
+  "limits": [
+    "New4HTTPcontrols pass inside failed full overlay command;not49green. No missing controls fabricated as skips/passes.",
+    "Installer direct CLI guard/test+production fresh-build integration not qualified by helper-only tests;planned2CLIprobes stopped/not-run.",
+    "Historical CI HTTPstatus remains unknown. Synthetic429/503/404 vectors demonstrate diagnostics,not the old server response.",
+    "Original fresh ViteSIGSEGV and earlier census/native failures retain their own scopes;no new runtime flags or no-optimization expansion.",
+    "No liveMaven probe,CIretry,workflowdispatch,assistantpush,whole-root/browser/product replay."
+  ],
+  "status": {
+    "done": 22,
+    "partial": 11,
+    "absent": 2,
+    "total": 35,
+    "closurePercent": 62.9,
+    "changed": false
+  },
+  "metadataObserverFailure": "First final data-only verifier asserted20top-level test() declarations but source has15plus5dynamically expanded cases;15!==20 retained in validation-final.log. Corrected to prior native45-control count plus4newcontrols,without product/control rerun or fabricated missing results.",
+  "nextBoundary": "User push needed for hosted fresh test/production installer and49-control integration,without a manual reproducibility dispatch. Keep failed local49-command/CIsetup evidence visible.",
+  "rawEvidenceDirectory": "/tmp/aih-close-fix/plantuml-download-Uw4Tdx"
+}

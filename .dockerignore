@@ -62,6 +62,7 @@ repro-image/
 !.docker/test-fonts.conf
 !.docker/test-fonts.test.mjs
 !.docker/install-plantuml.mjs
+!.docker/install-plantuml.test.mjs
 !.docker/plantuml-sandbox.c
 Dockerfile*
 docker-compose*
