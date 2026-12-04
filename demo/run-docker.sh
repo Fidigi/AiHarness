@@ -60,6 +60,7 @@ cleanup() {
   exit "$export_status"
 }
 trap cleanup EXIT
+make prepare-plantuml
 docker build -f .docker/Dockerfile.test --target test-runner -t "$image" .
 docker create --name "$container" --shm-size=2g -e CI=true -e DEMO_BASE="$base" "$image" \
   bash demo/scripts/validate.sh "$@" >/dev/null

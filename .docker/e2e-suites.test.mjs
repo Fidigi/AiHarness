@@ -193,8 +193,8 @@ test('GitHub matrix matches the dispatcher and retains every result and artifact
   assert.ok(job.includes("make test-e2e E2E_ARGS='--ci-partition=${{ matrix.partition }}/4'"));
   assert.ok(job.includes('name: playwright-report-partition-${{ matrix.partition }}-attempt-${{ github.run_attempt }}'));
   assert.match(job, /if: \$\{\{ !cancelled\(\) \}\}/);
-  assert.match(workflow, /needs: \[typecheck, test, test-e2e, build-prod\]/);
-  for (const name of ['typecheck', 'test', 'test-e2e', 'build-prod']) {
+  assert.match(workflow, /needs: \[plantuml, typecheck, test, test-e2e, build-prod\]/);
+  for (const name of ['plantuml', 'typecheck', 'test', 'test-e2e', 'build-prod']) {
     assert.ok(workflow.includes(`needs.${name}.result == 'success'`));
   }
 });

@@ -42,6 +42,7 @@ repro-image/
 .docker/*
 # Required by the test image's E2E entry point and build-time packaging controls.
 !.docker/Dockerfile.test
+!.docker/Dockerfile.prod
 !.docker/Dockerfile.accessibility
 !.docker/accessibility/
 !.docker/accessibility/**
@@ -61,12 +62,18 @@ repro-image/
 !.docker/unit-outcomes.mjs
 !.docker/test-fonts.conf
 !.docker/test-fonts.test.mjs
+!.docker/prepare-plantuml.sh
+!.docker/plantuml.sha256
 !.docker/install-plantuml.mjs
 !.docker/install-plantuml.test.mjs
 !.docker/plantuml-sandbox.c
 Dockerfile*
 docker-compose*
 # Keep Makefile: the parity export control executes its actual target.
+
+# Only the digest-verified build input may enter the context.
+build-inputs/*
+!build-inputs/plantuml.jar
 
 # Documentation et autres
 docs/

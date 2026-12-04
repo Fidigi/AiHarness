@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { copyFile, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
 import test from 'node:test';
 
 const source = 'https://repo.maven.apache.org/maven2/net/sourceforge/plantuml/plantuml/1.2026.10/plantuml-1.2026.10.jar';
@@ -47,4 +49,27 @@ test('installer propagates original transport error and cause without retry', as
   let requests = 0;
   await assert.rejects(download(async () => { requests++; throw failure; }), error => error === failure && error.cause === cause);
   assert.equal(requests, 1);
+});
+
+test('staged PlantUML accepts exact pinned bytes without any fetch', async context => {
+  context.mock.method(globalThis, 'fetch', () => { throw new Error('Staged installation must not fetch.'); });
+  const { readStagedPlantUml } = await import('./install-plantuml.mjs');
+  const bytes = await readStagedPlantUml('/usr/local/share/ai-harness/plantuml.jar');
+  assert.deepEqual(bytes, await readFile('/usr/local/share/ai-harness/plantuml.jar'));
+});
+
+test('missing,corrupt or linked staged PlantUML refuses without network fallback', async context => {
+  let requests = 0;
+  context.mock.method(globalThis, 'fetch', () => { requests++; throw new Error('No network fallback.'); });
+  const { readStagedPlantUml } = await import('./install-plantuml.mjs');
+  const root = await mkdtemp(path.join(os.tmpdir(), 'aih-plantuml-input-'));
+  try {
+    await writeFile(path.join(root, 'bad.jar'), 'synthetic corrupt input');
+    await copyFile('/usr/local/share/ai-harness/plantuml.jar', path.join(root, 'valid.jar'));
+    await symlink(path.join(root, 'valid.jar'), path.join(root, 'linked.jar'));
+    await assert.rejects(readStagedPlantUml(path.join(root, 'missing.jar')), { code: 'ENOENT' });
+    await assert.rejects(readStagedPlantUml(path.join(root, 'bad.jar')), /digest mismatch/);
+    await assert.rejects(readStagedPlantUml(path.join(root, 'linked.jar')), /Unsafe pinned/);
+    assert.equal(requests, 0);
+  } finally { await rm(root, { recursive: true, force: true }); }
 });

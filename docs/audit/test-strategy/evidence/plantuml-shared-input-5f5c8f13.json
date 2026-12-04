@@ -1,0 +1,217 @@
+{
+  "recordedOn": "2026-12-04",
+  "sourceStart": "5f5c8f139d70e986407e8df43cc446ea016484bd",
+  "scope": "Private build-input acquisition/reuse policy and offline installer;not a runtime/application/renderer or native-cause patch. New CI dependency is implemented but not remotely executed.",
+  "plan": {
+    "sourceStart": "5f5c8f13",
+    "scope": "One digest-verified PlantUML workflow acquisition/cache and offline consumers;no runtime/app/pin/URL/deadline/redirect/security/assertion/partition changes",
+    "counts": {
+      "baselineSelectedWorkflowRegression": 1,
+      "newControls": 7,
+      "candidateStandardControls": 56,
+      "packagingControls": 9,
+      "freshMakeTestBuilds": 1,
+      "freshMakeProductionBuilds": 1,
+      "applicationBodyRuns": 0,
+      "hostedExecutions": 0
+    },
+    "order": [
+      "new selected workflow policy regression against unchanged source on retained52431260networknone image",
+      "implement and freeze exact tool/workflow/Make/Docker inputs",
+      "7focusednewcontrols on retainedimageoverlay networknone",
+      "one fresh Make test image using already qualified pinnedJAR input;expect9packaging/56launchercontrols",
+      "one fresh Make production image only if previous build succeeds",
+      "data-only evidence/status/docs checks and explicit local commit"
+    ],
+    "resourceBoundary": "Existing Make-built52431260image plus declared source overlay is separate from fresh candidate builds;no Python load/debugger/nativeflags or runtime/test deadline changes",
+    "stop": "Stop at unexpected setup/assertion/native/OOM/watchdog;remaining builds/controls not-run,no unchanged retry. Metadata/docs review may continue after stopped product/build sequence.",
+    "remoteChange": "One small acquisitionjob plus existingjobs unchangedcount;cache-miss one canonical request,cache-hit zero,consumers offline/failclosed. Not executed by assistant;userpush needed and hosted cost/walltime unmeasured.",
+    "historicalFailures": "HTTPunknown47278801038/HTTP42947288003005/local49file failure/ViteSIGSEGV retain their own original outcomes"
+  },
+  "inputs": [
+    {
+      "file": ".docker/Dockerfile.prod",
+      "sha256": "4f13ead9ff63d13a53e145be895d56d7be423b4040b81246136f83c9d8df121e",
+      "matchesCurrent": true
+    },
+    {
+      "file": ".docker/Dockerfile.test",
+      "sha256": "79e8d940c1ea3e3a5d47c4831b594e77b513544b1d0af8d1468e2d6e3d0b2844",
+      "matchesCurrent": true
+    },
+    {
+      "file": ".docker/accessibility/run-docker.sh",
+      "sha256": "84661ff861be822337105e099274349f5013f7763640c979401c6a63f071ba5d",
+      "matchesCurrent": true
+    },
+    {
+      "file": ".docker/e2e-suites.test.mjs",
+      "sha256": "10e6065e48f99aaf58c51dcb494af5ed77ae886334131cc228363be092007652",
+      "matchesCurrent": true
+    },
+    {
+      "file": ".docker/install-plantuml.mjs",
+      "sha256": "274447a1f1783060e13f475b679322c9c805e721e536c63d0eed5614504873a5",
+      "matchesCurrent": true
+    },
+    {
+      "file": ".docker/install-plantuml.test.mjs",
+      "sha256": "6c63d3743d08bc173ba1bac9e8bb96019cc70292344e2eb169729f41103c88b9",
+      "matchesCurrent": true
+    },
+    {
+      "file": ".docker/plantuml.sha256",
+      "sha256": "eb2bac07cd61f38a6deeb3d2308f19b8c10f94d96eb723f2cd9584538e517c1e",
+      "matchesCurrent": true
+    },
+    {
+      "file": ".docker/prepare-plantuml.sh",
+      "sha256": "c349bb50f2b15eb4dfca728e3f50e546ca550b02574e9b23470c39e225a9d685",
+      "matchesCurrent": true
+    },
+    {
+      "file": ".docker/run-unit.test.mjs",
+      "sha256": "a6e4180a100d999f25fe9bc1a26005b15f6d9670f1caa662d2910db654edb56d",
+      "matchesCurrent": true
+    },
+    {
+      "file": ".dockerignore",
+      "sha256": "1ebb0b5cb94791a8c6e8d7272a82b806574a034d4eabc3d3535a6d8bf143e15e",
+      "matchesCurrent": true
+    },
+    {
+      "file": ".github/workflows/ci.yml",
+      "sha256": "c761f8c4d56091fc338150e73784a9cb9f9a11c6dbf970274225b85e3b478058",
+      "matchesCurrent": true
+    },
+    {
+      "file": ".gitignore",
+      "sha256": "699a1b5f0c8b47812fc8b84c9d0bf4aee38b6b42b9c9ebdbed26b5563a16c7b2",
+      "matchesCurrent": true
+    },
+    {
+      "file": "Makefile",
+      "sha256": "ed908693998199821bd441d6d6db02a895e3b88f67df3cb5abf981dd891b8282",
+      "matchesCurrent": true
+    },
+    {
+      "file": "demo/run-docker.sh",
+      "sha256": "d887b4c1b6500a90e9332255d087e190a3f39b13c1e0bdc31773c1f5cdbc9de4",
+      "matchesCurrent": true
+    }
+  ],
+  "pin": {
+    "version": "1.2026.10",
+    "sha256": "71972b58fe9208a78bbed614c806042b8404ca5f24022581d986bd9a1cc9463e",
+    "canonicalSource": "https://repo.maven.apache.org/maven2/net/sourceforge/plantuml/plantuml/1.2026.10/plantuml-1.2026.10.jar",
+    "digestFile": ".docker/plantuml.sha256",
+    "stagedPath": "build-inputs/plantuml.jar",
+    "trackedBinary": false,
+    "inputSeed": "Existing Make-built52431260image installed JAR,copied without executing it or fetching Maven;approved digest checked.",
+    "deadlineMs": 60000,
+    "redirect": "error",
+    "attemptsPerAcquisition": 1
+  },
+  "policy": {
+    "workflow": "CI",
+    "producerJob": "plantuml",
+    "persistentCache": "Exact hashFiles(.docker/plantuml.sha256) key,no restore-key prefixes;cache hit is revalidated,invalid input refuses without refetch.",
+    "publication": "Only verified plantuml.jar under per-run attempt artifact;consumers need producer and download within same run.",
+    "miss": "One explicit canonical Docker acquisition on cache miss,zero retries;failed request/export/digest stops setup,never publishes invalid bytes.",
+    "hit": "Valid staged input reuses bytes without creating an acquisition container;missing offline/corrupt/link inputs fail without network fallback.",
+    "consumers": "Test/prod Dockerfiles use --staged and reverify;ordinary worker jobs and manual frozen-image owner inherit PLANTUML_OFFLINE=1;only producer override0. Local Make can explicitly acquire on missing cache;Demo/accessibility direct wrappers prepare first.",
+    "gate": "Existingrequired names/4unit+4browserpartitions/worker1/retry0/failfastfalse/read-onlypermissions/optionalmanualdefaultfalse remain. Aggregate additionally requires producer success;failed producer means consumers not admitted,not green skipped tests.",
+    "cost": "One additional short setup job only after userpush. Existing10ordinary worker jobs unchanged;cost/wall-time/cache transport not measured and no savings claim. No hosted execution by assistant.",
+    "standaloneDemo": "Separate workflow retains its own local preparation;not claimed to share main-run artifact or cache lifecycle."
+  },
+  "regression": {
+    "selected": 1,
+    "runnerExit": 1,
+    "reason": "Actual unchanged CI lacks offline-only consumers;new selected workflow policy assertion fails with CI consumers must prohibit network fallback,not setup/missing export.",
+    "logSha256": "064de71fa89424e1bebf3d3c2675866a86f3fd37118ede55f2306d35a6b86cc1"
+  },
+  "focused": {
+    "baseImage": "sha256:52431260ef32cb8240b313442ccd31b9f6ef2d65321d217edeed87e23672fbd6",
+    "boundary": "Retained Make image plus frozen tool/Make/workflow inputs,networknone;not a fresh candidate image.",
+    "namedControls": 7,
+    "passed": 7,
+    "runnerExit": 0,
+    "container": {
+      "imageId": "sha256:52431260ef32cb8240b313442ccd31b9f6ef2d65321d217edeed87e23672fbd6",
+      "status": "exited",
+      "exitCode": 0,
+      "oomKilled": false
+    },
+    "cases": [
+      "Pinned staged bytes accepted withoutfetch",
+      "Missing/corrupt/linked staged input refuses withoutfallback",
+      "Valid cache Makebuild produces noacquisitioncontainer",
+      "Missing offline/corrupt/linked cache refuses withoutDocker",
+      "One mock acquisition publishes verifiedbytes before removal;secondpreparationreuses",
+      "Nonzero acquisition/corrupt export publishesnothing/no retry",
+      "CIproducer/offline consumers/dependency/gate wiring"
+    ],
+    "logSha256": "bb6d94087efd2f966a1de71754d713b8f9222a1448c7de28f0d1a6c34ec4b972"
+  },
+  "freshBuild": {
+    "makeTestExit": 2,
+    "candidateImage": false,
+    "stagedInstallerStep": "DONE0.4s;real--stagedinstaller/cc succeed before workspace build.",
+    "coreCliServerCompile": "All3build commands finish;not a complete workspace typecheck claim.",
+    "failure": {
+      "phase": "WebVite8.3.1/Rolldown rendering chunks",
+      "message": "assertion failed: byte.is_ascii()",
+      "rustLocation": "oxc_data_structures-0.152.0/src/inline_string.rs:81:9",
+      "viteCode": 1,
+      "viteSignal": null,
+      "spawnFailed": false,
+      "makeExit": 2,
+      "buildStepExit": 1,
+      "oomState": "Unavailable for failed builder;not inferredfalse.",
+      "cause": "Unclassified;not calledSIGSEGV or diagnosed as JAR scanning/application regression."
+    },
+    "packaging9": "not-run",
+    "standard56": "not-run",
+    "production": "not-run",
+    "stopped": {
+      "stoppedAt": "freshMakeTestBuild",
+      "makeExit": 2,
+      "production": "not-run",
+      "retry": false
+    },
+    "consoleSha256": "74f32dc24554f761610f45a983d90de7319d7710808c3581a36655e66e29d88e",
+    "rebuild": false
+  },
+  "staticChecks": {
+    "actionlintImage": "rhysd/actionlint:1.7.7",
+    "actionlintExit": 0,
+    "shellcheck": "Disabled for workflow expression/schema lint;new shell itself exercised by focused mocked-Make controls.",
+    "observerSetupFailure": "First static-linter container copy used absent/workdirectory and failed before linter execution. Corrected copy to/tmpfirst actual lint succeeds;initial exit1retained,no product/control replay."
+  },
+  "metadataObserverFailure": "First data-only verifier expected2partition declarations globally,but unchanged opt-in manual matrix is a third;3!==2 retained. Corrected count to3without invoking any product/control/build.",
+  "packageSourceDelta": "",
+  "historicalFailureSeparation": [
+    "EarlierHTTPunknown47278801038 remainsunknown.",
+    "ActualHTTP42947288003005 remainsfailed with246expectedbrowsercases notinvoked.",
+    "Previouslocal49filefailure/19unreported/2not-runCLIprobes remainfailed/notrun.",
+    "NewRolldownpanic is another stopped build,not oldViteSIGSEGV reconstructed or waived."
+  ],
+  "limits": [
+    "No full56control/9packaging success,new candidateimage,production integration or remote DAG/cache-transport qualification.",
+    "7new named tests use synthetic Docker/fetch transports and already pinned binary fixture;not new product cases.",
+    "No liveMavenprobe,retry,mirror,URL/version/digest/deadline/runtimeflag/security/quota/PNG/assertion change.",
+    "One producer avoids main-run independent acquisition fan-out,but parallel downloads causing historical429is unproven and a cachemiss may still fail429.",
+    "Producer failure is explicit setup failure;downstreamskipped/not-run and aggregatefailure must remain visible.",
+    "Remote cache key/restore/upload/download/topology and cost need userpush;manual3pass mode stillnot dispatched."
+  ],
+  "status": {
+    "done": 22,
+    "partial": 11,
+    "absent": 2,
+    "total": 35,
+    "closurePercent": 62.9,
+    "changed": false
+  },
+  "rawEvidenceDirectory": "/tmp/aih-close-fix/plantuml-shared-input-ZSOHVG",
+  "next": "Userpush required for ordinary hosted fresh-build/56control/cacheartifact/DAG integration;explicitly note additional setupjob and no guarantee of Mavenavailability."
+}

@@ -19,14 +19,52 @@ concurrency:
 permissions:
   contents: read
 
+env:
+  PLANTUML_OFFLINE: '1'
+
 jobs:
+  plantuml:
+    name: Prepare pinned PlantUML input
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Restore exact pinned input
+        id: plantuml-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: build-inputs/plantuml.jar
+          key: plantuml-${{ hashFiles('.docker/plantuml.sha256') }}
+      - name: Verify cache or acquire once from canonical source
+        env:
+          PLANTUML_OFFLINE: '0'
+        run: make prepare-plantuml
+      - name: Save verified pinned input
+        if: steps.plantuml-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: build-inputs/plantuml.jar
+          key: plantuml-${{ hashFiles('.docker/plantuml.sha256') }}
+      - name: Publish verified workflow input
+        uses: actions/upload-artifact@v6
+        with:
+          name: plantuml-input-attempt-${{ github.run_attempt }}
+          path: build-inputs/plantuml.jar
+          retention-days: 7
+          if-no-files-found: error
+
   typecheck:
+    needs: plantuml
     if: ${{ !inputs.reproducibility }}
     name: ${{ inputs.reproducibility && 'Excluded ordinary Typecheck' || 'Typecheck' }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v5
+
+      - uses: actions/download-artifact@v6
+        with:
+          name: plantuml-input-attempt-${{ github.run_attempt }}
+          path: build-inputs/
 
       - name: Run TypeScript checks (Docker)
         run: make typecheck
@@ -35,6 +73,7 @@ jobs:
         run: make test-architecture
 
   test:
+    needs: plantuml
     if: ${{ !inputs.reproducibility }}
     name: ${{ inputs.reproducibility && 'Excluded ordinary unit tests' || 'Unit tests' }} (partition ${{ matrix.partition }}/4)
     runs-on: ubuntu-latest
@@ -47,6 +86,11 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v5
+
+      - uses: actions/download-artifact@v6
+        with:
+          name: plantuml-input-attempt-${{ github.run_attempt }}
+          path: build-inputs/
 
       - name: Run isolated Vitest partition (Docker)
         run: make test TEST_ARGS='--shard=${{ matrix.partition }}/4'
@@ -61,6 +105,7 @@ jobs:
           if-no-files-found: warn
 
   test-e2e:
+    needs: plantuml
     if: ${{ !inputs.reproducibility }}
     name: ${{ inputs.reproducibility && 'Excluded ordinary E2E tests' || 'E2E tests' }} (partition ${{ matrix.partition }}/4)
     runs-on: ubuntu-latest
@@ -73,6 +118,11 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v5
+
+      - uses: actions/download-artifact@v6
+        with:
+          name: plantuml-input-attempt-${{ github.run_attempt }}
+          path: build-inputs/
 
       - name: Run isolated Playwright partition (Docker)
         run: make test-e2e E2E_ARGS='--ci-partition=${{ matrix.partition }}/4'
@@ -89,6 +139,7 @@ jobs:
           if-no-files-found: ignore
 
   build-prod:
+    needs: plantuml
     if: ${{ !inputs.reproducibility }}
     name: ${{ inputs.reproducibility && 'Excluded ordinary production build' || 'Production image build' }}
     runs-on: ubuntu-latest
@@ -96,30 +147,40 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v5
 
+      - uses: actions/download-artifact@v6
+        with:
+          name: plantuml-input-attempt-${{ github.run_attempt }}
+          path: build-inputs/
+
       - name: Build production Docker image
         run: make build-prod
 
   ci-success:
     name: ${{ inputs.reproducibility && 'Excluded ordinary CI gate' || 'CI success' }}
     if: ${{ always() && !inputs.reproducibility }}
-    needs: [typecheck, test, test-e2e, build-prod]
+    needs: [plantuml, typecheck, test, test-e2e, build-prod]
     runs-on: ubuntu-latest
     steps:
       - name: Check required jobs
         run: |
-          if [[ "${{ needs.typecheck.result == 'success' && needs.test.result == 'success' && needs.test-e2e.result == 'success' && needs.build-prod.result == 'success' }}" != "true" ]]; then
+          if [[ "${{ needs.plantuml.result == 'success' && needs.typecheck.result == 'success' && needs.test.result == 'success' && needs.test-e2e.result == 'success' && needs.build-prod.result == 'success' }}" != "true" ]]; then
             echo "One or more required jobs did not succeed."
             exit 1
           fi
           echo "All required jobs succeeded."
 
   repro-image:
+    needs: plantuml
     if: ${{ github.event_name == 'workflow_dispatch' && inputs.reproducibility }}
     name: Freeze reproducibility image
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v6
+        with:
+          name: plantuml-input-attempt-${{ github.run_attempt }}
+          path: build-inputs/
       - name: Record campaign scope before building
         run: |
           mkdir repro-image

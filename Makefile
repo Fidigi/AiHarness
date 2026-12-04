@@ -71,7 +71,12 @@ help: ## Afficher cette aide
 # IMAGES DOCKER
 # =============================================================================
 
-.PHONY: build-test build-prod build run-prod shell-prod clean-images clean-containers clean
+.PHONY: build-test build-prod build run-prod shell-prod clean-images clean-containers clean prepare-plantuml
+
+prepare-plantuml: ## Acquérir une fois ou vérifier le JAR PlantUML épinglé
+	bash .docker/prepare-plantuml.sh
+
+build-test build-prod typecheck test test-watch test-coverage test-architecture test-parity test-e2e test-accessibility shell: prepare-plantuml
 
 build-test: ## Construire l'image de test
 	@printf "$(YELLOW)[BUILD] Construction de l'image de test...$(NC)\n"

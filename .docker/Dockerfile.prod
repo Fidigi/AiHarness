@@ -11,10 +11,12 @@ RUN npm install --global npm@${NPM_VERSION} \
     && apt-get update \
     && apt-get install -y --no-install-recommends ca-certificates g++ libseccomp-dev make python3 \
     && rm -rf /var/lib/apt/lists/*
-COPY .docker/install-plantuml.mjs .docker/plantuml-sandbox.c /tmp/
+COPY .docker/install-plantuml.mjs .docker/plantuml.sha256 .docker/plantuml-sandbox.c /tmp/
+COPY build-inputs/plantuml.jar /tmp/plantuml.jar
 RUN mkdir -p /usr/local/libexec \
     && cc -std=c11 -Wall -Wextra -Werror -O2 /tmp/plantuml-sandbox.c -lseccomp -o /usr/local/libexec/ai-harness-plantuml \
-    && node /tmp/install-plantuml.mjs
+    && node /tmp/install-plantuml.mjs --staged \
+    && rm /tmp/plantuml.jar /tmp/plantuml.sha256
 WORKDIR /app
 
 # npm workspaces utilise un lockfile unique à la racine.
