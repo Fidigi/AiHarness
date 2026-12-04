@@ -52,6 +52,26 @@ export function reconcileUnits(inventory, report, outcomes) {
     unhandledErrors: finalStates ? outcomes.unhandledErrors : null, invalidReport };
 }
 
+export function discoveryError(error, depth = 0) {
+  if (error === null || !['object', 'function'].includes(typeof error)) return { thrownType: typeof error };
+  const result = {};
+  try {
+    for (const [key, limit] of [['name', 128], ['code', 128], ['signal', 128], ['message', 2048], ['stack', 4096]]) {
+      const value = Object.getOwnPropertyDescriptor(error, key)?.value;
+      if (typeof value === 'string') {
+        result[key] = value.slice(0, limit);
+        if (value.length > limit) result[`${key}Truncated`] = true;
+      }
+    }
+    const cause = Object.getOwnPropertyDescriptor(error, 'cause')?.value;
+    if (cause !== undefined) {
+      if (depth < 2) result.cause = discoveryError(cause, depth + 1);
+      else result.causeTruncated = true;
+    }
+  } catch { result.unavailable = true; } // A thrown proxy must not mask the discovery failure.
+  return result;
+}
+
 export async function collectUnits(partition, output) {
   if (!/^[1-4]$/.test(String(partition))) throw new Error('Expected unit partition1..4.');
   // Vitest5 list defaults to static estimates and its dynamic CLI omits skip/todo.
@@ -60,15 +80,29 @@ export async function collectUnits(partition, output) {
   const ctx = await createVitest({ watch: false, reporters: [], shard: `${partition}/4` });
   try {
     const result = await ctx.collect([], { staticParse: false });
-    const modules = result.testModules.map(m => ({ file: m.moduleId,
-      collectionFailed: m.state() === 'failed' || m.errors().length > 0,
-      cases: [...m.children.allTests()].map(t => ({ id: t.id, name: t.fullName, mode: t.options.mode })),
-    }));
+    const discoveryErrors = [];
+    let discoveryErrorCount = 0;
+    const retain = (error, file) => {
+      discoveryErrorCount++;
+      if (discoveryErrors.length < 16) discoveryErrors.push({
+        phase: file ? 'module-collection' : 'unhandled-collection', ...(file ? { file } : {}), ...discoveryError(error),
+      });
+    };
+    result.unhandledErrors.forEach(error => retain(error));
+    const modules = result.testModules.map(m => {
+      const errors = m.errors();
+      errors.forEach(error => retain(error, m.moduleId));
+      return { file: m.moduleId, collectionFailed: m.state() === 'failed' || errors.length > 0,
+        collectionErrors: errors.length,
+        cases: [...m.children.allTests()].map(t => ({ id: t.id, name: t.fullName, mode: t.options.mode })),
+      };
+    });
     const complete = result.unhandledErrors.length === 0 && modules.length > 0
       && modules.every(m => !m.collectionFailed) && modules.some(m => m.cases.length);
     await mkdir(path.dirname(output), { recursive: true });
     await writeFile(output, JSON.stringify({ complete, partition: Number(partition),
-      unhandledErrors: result.unhandledErrors.length, modules }, null, 2) + '\n', { flag: 'wx' });
+      unhandledErrors: result.unhandledErrors.length, discoveryErrorCount,
+      discoveryErrorsTruncated: discoveryErrorCount - discoveryErrors.length, discoveryErrors, modules }, null, 2) + '\n', { flag: 'wx' });
     if (!complete) process.exitCode = 1;
   } finally { await ctx.close(); }
 }
@@ -78,8 +112,9 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
     const [partition, output, ...extra] = process.argv.slice(2);
     if (!output || extra.length) throw new Error('Expected unit partition and new output path.');
     await collectUnits(partition, output);
-  } catch {
-    console.error('Unit discovery failed; retain native discovery/container evidence,do not infer executed cases.');
+  } catch (error) {
+    console.error('Unit discovery failed; retain native discovery/container evidence,do not infer executed cases.',
+      JSON.stringify({ phase: 'discovery-exception', error: discoveryError(error) }));
     process.exitCode = 1;
   }
 }

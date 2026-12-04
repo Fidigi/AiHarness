@@ -70,6 +70,57 @@ it('unreported after worker loss',()=>writeFileSync(${marker('late-body')},'unex
   } finally { await rm(root, { recursive: true, force: true }); }
 });
 
+test('discovery error detail is bounded,own-data only and cannot mask hostile fields', async () => {
+  const { discoveryError } = await import('./unit-inventory.mjs');
+  let reads = 0;
+  const error = { name: 'SyntheticError', stack: 'x'.repeat(5000), environment: 'not-for-diagnostics' };
+  Object.defineProperty(error, 'message', { get() { reads++; throw new Error('Must not execute getter'); } });
+  error.cause = error;
+  const detail = discoveryError(error);
+  assert.equal(reads, 0); assert.equal(detail.name, 'SyntheticError');
+  assert.equal(detail.stack.length, 4096); assert.equal(detail.stackTruncated, true);
+  assert.equal(detail.message, undefined); assert.equal(detail.environment, undefined);
+  assert.equal(detail.cause.cause.causeTruncated, true);
+  assert.equal(discoveryError(new Proxy({}, { getOwnPropertyDescriptor() { throw new Error('unavailable'); } })).unavailable, true);
+  assert.deepEqual(discoveryError('opaque thrown value'), { thrownType: 'string' });
+});
+
+test('native collection failures retain associated error/cause without executing hooks or bodies', async () => {
+  for (const loss of [false, true]) {
+    const root = await mkdtemp(path.join(os.tmpdir(), 'aih-failed-inventory-'));
+    try {
+      await writeFile(path.join(root, 'package.json'), '{"type":"module"}');
+      await symlink(path.resolve('node_modules'), path.join(root, 'node_modules'), 'dir');
+      const marker = JSON.stringify(path.join(root, 'must-not-run'));
+      const source = `import {it,beforeAll} from 'vitest';import {writeFileSync} from 'node:fs';
+beforeAll(()=>writeFileSync(${marker},'hook'));it('not executed by discovery',()=>writeFileSync(${marker},'body'));
+${loss ? "process.kill(process.pid,'SIGKILL');" : "throw new Error('synthetic-import-diagnostic',{cause:new Error('synthetic-native-cause')});"}`;
+      for (let n = 0; n < 4; n++) await writeFile(path.join(root, `fixture-${n}.test.mjs`), source);
+      const output = path.join(root, 'inventory.json');
+      const exit = await promisify(execFile)(process.execPath,
+        [fileURLToPath(new URL('./unit-inventory.mjs', import.meta.url)), '1', output],
+        { cwd: root, env: { ...process.env, CI: 'true' }, timeout: 30000 }).then(() => 0, error => error.code);
+      assert.equal(exit, 1);
+      const result = JSON.parse(await readFile(output, 'utf8'));
+      assert.equal(result.complete, false); assert.throws(() => validateInventory(result));
+      assert.ok(result.discoveryErrors?.length > 0, 'Native collection error detail must be retained.');
+      assert.equal(result.discoveryErrorsTruncated, 0);
+      assert.equal(result.discoveryErrorCount, result.discoveryErrors.length);
+      if (loss) {
+        assert.equal(result.unhandledErrors, 1);
+        assert.equal(result.discoveryErrors[0].phase, 'unhandled-collection');
+        assert.match(JSON.stringify(result.discoveryErrors), /signal SIGKILL/);
+      } else {
+        assert.ok(result.modules.some(m => m.collectionFailed && m.collectionErrors > 0));
+        assert.ok(result.discoveryErrors.some(e => e.phase === 'module-collection' && e.file.endsWith('.test.mjs')));
+        assert.match(JSON.stringify(result.discoveryErrors), /synthetic-import-diagnostic/);
+        assert.match(JSON.stringify(result.discoveryErrors), /synthetic-native-cause/);
+      }
+      await assert.rejects(access(path.join(root, 'must-not-run')));
+    } finally { await rm(root, { recursive: true, force: true }); }
+  }
+});
+
 test('native identities retain duplicate names and confirmed skipped/todo dispositions', () => {
   const actual = report([['same', 'passed'], ['same', 'failed'], ['skip', 'pending'], ['todo', 'todo']]);
   const result = reconcileUnits(inventory, actual, outcomes(['passed', 'failed', 'skipped', 'skipped']));
