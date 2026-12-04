@@ -11,6 +11,16 @@ import { runTypeScript } from '../scripts/run-typescript.mjs';
 const execute = promisify(execFile);
 const root = path.resolve(import.meta.dirname, '..');
 
+test('coverage scope admits TSX tests and uncovered sources without weakening thresholds', async () => {
+  const { default: config } = await import('../vitest.config.ts');
+  for (const name of ['core', 'cli', 'server', 'web']) {
+    assert.ok(config.test.include.includes(`packages/${name}/src/**/*.test.{ts,tsx}`));
+    assert.ok(config.test.coverage.include.includes(`packages/${name}/src/**/*.{ts,tsx}`));
+  }
+  assert.deepEqual(config.test.coverage.exclude, ['**/*.test.{ts,tsx}', '**/*.mock.{ts,tsx}', '**/*.d.ts', '**/tests/**']);
+  assert.deepEqual(config.test.coverage.thresholds, { statements: 68, branches: 55, functions: 70, lines: 70 });
+});
+
 test('Docker context excludes checkout Git metadata, whether a directory or pointer file', async () => {
   await assert.rejects(lstat(path.join(root, '.git')), { code: 'ENOENT' });
 });

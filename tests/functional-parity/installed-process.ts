@@ -21,9 +21,16 @@ export function run(command: string, args: string[], cwd: string, env: NodeJS.Pr
     let stdout = '';
     let stderr = '';
     let bytes = 0;
+    let failure: Error | undefined;
     const timer = setTimeout(() => fail(new Error(`Process deadline: ${command}`)), timeoutMs);
-    function fail(error: Error): void { clearTimeout(timer); child.kill('SIGKILL'); reject(error); }
+    function fail(error: Error): void {
+      if (failure) return;
+      failure = error;
+      clearTimeout(timer);
+      child.kill('SIGKILL');
+    }
     function collect(channel: 'stdout' | 'stderr', chunk: Buffer): void {
+      if (failure) return;
       bytes += chunk.length;
       if (bytes > byteLimit) return fail(new Error(`Process byte budget: ${command}`));
       if (channel === 'stdout') stdout += chunk.toString('utf8');
@@ -36,7 +43,8 @@ export function run(command: string, args: string[], cwd: string, env: NodeJS.Pr
     child.once('close', (code, signal) => {
       clearTimeout(timer);
       if (signal !== null) console.error('[installed-process] Native child termination.', { code, signal, testName });
-      resolve({ code, stdout, stderr });
+      if (failure) reject(failure);
+      else resolve({ code, stdout, stderr });
     });
     child.stdin.end(input);
   });

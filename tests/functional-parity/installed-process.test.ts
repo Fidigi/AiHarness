@@ -1,4 +1,5 @@
 import os from 'node:os';
+import { ChildProcess } from 'node:child_process';
 import { describe, expect, it, vi } from 'vitest';
 import { compilerNodeArgs, run } from './installed-process.js';
 
@@ -7,6 +8,38 @@ const diagnostic = 'synthetic-private-stderr';
 const script = (finish: string): string => `process.stdout.write(${JSON.stringify(output)}, () => process.stderr.write(${JSON.stringify(diagnostic)}, () => { ${finish} }));`;
 
 describe('installed child native termination evidence', () => {
+  it.each(['deadline', 'bytes'] as const)('joins actual close before rejecting %s and permits fixture retirement', async reason => {
+    const marker = `synthetic-installed-retirement-${reason}`;
+    const nativeKill = ChildProcess.prototype.kill;
+    let child: ChildProcess | undefined;
+    let closed = false;
+    let retired = Promise.resolve();
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const kill = vi.spyOn(ChildProcess.prototype, 'kill').mockImplementation(function (this: ChildProcess, signal) {
+      if (this.spawnargs.at(-1) === marker && !child) {
+        child = this;
+        retired = new Promise<void>(resolve => this.once('close', () => { closed = true; resolve(); }));
+      }
+      return nativeKill.call(this, signal);
+    });
+    try {
+      const body = `${reason === 'bytes' ? 'process.stdout.write(Buffer.alloc(1024 * 1024 + 1));' : ''} setInterval(() => {}, 1000);`;
+      await expect(run(process.execPath, ['-e', body, marker], os.tmpdir(), process.env, '', reason === 'deadline' ? 500 : 20_000))
+        .rejects.toThrow(reason === 'deadline' ? 'Process deadline:' : 'Process byte budget:');
+      expect(closed).toBe(true);
+      expect(child?.signalCode).toBe('SIGKILL');
+      let alive = false;
+      try { process.kill(child!.pid!, 0); alive = true; }
+      catch (failure) { expect(failure).toMatchObject({ code: 'ESRCH' }); }
+      expect(alive).toBe(false);
+      expect(error).toHaveBeenCalledWith('[installed-process] Native child termination.', expect.objectContaining({ code: null, signal: 'SIGKILL' }));
+    } finally { await retired; kill.mockRestore(); error.mockRestore(); }
+  });
+
+  it('keeps spawn failure fatal while retiring its native close', async () => {
+    await expect(run('/synthetic-missing-installed-command', [], os.tmpdir(), process.env)).rejects.toMatchObject({ code: 'ENOENT' });
+  });
+
   it('flags only the exact TypeScript process without mutating compiler or application argv', () => {
     const compiler = '/resolved/typescript/bin/tsc';
     const args = Object.freeze([compiler, '--noEmit', 'consumer with spaces.ts']);

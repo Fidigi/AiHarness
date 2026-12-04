@@ -64,6 +64,7 @@ test('all owning configs retain active JSON and retry-zero failure traces', asyn
       assert.ok(config.reporter.some(([name]) => name === 'json'));
       assert.ok(config.reporter.some(([name]) => name === 'html'));
       assert.equal(config.use.trace, 'retain-on-failure');
+      assert.equal(config.retries, 0);
     }
     for (const { config } of suites.filter(row => !['standard', 'demo'].includes(row.name))) {
       const source = await readFile(config, 'utf8');
