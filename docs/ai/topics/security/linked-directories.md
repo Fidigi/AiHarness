@@ -27,7 +27,7 @@ Core owns exact source/link/target-bound read consent. Server adds independent f
 
 Selectors contain only `cwd/directory/id/revision`; access adds relative `path`. Inventory reports `restriction: 'scoped-files-only'`, exact display inputs, allowed/reason and truncation. No API accepts browser target paths, trust flags or transcript-derived authority. Grants never enter allowed roots or general tools/Git/PTY/MCP/instruction/agent/provider-maintenance boundaries.
 
-Inventory/consent inspects target metadata only, never target handles/names/bodies. In-root links retain default policy. Broad/protected targets, linked canonical components and non-Linux access are refused. Nested links, special files, hard-linked files, NUL/binary/invalid UTF-8 and unstable identities fail closed. Limits: bodies 2 MiB, lists 500, paths 4,096 bytes/64 components; v1 store 128 KiB/256 grants. `<dataDir>/linked-directories.json` contains hashed bindings/generation, not paths/bodies/secrets. Parent/files must be private, owned and stable; cooperating operations serialize. Stale locks are not guessed away.
+Inventory/consent inspects target metadata only, never target handles/names/bodies. In-root links retain default policy. Broad/protected targets, linked canonical components and non-Linux access are refused. Nested links, special files, hard-linked files, NUL/binary/invalid UTF-8 and unstable identities fail closed. Limits: bodies 2 MiB, lists 500, paths 4,096 bytes/64 components; v1 store 128 KiB/256 grants. `<dataDir>/linked-directories.json` contains hashed bindings/generation, not paths/bodies/secrets. Parent/files must be private, owned and stable; cooperating operations serialize. Acquisition retains 100 attempts with 20 ms pauses. After an exclusive-open `EEXIST`, inspection `ENOENT` means that owner already released: retain the pause/bound and reacquire exclusively rather than failing the new inventory. Reject unsafe replacement identities and all other inspection errors. Stale locks are not guessed away.
 
 [WARNING] This is not OS isolation or a global filesystem freeze, immunity to inode reuse/bind mounts or hostile same-UID writers. Revocation cannot erase delivered content. Registered-secret redaction is not arbitrary secret discovery.
 
@@ -43,7 +43,7 @@ Fixed no-store failures: invalid request 400, unsafe target 403, stale/consent/s
 
 ## Associated Tests
 
-- `packages/core/src/security/linked-directory-consent.test.ts` — metadata-only inventory/consent, exact identity/revision, replacement/revocation, general-tool denial, private store/bounds and second authorization rejection with zero forbidden descendant opens.
+- `packages/core/src/security/linked-directory-consent.test.ts` — metadata-only inventory/consent, exact identity/revision, replacement/revocation, general-tool denial, private store/bounds, deterministic owner retirement between exclusive-open refusal and inspection, unsafe lock-replacement refusal, and second authorization rejection with zero forbidden descendant opens.
 - `packages/core/src/security/linked-directory-helpers.test.ts` and `packages/core/src/security/workspace-manager.test.ts` — hidden characters/JSON depth, configured-root authority and bounded paths.
 - `packages/server/src/runtime/linked-directories-service.test.ts` — fresh source trust, active-secret target/descendant blocking.
 - `packages/server/src/api/{linked-directories-routes,workspace-routes-linked-disabled}.test.ts` — roles/Origin, exact keys, redacted failures, independent trust and disabled integration.

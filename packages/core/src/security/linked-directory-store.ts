@@ -109,8 +109,12 @@ export class LinkedDirectoryStore {
           break;
         } catch (error) {
           if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
-          const info = await lstat(anchored);
-          if (!privateFile(info)) throw new LinkedDirectoryError('store-unavailable');
+          // The previous owner may release between the failed open and inspection.
+          const info = await lstat(anchored).catch(error => {
+            if ((error as NodeJS.ErrnoException).code === 'ENOENT') return undefined;
+            throw error;
+          });
+          if (info && !privateFile(info)) throw new LinkedDirectoryError('store-unavailable');
           await new Promise(resolve => setTimeout(resolve, 20));
         }
       }
