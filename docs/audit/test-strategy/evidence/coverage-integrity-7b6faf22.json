@@ -1,0 +1,876 @@
+{
+  "reviewedOn": "2026-12-05",
+  "authorization": "User explicitly approves before/after merge counter quality policy while retaining raw reports and blocking green on negative counters. No new CI/product campaign.",
+  "base": "7b6faf22b632226a8ff5f8e3340a729b8b134dbf",
+  "source": {
+    "beforeHelperSha256": "1d374abf61642d55cc7025e0984e69aa0acef3867200b2f1b7df77faafaf2f03",
+    "beforeTestsSha256": "77b53552d5f116e4c77dcbfc37119af1b7ad8a6a871653c84f67b332f23f31fa",
+    "afterHelperSha256": "297b9c556a859fe85ce2b607539df0825a38696f8d08ae3dcd3e78865a7a16d9",
+    "afterTestsSha256": "81bcf18a323bc382d59333e9b9f29b6f050c161fedbc964884344cdb9a53e540"
+  },
+  "policy": {
+    "phases": "Each complete native producer JSON coverageMap before replay,and actual native coverage-final.json after replay.",
+    "checks": "Exact expected source set and raw s/f/b shapes;finite nonnegative integer hits. Missing/malformed maps also prevent qualification. This isnot all possible coverage-semantic equivalence.",
+    "negativeValuesClamped": false,
+    "reportGenerationStillAdmittedForCompleteInputs": true,
+    "finalExit": "Original native nonzero takes precedence. Otherwise final1 for any failed terminal tests or partial/merged counter issues,even if native0 and testsallpass.",
+    "receipts": "merge.json retains native code/signal separately from finalexit plus integrity.valid/issueCount/partition+merged samples. summary.md labels DIAGNOSTICONLY and invalidbaseline before reported percentages;file/metric/counter/branch/value/reason tables.",
+    "bounds": "20samples perphase/128counter-ID characters;fullissueCount/truncation flags. Existing64MiB/file/256MiB/tree/10000entries/24depth/7days/read-only permissions unchanged. Bounded metadata isnot a guaranteed secret scrubber.",
+    "unchanged": "Nativeproducer reports/exits,context/digest/blobSHA/ownership/terminal pair/OOM/native-loss guards,global68/55/70/70,default-offsinglepass and collector/workflow."
+  },
+  "controls": {
+    "oldSelectedRegressionExit": 1,
+    "oldRegression": "One existing failure-authority control strengthened:oldnative0 ignores third quality argument andfails expected0vs1;one actual selected controlFAIL,not a product replay.",
+    "focusedTests": 11,
+    "focusedExit": 0,
+    "launcherTests": 73,
+    "launcherExit": 0,
+    "packagingTests": 10,
+    "packagingExit": 0,
+    "newPermanentCases": 2,
+    "existingVectorsExtended": true,
+    "gateProfile": "Retained Make image plus exact current .docker/Make/workflow source overlays;not a fresh filtered-context build or a new Core qualification."
+  },
+  "scope": {
+    "retainedImage": "sha256:2494f4cde55f1e1386710816286ad9b9375248ad47de9236c8eb58017ab83b5a",
+    "tinyImage": "sha256:3fef0f280e05a88e5753be5a7dc1319478300617db5d5d95cd747ffd3c9ff4d5",
+    "resources": "2CPU/8GiB/networknone/CI1worker/normalNode24.15.0 via temporary real-Docker create forwarder;no fake transport.",
+    "sourceCount": 5,
+    "testFiles": 4,
+    "syntheticBodyExecutions": 4,
+    "nativeReportReplays": 3,
+    "productBodyExecutions": 0,
+    "testsRunOnce": true,
+    "noNewCI": true,
+    "noPush": true,
+    "noRealOldBlobMerge": true,
+    "noRetryUntilGreen": true,
+    "context": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb:988:1",
+    "qualification": "Small five-source derived fixture only;toy percentages are not product coverage. Fault inputs are copies of newly produced toy reports,not real account data or stale root fingerprints."
+  },
+  "shards": [
+    {
+      "partition": 1,
+      "nativeExit": 0,
+      "counts": {
+        "total": 1,
+        "passed": 1,
+        "failed": 0
+      },
+      "container": {
+        "imageId": "sha256:3fef0f280e05a88e5753be5a7dc1319478300617db5d5d95cd747ffd3c9ff4d5",
+        "status": "exited",
+        "exitCode": 0,
+        "oomKilled": false,
+        "startedAt": "2026-12-05T19:36:07.537583695Z",
+        "finishedAt": "2026-12-05T19:36:08.189915684Z"
+      },
+      "export": {
+        "runnerExitCode": 0,
+        "report": "copied",
+        "outcomes": "copied",
+        "exportFailed": false,
+        "coverage": "partial"
+      },
+      "metadata": {
+        "version": 1,
+        "context": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb:988:1",
+        "root": "/app",
+        "digest": "3ed5053803e0658f7d4d572c892b3a72753598696ff8832919656a7cc0e3d096",
+        "vitestVersion": "5.0.3",
+        "shard": {
+          "index": 1,
+          "count": 4
+        },
+        "discoveredFiles": [
+          "packages/cli/src/value.test.ts",
+          "packages/core/src/value.test.ts",
+          "packages/server/src/value.test.ts",
+          "packages/web/src/value.test.ts"
+        ],
+        "files": [
+          "packages/server/src/value.test.ts"
+        ],
+        "startedAt": 1796499368023,
+        "finishedAt": 1796499368132,
+        "blobSha256": "fe24a7e4fe9018dc21454037b5eea89989b58e1ada919ce92b63802ffaef5c03"
+      }
+    },
+    {
+      "partition": 2,
+      "nativeExit": 0,
+      "counts": {
+        "total": 1,
+        "passed": 1,
+        "failed": 0
+      },
+      "container": {
+        "imageId": "sha256:3fef0f280e05a88e5753be5a7dc1319478300617db5d5d95cd747ffd3c9ff4d5",
+        "status": "exited",
+        "exitCode": 0,
+        "oomKilled": false,
+        "startedAt": "2026-12-05T19:36:08.446054683Z",
+        "finishedAt": "2026-12-05T19:36:08.949021048Z"
+      },
+      "export": {
+        "runnerExitCode": 0,
+        "report": "copied",
+        "outcomes": "copied",
+        "exportFailed": false,
+        "coverage": "partial"
+      },
+      "metadata": {
+        "version": 1,
+        "context": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb:988:1",
+        "root": "/app",
+        "digest": "3ed5053803e0658f7d4d572c892b3a72753598696ff8832919656a7cc0e3d096",
+        "vitestVersion": "5.0.3",
+        "shard": {
+          "index": 2,
+          "count": 4
+        },
+        "discoveredFiles": [
+          "packages/cli/src/value.test.ts",
+          "packages/core/src/value.test.ts",
+          "packages/server/src/value.test.ts",
+          "packages/web/src/value.test.ts"
+        ],
+        "files": [
+          "packages/core/src/value.test.ts"
+        ],
+        "startedAt": 1796499368784,
+        "finishedAt": 1796499368892,
+        "blobSha256": "b87ed4f6b4a241e0fafd7056d2893695a82210b50eed6bff721e5c577629234c"
+      }
+    },
+    {
+      "partition": 3,
+      "nativeExit": 0,
+      "counts": {
+        "total": 1,
+        "passed": 1,
+        "failed": 0
+      },
+      "container": {
+        "imageId": "sha256:3fef0f280e05a88e5753be5a7dc1319478300617db5d5d95cd747ffd3c9ff4d5",
+        "status": "exited",
+        "exitCode": 0,
+        "oomKilled": false,
+        "startedAt": "2026-12-05T19:36:09.19565558Z",
+        "finishedAt": "2026-12-05T19:36:09.716157461Z"
+      },
+      "export": {
+        "runnerExitCode": 0,
+        "report": "copied",
+        "outcomes": "copied",
+        "exportFailed": false,
+        "coverage": "partial"
+      },
+      "metadata": {
+        "version": 1,
+        "context": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb:988:1",
+        "root": "/app",
+        "digest": "3ed5053803e0658f7d4d572c892b3a72753598696ff8832919656a7cc0e3d096",
+        "vitestVersion": "5.0.3",
+        "shard": {
+          "index": 3,
+          "count": 4
+        },
+        "discoveredFiles": [
+          "packages/cli/src/value.test.ts",
+          "packages/core/src/value.test.ts",
+          "packages/server/src/value.test.ts",
+          "packages/web/src/value.test.ts"
+        ],
+        "files": [
+          "packages/web/src/value.test.ts"
+        ],
+        "startedAt": 1796499369555,
+        "finishedAt": 1796499369660,
+        "blobSha256": "83a65000c225b89069d0361c8a036aad671907e587be6edb013bd58662e7b232"
+      }
+    },
+    {
+      "partition": 4,
+      "nativeExit": 0,
+      "counts": {
+        "total": 1,
+        "passed": 1,
+        "failed": 0
+      },
+      "container": {
+        "imageId": "sha256:3fef0f280e05a88e5753be5a7dc1319478300617db5d5d95cd747ffd3c9ff4d5",
+        "status": "exited",
+        "exitCode": 0,
+        "oomKilled": false,
+        "startedAt": "2026-12-05T19:36:09.959996538Z",
+        "finishedAt": "2026-12-05T19:36:10.484735882Z"
+      },
+      "export": {
+        "runnerExitCode": 0,
+        "report": "copied",
+        "outcomes": "copied",
+        "exportFailed": false,
+        "coverage": "partial"
+      },
+      "metadata": {
+        "version": 1,
+        "context": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb:988:1",
+        "root": "/app",
+        "digest": "3ed5053803e0658f7d4d572c892b3a72753598696ff8832919656a7cc0e3d096",
+        "vitestVersion": "5.0.3",
+        "shard": {
+          "index": 4,
+          "count": 4
+        },
+        "discoveredFiles": [
+          "packages/cli/src/value.test.ts",
+          "packages/core/src/value.test.ts",
+          "packages/server/src/value.test.ts",
+          "packages/web/src/value.test.ts"
+        ],
+        "files": [
+          "packages/cli/src/value.test.ts"
+        ],
+        "startedAt": 1796499370323,
+        "finishedAt": 1796499370429,
+        "blobSha256": "9f3e8a2fbe5d93e9490a99cad5a42e5d3a0a512521df629302853e5bbc2b4dd0"
+      }
+    }
+  ],
+  "replays": [
+    {
+      "name": "positive",
+      "commandExit": 0,
+      "merge": {
+        "kind": "coverage-merge-replay",
+        "context": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb:988:1",
+        "code": 0,
+        "signal": null,
+        "spawnFailed": false,
+        "exitCode": 0,
+        "diagnostic": false,
+        "integrity": {
+          "valid": true,
+          "issueCount": 0,
+          "partitions": [
+            {
+              "partition": 1,
+              "valid": true,
+              "issueCount": 0,
+              "samples": [],
+              "truncated": false
+            },
+            {
+              "partition": 2,
+              "valid": true,
+              "issueCount": 0,
+              "samples": [],
+              "truncated": false
+            },
+            {
+              "partition": 3,
+              "valid": true,
+              "issueCount": 0,
+              "samples": [],
+              "truncated": false
+            },
+            {
+              "partition": 4,
+              "valid": true,
+              "issueCount": 0,
+              "samples": [],
+              "truncated": false
+            }
+          ],
+          "merged": {
+            "valid": true,
+            "issueCount": 0,
+            "samples": [],
+            "truncated": false
+          }
+        },
+        "failedTerminalCases": 0,
+        "elapsedSeconds": 0.203,
+        "reportedTerminalCases": 4,
+        "timings": [
+          {
+            "partition": 1,
+            "runnerExitCode": 0,
+            "failedCases": 0,
+            "containerSeconds": 0.652
+          },
+          {
+            "partition": 2,
+            "runnerExitCode": 0,
+            "failedCases": 0,
+            "containerSeconds": 0.503
+          },
+          {
+            "partition": 3,
+            "runnerExitCode": 0,
+            "failedCases": 0,
+            "containerSeconds": 0.521
+          },
+          {
+            "partition": 4,
+            "runnerExitCode": 0,
+            "failedCases": 0,
+            "containerSeconds": 0.525
+          }
+        ]
+      },
+      "container": {
+        "imageId": "sha256:3fef0f280e05a88e5753be5a7dc1319478300617db5d5d95cd747ffd3c9ff4d5",
+        "exitCode": 0,
+        "oomKilled": false,
+        "startedAt": "2026-12-05T19:36:29.443411439Z",
+        "finishedAt": "2026-12-05T19:36:29.834518154Z"
+      },
+      "export": {
+        "kind": "coverage-merge-replay",
+        "runnerExitCode": 0,
+        "coverage": "copied",
+        "exportFailed": false
+      },
+      "coreBranch": [
+        1,
+        1
+      ],
+      "sourceCount": 5,
+      "summary": "All input test cases are terminal with no failed cases; coverage thresholds remain required.\n\n# Opt-in unit coverage\n\nIn-process TS/TSX only; not browser/installed-child instrumentation.\n\n| Scope | Statements | Branches | Functions | Lines |\n|---|---|---|---|---|\n| total | 80.00% (8/10) | 100.00% (8/8) | 80.00% (4/5) | 80.00% (4/5) |\n| core | 100.00% (2/2) | 100.00% (2/2) | 100.00% (1/1) | 100.00% (1/1) |\n| cli | 100.00% (2/2) | 100.00% (2/2) | 100.00% (1/1) | 100.00% (1/1) |\n| server | 100.00% (2/2) | 100.00% (2/2) | 100.00% (1/1) | 100.00% (1/1) |\n| web | 50.00% (2/4) | 100.00% (2/2) | 50.00% (1/2) | 50.00% (1/2) |\n\nContext: `bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb:988:1`. Native merge code: 0; signal: null; final exit: 0.\nA nonzero native merge exit alone does not distinguish replayed test failures from threshold failures.\n\n| Partition | Native test exit | Failed cases | Container seconds (tests + coverage) |\n|---|---|---|---|\n| 1 | 0 | 0 | 0.652 |\n| 2 | 0 | 0 | 0.503 |\n| 3 | 0 | 0 | 0.521 |\n| 4 | 0 | 0 | 0.525 |\n",
+      "artifacts": [
+        {
+          "file": "coverage-final.json",
+          "bytes": 4208,
+          "sha256": "2506188fc8f127bfe363bdf9c414fb6726194722034881856c82fc8a0a2c19cc"
+        },
+        {
+          "file": "coverage-summary.json",
+          "bytes": 1630,
+          "sha256": "2057278f92b38867cb117aba016aaaf87cd0d5d716d4c7e5fe7a30b73772a188"
+        },
+        {
+          "file": "index.html",
+          "bytes": 6361,
+          "sha256": "ffe03e70ca32ccf5d7779d221ed64d61b75c872d473726211fb3c338a95de670"
+        },
+        {
+          "file": "lcov.info",
+          "bytes": 754,
+          "sha256": "9969217649b30835c25f473e395beecf19a5e78ecd656eee4f4d39031fab3ac7"
+        },
+        {
+          "file": "summary.md",
+          "bytes": 1033,
+          "sha256": "fda9fd77aa0d7ecb64300ce9ddf80fac0426a4c22556a8d1f31fd07f1acd5b6e"
+        },
+        {
+          "file": "merge.json",
+          "bytes": 983,
+          "sha256": "ce933c4f04d122ab9c26c60621473c4b5faa4e7231a6a050b89bb1ac0788097e"
+        }
+      ],
+      "injection": null
+    },
+    {
+      "name": "masked-partial",
+      "commandExit": 1,
+      "merge": {
+        "kind": "coverage-merge-replay",
+        "context": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb:988:1",
+        "code": 0,
+        "signal": null,
+        "spawnFailed": false,
+        "exitCode": 1,
+        "diagnostic": true,
+        "integrity": {
+          "valid": false,
+          "issueCount": 1,
+          "partitions": [
+            {
+              "partition": 1,
+              "valid": true,
+              "issueCount": 0,
+              "samples": [],
+              "truncated": false
+            },
+            {
+              "partition": 2,
+              "valid": false,
+              "issueCount": 1,
+              "samples": [
+                {
+                  "file": "packages/core/src/value.ts",
+                  "metric": "b",
+                  "counter": "0",
+                  "branch": 0,
+                  "value": -1,
+                  "reason": "negative"
+                }
+              ],
+              "truncated": false
+            },
+            {
+              "partition": 3,
+              "valid": true,
+              "issueCount": 0,
+              "samples": [],
+              "truncated": false
+            },
+            {
+              "partition": 4,
+              "valid": true,
+              "issueCount": 0,
+              "samples": [],
+              "truncated": false
+            }
+          ],
+          "merged": {
+            "valid": true,
+            "issueCount": 0,
+            "samples": [],
+            "truncated": false
+          }
+        },
+        "failedTerminalCases": 0,
+        "elapsedSeconds": 0.194,
+        "reportedTerminalCases": 4,
+        "timings": [
+          {
+            "partition": 1,
+            "runnerExitCode": 0,
+            "failedCases": 0,
+            "containerSeconds": 0.652
+          },
+          {
+            "partition": 2,
+            "runnerExitCode": 0,
+            "failedCases": 0,
+            "containerSeconds": 0.503
+          },
+          {
+            "partition": 3,
+            "runnerExitCode": 0,
+            "failedCases": 0,
+            "containerSeconds": 0.521
+          },
+          {
+            "partition": 4,
+            "runnerExitCode": 0,
+            "failedCases": 0,
+            "containerSeconds": 0.525
+          }
+        ]
+      },
+      "container": {
+        "imageId": "sha256:3fef0f280e05a88e5753be5a7dc1319478300617db5d5d95cd747ffd3c9ff4d5",
+        "exitCode": 1,
+        "oomKilled": false,
+        "startedAt": "2026-12-05T19:38:05.363246937Z",
+        "finishedAt": "2026-12-05T19:38:05.770719019Z"
+      },
+      "export": {
+        "kind": "coverage-merge-replay",
+        "runnerExitCode": 1,
+        "coverage": "copied",
+        "exportFailed": false
+      },
+      "coreBranch": [
+        2,
+        1
+      ],
+      "sourceCount": 5,
+      "summary": "**DIAGNOSTIC ONLY: 0 failed terminal test(s); 1 raw counter integrity issue(s). CI remains failed.**\n\nRaw counters failed integrity checks; percentages below are diagnostic, not a valid baseline.\n\n# Opt-in unit coverage\n\nIn-process TS/TSX only; not browser/installed-child instrumentation.\n\n| Scope | Statements | Branches | Functions | Lines |\n|---|---|---|---|---|\n| total | 80.00% (8/10) | 100.00% (8/8) | 80.00% (4/5) | 80.00% (4/5) |\n| core | 100.00% (2/2) | 100.00% (2/2) | 100.00% (1/1) | 100.00% (1/1) |\n| cli | 100.00% (2/2) | 100.00% (2/2) | 100.00% (1/1) | 100.00% (1/1) |\n| server | 100.00% (2/2) | 100.00% (2/2) | 100.00% (1/1) | 100.00% (1/1) |\n| web | 50.00% (2/4) | 100.00% (2/2) | 50.00% (1/2) | 50.00% (1/2) |\n\nContext: `bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb:988:1`. Native merge code: 0; signal: null; final exit: 1.\nA nonzero native merge exit alone does not distinguish replayed test failures from threshold failures.\n\n| Partition | Native test exit | Failed cases | Container seconds (tests + coverage) |\n|---|---|---|---|\n| 1 | 0 | 0 | 0.652 |\n| 2 | 0 | 0 | 0.503 |\n| 3 | 0 | 0 | 0.521 |\n| 4 | 0 | 0 | 0.525 |\n\n### partition 2: 1 raw counter issue(s)\n\nSamples: 1; truncated: false. Raw values are unchanged.\n\n| File | Metric | Counter | Branch | Value | Reason |\n|---|---|---|---|---|---|\n| `packages/core/src/value.ts` | `b` | `0` | `0` | `-1` | `negative` |",
+      "artifacts": [
+        {
+          "file": "coverage-final.json",
+          "bytes": 4208,
+          "sha256": "aeab72e5fd9ef5607ec7dc484036230c88ee8d89e04010dd874cc7409a053f46"
+        },
+        {
+          "file": "coverage-summary.json",
+          "bytes": 1630,
+          "sha256": "2057278f92b38867cb117aba016aaaf87cd0d5d716d4c7e5fe7a30b73772a188"
+        },
+        {
+          "file": "index.html",
+          "bytes": 6361,
+          "sha256": "db3ee521677d79024e2c5058ad4e871221642c7ada1b68e5994f67ca7494b461"
+        },
+        {
+          "file": "lcov.info",
+          "bytes": 754,
+          "sha256": "f4e378a92709806242e6e5e131bdbbac872f60ece04d8d35d3544848dea1ab60"
+        },
+        {
+          "file": "summary.md",
+          "bytes": 1385,
+          "sha256": "dec7bfa7bbdc07937563997199df61395d0fef28c7b2b86fa59df06ff91bb6b5"
+        },
+        {
+          "file": "merge.json",
+          "bytes": 1090,
+          "sha256": "47033c423ca0151223de5dd4b57eb1df18086c18132df538ab947536d92ec2f4"
+        }
+      ],
+      "injection": {
+        "syntheticOnly": true,
+        "changes": [
+          {
+            "partition": 2,
+            "file": "/app/packages/core/src/value.ts",
+            "metric": "b",
+            "counter": "0",
+            "branch": 0,
+            "before": 1,
+            "after": -1,
+            "nativeJsonAlsoInjected": true
+          },
+          {
+            "partition": 1,
+            "file": "/app/packages/core/src/value.ts",
+            "metric": "b",
+            "counter": "0",
+            "branch": 0,
+            "before": 0,
+            "after": 3,
+            "nativeJsonAlsoInjected": true
+          }
+        ],
+        "nativeTestExitsAndTerminalCasesUntouched": true,
+        "originalInputsPreserved": true,
+        "metadataBlobHashRecomputed": true,
+        "sourceFingerprintUnchanged": true
+      }
+    },
+    {
+      "name": "merged-only",
+      "commandExit": 1,
+      "merge": {
+        "kind": "coverage-merge-replay",
+        "context": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb:988:1",
+        "code": 0,
+        "signal": null,
+        "spawnFailed": false,
+        "exitCode": 1,
+        "diagnostic": true,
+        "integrity": {
+          "valid": false,
+          "issueCount": 1,
+          "partitions": [
+            {
+              "partition": 1,
+              "valid": true,
+              "issueCount": 0,
+              "samples": [],
+              "truncated": false
+            },
+            {
+              "partition": 2,
+              "valid": true,
+              "issueCount": 0,
+              "samples": [],
+              "truncated": false
+            },
+            {
+              "partition": 3,
+              "valid": true,
+              "issueCount": 0,
+              "samples": [],
+              "truncated": false
+            },
+            {
+              "partition": 4,
+              "valid": true,
+              "issueCount": 0,
+              "samples": [],
+              "truncated": false
+            }
+          ],
+          "merged": {
+            "valid": false,
+            "issueCount": 1,
+            "samples": [
+              {
+                "file": "packages/core/src/value.ts",
+                "metric": "b",
+                "counter": "0",
+                "branch": 0,
+                "value": -1,
+                "reason": "negative"
+              }
+            ],
+            "truncated": false
+          }
+        },
+        "failedTerminalCases": 0,
+        "elapsedSeconds": 0.211,
+        "reportedTerminalCases": 4,
+        "timings": [
+          {
+            "partition": 1,
+            "runnerExitCode": 0,
+            "failedCases": 0,
+            "containerSeconds": 0.652
+          },
+          {
+            "partition": 2,
+            "runnerExitCode": 0,
+            "failedCases": 0,
+            "containerSeconds": 0.503
+          },
+          {
+            "partition": 3,
+            "runnerExitCode": 0,
+            "failedCases": 0,
+            "containerSeconds": 0.521
+          },
+          {
+            "partition": 4,
+            "runnerExitCode": 0,
+            "failedCases": 0,
+            "containerSeconds": 0.525
+          }
+        ]
+      },
+      "container": {
+        "imageId": "sha256:3fef0f280e05a88e5753be5a7dc1319478300617db5d5d95cd747ffd3c9ff4d5",
+        "exitCode": 1,
+        "oomKilled": false,
+        "startedAt": "2026-12-05T19:38:06.056588857Z",
+        "finishedAt": "2026-12-05T19:38:06.473815427Z"
+      },
+      "export": {
+        "kind": "coverage-merge-replay",
+        "runnerExitCode": 1,
+        "coverage": "copied",
+        "exportFailed": false
+      },
+      "coreBranch": [
+        -1,
+        1
+      ],
+      "sourceCount": 5,
+      "summary": "**DIAGNOSTIC ONLY: 0 failed terminal test(s); 1 raw counter integrity issue(s). CI remains failed.**\n\nRaw counters failed integrity checks; percentages below are diagnostic, not a valid baseline.\n\n# Opt-in unit coverage\n\nIn-process TS/TSX only; not browser/installed-child instrumentation.\n\n| Scope | Statements | Branches | Functions | Lines |\n|---|---|---|---|---|\n| total | 80.00% (8/10) | 87.50% (7/8) | 80.00% (4/5) | 80.00% (4/5) |\n| core | 100.00% (2/2) | 50.00% (1/2) | 100.00% (1/1) | 100.00% (1/1) |\n| cli | 100.00% (2/2) | 100.00% (2/2) | 100.00% (1/1) | 100.00% (1/1) |\n| server | 100.00% (2/2) | 100.00% (2/2) | 100.00% (1/1) | 100.00% (1/1) |\n| web | 50.00% (2/4) | 100.00% (2/2) | 50.00% (1/2) | 50.00% (1/2) |\n\nContext: `bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb:988:1`. Native merge code: 0; signal: null; final exit: 1.\nA nonzero native merge exit alone does not distinguish replayed test failures from threshold failures.\n\n| Partition | Native test exit | Failed cases | Container seconds (tests + coverage) |\n|---|---|---|---|\n| 1 | 0 | 0 | 0.652 |\n| 2 | 0 | 0 | 0.503 |\n| 3 | 0 | 0 | 0.521 |\n| 4 | 0 | 0 | 0.525 |\n\n### merged: 1 raw counter issue(s)\n\nSamples: 1; truncated: false. Raw values are unchanged.\n\n| File | Metric | Counter | Branch | Value | Reason |\n|---|---|---|---|---|---|\n| `packages/core/src/value.ts` | `b` | `0` | `0` | `-1` | `negative` |",
+      "artifacts": [
+        {
+          "file": "coverage-final.json",
+          "bytes": 4209,
+          "sha256": "a32993c87ca5bf027023730c38e933d46f12f8f80b507e9a64625aaa5faab91b"
+        },
+        {
+          "file": "coverage-summary.json",
+          "bytes": 1630,
+          "sha256": "ca6116903837facc7a364cdd84c0089ff3e8614b0094671844bbf9ae12924eb4"
+        },
+        {
+          "file": "index.html",
+          "bytes": 6364,
+          "sha256": "39fe74a90f24e7746dd2b1ecc2b94d9845c65b6ab01c383ba82dd5ee8235e215"
+        },
+        {
+          "file": "lcov.info",
+          "bytes": 755,
+          "sha256": "8f37b4e3b5fec1a41241d3913f38859bc8951bb0891120072d9be61eb856d663"
+        },
+        {
+          "file": "summary.md",
+          "bytes": 1378,
+          "sha256": "2757f9c30ea97a3576eb9101bb8d61877203171aea3af3024e936141534076e7"
+        },
+        {
+          "file": "merge.json",
+          "bytes": 1090,
+          "sha256": "3b006cbd3ebad60d5cecc285e5eb21b59f1d4729710601a0e4894dd6a94177f9"
+        }
+      ],
+      "injection": {
+        "syntheticOnly": true,
+        "changes": [
+          {
+            "partition": 2,
+            "file": "/app/packages/core/src/value.ts",
+            "metric": "b",
+            "counter": "0",
+            "branch": 0,
+            "before": 1,
+            "after": -1,
+            "nativeJsonAlsoInjected": false
+          }
+        ],
+        "nativeTestExitsAndTerminalCasesUntouched": true,
+        "originalInputsPreserved": true,
+        "metadataBlobHashRecomputed": true,
+        "sourceFingerprintUnchanged": true
+      }
+    }
+  ],
+  "historicalReadOnly": {
+    "kind": "read-only historical native counter analysis",
+    "sourceRun": 47541512297,
+    "sourceHead": "e9f365122b55ee7189ffaae38c9c5e25ffecf158",
+    "currentSourceQualification": false,
+    "currentManifestNotUsed": true,
+    "invokesBodies": false,
+    "invokesMerge": false,
+    "sourceCount": 546,
+    "partitions": [
+      {
+        "partition": 1,
+        "valid": true,
+        "issueCount": 0,
+        "samples": [],
+        "truncated": false
+      },
+      {
+        "partition": 2,
+        "valid": false,
+        "issueCount": 4,
+        "samples": [
+          {
+            "file": "packages/cli/src/commands/handler.ts",
+            "metric": "b",
+            "counter": "253",
+            "branch": 1,
+            "value": -2,
+            "reason": "negative"
+          },
+          {
+            "file": "packages/core/src/agent/runtime.ts",
+            "metric": "b",
+            "counter": "192",
+            "branch": 1,
+            "value": -13,
+            "reason": "negative"
+          },
+          {
+            "file": "packages/core/src/extensions/extension-registry.ts",
+            "metric": "b",
+            "counter": "372",
+            "branch": 1,
+            "value": -2,
+            "reason": "negative"
+          },
+          {
+            "file": "packages/core/src/tools/shell-command-runtime.ts",
+            "metric": "b",
+            "counter": "42",
+            "branch": 1,
+            "value": -1,
+            "reason": "negative"
+          }
+        ],
+        "truncated": false
+      },
+      {
+        "partition": 3,
+        "valid": false,
+        "issueCount": 1,
+        "samples": [
+          {
+            "file": "packages/core/src/agent/runtime.ts",
+            "metric": "b",
+            "counter": "192",
+            "branch": 1,
+            "value": -27,
+            "reason": "negative"
+          }
+        ],
+        "truncated": false
+      },
+      {
+        "partition": 4,
+        "valid": false,
+        "issueCount": 4,
+        "samples": [
+          {
+            "file": "packages/core/src/agent/runtime.ts",
+            "metric": "b",
+            "counter": "192",
+            "branch": 1,
+            "value": -21,
+            "reason": "negative"
+          },
+          {
+            "file": "packages/core/src/extensions/extension-registry.ts",
+            "metric": "b",
+            "counter": "307",
+            "branch": 1,
+            "value": -7,
+            "reason": "negative"
+          },
+          {
+            "file": "packages/core/src/providers/index.ts",
+            "metric": "b",
+            "counter": "922",
+            "branch": 1,
+            "value": -18,
+            "reason": "negative"
+          },
+          {
+            "file": "packages/core/src/tools/shell-command-runtime.ts",
+            "metric": "b",
+            "counter": "42",
+            "branch": 1,
+            "value": -2,
+            "reason": "negative"
+          }
+        ],
+        "truncated": false
+      }
+    ],
+    "merged": {
+      "valid": false,
+      "issueCount": 3,
+      "samples": [
+        {
+          "file": "packages/cli/src/commands/handler.ts",
+          "metric": "b",
+          "counter": "253",
+          "branch": 1,
+          "value": -2,
+          "reason": "negative"
+        },
+        {
+          "file": "packages/core/src/agent/runtime.ts",
+          "metric": "b",
+          "counter": "192",
+          "branch": 1,
+          "value": -55,
+          "reason": "negative"
+        },
+        {
+          "file": "packages/core/src/tools/shell-command-runtime.ts",
+          "metric": "b",
+          "counter": "42",
+          "branch": 1,
+          "value": -3,
+          "reason": "negative"
+        }
+      ],
+      "truncated": false
+    }
+  },
+  "setupNote": "First fault-copy metadata script couldnot resolve flatted from /tmp andfailed before anyinputcopy/replay. Resolve existing dependency from repository package root;no dependency installed or body/merge rerun. Original native runs unaffected.",
+  "status": {
+    "done": 23,
+    "partial": 12,
+    "absent": 0,
+    "total": 35,
+    "closurePercent": 65.7,
+    "COV02": "PARTIAL",
+    "CI03": "PARTIAL",
+    "changed": false
+  },
+  "remaining": "No new dispatch authorized. User push needed for ordinary hosted73+10control integration;selected full coverage quality delivery remains a separate authorization/profile. No clean current product baseline/native-V8 cause/function-threshold cure or full-merge equivalence claimed.",
+  "rawEvidenceDirectory": "/tmp/aih-close-fix/coverage-integrity-7b6faf22-TYJZag",
+  "validation": {
+    "dockerSourceNativeQualityRetentionScopeStatusExit": 0,
+    "documentationCheck": "PASS:163Markdown/2208local links",
+    "gitDiffCheck": "PASS",
+    "fixtureFaultsRetained": true,
+    "scopeNote": "Zero canonicalRootVitest/E2E product cases;existing10packaging controls include their inert emitted CLIhelp smoke.",
+    "noNewCI": true
+  }
+}

@@ -50,11 +50,39 @@ function terminalCases(report, outcomes, files) {
   assert.equal(report.numFailedTests, failed);
   return { total, failed };
 }
+export function counterIntegrity(data, sources, root) {
+  const samples = []; let issueCount = 0;
+  const record = value => value !== null && typeof value === 'object' && !Array.isArray(value);
+  const issue = sample => { issueCount++; if (samples.length < 20) samples.push(sample); };
+  const files = sources.map(file => path.join(root, file));
+  if (!record(data)) issue({ reason: 'missing-map' });
+  else {
+    if (JSON.stringify(Object.keys(data).sort()) !== JSON.stringify([...files].sort())) issue({ reason: 'source-set' });
+    for (const [index, file] of files.entries()) {
+      const value = data[file];
+      for (const metric of ['s', 'f', 'b']) {
+        if (!record(value) || !record(value[metric])) {
+          issue({ file: sources[index], metric, reason: 'invalid-shape' }); continue;
+        }
+        for (const [counter, hits] of Object.entries(value[metric])) {
+          const detail = { file: sources[index], metric, counter: counter.slice(0, 128) };
+          if (metric === 'b' && !Array.isArray(hits)) { issue({ ...detail, reason: 'invalid-shape' }); continue; }
+          for (const [branch, count] of (metric === 'b' ? hits : [hits]).entries()) {
+            if (!Number.isInteger(count) || count < 0) issue({ ...detail, ...(metric === 'b' ? { branch } : {}),
+              value: typeof count === 'number' && Number.isFinite(count) ? count : null, reason: typeof count === 'number' && count < 0 ? 'negative' : 'invalid-count' });
+          }
+        }
+      }
+    }
+  }
+  return { valid: issueCount === 0, issueCount, samples, truncated: issueCount > samples.length };
+}
+
 export async function validateInputs(input, context, expected) {
   assert.ok(validContext(context));
   const attempt = context.split(':')[2], folders = Array.from({ length: 4 }, (_, i) => `unit-results-partition-${i + 1}-attempt-${attempt}`);
   assert.deepEqual((await readdir(input)).sort(), folders);
-  const assigned = new Set(), blobs = [], timings = []; let cases = 0, failedCases = 0; let version;
+  const assigned = new Set(), blobs = [], timings = [], integrity = []; let cases = 0, failedCases = 0; let version;
   for (const [i, folder] of folders.entries()) {
     const children = await readdir(path.join(input, folder));
     assert.equal(children.length, 1); assert.match(children[0], /^\d+$/);
@@ -71,8 +99,10 @@ export async function validateInputs(input, context, expected) {
     assert.ok([0, 1].includes(disposition.runnerExitCode)); assert.equal(disposition.exportFailed, false);
     assert.equal(disposition.report, 'copied'); assert.equal(disposition.outcomes, 'copied'); assert.equal(disposition.coverage, 'partial');
     assert.equal(container.exitCode, disposition.runnerExitCode); assert.equal(container.oomKilled, false);
-    const terminal = terminalCases(await json(path.join(directory, 'vitest.json')), await json(path.join(directory, 'outcomes.json')),
+    const report = await json(path.join(directory, 'vitest.json'));
+    const terminal = terminalCases(report, await json(path.join(directory, 'outcomes.json')),
       meta.files.map(file => path.join(expected.root, file)));
+    integrity.push({ partition: i + 1, ...counterIntegrity(report.coverageMap, expected.sources, expected.root) });
     // Exit1 is diagnostic input only when every result is terminal and at least
     // one failed case is corroborated. Setup/native-loss exits are not waived.
     assert.equal(disposition.runnerExitCode, terminal.failed ? 1 : 0);
@@ -85,7 +115,7 @@ export async function validateInputs(input, context, expected) {
     assert.ok(Number.isFinite(timings.at(-1).containerSeconds) && timings.at(-1).containerSeconds >= 0);
   }
   assert.deepEqual([...assigned].sort(), expected.tests);
-  return { blobs, cases, failedCases, timings, version };
+  return { blobs, cases, failedCases, timings, version, integrity };
 }
 
 export function summary(data, sources, root) {
@@ -110,8 +140,8 @@ export function summary(data, sources, root) {
     ...Object.entries({ total: data.total, ...packages }).map(([name, values]) => `| ${name} | ${metrics.map(m => percent(values[m])).join(' | ')} |`)].join('\n') + '\n';
 }
 
-export function mergeExitCode(result, failedCases) {
-  return (result.code ?? 1) || (failedCases ? 1 : 0);
+export function mergeExitCode(result, failedCases, counterIssues = 0) {
+  return (result.code ?? 1) || (failedCases || counterIssues ? 1 : 0);
 }
 
 async function merge(input, output) {
@@ -127,22 +157,34 @@ async function merge(input, output) {
     child.once('error', () => resolve({ code: null, signal: null, spawnFailed: true }));
     child.once('close', (code, signal) => resolve({ code, signal, spawnFailed: false }));
   });
-  process.exitCode = mergeExitCode(result, validated.failedCases);
+  const elapsedSeconds = (Date.now() - started) / 1000;
+  const merged = counterIntegrity(await json(path.join(output, 'coverage-final.json')).catch(() => null), expected.sources, root);
+  const issueCount = validated.integrity.reduce((n, p) => n + p.issueCount, 0) + merged.issueCount;
+  const integrity = { valid: issueCount === 0, issueCount, partitions: validated.integrity, merged };
+  const diagnostic = validated.failedCases > 0 || !integrity.valid;
+  process.exitCode = mergeExitCode(result, validated.failedCases, issueCount);
   await mkdir(output, { recursive: true });
   await writeFile(path.join(output, 'merge.json'), JSON.stringify({ kind: 'coverage-merge-replay', context, ...result,
-    exitCode: process.exitCode, diagnostic: validated.failedCases > 0, failedTerminalCases: validated.failedCases,
-    elapsedSeconds: (Date.now() - started) / 1000, reportedTerminalCases: validated.cases, timings: validated.timings }) + '\n');
+    exitCode: process.exitCode, diagnostic, integrity, failedTerminalCases: validated.failedCases,
+    elapsedSeconds, reportedTerminalCases: validated.cases, timings: validated.timings }) + '\n');
   // Threshold failure still leaves the native reports; do not erase its exit.
   const text = summary(await json(path.join(output, 'coverage-summary.json')), expected.sources, root);
-  const status = validated.failedCases
-    ? `**DIAGNOSTIC ONLY: ${validated.failedCases} failed terminal test(s). Tests and CI remain failed.**`
+  const status = diagnostic
+    ? `**DIAGNOSTIC ONLY: ${validated.failedCases} failed terminal test(s); ${issueCount} raw counter integrity issue(s). CI remains failed.**`
     : 'All input test cases are terminal with no failed cases; coverage thresholds remain required.';
-  await writeFile(path.join(output, 'summary.md'), status + '\n\n' + text +
+  const code = value => '`' + String(value ?? '').replace(/[`|<>\r\n]/g, '?') + '`';
+  const audits = [...validated.integrity.map(p => ({ phase: `partition ${p.partition}`, ...p })), { phase: 'merged', ...merged }];
+  const details = audits.filter(a => a.issueCount).map(a => `\n### ${a.phase}: ${a.issueCount} raw counter issue(s)\n\n` +
+    `Samples: ${a.samples.length}; truncated: ${a.truncated}. Raw values are unchanged.\n\n` +
+    '| File | Metric | Counter | Branch | Value | Reason |\n|---|---|---|---|---|---|\n' +
+    a.samples.map(s => `| ${[s.file, s.metric, s.counter, s.branch, s.value, s.reason].map(code).join(' | ')} |`).join('\n')).join('\n');
+  await writeFile(path.join(output, 'summary.md'), status + '\n\n' +
+    (issueCount ? 'Raw counters failed integrity checks; percentages below are diagnostic, not a valid baseline.\n\n' : '') + text +
     `\nContext: \`${context}\`. Native merge code: ${result.code}; signal: ${result.signal}; final exit: ${process.exitCode}.\n` +
     'A nonzero native merge exit alone does not distinguish replayed test failures from threshold failures.\n\n' +
     '| Partition | Native test exit | Failed cases | Container seconds (tests + coverage) |\n|---|---|---|---|\n' +
-    validated.timings.map(t => `| ${t.partition} | ${t.runnerExitCode} | ${t.failedCases} | ${t.containerSeconds.toFixed(3)} |`).join('\n') + '\n');
-  process.exitCode = mergeExitCode(result, validated.failedCases);
+    validated.timings.map(t => `| ${t.partition} | ${t.runnerExitCode} | ${t.failedCases} | ${t.containerSeconds.toFixed(3)} |`).join('\n') + '\n' + details);
+  process.exitCode = mergeExitCode(result, validated.failedCases, issueCount);
 }
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
   const [command, input, output, ...extra] = process.argv.slice(2);

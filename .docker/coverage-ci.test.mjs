@@ -13,7 +13,8 @@ const context = 'a'.repeat(40) + ':321:1';
 async function fixture(t) {
   const input = await mkdtemp(path.join(os.tmpdir(), 'aih-coverage-input-'));
   t.after(() => rm(input, { recursive: true, force: true }));
-  const expected = { root: '/app', digest: 'synthetic-source-digest', tests: [1, 2, 3, 4].map(n => `packages/core/src/${n}.test.ts`) };
+  const expected = { root: '/app', digest: 'synthetic-source-digest', sources: ['packages/core/src/value.ts'],
+    tests: [1, 2, 3, 4].map(n => `packages/core/src/${n}.test.ts`) };
   const directories = [];
   for (const index of [1, 2, 3, 4]) {
     const directory = path.join(input, `unit-results-partition-${index}-attempt-1`, '123'); directories.push(directory);
@@ -24,7 +25,8 @@ async function fixture(t) {
       'coverage/shard.json': { version: 1, context, root: '/app', digest: expected.digest, vitestVersion: '5.0.3', shard: { index, count: 4 }, discoveredFiles: expected.tests, files, startedAt: 1, finishedAt: 2 },
       'export.json': { runnerExitCode: 0, report: 'copied', outcomes: 'copied', exportFailed: false, coverage: 'partial' },
       'container.json': { exitCode: 0, oomKilled: false, startedAt: '2026-12-05T00:00:00Z', finishedAt: '2026-12-05T00:00:01Z' },
-      'vitest.json': { success: true, numTotalTests: 1, numFailedTests: 0, testResults: [{ name, assertionResults: [{ ancestorTitles: ['scope'], title: 'case', status: 'passed' }] }] },
+      'vitest.json': { success: true, numTotalTests: 1, numFailedTests: 0,
+        coverageMap: { '/app/packages/core/src/value.ts': { s: { 0: 1 }, f: { 0: 1 }, b: { 0: [1, 0] } } }, testResults: [{ name, assertionResults: [{ ancestorTitles: ['scope'], title: 'case', status: 'passed' }] }] },
       'outcomes.json': { version: 1, unhandledErrors: 0, cases: [{ file: name, id: 'id', name: 'scope > case', mode: 'run', state: 'passed' }] },
       'coverage/blob.json': blob,
     };
@@ -85,9 +87,39 @@ test('complete terminal failures are diagnostic inputs, not successful tests', a
 test('diagnostic publication never overrides producer or native merge failure', () => {
   assert.equal(coverage.mergeExitCode({ code: 0 }, 0), 0);
   assert.equal(coverage.mergeExitCode({ code: 0 }, 1), 1);
+  assert.equal(coverage.mergeExitCode({ code: 0 }, 0, 1), 1);
+  assert.equal(coverage.mergeExitCode({ code: 7 }, 0, 1), 7);
   assert.equal(coverage.mergeExitCode({ code: 1 }, 0), 1);
   assert.equal(coverage.mergeExitCode({ code: 7 }, 1), 7);
   assert.equal(coverage.mergeExitCode({ code: null, signal: 'SIGSEGV' }, 0), 1);
+});
+
+test('negative producer counters remain diagnostic even when final counts are positive', async t => {
+  const f = await fixture(t), file = '/app/packages/core/src/value.ts';
+  await change(f.directories[0], 'vitest.json', r => { r.coverageMap[file].b[0][1] = -2; });
+  const result = await validateInputs(f.input, context, f.expected);
+  assert.equal(result.failedCases, 0);
+  assert.equal(result.integrity[0].issueCount, 1);
+  assert.deepEqual(result.integrity[0].samples[0], { file: f.expected.sources[0], metric: 'b', counter: '0', branch: 1, value: -2, reason: 'negative' });
+  const merged = coverage.counterIntegrity({ [file]: { s: { 0: 4 }, f: { 0: 4 }, b: { 0: [4, 3] } } }, f.expected.sources, '/app');
+  assert.equal(merged.valid, true);
+  assert.equal(coverage.mergeExitCode({ code: 0 }, 0, result.integrity.reduce((n, p) => n + p.issueCount, 0)), 1);
+  assert.equal(JSON.parse(await readFile(path.join(f.directories[0], 'vitest.json'), 'utf8')).coverageMap[file].b[0][1], -2);
+  assert.equal(JSON.parse(await readFile(path.join(f.directories[0], 'export.json'), 'utf8')).runnerExitCode, 0);
+});
+
+test('raw counter integrity checks all metrics and bounds diagnostics without changing values', () => {
+  const file = '/app/packages/core/src/value.ts', sources = ['packages/core/src/value.ts'];
+  const data = { [file]: { s: Object.fromEntries(Array.from({ length: 30 }, (_, i) => [i, -1])), f: { 0: null }, b: { 0: [-2, 0.5] } } };
+  const before = JSON.stringify(data), result = coverage.counterIntegrity(data, sources, '/app');
+  assert.equal(result.valid, false); assert.equal(result.issueCount, 33);
+  assert.equal(result.samples.length, 20); assert.equal(result.truncated, true);
+  assert.equal(JSON.stringify(data), before);
+  for (const map of [undefined, {}, { [file]: { s: {}, f: {}, b: { 0: null } } },
+    { [file]: { s: { 0: { valueOf: null, toString: null } }, f: {}, b: {} } }]) {
+    assert.equal(coverage.counterIntegrity(map, sources, '/app').valid, false);
+  }
+  assert.equal(coverage.counterIntegrity({ [file]: { s: { 0: 0 }, f: {}, b: { 0: [0, 2] } } }, sources, '/app').valid, true);
 });
 
 test('missing, duplicate, stale and native-loss partitions never become diagnostic coverage', async t => {
