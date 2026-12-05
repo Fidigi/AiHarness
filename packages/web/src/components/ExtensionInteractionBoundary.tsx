@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ComponentType, type ReactNode, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ComponentType, type RefObject } from 'react';
 import type { ExtensionInteractionSnapshot } from '@ai-harness/core';
 import type { TranslationFunction } from '../i18n/types';
 
@@ -6,10 +6,12 @@ export interface ExtensionInteractionDialogProps {
   request: ExtensionInteractionSnapshot;
   waitingCount: number;
   onResolve(response: { cancelled: boolean; value?: unknown }): Promise<void>;
+  /** Native headless component input; factories stay in Node. */
+  componentInput?(keys: string[]): Promise<void>;
+  componentPending?: boolean;
   restoreFocusRef: RefObject<HTMLElement | null>;
   canRestoreFocus?(): boolean;
   canFocusInitially?(): boolean;
-  renderOutput(content: string): ReactNode;
   t: TranslationFunction;
 }
 interface BoundaryProps extends Omit<ExtensionInteractionDialogProps, 'onResolve'> {
@@ -83,7 +85,7 @@ export default function ExtensionInteractionBoundary(props: BoundaryProps) {
   };
   const messages = interactionLoadingMessages(props.locale);
   // Loading grants neither a modal nor a focus trap. Its rejection stays cached.
-  return <section className="session-info" aria-label={props.request.title} aria-busy={!failed}>
+  return <section className="extension-interaction-pending" aria-label={props.request.title} aria-busy={!failed}>
     <h3>{props.request.title}</h3>
     {props.waitingCount > 0 && <p>{props.t('chat.extensionInteraction.waiting', { count: props.waitingCount })}</p>}
     {props.request.message && <p>{props.request.message}</p>}

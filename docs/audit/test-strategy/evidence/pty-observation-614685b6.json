@@ -1,0 +1,605 @@
+{
+  "scope": "Local continuation after CI46843076691. Separate discovery projection observation, controlled budget oracle counterexample and smaller scoped candidate checks. No push/CI rerun and no full qualification/flake-rate claim.",
+  "before": {
+    "image": "261b2aaefb8eb9228ad887aaeb6a3a1cabb08ca9d1c318f5fdabfb884e261117",
+    "inputs": {
+      "node": "v24.15.0",
+      "v8": "13.6.233.17-node.48",
+      "files": {
+        "packages/cli/src/cli/resource-discovery-process.test.ts": "fc5841d4967c9c901c37ba333fdebf24f2065b1ecb45e3dda35563398d7926dc",
+        "packages/cli/src/cli/thinking-budgets-process.test.ts": "82f47903db6e98fcf4e03b74f9a1de6c131f57f8a7f4361799afad770c81b2d6",
+        "packages/cli/src/cli/terminal-output.test.ts": "e72cb11e852731cf9f19f3deb29f03d5688f9a3bb3b867a3fa98a350e35aecb5",
+        "packages/cli/src/cli/fixtures/terminal-output.mjs": "a58598d5e2a11408905c9eed84ed4852a085a0992e1f659ca96c88d9d326ff85",
+        "packages/cli/dist/index.js": "c4f47e8eeb90d8dc72f29226f44217028d26461959e464387065331243bc6acd",
+        "packages/core/dist/index.js": "46be7d6ad06f022f9f4d3154d8535515f3d662eec9644b8dff6826f1d2eba1d3",
+        "packages/server/dist/index.js": "b9292dc0ebe17e75057876dbf17b3b07c58891666b8afcda72f0be6ae104e9fb",
+        "packages/web/dist/index.html": "66b42650b61699e00ba4cf5c4a1f7771871250e18dd1e61b616404dbf230d24c"
+      }
+    },
+    "planSha256": "8f506940d5c5b68ee2e2326d22ab0e236b57a4d57a984896c5ae56c672b69c92",
+    "slots": [
+      {
+        "name": "before-1",
+        "exitCode": 0,
+        "oomKilled": false,
+        "watchdogExit": 0,
+        "passed": 2,
+        "failed": 0,
+        "unselected": 43,
+        "cases": [
+          {
+            "name": "CLI discovery suppression retains explicit Markdown resources regular/prompt: genuine PTY reload keeps explicit resources, ignores new settings and invokes fresh bytes",
+            "status": "passed",
+            "durationMs": 1010.9699310000001
+          },
+          {
+            "name": "emitted CLI thinking-budget composition interactive PTY reload refreshes the budget snapshot for the next provider turn",
+            "status": "passed",
+            "durationMs": 1345.891344
+          }
+        ],
+        "sha256": {
+          "artifacts/test-results/pty/budget.meta.json": "101442f462552b8c929cfedc1783078028ca9c7850192ad7fa7cbf53adf64e0e",
+          "artifacts/test-results/pty/budget.projected.txt": "0703f4aad8fec560754f0298517acae82fafaa781c128acafab15421a6285a06",
+          "artifacts/test-results/pty/budget.raw.txt": "275ff5714ae1103b436038525e7280e3805a49d31235cb6c00cb1b704bd35efd",
+          "artifacts/test-results/pty/discovery.meta.json": "12594bb7d41aa2b4cf3dcac6fb6a4ca790e1b3a76c1364223e81d71496b4a477",
+          "artifacts/test-results/pty/discovery.projected.txt": "5b76a6afc51696267003ab4b751b348544097b82445f2734b672b2381e514f53",
+          "artifacts/test-results/pty/discovery.raw.txt": "3aa5b7bfab4110ae89a6abf88cbf602db6702234f179811bc1ebfc54b9223d7b",
+          "artifacts/test-results/reliability/vitest.json": "bd68745f70a8b0d621f59cf014bdd110fc5337489c73e3dd969624d73bfabb1f",
+          "cleanup.log": "3b431abb312fe4e05c3e7582fda97d65818123885ba5fc81c2e1328d925faf29",
+          "container": "3b431abb312fe4e05c3e7582fda97d65818123885ba5fc81c2e1328d925faf29",
+          "copy.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+          "run.log": "7a16bd8e47d2c154c9f8ae0d4e9ee80c974b3543e6025d371685a74c04bf77ca",
+          "start.log": "3b431abb312fe4e05c3e7582fda97d65818123885ba5fc81c2e1328d925faf29",
+          "state.json": "075aa6e3eaeaac8590180acb7f82cfd03d3fab1bba7f66ad8e4d00d2c627644e",
+          "wait.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+          "wait.log": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+        }
+      },
+      {
+        "name": "before-2",
+        "exitCode": 1,
+        "oomKilled": false,
+        "watchdogExit": 0,
+        "passed": 1,
+        "failed": 1,
+        "unselected": 43,
+        "cases": [
+          {
+            "name": "CLI discovery suppression retains explicit Markdown resources regular/prompt: genuine PTY reload keeps explicit resources, ignores new settings and invokes fresh bytes",
+            "status": "failed",
+            "durationMs": 10613.732103999999
+          },
+          {
+            "name": "emitted CLI thinking-budget composition interactive PTY reload refreshes the budget snapshot for the next provider turn",
+            "status": "passed",
+            "durationMs": 1285.886781
+          }
+        ],
+        "sha256": {
+          "artifacts/test-results/pty/budget.meta.json": "02519c23e08e4f2f541640290c2fd045e9ddd0ebba3fd9f2a88de7f10a56530d",
+          "artifacts/test-results/pty/budget.projected.txt": "090f35da4aeecfdfbd2faa9b850e195acd613c3ce79490f14c1afe86394e65e0",
+          "artifacts/test-results/pty/budget.raw.txt": "2e1112a469e3a615db98856bf11f5ab9383e795ee5320ed48bac2f7ad4690902",
+          "artifacts/test-results/pty/discovery.meta.json": "c33fcabb86794fa740558584c956023b3bcac2247e733e2adaf1eb9f9e6d555b",
+          "artifacts/test-results/pty/discovery.projected.txt": "7e281b24d048797ca61f7e12fb63952462052d0e9b88c4f11a93ed506765082a",
+          "artifacts/test-results/pty/discovery.raw.txt": "d4b374aa8719d83a12970b4d578e7f97cb9b7afd211b58e6b148f85105125d21",
+          "artifacts/test-results/reliability/vitest.json": "263de802f094d76a9f8bd3da641fbb2074c7e1ebe35755f9b6a8d81bc48d8090",
+          "cleanup.log": "2febbc579f2b3a3d14f90a64e11359bdbb12c7526c09eeb329e5187a5e5e2d9c",
+          "container": "2febbc579f2b3a3d14f90a64e11359bdbb12c7526c09eeb329e5187a5e5e2d9c",
+          "copy.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+          "run.log": "59b87eddcfddb121f3a6ebf52ca330c0bbfe4ef34c6b80189d38ad0d10716aed",
+          "start.log": "2febbc579f2b3a3d14f90a64e11359bdbb12c7526c09eeb329e5187a5e5e2d9c",
+          "state.json": "0723480f37680e360f7db89397445a51168059f179a685189ddc9aca261cca87",
+          "wait.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+          "wait.log": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
+        }
+      },
+      {
+        "name": "before-3",
+        "exitCode": 0,
+        "oomKilled": false,
+        "watchdogExit": 0,
+        "passed": 2,
+        "failed": 0,
+        "unselected": 43,
+        "cases": [
+          {
+            "name": "CLI discovery suppression retains explicit Markdown resources regular/prompt: genuine PTY reload keeps explicit resources, ignores new settings and invokes fresh bytes",
+            "status": "passed",
+            "durationMs": 970.2093570000002
+          },
+          {
+            "name": "emitted CLI thinking-budget composition interactive PTY reload refreshes the budget snapshot for the next provider turn",
+            "status": "passed",
+            "durationMs": 1335.3444009999998
+          }
+        ],
+        "sha256": {
+          "artifacts/test-results/pty/budget.meta.json": "fa7dc46f020d54cc80d4f97cfbd0ecf3f5bc89dd3cc79ea1d4d4b83999344cf4",
+          "artifacts/test-results/pty/budget.projected.txt": "763230a3d5a125fec7c6cc2a01fbff3b01854436571add533fcacfbb416d666f",
+          "artifacts/test-results/pty/budget.raw.txt": "ae55df9c9e60464567782783c399e41dee1977d4e6b7d4714d99b19314fc93e4",
+          "artifacts/test-results/pty/discovery.meta.json": "8a0f7d4f969d61add52e2bad92fdf14e002abf598a86f3c10d8af296954e904e",
+          "artifacts/test-results/pty/discovery.projected.txt": "81924353e3b7690b1f88eae5403d7030a68e1194e3744b3c4e878e92747c0ad3",
+          "artifacts/test-results/pty/discovery.raw.txt": "e718772ac456c2bf9a82c98ed41fb78d1e7d21bd63a83a9b9e12bc3d9b223756",
+          "artifacts/test-results/reliability/vitest.json": "35f35c9cac1354042443126758eae606cbc71833b0d0b36c2eb93678b00a59d1",
+          "cleanup.log": "eaf5e2e71401f41c3a87b08f6c86a71277279711c914436df6f664afc411156c",
+          "container": "eaf5e2e71401f41c3a87b08f6c86a71277279711c914436df6f664afc411156c",
+          "copy.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+          "run.log": "0d4b1b4803789a1aa5f16612e05431a96badf07a153bc1c21ff8aad6381df5df",
+          "start.log": "eaf5e2e71401f41c3a87b08f6c86a71277279711c914436df6f664afc411156c",
+          "state.json": "b4d5a276a37d155aa56fed59564619463927f5f9692bed974e9ccc8225e4285d",
+          "wait.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+          "wait.log": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+        }
+      }
+    ],
+    "reportedExecutions": 6,
+    "passed": 5,
+    "failed": 1,
+    "discoveryObservation": {
+      "slot": 2,
+      "nativeFragment": "[\u001b[<1uMock AI Response]",
+      "nodeProjectionContainsWholeReply": false,
+      "completeFrameProjectionContainsWholeReply": true,
+      "nativeBusyRefusal": false,
+      "originalPollMs": 10000,
+      "limit": "Exact new local bytes captured; original CI raw bytes remain unavailable,so do not claim identical original control frame."
+    }
+  },
+  "budget": {
+    "naturalSelectedPasses": 3,
+    "pureEndHold": {
+      "name": "control-before",
+      "exitCode": 0,
+      "oomKilled": false,
+      "watchdogExit": 0,
+      "passed": 1,
+      "failed": 0,
+      "unselected": 10,
+      "cases": [
+        {
+          "name": "emitted CLI thinking-budget composition interactive PTY reload refreshes the budget snapshot for the next provider turn",
+          "status": "passed",
+          "durationMs": 2016.1666759999998
+        }
+      ],
+      "sha256": {
+        "artifacts/test-results/pty/budget-control-phase.jsonl": "46557a6b297f7f46f6112ff489032e2416b0903bb365a718593f5291dad01112",
+        "artifacts/test-results/pty/budget.meta.json": "1b83cc1ec0173ef6040d69481dca99ac0b76b30489fee142efd3e4feba1f6add",
+        "artifacts/test-results/pty/budget.projected.txt": "f2050ca8a310005c8b463ae6748c8633e6a73c660163c4809317203eb1aa8ee0",
+        "artifacts/test-results/pty/budget.raw.txt": "c4a630c40acbbe08990598b75ccc8eead16a2950d0619dc32c97d104004393d0",
+        "artifacts/test-results/reliability/vitest.json": "5a49bd4bfdcb6046c2ead82a787cde820c8e1f98da64403e6fb7bcd3d1fc861f",
+        "cleanup.log": "71b0ebcc1bcc0e8f1b3e5df1fb5f44f055bb4f3c9bf3d06d53b3444d39d67005",
+        "copy.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "run.log": "a0462a3ff4378aed83dd9d7f4942f7e1d75183a89678ae0d1a3edc75bd8cb0ae",
+        "start.log": "71b0ebcc1bcc0e8f1b3e5df1fb5f44f055bb4f3c9bf3d06d53b3444d39d67005",
+        "state.json": "a72909b9a7ff11120c9064b7d3d9bfafc1b496cdce80e0acfc2e5abef2bcc6f2",
+        "wait.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "wait.log": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      "thirdPrompt": {
+        "event": "prompt-wait-returned",
+        "monotonicMs": 2067.127976,
+        "rawOffset": 4822,
+        "replyIndex": 3529,
+        "readyIndex": 4026,
+        "readyAfterReply": true
+      },
+      "quit": {
+        "event": "quit-written",
+        "monotonicMs": 2069.617213,
+        "rawOffset": 4822,
+        "replyIndex": 3529,
+        "readyIndex": 4026,
+        "readyAfterReply": true
+      },
+      "childExit": {
+        "exitCode": 0,
+        "signal": 0
+      },
+      "nativeBusyRefusal": false,
+      "replayedOldIdleSeparatelyRecorded": false,
+      "endHold": "{\"event\":\"end-held\",\"time\":1396.784705}\n{\"event\":\"end-released\",\"time\":1919.505083}\n"
+    },
+    "replayBefore": {
+      "name": "replay-before",
+      "exitCode": 1,
+      "oomKilled": false,
+      "watchdogExit": 0,
+      "passed": 0,
+      "failed": 1,
+      "unselected": 10,
+      "cases": [
+        {
+          "name": "emitted CLI thinking-budget composition interactive PTY reload refreshes the budget snapshot for the next provider turn",
+          "status": "failed",
+          "durationMs": 11283.316868
+        }
+      ],
+      "sha256": {
+        "artifacts/test-results/pty/budget-control-phase.jsonl": "ab259178d08c2c87186532a35da6dda902ab1f3ee551f12a5fb9754b079da4f8",
+        "artifacts/test-results/pty/budget.meta.json": "98850aac800d7d2a03e7fb1127520e78f1e7abf2815046a33e4e44fd27fdf406",
+        "artifacts/test-results/pty/budget.projected.txt": "2c0ee103e5bfa577b35a67332f8cef2cf11bb0b7f15792bd530761173085f0f9",
+        "artifacts/test-results/pty/budget.raw.txt": "0d8ac2204a1195db3f2199a63b746fe1f5bb74cbef725ae743d8fe5d96922452",
+        "artifacts/test-results/reliability/vitest.json": "7f29266f036d04806b1194d22cd151049a5c537ff8dcaab3cbf4dc77fc30beed",
+        "cleanup.log": "07a5b47c5f918989d2a658363de7c3893254b18b4e2223580b4aa64833e251ef",
+        "copy.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+        "run.log": "944e90af26b81eabe180896cbdc7d6123713efc218972d825c9e96400f8d0e0c",
+        "start.log": "07a5b47c5f918989d2a658363de7c3893254b18b4e2223580b4aa64833e251ef",
+        "state.json": "0b4600ab69445dff55659ff921f38a748600c3fb519567a58beea4ec7ef1cea2",
+        "wait.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "wait.log": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
+      },
+      "thirdPrompt": {
+        "event": "prompt-wait-returned",
+        "monotonicMs": 1375.783166,
+        "rawOffset": 4290,
+        "replyIndex": 3529,
+        "readyIndex": 3126,
+        "readyAfterReply": false
+      },
+      "quit": {
+        "event": "quit-written",
+        "monotonicMs": 1377.276788,
+        "rawOffset": 4290,
+        "replyIndex": 3529,
+        "readyIndex": 3126,
+        "readyAfterReply": false
+      },
+      "childExit": null,
+      "nativeBusyRefusal": true,
+      "replayedOldIdleSeparatelyRecorded": true,
+      "endHold": "{\"event\":\"end-held\",\"time\":1257.886402}\n{\"event\":\"end-released\",\"time\":1762.188343}\n"
+    },
+    "replayAfter": {
+      "name": "replay-after",
+      "exitCode": 0,
+      "oomKilled": false,
+      "watchdogExit": 0,
+      "passed": 1,
+      "failed": 0,
+      "unselected": 10,
+      "cases": [
+        {
+          "name": "emitted CLI thinking-budget composition interactive PTY reload refreshes the budget snapshot for the next provider turn",
+          "status": "passed",
+          "durationMs": 1943.787918
+        }
+      ],
+      "sha256": {
+        "artifacts/test-results/pty/budget-control-phase.jsonl": "d70ec1b541fdcb57224ef3c14410428afb5ae638c12d433afb384a25da0dec77",
+        "artifacts/test-results/pty/budget.meta.json": "e3e320b9bd59c8bcf8d603937b5404338f3a9ba80b1d5e511a25a689c9868986",
+        "artifacts/test-results/pty/budget.projected.txt": "92f81b6645f7d9bc2d55469bb190e8b711407be74a278b99fa51be6f9259ed21",
+        "artifacts/test-results/pty/budget.raw.txt": "478cdedd4f8c287466991543a1db87630f0c9e78a94e2f422092fc54dd06eb69",
+        "artifacts/test-results/reliability/vitest.json": "a182bacf775e6ba5214f1d6668d67614566e79eb9683bee7e9782f1164ddb3dc",
+        "cleanup.log": "260ec7f1c8a98d0d466bade280c3eb7942f5006b2bcc9e24f497a0e85efdb3b6",
+        "copy.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "run.log": "82e7405587b6d22c98d373a7f73aa1026a9698c5c7d656ff44c0d9b6f222ef57",
+        "start.log": "260ec7f1c8a98d0d466bade280c3eb7942f5006b2bcc9e24f497a0e85efdb3b6",
+        "state.json": "ffd6dd36c5168941d5a3faef030485edc776949e3103e74c8e207404c579cf5a",
+        "wait.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "wait.log": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      "thirdPrompt": {
+        "event": "prompt-wait-returned",
+        "monotonicMs": 1986.757652,
+        "rawOffset": 4822,
+        "replyIndex": 3529,
+        "readyIndex": 4026,
+        "readyAfterReply": true
+      },
+      "quit": {
+        "event": "quit-written",
+        "monotonicMs": 1988.402828,
+        "rawOffset": 4822,
+        "replyIndex": 3529,
+        "readyIndex": 4026,
+        "readyAfterReply": true
+      },
+      "childExit": {
+        "exitCode": 0,
+        "signal": 0
+      },
+      "nativeBusyRefusal": false,
+      "replayedOldIdleSeparatelyRecorded": true,
+      "endHold": "{\"event\":\"end-held\",\"time\":1313.660397}\n{\"event\":\"end-released\",\"time\":1833.751288}\n"
+    },
+    "control": "Exactly one pure real third agent:end500ms hold (PASS),then separately declared baseline/candidate stale-observer-delivery counterexample. Third low6000 provider snapshot selects the real end callback. Hold the sole fixture end listener500ms; baseline adds that listener,candidate injects the same hold before its new next-tick receipt. No second unrelated end listener is introduced. Replay an actually captured reload-idle suffix into observation only,never PTY or native log. Native byte journal remains unchanged by replay.",
+    "limit": "This invalidates the old fixture oracle under controlled delivery,not the historical CI causal chain or every arbitrary asynchronous extra extension. The next-tick receipt belongs to this explicitly loaded synthetic fixture,not a public all-extension completion API."
+  },
+  "correction": {
+    "files": [
+      "packages/cli/src/cli/resource-discovery-process.test.ts",
+      "packages/cli/src/cli/terminal-output.test.ts",
+      "packages/cli/src/cli/thinking-budgets-process.test.ts"
+    ],
+    "change": "Discovery uses existing complete-frame projection; add captured opening-bracket decoder vector. Budget observer records agent:end at next event-loop tick; PTY waits exact completed-turn count and projected latest response then later ready/prompt,plus later ready/prompt after reload. Keep original budget/value/exit assertions and observation deadlines.",
+    "unchanged": "Application/refusal/trust/security/quota policy,all parent/child deadlines,Node/Chromium flags,PNG references and screenshot tolerances. No temporary observer/replay/runtime hook committed.",
+    "image": "614685b6b6c04dc6673935370a0a977363407fe7c87237d410f7cd99f7bcfc75",
+    "inputs": {
+      "node": "v24.15.0",
+      "v8": "13.6.233.17-node.48",
+      "files": {
+        "packages/cli/src/cli/resource-discovery-process.test.ts": "45bcaa5da9e1a19c64ca25eea3980ae574f6ed83c5a4e9ebd0d50682c7b5a3d0",
+        "packages/cli/src/cli/thinking-budgets-process.test.ts": "00c755aa12968c1964d25852446e9d1679eb119df01fca9038acbe6b3a201174",
+        "packages/cli/src/cli/terminal-output.test.ts": "765e9f508c3c1d7b41bd65d687020332c5c98898e7aaccf016085b56a44fd3e5",
+        "packages/cli/src/cli/fixtures/terminal-output.mjs": "a58598d5e2a11408905c9eed84ed4852a085a0992e1f659ca96c88d9d326ff85",
+        "packages/cli/dist/index.js": "c4f47e8eeb90d8dc72f29226f44217028d26461959e464387065331243bc6acd",
+        "packages/core/dist/index.js": "46be7d6ad06f022f9f4d3154d8535515f3d662eec9644b8dff6826f1d2eba1d3",
+        "packages/server/dist/index.js": "b9292dc0ebe17e75057876dbf17b3b07c58891666b8afcda72f0be6ae104e9fb",
+        "packages/web/dist/index.html": "66b42650b61699e00ba4cf5c4a1f7771871250e18dd1e61b616404dbf230d24c"
+      }
+    }
+  },
+  "fullOwnerFailure": {
+    "command": "make test RUN_ID=pty-discovery-budget-final IMAGE_TEST_RUN=ai-harness:pty-discovery-budget-final TEST_ARGS=three owning files",
+    "makeExitCode": 2,
+    "container": {
+      "imageId": "sha256:614685b6b6c04dc6673935370a0a977363407fe7c87237d410f7cd99f7bcfc75",
+      "status": "exited",
+      "exitCode": 139,
+      "oomKilled": false,
+      "startedAt": "2026-12-02T10:00:31.991202516Z",
+      "finishedAt": "2026-12-02T10:00:41.459323603Z"
+    },
+    "collection": {
+      "runnerExitCode": 139,
+      "report": "unavailable",
+      "exportFailed": true
+    },
+    "plannedCases": 52,
+    "caseOutcomesReported": 0,
+    "classification": "Fatal error/unreachable code and SIGSEGV text;container139/non-OOM. Native JSON unavailable. No case execution counts are invented and this command is not retried.",
+    "logSha256": "aa1cfeb001659a3e94a40af5f805f03a8415c3f991c7cb5284793458504f5c35",
+    "exportSha256": {
+      "container.json": "272e8055744892bc64dbd9ad5e326cab5e91d0faa5d84d6acb6639d94ddfcae9",
+      "export.json": "7091b4b172424ca0caeb94715de7e82db2f44b2e9466498c95c78e685e5d899e"
+    }
+  },
+  "independent": {
+    "workspaceParity": {
+      "exitCode": 0,
+      "logSha256": "05a0c5c20da0602a4eb6833d8ae44871b6ebb60530ec61c9f5ea28fb302e13ec"
+    },
+    "threeStrictRoots": {
+      "exitCode": 0,
+      "logSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "changedBranches": {
+      "name": "changed-branches",
+      "exitCode": 0,
+      "oomKilled": false,
+      "watchdogExit": 0,
+      "passed": 12,
+      "failed": 0,
+      "unselected": 40,
+      "cases": [
+        {
+          "name": "CLI discovery suppression retains explicit Markdown resources regular/skill: genuine PTY reload keeps explicit resources, ignores new settings and invokes fresh bytes",
+          "status": "passed",
+          "durationMs": 987.1262060000001
+        },
+        {
+          "name": "CLI discovery suppression retains explicit Markdown resources regular/prompt: genuine PTY reload keeps explicit resources, ignores new settings and invokes fresh bytes",
+          "status": "passed",
+          "durationMs": 940.0886110000001
+        },
+        {
+          "name": "CLI discovery suppression retains explicit Markdown resources fullscreen/skill: genuine PTY reload keeps explicit resources, ignores new settings and invokes fresh bytes",
+          "status": "passed",
+          "durationMs": 1005.9706630000005
+        },
+        {
+          "name": "CLI discovery suppression retains explicit Markdown resources fullscreen/prompt: genuine PTY reload keeps explicit resources, ignores new settings and invokes fresh bytes",
+          "status": "passed",
+          "durationMs": 945.2844150000001
+        },
+        {
+          "name": "projects Kitty acquisition without inventing or removing printable suffixes",
+          "status": "passed",
+          "durationMs": 0.9964959999999934
+        },
+        {
+          "name": "projects Kitty restoration without inventing or removing printable suffixes",
+          "status": "passed",
+          "durationMs": 0.09982800000000225
+        },
+        {
+          "name": "projects Kitty restoration during response without inventing or removing printable suffixes",
+          "status": "passed",
+          "durationMs": 0.06663199999999847
+        },
+        {
+          "name": "projects Kitty restoration after response bracket without inventing or removing printable suffixes",
+          "status": "passed",
+          "durationMs": 0.10194300000000567
+        },
+        {
+          "name": "projects terminal version query without inventing or removing printable suffixes",
+          "status": "passed",
+          "durationMs": 0.08590300000000184
+        },
+        {
+          "name": "projects literal suffix and color without inventing or removing printable suffixes",
+          "status": "passed",
+          "durationMs": 0.05387699999999995
+        },
+        {
+          "name": "projects OSC title without inventing or removing printable suffixes",
+          "status": "passed",
+          "durationMs": 0.06889700000000687
+        },
+        {
+          "name": "emitted CLI thinking-budget composition interactive PTY reload refreshes the budget snapshot for the next provider turn",
+          "status": "passed",
+          "durationMs": 1334.24133
+        }
+      ],
+      "sha256": {
+        "artifacts/test-results/reliability/vitest.json": "b59137b0ff557c1d083b9699e17cc7f7c674a7dfbe9e2ac6774fc805502e7bca",
+        "cleanup.log": "fbffc1727d695e509976bf948f284c79fdde3266ac535483d19583f4bff58e60",
+        "copy.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "run.log": "ce8744f850452acbdc5dbfbc518400c9be65f8290359647bca333ddbf1fef7bb",
+        "start.log": "fbffc1727d695e509976bf948f284c79fdde3266ac535483d19583f4bff58e60",
+        "state.json": "4d60a72d7030f83a62bb20fa5c450b8120b6405429098a3701680fb486f0facd",
+        "wait.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "wait.log": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      }
+    },
+    "selectedSlots": [
+      {
+        "name": "after-1",
+        "exitCode": 0,
+        "oomKilled": false,
+        "watchdogExit": 0,
+        "passed": 2,
+        "failed": 0,
+        "unselected": 43,
+        "cases": [
+          {
+            "name": "CLI discovery suppression retains explicit Markdown resources regular/prompt: genuine PTY reload keeps explicit resources, ignores new settings and invokes fresh bytes",
+            "status": "passed",
+            "durationMs": 915.0196439999997
+          },
+          {
+            "name": "emitted CLI thinking-budget composition interactive PTY reload refreshes the budget snapshot for the next provider turn",
+            "status": "passed",
+            "durationMs": 1279.4938200000001
+          }
+        ],
+        "sha256": {
+          "artifacts/test-results/pty/budget.meta.json": "f5a5850b722e9434a9771eca7c44f0d1e962240a62d07fc44438ded0149005ce",
+          "artifacts/test-results/pty/budget.projected.txt": "bf4a826b75dd6f5e7b7feff286557947cf24864231e9bdaa14f2cfa963ae2688",
+          "artifacts/test-results/pty/budget.raw.txt": "c4ff2e8f3d291b77881072eeacfd08031bc77eb03a46776ea8a87d17beddf534",
+          "artifacts/test-results/pty/discovery.meta.json": "4b16871b1eb464f30c64a82f73832db9ecdc87e5f66736de754164b55141a3b7",
+          "artifacts/test-results/pty/discovery.projected.txt": "5a007e60866c7226f384856150a4b4affa06ebbf4a8c7094fcb1c7e0cdb4823a",
+          "artifacts/test-results/pty/discovery.raw.txt": "5493cdfe1996c512d05bcbeea460249da2203d725fbf66bdd371313d26423884",
+          "artifacts/test-results/reliability/vitest.json": "e59e948230335294a883362a112442674af7ee34cc746caf352e4a44caa5bee5",
+          "cleanup.log": "3419e3c7ab53142d63b1a64ce118df15fbee9d903e00a78f9cce1582b593c2a4",
+          "copy.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+          "run.log": "423636b585fb45216ee5e2a1966373714609973908113bd4847cd4e1a8c0daf2",
+          "start.log": "3419e3c7ab53142d63b1a64ce118df15fbee9d903e00a78f9cce1582b593c2a4",
+          "state.json": "17cc81be6e89086fa012ee429624d7a695575becac289fac232df378502d852c",
+          "wait.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+          "wait.log": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+        }
+      },
+      {
+        "name": "after-2",
+        "exitCode": 0,
+        "oomKilled": false,
+        "watchdogExit": 0,
+        "passed": 2,
+        "failed": 0,
+        "unselected": 43,
+        "cases": [
+          {
+            "name": "CLI discovery suppression retains explicit Markdown resources regular/prompt: genuine PTY reload keeps explicit resources, ignores new settings and invokes fresh bytes",
+            "status": "passed",
+            "durationMs": 972.7688739999999
+          },
+          {
+            "name": "emitted CLI thinking-budget composition interactive PTY reload refreshes the budget snapshot for the next provider turn",
+            "status": "passed",
+            "durationMs": 1336.637884
+          }
+        ],
+        "sha256": {
+          "artifacts/test-results/pty/budget.meta.json": "74755b15b3d6acf01e6a6894efedbf86ee98473497f516b1302eae9a01809a24",
+          "artifacts/test-results/pty/budget.projected.txt": "c972d520f8d229ff769205a058d7b59a2035864bfa6fd85edefef540ad541a60",
+          "artifacts/test-results/pty/budget.raw.txt": "0238fbf9490862e3f9e9cf5261a0feabf35fba03f1844062af59bcd76a43091a",
+          "artifacts/test-results/pty/discovery.meta.json": "d48c0bf0d229db0964db3fac3cd128fbc4cb186edff49db0ede072b44db15045",
+          "artifacts/test-results/pty/discovery.projected.txt": "e85aee010ff14f9e6fc5e2cf70a69cc8dc2f3021245b9cf3bac1ba949b866fe8",
+          "artifacts/test-results/pty/discovery.raw.txt": "8715b6eacb00712875f1e3a7c01fb4ff887fe310097ea32376d647b8349b6043",
+          "artifacts/test-results/reliability/vitest.json": "83a69bb24640a936103178d05c275c185930baf8efefb66cb3970049fc16c7a4",
+          "cleanup.log": "5fa2f1292e94e1a59b9c96e7bb0136a3999ceec404b94f67590fd9dd4ef44236",
+          "copy.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+          "run.log": "c601dafc9e2581a7e3a41c6e877cb345ada5edfd330fd3b9c0ea76b353d9a1f0",
+          "start.log": "5fa2f1292e94e1a59b9c96e7bb0136a3999ceec404b94f67590fd9dd4ef44236",
+          "state.json": "bec07642e8c4bffe08eb8b3aa9084466b8cbb9057ac734cfaf8883da65511976",
+          "wait.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+          "wait.log": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+        }
+      },
+      {
+        "name": "after-3",
+        "exitCode": 0,
+        "oomKilled": false,
+        "watchdogExit": 0,
+        "passed": 2,
+        "failed": 0,
+        "unselected": 43,
+        "cases": [
+          {
+            "name": "CLI discovery suppression retains explicit Markdown resources regular/prompt: genuine PTY reload keeps explicit resources, ignores new settings and invokes fresh bytes",
+            "status": "passed",
+            "durationMs": 970.6048769999998
+          },
+          {
+            "name": "emitted CLI thinking-budget composition interactive PTY reload refreshes the budget snapshot for the next provider turn",
+            "status": "passed",
+            "durationMs": 1329.405865
+          }
+        ],
+        "sha256": {
+          "artifacts/test-results/pty/budget.meta.json": "304c59f3c848974a715e933cf3d280fcc7ce1c0611763e4741a3690c027ba4bc",
+          "artifacts/test-results/pty/budget.projected.txt": "e46433bad4810f0405416495f37a606775939ad17f29d29b7cea13450092bea5",
+          "artifacts/test-results/pty/budget.raw.txt": "7449e945ba89188024bdc2cb20386598be373135eb58c5f2fe2243abf2ddef97",
+          "artifacts/test-results/pty/discovery.meta.json": "e30d482c351c826e97d22fae605211012ad02337487c7962606cc195f343906d",
+          "artifacts/test-results/pty/discovery.projected.txt": "588dfbb11bb3cdb6815d4f6176e1753a48418f2403e2ac664ce1c7c60a04aa99",
+          "artifacts/test-results/pty/discovery.raw.txt": "989b8117506c63d981fcae3705633052d8c77d4f8389248164c8174349de60bb",
+          "artifacts/test-results/reliability/vitest.json": "5dec2a8f9b11521f4f922ace0c1487d0e27c552bf62582ed1a5719764e8c2596",
+          "cleanup.log": "bf7300707431fcd182fb8fcd21a5efec1c2ef7e06859aac688cd29d2f920a182",
+          "copy.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+          "run.log": "241b890a47e0ac45b9535d10d488dad187567d9018b28a27af18179656f81424",
+          "start.log": "bf7300707431fcd182fb8fcd21a5efec1c2ef7e06859aac688cd29d2f920a182",
+          "state.json": "1a5241ec97632b6a9fcd29d2cdad32ceb70ba39d8f78120a2e66a7d02d08f2b9",
+          "wait.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+          "wait.log": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+        }
+      }
+    ],
+    "qualification": "Changed branches12PASS/40explicit unselected;three predeclared selected slots6PASS/43unselected each. These smaller scopes and the controlled replay do not backfill the failed/unreported complete52-case command."
+  },
+  "resources": {
+    "cpuQuota": 2,
+    "memoryBytes": 8589934592,
+    "memoryAndSwapBytes": 8589934592,
+    "sharedMemoryBytes": 1073741824,
+    "network": "none",
+    "workers": 1,
+    "retries": 0,
+    "note": "Scoped diagnostics/selected scopes;canonical Make full-owner uses unchanged ordinary profile. No global NODE_OPTIONS or native-profile waiver."
+  },
+  "plans": {
+    "plan.json": "8f506940d5c5b68ee2e2326d22ab0e236b57a4d57a984896c5ae56c672b69c92",
+    "control-plan.json": "a4bc102e337758773233e68d0015f6e3cfd2b57be686c02a93c3dcef18a11e25",
+    "replay-plan.json": "9e642d39759f2e748e1b0fa5ea77ed23d57eaac11230b2e300fd3acd7d0adae9",
+    "coverage-after-native-plan.json": "69cb953e2998eacf792011102b2ecedc36956d9fcccfb8881d6a6531851ab9de"
+  },
+  "diagnosticSourceSha256": {
+    "overlay.mjs": "25774885afc1e408e0c132e99c79fb702cc338fd8270d2cf60c2e5142faed135",
+    "before.sh": "849e977e49ef2e0cf48a22a0597d91d62c2a6e47cd544a339d1425ec17dcb580",
+    "after.sh": "720fcbad54eebeb561e53d7ea2a4744a1c2bf1fc56d2b6ae0aa7ea050c3ff5ac",
+    "control.sh": "933ef35efc49aea45bcf5c1ac57956c03c2f5a55c9ccd62ec752e158e5ac32af",
+    "make-control.mjs": "ddbe79cf727175694690062a00ec132a740845ad95e41f9ef5c9371d2e240fa4",
+    "make-control-after.mjs": "57f49845fa9e990188c93a7f3e103012ddce330408c6fa4e600fed935599545f",
+    "make-replay.mjs": "c2acd62b16722d02a40845f9b08f6b9a06351b60259501c3069df7e21b5df10d",
+    "budget-control-before.ts": "4d614f4bfbe02471015dbc933eb8dd7da2d26bb6c1813f4707a685c338a46b42",
+    "budget-control-after.ts": "c5808478afd93c99b55c72a0452bc95b7d60210c5ec7b85bafd70de26fc95e3c",
+    "budget-replay-before.ts": "d879180858a6ca6fbaa875bed174c2b81a22e1919e370d56c594544891f93968",
+    "budget-replay-after.ts": "f9eec5d637db0e37a23cc5a497efc6ef682e708bbccf78719c27903754ce7d8b"
+  },
+  "rawRoot": "/tmp/aih-close-fix/pty-discovery-budget",
+  "status": "All FIX/REL/OBS criteria stay PARTIAL. Complete-owner/native and integrated fresh-CI qualification remain open. No automatic retry,remote action or reliability closure."
+}

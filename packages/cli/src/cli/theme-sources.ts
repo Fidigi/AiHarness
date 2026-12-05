@@ -17,7 +17,7 @@ export function configuredThemeSelection(
 export async function configuredThemeSources(
   settings: ResolvedAgentSettings,
   cwd: string,
-  packages: { readonly global: readonly string[]; readonly project: readonly string[] },
+  packages: { readonly global: readonly string[]; readonly project: readonly string[]; readonly temporary?: readonly string[] },
   options: Pick<CliArguments, 'themeSources' | 'noThemes'>,
 ): Promise<ThemeSource[]> {
   const selectors: ThemeSourceSelector[] = [];
@@ -49,6 +49,7 @@ export async function configuredThemeSources(
       add(settings.projectSettings.themes, baseDir, 'project', 'settings');
     }
   }
+  add([...(packages.temporary ?? [])].reverse(), cwd, 'temporary', 'package', true);
   add(options.themeSources, cwd, 'temporary', 'cli', true);
   return discoverThemeSources(selectors, { cwd, projectTrusted: settings.projectTrusted });
 }

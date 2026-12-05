@@ -1,6 +1,6 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { request as httpRequest } from 'node:http';
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { JsonlSessionStore, MockProvider, SessionManager, type Message, type ChatResponse } from '@ai-harness/core';
@@ -11,7 +11,7 @@ function latch() { let release!: () => void; return { promise: new Promise<void>
 async function host(exclusive = false) {
   const root = await mkdtemp(path.join(os.tmpdir(), 'aih-http-compaction-'));
   const cwd = path.join(root, 'workspace');
-  const { mkdir } = await import('node:fs/promises'); await mkdir(cwd);
+  await mkdir(cwd);
   let services!: RuntimeServices;
   const server = await start({ port: 0, host: '127.0.0.1', dataDir: path.join(root, 'data'), allowedRoots: [cwd], defaultCwd: cwd,
     enableMockProvider: true, providerRenameExclusiveHost: exclusive,
@@ -21,13 +21,17 @@ async function host(exclusive = false) {
   return { root, cwd, base, services };
 }
 type Host = Awaited<ReturnType<typeof host>>;
-async function fixture(h: Host) {
-  const manager = h.services.sessionManager, store = h.services.sessionStore;
+async function seedSession(h: Host, cwd = h.cwd) {
+  const manager = h.services.sessionManager;
   manager.setCompactionSettings({ enabled: false, keepRecentTokens: 20000 });
-  const session = await manager.create({ cwd: h.cwd, autoCompaction: false });
+  const session = await manager.create({ cwd, autoCompaction: false });
   for (let index = 0; index < 6; index++) await manager.addMessage(session.id,
     { role: index % 2 ? 'assistant' : 'user', content: `Seed ${index}` }, { skipAutoCompaction: true });
   await manager.appendCustomEntry(session.id, 'private', { revision: 1 });
+  return session;
+}
+async function fixture(h: Host) {
+  const manager=h.services.sessionManager,store=h.services.sessionStore,session=await seedSession(h);
   const id = session.id, events: string[] = [], terminal = latch();
   const publish = h.services.agentRuntime.publishSessionEvent.bind(h.services.agentRuntime);
   vi.spyOn(h.services.agentRuntime, 'publishSessionEvent').mockImplementation((...args) => {
@@ -35,7 +39,7 @@ async function fixture(h: Host) {
     if (args[0] === id) { events.push(args[1]); if (args[1] === 'compaction.completed' || args[1] === 'compaction.failed') terminal.release(); }
     return event;
   });
-  const request = () => fetch(`${h.base}/api/agent/sessions/${id}/compact`, { method: 'POST',
+  const request = (targetId=id) => fetch(`${h.base}/api/agent/sessions/${targetId}/compact`, { method: 'POST',
     headers: { 'content-type': 'application/json' }, body: JSON.stringify({ provider: 'mock' }) });
   const rawRequest = () => {
     const ended = latch(); let status: number | undefined;
@@ -80,10 +84,119 @@ for (const exclusive of [false, true]) describe(`real HTTP compaction, exclusive
     } finally { finish.release(); await pending; }
   });
 
+  it('keeps the source busy until physical compaction settles',async()=>{
+    const f=await fixture(h), entered=latch(), finish=latch(),runtime=h.services.agentRuntime;
+    await h.services.trustManager.trust(h.cwd);
+    const chat=vi.spyOn(MockProvider.prototype,'chat').mockImplementation(async()=>{entered.release();await finish.promise;return answer();});
+    const pending=f.request();
+    try{
+      await entered.promise;
+      await expect(runtime.start({sessionId:f.id,cwd:h.cwd,provider:'mock',input:'must not overtake compaction'})).rejects.toThrow('déjà actif');
+      const duplicate=await f.request();expect(duplicate.status).toBe(409);expect(await duplicate.json()).toMatchObject({code:'SESSION_BUSY'});expect(chat).toHaveBeenCalledOnce();
+      if(!exclusive)expect(await runtime.createHostControl(f.id)?.activity?.read()).toMatchObject({status:'accepted',state:{idle:false}});
+      const settlement=runtime.capturePendingAgentWork(f.id);expect(settlement).toBeInstanceOf(Promise);
+      finish.release();expect((await pending).status).toBe(200);await settlement;
+      expect(runtime.capturePendingAgentWork(f.id)).toBeUndefined();expect(f.events.filter(type=>type.startsWith('compaction.'))).toEqual(['compaction.started','compaction.completed']);
+    }finally{finish.release();await pending;await h.services.trustManager.untrust(h.cwd);}
+  });
+
+  if(!exclusive)it('uses a project compaction hook only for sessions at its own root',async()=>{
+    const peer=path.join(h.cwd,'peer');await mkdir(peer);
+    await h.services.trustManager.trust(h.cwd);await h.services.trustManager.trust(peer);
+    const local=await fixture(h),foreign=await seedSession(h,peer),registry=h.services.extensionRegistry;
+    const chat=vi.spyOn(MockProvider.prototype,'chat').mockImplementation(async()=>answer());
+    const hook=vi.fn(()=>({summary:'PROJECT_COMPACTION'}));
+    await registry.load('compaction-project',api=>{api.before('before:session:compaction',hook);},
+      {cwd:h.cwd,project:true,isTrusted:()=>h.services.trustManager.isTrusted(h.cwd)});
+    try{
+      const first=await local.request(),second=await local.request(foreign.id);
+      expect(first.status,await first.clone().text()).toBe(200);expect(second.status,await second.clone().text()).toBe(200);
+      expect(await first.json()).toMatchObject({summary:'PROJECT_COMPACTION'});
+      expect(await second.json()).toMatchObject({summary:'HTTP_LIFETIME_SUMMARY'});
+      expect(hook).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({sessionId:local.id}));
+      expect(chat).toHaveBeenCalledTimes(2);
+      expect((await local.store.loadSession(local.id))?.metadata?.compactionSummary).toBe('PROJECT_COMPACTION');
+      expect((await local.store.loadSession(foreign.id))?.metadata?.compactionSummary).toBe('HTTP_LIFETIME_SUMMARY');
+    }finally{await registry.unload('compaction-project');await h.services.trustManager.untrust(peer);await h.services.trustManager.untrust(h.cwd);}
+  });
+
+  if(!exclusive)it('commits a prepared extension summary without a provider call or billed usage',async()=>{
+    const f=await fixture(h),registry=h.services.extensionRegistry;
+    const chat=vi.spyOn(MockProvider.prototype,'chat'),billed=vi.spyOn(h.services,'recordUsage');
+    let veto=true;
+    await registry.load('supply-summary',api=>{
+      api.before('before:session:compaction:prepare',()=>({summary:'Earlier summary'}));
+      api.before('before:session:compaction:prepare',()=>({summary:'Final supplied summary'}));
+      api.before('before:session:compaction:prepare',()=>{if(veto)return {cancel:true};});
+    });
+    try {
+      const before=await f.bytes();
+      expect((await f.request()).status).toBe(409);expect(await f.bytes()).toEqual(before);
+      veto=false;
+      const reply=await f.request();expect(reply.status).toBe(200);
+      expect(await reply.json()).toMatchObject({summary:'Final supplied summary'});
+      const entries=await f.store.getRawEntries(f.id);
+      const entry=entries.find(row=>row.type==='compaction');
+      expect(entry).toMatchObject({summary:'Final supplied summary'});
+      expect(entry?.provider).toBeUndefined();expect(entry?.model).toBeUndefined();expect(entry?.usage).toBeUndefined();
+      expect(chat).not.toHaveBeenCalled();expect(billed).not.toHaveBeenCalled();
+      expect(f.events).toEqual(['compaction.started','compaction.completed']);
+    } finally {await registry.unload('supply-summary');}
+  });
+
+  if(!exclusive)it('admits only opted-in command compaction and retains busy/accounting after command withdrawal',async()=>{
+    const f=await fixture(h), runtime=h.services.agentRuntime, registry=h.services.extensionRegistry;
+    await h.services.trustManager.trust(h.cwd);
+    let veto=true;
+    const preparation=vi.fn();
+    await registry.load('owned-compact',api=>{
+      api.before('before:session:compaction:prepare',event=>{preparation(event);if(veto)return false;});
+      api.registerCommand('owned-compact',{description:'Compact this conversation',handler:async(_args,ctx)=>
+        (await ctx.hostControl?.session?.apply({kind:'compact',instructions:'Preserve the committed facts'}))?.status??'absent'});
+    });
+    const entered=latch(),finish=latch(); let hold=true;
+    const chat=vi.spyOn(MockProvider.prototype,'chat').mockImplementation(async(_messages,options)=>{
+      expect(options?.tools).toEqual([]);expect(options?.systemPrompt).toContain('Preserve the committed facts');
+      if(hold){entered.release();await finish.promise;}return answer();
+    });
+    const billed=vi.spyOn(h.services,'recordUsage');
+    const compact=(acceptCommandCompaction:boolean)=>fetch(`${h.base}/api/agent/sessions/${f.id}/commands/owned-compact`,{method:'POST',
+      headers:{'content-type':'application/json'},body:JSON.stringify({acceptIdleWait:true,acceptCommandCompaction})});
+    let pending:Promise<Response>|undefined;
+    try{
+      expect(await (await compact(false)).json()).toEqual({output:'refused'});expect(preparation).not.toHaveBeenCalled();
+      const original=await f.bytes();
+      expect(await (await compact(true)).json()).toEqual({output:'failed'});
+      expect((await f.request()).status).toBe(409);
+      expect(preparation).toHaveBeenCalledTimes(2);
+      for(const [event] of preparation.mock.calls){
+        expect(Object.isFrozen(event)).toBe(true);
+        expect(event).toEqual({sessionId:f.id,firstKeptEntryId:expect.any(String),reason:'manual',signal:expect.any(AbortSignal)});
+      }
+      expect(chat).not.toHaveBeenCalled();expect(billed).not.toHaveBeenCalled();expect(await f.bytes()).toEqual(original);
+      expect(f.events.filter(type=>type.startsWith('compaction.'))).toEqual([]);
+      veto=false;hold=false;expect(await (await compact(true)).json()).toEqual({output:'accepted'});
+      expect(f.session.metadata?.compactionSummary).toBe('HTTP_LIFETIME_SUMMARY');
+      expect((await f.store.loadSession(f.id))?.metadata?.compactionSummary).toBe('HTTP_LIFETIME_SUMMARY');
+      for(let i=0;i<4;i++)await f.manager.addMessage(f.id,{role:i%2?'assistant':'user',content:`More ${i}`},{skipAutoCompaction:true});
+      const before=await f.bytes();hold=true;pending=compact(true);
+      await Promise.race([entered.promise,pending.then(res=>{throw Error(`Command completed before dispatch: HTTP ${res.status}`);})]);
+      const settlement=runtime.capturePendingAgentWork(f.id);expect(settlement).toBeInstanceOf(Promise);
+      await registry.unload('owned-compact');
+      expect(await (await pending).json()).toEqual({output:'cancelled'});
+      const stillPending=runtime.capturePendingAgentWork(f.id);expect(stillPending).toBeInstanceOf(Promise);
+      expect((await f.request()).status).toBe(409);expect(runtime.getSessionRun(f.id)).toBeUndefined();
+      finish.release();await Promise.all([settlement,stillPending]);
+      expect(await f.bytes()).toEqual(before);expect(chat).toHaveBeenCalledTimes(2);expect(billed).toHaveBeenCalledTimes(2);
+      expect(f.events.filter(type=>type.startsWith('compaction.'))).toEqual(['compaction.started','compaction.completed','compaction.started','compaction.failed']);
+    }finally{finish.release();await pending;await registry.unload('owned-compact');await h.services.trustManager.untrust(h.cwd);}
+  });
+
   it.each(['store-aba', 'journal', 'manager-binding'] as const)('withdraws an unpublished %s source without redirected persistence', async action => {
     const f = await fixture(h), entered = latch(), finish = latch(), replacement = new SessionManager();
     const disk = new JsonlSessionStore(path.join(h.root, `replacement-${f.id}`));
     vi.spyOn(MockProvider.prototype, 'chat').mockImplementation(async () => { entered.release(); await finish.promise; return answer(); });
+    const observe=vi.fn();f.manager.on('compaction:error',observe);
     const pending = f.request();
     try {
       await entered.promise;
@@ -94,8 +207,9 @@ for (const exclusive of [false, true]) describe(`real HTTP compaction, exclusive
       finish.release(); expect((await pending).status).toBe(409);
       expect(await f.manager.getRawEntries(f.id)).toEqual(before); expect(await f.bytes()).toEqual(bytes); expect(f.session.activeLeafId).toBe(leaf);
       expect(await disk.listSessionIds()).toEqual([]); expect(replacement.list()).toEqual([]);
+      expect(observe).not.toHaveBeenCalled();
       expect(f.events.filter(type => type.startsWith('compaction.'))).toEqual(['compaction.started', 'compaction.failed']);
-    } finally { finish.release(); await pending; h.services.sessionManager = f.manager; }
+    } finally { finish.release(); await pending; h.services.sessionManager = f.manager;f.manager.off('compaction:error',observe); }
   });
 
   it('withdraws disconnect before publication but holds the real operation lease until a non-cooperative provider settles', async () => {
@@ -108,9 +222,11 @@ for (const exclusive of [false, true]) describe(`real HTTP compaction, exclusive
     vi.spyOn(h.services.providerAdministration, 'withOperation').mockImplementation(async <T>(run: () => Promise<T>): Promise<T> => {
       try { return await operation(run); } finally { settled.release(); }
     });
+    const observe=vi.fn();f.manager.on('compaction:error',observe);
     const usage = vi.spyOn(h.services, 'recordUsage'), request = f.rawRequest();
     try {
       await entered.promise; request.client.destroy(); await aborted.promise; expect(signal?.aborted).toBe(true);
+      expect(h.services.agentRuntime.capturePendingAgentWork(f.id)).toBeInstanceOf(Promise);
       expect(f.events.filter(type => type.startsWith('compaction.'))).toEqual(['compaction.started']);
       expect(usage).not.toHaveBeenCalled();
       if (exclusive) await expect(h.services.providerAdministration.rename('unused-provider', async () => undefined))
@@ -118,6 +234,7 @@ for (const exclusive of [false, true]) describe(`real HTTP compaction, exclusive
       finish.release(); await f.terminal.promise; await request.ended; await settled.promise;
       expect(await f.manager.getRawEntries(f.id)).toEqual(before); expect(await f.bytes()).toEqual(bytes);
       expect(usage).toHaveBeenCalledOnce();
+      expect(observe).toHaveBeenCalledExactlyOnceWith({sessionId:f.id,automatic:false,cancelled:true,error:'Compaction cancelled'});
       expect(f.events.filter(type => type.startsWith('compaction.'))).toEqual(['compaction.started', 'compaction.failed']);
       if (exclusive) {
         const rename = vi.fn(async () => 'must stay unavailable');
@@ -125,7 +242,7 @@ for (const exclusive of [false, true]) describe(`real HTTP compaction, exclusive
           .rejects.toMatchObject({ code: 'PROVIDER_REFERENCE_STORE_UNAVAILABLE' });
         expect(rename).not.toHaveBeenCalled();
       }
-    } finally { finish.release(); request.client.destroy(); }
+    } finally { finish.release(); request.client.destroy();f.manager.off('compaction:error',observe); }
   });
 
   it.each(['normal', 'disconnect', 'store-retirement'] as const)('finishes an admitted native save across %s', async action => {

@@ -53,6 +53,31 @@ async function expectApplied(f: Awaited<ReturnType<typeof fixture>>, mode: Mode)
 }
 
 for (const mode of ['memory', 'native', 'structural'] as const) describe(`explicit compaction lifetime (${mode})`, () => {
+  it('observes only committed manual compaction and reports the stored summary',async()=>{
+    const f=await fixture(mode),receipts:unknown[]=[];
+    f.manager.onBeforeCompaction(()=>({summary:'Rewritten manual summary'}));
+    f.manager.on('compaction:end',async event=>{
+      const raw=await f.manager.getRawEntries(event.sessionId);
+      receipts.push({event,leaf:raw.at(-1)?.id,session:f.manager.captureLifecycleSource(event)?.session});
+    });
+    const boundary=f.session.messages[4]!.id;
+    await expect(f.manager.applyCompaction(f.session.id,'Refused summary',boundary,{}, {},{authorize:()=>false,commit:vi.fn()})).rejects.toMatchObject({name:'AbortError'});
+    expect(receipts).toEqual([]);
+    await f.manager.applyCompaction(f.session.id,'Original summary',boundary);
+    expect(receipts).toEqual([{event:{sessionId:f.session.id,automatic:false,summaryLength:'Rewritten manual summary'.length},leaf:f.session.activeLeafId,session:f.session}]);
+    expect(f.session.metadata?.compactionSummary).toBe('Rewritten manual summary');
+  });
+  it('refuses final native-host authorization without storage or commit',async()=>{
+    const f=await fixture(mode),before=structuredClone(f.session),commit=vi.fn(),source=f.manager.captureCompactionSource(f.session.id)!;
+    await expect(f.manager.applyCompaction(f.session.id,'Refused host summary',f.session.messages[4].id,{}, {source}, {authorize:()=>false,commit})).rejects.toMatchObject({name:'AbortError'});
+    expect(commit).not.toHaveBeenCalled();expect(f.session).toEqual(before);expect(f.writes).toHaveLength(0);
+  });
+  it('withdraws ignored final host authorization and releases the mutation queue',async()=>{
+    const f=await fixture(mode),entered=latch(),held=latch(),controller=new AbortController(),commit=vi.fn();
+    const pending=observe(f.manager.applyCompaction(f.session.id,'Late host summary',f.session.messages[4].id,{}, {signal:controller.signal,source:f.manager.captureCompactionSource(f.session.id)!}, {authorize:async()=>{entered.release();await held.promise;return true;},commit}));
+    await entered.promise;controller.abort();expect((await pending).success).toBe(false);expect(commit).not.toHaveBeenCalled();
+    await f.manager.addMessage(f.session.id,{role:'user',content:'After withdrawal'});held.release();expect(f.session.metadata?.compactionSummary).toBeUndefined();
+  });
   it('withdraws a pre-aborted publication without leaking its reason or touching context/history', async () => {
     const f = await fixture(mode), controller = new AbortController(), snapshot = structuredClone(f.session), raw = await f.manager.getRawEntries(f.session.id);
     const before = mode === 'memory' ? undefined : await f.bytes(); controller.abort('PRIVATE_ABORT_REASON');

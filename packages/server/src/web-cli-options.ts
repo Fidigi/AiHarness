@@ -55,10 +55,29 @@ export function parseWebCliArgs(
   return { port, hostname, noOpen, help };
 }
 
+export type WebInstanceCommand = { action: 'status' | 'open' | 'stop'; port?: number };
+
+export function parseWebInstanceCommand(args: string[]): WebInstanceCommand | undefined {
+  const [action, ...flags] = args;
+  if (action !== 'status' && action !== 'open' && action !== 'stop') return undefined;
+  if (!flags.length) return { action };
+  if (action !== 'status') {
+    if (flags.length === 2 && (flags[0] === '--port' || flags[0] === '-p')) return { action, port: parsePort(flags[1], '--port') };
+    if (flags.length === 1 && flags[0]?.startsWith('--port=')) return { action, port: parsePort(flags[0].slice(7), '--port') };
+  }
+  throw new Error(`Arguments invalides pour ${action}.`);
+}
+
 export function webCliHelp(): string {
   return `AiHarness Web
 
 Usage : ai-harness-web [options]
+
+Instances locales :
+  status                  Lister les instances vérifiées
+  open [--port <port>]    Ouvrir le navigateur pour une instance
+  stop [--port <port>]    Arrêter proprement une instance
+  update --check         Vérifier la version publiée sans installer
 
 Options :
   -h, --help              Afficher cette aide

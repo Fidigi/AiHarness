@@ -62,7 +62,7 @@ La vue affiche au plus huit actions par page, moins sur un écran court. Requêt
 | `app.hotkeys` | F1, Alt+K |
 | `terminal.clear` | Ctrl+L |
 | `input.submit` | Entrée : envoyer, ou guider une réponse active |
-| `input.newline` | Alt+J : insérer une nouvelle ligne sans envoyer |
+| `input.newline` | Alt+J ou Maj+Entrée (si le terminal les distingue) : insérer une nouvelle ligne sans envoyer |
 | `input.followUp` | Alt+Entrée, Ctrl+Q |
 | `input.dequeue` | Alt+Haut : rappeler la file, sinon remonter l’historique |
 | `input.externalEditor` | Ctrl+G |

@@ -66,6 +66,8 @@ export interface ResourceManagerOptions {
   projectSkillSelectors?: readonly ResourceFileSelector[];
   globalPromptSelectors?: readonly ResourceFileSelector[];
   projectPromptSelectors?: readonly ResourceFileSelector[];
+  temporaryPackageSkillPaths?: string[];
+  temporaryPackagePromptPaths?: string[];
   globalPackageSkillPaths?: string[];
   projectPackageSkillPaths?: string[];
   globalPackagePromptPaths?: string[];
@@ -432,6 +434,8 @@ export class ResourceManager {
   private readonly projectSkillPaths: ResourceFileSelector[];
   private readonly globalPromptPaths: ResourceFileSelector[];
   private readonly projectPromptPaths: ResourceFileSelector[];
+  private readonly temporaryPackageSkillPaths: ResourceFileSelector[];
+  private readonly temporaryPackagePromptPaths: ResourceFileSelector[];
   private readonly globalPackageSkillPaths: ResourceFileSelector[];
   private readonly projectPackageSkillPaths: ResourceFileSelector[];
   private readonly globalPackagePromptPaths: ResourceFileSelector[];
@@ -503,6 +507,8 @@ export class ResourceManager {
     this.projectSkillPaths = this.discoverSkills && this.projectTrusted ? combine(options.projectSkillPaths, options.projectSkillSelectors) : [];
     this.globalPromptPaths = this.discoverPrompts ? combine(options.globalPromptPaths, options.globalPromptSelectors) : [];
     this.projectPromptPaths = this.discoverPrompts && this.projectTrusted ? combine(options.projectPromptPaths, options.projectPromptSelectors) : [];
+    this.temporaryPackageSkillPaths = literal([...(options.temporaryPackageSkillPaths ?? [])].reverse());
+    this.temporaryPackagePromptPaths = literal([...(options.temporaryPackagePromptPaths ?? [])].reverse());
     this.globalPackageSkillPaths = this.discoverSkills ? literal(options.globalPackageSkillPaths ?? []) : [];
     this.projectPackageSkillPaths = this.discoverSkills ? literal(options.projectPackageSkillPaths ?? []) : [];
     this.globalPackagePromptPaths = this.discoverPrompts ? literal(options.globalPackagePromptPaths ?? []) : [];
@@ -526,6 +532,7 @@ export class ResourceManager {
     const projectPackage: SelectorOrigin = { scope: 'project', source: 'package', trusted: true };
     const projectSettings: SelectorOrigin = { scope: 'project', source: 'settings', trusted: true };
     const explicit: SelectorOrigin = { scope: 'temporary', source: 'cli', trusted: true };
+    const temporaryPackage: SelectorOrigin = { scope: 'temporary', source: 'package', trusted: true };
     const blockedExplicitProject = this.projectTrusted ? undefined : this.cwd;
     const trustedGlobalRoot = this.agentDirTrusted ? this.agentDir : undefined;
 
@@ -558,6 +565,8 @@ export class ResourceManager {
       );
     }
     }
+    await applyResourceSelectors(skillFiles, this.temporaryPackageSkillPaths, skillMatcher, errors,
+      temporaryPackage, blockedExplicitProject, this.cwd, trustedGlobalRoot);
     await applyResourceSelectors(
       skillFiles, this.extraSkillPaths, skillMatcher, errors,
       explicit, blockedExplicitProject, this.cwd, trustedGlobalRoot,
@@ -604,6 +613,8 @@ export class ResourceManager {
       );
     }
     }
+    await applyResourceSelectors(promptFiles, this.temporaryPackagePromptPaths, promptMatcher, errors,
+      temporaryPackage, blockedExplicitProject, this.cwd, trustedGlobalRoot);
     await applyResourceSelectors(
       promptFiles, this.extraPromptPaths, promptMatcher, errors,
       explicit, blockedExplicitProject, this.cwd, trustedGlobalRoot,

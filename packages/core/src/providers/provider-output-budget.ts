@@ -10,10 +10,10 @@ export type NativeOutputBudgetPolicy = (ownedOptions: ChatOptions, messages?: re
 const policies = new WeakMap<object, () => NativeOutputBudgetPolicy>();
 
 export class ProviderOutputBudgetError extends Error {
-  constructor(kind?: 'thinking') {
+  constructor(kind?: 'thinking' | 'allocation') {
     super(kind === 'thinking'
       ? 'Thinking budgets must contain only safe nonnegative integer minimal/low/medium/high values.'
-      : 'Provider native output policy is invalid.');
+      : kind === 'allocation' ? 'Invalid Anthropic thinking allocation.' : 'Provider native output policy is invalid.');
     this.name = 'ProviderOutputBudgetError';
   }
 }

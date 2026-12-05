@@ -339,6 +339,8 @@ export interface PluginResourceInfo {
 }
 
 export interface PluginPackageInfo {
+  /** Runtime-selected declaration/cache; edit its source configuration instead of package administration. */
+  configurationSource?: string;
   key: string;
   source: string;
   sourceType: PluginSourceType;
@@ -371,7 +373,53 @@ export interface PluginStandaloneExtensionInfo extends PluginResourceInfo {
   trusted: boolean;
 }
 
+export interface PluginUpdateOutcome {
+  key: string;
+  source: string;
+  scope: PluginScope;
+  state: 'updated' | 'skipped' | 'failed' | 'cancelled' | 'not-attempted';
+  reason?: 'pinned' | 'untrusted' | 'configuration-managed';
+  /** Fixed code only; command output, arbitrary exception text and credentials never escape. */
+  code?: 'PLUGIN_UPDATE_FAILED' | 'PROJECT_TRUST_REQUIRED' | 'INVALID_PLUGIN_NPM_COMMAND' | 'PLUGIN_NOT_FOUND' | 'PLUGIN_OPERATION_ABORTED';
+}
+
+export interface PluginReleaseNoteEntry {
+  version: string;
+  /** Inert publisher-provided Markdown, not generated or reviewed by AiHarness. */
+  markdown: string;
+}
+
+export interface PluginPackageReleaseNotes {
+  key: string;
+  source: string;
+  scope: PluginScope;
+  configurationSource?: string;
+  packageName?: string;
+  version?: string;
+  changelogPath?: string;
+  state: 'available' | 'missing' | 'disabled' | 'unavailable' | 'unsupported-version';
+  entries: PluginReleaseNoteEntry[];
+}
+
+export interface PluginReleaseNotes {
+  cwd: string;
+  projectId: string;
+  /** More selected candidates existed than this bounded read examined. */
+  truncated: boolean;
+  packages: PluginPackageReleaseNotes[];
+}
+
+export interface PluginReleaseNotesStatus extends Omit<PluginReleaseNotes, 'packages'> {
+  packages: Array<PluginPackageReleaseNotes & {
+    receipt: string;
+    firstEncounter: boolean;
+    unreadEntries: PluginReleaseNoteEntry[];
+  }>;
+}
+
 export interface PluginCatalog {
+  /** Present only on the explicit update-all result, never persisted or attached to passive catalogue reads. */
+  updateBatch?: { outcomes: PluginUpdateOutcome[]; cancelled: boolean };
   updatedAt: string;
   generation: number;
   cwd: string;
@@ -419,6 +467,10 @@ export interface PluginUpdateResult {
 }
 
 export interface PluginReloadResult {
+  /** A committed partial package generation may still report skipped extensions. */
+  committed?: boolean;
+  errors?: Array<{path:string;message:string}>;
+  packageWarnings?: Array<{source:string;reason:string}>;
   reloadedAt: string;
   generation: number;
   sessionId?: string;

@@ -20,7 +20,7 @@ test('container E2E entry point and preparation inputs survive the Docker build 
     '.docker/e2e-suites.mjs', '.docker/e2e-suites.d.mts', '.docker/run-e2e.mjs',
     '.docker/baseline-artifacts.mjs', '.docker/test-fonts.test.mjs', '.docker/test-fonts.conf',
     'playwright.config.ts', 'demo/tests/demo.test.mjs', 'demo/scripts/build.mjs',
-    'demo/tsconfig.json', '.github/workflows/demo-pages.yml', '.github/workflows/ci.yml',
+    'demo/tsconfig.json', 'scripts/run-typescript.mjs', '.github/workflows/demo-pages.yml', '.github/workflows/ci.yml',
   ]) assert.ok((await readFile(file)).length > 0, `Missing container input: ${file}`);
 });
 
@@ -49,9 +49,32 @@ test('default executes every owning configuration with zero retries, one worker 
   const browser = calls.filter(call => call.args.includes('node_modules/@playwright/test/cli.js'));
   assert.equal(browser.length, suites.length);
   for (const call of browser) {
-    assert.equal(call.args[0], '--no-maglev');
+    assert.deepEqual(call.args.slice(0, 3), ['--no-maglev', '--no-turbofan', 'node_modules/@playwright/test/cli.js']);
     assert.ok(call.args.includes('--workers=1')); assert.ok(call.args.includes('--retries=0'));
     assert.ok(call.args.some(arg => arg.startsWith('--output=test-results/')));
+  }
+});
+
+test('all owning configs retain active JSON and retry-zero failure traces', async () => {
+  const previous = { CI: process.env.CI, DEMO_E2E: process.env.DEMO_E2E };
+  process.env.CI = 'true';
+  try {
+    for (const file of ['../playwright.config.ts', '../demo/playwright.config.ts']) {
+      const { default: config } = await import(file);
+      assert.ok(config.reporter.some(([name]) => name === 'json'));
+      assert.ok(config.reporter.some(([name]) => name === 'html'));
+      assert.equal(config.use.trace, 'retain-on-failure');
+      assert.equal(config.retries, 0);
+    }
+    for (const { config } of suites.filter(row => !['standard', 'demo'].includes(row.name))) {
+      const source = await readFile(config, 'utf8');
+      assert.match(source, /\.\.\.base/);
+      assert.doesNotMatch(source, /\breporter\s*:|\btrace\s*:/);
+    }
+  } finally {
+    for (const [key, value] of Object.entries(previous)) {
+      if (value === undefined) delete process.env[key]; else process.env[key] = value;
+    }
   }
 });
 
@@ -155,9 +178,11 @@ test('CI discovery and reporter flags retain all ownership and demo preparation 
     assert.ok(!call.args.some(arg => arg.startsWith('--ci-partition')));
   }
   const policy = calls.findIndex(call => call.args.includes('demo/tests/demo.test.mjs'));
+  const typecheck = calls.findIndex(call => call.args.includes('demo/tsconfig.json'));
   const build = calls.findIndex(call => call.args.includes('demo/scripts/build.mjs'));
   const browser = calls.findIndex(call => call.args.includes('--config=demo/playwright.config.ts'));
-  assert.ok(policy > 0 && build > policy && browser > build);
+  assert.deepEqual(calls[typecheck].args, ['scripts/run-typescript.mjs', '--noEmit', '-p', 'demo/tsconfig.json']);
+  assert.ok(policy > 0 && typecheck > policy && build > typecheck && browser > build);
 });
 
 test('GitHub matrix matches the dispatcher and retains every result and artifact', async () => {
@@ -167,10 +192,10 @@ test('GitHub matrix matches the dispatcher and retains every result and artifact
   assert.deepEqual(matrix, ciPartitions.map(partition => partition.index));
   assert.match(job, /fail-fast: false/); assert.match(job, /max-parallel: 4/);
   assert.ok(job.includes("make test-e2e E2E_ARGS='--ci-partition=${{ matrix.partition }}/4'"));
-  assert.ok(job.includes('name: playwright-report-partition-${{ matrix.partition }}'));
+  assert.ok(job.includes('name: playwright-report-partition-${{ matrix.partition }}-attempt-${{ github.run_attempt }}'));
   assert.match(job, /if: \$\{\{ !cancelled\(\) \}\}/);
-  assert.match(workflow, /needs: \[typecheck, test, test-e2e, build-prod\]/);
-  for (const name of ['typecheck', 'test', 'test-e2e', 'build-prod']) {
+  assert.match(workflow, /needs: \[plantuml, typecheck, test, test-e2e, build-prod, coverage\]/);
+  for (const name of ['plantuml', 'typecheck', 'test', 'test-e2e', 'build-prod']) {
     assert.ok(workflow.includes(`needs.${name}.result == 'success'`));
   }
 });

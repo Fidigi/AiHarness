@@ -43,6 +43,7 @@ test.describe('Explorer, Git et viewer', () => {
     await expect(reader.locator('.markdown-preview h1#fixture')).toHaveText('Fixture');
     await reader.locator('.file-viewer > header').getByRole('button', { name: 'Close' }).click();
     await panel.locator('.file-name').filter({ hasText: 'large.log' }).click();
+    await reader.getByRole('button', { name: 'Preview', exact: true }).click();
     await expect(reader.locator('.viewer-content')).toContainText('too large to preview');
     await expect(reader.locator('.file-viewer').getByRole('link', { name: 'Download' })).toBeVisible();
     await reader.locator('.file-viewer > header').getByRole('button', { name: 'Close' }).click();
@@ -309,6 +310,7 @@ test.describe('touch file controls', () => {
         const bounds = await control.boundingBox();
         expect(bounds!.height).toBeGreaterThanOrEqual(44);
       }
+      await expect(reader.locator('.syntax-string')).toBeVisible();
       await expect(reader).toHaveScreenshot(`reader-touch-${theme}.png`);
       await reader.getByRole('button', { name: 'Restore file viewer' }).tap();
       await expect(panel.getByRole('button', { name: 'Upload files', exact: true })).toBeVisible();
@@ -371,7 +373,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
     await test.info().attach('file-upload-policy', { body: await page.screenshot(), contentType: 'image/png' });
     let releaseUpload!: () => void;
     const uploadGate = new Promise<void>(resolve => { releaseUpload = resolve; });
-    await page.route('**/api/files/upload', async route => { await uploadGate; await route.fallback(); });
+    await page.route(/\/api\/files\/upload(?:\?|$)/, async route => { await uploadGate; await route.fallback(); });
     const posting = page.waitForRequest(request => new URL(request.url()).pathname === '/api/files/upload');
     try {
       const choosing = page.waitForEvent('filechooser');
@@ -480,7 +482,7 @@ for (const theme of ['light', 'dark', 'mist', 'rose', 'pine', 'system-light', 's
     }
     await expectReaderContrast(panel.locator('.git-badge'));
     await page.getByRole('link', { name: 'Selected source' }).click();
-    await expect(reader.locator('.target-line')).toBeVisible();
+    await expect(reader.locator('.target-line .syntax-string')).toBeVisible();
     await expectReaderContrast(reader.locator('.target-line .syntax-string, .target-line .syntax-keyword, .target-line .syntax-comment'));
     const search = panel.locator('input[type=search]');
     await search.focus();

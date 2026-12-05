@@ -18,6 +18,8 @@ PROD_BIND_ADDRESS  ?= 127.0.0.1
 PROD_PORT          ?= 3080
 PROD_DOCKER_ARGS   ?=
 E2E_DOCKER_ARGS    ?= --shm-size=1g
+COVERAGE_INPUT    ?= coverage-input
+COVERAGE_OUTPUT   ?= coverage-results
 
 # Couleurs pour le terminal
 GREEN  := \033[0;32m
@@ -71,7 +73,12 @@ help: ## Afficher cette aide
 # IMAGES DOCKER
 # =============================================================================
 
-.PHONY: build-test build-prod build run-prod shell-prod clean-images clean-containers clean
+.PHONY: build-test build-prod build run-prod shell-prod clean-images clean-containers clean prepare-plantuml
+
+prepare-plantuml: ## Acquérir une fois ou vérifier le JAR PlantUML épinglé
+	bash .docker/prepare-plantuml.sh
+
+build-test build-prod typecheck test test-watch test-coverage test-coverage-merge test-architecture test-parity test-e2e test-accessibility shell: prepare-plantuml
 
 build-test: ## Construire l'image de test
 	@printf "$(YELLOW)[BUILD] Construction de l'image de test...$(NC)\n"
@@ -142,11 +149,9 @@ test: ## Lancer tous les tests unitaires dans Docker (rebuild inclus)
 		--target test-runner \
 		-t $(IMAGE_TEST_RUN) \
 		.
-	docker run --rm \
-		--name $(CONTAINER_PREFIX)-unit-$(RUN_ID) \
-		-e CI=true \
-		$(IMAGE_TEST_RUN) \
-		npm test -- $(TEST_ARGS)
+	bash .docker/run-unit.sh $(IMAGE_TEST_RUN) \
+		$(CONTAINER_PREFIX)-unit-$(RUN_ID) \
+		unit-test-results/$(RUN_ID) $(TEST_ARGS)
 
 test-watch: ## Lancer les tests en mode watch dans Docker (rebuild inclus)
 	@printf "$(GREEN)[TEST] Mode watch...$(NC)\n"
@@ -166,11 +171,15 @@ test-coverage: ## Lancer les tests avec couverture dans Docker (rebuild inclus)
 		--target test-runner \
 		-t $(IMAGE_TEST_RUN) \
 		.
-	docker run --rm \
-		--name $(CONTAINER_PREFIX)-unit-cov-$(RUN_ID) \
-		-e CI=true \
-		$(IMAGE_TEST_RUN) \
-		npm run test:coverage
+	bash .docker/run-unit.sh $(IMAGE_TEST_RUN) \
+		$(CONTAINER_PREFIX)-unit-cov-$(RUN_ID) \
+		unit-test-results/coverage-$(RUN_ID) --coverage
+
+.PHONY: test-coverage-merge
+test-coverage-merge: ## Fusionner les quatre partitions instrumentées sans rejouer leurs tests
+	docker build -f .docker/Dockerfile.test --target test-runner -t $(IMAGE_TEST_RUN) .
+	bash .docker/run-coverage-merge.sh $(IMAGE_TEST_RUN) \
+		$(CONTAINER_PREFIX)-coverage-merge-$(RUN_ID) $(COVERAGE_INPUT) $(COVERAGE_OUTPUT)
 
 test-architecture: ## Vérifier les frontières architecturales dans Docker
 	docker build -f .docker/Dockerfile.test \
@@ -189,11 +198,9 @@ test-parity: ## Lancer le harnais de parité fonctionnelle dans Docker
 		--target test-runner \
 		-t $(IMAGE_TEST_RUN) \
 		.
-	docker run --rm \
-		--name $(CONTAINER_PREFIX)-parity-$(RUN_ID) \
-		-e CI=true \
-		$(IMAGE_TEST_RUN) \
-		npm run test:parity
+	bash .docker/run-unit.sh $(IMAGE_TEST_RUN) \
+		$(CONTAINER_PREFIX)-parity-$(RUN_ID) \
+		unit-test-results/parity-$(RUN_ID) tests/functional-parity
 
 # =============================================================================
 # TESTS E2E (Playwright)
@@ -216,6 +223,7 @@ test-e2e: ## Lancer les tests e2e Playwright dans Docker (rebuild inclus)
 			mkdir -p playwright-report test-results; \
 			docker cp "$${container}:/app/playwright-report/." playwright-report/ 2>/dev/null || true; \
 			docker cp "$${container}:/app/test-results/." test-results/ 2>/dev/null || true; \
+			docker inspect --format '{"imageId":{{json .Image}},"status":{{json .State.Status}},"exitCode":{{json .State.ExitCode}},"oomKilled":{{json .State.OOMKilled}},"startedAt":{{json .State.StartedAt}},"finishedAt":{{json .State.FinishedAt}}}' "$$container" > test-results/e2e-container.json 2>/dev/null || rm -f test-results/e2e-container.json; \
 			docker cp "$${container}:/app/.e2e-updated-baselines/." . 2>/dev/null || true; \
 			docker rm -f "$$container" >/dev/null 2>&1 || true; \
 			docker image rm "$$image" >/dev/null 2>&1 || true; \

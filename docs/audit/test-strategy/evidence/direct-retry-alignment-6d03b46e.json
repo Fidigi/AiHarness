@@ -1,0 +1,70 @@
+{
+  "recordedOn": "2026-12-04",
+  "sourceStart": "6d03b46e+localhelperdelta",
+  "scope": "REL-04 direct/canonicalretry policy alignment,not hardlossretention/fullcriterionclosure.",
+  "inputs": [
+    {
+      "file": "playwright.config.ts",
+      "sha256": "5d8cc6dbb2418e03c1462c002530629f28bd39012f98f4ae7ffbf559ec9fc83e"
+    },
+    {
+      "file": ".docker/e2e-suites.test.mjs",
+      "sha256": "009ea55709afa51eb5e6e6056fcf9e1deede88f277173d6bd391211c30c42e1d"
+    }
+  ],
+  "plan": {
+    "sourceStart": "6d03b46e+locallyqualifiedhelperdelta",
+    "scope": "Direct root Playwright CIretry2to0 to match canonicaldispatcher andDemo0. ExistingJSON/tracecontrol strengthened,not a new browser/testlane or runtimeprofileflag change.",
+    "coverageGap": "Existing all-owning-config reporter/trace guard checksJSON/HTML/retain-on-failure but not config retries. Root directCIdefaults2 whilecanonicalforces0.",
+    "order": [
+      "Strengthen existing control with config.retries0;select samecontrol against unchangedrootconfig,expect2!==0",
+      "Changeonlyrootretrysetting/comment andfreezeinputs",
+      "One existingcontrol pass then completecurrent56launchercontrols on declaredretainedMakeimage+tool/configoverlay/networknone",
+      "data/status/docsverification and localcommit,no push yet"
+    ],
+    "counts": {
+      "beforeSelected": 1,
+      "afterSelected": 1,
+      "allLauncherControls": 56,
+      "newNamedNodeTests": 0,
+      "newBrowserRuns": 0,
+      "newHostedRuns": 0
+    },
+    "stop": "Stop at unexpected setup/assertion/native/OOM/watchdog;remainingnotrun,no unchangedretry. Metadata/docs maycontinue after stop.",
+    "limits": "No browser replay of failed localDemoSIGSEGV,PNG/tolerance/security/quota/time/worker/JIT/ownership change. CriterionREL04stillPARTIAL untilhard-loss retentionbounds andbroadercriteria fullyverified. RootdirectCIpolicyisintentionallystricter,canonical/Demoalready0unchanged."
+  },
+  "before": {
+    "runnerExit": 1,
+    "reason": "ActualCItrue config.retries=2versus newlychecked0;testfails2!==0,not setup."
+  },
+  "after": {
+    "rootRetries": 0,
+    "canonicalRetries": 0,
+    "demoRetries": 0,
+    "trace": "retain-on-failure unchanged",
+    "selectedExit": 0,
+    "allControls": 56,
+    "runnerExit": 0,
+    "container": {
+      "imageId": "sha256:52431260ef32cb8240b313442ccd31b9f6ef2d65321d217edeed87e23672fbd6",
+      "exitCode": 0,
+      "oomKilled": false
+    },
+    "baseImage": "sha256:52431260ef32cb8240b313442ccd31b9f6ef2d65321d217edeed87e23672fbd6",
+    "profile": "RetainedMakeimage plus frozen tool/Make/workflow/currentRootconfigoverlay,networknone;not freshwholecandidate/browsertest."
+  },
+  "policy": "ExistingNodeconfig/reporterguard strengthened,no newnamedNodecase. No worker/timeout/quota/screenshot/JIT/ownership/trace/assertion relaxation;directCIwillnowexposefirstfailurewithout2automaticretries.",
+  "limits": [
+    "No browserorCIrerun is used to qualify this setting;canonicalandDemoalready0.",
+    "REL-04 staysPARTIAL:hardloss/exportbounds/aggregation remainunqualified."
+  ],
+  "rawEvidenceDirectory": "/tmp/aih-close-fix/direct-retry-alignment-W6nmmN",
+  "currentAuditStatus": {
+    "done": 23,
+    "partial": 10,
+    "absent": 2,
+    "total": 35,
+    "closurePercent": 65.7,
+    "reason": "COV-01 only completes after independent actual denominator proof;REL-03/04 remainPARTIAL."
+  }
+}

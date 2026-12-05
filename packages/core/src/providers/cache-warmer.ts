@@ -11,6 +11,7 @@ import { estimateCanonicalProviderRequest } from '../agent/provider-request-esti
 import { awaitAgentAdmission } from '../agent/prestart-admission.js';
 
 export type CacheWarmingMode = 'off' | 'streaming' | 'idle';
+export const DEFAULT_CACHE_WARMING_MODE: CacheWarmingMode = 'idle';
 export interface CacheWarmingDecision {
   phase: 'streaming' | 'idle';
   warmCost: number;
@@ -37,6 +38,9 @@ export interface CacheWarmRequest {
   pricing: ModelPricing;
   isCurrent(): boolean;
   isAuthorized?(): boolean | Promise<boolean>;
+  decide?(decision: CacheWarmingDecision, signal: AbortSignal): Promise<'warm' | 'stop'>;
+  /** Bind this physical replay to the originating host, not the foreground request lifetime. */
+  withTransport?(signal:AbortSignal, check:()=>void, dispatch:()=>Promise<void>):Promise<void>;
 }
 interface ActiveWarm {
   request: CacheWarmRequest;
@@ -74,7 +78,7 @@ export class CacheWarmer {
   private active?: ActiveWarm;
   private inactive: CacheWarmingStatus = { state: 'inactive', reason: 'waiting for first request' };
   private pending = new Set<Promise<void>>();
-  mode: CacheWarmingMode = 'streaming';
+  mode: CacheWarmingMode = DEFAULT_CACHE_WARMING_MODE;
   constructor(private readonly manager: SessionManager, private readonly sessionId: string,
     private readonly decide: (decision: CacheWarmingDecision, signal: AbortSignal) => Promise<'warm' | 'stop'> = async decision => decision.action,
     private readonly onUsage?: (usage: TokenUsage, provider: string, model: string) => void | Promise<void>) {}
@@ -125,13 +129,20 @@ export class CacheWarmer {
     if (run) { if (run.timer) clearTimeout(run.timer); run.detach(); run.controller.abort(); }
     this.inactive = { state: 'inactive', reason };
   }
+  retireForNavigation():boolean {
+    if(this.pending.size || this.active && !this.active.timer)return false;
+    this.cancel('conversation context changed');return true;
+  }
   async dispose(): Promise<void> { this.cancel(); await Promise.all([...this.pending]); }
+  private staleReason(run: ActiveWarm): string | undefined {
+    if (this.mode === 'off' || !run.request.isCurrent()) return 'conversation context changed';
+    if (Date.now() >= run.startedAt + (run.phase === 'idle' ? 30 : 60) * 60_000) return 'cache warming safety limit';
+    return undefined;
+  }
   private current(run: ActiveWarm): boolean {
     if (this.active !== run || run.controller.signal.aborted) return false;
-    if (this.mode === 'off' || !run.request.isCurrent()) { this.cancel('conversation context changed'); return false; }
-    if (Date.now() >= run.startedAt + (run.phase === 'idle' ? 30 : 60) * 60_000) {
-      this.cancel('cache warming safety limit'); return false;
-    }
+    const reason=this.staleReason(run);
+    if (reason) { this.cancel(reason); return false; }
     return true;
   }
   private evaluate(run: ActiveWarm): CacheWarmingDecision {
@@ -161,7 +172,8 @@ export class CacheWarmer {
     if (Date.now() > run.deadline) { this.cancel('cache refresh deadline missed'); return; }
     const decision = this.evaluate(run);
     let action = decision.action;
-    try { action = await awaitAgentAdmission(() => this.decide({ ...decision }, run.controller.signal), run.controller.signal); } catch { /* Fall back to the economic decision. */ }
+    const decide = run.request.decide ?? this.decide;
+    try { action = await awaitAgentAdmission(() => decide({ ...decision }, run.controller.signal), run.controller.signal); } catch { /* Fall back to the economic decision. */ }
     if (!this.current(run)) return;
     if (Date.now() > run.deadline) { this.cancel('cache refresh deadline missed'); return; }
     run.extensionOverride = action !== decision.action;
@@ -181,9 +193,17 @@ export class CacheWarmer {
     try {
       const request = run.request;
       disableProviderNetworkRetries(run.controller.signal);
-      await request.provider.streamChat(captureProviderMessages(request.messages), () => undefined,
+      const dispatch = () => request.provider.streamChat(captureProviderMessages(request.messages), () => undefined,
         result => { if (accepting) response = result; }, error => { if (accepting) failure = error; },
         { ...request.options, maxTokens: 1, maxRetries: 0, signal: run.controller.signal });
+      if (request.withTransport) {
+        // Limit pending hook authority, not settlement/accounting for an accepted network request.
+        const admission = AbortSignal.any([run.controller.signal, AbortSignal.timeout(Math.max(1,run.deadline-Date.now()))]);
+        await request.withTransport(admission, () => {
+          // Observers also call this after fetch: refusing them must not abort response decoding.
+          if (this.active!==run || admission.aborted || Date.now()>run.deadline || this.staleReason(run)) throw new Error('Cache refresh admission expired.');
+        }, dispatch);
+      } else await dispatch();
     } catch { failure = true; }
     finally { accepting = false; }
     // A successful completed request is durable billing, even if its owner was cancelled meanwhile.
@@ -221,6 +241,10 @@ export function getSessionCacheWarmer(manager: SessionManager, sessionId: string
 }
 export function getSessionCacheWarmingStatus(manager: SessionManager, sessionId: string): CacheWarmingStatus {
   return warmers.get(manager)?.get(sessionId)?.status ?? { state: 'inactive', reason: 'waiting for first request' };
+}
+/** Never interrupt an in-flight receipt to change branch, or create a warmer as a side effect. */
+export function retireScheduledSessionWarm(manager:SessionManager, sessionId:string):boolean {
+  return warmers.get(manager)?.get(sessionId)?.retireForNavigation() ?? true;
 }
 export async function settleSessionCacheWarmer(manager: SessionManager, sessionId: string, success: boolean): Promise<void> {
   await warmers.get(manager)?.get(sessionId)?.settle(success);

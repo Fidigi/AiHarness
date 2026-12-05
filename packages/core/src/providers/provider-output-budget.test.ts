@@ -85,6 +85,16 @@ describe('Anthropic native output projection uses the actual thinking/default po
     const prepared = prepareAnthropicOutputBudget({ thinking, thinkingBudgets: map }, model);
     expect(prepared.options.thinkingBudgets).toBe(map); expect(get).not.toHaveBeenCalled(); expect(Object.isFrozen(map)).toBe(false);
   });
+  it('does not retry a refused native numeric allocation without a context-budget preflight', async () => {
+    const registry = new ExtensionRegistry(), owner = provider('claude-sonnet-4-5'), onError = vi.fn(), onRetryStart = vi.fn();
+    const transport = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => { throw new Error('Unexpected allocation transport.'); });
+    try {
+      await expect(streamProviderTurn({ provider: owner, providerName: 'anthropic', messages: [message()], tools: [],
+        extensionRegistry: registry, thinking: 'low', thinkingBudgets: { low: 1 }, maxRetries: 3, onError, onRetryStart,
+      })).rejects.toThrow();
+      expect(transport).not.toHaveBeenCalled(); expect(onError).toHaveBeenCalledTimes(1); expect(onRetryStart).not.toHaveBeenCalled();
+    } finally { transport.mockRestore(); await registry.shutdown(); }
+  });
   it('refuses used numeric override accessors unread with the original fixed diagnostic', () => {
     const get = vi.fn(() => 2048), map = Object.defineProperty({}, 'low', { enumerable: true, get });
     expect(() => prepareAnthropicOutputBudget({ thinking: 'low', thinkingBudgets: map }, numeric)).toThrow('Thinking budgets must contain only safe nonnegative integer minimal/low/medium/high values.'); expect(get).not.toHaveBeenCalled();

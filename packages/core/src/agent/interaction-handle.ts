@@ -3,16 +3,15 @@ import type {
   ExtensionInteractionResponse,
   ExtensionInteractionUpdate,
 } from '../extensions/extension-registry.js';
-import type { ExtensionInteractionSnapshot } from './events.js';
 
 export const MAX_RUN_INTERACTIONS = 16;
 export const MAX_INTERACTION_BYTES = 128_000;
 export const MAX_RUN_INTERACTION_BYTES = 512_000;
 
 /** Bound individual journal payloads and aggregate reconnect state, including UTF-8 expansion. */
-export function assertInteractionCapacity(
-  requests: readonly ExtensionInteractionSnapshot[],
-  request: ExtensionInteractionSnapshot,
+export function assertInteractionCapacity<T extends { id: string }>(
+  requests: readonly T[],
+  request: T,
   replaceId?: string,
 ): void {
   const others = requests.filter(item => item.id !== replaceId);

@@ -3,7 +3,7 @@ import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promis
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { stripVTControlCharacters } from 'node:util';
+import { stripVTControlCharacters } from './fixtures/terminal-output.mjs';
 import { spawn as spawnPty } from 'node-pty';
 import { JsonlSessionStore } from '@ai-harness/core';
 import { describe, expect, it, vi } from 'vitest';
@@ -75,7 +75,11 @@ async function interactive(test: Awaited<ReturnType<typeof fixture>>, mode: Mode
     }, { timeout: 10_000 });
   };
   const exit = async () => {
-    if (original.includes('[Mock AI Response]')) await vi.waitFor(async () => expect(await readFile(test.turnMarker, 'utf8')).toBe('observed'), { timeout: 10_000 });
+    if (stripVTControlCharacters(original).includes('[Mock AI Response]')) await vi.waitFor(async () => {
+      expect(await readFile(test.turnMarker, 'utf8')).toBe('observed');
+      const text = stripVTControlCharacters(original);
+      expect(text.lastIndexOf('editor ready · Enter send')).toBeGreaterThan(text.lastIndexOf('[Mock AI Response]'));
+    }, { timeout: 10_000 });
     terminal.write('/quit\r'); await vi.waitFor(() => expect(exited, visible()).toMatchObject({ exitCode: 0 }), { timeout: 10_000 });
     expect(original).toContain('\x1b[?2004h'); expect(original).toContain('\x1b[?2004l');
     if (mode === 'fullscreen') expect(original).toContain('\x1b[?1049l');
@@ -156,16 +160,17 @@ describe('actual emitted CLI keybinding hosts', () => {
     it(`${mode}: settings distinguish active renderer/palette from stored unsupported preferences after reload`, async () => {
       const test = await fixture();
       try {
-        await test.file(path.join(test.agent, 'settings.json'), JSON.stringify({ quietStartup: true, theme: 'light', fullscreenCopyOnSelect: true, terminal: { images: 'kitty' } }));
+        await test.file(path.join(test.agent, 'settings.json'), JSON.stringify({ quietStartup: true, theme: 'light', fullscreenCopyOnSelect: true, terminal: { images: 'kitty', clearOnShrink: true } }));
         await interactive(test, mode, async io => {
-          expect(io.visible()).toContain('fullscreenCopyOnSelect is unsupported by CLI (stored only)');
-          io.clear(); io.write('/settings\r'); await io.wait('fullscreenCopyOnSelect: unsupported by CLI (stored only) [global]');
+          expect(io.visible()).toContain('terminal.clearOnShrink is unsupported by CLI (stored only)');
+          expect(io.visible()).not.toContain('fullscreenCopyOnSelect is unsupported');
+          io.clear(); io.write('/settings\r'); await io.wait('terminal.clearOnShrink: unsupported by CLI (stored only) [global]');
           await io.wait('Active theme: dark'); await io.wait(`Active terminal: ${mode}`);
           await test.file(path.join(test.agent, 'settings.json'), JSON.stringify({ quietStartup: true, theme: 'auto', fullscreenCopyOnSelect: false }));
           await io.reload();
           io.clear(); io.write('/settings\r'); await io.wait('theme (saved): auto [global]');
-          const latestSettingsTail = io.visible().slice(io.visible().lastIndexOf('fullscreenCopyOnSelect: unsupported'));
-          expect(latestSettingsTail).not.toContain('terminal: unsupported'); await io.wait('Active theme: dark'); await io.exit();
+          const latestSettingsTail = io.visible().slice(io.visible().lastIndexOf('Agent settings:'));
+          expect(latestSettingsTail).not.toContain('unsupported by CLI'); await io.wait('Active theme: dark'); await io.exit();
         });
         expect(await users(test)).toEqual([]);
       } finally { await rm(test.root, { recursive: true, force: true }); }

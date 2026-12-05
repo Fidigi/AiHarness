@@ -31,6 +31,7 @@ export interface ProcessScenario {
   args: string[];
   stdin?: string;
   stdinFixture?: string;
+  waitForResponseId?: string;
   workspaceFiles?: Array<{ source: string; destination: string }>;
   environment?: Record<string, string>;
   interaction?: {
@@ -130,6 +131,7 @@ export async function runProcessScenario(scenario: ProcessScenario): Promise<Pro
   let stderr = '';
   let lineBuffer = '';
   let interactionAnswered = false;
+  const waitForResponseId = scenario.interaction?.commandId ?? scenario.waitForResponseId;
   let stdinEnded = false;
   const endInput = (): void => {
     if (stdinEnded) return;
@@ -137,11 +139,11 @@ export async function runProcessScenario(scenario: ProcessScenario): Promise<Pro
     child.stdin.end();
   };
   const inspectLine = (line: string): void => {
-    if (!scenario.interaction || !line.trim()) return;
+    if (!waitForResponseId || !line.trim()) return;
     let record: Record<string, unknown>;
     try { record = JSON.parse(line) as Record<string, unknown>; }
     catch { return; }
-    if (!interactionAnswered
+    if (scenario.interaction && !interactionAnswered
       && record.type === 'extension_ui_request'
       && record.method === scenario.interaction.method
       && typeof record.id === 'string') {
@@ -152,7 +154,7 @@ export async function runProcessScenario(scenario: ProcessScenario): Promise<Pro
         ...scenario.interaction.response,
       })}\n`);
     }
-    if (record.type === 'response' && record.id === scenario.interaction.commandId) endInput();
+    if (record.type === 'response' && record.id === waitForResponseId) endInput();
   };
 
   child.stdout.setEncoding('utf8').on('data', (chunk: string) => {
@@ -168,7 +170,7 @@ export async function runProcessScenario(scenario: ProcessScenario): Promise<Pro
   });
   child.stderr.setEncoding('utf8').on('data', (chunk: string) => { stderr += chunk; });
 
-  if (scenario.interaction) {
+  if (waitForResponseId) {
     const input = scenario.stdinFixture
       ? await readFile(path.join(fixtureRoot, scenario.stdinFixture), 'utf8')
       : scenario.stdin ?? '';

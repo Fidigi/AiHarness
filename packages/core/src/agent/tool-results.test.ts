@@ -82,6 +82,24 @@ describe('native tool result and nested execution contract', () => {
     expect(f.results().every(message => message.isError && message.toolCallId === 'cut')).toBe(true);
   });
 
+  it('persists hook details and overridden usage, bills it once and keeps failed hooks nonfatal', async () => {
+    const f = await fixture([{ name: 'probe', description: '', execute: () => ({ content: 'original', details: { old: true } }) }]);
+    const charged = vi.fn();
+    await f.registry.load('replace', api => api.before('before:tool:result', data => {
+      expect(data.result).toMatchObject({ details: { old: true }, usage: { totalTokens: 7 } });
+      return { result: { content: 'replacement', details: { reviewed: true, store: { forged: true } }, usage: { totalTokens: 11, costUsd: 0.02 } } };
+    }));
+    await f.registry.load('broken', api => api.before('before:tool:result', () => { throw new Error('PRIVATE_FAILURE'); }));
+    await f.run({ getToolResultMetadata: () => ({ codemode: { usage: { totalTokens: 7 } } }), onToolUsage: charged });
+    expect(f.results()[0]).toMatchObject({ content: 'replacement', isError: false, usage: { totalTokens: 11, costUsd: 0.02 }, metadata: { details: { reviewed: true, store: { forged: true } } } });
+    expect(f.results()[0].metadata?.codemode).toEqual({ usage: { totalTokens: 7 } });
+    expect(charged).toHaveBeenCalledExactlyOnceWith({ totalTokens: 11, costUsd: 0.02 });
+    expect(f.manager.get(f.session.id)?.usage.totalTokens).toBe(11);
+    const raw = await f.manager.getRawEntries(f.session.id);
+    expect(JSON.stringify(raw)).not.toContain('PRIVATE_FAILURE');
+    expect(getSessionAccounting(raw, f.manager.get(f.session.id)!.activeLeafId).active.usage.totalTokens).toBe(11);
+  });
+
   it('vetoes public results without granting codemode store authority or losing completed usage', async () => {
     const f = await fixture([{ name: 'probe', description: '', execute: () => ({ content: 'original' }) }]);
     await f.registry.load('veto', api => { api.before('before:tool:result', () => false); });

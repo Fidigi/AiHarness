@@ -1,0 +1,77 @@
+{
+  "scope": "Canonical make test JSON/console export, selected container/collection receipts and configured per-attempt CI upload. Local export/negative controls only; no remote CI delivery or global reliability claim.",
+  "declaration": {
+    "planSha256": "8e0aaf893ac3d4f1e0115ae2bf2483cf8445e46ca8d71899fc8c1aa80eabd67b",
+    "rawReceiptDirectory": "/tmp/aih-close-fix/unit-report-export/",
+    "positiveExportDirectory": "unit-test-results/unit-export-positive/",
+    "canonicalProfile": "Same npm test -- arguments, CI=true, ordinary default Docker network/resources/Node/JIT and root worker/retry/deadline policies. Only default+JSON reporters and stopped-container copy-out are added.",
+    "qualification": "One fresh full-context Make positive with two existing owners; seven new synthetic Docker-transport controls run in the image build alongside19 existing E2E controls. One separately identified derivative image adds a single synthetic failing test for one actual exporter-negative run. Workspace/parity and one production context/build validation; no unchanged retry.",
+    "sourceSha256": {
+      ".docker/run-unit.sh": "47533a377d8915c840f575e46df09c851e89c0b785e6c5acf9f13268052cff47",
+      ".docker/run-unit.test.mjs": "5d21f023b47da87a27cff2531abd0bbb4e6078764fb23ee4f77237bfedce44d3",
+      ".docker/Dockerfile.test": "4b333b3266620059f42baf2c531d6367b682fdbe036efd83791fee2ae09bde90",
+      ".dockerignore": "9a45f9d94e7535d006dab2192ffa497975f608853e03b8ce7ff84dd3864ab17d",
+      ".github/workflows/ci.yml": "34aafd7d0a63656aef46986284ee22dcd4f5d916cfe857842c7d9e67cb9c976a",
+      "Makefile": "bacc5f6a6cfa1e0d239bad510e6baa993553634654a768265ceab2a4239d222a"
+    }
+  },
+  "implementation": {
+    "path": "make test -> .docker/run-unit.sh -> unchanged npm test plus built-in default/JSON reporters",
+    "exports": "Only nonempty regular JSON up to64MiB, selected image/status/exitCode/OOM/start/finish container fields and export.json runnerExitCode/report/exportFailed. No full Docker inspect, environment, commands/arguments or raw channels are exported.",
+    "semantics": "Keep original failing runner exit even if report is unavailable. Successful runner plus collection failure becomes nonzero. report=copied means bytes retained, not schema/content certification or a passing test result. Missing report never creates synthetic zero-case results.",
+    "isolation": "Unique unit-test-results/<RUN_ID> destination refuses existing output, distinct from E2E rm/test-results. Reports excluded from Git/Docker context. Collection precedes container removal; failed creation never removes a pre-existing same-name container.",
+    "workflow": "Four native shards, fail-fast=false and contents:read remain. actions/upload-artifact@v6 uploads available unit-test-results after failed non-cancelled jobs, with partition+github.run_attempt names and seven-day retention. Missing build-before-execution artifacts warn; original job remains failed. Hard cancellation/runner loss has no delivery guarantee.",
+    "unchanged": "Application source, all assertions, discovery, deadlines, retries, workers, quotas, runtime profiles, browser runner/trace policy and coverage scope/publication. No privilege or pull_request_target execution added."
+  },
+  "controls": {
+    "newNodeControlsPassed": 7,
+    "buildNodeTotalWithExistingE2E": 26,
+    "cases": [
+      "success: JSON+identity retained, test/shard/space-containing arguments unchanged, copy before remove, no inspect Env/Args/Config",
+      "ordinary exit1: failing code and available JSON preserved",
+      "simulated137/missing JSON: exact failing disposition retained, no invented result file",
+      "nominal success with missing/symlink/oversized JSON: export fails and unsafe file absent",
+      "create125: setup status preserved and no pre-existing container removed",
+      "existing output: prior evidence unchanged, no Docker invocation",
+      "workflow: native shard/fail-fast/read-only/failed-job upload/per-attempt naming retained"
+    ],
+    "boundary": "Mock137 validates status propagation only, not a real native crash. Framework JSON still supplies its own timings/skips; no new complete unreported-test discovery or per-operation phase model."
+  },
+  "positive": {
+    "imageDigest": "f4577aeb764fa57c66bae31cfc88fb1b1258c605bc60a21699e4b6c81e2bbee5",
+    "makeExitCode": 0,
+    "passed": 19, "failed": 0, "unselected": 0, "durationSeconds": 2.35,
+    "owners": "Existing terminal-output6 and configuration-store13 cases, through actual rebuilt Make path, no overlay.",
+    "exportReceipt": { "runnerExitCode": 0, "report": "copied", "exportFailed": false },
+    "containerDisposition": { "status": "exited", "exitCode": 0, "oomKilled": false },
+    "logSha256": "65b0dd6f46c7bb426229be7a7973c68162f06ee20fadb3a7791e2889b36f377e",
+    "reportSha256": "1f6b79df1cbb193fae50e0e255d010c69470a518a4886b55f32fd18ffd9f10c7",
+    "containerSha256": "c5c160dc45eec63a2410fa655d716bff3d6a7b32a29747be10e27877c266d1bf",
+    "exportSha256": "794eacb2bb4fb01f36c5ddbe098136b90d82ff7bce68edcbf800e7058f85d32e"
+  },
+  "negative": {
+    "imageDigest": "e4b2723ad786aaadeaae2853cb42837adfd420261268da895d9d7e48412b4acd",
+    "provenance": "Disposable derivative of exact positive image; only one additional synthetic Vitest test copied in, never added to checkout or permanent suite. Same host export script; direct exporter boundary, not another Make rebuild or installed/whole-root proof.",
+    "fixtureSha256": "2846cf5bc7c9daa4c91cd1e3b57f8cafedea986f51455444c01f2b2b4b7ceabd",
+    "runnerExitCode": 1,
+    "passed": 0, "failed": 1, "unselected": 0,
+    "failure": "AssertionError: expected1 to be2",
+    "exportReceipt": { "runnerExitCode": 1, "report": "copied", "exportFailed": false },
+    "containerDisposition": { "status": "exited", "exitCode": 1, "oomKilled": false },
+    "logSha256": "dd0ddf9ca30681dd154c638fe4b27469822a813e6b2fd5761d5e1013d6c92362",
+    "reportSha256": "ad8bd23d9e34ee0d8d9d55add7e2b6caaf205b0c7f425d6335a1e9292c12fbd0",
+    "containerSha256": "1cf82e720b8e34cbd41d0d96eb308eda7c8931ccdf3d3cff40a889e8a664fd83",
+    "exportSha256": "a97d8b4f20c913f4fb921a7edb8474b129387bd19a9c60bab574d995191dd718"
+  },
+  "qualification": {
+    "workspaceParityTypecheck": { "exitCode": 0, "logSha256": "05a0c5c20da0602a4eb6833d8ae44871b6ebb60530ec61c9f5ea28fb302e13ec" },
+    "productionBuild": { "exitCode": 0, "imageDigest": "2f2fa7f7e3774cf0bedd0c8908cf489ba97d49731f370d9d79e583a8f682a6a1", "logSha256": "ee120a4ce3cab743c3beb2a166603380132900eb3111cbf429bce37f31a1ae3b" },
+    "unchangedTestImageEmittedEntries": {
+      "packages/cli/dist/index.js": "c4f47e8eeb90d8dc72f29226f44217028d26461959e464387065331243bc6acd",
+      "packages/core/dist/index.js": "46be7d6ad06f022f9f4d3154d8535515f3d662eec9644b8dff6826f1d2eba1d3",
+      "packages/server/dist/index.js": "b9292dc0ebe17e75057876dbf17b3b07c58891666b8afcda72f0be6ae104e9fb",
+      "packages/web/dist/index.html": "66b42650b61699e00ba4cf5c4a1f7771871250e18dd1e61b616404dbf230d24c"
+    }
+  },
+  "boundary": "OBS-01 remains PARTIAL: actual future CI artifact delivery, browser JSON/zero-retry first-failure traces, full phase/setup/unreported discovery and whole-suite reproducibility are not qualified. Coverage criteria and all20 FIX remain open. No push, workflow dispatch or live-service verification."
+}

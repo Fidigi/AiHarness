@@ -1,0 +1,323 @@
+{
+  "scope": "Pagination geometry investigation only. Original absolute<3px assertion and references remain unchanged. No browser correction committed.",
+  "image": "261b2aaefb8eb9228ad887aaeb6a3a1cabb08ca9d1c318f5fdabfb884e261117",
+  "naturalSamples": [
+    {
+      "name": "slot-1",
+      "exitCode": 0,
+      "oomKilled": false,
+      "watchdogExit": 0,
+      "stats": {
+        "startTime": "2026-12-02T09:54:54.162Z",
+        "duration": 12854.206999999999,
+        "expected": 1,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      },
+      "prior": {
+        "event": "capture-click",
+        "t": 3476,
+        "anchorTop": 146,
+        "containerTop": 58,
+        "relative": 88,
+        "scrollTop": 0,
+        "scrollHeight": 10503,
+        "clientHeight": 634,
+        "anchorHeight": 104.78125,
+        "fontStatus": "loaded",
+        "virtualCount": 80
+      },
+      "afterLayout": {
+        "event": "fonts-ready",
+        "t": 3832,
+        "anchorTop": 146,
+        "containerTop": 58,
+        "relative": 88,
+        "scrollTop": 11566,
+        "scrollHeight": 23344,
+        "clientHeight": 634,
+        "anchorHeight": 104.78125,
+        "fontStatus": "loaded",
+        "virtualCount": 21
+      },
+      "absoluteDelta": 0,
+      "relativeDelta": 0,
+      "sha256": {
+        "artifacts/test-results/diagnostic/.last-run.json": "91d1c43004802cd49950d78eb11c8fa7d05da8ffffe219a8b13b2f561bc00903",
+        "artifacts/test-results/diagnostic/report.json": "29859595fdae05815069c443d8172020e06a074f3b3e83377b6d7076e1f025e9",
+        "artifacts/test-results/geometry/anchor.json": "f66e894b41db357f0742979bb8c426b6b7799cc56f98226bb40427b85b309f64",
+        "cleanup.log": "ee10031348abbbb760707ca46dafa7ae7257f545e9b8ab8877e3016ff8ec7fc0",
+        "copy.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "run.log": "5e91d7067e1fbcb5132995509f48794accf7c4c31359cabf5b4fce0e845b2a0b",
+        "start.log": "ee10031348abbbb760707ca46dafa7ae7257f545e9b8ab8877e3016ff8ec7fc0",
+        "state.json": "45779e7ac7c1e66fb6bd5adbe751dd8f6e95e03ae1144b0f6bff5a220baa802b",
+        "wait.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "wait.log": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      }
+    },
+    {
+      "name": "slot-2",
+      "exitCode": 0,
+      "oomKilled": false,
+      "watchdogExit": 0,
+      "stats": {
+        "startTime": "2026-12-02T09:55:08.007Z",
+        "duration": 11525.747,
+        "expected": 1,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      },
+      "prior": {
+        "event": "capture-click",
+        "t": 3426,
+        "anchorTop": 146,
+        "containerTop": 58,
+        "relative": 88,
+        "scrollTop": 0,
+        "scrollHeight": 10503,
+        "clientHeight": 634,
+        "anchorHeight": 104.78125,
+        "fontStatus": "loaded",
+        "virtualCount": 80
+      },
+      "afterLayout": {
+        "event": "fonts-ready",
+        "t": 3766,
+        "anchorTop": 146,
+        "containerTop": 58,
+        "relative": 88,
+        "scrollTop": 11566,
+        "scrollHeight": 23344,
+        "clientHeight": 634,
+        "anchorHeight": 104.78125,
+        "fontStatus": "loaded",
+        "virtualCount": 21
+      },
+      "absoluteDelta": 0,
+      "relativeDelta": 0,
+      "sha256": {
+        "artifacts/test-results/diagnostic/.last-run.json": "91d1c43004802cd49950d78eb11c8fa7d05da8ffffe219a8b13b2f561bc00903",
+        "artifacts/test-results/diagnostic/report.json": "8bd4c5a895c0504c622d015863373c3908332031c48c92996a2d004208275bac",
+        "artifacts/test-results/geometry/anchor.json": "a030c199f133ee32dfafcedfeb2f5bd6367492cb70f7893381f52e3e0bf9132c",
+        "cleanup.log": "322762fb4f308381db3a7e0326595b0d79b15109876cb7dea6686c62c381a687",
+        "copy.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "run.log": "cef3dbb8e03af3f687c4420c14cf51a5a091d07e3544e325eaa1d7384a49b688",
+        "start.log": "322762fb4f308381db3a7e0326595b0d79b15109876cb7dea6686c62c381a687",
+        "state.json": "d30e2c601af26b6ddfdbff0b1c5e87d0d2ab340932b5649da3c94dae02f6bd52",
+        "wait.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "wait.log": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      }
+    },
+    {
+      "name": "slot-3",
+      "exitCode": 0,
+      "oomKilled": false,
+      "watchdogExit": 0,
+      "stats": {
+        "startTime": "2026-12-02T09:55:20.501Z",
+        "duration": 11624.439,
+        "expected": 1,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      },
+      "prior": {
+        "event": "capture-click",
+        "t": 3424,
+        "anchorTop": 146,
+        "containerTop": 58,
+        "relative": 88,
+        "scrollTop": 0,
+        "scrollHeight": 10503,
+        "clientHeight": 634,
+        "anchorHeight": 104.78125,
+        "fontStatus": "loaded",
+        "virtualCount": 80
+      },
+      "afterLayout": {
+        "event": "fonts-ready",
+        "t": 3787,
+        "anchorTop": 146,
+        "containerTop": 58,
+        "relative": 88,
+        "scrollTop": 11566,
+        "scrollHeight": 23344,
+        "clientHeight": 634,
+        "anchorHeight": 104.78125,
+        "fontStatus": "loaded",
+        "virtualCount": 21
+      },
+      "absoluteDelta": 0,
+      "relativeDelta": 0,
+      "sha256": {
+        "artifacts/test-results/diagnostic/.last-run.json": "91d1c43004802cd49950d78eb11c8fa7d05da8ffffe219a8b13b2f561bc00903",
+        "artifacts/test-results/diagnostic/report.json": "793d36133cf9da32a28e1fd10c77286e43e7a800ee8bf52ad7d5517bdb7ba8be",
+        "artifacts/test-results/geometry/anchor.json": "c36c32d6bb57acde55d15130214cc64f8449a93fc9376372641e36062bdac73f",
+        "cleanup.log": "1d23908759a783af74cde64eaa8516bfcde1d4d06644cd5a5f0f54dc9588cde3",
+        "copy.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "run.log": "ad52ebb74af52330ea858dbe13976b8ffbda154feb153356b6bcc3726dda278b",
+        "start.log": "1d23908759a783af74cde64eaa8516bfcde1d4d06644cd5a5f0f54dc9588cde3",
+        "state.json": "208a882c3ad93d445ffc9f7f5a24f1af91bef2a2ec560b5a8cef2da399c63386",
+        "wait.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "wait.log": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      }
+    }
+  ],
+  "nativeViewport1200to1440": {
+    "name": "viewport-control",
+    "exitCode": 0,
+    "oomKilled": false,
+    "watchdogExit": 0,
+    "stats": {
+      "startTime": "2026-12-02T10:18:20.859Z",
+      "duration": 12993.21,
+      "expected": 1,
+      "skipped": 0,
+      "unexpected": 0,
+      "flaky": 0
+    },
+    "prior": {
+      "event": "capture-click",
+      "t": 3457,
+      "anchorTop": 146,
+      "containerTop": 58,
+      "relative": 88,
+      "scrollTop": 0,
+      "scrollHeight": 10503,
+      "clientHeight": 634,
+      "anchorHeight": 104.78125,
+      "fontStatus": "loaded",
+      "virtualCount": 80
+    },
+    "afterLayout": {
+      "event": "fonts-ready",
+      "t": 3833,
+      "anchorTop": 146,
+      "containerTop": 58,
+      "relative": 88,
+      "scrollTop": 11566,
+      "scrollHeight": 23344,
+      "clientHeight": 634,
+      "anchorHeight": 104.78125,
+      "fontStatus": "loaded",
+      "virtualCount": 21
+    },
+    "absoluteDelta": 0,
+    "relativeDelta": 0,
+    "sha256": {
+      "artifacts/test-results/diagnostic/.last-run.json": "91d1c43004802cd49950d78eb11c8fa7d05da8ffffe219a8b13b2f561bc00903",
+      "artifacts/test-results/diagnostic/report.json": "fc0c14235776756039fbffb46a607512472dc315a1c88c65a7e9234d6f5ffe85",
+      "artifacts/test-results/geometry/anchor.json": "dbffcf9a18be5c3ab1031aff3c8a19527e57abb7c3df36b1fc7709a424bf685d",
+      "cleanup.log": "6eee2d3f770304b427e292cf459f9932a02b5042e38ea09e9ef954658c56bb8e",
+      "copy.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "run.log": "fb2b6daa9c3ac29f3d8219cf828d6484b44a04d66f9958de15582265fa794c5a",
+      "start.log": "6eee2d3f770304b427e292cf459f9932a02b5042e38ea09e9ef954658c56bb8e",
+      "state.json": "9889f188bdd4058fb2e095e889d5ffe1ffea93aa09dc63a9b3612cb70294a319",
+      "wait.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "wait.log": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    }
+  },
+  "nativeViewport1000to1440": {
+    "name": "viewport-1000-control",
+    "exitCode": 1,
+    "oomKilled": false,
+    "watchdogExit": 0,
+    "stats": {
+      "startTime": "2026-12-02T10:21:37.610Z",
+      "duration": 16929.232,
+      "expected": 0,
+      "skipped": 0,
+      "unexpected": 1,
+      "flaky": 0
+    },
+    "prior": {
+      "event": "capture-click",
+      "t": 3007,
+      "anchorTop": 190.78125,
+      "containerTop": 102.78125,
+      "relative": 88,
+      "scrollTop": 0,
+      "scrollHeight": 10503,
+      "clientHeight": 600,
+      "anchorHeight": 104.78125,
+      "fontStatus": "loaded",
+      "virtualCount": 80
+    },
+    "afterLayout": {
+      "event": "fonts-ready",
+      "t": 3683,
+      "anchorTop": 146,
+      "containerTop": 58,
+      "relative": 88,
+      "scrollTop": 11566,
+      "scrollHeight": 23344,
+      "clientHeight": 634,
+      "anchorHeight": 104.78125,
+      "fontStatus": "loaded",
+      "virtualCount": 21
+    },
+    "absoluteDelta": 44.78125,
+    "relativeDelta": 0,
+    "sha256": {
+      "artifacts/test-results/diagnostic/.last-run.json": "11062b59dd884e08bf2ce493e55ac33d355b52664d6409758e0e73275ee697a7",
+      "artifacts/test-results/diagnostic/report.json": "a7a4f36eb63f17dea4859503bbcfd664037613ad61a74fef9a4543436646886f",
+      "artifacts/test-results/diagnostic/visual-Régression-visuelle-82e5a-te-et-les-fenêtres-lisibles-chromium/error-context.md": "e93601aec50899b4460659bbed1ae46ce632699ac034df63857c4cc702c7a23f",
+      "artifacts/test-results/diagnostic/visual-Régression-visuelle-82e5a-te-et-les-fenêtres-lisibles-chromium/trace.zip": "b18e3aa5da6353ab8dec60f966da92d090eec1a91208af332bdf0bf3b18fcc0c",
+      "artifacts/test-results/geometry/anchor.json": "d4d8d013c473664294c816b26b8a36784d8264cd8a16364319f2da0918ec076c",
+      "cleanup.log": "9484bafffaaf834584be47969eff73cadac87396ed2c184b0cd407d63dd51e9e",
+      "copy.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+      "run.log": "52ec4eb6b338ca4489dde7ae2dabca74b6633cd8f11f749171029de86aec3233",
+      "start.log": "9484bafffaaf834584be47969eff73cadac87396ed2c184b0cd407d63dd51e9e",
+      "state.json": "accd2b206c8f6b7ce3a6bc49493802608ffe4e080e519880d8211db1e32fdf0d",
+      "wait.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "wait.log": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
+    }
+  },
+  "interpretation": "Three natural runs PASS;1200->1440 no-effect control PASS with containerTop58. Separately declared1000->1440 real desktop resize FAILS original assertion on exact44.78125:anchor190.78125->146,container102.78125->58,relative88->88. Thus absolute and container-relative criteria differ under native header wrapping. This is not a controlled reproduction of the historical CI loading sequence or proof CI relative offset was preserved.",
+  "traceReview": "Downloaded CI snapshots show initial Markdown fallbacks/later renderer materialization and a wrapping header during loading;the action snapshot is already rendered. Screencast shows header/chrome transition. Do not equate fallback presence with cause. No exact CI anchor/container geometry is available.",
+  "arbitration": "Keep browser fixture/product unchanged until intended contract is settled:absolute browser-viewport position versus current restorer messages-container-relative offset. Do not silently relax the assertion or increase tolerance.",
+  "setupAndMetadata": "Initial viewport overlay uses nonexistent scene.viewport anchor and refuses before creating/running a container;corrected to owning scenario fields. First trace snapshot parser reaches numeric JSON in another stream and fails;corrected parser ignores nondictionaries. First frame extractor expects old sha1 schema and fails;corrected to recorded file key. All original outputs retained;none counted as application outcomes.",
+  "plans": {
+    "plan.json": "de9bc97ca726407a19e7c7e682d6be2bd28aa7b68cfb496ecdf55244012a4418",
+    "viewport-plan.json": "ce1c768288c2ebbc83cd72ea4095281dc572463771e29a05a675ac23754fc249",
+    "viewport-1000-plan.json": "ab9174f2951a47a66b7347e5dd304cd2ad99945408b8a14584f3af2a5b994c87"
+  },
+  "diagnosticSourceSha256": {
+    "overlay.mjs": "0cf9d95acf9108422703925a8e6feffaebacf78d74c823ed53401c551dbb0f33",
+    "run.sh": "9e018e3aea43933c399e6b839fb011fc239410aad193e570da2e2eb43005d92e",
+    "make-viewport.mjs": "88c3fe024051904efbabbbb1bd7d7d9316e54cf7643cc47b8e313532a7e02099",
+    "viewport.sh": "00a9caa2453af46ccbf2bda71635ec7275b57451f48f72a019545de4f568e8eb",
+    "visual.spec.ts": "228b72dbbb4ccdb081077461621ef08681fb9d5c1d55d23b13220b9c3b71c2c3",
+    "viewport-visual.spec.ts": "961f8d1bd48953ece427cad60022f8c06f54c136bfb63115131862b45a8604a8",
+    "viewport-1000-visual.spec.ts": "05b94676d1655794a7b1439d2581dec0b561bf416149e271dc09a24190825df3",
+    "inspect-snapshots.py": "2270130a051955adbc5d36a406b63693f4675dd2a8176b84d432502fcac38bd4",
+    "trace-calls.py": "d43719a5a3fb7e3412b0c097faa4c9789e710c9517990cf36a6c3f29a14079a5",
+    "extract-frames.py": "47b1f3e6214572fa99e34ef71ce9d589c6d6db67508901a1de4b32bab08feaaa"
+  },
+  "traceReviewLogsSha256": {
+    "ci-snapshots.log": "c04cf85f8559f5a8e3216beaef9c2008e43fc81633c62135043f4ffcee18f2c9",
+    "ci-snapshots-complete.log": "f740795147ba6b0e146740d529a3a85c4d57331b9226204eb3508da1323a8fd4",
+    "ci-click.log": "c4c9c086bc8a08d27b814e34adf119bd538da1a3cc0f94bead035624e91388c2",
+    "ci-frames.log": "7fa058f59346f8ebc0d51bc471a4a0d32ea46428f5a59461c56e374d5cc4cca2",
+    "ci-frames-complete.log": "879a0cc9b2ce3c107f6937c0e4cbe4431413ce0cf11dc14facdae59ad97093dc"
+  },
+  "resources": {
+    "cpuQuota": 2,
+    "memoryBytes": 8589934592,
+    "memoryAndSwapBytes": 8589934592,
+    "sharedMemoryBytes": 1073741824,
+    "network": "bridge",
+    "workers": 1,
+    "retries": 0,
+    "externalSafetySeconds": 240
+  },
+  "rawRoot": "/tmp/aih-close-fix/anchor-geometry",
+  "qualification": "Natural greens,one controlled failure and one no-effect control remain distinct. No screenshot update,CI rerun,full reliability or browser FIX closure."
+}

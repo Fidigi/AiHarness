@@ -6,6 +6,8 @@ function createUI() {
   return {
     setInput: vi.fn(),
     setPrompt: vi.fn(),
+    showCompletions: vi.fn(),
+    clearCompletions: vi.fn(),
     render: vi.fn(),
     scrollUp: vi.fn(),
     scrollDown: vi.fn(),

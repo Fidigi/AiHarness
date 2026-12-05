@@ -1,0 +1,23 @@
+{
+  "scope": "Predeclared fixed three-iteration local repeatability matrix; every invocation retained. Not retry-until-green, a native-cause diagnosis, a full-root/browser result or fresh CI. Default application/Vitest runtime flags and existing assertions/deadlines unchanged; synthetic or loopback transports only. Ran alongside separate full-root/browser campaigns, not an isolated performance benchmark.",
+  "imageSha256": "20f388978a35a16bfab483b277b98eeae2f72ff12253c8f4ab124caca015c6d2",
+  "iterationsPlanned": 3,
+  "iterationsCompleted": 3,
+  "ownerFiles": [
+    "packages/core/src/providers/cerebras.test.ts",
+    "packages/cli/src/utils/settings-schema.test.ts",
+    "packages/cli/src/cli/codemode-intrinsics-process.test.ts"
+  ],
+  "installedFile": "tests/functional-parity/installed-executable.test.ts",
+  "installedFilter": "extension-default-only.*minimax/rpc/MiniMax-M2.7-highspeed",
+  "invocations": [
+    { "iteration": 1, "kind": "owners", "exitCode": 0, "passedCases": 53, "failedCases": 0, "passedFiles": 3, "durationSeconds": 25.28, "logSha256": "3200f412f2a7c1bc07cd9d092c38e15e82a899d48b88617782caba5555f4c56d" },
+    { "iteration": 1, "kind": "installed", "exitCode": 0, "passedCases": 1, "failedCases": 0, "unselectedCases": 458, "passedFiles": 1, "durationSeconds": 72.15, "logSha256": "8837a2d3e4f07a58f8ca93d63be2b6450248a9dc3518dc5ddd48bbb84351e17e" },
+    { "iteration": 2, "kind": "owners", "exitCode": 0, "passedCases": 53, "failedCases": 0, "passedFiles": 3, "durationSeconds": 24.02, "logSha256": "b71c9e389e2af3c993ededc68dd9c6880109326aaeab21480c351cf7cbd50b2d" },
+    { "iteration": 2, "kind": "installed", "exitCode": 0, "passedCases": 1, "failedCases": 0, "unselectedCases": 458, "passedFiles": 1, "durationSeconds": 67.89, "logSha256": "c28ceb5362b3387de04424a65b5f5621afbadf25a2299ec5d0d18b6983a22147" },
+    { "iteration": 3, "kind": "owners", "exitCode": 0, "passedCases": 53, "failedCases": 0, "passedFiles": 3, "durationSeconds": 23.11, "logSha256": "c3d218aaa2b71acd9df3e9eeae7bb0b00308c13072456989d62703817e1678fb" },
+    { "iteration": 3, "kind": "installed", "exitCode": 0, "passedCases": 1, "failedCases": 0, "unselectedCases": 458, "passedFiles": 1, "durationSeconds": 67.55, "logSha256": "f907d9f5dba77dbb412582b889f328c75946174f5bec9e909b082a52ce820f6c" }
+  ],
+  "totals": { "invocations": 6, "passedCaseExecutions": 162, "failedCaseExecutions": 0 },
+  "conclusion": "No native failure reproduced in this bounded matrix. Earlier full-root SIGSEGV incidents remain failed, unwaived and causally unresolved."
+}

@@ -11,7 +11,21 @@ it('exposes replay, presentation, updates, abort, and EOF through the emitted RP
   const extension = path.join(cwd, 'ui.mjs');
   await writeFile(extension, `
     export default api => {
-      let handle;
+      let handle, retainedPaste;
+      api.registerCommand('draft-proof', { description: 'Edit the client draft', handler: async (args, ctx, set, _view, paste) => {
+        if (args === 'late') { retainedPaste('STALE_AFTER_RETURN'); return; }
+        if (args === 'hold') {
+          paste('STALE_BEFORE_SWITCH');
+          await ctx.requestInteraction({ kind: 'input', title: 'Wait to switch draft scope' });
+          paste('STALE_AFTER_SWITCH');
+          return;
+        }
+        if (args === 'replace') { set('replacement'); return; }
+        retainedPaste = paste;
+        set('discarded replacement');
+        paste('/literal\\n!not-executed');
+        paste('');
+      }});
       api.registerCommand('ui-open', { description: 'Open', handler: async (_args, ctx) => {
         if (ctx.ui.mode !== 'rpc' || ctx.ui.capabilities.custom !== false) throw new Error('Wrong capabilities');
         ctx.ui.setStatus('build', 'running');
@@ -101,6 +115,22 @@ it('exposes replay, presentation, updates, abort, and EOF through the emitted RP
     expect(await command('new_session', 'new-session')).toMatchObject({ success: true });
     expect(await wait(record => record.type === 'extension_ui_closed' && record.id === third.id)).toMatchObject({ reason: 'session-changed' });
     expect(await wait(record => record.type === 'response' && record.id === 'session-open')).toMatchObject({ success: true });
+
+    const editorRecords = () => records.filter(record => record.method === 'setEditorText');
+    const draftStart = editorRecords().length;
+    expect(await command('prompt', 'replace-draft', { message: '/draft-proof replace' })).toMatchObject({ success: true });
+    expect(await command('prompt', 'paste-draft', { message: '/draft-proof paste' })).toMatchObject({ success: true });
+    expect(await command('prompt', 'late-paste', { message: '/draft-proof late' })).toMatchObject({ success: true });
+    expect(editorRecords().slice(draftStart).map(record => record.value)).toEqual(['replacement', '/literal\n!not-executed']);
+    const snapshot = await command('get_extension_ui', 'draft-snapshot');
+    expect(snapshot).toMatchObject({ data: { presentation: expect.arrayContaining([editorRecords().at(-1)]) } });
+    send({ type: 'prompt', id: 'held-draft', message: '/draft-proof hold' });
+    await wait(record => record.method === 'input' && record.title === 'Wait to switch draft scope');
+    expect(await command('new_session', 'switch-draft-session')).toMatchObject({ success: true });
+    expect(await wait(record => record.type === 'response' && record.id === 'held-draft')).toMatchObject({ success: true });
+    expect(editorRecords()).toHaveLength(draftStart + 2);
+    expect(await command('get_messages', 'no-draft-message')).toMatchObject({ data: { messages: [] } });
+    expect(records.some(record => record.type === 'agent_start')).toBe(false);
 
     send({ type: 'prompt', id: 'eof-open', message: '/ui-open' });
     const fourth = await wait(record => record.method === 'select' && record.title === 'First' && ![first.id, second.id, third.id].includes(record.id));

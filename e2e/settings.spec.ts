@@ -1496,7 +1496,7 @@ test.describe('Settings and authentication', () => {
     const installed = section.locator('.plugin-card').filter({ hasText: '@example/new-plugin' });
     let release!: () => void;
     const held = new Promise<void>(resolve => { release = resolve; });
-    await page.route('**/api/plugins', async route => { await held; await route.fallback(); });
+    await page.route('**/api/plugins/enabled', async route => { await held; await route.fallback(); });
     try {
       await installed.getByRole('checkbox', { name: 'Enable or disable @example/new-plugin' }).uncheck();
       const choice = section.getByRole('navigation').getByRole('button', { name: '@example/new-plugin', exact: true });
@@ -1513,15 +1513,46 @@ test.describe('Settings and authentication', () => {
       await page.setViewportSize(viewport);
     } finally { release(); }
     await expect(installed.getByRole('checkbox')).toBeEnabled();
-    await page.unroute('**/api/plugins');
+    await page.unroute('**/api/plugins/enabled');
     await expect(installed).toContainText('Disabled');
     page.once('dialog', dialog => dialog.accept());
     await installed.getByRole('button', { name: 'Remove' }).click();
     await expect(installed).toHaveCount(0);
     await expect(section.getByRole('article')).toHaveCount(0);
-    await expect(section.getByRole('status')).toHaveText('The selected package is unavailable in this view.');
+    await expect(section.getByRole('status').filter({ hasText: 'The selected package is unavailable in this view.' })).toHaveText('The selected package is unavailable in this view.');
+    await expect(section.getByText('Executable extension changes are pending.', { exact: false })).toBeVisible();
     await selectPluginPackage(page, 'global', '@aiharness/review-kit');
     await expect(globalCard).toBeVisible();
+  });
+
+  test('présente les résultats partiels des mises à jour sans effacer les échecs ou les versions épinglées', async ({ page }) => {
+    await installMockApi(page);
+    const first=page.waitForResponse(response=>new URL(response.url()).pathname==='/api/plugins'&&response.request().method()==='GET');
+    await page.goto('/settings#plugins');await expect(page.locator('#plugins .plugin-catalog-footer')).toBeVisible();
+    const catalog=await (await first).json();const global=catalog.packages.find((pkg:{scope:string})=>pkg.scope==='global'),project=catalog.packages.find((pkg:{scope:string})=>pkg.scope==='project');
+    const pinned={...structuredClone(global),key:'global:global:33333333333333333333',source:'npm:pinned-kit@1.2.3',packageName:'pinned-kit',version:'1.2.3',configuredVersion:'1.2.3'};catalog.packages.push(pinned);
+    let cancelled=false;
+    await page.route(/\/api\/plugins(?:\/|\?|$)/,async route=>{
+      const request=route.request(),url=new URL(request.url());
+      if(url.pathname==='/api/plugins/check') return route.fulfill({json:{updates:[global,project].map(pkg=>({key:pkg.key,source:pkg.source,scope:pkg.scope,type:pkg.sourceType,displayName:pkg.packageName,state:'update-available',installedVersion:pkg.version,availableVersion:'2.0.0'}))}});
+      if(url.pathname!=='/api/plugins') return route.fallback();
+      if(request.method()==='GET') return route.fulfill({json:catalog});
+      if(request.postDataJSON().action!=='update') return route.fallback();
+      if(!cancelled) global.version='2.0.0';
+      return route.fulfill({json:{...catalog,updateBatch:{cancelled,outcomes:cancelled?
+        [{...global,state:'updated'},{...project,state:'cancelled',code:'PLUGIN_OPERATION_ABORTED'},{...pinned,state:'not-attempted',code:'PLUGIN_OPERATION_ABORTED'}]:
+        [{...global,state:'updated'},{...project,state:'failed',code:'PLUGIN_UPDATE_FAILED'},{...pinned,state:'skipped',reason:'pinned'}]}}});
+    });
+    await page.reload();await selectSettingsCategory(page,'plugins');const section=page.locator('#plugins');
+    await section.getByRole('button',{name:'Check all',exact:true}).click();await section.getByRole('button',{name:'Update all (2)',exact:true}).click();
+    await expect(section.getByRole('alert')).toContainText('Package update results.');
+    const outcomes=section.locator('.plugin-update-outcomes');
+    await expect(outcomes).toContainText('@aiharness/review-kit: Updated');await expect(outcomes).toContainText('workspace-kit: Update failed');await expect(outcomes).toContainText('pinned-kit: Skipped: exact npm version');
+    await expect(section.getByRole('button',{name:'Update all (1)',exact:true})).toBeVisible();
+    await expect(section.getByText('Executable extension changes are pending.',{exact:false})).toBeVisible();
+    cancelled=true;await section.getByRole('button',{name:'Update all (1)',exact:true}).click();
+    await expect(outcomes).toContainText('Update cancelled');await expect(outcomes).toContainText('Not attempted after cancellation');
+    await expect(section.getByRole('button',{name:'Update all (1)',exact:true})).toBeVisible();
   });
 
   test('refuse indépendamment une activation groupée projet sans confiance', async ({ page }) => {

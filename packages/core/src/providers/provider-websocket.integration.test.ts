@@ -20,6 +20,8 @@ import {
   resetOpenAiResponsesTransportStats,
 } from './index.js';
 import type { Message, ProviderConfig } from '../types/index.js';
+import { ExtensionRegistry } from '../extensions/extension-registry.js';
+import { withExtensionProviderTransport } from '../extensions/provider-transport-hooks.js';
 
 function serverFrame(payload: unknown): Buffer {
   const content = Buffer.from(JSON.stringify(payload));
@@ -200,18 +202,26 @@ describe('OpenAI Responses real WebSocket transport', () => {
       requestTimeoutMs: 5_000,
       httpIdleTimeoutMs: 50,
     });
+    const registry = new ExtensionRegistry(), observed: string[] = [];
+    await registry.load('ws-observation', api => { api.before('before:provider:request', event => ({ payload: { ...event.payload, metadata: { nativeWire: 'WS_BODY' } } })); api.on('provider:transport:event', event => {
+      expect(event.transport).toBe('websocket'); expect(event.api).toBe('openai-responses');
+      expect(Object.isFrozen(event.data)).toBe(true); observed.push((event.data as { type: string }).type);
+    }); });
     try {
-      await expect(provider.chat([message('u1', 'user', 'hello')], { sessionId: 'real-session' }))
+      await expect(withExtensionProviderTransport({ registry, scope: { sessionId: 'real-session', cwd: process.cwd(), provider: 'openai', model: 'gpt-test' },
+        signal: new AbortController().signal, authorize: () => true, current() {} }, () => provider.chat([message('u1', 'user', 'hello')], { sessionId: 'real-session' })))
         .resolves.toMatchObject({ content: 'answer-1' });
-      await expect(provider.chat([
+      expect(observed).toEqual(['response.created', 'response.output_text.delta', 'response.completed']);
+      await expect(withExtensionProviderTransport({ registry, scope: { sessionId: 'real-session', cwd: process.cwd(), provider: 'openai', model: 'gpt-test' },
+        signal: new AbortController().signal, authorize: () => true, current() {} }, () => provider.chat([
         message('u1', 'user', 'hello'),
         message('a1', 'assistant', 'answer-1'),
         message('u2', 'user', 'again'),
-      ], { sessionId: 'real-session' })).resolves.toMatchObject({ content: 'answer-2' });
+      ], { sessionId: 'real-session' }))).resolves.toMatchObject({ content: 'answer-2' });
 
       expect(sockets.size).toBe(1);
       expect(requests).toHaveLength(2);
-      expect(requests[0]).toMatchObject({ type: 'response.create' });
+      expect(requests[0]).toMatchObject({ type: 'response.create', metadata: { nativeWire: 'WS_BODY' } });
       expect(requests[1]).toMatchObject({
         type: 'response.create',
         previous_response_id: 'response-1',
@@ -263,6 +273,7 @@ describe('OpenAI Responses real WebSocket transport', () => {
       expect(getOpenAiResponsesTransportStats('real-native-session')).toMatchObject({ websocketConnectionsCreated: 3,
         websocketConnectionsReused: 1, fullContextRequests: 4, deltaRequests: 0, sseFallbacks: 0 });
     } finally {
+      await registry.unloadAll();
       await closeProviderNetworkDispatchers();
       await waitForCondition(() => sockets.size === 0);
       for (const socket of sockets) socket.destroy();

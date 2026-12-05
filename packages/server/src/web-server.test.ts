@@ -1243,13 +1243,25 @@ describe('combined Web server', () => {
 
   it('manages trusted project plugins explicitly and atomically reloads package skills', async () => {
     const pluginRoot = path.join(webRoot, 'http-plugin');
+    const marker = path.join(webRoot, 'http-plugin-effects');
+    const effects = async () => (await readFile(marker, 'utf8').catch(error => {
+      if (error.code === 'ENOENT') return ''; throw error;
+    })).trim().split('\n').filter(Boolean);
     await mkdir(path.join(pluginRoot, 'extensions'), { recursive: true });
     await mkdir(path.join(pluginRoot, 'skills', 'http-plugin-review'), { recursive: true });
     await writeFile(path.join(pluginRoot, 'package.json'), JSON.stringify({
       name: 'http-plugin', version: '1.0.0', description: 'HTTP plugin fixture',
       aiHarness: { extensions: ['extensions/*.js'], skills: ['skills'] },
     }));
-    await writeFile(path.join(pluginRoot, 'extensions', 'index.js'), 'export default () => undefined;');
+    await writeFile(path.join(pluginRoot, 'extensions', 'index.js'), `import {appendFileSync} from 'node:fs';
+      const record = value => appendFileSync(${JSON.stringify(marker)},value+'\\n');
+      record('import');
+      export default api => {
+        record('factory');
+        api.registerTool({name:'http_package_probe',description:'Package execution proof',parameters:{type:'object'},execute:()=>{
+          record('tool'); return {content:'PACKAGE_HTTP_TOOL_RESULT'};
+        }});
+      };`);
     await writeFile(path.join(pluginRoot, 'skills', 'http-plugin-review', 'SKILL.md'), [
       '---', 'name: http-plugin-review', 'description: Review plugin HTTP APIs', '---', 'Private package instructions',
     ].join('\n'));
@@ -1288,6 +1300,14 @@ describe('combined Web server', () => {
     ]);
     expect(JSON.stringify(installed)).not.toContain('Private package instructions');
     const key = installed.packages[0]!.key;
+    expect(await effects()).toEqual([]); // Install is metadata, not executable admission.
+    const packageState = path.join(webRoot, '.data', 'plugins.json');
+    const installedBytes = await readFile(packageState);
+    const passive = await fetch(`${baseUrl}/api/plugins?cwd=${encodeURIComponent(webRoot)}&refresh=true`);
+    expect(passive.status).toBe(200);
+    expect((await passive.json() as typeof installed).packages[0]?.counts.extensions).toBe(1);
+    expect(await readFile(packageState)).toEqual(installedBytes);
+    expect(await effects()).toEqual([]);
 
     const skills = await fetch(`${baseUrl}/api/skills?cwd=${encodeURIComponent(webRoot)}&projectId=${workspace.id}&refresh=true`)
       .then(response => response.json()) as { skills: Array<{ name: string; scope: string }> };
@@ -1300,6 +1320,7 @@ describe('combined Web server', () => {
     });
     expect(checkResponse.status).toBe(200);
     expect(await checkResponse.json()).toMatchObject({ updates: [expect.objectContaining({ state: 'unsupported' })] });
+    expect(await effects()).toEqual([]); // Skills/check/catalogue never import the package.
 
     const sessionResponse = await fetch(`${baseUrl}/api/sessions`, {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -1314,6 +1335,52 @@ describe('combined Web server', () => {
     expect(await reloadResponse.json()).toMatchObject({
       reload: { generation: expect.any(Number), sessionId: session.id, restartRequired: false, loadedExtensions: 1 },
     });
+    expect(await effects()).toEqual(['import', 'factory']);
+    const ask = async (available: boolean, sessionId?: string): Promise<void> => {
+      const selected = sessionId ?? (await fetch(`${baseUrl}/api/sessions`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({cwd:webRoot}),
+      }).then(reply=>reply.json()) as {id:string}).id;
+      // Earlier cases intentionally save a project allow-list; this fixture must
+      // admit its own tool explicitly, without widening that shared policy.
+      // Keep that same allow-list after reload: absence must prove withdrawal,
+      // not merely a separately disabled selection.
+      const admitted = await fetch(`${baseUrl}/api/configuration/scope`, {
+        method: 'PUT', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({scope:'session',scopeId:selected,values:{enabledTools:['http_package_probe']}}),
+      });
+      expect(admitted.status).toBe(200);
+      const stream = vi.spyOn(MockProvider.prototype, 'streamChat').mockImplementation(async (messages, _chunk, complete, _error, options) => {
+        expect(options?.tools?.some(tool => tool.name === 'http_package_probe')).toBe(available);
+        const result = messages.find(message => message.role === 'tool');
+        if (available && !result) complete?.({content:'',toolCalls:[{id:'package-http-call',name:'http_package_probe',input:{}}]});
+        else {
+          if (available) expect(result?.content).toBe('PACKAGE_HTTP_TOOL_RESULT');
+          complete?.({content:available?'PACKAGE_HTTP_FINISH':'PACKAGE_HTTP_WITHDRAWN'});
+        }
+      });
+      try {
+        const response = await fetch(`${baseUrl}/api/agent/runs`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({cwd:webRoot,sessionId:selected,provider:'mock',input:'Exercise the package tool',toolPreset:'full',autoCompaction:false,maxRetries:0}),
+        });
+        expect(response.status).toBe(202);
+        const {run} = await response.json() as {run:{id:string;sessionId:string}};
+        const settled = await vi.waitFor(async () => {
+          const snapshot = await fetch(`${baseUrl}/api/agent/runs/${run.id}`).then(reply=>reply.json()) as {phase:string};
+          expect(['completed','failed','stopped']).toContain(snapshot.phase); return snapshot;
+        }, {timeout:5000});
+        expect(settled).toMatchObject({phase:'completed'});
+        const state = await fetch(`${baseUrl}/api/agent/sessions/${run.sessionId}/state`).then(reply=>reply.json()) as {
+          session:{messages:Array<{role:string;content:string}>};
+        };
+        expect(state.session.messages.filter(message=>message.role==='tool').map(message=>message.content))
+          .toEqual(available?['PACKAGE_HTTP_TOOL_RESULT']:[]);
+        expect(state.session.messages.at(-1)?.content).toBe(available?'PACKAGE_HTTP_FINISH':'PACKAGE_HTTP_WITHDRAWN');
+        expect(stream).toHaveBeenCalledTimes(available?2:1);
+      } finally { stream.mockRestore(); }
+    };
+    await ask(true, session.id); // The session predates executable package admission.
+    expect((await effects()).filter(effect=>effect==='tool')).toHaveLength(1);
 
     const persistedSessionId = 'plugin-persisted-reload';
     const timestamp = Date.now();
@@ -1365,6 +1432,16 @@ describe('combined Web server', () => {
     const disabledSkills = await fetch(`${baseUrl}/api/skills?cwd=${encodeURIComponent(webRoot)}&projectId=${workspace.id}&refresh=true`)
       .then(response => response.json()) as { skills: Array<{ name: string }> };
     expect(disabledSkills.skills.some(skill => skill.name === 'http-plugin-review')).toBe(false);
+    await ask(true); // A disabled catalogue entry does not itself unload executable code.
+    expect((await effects()).filter(effect=>effect==='tool')).toHaveLength(2);
+    const retire = await fetch(`${baseUrl}/api/plugins/reload`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(baseInput),
+    });
+    expect(retire.status).toBe(200);
+    expect(await retire.json()).toMatchObject({reload:{restartRequired:false,loadedExtensions:0,errors:[]}});
+    const retiredEffects = await effects();
+    await ask(false);
+    expect(await effects()).toEqual(retiredEffects);
 
     await fetch(`${baseUrl}/api/workspaces/trust`, {
       method: 'DELETE', headers: { 'Content-Type': 'application/json' },

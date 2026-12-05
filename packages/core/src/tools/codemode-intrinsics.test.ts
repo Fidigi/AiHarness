@@ -1,12 +1,15 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { ExtensionRuntimeContext } from '../extensions/extension-registry.js';
 
-const observed = vi.hoisted(() => ({ live: new Set<object>(), peak: 0, created: 0, exited: 0 }));
+const observed = vi.hoisted(() => ({ live: new Set<object>(), peak: 0, created: 0, exited: 0,
+  launches: [] as Array<{ code: string; deadline: number; exited: number }> }));
 vi.mock('node:worker_threads', async importActual => {
   const actual = await importActual<typeof import('node:worker_threads')>();
   return { ...actual, Worker: class extends actual.Worker {
     constructor(...args: ConstructorParameters<typeof actual.Worker>) {
       super(...args); observed.created++; observed.live.add(this); observed.peak = Math.max(observed.peak, observed.live.size);
+      const { code, deadline } = args[1]?.workerData;
+      observed.launches.push({ code, deadline, exited: observed.exited });
       this.once('exit', () => { observed.live.delete(this); observed.exited++; });
     }
   } };
@@ -65,10 +68,12 @@ describe('A3-CLI-05 guest bootstrap and actual worker lifetimes', () => {
     observed.peak = 0; const before = observed.created;
     for (let round = 0; round < 12; round++) {
       const controller = new AbortController();
-      const work = Array.from({ length: 8 }, () => run('await new Promise(() => {});', { signal: controller.signal }));
-      await expect(run('return 1')).rejects.toThrow('capacity');
+      const work = Array.from({ length: 8 }, () => run('await tools.read({path: "held"});', {
+        signal: controller.signal, execute: () => new Promise(() => {}),
+      }));
+      const cancelled = expect(run('return 1', { signal: controller.signal })).rejects.toMatchObject({ name: 'AbortError' });
       controller.abort();
-      await Promise.all(work);
+      await Promise.all([...work, cancelled]);
       expect(observed.live.size).toBe(0);
     }
     expect(observed.created - before).toBe(96); expect(observed.peak).toBe(8);
@@ -79,15 +84,49 @@ describe('A3-CLI-05 guest bootstrap and actual worker lifetimes', () => {
     observed.peak = 0; const before = observed.created;
     for (let round = 0; round < 3; round++) {
       const work = Array.from({ length: 8 }, () => run('/(a+)+$/.test("a".repeat(10000)+"!")', { limits: { timeoutMs: 200 } }));
-      await expect(run('return 1')).rejects.toThrow('capacity');
+      const next = run('return 1');
       const results = await Promise.all(work);
+      expect((await next).content).toMatch(/\n1$/);
       expect(results.every(result => result.isError && result.content.includes('Codemode deadline exceeded.'))).toBe(true);
       expect(observed.live.size).toBe(0);
     }
-    expect(observed.created - before).toBe(24); expect(observed.peak).toBe(8);
+    expect(observed.created - before).toBe(27); expect(observed.peak).toBe(8);
     expect(observed.exited).toBe(observed.created);
     expect((await run('return 42')).isError).toBe(false); expect(observed.live.size).toBe(0);
   }, 10_000);
+  it('queues FIFO within capacity; expires and cancels without launching or renewing the deadline', async () => {
+    const active = Array.from({ length: 8 }, () => new AbortController());
+    const occupants = active.map(({ signal }) => run('await tools.read({path:"held"});', {
+      signal, execute: () => new Promise(() => {}),
+    }));
+    const before = observed.launches.length, exits = observed.exited;
+    const pressedAt = performance.now();
+    const first = run('return 71;', { limits: { timeoutMs: 5_000 } });
+    const queuedBefore = performance.now();
+    const expire = expect(run('return 72;', { limits: { timeoutMs: 50 } })).rejects.toThrow('deadline');
+    const second = run('return 73;');
+    const controller = new AbortController();
+    const cancelled = Array.from({ length: 5 }, () => expect(run('return 74;', { signal: controller.signal }))
+      .rejects.toMatchObject({ name: 'AbortError' }));
+    try {
+      await expect(run('return 75;')).rejects.toThrow('wait queue is full');
+      controller.abort();
+      await Promise.all([...cancelled, expire]);
+      expect(observed.launches).toHaveLength(before);
+      active[0]!.abort();
+      const results = await Promise.all([first, second]);
+      expect(results.map(result => result.content.split('\n').at(-1))).toEqual(['71', '73']);
+      const admitted = observed.launches.slice(before);
+      expect(admitted.map(item => [item.code, item.exited])).toEqual([['return 71;', exits + 1], ['return 73;', exits + 2]]);
+      expect(admitted[0]!.deadline).toBeGreaterThanOrEqual(pressedAt + 5_000);
+      expect(admitted[0]!.deadline).toBeLessThanOrEqual(queuedBefore + 5_000);
+    } finally {
+      controller.abort();
+      active.forEach(item => item.abort());
+      await Promise.allSettled([...occupants, ...cancelled, expire, first, second]);
+    }
+    expect(observed.live.size).toBe(0);
+  });
   it.each(['while(true) {}', 'while(true) await Promise.resolve()', 'text("x".repeat(50000000))', '/(a+)+$/.test("a".repeat(10000)+"!")'])(
     'leaves no actual worker after deadline or non-interruptible computation: %s', async code => {
       const result = await run(code, { limits: { timeoutMs: 200 } });

@@ -1,5 +1,5 @@
-import { Fragment, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import type { PointerEvent as ReactPointerEvent, ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import type { PointerEvent as ReactPointerEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { useEscapeLayer } from '../hooks/useEscapeLayer';
 import { useFocusTrap } from '../hooks/useFocusTrap';
@@ -23,10 +23,12 @@ import DocumentPreview from './DocumentPreview';
 import { parseDelimited, DelimitedPreviewError } from './delimited-preview';
 import { filePreviewMessages } from './file-preview-messages';
 import { Icon } from './Icon';
+import { canHighlightSource, sourceGrammar, type SourceToken } from './source-language';
 
 type Tab = 'files' | 'changes';
 type ViewerTab = 'source' | 'preview' | 'diff';
 type OpenFile = { path: string; mode: ViewerTab };
+const PagedSource = lazy(() => import('./PagedSource'));
 
 function quoteMention(path: string): string {
   return path.includes(' ') ? `@"${path}"` : `@${path}`;
@@ -424,7 +426,7 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost }: { isOpe
             getFileDiff(workspace.cwd, selected.path, controller.signal),
           ]);
           if (!current || generation !== readEpoch.current) return;
-          if (content.success && content.data) setSelected(content.data);
+          if (content.data && (content.success || content.data.tooLarge)) setSelected(content.data);
           else { setSelected(undefined); setError(copy.readFailed); }
           if (nextDiff.success && nextDiff.data) {
             setDiff(nextDiff.data.diff);
@@ -665,10 +667,14 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost }: { isOpe
           </nav>
           <div className="viewer-content">
             {viewerTab === 'diff' ? diffBinary ? <p className="panel-empty">{t('files.binaryDiff')}</p> : <DiffView diff={diff} />
-              : selected.tooLarge ? <p className="panel-empty">{t('files.tooLarge')}</p>
+              : selected.tooLarge ? viewerTab === 'source' && selected.sourcePageable !== false ? <Suspense fallback={<p role="status">{copy.loading}</p>}>
+                <PagedSource key={JSON.stringify([workspace.cwd, selected.path, selected.modifiedAt, selected.size])}
+                  cwd={workspace.cwd} path={selected.path} size={selected.size} modifiedAt={selected.modifiedAt}
+                  french={locale === 'fr'} reopen={() => void openFile(selected.path, 'source')} />
+              </Suspense> : <p className="panel-empty">{t('files.tooLarge')}</p>
                 : viewerTab === 'preview' ? <FilePreview key={JSON.stringify([selected.path, selected.modifiedAt, selected.size])} file={selected} cwd={workspace.cwd} downloadUrl={downloadUrl} />
                   : selected.binary ? <p className="panel-empty">{t('files.binary')}</p>
-                    : <SourceView content={selected.content ?? ''} language={selected.language} targetLine={targetLine} />}
+                    : <SourceView key={selected.path} path={selected.path} content={selected.content ?? ''} language={selected.language} targetLine={targetLine} />}
           </div>
           <footer>
             <button onClick={() => mention(selected.path)}>@ {t('files.mention')}</button>
@@ -683,11 +689,40 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost }: { isOpe
   </>;
 }
 
-function SourceView({ content, language, targetLine }: { content: string; language: string; targetLine?: number }) {
+function SourceView({ path, content, language, targetLine }: { path: string; content: string; language: string; targetLine?: number }) {
+  const grammar = sourceGrammar(path);
+  const [formatted, setFormatted] = useState<{ source: string; lines: SourceToken[][] }>();
+  useEffect(() => {
+    if (!grammar || !canHighlightSource(content) || typeof Worker === 'undefined') return;
+    let worker: Worker | undefined;
+    let deadline: number | undefined;
+    const stop = () => {
+      window.clearTimeout(start);
+      window.clearTimeout(deadline);
+      worker?.terminate();
+      worker = undefined;
+    };
+    // Render the literal source first and skip worker creation for a retired effect.
+    const start = window.setTimeout(() => {
+      try {
+        worker = new Worker(new URL('./source-highlight.worker.ts', import.meta.url), { type: 'module' });
+        deadline = window.setTimeout(stop, 2_000);
+        worker.onmessage = ({ data }: MessageEvent<SourceToken[][] | undefined>) => {
+          if (worker && data) setFormatted({ source: content, lines: data });
+          stop();
+        };
+        worker.onerror = event => { event.preventDefault(); stop(); };
+        worker.postMessage({ source: content, grammar });
+      } catch { stop(); }
+    }, 0);
+    return stop;
+  }, [content, grammar]);
+  const highlighted = formatted?.source === content ? formatted.lines : undefined;
   return <pre className={`source-view language-${language}`}>{content.split('\n').map((line, index) => {
     const lineNumber = index + 1;
     return <span id={`source-line-${lineNumber}`} className={targetLine === lineNumber ? 'target-line' : ''} key={lineNumber}>
-      <i>{lineNumber}</i><code>{highlightSourceLine(line, language)}</code>
+      <i>{lineNumber}</i><code>{highlighted && line ? highlighted[index]?.map(([text, tone], part) =>
+        tone ? <span className={`syntax-${tone}`} key={part}>{text}</span> : text) : line || ' '}</code>
     </span>;
   })}</pre>;
 }
@@ -705,6 +740,7 @@ function FilePreview({ file, cwd, downloadUrl }: { file: WorkspaceFileContent; c
   const { locale } = useI18n();
   const copy = filePreviewMessages(locale);
   if (/\.(pdf|docx)$/i.test(file.path)) return <DocumentPreview cwd={cwd} path={file.path} />;
+  if (/\.html?$/i.test(file.path) && !file.binary) return <DocumentPreview cwd={cwd} path={file.path} htmlSource={file.content ?? ''} />;
   if (/\.(csv|tsv)$/i.test(file.path) && !file.binary) {
     try {
       const rows = parseDelimited(file.content ?? '', /\.tsv$/i.test(file.path) ? '\t' : ',');
@@ -733,19 +769,6 @@ function FilePreview({ file, cwd, downloadUrl }: { file: WorkspaceFileContent; c
 
 function gitBadge(status: string): string {
   return ({ modified: 'M', added: 'A', deleted: 'D', conflict: '!', untracked: 'U', renamed: 'R', changed: '•' } as Record<string, string>)[status] ?? status.slice(0, 1).toUpperCase();
-}
-
-function highlightSourceLine(line: string, language: string): ReactNode {
-  if (!line) return ' ';
-  const codeLanguages = new Set(['typescript', 'javascript', 'python', 'ruby', 'rust', 'go', 'java', 'shell', 'json', 'css']);
-  if (!codeLanguages.has(language)) return line;
-  const pattern = /(\/\/.*$|#.*$|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`|\b(?:const|let|var|function|class|interface|type|import|export|from|return|if|else|for|while|async|await|def|fn|struct|impl|package|public|private|true|false|null|None)\b|\b\d+(?:\.\d+)?\b)/g;
-  return line.split(pattern).filter(Boolean).map((token, index) => {
-    const className = /^(?:\/\/|#)/.test(token) ? 'syntax-comment'
-      : /^(?:"|'|`)/.test(token) ? 'syntax-string'
-        : /^\d/.test(token) ? 'syntax-number' : 'syntax-keyword';
-    return <Fragment key={index}><span className={className}>{token}</span></Fragment>;
-  });
 }
 
 function formatBytes(bytes: number): string {

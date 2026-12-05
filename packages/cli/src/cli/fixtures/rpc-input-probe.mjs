@@ -19,7 +19,7 @@ try {
   await writeFile(extension, `import { appendFile } from 'node:fs/promises';
     export default api => {
       api.registerProvider('held', { defaultConfig: { model: 'held-model' }, create(config) { return {
-        config, validateConfig() { return true; }, getProviderType() { return 'held'; },
+        config, validateConfig() { return true; }, canDiscoverModels() { return false; }, getProviderType() { return 'held'; },
         getConfiguredModel() { return 'held-model'; }, setConfiguredModel() {},
         async streamChat(_messages, onChunk, _complete, onError, options) {
           await onChunk('admitted');

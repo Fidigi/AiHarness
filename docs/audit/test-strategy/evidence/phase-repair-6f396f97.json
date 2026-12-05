@@ -1,0 +1,1592 @@
+{
+  "scope": "Two separately confirmed mechanisms,not a universal reproducibility/native repair. Keep original104 outcomes and additional source139. No retry-until-green.",
+  "image": "sha256:6f396f97405161c445b3f9169c870e4afc9a3a489ecea02fea78ff17edee8246",
+  "inputs": {
+    "node": "v24.15.0",
+    "v8": "13.6.233.17-node.48",
+    "files": {
+      "packages/core/src/providers/provider-output-budget.ts": "e6d2d0837c31def781d331fa052922d901fc7afe4c3e69fabe7da26a5bcab32d",
+      "packages/core/src/providers/anthropic-thinking.ts": "ef8bd27395b0f93584ce691829cdd3d162ab0b5b6b5f8be7e0e2f53f55972104",
+      "packages/core/src/providers/provider-output-budget.test.ts": "d8dec3a62ead46fa0e49984eefa7eb7978bd999a06044b566e80f13459efcd56",
+      "e2e/model-cache-live.spec.ts": "c8541242288aa4266d56996ebb5cf360aa781c08fb9a99d81336b67ff3ebdc67",
+      "packages/server/src/api/configuration-defaults.test.ts": "9c60e423436760e971762e54cba5dbed8eaacb76b7d295d6384ad077fd0b46de",
+      "packages/cli/dist/index.js": "c4f47e8eeb90d8dc72f29226f44217028d26461959e464387065331243bc6acd",
+      "packages/core/dist/index.js": "46be7d6ad06f022f9f4d3154d8535515f3d662eec9644b8dff6826f1d2eba1d3",
+      "packages/server/dist/index.js": "b9292dc0ebe17e75057876dbf17b3b07c58891666b8afcda72f0be6ae104e9fb",
+      "packages/web/dist/index.html": "66b42650b61699e00ba4cf5c4a1f7771871250e18dd1e61b616404dbf230d24c",
+      "/usr/local/bin/node": "d1de76d8edf2fededf6f8b30d244e2c0529ac607923a018283b77e9c74bd932c"
+    }
+  },
+  "candidatePlan": {
+    "confirmed": "Source/emitted Server refusal journals show500/1000/2000ms local retries of Invalid Anthropic thinking allocation with zero transport;emitted Core zero-retry assertion fails3 retries. New source regression attempt139 before outcomes is preserved,not retried. Real1s browser completion hold reproduces exact CI user-only wire failure while run streaming.",
+    "changes": "Only classify raw native numeric allocation error as existing nonretryable ProviderOutputBudgetError,retaining raw fixed error text/minimum/reserve values. Add one missing-context-budget retry regression to existing Core table owner. Browser fixture captures actual POST admission and joins native completion before its two durable history reload checks;all semantic/counter/privacy/cache assertions unchanged. No deadline/retry-limit/quota/profile/reference changes.",
+    "qualification": "Freeze full-context fresh Make candidate once. Exactly one canonical Make focused unit command for provider-output-budget,anthropic-thinking,anthropic-profiles,agent/runtime,configuration-defaults owners;workspace/parity and strict modified roots once (compare unrelated baseline if needed). One emitted Core public consumer. Exactly one matching browser held-completion control. Exactly one canonical Make complete two-case browser owner with preserved/restored prior host exports. Then three observed unit/browser pairs per reference/loaded profile (six pairs/78 planned cases),same observers/ordering/resources as baseline,not replacement for104 results or native139.",
+    "native": "Both native failures stay open. No universal runtime flag/version change. Separately declared debugger-only derivative may add gdb with no package upgrades,without changing original app/runtime flags,for bounded native stack capture. Any such result is diagnostic,not same-artifact replacement/global reliability proof.",
+    "stopping": "No unchanged retry-until-green;retain native/setup/skip/unreported outcomes. Same OOM/watchdog/disk/collector stopping rule as baseline. No push/CI rerun without explicit authorization."
+  },
+  "mechanism": {
+    "sourceBefore": {
+      "name": "mechanism-source",
+      "receipt": {
+        "imageId": "sha256:4756117fcea702b8c046b4fb3203f181f16bd59353f312fcd1a34e5b285a9549",
+        "exitCode": 0,
+        "oomKilled": false
+      },
+      "refusal": {
+        "sequence": 85,
+        "t": 6318.958122,
+        "event": "retry-journal",
+        "currentCase": "owns detached numeric budgets for claude-sonnet-4-5 in the validated workspace, never in prompt maps or opaque cache IDs",
+        "turn": 9,
+        "error": "Invalid Anthropic thinking allocation.",
+        "events": [
+          {
+            "attempt": 1,
+            "max": 4,
+            "delayMs": 500,
+            "message": "Invalid Anthropic thinking allocation.",
+            "scheduledAt": "2026-12-02T17:40:41.150Z"
+          },
+          {
+            "attempt": 2,
+            "max": 4,
+            "delayMs": 1000,
+            "message": "Invalid Anthropic thinking allocation.",
+            "scheduledAt": "2026-12-02T17:40:41.651Z"
+          },
+          {
+            "attempt": 3,
+            "max": 4,
+            "delayMs": 2000,
+            "message": "Invalid Anthropic thinking allocation.",
+            "scheduledAt": "2026-12-02T17:40:42.653Z"
+          }
+        ]
+      },
+      "sha256": {
+        "artifacts/test-results/phase/unit.jsonl": "6ab5cc59b3b8155e80183f6ae972ea649a3687217dc5e75e02dc8674d9eb0714",
+        "artifacts/test-results/repro/vitest.json": "3452bb2e506a880322c9c25a917c68462e1dabbc26ee99583617408a8563922c",
+        "cleanup.log": "a9196bb606dae885f68105c3b7a41b81b236755e5618bde99a75b13fd6612577",
+        "container.json": "1416f83599b0ab2f95549bb62ac6a961546f88aba2a1e8fd0fad52a1eaa52803",
+        "copy.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "run.log": "cf2d66b89b4846371703bd836ca3ed80cc0adddb313b241ee81af21ede970d94",
+        "start.log": "a9196bb606dae885f68105c3b7a41b81b236755e5618bde99a75b13fd6612577",
+        "wait.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "wait.log": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      }
+    },
+    "emittedBefore": {
+      "name": "mechanism-emitted",
+      "receipt": {
+        "imageId": "sha256:4756117fcea702b8c046b4fb3203f181f16bd59353f312fcd1a34e5b285a9549",
+        "exitCode": 0,
+        "oomKilled": false
+      },
+      "refusal": {
+        "sequence": 85,
+        "t": 7649.618777,
+        "event": "retry-journal",
+        "currentCase": "owns detached numeric budgets for claude-sonnet-4-5 in the validated workspace, never in prompt maps or opaque cache IDs",
+        "turn": 9,
+        "error": "Invalid Anthropic thinking allocation.",
+        "events": [
+          {
+            "attempt": 1,
+            "max": 4,
+            "delayMs": 500,
+            "message": "Invalid Anthropic thinking allocation.",
+            "scheduledAt": "2026-12-02T17:40:48.428Z"
+          },
+          {
+            "attempt": 2,
+            "max": 4,
+            "delayMs": 1000,
+            "message": "Invalid Anthropic thinking allocation.",
+            "scheduledAt": "2026-12-02T17:40:48.930Z"
+          },
+          {
+            "attempt": 3,
+            "max": 4,
+            "delayMs": 2000,
+            "message": "Invalid Anthropic thinking allocation.",
+            "scheduledAt": "2026-12-02T17:40:49.931Z"
+          }
+        ]
+      },
+      "sha256": {
+        "artifacts/test-results/phase/unit.jsonl": "06d0802e4a1dfb4e96378f72e5f9ae1d90c835bf0fdc10d89b450789578f1d91",
+        "artifacts/test-results/repro/vitest.json": "7ebf79d8ea9431a0e5cc0aeacaf7d26282e14e28f77b962a0ecb43c19e89dc5c",
+        "cleanup.log": "8669bb03f1471859e095f70bc2eda55405733e99d35f52a5599bc47fc456e39b",
+        "container.json": "1416f83599b0ab2f95549bb62ac6a961546f88aba2a1e8fd0fad52a1eaa52803",
+        "copy.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "run.log": "797a4ebd18fc45498e49d35c86897668592a77bbeef57adf64ca5a0c19829831",
+        "start.log": "8669bb03f1471859e095f70bc2eda55405733e99d35f52a5599bc47fc456e39b",
+        "wait.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "wait.log": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      }
+    },
+    "emittedAfter": {
+      "name": "mechanism-emitted-after",
+      "receipt": null,
+      "refusal": {
+        "sequence": 85,
+        "t": 4262.816202,
+        "event": "retry-journal",
+        "currentCase": "owns detached numeric budgets for claude-sonnet-4-5 in the validated workspace, never in prompt maps or opaque cache IDs",
+        "turn": 9,
+        "error": "Provider native output policy is invalid.",
+        "events": []
+      },
+      "sha256": {
+        "artifacts/test-results/phase/unit.jsonl": "f1b5446a003a69558715b23f3e4e3383ed8b538bad1bb78fe08efdf4be320618",
+        "artifacts/test-results/repro/vitest.json": "cbb5b699adf1e48bbcb7bb2f83df0ab306e2cf1e23147e4649de678668e9fe09",
+        "cleanup.log": "b0e9edc97faabac1f53a72c7bb6dd04421ebcba0083ab3bbbb9de21074026981",
+        "copy.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "run.log": "b2b504ee7d1ea1330bb7155017105d17433e066b158fbb2d45ad64ceb97325d3"
+      }
+    },
+    "sourceRegressionBefore": {
+      "exitCode": 139,
+      "plannedSelected": 1,
+      "reported": 0,
+      "unreported": 1,
+      "classification": "Root139 before JSON/case outcomes;OOM disposition unavailable after removal. Preserve native failure,not logical assertion reproduction.",
+      "sha256": {
+        "cleanup.log": "c609f5e925135b2af3be47dce96254e4ded68d7fe08376a34200688b3681af22",
+        "copy.log": "4d038a4ca59ff55f3d3678cb6e951ede1ef04f89ed80a081d99125c62a948df8",
+        "exit": "690e07064753123c967bbac0180f32da6a753a5bd8b79a47644cef58e776d9f0",
+        "run.log": "a915499cb84d9617911bbcf40ebbb865bb0c52f433fef32902a3957bef16c8ae"
+      }
+    },
+    "emittedCoreBefore": {
+      "exitCode": 1,
+      "log": "{\"transportCalls\":0,\"retries\":[{\"attempt\":1,\"delayMs\":500},{\"attempt\":2,\"delayMs\":1000},{\"attempt\":3,\"delayMs\":2000}]}\nnode:internal/modules/run_main:107\n    triggerUncaughtException(\n    ^\n\nAssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n\n3 !== 0\n\n    at file:///consumer.mjs:8:91 {\n  generatedMessage: true,\n  code: 'ERR_ASSERTION',\n  actual: 3,\n  expected: 0,\n  operator: 'strictEqual',\n  diff: 'simple'\n}\n\nNode.js v24.15.0\n",
+      "sha256": {
+        "cleanup.log": "fbf93fb380d91405e03d92925238d2e3a5b4c0d3203283117c1fecbc7bd8e4aa",
+        "exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+        "run.log": "e07e34e493566ed853cb920ac844de98555c5ed48d670ecaa1c1278da829fb46"
+      }
+    },
+    "emittedCoreAfter": {
+      "exitCode": 0,
+      "log": "{\"transportCalls\":0,\"retries\":[]}\n",
+      "sha256": "65b9c978f452e474eeeda7620d37f16bbabf2f83df8f1c1f4c7531ffd7af492e"
+    }
+  },
+  "correction": {
+    "production": [
+      "packages/core/src/providers/provider-output-budget.ts",
+      "packages/core/src/providers/anthropic-thinking.ts"
+    ],
+    "tests": [
+      "packages/core/src/providers/provider-output-budget.test.ts",
+      "e2e/model-cache-live.spec.ts"
+    ],
+    "meaning": "Raw native numeric allocation refusal now carries existing nonretryable ProviderOutputBudgetError,retaining original raw fixed message/minimum/final reserve. Existing generic/transient retry policy and maxRetries unchanged. Add one missing-context-budget regression. Browser observes genuine POST admission then actual native run completion before durable reload assertions,not a larger wait or modified streaming behavior. No public provenance grant/new method or account/transport mode."
+  },
+  "browserBefore": {
+    "name": "browser-held-before",
+    "receipt": {
+      "imageId": "sha256:4756117fcea702b8c046b4fb3203f181f16bd59353f312fcd1a34e5b285a9549",
+      "exitCode": 1,
+      "oomKilled": false
+    },
+    "milestones": [
+      {
+        "t": 10412.955684,
+        "locale": "fr",
+        "event": "physical-enter",
+        "calls": 1,
+        "routes": 1
+      },
+      {
+        "t": 10484.153161,
+        "locale": "fr",
+        "event": "physical-chunk-returned"
+      },
+      {
+        "t": 10484.193474,
+        "locale": "fr",
+        "event": "completion-held"
+      },
+      {
+        "t": 10517.272375,
+        "locale": "fr",
+        "event": "ui-response-visible",
+        "id": "a088354d-c234-423f-a9d7-036a2f061192",
+        "runId": "fc144a55-c19a-4d18-81bc-02773a07d02e",
+        "phase": "streaming",
+        "roles": [
+          "user"
+        ],
+        "calls": 1,
+        "routes": 1
+      },
+      {
+        "t": 10517.929503,
+        "locale": "fr",
+        "event": "before-reload",
+        "id": "a088354d-c234-423f-a9d7-036a2f061192",
+        "runId": "fc144a55-c19a-4d18-81bc-02773a07d02e",
+        "phase": "streaming",
+        "roles": [
+          "user"
+        ],
+        "calls": 1,
+        "routes": 1
+      },
+      {
+        "t": 10700.74338,
+        "locale": "fr",
+        "event": "reloaded-response-visible",
+        "id": "a088354d-c234-423f-a9d7-036a2f061192",
+        "runId": "fc144a55-c19a-4d18-81bc-02773a07d02e",
+        "phase": "streaming",
+        "roles": [
+          "user"
+        ],
+        "calls": 1,
+        "routes": 1
+      },
+      {
+        "t": 10700.806985,
+        "locale": "fr",
+        "event": "wire-read-enter",
+        "id": "a088354d-c234-423f-a9d7-036a2f061192",
+        "runId": "fc144a55-c19a-4d18-81bc-02773a07d02e",
+        "phase": "streaming",
+        "roles": [
+          "user"
+        ],
+        "calls": 1,
+        "routes": 1
+      },
+      {
+        "t": 10718.923014,
+        "locale": "fr",
+        "event": "wire-read-end",
+        "id": "a088354d-c234-423f-a9d7-036a2f061192",
+        "runId": "fc144a55-c19a-4d18-81bc-02773a07d02e",
+        "phase": "streaming",
+        "roles": [
+          "user"
+        ],
+        "calls": 1,
+        "routes": 1,
+        "wireRoles": [
+          "user"
+        ]
+      },
+      {
+        "t": 10721.303993,
+        "locale": "fr",
+        "event": "cleanup-enter"
+      },
+      {
+        "t": 11493.620041,
+        "locale": "fr",
+        "event": "completion-released"
+      },
+      {
+        "t": 11493.784257,
+        "locale": "fr",
+        "event": "physical-complete-called"
+      },
+      {
+        "t": 11495.80512,
+        "locale": "fr",
+        "event": "cleanup-end"
+      }
+    ],
+    "sha256": {
+      "artifacts/playwright-report/repro/data/203a7cb728e67cfc5901e01f291ab619bdf317b1.zip": "8f8f6991ffe03085b479851db527b4e9d925c1b98c2fcfefaa4432189a6f8083",
+      "artifacts/playwright-report/repro/data/8cc960bbfae02efdb561e4e5773c3aa54f19d68f.md": "1bc1aa8f71f510f40ef6fc643d6ab38e6428030cbbfca8fcc763e676db329a5e",
+      "artifacts/playwright-report/repro/index.html": "d4e0226a4bfcbc936d7ab85ce5db1940c2886669042fc8a8f38b70097b7c29b9",
+      "artifacts/playwright-report/repro/trace/assets/codeMirrorModule-BbkfBe3n.js": "274b964242426bf4e1c662a84f6345d8a99f67821caa508fb12c52e2d1dfd48c",
+      "artifacts/playwright-report/repro/trace/assets/defaultSettingsView-Ds6CBOo0.js": "0b48f13034cfa075338cc0839f212297d22cadab9219d9699d161d2b18c79019",
+      "artifacts/playwright-report/repro/trace/assets/urlMatch-L3liM589.js": "1bc6321e32d11c31a452bc75896f0b344e6153321854d9f1658818be7f845c16",
+      "artifacts/playwright-report/repro/trace/codeMirrorModule.-QdMvsKi.css": "20be824a82832b62cc04642d31da3c609fd280b23f1cdcb1e622c4f40aac5ab8",
+      "artifacts/playwright-report/repro/trace/codicon.DCmgc-ay.ttf": "0f1d5219934e96e83b8db162d60b4d8c09b5de1e7d38031cbafe4a3c0f2889c9",
+      "artifacts/playwright-report/repro/trace/defaultSettingsView.Bqk9acqE.css": "cd1d3c277d4962246ed92d7d42734c5ffed6bac5c499232693f9c8331b71801f",
+      "artifacts/playwright-report/repro/trace/index.B4cLoZK3.js": "7b96efd541639738a8d46e4b6ba9780ffaf57a5c104db66764e0cec46d9f64e8",
+      "artifacts/playwright-report/repro/trace/index.B_TqY17P.css": "08a212fcacae1866f44f065654afcc4c7d03409c68c74b3315c5bda17a0ca003",
+      "artifacts/playwright-report/repro/trace/index.html": "139ac80123fb450cfc0631296e9f01463313ca2fec961b3a247ec6c9528447a2",
+      "artifacts/playwright-report/repro/trace/manifest.webmanifest": "d8540500603a32a39fe7e5a0375dc0f9ebafd11118e06a846db7efc608223ab9",
+      "artifacts/playwright-report/repro/trace/playwright-logo.svg": "6b0a4367bdeab10995bc239278f04c68c10e48adbec15e799e01909a0d66dcb9",
+      "artifacts/playwright-report/repro/trace/snapshot.B_Jk1wbt.js": "d4d09e05451d107d8e1a6bbd041405fe518b9fd2833890e4ebaaad83b7f554f5",
+      "artifacts/playwright-report/repro/trace/snapshot.html": "c608c8899c95c5a74d3f556e20146c3d852b9df85ae2854c659a7cc773c9b727",
+      "artifacts/playwright-report/repro/trace/sw.bundle.js": "37b230329280e28e32b03df20738d2ed3bfd0ea45b408a69213158bb8400adb3",
+      "artifacts/playwright-report/repro/trace/uiMode.CU5KtEkS.js": "0c0dc5e0c822c27e60420a5c1659683fda89398f1561e43608f9d829eafdc197",
+      "artifacts/playwright-report/repro/trace/uiMode.CyMfwkXJ.css": "fb403cf0b07007bc1d771e29737f7408924da300e2fab8b289a3ef2e8fc08d7b",
+      "artifacts/playwright-report/repro/trace/uiMode.html": "c6e92923ea7f2b617db3a2128ac8889c6c1461a77764651588e0111b729c3a3d",
+      "artifacts/playwright-report/repro/trace/xtermModule.kHJ-D0s7.css": "0dd60056134e6a2994a86b59a1e9789b9f04e92924da109aef8c923acaf08ce5",
+      "artifacts/test-results/phase/browser.jsonl": "9ea9be9faab3d6b48a29a49f647dcb8c4929431664e67383ee2e7b1e52252131",
+      "artifacts/test-results/repro/.last-run.json": "3ea724d33c35ed50767e58187279033e7793c94ecd9d7683c7be855d2d38b24c",
+      "artifacts/test-results/repro/model-cache-live-fr-dark-h-6e5e9-ction-dispatches-physically-chromium/cache-history-fr-dark.png": "24cfe0d1cf446f9878a112773a3c90afb117abb710bfaa44b5380e6c3042708b",
+      "artifacts/test-results/repro/model-cache-live-fr-dark-h-6e5e9-ction-dispatches-physically-chromium/error-context.md": "1bc1aa8f71f510f40ef6fc643d6ab38e6428030cbbfca8fcc763e676db329a5e",
+      "artifacts/test-results/repro/model-cache-live-fr-dark-h-6e5e9-ction-dispatches-physically-chromium/trace.zip": "8f8f6991ffe03085b479851db527b4e9d925c1b98c2fcfefaa4432189a6f8083",
+      "artifacts/test-results/repro/report.json": "a3c46db436587423520ff9bdf38ea12959047bd7f5f44b6993ccbf1a3a8d8c0a",
+      "cleanup.log": "3cb3b8a6673326e94fdd7acb7a91bc00178e88b20e7a445dbd6165b8f8d3159b",
+      "container.json": "c3d6799e856bf1fea7012c409bf82944b9c89b6a1dff4c8186cd68ba71ea54bb",
+      "copy-html.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "copy.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "run.log": "496cfd102dd138c25bb3eea6e078ff76d8ad26572e6ef49c94892d2bab217e33",
+      "start.log": "3cb3b8a6673326e94fdd7acb7a91bc00178e88b20e7a445dbd6165b8f8d3159b",
+      "wait.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "wait.log": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
+    }
+  },
+  "browserAfter": {
+    "name": "browser-held-after",
+    "receipt": {
+      "imageId": "sha256:6f396f97405161c445b3f9169c870e4afc9a3a489ecea02fea78ff17edee8246",
+      "exitCode": 0,
+      "oomKilled": false
+    },
+    "milestones": [
+      {
+        "t": 10822.029037,
+        "locale": "fr",
+        "event": "physical-enter",
+        "calls": 1,
+        "routes": 1
+      },
+      {
+        "t": 10898.460845,
+        "locale": "fr",
+        "event": "physical-chunk-returned"
+      },
+      {
+        "t": 10898.511197,
+        "locale": "fr",
+        "event": "completion-held"
+      },
+      {
+        "t": 11015.309716,
+        "locale": "fr",
+        "event": "ui-response-visible",
+        "id": "13992d50-f4d4-458c-b2e7-cf53e5f449f2",
+        "runId": "ca5d43fc-bebd-44cf-b8a4-e3627787562e",
+        "phase": "streaming",
+        "roles": [
+          "user"
+        ],
+        "calls": 1,
+        "routes": 1
+      },
+      {
+        "t": 11913.131795,
+        "locale": "fr",
+        "event": "completion-released"
+      },
+      {
+        "t": 11913.288539,
+        "locale": "fr",
+        "event": "physical-complete-called"
+      },
+      {
+        "t": 11931.749453,
+        "locale": "fr",
+        "event": "native-wait-finished",
+        "id": "13992d50-f4d4-458c-b2e7-cf53e5f449f2",
+        "runId": "ca5d43fc-bebd-44cf-b8a4-e3627787562e",
+        "phase": "completed",
+        "roles": [
+          "user",
+          "assistant"
+        ],
+        "lastProvider": "physical-proof",
+        "calls": 1,
+        "routes": 1
+      },
+      {
+        "t": 11932.355429,
+        "locale": "fr",
+        "event": "before-reload",
+        "id": "13992d50-f4d4-458c-b2e7-cf53e5f449f2",
+        "runId": "ca5d43fc-bebd-44cf-b8a4-e3627787562e",
+        "phase": "completed",
+        "roles": [
+          "user",
+          "assistant"
+        ],
+        "lastProvider": "physical-proof",
+        "calls": 1,
+        "routes": 1
+      },
+      {
+        "t": 12115.593035,
+        "locale": "fr",
+        "event": "reloaded-response-visible",
+        "id": "13992d50-f4d4-458c-b2e7-cf53e5f449f2",
+        "runId": "ca5d43fc-bebd-44cf-b8a4-e3627787562e",
+        "phase": "completed",
+        "roles": [
+          "user",
+          "assistant"
+        ],
+        "lastProvider": "physical-proof",
+        "calls": 1,
+        "routes": 1
+      },
+      {
+        "t": 12115.769332,
+        "locale": "fr",
+        "event": "wire-read-enter",
+        "id": "13992d50-f4d4-458c-b2e7-cf53e5f449f2",
+        "runId": "ca5d43fc-bebd-44cf-b8a4-e3627787562e",
+        "phase": "completed",
+        "roles": [
+          "user",
+          "assistant"
+        ],
+        "lastProvider": "physical-proof",
+        "calls": 1,
+        "routes": 1
+      },
+      {
+        "t": 12172.63281,
+        "locale": "fr",
+        "event": "wire-read-end",
+        "id": "13992d50-f4d4-458c-b2e7-cf53e5f449f2",
+        "runId": "ca5d43fc-bebd-44cf-b8a4-e3627787562e",
+        "phase": "completed",
+        "roles": [
+          "user",
+          "assistant"
+        ],
+        "lastProvider": "physical-proof",
+        "calls": 1,
+        "routes": 1,
+        "wireRoles": [
+          "user",
+          "assistant"
+        ],
+        "wireLastProvider": "physical-proof"
+      },
+      {
+        "t": 12288.389013,
+        "locale": "fr",
+        "event": "physical-enter",
+        "calls": 2,
+        "routes": 1
+      },
+      {
+        "t": 12289.399322,
+        "locale": "fr",
+        "event": "physical-chunk-returned"
+      },
+      {
+        "t": 12289.434804,
+        "locale": "fr",
+        "event": "physical-complete-called"
+      },
+      {
+        "t": 15254.763971,
+        "locale": "fr",
+        "event": "cleanup-enter"
+      },
+      {
+        "t": 15277.968184,
+        "locale": "fr",
+        "event": "cleanup-end"
+      }
+    ],
+    "sha256": {
+      "artifacts/playwright-report/repro/index.html": "4dcce949975aa85c44261876b530a00b7977bcb64c9426e18096772b99d1341f",
+      "artifacts/test-results/phase/browser.jsonl": "d2b5aea9fd88a2e950f4ed61800305e141e77f88f87cdb6b1c80adebc69cc34d",
+      "artifacts/test-results/repro/.last-run.json": "91d1c43004802cd49950d78eb11c8fa7d05da8ffffe219a8b13b2f561bc00903",
+      "artifacts/test-results/repro/model-cache-live-fr-dark-h-6e5e9-ction-dispatches-physically-chromium/cache-history-fr-dark.png": "b6a9d9cff63e817056cb18d8a19fb7f00f6fd8444a769643728eefc4eff64cfa",
+      "artifacts/test-results/repro/model-cache-live-fr-dark-h-6e5e9-ction-dispatches-physically-chromium/cache-live-fr-dark.png": "66a4676e3ceb9dbbaac5f3e14df954831c99803da4ef10cc359075031f8b19c9",
+      "artifacts/test-results/repro/report.json": "b239cbe42811c5de18e6483bb294e3743fdcfc9b3c7e3c401559eaece14253f2",
+      "cleanup.log": "94a1aca8654d7351132b549bbe94523dce724d265425ac28b99d9ce896d567ac",
+      "container.json": "4b1d92367efab29ab5e7761e5c3c987aa9976941e25700c100b131d87b339fde",
+      "copy-html.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "copy.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "run.log": "013349077900237019bf68dfc9f7720264ba8076e8420a64e23d2cf994149c6f",
+      "start.log": "94a1aca8654d7351132b549bbe94523dce724d265425ac28b99d9ce896d567ac",
+      "wait.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "wait.log": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    }
+  },
+  "browserEvidence": "Actual CI46923824848 trace:the same run is streaming and both last state/wire have user-only history when original assertion fires. Real1000ms completion hold reproduces exact assertion. Candidate retains same hold and all original semantic/private/cache/counter assertions;real native completion precedes reload/wire.",
+  "qualification": {
+    "canonicalUnit": {
+      "makeExitCode": 0,
+      "passed": 421,
+      "files": 5,
+      "reportSha256": "1e3bc58678b49ac3b52ca852f00497bea393cd6fb14a97df4c65467cfa063ed7",
+      "collection": {
+        "runnerExitCode": 0,
+        "report": "copied",
+        "exportFailed": false
+      },
+      "container": {
+        "imageId": "sha256:6f396f97405161c445b3f9169c870e4afc9a3a489ecea02fea78ff17edee8246",
+        "status": "exited",
+        "exitCode": 0,
+        "oomKilled": false,
+        "startedAt": "2026-12-02T17:47:59.257016613Z",
+        "finishedAt": "2026-12-02T17:48:12.470174538Z"
+      },
+      "logSha256": "6a660d44b214ed0d89cf8e2b95e06d00f27b56272e264a59154bd97b4fde0618"
+    },
+    "canonicalBrowser": {
+      "makeExitCode": 0,
+      "container": {
+        "imageId": "sha256:6f396f97405161c445b3f9169c870e4afc9a3a489ecea02fea78ff17edee8246",
+        "status": "exited",
+        "exitCode": 0,
+        "oomKilled": false,
+        "startedAt": "2026-12-02T17:50:15.986879263Z",
+        "finishedAt": "2026-12-02T17:51:29.784724244Z"
+      },
+      "stats": {
+        "startTime": "2026-12-02T17:50:53.339Z",
+        "duration": 39624.467000000004,
+        "expected": 2,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      },
+      "reportSha256": "a18af4afae2a4fbdb3873ffc5541e671394cf9e614fa2c4eaf9d486088eafb10",
+      "sha256": {
+        "playwright-report/focused/index.html": "20b9c569b2bea60310f55e7dc5cf2a2ad47f2f4e6cbdbd5798c9d59fdf2be36b",
+        "test-results/.last-run.json": "91d1c43004802cd49950d78eb11c8fa7d05da8ffffe219a8b13b2f561bc00903",
+        "test-results/e2e-container.json": "d4f891c640ca3dc3e415f44eb1afab43efa4b66ac530993e79306e8e1c872726",
+        "test-results/e2e-suites.json": "05a943a7c0bdc30c60645a8174df83a9d0cecf8974436465995df75e4becd6dc",
+        "test-results/focused/report.json": "a18af4afae2a4fbdb3873ffc5541e671394cf9e614fa2c4eaf9d486088eafb10",
+        "test-results/model-cache-live-en-light--72363-ction-dispatches-physically-chromium/cache-history-en-light.png": "040f66ffdc4b4524b73497836c8886dba4d065d94a3d99a4fdaa7e4aadef586b",
+        "test-results/model-cache-live-en-light--72363-ction-dispatches-physically-chromium/cache-live-en-light.png": "a46cb4e25c51e4718b0de8f6ede7edf2fb9fea3da4241b59c05e190b929c3dce",
+        "test-results/model-cache-live-fr-dark-h-6e5e9-ction-dispatches-physically-chromium/cache-history-fr-dark.png": "d9289a27679c9f8485e2f8a680049a3f390c3083545454bcee2e124563b84036",
+        "test-results/model-cache-live-fr-dark-h-6e5e9-ction-dispatches-physically-chromium/cache-live-fr-dark.png": "24b1a938e40db418cba69f06855415c66fa734cbf22ce74b857aa447b052bc6d"
+      }
+    },
+    "profileTotals": {
+      "planned": 78,
+      "passed": 76,
+      "failed": 0,
+      "skipped": 0,
+      "unreported": 2
+    },
+    "slots": [
+      {
+        "name": "candidate-round1-reference-unit",
+        "planned": 11,
+        "receipt": {
+          "imageId": "sha256:6f396f97405161c445b3f9169c870e4afc9a3a489ecea02fea78ff17edee8246",
+          "status": "exited",
+          "exitCode": 0,
+          "oomKilled": false,
+          "startedAt": "2026-12-02T17:52:18.944382924Z",
+          "finishedAt": "2026-12-02T17:52:29.387414838Z"
+        },
+        "watchdogExit": 0,
+        "passed": 11,
+        "failed": 0,
+        "skipped": 0,
+        "failures": [],
+        "numericDurations": [
+          {
+            "name": "independent new-session defaults owns detached numeric budgets for claude-haiku-4-5 in the validated workspace, never in prompt maps or opaque cache IDs",
+            "durationMs": 1062.6656550000002
+          },
+          {
+            "name": "independent new-session defaults owns detached numeric budgets for claude-haiku-4-5-20251001 in the validated workspace, never in prompt maps or opaque cache IDs",
+            "durationMs": 1090.4436539999997
+          },
+          {
+            "name": "independent new-session defaults owns detached numeric budgets for claude-opus-4-5 in the validated workspace, never in prompt maps or opaque cache IDs",
+            "durationMs": 1065.5711009999995
+          },
+          {
+            "name": "independent new-session defaults owns detached numeric budgets for claude-opus-4-5-20251101 in the validated workspace, never in prompt maps or opaque cache IDs",
+            "durationMs": 1054.3128140000008
+          },
+          {
+            "name": "independent new-session defaults owns detached numeric budgets for claude-sonnet-4-5 in the validated workspace, never in prompt maps or opaque cache IDs",
+            "durationMs": 1093.4246270000003
+          },
+          {
+            "name": "independent new-session defaults owns detached numeric budgets for claude-sonnet-4-5-20250929 in the validated workspace, never in prompt maps or opaque cache IDs",
+            "durationMs": 1069.9279150000002
+          }
+        ],
+        "unexpectedLoadSegfault": false,
+        "sha256": {
+          "artifacts/test-results/phase/processes.json": "4cc3cbb5541a4cd996021c9e8265adb6cad62f6b2cf354152639b026828ee0a7",
+          "artifacts/test-results/phase/resources.jsonl": "adf2b6f75e19872391a3c98e5af85a5864ebd1dac06038c098ec3a71aaebabb1",
+          "artifacts/test-results/phase/test-exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+          "artifacts/test-results/phase/unit.jsonl": "121e210b224a479949e1bc5c534a2a6aa8f5a38aa2356a02079ac19740e508ef",
+          "artifacts/test-results/repro/vitest.json": "aa4f5c68aa3afdb15afb20c61418789e5819c1261b44ea2fab8093853f7c85b2",
+          "cleanup.log": "117fbb90c3d70aeb83ce0ca51f70ca2a7048e78fab696401b861a2209a237de6",
+          "container.json": "f3127d2dc18a6e282c10db8d07a610577955c12245e5f2138f690d5453e18850",
+          "copy.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "run.log": "15d42121a8a0415113fb9d9c69879eb6fa4da81e767c041de70d43eb29665c94",
+          "start.log": "117fbb90c3d70aeb83ce0ca51f70ca2a7048e78fab696401b861a2209a237de6",
+          "wait.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+          "wait.log": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+        }
+      },
+      {
+        "name": "candidate-round1-reference-browser",
+        "planned": 2,
+        "receipt": {
+          "imageId": "sha256:6f396f97405161c445b3f9169c870e4afc9a3a489ecea02fea78ff17edee8246",
+          "status": "exited",
+          "exitCode": 0,
+          "oomKilled": false,
+          "startedAt": "2026-12-02T17:52:29.844825085Z",
+          "finishedAt": "2026-12-02T17:53:09.972275708Z"
+        },
+        "watchdogExit": 0,
+        "passed": 2,
+        "failed": 0,
+        "skipped": 0,
+        "failures": [],
+        "numericDurations": [],
+        "unexpectedLoadSegfault": false,
+        "sha256": {
+          "artifacts/playwright-report/repro/index.html": "128eaee21261431ece19f8e0716982608cff0a868faeaf9321bbb0902b170502",
+          "artifacts/test-results/phase/browser.jsonl": "758145e025e89cc5e66680738238797ce59f8dbf0087a712f9758a0cf0da63fd",
+          "artifacts/test-results/phase/processes.json": "4cc3cbb5541a4cd996021c9e8265adb6cad62f6b2cf354152639b026828ee0a7",
+          "artifacts/test-results/phase/resources.jsonl": "9c5440f84bc3f0adc1f6b7ae07f6763c4c582fa10cf612ce806f37a05af2511a",
+          "artifacts/test-results/phase/test-exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+          "artifacts/test-results/repro/.last-run.json": "91d1c43004802cd49950d78eb11c8fa7d05da8ffffe219a8b13b2f561bc00903",
+          "artifacts/test-results/repro/model-cache-live-en-light--72363-ction-dispatches-physically-chromium/cache-history-en-light.png": "ae6f1c6380b505bc8bc7512ddc7202ba7a583a21c0995eba04e3ecded4bbea05",
+          "artifacts/test-results/repro/model-cache-live-en-light--72363-ction-dispatches-physically-chromium/cache-live-en-light.png": "a72be1a946d0000c2859fb5fc1cb6702ab2c419f4d60721a8fe9ef28d140337b",
+          "artifacts/test-results/repro/model-cache-live-fr-dark-h-6e5e9-ction-dispatches-physically-chromium/cache-history-fr-dark.png": "c804feab7af44c5b49395590ff85bc209de87e6f64d9f6cd7f86d8d9a6ef3a31",
+          "artifacts/test-results/repro/model-cache-live-fr-dark-h-6e5e9-ction-dispatches-physically-chromium/cache-live-fr-dark.png": "25188b7cd3d9c03b3efc547c9fc0e74fa047861d06dc1a2053fb631dc78d55f9",
+          "artifacts/test-results/repro/report.json": "bf24991a6c8e417a46ba2882d1598dd020180fbc779c25cb23e7ef351c43cccf",
+          "cleanup.log": "1546fe639f78ba3674f6d07dcee81a6fa36073e8316b88430b41cbe351448a97",
+          "container.json": "fbd8c75b3c655e36522137d3382487e5e546a300e4b03207d8fd1db6ec84834e",
+          "copy-html.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "copy.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "run.log": "6dbc48c6c00efcf1593f2c4827b225939eb11c965c2b0b2df7e055dea30d9597",
+          "start.log": "1546fe639f78ba3674f6d07dcee81a6fa36073e8316b88430b41cbe351448a97",
+          "wait.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+          "wait.log": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+        }
+      },
+      {
+        "name": "candidate-round1-loaded-unit",
+        "planned": 11,
+        "receipt": {
+          "imageId": "sha256:6f396f97405161c445b3f9169c870e4afc9a3a489ecea02fea78ff17edee8246",
+          "status": "exited",
+          "exitCode": 0,
+          "oomKilled": false,
+          "startedAt": "2026-12-02T17:53:10.486086198Z",
+          "finishedAt": "2026-12-02T17:53:21.135817263Z"
+        },
+        "watchdogExit": 0,
+        "passed": 11,
+        "failed": 0,
+        "skipped": 0,
+        "failures": [],
+        "numericDurations": [
+          {
+            "name": "independent new-session defaults owns detached numeric budgets for claude-haiku-4-5 in the validated workspace, never in prompt maps or opaque cache IDs",
+            "durationMs": 1056.4801789999997
+          },
+          {
+            "name": "independent new-session defaults owns detached numeric budgets for claude-haiku-4-5-20251001 in the validated workspace, never in prompt maps or opaque cache IDs",
+            "durationMs": 1065.518416
+          },
+          {
+            "name": "independent new-session defaults owns detached numeric budgets for claude-opus-4-5 in the validated workspace, never in prompt maps or opaque cache IDs",
+            "durationMs": 1043.9295770000008
+          },
+          {
+            "name": "independent new-session defaults owns detached numeric budgets for claude-opus-4-5-20251101 in the validated workspace, never in prompt maps or opaque cache IDs",
+            "durationMs": 1074.1484710000004
+          },
+          {
+            "name": "independent new-session defaults owns detached numeric budgets for claude-sonnet-4-5 in the validated workspace, never in prompt maps or opaque cache IDs",
+            "durationMs": 1074.4645549999996
+          },
+          {
+            "name": "independent new-session defaults owns detached numeric budgets for claude-sonnet-4-5-20250929 in the validated workspace, never in prompt maps or opaque cache IDs",
+            "durationMs": 1082.4755090000017
+          }
+        ],
+        "unexpectedLoadSegfault": false,
+        "sha256": {
+          "artifacts/test-results/phase/processes.json": "ef2628c2743a7fe386eb4ede1908d7b3e74766f5ed56ff1d7fdf135489833dfc",
+          "artifacts/test-results/phase/resources.jsonl": "0ab1733e98d59077a6acd542a755aa9bb446882441cf6a04e894751df821c0f3",
+          "artifacts/test-results/phase/test-exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+          "artifacts/test-results/phase/unit.jsonl": "738d487f1fcb8c5964228824b4050e45c4b12795a8065d8b57e3b9b98b750e40",
+          "artifacts/test-results/repro/vitest.json": "4b841545ce0766d3d61ce16dc981f851fd16658419b6ca9633e44e996c949131",
+          "cleanup.log": "f62b2a8f933a70f739c24b1d3195debc57d0f386cfe3e4cdbbd4a2e43e137d78",
+          "container.json": "78fdc4ce9c88072d36abb9b3b28223385817665a237c362e068a9713b4699d01",
+          "copy.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "run.log": "afcc3378908b60bda62af6916695212076c6494b224dd62f90fb2f3fb73dbcd6",
+          "start.log": "f62b2a8f933a70f739c24b1d3195debc57d0f386cfe3e4cdbbd4a2e43e137d78",
+          "wait.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+          "wait.log": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+        }
+      },
+      {
+        "name": "candidate-round1-loaded-browser",
+        "planned": 2,
+        "receipt": {
+          "imageId": "sha256:6f396f97405161c445b3f9169c870e4afc9a3a489ecea02fea78ff17edee8246",
+          "status": "exited",
+          "exitCode": 0,
+          "oomKilled": false,
+          "startedAt": "2026-12-02T17:53:21.5899935Z",
+          "finishedAt": "2026-12-02T17:54:02.490221692Z"
+        },
+        "watchdogExit": 0,
+        "passed": 2,
+        "failed": 0,
+        "skipped": 0,
+        "failures": [],
+        "numericDurations": [],
+        "unexpectedLoadSegfault": true,
+        "sha256": {
+          "artifacts/playwright-report/repro/index.html": "bd82c2c7cce8dd4fb27792ba5157b90b759135296f6ca8bab7ee9fe52c57dea4",
+          "artifacts/test-results/phase/browser.jsonl": "c923fe849e13573431075709fc0e79c6729dcd9059dc853477acbb02d0dfef15",
+          "artifacts/test-results/phase/processes.json": "ef2628c2743a7fe386eb4ede1908d7b3e74766f5ed56ff1d7fdf135489833dfc",
+          "artifacts/test-results/phase/resources.jsonl": "a6498b3bdc49f4683c579c4263af0703edc7d59256c925530b7569ab16e2d714",
+          "artifacts/test-results/phase/test-exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+          "artifacts/test-results/repro/.last-run.json": "91d1c43004802cd49950d78eb11c8fa7d05da8ffffe219a8b13b2f561bc00903",
+          "artifacts/test-results/repro/model-cache-live-en-light--72363-ction-dispatches-physically-chromium/cache-history-en-light.png": "33591f645f6ae9297987c404cda032f8bb21c6784630280a14a78dfe5a9707a7",
+          "artifacts/test-results/repro/model-cache-live-en-light--72363-ction-dispatches-physically-chromium/cache-live-en-light.png": "c291a075901f03824f00dd78492dd9fd251910251cdc9d2ecf5afee32597ccfe",
+          "artifacts/test-results/repro/model-cache-live-fr-dark-h-6e5e9-ction-dispatches-physically-chromium/cache-history-fr-dark.png": "5226c7633530c5be24ff382393499ece758db5328bff7ad0eb85d6f6984ee18b",
+          "artifacts/test-results/repro/model-cache-live-fr-dark-h-6e5e9-ction-dispatches-physically-chromium/cache-live-fr-dark.png": "daf257b477cd75472bf024b52e7658dc5f1e97da2b4178ca87a24c539f891108",
+          "artifacts/test-results/repro/report.json": "70066bfebca4c21ae0a6cc6b760b68345a2db3ae4ce565215c643bf2cf2564c0",
+          "cleanup.log": "34c7c76dfbeec0d53b847e7a43ae9b36887fbf801d6c50b5d56ded66949a2b54",
+          "container.json": "79cd7408af337a5990545f476d525d33720e99ec40d5f88485808cef8524acdf",
+          "copy-html.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "copy.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "run.log": "8e2ea7d371545b442c78a74c167c6e9f341f2a45dc7d42df86056debf23fe5df",
+          "start.log": "34c7c76dfbeec0d53b847e7a43ae9b36887fbf801d6c50b5d56ded66949a2b54",
+          "wait.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+          "wait.log": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+        }
+      },
+      {
+        "name": "candidate-round2-loaded-unit",
+        "planned": 11,
+        "receipt": {
+          "imageId": "sha256:6f396f97405161c445b3f9169c870e4afc9a3a489ecea02fea78ff17edee8246",
+          "status": "exited",
+          "exitCode": 0,
+          "oomKilled": false,
+          "startedAt": "2026-12-02T17:54:03.01930405Z",
+          "finishedAt": "2026-12-02T17:54:13.640374017Z"
+        },
+        "watchdogExit": 0,
+        "passed": 11,
+        "failed": 0,
+        "skipped": 0,
+        "failures": [],
+        "numericDurations": [
+          {
+            "name": "independent new-session defaults owns detached numeric budgets for claude-haiku-4-5 in the validated workspace, never in prompt maps or opaque cache IDs",
+            "durationMs": 1043.313407
+          },
+          {
+            "name": "independent new-session defaults owns detached numeric budgets for claude-haiku-4-5-20251001 in the validated workspace, never in prompt maps or opaque cache IDs",
+            "durationMs": 1037.1041400000004
+          },
+          {
+            "name": "independent new-session defaults owns detached numeric budgets for claude-opus-4-5 in the validated workspace, never in prompt maps or opaque cache IDs",
+            "durationMs": 1035.5813749999998
+          },
+          {
+            "name": "independent new-session defaults owns detached numeric budgets for claude-opus-4-5-20251101 in the validated workspace, never in prompt maps or opaque cache IDs",
+            "durationMs": 1063.476893
+          },
+          {
+            "name": "independent new-session defaults owns detached numeric budgets for claude-sonnet-4-5 in the validated workspace, never in prompt maps or opaque cache IDs",
+            "durationMs": 1049.1813340000008
+          },
+          {
+            "name": "independent new-session defaults owns detached numeric budgets for claude-sonnet-4-5-20250929 in the validated workspace, never in prompt maps or opaque cache IDs",
+            "durationMs": 1071.208388000001
+          }
+        ],
+        "unexpectedLoadSegfault": false,
+        "sha256": {
+          "artifacts/test-results/phase/processes.json": "ef2628c2743a7fe386eb4ede1908d7b3e74766f5ed56ff1d7fdf135489833dfc",
+          "artifacts/test-results/phase/resources.jsonl": "c81b031a25de616c50993d7f62d68d8831571a0369925ffedfc87ef2274057f9",
+          "artifacts/test-results/phase/test-exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+          "artifacts/test-results/phase/unit.jsonl": "830179c853ed09a2476d760188e8042bf953c072223ad17ed48ddee385e600f6",
+          "artifacts/test-results/repro/vitest.json": "6031970f27d76891e434ef1e9ecab00ca535ec6bddda0d982ea599409cbfe7c5",
+          "cleanup.log": "952b08d4e9c1c37f8e65e5f790fc644477aef6a6e04b6206f6d986217e0a73b1",
+          "container.json": "9e6dbc820d5132f10c825f6be6b0e4693e2d663edb21ba588d5b83fc151dfaf7",
+          "copy.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "run.log": "56cfed0988f5feb5663a9be3381f503d6c2087fa2dcbb774ebc2aab95dde89e5",
+          "start.log": "952b08d4e9c1c37f8e65e5f790fc644477aef6a6e04b6206f6d986217e0a73b1",
+          "wait.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+          "wait.log": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+        }
+      },
+      {
+        "name": "candidate-round2-loaded-browser",
+        "planned": 2,
+        "receipt": {
+          "imageId": "sha256:6f396f97405161c445b3f9169c870e4afc9a3a489ecea02fea78ff17edee8246",
+          "status": "exited",
+          "exitCode": 0,
+          "oomKilled": false,
+          "startedAt": "2026-12-02T17:54:14.104666581Z",
+          "finishedAt": "2026-12-02T17:54:56.182063482Z"
+        },
+        "watchdogExit": 0,
+        "passed": 2,
+        "failed": 0,
+        "skipped": 0,
+        "failures": [],
+        "numericDurations": [],
+        "unexpectedLoadSegfault": false,
+        "sha256": {
+          "artifacts/playwright-report/repro/index.html": "2dd6af397e9921105e7d493a9cb38bf8be121d7f30dcc4ff017043c8d78278f0",
+          "artifacts/test-results/phase/browser.jsonl": "f836396e8b9b70676c273fce868f23550679a292532559e375cecab718518bc3",
+          "artifacts/test-results/phase/processes.json": "ef2628c2743a7fe386eb4ede1908d7b3e74766f5ed56ff1d7fdf135489833dfc",
+          "artifacts/test-results/phase/resources.jsonl": "188ebabd7996b3d6d26dfe56e640f7f34ddd9ffd1233e45a800caadb67e93549",
+          "artifacts/test-results/phase/test-exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+          "artifacts/test-results/repro/.last-run.json": "91d1c43004802cd49950d78eb11c8fa7d05da8ffffe219a8b13b2f561bc00903",
+          "artifacts/test-results/repro/model-cache-live-en-light--72363-ction-dispatches-physically-chromium/cache-history-en-light.png": "55e54ed4ed8e4745d97483dc777b14c50c952160e41c9bf4190c7abba3183e13",
+          "artifacts/test-results/repro/model-cache-live-en-light--72363-ction-dispatches-physically-chromium/cache-live-en-light.png": "09f9851546ec3c9ce066f271889e2de9c17f36a72551032a8d31ef39c4634e89",
+          "artifacts/test-results/repro/model-cache-live-fr-dark-h-6e5e9-ction-dispatches-physically-chromium/cache-history-fr-dark.png": "8d0512402cf3779ffd73f491a05c22227dcc668135347642025f4f14d6e2fa07",
+          "artifacts/test-results/repro/model-cache-live-fr-dark-h-6e5e9-ction-dispatches-physically-chromium/cache-live-fr-dark.png": "cf1e51dae5a60b15a3a0b87850755d3e01c533a00ded18ada8f810519404f735",
+          "artifacts/test-results/repro/report.json": "52a8582fa6876d1f1be0345a9cc34bde8efb07868e1b98e779004b1456fdc20c",
+          "cleanup.log": "e218fa74b10c22a1acecd497f0804017ed16b8ea507073e17a7c513c8e409b05",
+          "container.json": "d0c9cf231e9ce73751da6252bd60c920c4a355790f410e1a83b59a30e02b4a17",
+          "copy-html.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "copy.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "run.log": "ced4c4d192084b5fb97f593fcca560e4cef691202a22a1fbe18957fbf652944f",
+          "start.log": "e218fa74b10c22a1acecd497f0804017ed16b8ea507073e17a7c513c8e409b05",
+          "wait.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+          "wait.log": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+        }
+      },
+      {
+        "name": "candidate-round2-reference-unit",
+        "planned": 11,
+        "receipt": {
+          "imageId": "sha256:6f396f97405161c445b3f9169c870e4afc9a3a489ecea02fea78ff17edee8246",
+          "status": "exited",
+          "exitCode": 0,
+          "oomKilled": false,
+          "startedAt": "2026-12-02T17:54:56.689579376Z",
+          "finishedAt": "2026-12-02T17:55:05.233570882Z"
+        },
+        "watchdogExit": 0,
+        "passed": 11,
+        "failed": 0,
+        "skipped": 0,
+        "failures": [],
+        "numericDurations": [
+          {
+            "name": "independent new-session defaults owns detached numeric budgets for claude-haiku-4-5 in the validated workspace, never in prompt maps or opaque cache IDs",
+            "durationMs": 1026.9382430000005
+          },
+          {
+            "name": "independent new-session defaults owns detached numeric budgets for claude-haiku-4-5-20251001 in the validated workspace, never in prompt maps or opaque cache IDs",
+            "durationMs": 1041.163434
+          },
+          {
+            "name": "independent new-session defaults owns detached numeric budgets for claude-opus-4-5 in the validated workspace, never in prompt maps or opaque cache IDs",
+            "durationMs": 1041.725343
+          },
+          {
+            "name": "independent new-session defaults owns detached numeric budgets for claude-opus-4-5-20251101 in the validated workspace, never in prompt maps or opaque cache IDs",
+            "durationMs": 1051.8928000000005
+          },
+          {
+            "name": "independent new-session defaults owns detached numeric budgets for claude-sonnet-4-5 in the validated workspace, never in prompt maps or opaque cache IDs",
+            "durationMs": 1041.7251560000004
+          },
+          {
+            "name": "independent new-session defaults owns detached numeric budgets for claude-sonnet-4-5-20250929 in the validated workspace, never in prompt maps or opaque cache IDs",
+            "durationMs": 1063.9401280000002
+          }
+        ],
+        "unexpectedLoadSegfault": false,
+        "sha256": {
+          "artifacts/test-results/phase/processes.json": "4cc3cbb5541a4cd996021c9e8265adb6cad62f6b2cf354152639b026828ee0a7",
+          "artifacts/test-results/phase/resources.jsonl": "9cc2c82e337167f1c2e9c59091766614b79475a472bc72eb1fb20acb023a4b49",
+          "artifacts/test-results/phase/test-exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+          "artifacts/test-results/phase/unit.jsonl": "487564e3aee9907c941781d448321089701badd4548cb4229b5bc2bb48df3fe5",
+          "artifacts/test-results/repro/vitest.json": "ab8d9f238e7a3a15aa02269e550e198f96988e6231bf161717b235f35d05edb9",
+          "cleanup.log": "c230049aba047fb0c42dd12d7a04a3cac91be6627a277347de1e889631d30e48",
+          "container.json": "9e8275e3f32bc79fdd5c83e9b81f9b44382051138644503c1a21dea0f2f4e35d",
+          "copy.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "run.log": "e8c0c5519ecdd9ccebea3394e25faf2e7a18149e82d8f98650fe042345162f40",
+          "start.log": "c230049aba047fb0c42dd12d7a04a3cac91be6627a277347de1e889631d30e48",
+          "wait.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+          "wait.log": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+        }
+      },
+      {
+        "name": "candidate-round2-reference-browser",
+        "planned": 2,
+        "receipt": {
+          "imageId": "sha256:6f396f97405161c445b3f9169c870e4afc9a3a489ecea02fea78ff17edee8246",
+          "status": "exited",
+          "exitCode": 0,
+          "oomKilled": false,
+          "startedAt": "2026-12-02T17:55:05.724586176Z",
+          "finishedAt": "2026-12-02T17:55:47.787895728Z"
+        },
+        "watchdogExit": 0,
+        "passed": 2,
+        "failed": 0,
+        "skipped": 0,
+        "failures": [],
+        "numericDurations": [],
+        "unexpectedLoadSegfault": false,
+        "sha256": {
+          "artifacts/playwright-report/repro/index.html": "51f5c442ebd6f114f557344e36c9141b035b1326be2299ead7e15c4f9842f0a4",
+          "artifacts/test-results/phase/browser.jsonl": "757f626d7351c40f98d3dafb75d3991c72876bd51274415653afca01d53e8dcf",
+          "artifacts/test-results/phase/processes.json": "4cc3cbb5541a4cd996021c9e8265adb6cad62f6b2cf354152639b026828ee0a7",
+          "artifacts/test-results/phase/resources.jsonl": "53e5666e3bf3b1605be57fda0037bf368f315941cffa706601368162570ab846",
+          "artifacts/test-results/phase/test-exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+          "artifacts/test-results/repro/.last-run.json": "91d1c43004802cd49950d78eb11c8fa7d05da8ffffe219a8b13b2f561bc00903",
+          "artifacts/test-results/repro/model-cache-live-en-light--72363-ction-dispatches-physically-chromium/cache-history-en-light.png": "ccedf552a78f84a2eff8a7fdb40e7a201d41dc47925c2fdd533b80c1c13cb01f",
+          "artifacts/test-results/repro/model-cache-live-en-light--72363-ction-dispatches-physically-chromium/cache-live-en-light.png": "1b1aaff4815e5711b0f65e6da3ec41fc4833ff294d5586b0c6d2e8df0a2d1b12",
+          "artifacts/test-results/repro/model-cache-live-fr-dark-h-6e5e9-ction-dispatches-physically-chromium/cache-history-fr-dark.png": "70fd114db0a0ce22796acdb45ebf2ef8c9cd9fadefeea72d4a2a8948d5d2f740",
+          "artifacts/test-results/repro/model-cache-live-fr-dark-h-6e5e9-ction-dispatches-physically-chromium/cache-live-fr-dark.png": "c4ad9352e016bca02d71f9031ace872a1e86ebcc644359f225fdc502b6ae6e12",
+          "artifacts/test-results/repro/report.json": "55541111fc4a633a7e4b61d44b83e6c0756d0675b4214f206b93c6bbf62a9fb0",
+          "cleanup.log": "2018ced761f1ab4d6266ce247c30c2522af00ad32382a74f455d5853842749c5",
+          "container.json": "a6fa5af1bda9093da0ce84be45bd4c0fcce6ba2c291a3f95389c93a95331f9e9",
+          "copy-html.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "copy.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "run.log": "2454370635afa24de3cc82727fce5d45bd454fd3c252fc27a5573333bc6b6e8d",
+          "start.log": "2018ced761f1ab4d6266ce247c30c2522af00ad32382a74f455d5853842749c5",
+          "wait.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+          "wait.log": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+        }
+      },
+      {
+        "name": "candidate-round3-reference-unit",
+        "planned": 11,
+        "receipt": {
+          "imageId": "sha256:6f396f97405161c445b3f9169c870e4afc9a3a489ecea02fea78ff17edee8246",
+          "status": "exited",
+          "exitCode": 0,
+          "oomKilled": false,
+          "startedAt": "2026-12-02T17:55:48.310052791Z",
+          "finishedAt": "2026-12-02T17:55:58.642229956Z"
+        },
+        "watchdogExit": 0,
+        "passed": 11,
+        "failed": 0,
+        "skipped": 0,
+        "failures": [],
+        "numericDurations": [
+          {
+            "name": "independent new-session defaults owns detached numeric budgets for claude-haiku-4-5 in the validated workspace, never in prompt maps or opaque cache IDs",
+            "durationMs": 1063.952726
+          },
+          {
+            "name": "independent new-session defaults owns detached numeric budgets for claude-haiku-4-5-20251001 in the validated workspace, never in prompt maps or opaque cache IDs",
+            "durationMs": 1080.158695
+          },
+          {
+            "name": "independent new-session defaults owns detached numeric budgets for claude-opus-4-5 in the validated workspace, never in prompt maps or opaque cache IDs",
+            "durationMs": 1048.5251870000002
+          },
+          {
+            "name": "independent new-session defaults owns detached numeric budgets for claude-opus-4-5-20251101 in the validated workspace, never in prompt maps or opaque cache IDs",
+            "durationMs": 1052.44099
+          },
+          {
+            "name": "independent new-session defaults owns detached numeric budgets for claude-sonnet-4-5 in the validated workspace, never in prompt maps or opaque cache IDs",
+            "durationMs": 1058.4671390000003
+          },
+          {
+            "name": "independent new-session defaults owns detached numeric budgets for claude-sonnet-4-5-20250929 in the validated workspace, never in prompt maps or opaque cache IDs",
+            "durationMs": 1081.0547140000017
+          }
+        ],
+        "unexpectedLoadSegfault": false,
+        "sha256": {
+          "artifacts/test-results/phase/processes.json": "4cc3cbb5541a4cd996021c9e8265adb6cad62f6b2cf354152639b026828ee0a7",
+          "artifacts/test-results/phase/resources.jsonl": "81ef2b448f3891af55b1c519e05baa02d1079d68c1cc9dbd5627eae54f55cea8",
+          "artifacts/test-results/phase/test-exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+          "artifacts/test-results/phase/unit.jsonl": "7cc56a822e1f2f20275c69674a89f98e8ebef13767ab0074647e8cb6ac43e94d",
+          "artifacts/test-results/repro/vitest.json": "9cac3599fd5de664eaef301a30c799c8f82b88d26fdd02cabe5d9552a1366c8c",
+          "cleanup.log": "e9a2cf29960c6fa4aa3ff94fea15bb6db3b256bd28db7b8ac76cf03889fe9b2c",
+          "container.json": "24645a49af5cbd7b9f45d8433e7d1ee8342f8c0b2f528c57464f0570836bfb32",
+          "copy.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "run.log": "28c6b2dc2ccd8c2d93bce0ee2c0762e5b9a0c3f5a3e89e5ebb6ca61aec1c2183",
+          "start.log": "e9a2cf29960c6fa4aa3ff94fea15bb6db3b256bd28db7b8ac76cf03889fe9b2c",
+          "wait.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+          "wait.log": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+        }
+      },
+      {
+        "name": "candidate-round3-reference-browser",
+        "planned": 2,
+        "receipt": {
+          "imageId": "sha256:6f396f97405161c445b3f9169c870e4afc9a3a489ecea02fea78ff17edee8246",
+          "status": "exited",
+          "exitCode": 0,
+          "oomKilled": false,
+          "startedAt": "2026-12-02T17:55:59.113036603Z",
+          "finishedAt": "2026-12-02T17:56:38.530664183Z"
+        },
+        "watchdogExit": 0,
+        "passed": 2,
+        "failed": 0,
+        "skipped": 0,
+        "failures": [],
+        "numericDurations": [],
+        "unexpectedLoadSegfault": false,
+        "sha256": {
+          "artifacts/playwright-report/repro/index.html": "e8eb084de66727030cc6f89b2942ee159b59b1b7ddb00722e52211c6e3e2fcaf",
+          "artifacts/test-results/phase/browser.jsonl": "646c440c1e98be00d8cf2b501eb3e5eeeb64e25f7aa04a2842946455679091ca",
+          "artifacts/test-results/phase/processes.json": "4cc3cbb5541a4cd996021c9e8265adb6cad62f6b2cf354152639b026828ee0a7",
+          "artifacts/test-results/phase/resources.jsonl": "3082a428ef5c04175f688af64e87128dfacb2d1bccb6bd88ade42c542202052a",
+          "artifacts/test-results/phase/test-exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+          "artifacts/test-results/repro/.last-run.json": "91d1c43004802cd49950d78eb11c8fa7d05da8ffffe219a8b13b2f561bc00903",
+          "artifacts/test-results/repro/model-cache-live-en-light--72363-ction-dispatches-physically-chromium/cache-history-en-light.png": "6d17b9ef2c99b42d15ba2509d584de5696d55be8d2fe28eb7daa24f785f80411",
+          "artifacts/test-results/repro/model-cache-live-en-light--72363-ction-dispatches-physically-chromium/cache-live-en-light.png": "0cd5dd59dbc04cad911c67e239227dc205b520ac840bc510d5813732252ba2fd",
+          "artifacts/test-results/repro/model-cache-live-fr-dark-h-6e5e9-ction-dispatches-physically-chromium/cache-history-fr-dark.png": "663b8e66ec4073663b667965bed231b339352e1050b16c2186e164f6b9abfe2c",
+          "artifacts/test-results/repro/model-cache-live-fr-dark-h-6e5e9-ction-dispatches-physically-chromium/cache-live-fr-dark.png": "b2cdc41b26a6cc94d06b87b72f6791d8b021e7ec8b5c71051292f021827ba018",
+          "artifacts/test-results/repro/report.json": "8d67e74abe00b7aae5f74e26ed754efa8e7502514d3e08bba27f5fad8758cde8",
+          "cleanup.log": "74605f17f6eed573cca832f521d7f2cc8e82b610509db835c83459cff399bbd6",
+          "container.json": "c2ee6ac9c118dd0a744331d61a8821533298cb47f8d231fd30cdf9b43906d33f",
+          "copy-html.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "copy.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "run.log": "0ce0c243ac01f35e96d98197ba8b40e7924c63b31aa7d3435da89f050a2292e5",
+          "start.log": "74605f17f6eed573cca832f521d7f2cc8e82b610509db835c83459cff399bbd6",
+          "wait.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+          "wait.log": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+        }
+      },
+      {
+        "name": "candidate-round3-loaded-unit",
+        "planned": 11,
+        "receipt": {
+          "imageId": "sha256:6f396f97405161c445b3f9169c870e4afc9a3a489ecea02fea78ff17edee8246",
+          "status": "exited",
+          "exitCode": 0,
+          "oomKilled": false,
+          "startedAt": "2026-12-02T17:56:39.00698508Z",
+          "finishedAt": "2026-12-02T17:56:48.83475091Z"
+        },
+        "watchdogExit": 0,
+        "passed": 11,
+        "failed": 0,
+        "skipped": 0,
+        "failures": [],
+        "numericDurations": [
+          {
+            "name": "independent new-session defaults owns detached numeric budgets for claude-haiku-4-5 in the validated workspace, never in prompt maps or opaque cache IDs",
+            "durationMs": 991.6720169999999
+          },
+          {
+            "name": "independent new-session defaults owns detached numeric budgets for claude-haiku-4-5-20251001 in the validated workspace, never in prompt maps or opaque cache IDs",
+            "durationMs": 972.0585719999999
+          },
+          {
+            "name": "independent new-session defaults owns detached numeric budgets for claude-opus-4-5 in the validated workspace, never in prompt maps or opaque cache IDs",
+            "durationMs": 967.7526509999998
+          },
+          {
+            "name": "independent new-session defaults owns detached numeric budgets for claude-opus-4-5-20251101 in the validated workspace, never in prompt maps or opaque cache IDs",
+            "durationMs": 969.4847340000006
+          },
+          {
+            "name": "independent new-session defaults owns detached numeric budgets for claude-sonnet-4-5 in the validated workspace, never in prompt maps or opaque cache IDs",
+            "durationMs": 971.999194
+          },
+          {
+            "name": "independent new-session defaults owns detached numeric budgets for claude-sonnet-4-5-20250929 in the validated workspace, never in prompt maps or opaque cache IDs",
+            "durationMs": 1023.5325329999996
+          }
+        ],
+        "unexpectedLoadSegfault": false,
+        "sha256": {
+          "artifacts/test-results/phase/processes.json": "ef2628c2743a7fe386eb4ede1908d7b3e74766f5ed56ff1d7fdf135489833dfc",
+          "artifacts/test-results/phase/resources.jsonl": "e5d901fc68cf0229065b0fa571956f6d698f2785a6784118d410afcd4069cfd0",
+          "artifacts/test-results/phase/test-exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+          "artifacts/test-results/phase/unit.jsonl": "d724ce4fb0deb30e76998ae073a42c647d7252d68e941da65ea969458fb8104a",
+          "artifacts/test-results/repro/vitest.json": "db43fa82a8674e7451b92b2df6f022e05ed2b5c64fa6336b46cabc9eab54c44f",
+          "cleanup.log": "034a07089c0098b66963a771b0235bdf6295b2edc25467607b6f32d619e2a1e3",
+          "container.json": "f8e53fccabf116164da79c2e3a75437198224a2e44ccbc3fb5c6973ab2916e51",
+          "copy.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "run.log": "1f894aa185b741e9153effcbf92c00d5d10024d63ae24169e62556fbb0796ddb",
+          "start.log": "034a07089c0098b66963a771b0235bdf6295b2edc25467607b6f32d619e2a1e3",
+          "wait.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+          "wait.log": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+        }
+      },
+      {
+        "name": "candidate-round3-loaded-browser",
+        "planned": 2,
+        "receipt": {
+          "imageId": "sha256:6f396f97405161c445b3f9169c870e4afc9a3a489ecea02fea78ff17edee8246",
+          "status": "exited",
+          "exitCode": 139,
+          "oomKilled": false,
+          "startedAt": "2026-12-02T17:56:49.297656753Z",
+          "finishedAt": "2026-12-02T17:57:09.312442457Z"
+        },
+        "watchdogExit": 0,
+        "unreported": 2,
+        "unexpectedLoadSegfault": true,
+        "sha256": {
+          "artifacts/test-results/phase/processes.json": "ef2628c2743a7fe386eb4ede1908d7b3e74766f5ed56ff1d7fdf135489833dfc",
+          "artifacts/test-results/phase/resources.jsonl": "45cfdf3e72992ab039c8bcf4c7b0bda63214fd5fb45c586abb51c4392eb3949b",
+          "artifacts/test-results/phase/test-exit": "690e07064753123c967bbac0180f32da6a753a5bd8b79a47644cef58e776d9f0",
+          "cleanup.log": "cd5f364745f68b5f51367d2b56f0709616eb1d98db70cc20844903ac3fa70eec",
+          "container.json": "2f34cb432724fd8e5353f543afadb22fbb2040d1773432b2a2433db52bfb156d",
+          "copy-html.log": "7fdeb57663c6e92781135f6faaf6dd7f30180ae07561b6e9a193e2877bb3fa94",
+          "copy.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "run.log": "b3ce14c3bd69809b21ba430fa4377480dd4f2dcca3eba584edc7c1b9d19a1bf0",
+          "start.log": "cd5f364745f68b5f51367d2b56f0709616eb1d98db70cc20844903ac3fa70eec",
+          "wait.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+          "wait.log": "690e07064753123c967bbac0180f32da6a753a5bd8b79a47644cef58e776d9f0"
+        }
+      }
+    ],
+    "refusalWaitRangeMs": [
+      13.654286999999385,
+      17.393013000000792
+    ],
+    "workspaceParity": {
+      "exitCode": 0,
+      "sha256": "05a0c5c20da0602a4eb6833d8ae44871b6ebb60530ec61c9f5ea28fb302e13ec"
+    },
+    "productionStrict": {
+      "exitCode": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "wholeModifiedStrict": {
+      "exitCode": 2,
+      "diagnostic": "packages/core/src/providers/provider-output-budget.test.ts(307,12): error TS2540: Cannot assign to 'messages' because it is a read-only property.\n",
+      "baselineExitCode": 2,
+      "baselineDiagnostic": "packages/core/src/providers/provider-output-budget.test.ts(297,12): error TS2540: Cannot assign to 'messages' because it is a read-only property.\n",
+      "meaning": "Same preexisting TS2540 readonly messages assignment,line297 baseline/307 candidate. Not a clean strict test-root PASS;no unrelated fixture repair."
+    }
+  },
+  "native": {
+    "candidate": "Last loaded browser invocation139 before native JSON,2planned cases unreported;Python load witness also SIGSEGV.76 casePASS are not78PASS or a passing invocation. Other loaded witness failures invalidate sustained-load conclusions.",
+    "debugger": {
+      "plan": {
+        "scope": "Two bounded debugger-only observations after candidate normal-profile checks:not a rerun-until-green or native cure. One selected raw-allocation Core regression on old4756117f and one full original observed model-cache owner under original loaded2CPU profile. Native104-slot workerSIGSEGV and source regression139 stay failed regardless of debugger outcomes.",
+        "tools": "Derivative FROM immutable4756117f adds gdb only if apt simulation says0 upgraded;otherwise stop debugger build and report blocked. Preserve app/emitted/Node hashes. No capabilities,privileged container,seccomp relaxation,kernel changes or runtime optimization flags added. GDB traces its own descendants;record ptrace denial as setup limitation.",
+        "execution": "GDB Python run/continue all inferiors,detach-on-fork off/schedule-multiple on;stop on first real SIGSEGV/ABRT/TRAP,raw demangling off to avoid prior debugger-demangler bug. Capture selected signal/inferiors/native threads,not full environment. External240s bound;one CPU worker in same2CPU/8GiB/1GiB-shm cgroup. Debugger timing is not qualification;retain assertion/timeouts/setup/native/unreported dispositions."
+      },
+      "image": "sha256:8d600df622bdd4db21f12a7067e3fa739c47031e59efe8fd84f53315c736c09e",
+      "buildExit": 0,
+      "buildSha256": "452f2cbc1fe21df383a4b632b4245bff44fcd1c810a0bf62c7c07695a9ab7ed3",
+      "runtimeInputs": {
+        "node": "v24.15.0",
+        "v8": "13.6.233.17-node.48",
+        "files": {
+          "/usr/local/bin/node": "d1de76d8edf2fededf6f8b30d244e2c0529ac607923a018283b77e9c74bd932c",
+          "/lib/x86_64-linux-gnu/libc.so.6": "6b4a45352fd0c540a9c7c718f35ce8c8e46a4e482f9d3885a910c32d1a0e1421",
+          "/usr/bin/python3.11": "9bee109da0dce17a7c9eeaca9f420cc6770a9fe143b9382d73bd22fe59b21a5f",
+          "packages/core/dist/index.js": "46be7d6ad06f022f9f4d3154d8535515f3d662eec9644b8dff6826f1d2eba1d3",
+          "packages/server/dist/index.js": "b9292dc0ebe17e75057876dbf17b3b07c58891666b8afcda72f0be6ae104e9fb"
+        }
+      },
+      "baselineRuntimeInputs": {
+        "node": "v24.15.0",
+        "v8": "13.6.233.17-node.48",
+        "files": {
+          "/usr/local/bin/node": "d1de76d8edf2fededf6f8b30d244e2c0529ac607923a018283b77e9c74bd932c",
+          "/lib/x86_64-linux-gnu/libc.so.6": "6b4a45352fd0c540a9c7c718f35ce8c8e46a4e482f9d3885a910c32d1a0e1421",
+          "/usr/bin/python3.11": "9bee109da0dce17a7c9eeaca9f420cc6770a9fe143b9382d73bd22fe59b21a5f",
+          "packages/core/dist/index.js": "46be7d6ad06f022f9f4d3154d8535515f3d662eec9644b8dff6826f1d2eba1d3",
+          "packages/server/dist/index.js": "b9292dc0ebe17e75057876dbf17b3b07c58891666b8afcda72f0be6ae104e9fb"
+        }
+      },
+      "unit": {
+        "artifacts/test-results/repro/vitest.json": "80f277b20c8dfb45e6a530c8d7dcbfc6cdf984726f6a4427f5acf8530279f78d",
+        "cleanup.log": "1b2a1d66e0cf7686241332b2db46e8ee9042a7d8363f823efbff146691deee57",
+        "container.json": "64c3890644e70748e65ce101f54e1c4258e7ef7587fb0efa4891c4f05e579f3e",
+        "copy.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "run.log": "96cdb069ff2b84faa00eb8ddce3b650a15095d5186282eb8841cd10f5303c76d",
+        "start.log": "1b2a1d66e0cf7686241332b2db46e8ee9042a7d8363f823efbff146691deee57",
+        "wait.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "wait.log": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      "browser": {
+        "artifacts/test-results/phase/browser.jsonl": "a3b7ac5b9012b20b9cd38863648a0c7a5fafeadb7123630fa719fb17ef142f04",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/1bf6a7ba1e83f855f302-7fc38cd9f81c6f6f7b6d-recording1.network": "b84c2191c5b521df7f783b649adccd040cbd3ac016c915e8d82dd8c5ad12c43b",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/1bf6a7ba1e83f855f302-7fc38cd9f81c6f6f7b6d-recording1.trace": "56ccddd811e90880be8266fb853b09a29d470fc4f2d4c47e7f297c663d619fd9",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/1bf6a7ba1e83f855f302-7fc38cd9f81c6f6f7b6d-recording2.network": "d825244268262ce1be3ff5ccada5e4d45450960183d86b721b6e391fbcc542a5",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/1bf6a7ba1e83f855f302-7fc38cd9f81c6f6f7b6d-recording2.trace": "011500d410575565ab481f4efea06a05064492e2a25a6b98d993086880f0cd3c",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/1bf6a7ba1e83f855f302-7fc38cd9f81c6f6f7b6d.network": "b9feea2dd341f7d82948b4d46dd23c220862ecd2cb6978807161d1a552c0823e",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/1bf6a7ba1e83f855f302-7fc38cd9f81c6f6f7b6d.trace": "1880936333f75c865969e53c915b6d55fee236e32360e6dc7fc832a5ea11fa32",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/resources/0229b2e53067616ed60331e944ba1290cc660b56.json": "631f4d836f9d199ee9721cc528112d8b61d2b90455bb214dd364596b487fe6b6",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/resources/04c9215427b5726ff9593b9064e569121e318b81.json": "0ad5953b5adfd0261ac58a8d898ae86df3baf7a43b6d3050e16f1d214786ed89",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/resources/05dae3deef128b84187f9e9c78860beae89119e4.json": "36f190960da93f86a3e43b00a70745ff96e68b8431f9cf086ff1cc20ad0f36b8",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/resources/0717d5b0afe3de674efd0615537a545076951fbc.css": "8b3fc2b32215535f1500634e23235a2148b77617732fdb9662b9d19c64f3f1ef",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/resources/08535fcbf492753431afc68bfb609cf1350fab18.json": "fea71a9dd4036aecb1818a3afad479f72460cdf957608138e3390548d29c972e",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/resources/1106c6e3a055b6ee7c55845d0e2de91277eb5505.json": "db370d8d17fbb6d30ffd58381059251f397615e21c07d1aa9013ef3e4bdf3ee1",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/resources/12e66dc688d85a3479a33c3c7c7dbac1b8877894.json": "5b25be5edd32a4a320b58526f0d6a97f07da381514b82e4867b42f25bf06f71f",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/resources/1378369759d3ad04f79dc64792fdb6cd1c251f9e.json": "49fb2619bd84c82f212532e8498219b38521bd8cd9eb17486c34633ae75c7075",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/resources/14fa1b9465ad622e691fd0ba68e7964a94c83bf6.js": "6d0b8a249cc766cd16599611439aacb652dd1757cd72b3036eb798e675661481",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/resources/1732834d326904b13dc1904b626258df8bd155ea.svg": "743bde259f8a747bebaf8cf8e28d9d45c32142f9b52a8930c80292c62948c789",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/resources/1c0169ead91bb57396c3224fea29944b6a81414c.json": "3c3067a964a7cf7d4d6d02650602114301942116e6464ab51a22e7cb52f5759c",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/resources/21a0ddd64cea2b818d4bfcad53f21328dfa83f96.json": "fae221fbb225a96953c87b3b2b471fde8095ef96c49289a836863ac2c12c8632",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/resources/23d68b7b04b239f800a3b375b7a78c6b11bf2d0a.json": "d14167e898945409a04d9f545505f52451cf0f006a1ec643374cf92bbf2e9abd",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/resources/241265a9ed7a652086c629f055484d6382b18a2b.json": "55d97cca761955192d40de7cfebf4567b712a965786df85b89849b785474edbb",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/resources/27a0d4dcd12ccb401a68d5517df5ae90cec2b5c9.js": "a82a283b1898e3077dd52f91f20c352dafa85e29d70b119dcb2d7a8b1056e22a",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/resources/2a6d033c1cffd40f35ad7a23ea0773418902afcf.json": "c579024e262b1174997649c6bef06bbc26078fa1af4868da90bd52f78f378dc7",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/resources/2fda862bde66b95631450ebda510cea30cc477b9.json": "76a44134a7f70e7d66e11b6c17a720d61ec6d26595a7ddcb9f903591fe111b42",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/resources/338210160b0490718e38c0e9cee43864f2971bbf.json": "4584f948d211489c2650f94bc969f7b05ff3b21cd42cf4d25a38da0ee76fc3d2",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/resources/33fc5c251055b3a85d492a8e5394354e145a966c.css": "8da93ad0895096d3839b69fe688b545b6410eebdb74abc31953988ad4adf8d12",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/resources/34608140eb1ac400fa04c68f23f955093b47ccc4.json": "3bd27e99e069bf8018363fbeae1f7ac72b9b4a052031519eb4d663f52a8643ed",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/resources/348199872f0e1f12c2dbc4f8c5a8bdcce840b10e.json": "a2695eed205a5eaf4e0230fea9032e6337ffe3db1c654b78dfd4856f198bd83e",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/resources/37ac51558f1f2bc74b10af5d1752e2164aa35f80.json": "6fa8d049c39f46a22633e3a5c1aad3ca3a4b03ee89ba59d61d9e0a55978deabf",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/resources/3992e4503a3a545136638788d4f513dcab340f21.json": "ebb11beea3c21fcc1ebc9e312b217838008ede39c9a90daa17df52dd0ad233ce",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/resources/39d10ebf0c7cf86ac59cbcd279681079b3905b35.json": "e7632d7e94e7abb5734429f85b40c9dd5e32a8d047476579e86b39c7ae6b9f36",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/resources/39f69347c13819efe3d50aedff85d5ebe4977b0f.json": "59771ea438e3b7f04a75db051346b288ff2a7423d51bdb8cd61863e1616230ee",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/resources/3a6f1a5328b0d18eaf15278a247ecd08ee3efe5d.json": "a4fdb0162ed1f0b179e1bef4feac0eeae638fd2ff2fbc0e1ec51a0ad9a740957",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/resources/3a7bd43eedb701e208fa1ec24a7939e4a936d327.js": "8fbebc5ee01aea304fdb9264b77b01fb9103bb38afa45aa0172bec0143a45c85",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/resources/3cb17af15a2c576c4424df49a289a7824ef290fd.json": "a417830ffb7fb52c67c99d04f887ef2e15fa52959090936f7dd0a1979ea49506",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/resources/3d083513fc8ca23e86ef26e13cdb1926ade8d575.json": "dab4496eedc73895fe619997b08235d3dee65f65f0b32dbb3bdcd65085751d0f",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/resources/3f942ed8d43a98b0f2230b05291d8cc3a3ec6240.js": "1853dbce5b3c9b45c72f33796020f7d62921ba633b5fff9a88555033723282ca",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/resources/4141afe10d968c144a40ddf8744144e2474054e4.json": "8da149b76a05eec3da9d2c7c561a3f2ee39f489cf297d2bab865dc3181a14841",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/resources/4294b63f15d43d06e7b2aea0f031f5205b80d5de.json": "1e2783d7c9cf4b7a139ba1ad148ce2b931f8298c85ee0171e0ed8883f4b40a22",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/resources/4452ce2105c81804c4600448ee771d94902c688c.json": "bbf5f2dd824bb8422416fe89091c5f7cea98681192743b6279c2a8b6d5ff7b75",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/resources/449307e6fa27c5382a175f39cf1ab76e05978d3e.js": "8468492e02732c6303e938aa78f7aa939cbcc904df75fed67762035e0980e7ca",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/resources/44e7043fa0d725319473aa89f910bdffb25fa91a.json": "830e7e4fb9e7a517bebeb1afa1f5089c21a460d0efd491b0844d722354996614",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/resources/4508543c2f221d22f05d5d51da12e27eff1147a1.js": "adc0181308eeda024154e8103eaccad769d81b137857e528e8cc443f3dab97b6",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/resources/45d928815e84e297d65a146345269a4e94513470.json": "ad4696097c45322d3dbaaa4b131ac125d5331214ca3dfd08d9396fe639e4ca11",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/resources/47177a3b78ab5c05cb31271b799dce0f319968f8.json": "743bf43ddd2323a9fdd42e100653dab2cbdd493c61ad570d930ab65e515ac264",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/resources/485bb4930fdad20c27496c269d86529a1b229b59.json": "8df576ef902c42e23af427cd3b902b3cdbcc5f74db65b5fbd74ae614547b35d7",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/resources/4b7508bcd11a41e8f98126e996447604f86e550e.json": "21e8c901311e130ab6374bcfe1169e28fff27d5f9e05207b8c7d86c449d1ffac",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/resources/4ccc29565418e56fb106d3920d16409eb7cba89b.json": "a54f80f41740bf3b94a52bb121e531388f2c2d698c0efcc40b07fe046fe0df71",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/resources/4e3fdb3c9be5c49daee7ee4fc87ae66181c28262.json": "765b74c8af94b0901953a203244372985b6eb02ac11ad273baa6e97b93bfd826",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/resources/4e56d25c9a8d7e02ab2310f8fe690ac7399a001e.json": "af90f1be32b48541530de2392e52fc1e6d80ae1a465fa73b7ea9a78146043ea7",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/resources/4e7139d5b770041687d82658acac465c3dfa0b6d.json": "3ca805d3b9d513acda1628f3dd472805c6edba9113d40db17d4dbcf30b251bac",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/resources/4ed1b09c663d863ab5b4e1575983b8a1c20f52f4.json": "9071f11cc6a182e331e4d19a70c4568fe3b305f07cc1650c62af0abd2272aa22",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/resources/51138fb9bb18aecfd3554bf62ded73dec21dddeb.json": "a71c16dfa96c594fb86e72a25490f2ad3791ee221aa585b90e5cae8cbd595f5b",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/resources/532ef67ab0aacb17a0211251eeb9ddb7b6c5307b.json": "823ef14f1574e328b099a1c1839274feb103be012a3e9a2b22ed25d517cc10d9",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/resources/5a903f39b23b429cb8b05eb55f7f0fad8173a721.css": "3ded13e8439b0ba195690306af54583c6e184b2e1cecc7bfb7b49cedd2a31427",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/resources/618935b3a1c92d33ab96a00929b2678be0d62494.json": "309aaa158a1b8208fd03d4308de6cd697145b13346e9970e2f5bbf02162e2878",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/resources/61ae11eabe21db18fbc1490c6ebb73c0c9805d79.json": "2dc267f533fd1dc6b4bc07b7290a5c0bb4924aaef8ceb29e8602f1afc25e986b",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/resources/64f05d0aff2b5ad147115f3d5af8331a4e60b65a.json": "b090907f305637b75382218ae9800781ae22121b0ad7613b3d2754dc2cee5586",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/resources/659e5efd2727e47efed5a933d9efdefd14d3f5b8.json": "676708eccff3b7d421b7b5a97371a2980768d660f001369c585e1dbfbee921f3",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/resources/65d004a0e20df0025c76cacb236e7a8cffdbaf19.json": "379469352bf5bc154d7cc5cad30d023d6d1bc1f84d5e67048d24c233dda276c4",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/resources/6722dc19841f8d33e300d0ccf3784fea27cef7a9.js": "49a03121f82fe51ddf997957f5978f4cd26b59747ed2a266c0a03a3acbe8051e",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/resources/6876cc42930909ac11afcca0ea00add8fa807e25.json": "cf02ac9c9bb0a66525b891575fa93e167002f9938ea5c7bf2fb4d3920b1bd529",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/resources/6b0553e24a422913acfdbfeebab6b8b7558b70c3.js": "ea20770522f0f86bc143479ac95c037667969f0c3da4c08c513dde0afffe477c",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/resources/6e5c789d9b31f7c0fe02005a203081c9457db7a9.json": "6a79a741681a21f59d0a63772d1ad9972929760da228ca9fc42d2da6b6d73b11",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/resources/6f066d2c90eefccae0456d4fc3f0399dbe5386a8.json": "66746cdc91d022ee66a9221a02b9f6e17d46447610259b2edc40d1afdeb38eeb",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/resources/71b0462bb83d6bd07ec8388d8052a67087cc071c.json": "dfbb09634dd00ffdf01ed21ef41122ae979ec453107c76ad8a5461ac781c5315",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/resources/74093cf65e38b9a88bfe018e33cd49e97bda63cc.json": "919d82f940b372e34ad4bb7d5d54e8e2b7185bf2adef5e03a9502c19eb9ae922",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/resources/762b25dcaa4bfbae5a759a084e54a5853a3d4653.json": "62811a0937b39b0eb8d3e773756e6c9b05323e614ee7760b44719531ff99a8bb",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/resources/76b48f3b7059aee5f97d202f3f0cdc37552d850c.json": "3ee427c5adfacb1e7187414999915d37744c078fccd366dfa020871235750e64",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/resources/7a1feae4d4bffdfe2fb4c60c12826720451d6522.js": "14e75f7362d8c4e00bb380edaf8cd6b6fd6040f0638f6a938d66f450f57264b1",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/resources/7a87d82913e1f69a5845a112bc882aa68a6c685e.js": "b2fdabc776ad47ef75ef0534a1393d88841965d915d657329859bb9df7d5e103",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/resources/7b0d9f0b25bb46f811f6d6fb77b841c8b2c8133f.json": "d2c714eb93d72e0f30bb84d91a3cb04c702f185e36390fc5e718d4b59c6a1073",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/resources/7b63caf29881866bd8e3450f9ab484c200d2da19.json": "0577a72b3223aafdcf4673076f10414bbfceb322c862977088fc004565820f8a",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/resources/7cc39225a404a7862ed00981b61059cc5b89edfd.json": "b752d00e79b004e83e82206a66ce1ae74f055ce6e1c8e8e53f92ee95b6685008",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/resources/7cf84c33247e92d6b9fa00b53f25f516962531ff.json": "13c81b75bfbb1311fc4d6aad60f92271262e00e9a4a168490edb05c09302b80c",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/resources/7d83b73208780798a03df77c5948ad778efb2eb2.css": "da623a3ad6d5967aaa2bc36fbadf2cbe1c6b8b414c097968a7c9f9ed7853f6d8",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/resources/7ede2c100fe66d6c86f47d545ea5d29ce6a9dfa2.json": "5a269f7227f9e03c51e4540f979d2037c8d98f6810814d3cdd3b894bb187306a",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/resources/7f91ca32a3dc59c0b48aea9b42258199137ddd17.json": "a40791f5c39e135c8a5b71d7955201a9b0ec698531fc5a783d503ead7d67bf9c",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/resources/81db273a44383d3a2382647470c07af8e494d67c.json": "d3767efe86180f7ba31a24ce65998d279a98e84098e871b190002e305d92bcc9",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/resources/8358c356542ba3c22f450c1b6d7e80f60b6a02ca.json": "4e7bb73e5ef27c00c0706d28ddd35291dc68acba185ba05d98b5abb0c032ded1",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/resources/842c9874b480208a2481d8b76ad95658a9dab93f.css": "e4c0f9d6e70f3b08a5af1780449bec73f2e99f9cd1433858efbf137ac2081bc0",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/resources/84417d26b2ee85ee8a1d33ec372e63bb4a5af9bb.json": "540cf6a10448a3769f10dce5399b52580313528a2582b740f9797638e4812595",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/resources/85d9dc3a591b2cf0e13c9e761e450c9c817fd3c0.json": "71e22d8d1a453e81dd339cfd9445fe8652e16debf88ac147588694c06a6a619f",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/resources/897a758b0fb898a141d24cbfbb5e06d3dc4c2a53.json": "54efa95664553a1700c019c72004fc229d92354a87585d06b79254d332879f86",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/resources/8ae4ba2097669260bb16e8c860677343a8aade08.html": "66b42650b61699e00ba4cf5c4a1f7771871250e18dd1e61b616404dbf230d24c",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/resources/8c60815511bec499ffbefd9d048ddd39acca0dd4.json": "fe628e7f9665b421a3cf3e051877a33c1d7626512c9517ab1a26babbf7f43b44",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/resources/8d85c57b5b6957fe3dc1f13e8d2b33a27c6d81a9.json": "9943a0d26ccfee7c699b6e7bed66b20cf4a160a14b81cd8a467a44171094758e",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/resources/8de97bee563240a7c3cc421f150198fbb648852c.js": "9ce369e9672535481c77c1b5e530f47a2265521ad881417873a6ccab4da6887a",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/resources/8eaadaa5d740e06c625df251eafb50769a235ac2.css": "6ffcb536fb8c561263433336a386f168d391537789ed6c4b22de0aeac3165d95",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/resources/97d170e1550eee4afc0af065b78cda302a97674c.json": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/resources/9bdddb2ae0fad315d94ed36fe58314fd2883dd05.js": "77573c2e3121e0178630c756a19936d329b5fe306b565769777dc27db367884d",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/resources/9d19f04491c97bcb93cc87c04992c19ba065013d.json": "fd5d664a47a5899cfc7314f687341e187b33ad781dd97f84b6fe6605601871d2",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/resources/9ec03c118b905c986cbfa4d21939c9976f62b80b.json": "59c7a4426e013c1a37026d7e44790961e0cbd4e1ac123fd8f7f78ad85a420ede",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/resources/a519787ede613895ee064102aaf374cf1dff3a51.json": "9b804467f2f6f9f339ae94130d7bfc426391c4954eb164408a2a85195811274e",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/resources/a59a4db9cb07a39c9a270540a5e2dc86da3518c1.json": "f509f44f7c41cbfe89332122a6b18e3466c40aff0df1d76e270bc60513c126d7",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/resources/a5ddd65cf9a1ca763cd598fa1d1771200da6327f.js": "716fbecb9b5b0982c803f216a00a000a2c02fe57efc33ba57960f4fcbf504d86",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/resources/a6915cbb883983ccfecc1929bce67d8fe8bd0704.json": "06a07c43e72cf6caa061614ec6eb63a126237bd775ce273eb09efdeb46ca1ef3",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/resources/a7718d7b4a9e148bbea8f76edb34777fea639d8f.js": "1c94111e99d2ee7bf823b4b7f2c022fbb791a96057bb73ff36440d195a395c30",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/resources/a8a339c4cf4bfbcad73e41526791ca29e643f59d.json": "1e6413e6a16f3ff99e76fef2d85709e3bbc3809310ac880fc2f8d76d3fc969e5",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/resources/aa6bd01ee14c003fe8de96813ba33b8db2c98cd6.json": "b68aabca94e8b65e61d16a334d3bda6d7c4baa15679669b9c91c04454b8353c7",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/resources/b19979cbe567619248c4a3701ced034ea7333c7d.js": "c5f0356f5d0918a3137e4e811fd18950efe8ac8f6bf84d1d4da7811c477a24d8",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/resources/b4c3f55e0b17edc47b3da7616fd6c4ba68d38be9.js": "1182f4c0c8b3479603cbee00a5b9958558d1bcc827ce5fffde41918eeac8a4d6",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/resources/b8e6a6d5dd347debbf60aa0b5998b07d23eef773.json": "52ad7daeb95d6182c698dc217d95f16e554b9207289749bdc8dfb0893826259d",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/resources/bcf7cc66a5060c73730f76098be8ae8aa98d9c3a.json": "5cd72feae2aaa254343cde552241f199943b74d84f141e4ffc360adc6ac08042",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/resources/beff74ed8f316e92b6391db54513e52c1dc24f42.json": "9f2e7adef9d6f88486e43821d091d79909779f46759b057f9237fd83c2138e48",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/resources/c603009e64b53a54b2a7ba6afdc3d244480f1156.json": "94339ea2576a2b78228bc40874d819360cf34e88ec270918df77d26413617463",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/resources/c85e6695b3822fc60fa049a802f517f57cee6dfb.json": "785d0fb8edf361861d2fd979d8cfdcf2d2dc0af861327d8bdff8ba71f14172d9",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/resources/cc1d876666c749aa0ab65fee52f0fb985845de0f.json": "56586ccded7d70f9e40667aebebe9490b41a09e97b673aeec346ccf69537ca24",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/resources/ce516e584c7faa0e4f98ce797baa1b5b657f7f71.json": "cbedf588fc15d2b382177a875a3506ea4498b49678efbf6536b907bf61dea043",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/resources/cfa5784123feb4d694be1dbfac04029e01456e1d.json": "8b1b8900f84a4f921d24ddf176f6e966257cfb1f14552f4edff3da52cb62a23d",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/resources/cfea915e1a61ced33b389559fe75eb5e6b22e781.json": "e10c164d98faa3612b2795e5e92ba440ae03fc6c70230e9e372a3b27267984f8",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/resources/d2c8fcbfc51445ed80df2f828e22f40df5c95765.json": "8c7e72307af36ea6b87700c873a94dca3efd1e1bb3b3072a83382d2b386ae87b",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/resources/d4c3c4ee78a9dd52d53a61d4db56f351c83ebe89.json": "15a61d7e817084aa8b8f49cda1e94461fad6ac10ae99071d421780811486171f",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/resources/da39a3ee5e6b4b0d3255bfef95601890afd80709.html": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/resources/da39a3ee5e6b4b0d3255bfef95601890afd80709.png": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/resources/da39a3ee5e6b4b0d3255bfef95601890afd80709.svg": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/resources/da39a3ee5e6b4b0d3255bfef95601890afd80709.webmanifest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/resources/db4b1fdf5fed05905ab636c6d0e7f7482a58cad7.json": "42076f2d63b0fec3eff00e0935f1c6185dab8d67c1dc8d4875e33156b5dbd0b7",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/resources/dcead508f618637133b430abc39f5737e7626a05.js": "6764bfc2ef27f1324e9526d59ccee4267be029c3d5d009b3da4c053c011cf4a2",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/resources/de89b547ead00b959a8967103201f93ca02bb45f.json": "7089d24f4ef569f121e53747bee074e94d719a706de96efa1dd4f7277cd13dd6",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/resources/dfa8628eb6081f83a2750140dcd5785b67e712b7.js": "91dc5289f47427a43d66edc3ac4383f49c656238b69399a723ce14ba043dc696",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/resources/e811543136858dacd76f3ace265fbba75557159b.json": "48890c85e1001ab5fc8cd7ee585acc1baf3f979c4432560496603903668ae3d4",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/resources/e88aaa6d2ec526ed6a9f37195c4a042c53ead7b7.json": "644b4871995a4b95209a86ce74a0c9231cbddc914af843a93e24d2c15abf6e3e",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/resources/ef75a5a136b6812de9daeafbaeba634f91c59463.json": "b6ee25acf3da35ee5b074853268e0cd144d994f0baf7ad2957f050d9a277ccaa",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/resources/ef92ec07ce0cef339636dbaa8b7b5682f6f29c1d.json": "5a54f007c517eebeafa403f0ba31acd67ebbf0e87b717a0198da20e8bb764a0c",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/resources/f6993d83ed36cc00d9f850ed1e93ac20f974a4f4.json": "ac0c1170985aef6d78120b4a3d0e25ae99f5513876efafcabe1cf4c38dfebdb0",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/resources/f7366cdf5cdf7d3356d00946e241bea477e7fbf4.json": "4b87621a0a3c6a2bdccd9be53fb6e8bf0ddeeff63d83b0a83b9fc72d2e59392d",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/resources/fdc4f801853241aeeabccc62d276b55f092a37ff.json": "747fe1fb2226e386fbfd2f6a67395bc3b5cdddc6e37c4c60062923d4fcabd873",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/resources/fe62d42bd849ebcb4093f3eea02ee7812ca761a3.json": "8fca98ad785c5ecfeb663d0618db6a57c8dd72aa6e58f345589a7b7d4a08b201",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/screencast/page@987152876af1d787892ce3d0af013131-1796234262638.jpeg": "3a829f9747ec49e0f7fafe05977cf3faa6dc229918ee73b807ec6dbf9d83c73f",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/screencast/page@987152876af1d787892ce3d0af013131-1796234262996.jpeg": "f8e259d930da1ea93afe57cbf21a145fda874075dfd6d0ccbc1fc2f4477ef414",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/screencast/page@987152876af1d787892ce3d0af013131-1796234263046.jpeg": "ff52c4c4ece40b8545c112336b98efcfb8b42db4a6b6a192be53b32e7f96c1ac",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/screencast/page@987152876af1d787892ce3d0af013131-1796234263090.jpeg": "3fd845f71aea446616353fffc4b1cc47d5dccd6a01e10db72ff0a711047df12c",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/screencast/page@987152876af1d787892ce3d0af013131-1796234263169.jpeg": "21e19c17bddd664c228e33ead895c6afe8048549d301c40bb3a3ecf7f4e6f110",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/screencast/page@987152876af1d787892ce3d0af013131-1796234263255.jpeg": "193409844a9ef4316685303cc369e8c541b4f2157977c4787d93c851ef822f53",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/screencast/page@987152876af1d787892ce3d0af013131-1796234263276.jpeg": "a2712e1ecdfa9d7c01c3e3712b5e681658564c44d0f3572b858414532214ee69",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/screencast/page@987152876af1d787892ce3d0af013131-1796234263398.jpeg": "6cf54d2b156a6a58c212cfbf7fe69db3ae44c4c7aa10a02ebe8f59c699352dbb",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/screencast/page@987152876af1d787892ce3d0af013131-1796234263439.jpeg": "28d80d2b9439e63f274a535b3ebac07affbb6ed25159663933aec920b5815979",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/screencast/page@987152876af1d787892ce3d0af013131-1796234263514.jpeg": "18132ab43f027d311c89b283007b8c4e5226fc866059f1da845a32158cf11279",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/screencast/page@987152876af1d787892ce3d0af013131-1796234263570.jpeg": "0c231e00cead438a009661e8a86e042c97407bc605649f474214b1eb4c79542d",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/screencast/page@987152876af1d787892ce3d0af013131-1796234263848.jpeg": "1fd8f0d91095496476f78cb6def9452a3d273df2515f89ab84306e4d29adf7ca",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/screencast/page@987152876af1d787892ce3d0af013131-1796234264096.jpeg": "d1416cf272040a7c6dd416910e217224ce4822ac4a644aa7b4f67197ac450507",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/screencast/page@987152876af1d787892ce3d0af013131-1796234264339.jpeg": "ff52c4c4ece40b8545c112336b98efcfb8b42db4a6b6a192be53b32e7f96c1ac",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/screencast/page@987152876af1d787892ce3d0af013131-1796234264394.jpeg": "21e19c17bddd664c228e33ead895c6afe8048549d301c40bb3a3ecf7f4e6f110",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/screencast/page@987152876af1d787892ce3d0af013131-1796234264669.jpeg": "e43dd34603f70224caebc41a07b0befc3571dc68fae86b5bf1e305e2d96def87",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/screencast/page@987152876af1d787892ce3d0af013131-1796234264670.jpeg": "b7c7413a309e511dc64ea480355baa6454e22c5411cf0ae588c78f331c06ee60",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/screencast/page@987152876af1d787892ce3d0af013131-1796234264677.jpeg": "73aa87bbe830e64c71e9d06d3ea1f28b516e4e04e49bbdf86b4c60a154c4281c",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/screencast/page@987152876af1d787892ce3d0af013131-1796234264924.jpeg": "19ee43dabf584cfbe8f0b6fccf0ac9e3fad6255d9556426dbe63a823b240220e",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/screencast/page@987152876af1d787892ce3d0af013131-1796234264961.jpeg": "72c4b39f3038abe27b216eb41cceb608fc8f231651b2da9ce0ed54ca2f5edbac",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/screencast/page@987152876af1d787892ce3d0af013131-1796234264982.jpeg": "dfbcf1d5f80182984b1767197873c63f99d2b6f9b55c15b8d47f1bab1286448b",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/screencast/page@987152876af1d787892ce3d0af013131-1796234265488.jpeg": "72c4b39f3038abe27b216eb41cceb608fc8f231651b2da9ce0ed54ca2f5edbac",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/screencast/page@987152876af1d787892ce3d0af013131-1796234265953.jpeg": "9912b13a48d628c7afc41f60b7f7e95a36bed2cb6951509c621ea06f40fe6ebb",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/screencast/page@987152876af1d787892ce3d0af013131-1796234266482.jpeg": "9912b13a48d628c7afc41f60b7f7e95a36bed2cb6951509c621ea06f40fe6ebb",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/screencast/page@987152876af1d787892ce3d0af013131-1796234266831.jpeg": "dbd5cb7fdc195ac39936b052ea0f6e2f8d56a731e4a07fd820e09ee6e4ce323d",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/screencast/page@987152876af1d787892ce3d0af013131-1796234266838.jpeg": "641febb38c2af31cf228a7092815f51c5cc03c4e49b27ca7539339da7e522ab9",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/screencast/page@987152876af1d787892ce3d0af013131-1796234266852.jpeg": "3774250bfdbeb8fc8e6172c85cae2bee3e01f2c4d34902990e31ba0993226c1d",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/screencast/page@987152876af1d787892ce3d0af013131-1796234266984.jpeg": "b2ddfd78461a0b1d44d764494c506dd6b4534770b7331ad0a121eb8e0577bfa9",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/screencast/page@987152876af1d787892ce3d0af013131-1796234267484.jpeg": "3774250bfdbeb8fc8e6172c85cae2bee3e01f2c4d34902990e31ba0993226c1d",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/screencast/page@987152876af1d787892ce3d0af013131-1796234267857.jpeg": "d6aa138e894c3c87d28d13ed0ee83f7b13db5c75328886df53307b2146755a58",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/screencast/page@987152876af1d787892ce3d0af013131-1796234268482.jpeg": "d6aa138e894c3c87d28d13ed0ee83f7b13db5c75328886df53307b2146755a58",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/screencast/page@987152876af1d787892ce3d0af013131-1796234268729.jpeg": "7141740811ea83b72aca79889f3b1dddc2e2a93aeb0812cef6567b29ab1d35db",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/screencast/page@987152876af1d787892ce3d0af013131-1796234268738.jpeg": "36959c9a52e6c1639f944d1f53854207f5a772c3046a979a68b8cadf41376c6e",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/screencast/page@987152876af1d787892ce3d0af013131-1796234268792.jpeg": "ff52c4c4ece40b8545c112336b98efcfb8b42db4a6b6a192be53b32e7f96c1ac",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/screencast/page@987152876af1d787892ce3d0af013131-1796234268803.jpeg": "3fd845f71aea446616353fffc4b1cc47d5dccd6a01e10db72ff0a711047df12c",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/screencast/page@987152876af1d787892ce3d0af013131-1796234268862.jpeg": "21e19c17bddd664c228e33ead895c6afe8048549d301c40bb3a3ecf7f4e6f110",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/screencast/page@987152876af1d787892ce3d0af013131-1796234269073.jpeg": "d57f9dda2384867e3d1bb0863dde53eefd7e6e924ae5a9857508da1b7ca1fa58",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/screencast/page@987152876af1d787892ce3d0af013131-1796234269074.jpeg": "47b5c7cf5857cdc8280930cc77e161691cf33c00f645bfa63a67cc3e388b8c1c",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/screencast/page@987152876af1d787892ce3d0af013131-1796234269272.jpeg": "f1ac9d9ac706cf69c00bac4f970c184eea10cd52f1fcac26da9fe4345f2e3f0c",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/screencast/page@987152876af1d787892ce3d0af013131-1796234269315.jpeg": "90e645859144004198f30c5265ac25e85ef6a13d390e35560146dd1f10448551",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/screencast/page@987152876af1d787892ce3d0af013131-1796234269449.jpeg": "ff52c4c4ece40b8545c112336b98efcfb8b42db4a6b6a192be53b32e7f96c1ac",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/screencast/page@987152876af1d787892ce3d0af013131-1796234269468.jpeg": "3fd845f71aea446616353fffc4b1cc47d5dccd6a01e10db72ff0a711047df12c",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/screencast/page@987152876af1d787892ce3d0af013131-1796234269551.jpeg": "21e19c17bddd664c228e33ead895c6afe8048549d301c40bb3a3ecf7f4e6f110",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/screencast/page@987152876af1d787892ce3d0af013131-1796234269751.jpeg": "388d6d94332459f0639686db45d826615de540b4803ca00bfbe2acae3f7ecd08",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/screencast/page@987152876af1d787892ce3d0af013131-1796234269754.jpeg": "18132ab43f027d311c89b283007b8c4e5226fc866059f1da845a32158cf11279",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/screencast/page@987152876af1d787892ce3d0af013131-1796234269909.jpeg": "0c231e00cead438a009661e8a86e042c97407bc605649f474214b1eb4c79542d",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/screencast/page@987152876af1d787892ce3d0af013131-1796234269955.jpeg": "ef7435dd6ded1889fd7b6e65face346c6865fb8703e343757b44e10a86ad49a8",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/screencast/page@987152876af1d787892ce3d0af013131-1796234270003.jpeg": "5d411b2a3b45decc1d7b9954a87002791195d36374b0f93cd8d559bf24336d46",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/screencast/page@987152876af1d787892ce3d0af013131-1796234270049.jpeg": "33ddc028483cf644577d7262334741d49fc9e051b1c43c2ab78d9ae4e1385b2f",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/screencast/page@987152876af1d787892ce3d0af013131-1796234270083.jpeg": "33ddc028483cf644577d7262334741d49fc9e051b1c43c2ab78d9ae4e1385b2f",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/screencast/page@987152876af1d787892ce3d0af013131-1796234270140.jpeg": "ff52c4c4ece40b8545c112336b98efcfb8b42db4a6b6a192be53b32e7f96c1ac",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/screencast/page@987152876af1d787892ce3d0af013131-1796234270153.jpeg": "3fd845f71aea446616353fffc4b1cc47d5dccd6a01e10db72ff0a711047df12c",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/screencast/page@987152876af1d787892ce3d0af013131-1796234270197.jpeg": "21e19c17bddd664c228e33ead895c6afe8048549d301c40bb3a3ecf7f4e6f110",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/screencast/page@987152876af1d787892ce3d0af013131-1796234270353.jpeg": "7314297aac87e9b559a9a044ee5cb3a0f05f7a529c015de475b77aa9e9fd850d",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/screencast/page@987152876af1d787892ce3d0af013131-1796234270388.jpeg": "acb345fd2d1207859a4d2b9d39f28d248ae2baacd98919a39e2de20f4ae9b7b0",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/screencast/page@987152876af1d787892ce3d0af013131-1796234270568.jpeg": "6c943cae80e3fd22d2b2e97117e2df7f91ba493085bd7dc7ffea859bb3644cf4",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/screencast/page@987152876af1d787892ce3d0af013131-1796234270668.jpeg": "41c3d26ff9884f2ef4071a1fb5571c89eb71095c66188f991614b03e3e0078c6",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/screencast/page@987152876af1d787892ce3d0af013131-1796234270738.jpeg": "dc4ef0a24c93edc0b0a07928871d989ae8ef14540370b94f764a7bcf8d811cc7",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/screencast/page@987152876af1d787892ce3d0af013131-1796234270872.jpeg": "da78d1acac472e6cbb46945c8de54d162f6e665ecbffca4a822fddae9c72ae81",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/screencast/page@987152876af1d787892ce3d0af013131-1796234270887.jpeg": "da78d1acac472e6cbb46945c8de54d162f6e665ecbffca4a822fddae9c72ae81",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/screencast/page@987152876af1d787892ce3d0af013131-1796234270901.jpeg": "2bfedc085335cade400626b7ce47bac4163955f6bd1759a861eb338829f14278",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/screencast/page@987152876af1d787892ce3d0af013131-1796234270956.jpeg": "ff52c4c4ece40b8545c112336b98efcfb8b42db4a6b6a192be53b32e7f96c1ac",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/screencast/page@987152876af1d787892ce3d0af013131-1796234270971.jpeg": "3fd845f71aea446616353fffc4b1cc47d5dccd6a01e10db72ff0a711047df12c",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/screencast/page@987152876af1d787892ce3d0af013131-1796234271093.jpeg": "21e19c17bddd664c228e33ead895c6afe8048549d301c40bb3a3ecf7f4e6f110",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/screencast/page@987152876af1d787892ce3d0af013131-1796234271159.jpeg": "abcb61e5b7419fbfebffb4f44dedea281c512bec2c40a3ed06bc094db8f37232",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/screencast/page@987152876af1d787892ce3d0af013131-1796234271190.jpeg": "b31de49dbbbc6b7fc61f53dc631db15582416215b25836749182583657da783e",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/screencast/page@987152876af1d787892ce3d0af013131-1796234271469.jpeg": "02de04e39cbceec9a941cdcf12e9837628c22e0911ce63324d99e1d502d74736",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/screencast/page@987152876af1d787892ce3d0af013131-1796234271559.jpeg": "d72fe214853cf3e3267cd0eb0640d73164c47297ea4f975919956f7b6449dcb0",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/screencast/page@987152876af1d787892ce3d0af013131-1796234271651.jpeg": "ff52c4c4ece40b8545c112336b98efcfb8b42db4a6b6a192be53b32e7f96c1ac",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/screencast/page@987152876af1d787892ce3d0af013131-1796234271698.jpeg": "21e19c17bddd664c228e33ead895c6afe8048549d301c40bb3a3ecf7f4e6f110",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/screencast/page@987152876af1d787892ce3d0af013131-1796234271845.jpeg": "e43dd34603f70224caebc41a07b0befc3571dc68fae86b5bf1e305e2d96def87",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/screencast/page@987152876af1d787892ce3d0af013131-1796234271990.jpeg": "159df2d93c45f97b79577ed603d3d4a9c7741445f1b7eead787a9a0e5fabde42",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/screencast/page@987152876af1d787892ce3d0af013131-1796234271991.jpeg": "56057b02bd7ab062e481b8361cb76e415c3db8f795362a5c52616603f38ca86d",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/screencast/page@987152876af1d787892ce3d0af013131-1796234271992.jpeg": "568c583377fffce9961b3b22ebeeb65597307b5f8046d9c18707cf65951b7d03",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/screencast/page@987152876af1d787892ce3d0af013131-1796234272190.jpeg": "4fb6fc34b349c46f967f208d2e6225a324c8f820d663affef4a1a7222a1f81a8",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/screencast/page@987152876af1d787892ce3d0af013131-1796234272304.jpeg": "ee584e96997dc364ad349896277e789cd6bfde9066bf4d16ef04b10de24105ea",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/screencast/page@987152876af1d787892ce3d0af013131-1796234272378.jpeg": "21e19c17bddd664c228e33ead895c6afe8048549d301c40bb3a3ecf7f4e6f110",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/screencast/page@987152876af1d787892ce3d0af013131-1796234272607.jpeg": "005be6032ba4954045603ab4683aa2a597a806743cff83052f6e97f7d96943a5",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/screencast/page@987152876af1d787892ce3d0af013131-1796234272682.jpeg": "f30c3ae7e69a3eb6da2605387a6cb4f254fd1c88badc3440b292d14b2bacda43",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/screencast/page@987152876af1d787892ce3d0af013131-1796234272900.jpeg": "82a9d1db3309eca44d4007270be20bd4f90fe7e02bf3c4d7356d23f391aa8204",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/screencast/page@987152876af1d787892ce3d0af013131-1796234273212.jpeg": "4cd4bc2f46f3bfe1d56f7c7994b0bae56e0cc1c1545054cf9690fd9dc18797d3",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/screencast/page@987152876af1d787892ce3d0af013131-1796234273477.jpeg": "40a1b5842b1de54d3067414d65ffa6db78b7f03ca2ddef9e8d0b84abf66d2a04",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/screencast/page@987152876af1d787892ce3d0af013131-1796234273686.jpeg": "cabe0f1d7ebcdf38e2badb567c1b3c1b5d047b10f267e4d1d8019c5ad1ca416c",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/screencast/page@987152876af1d787892ce3d0af013131-1796234273709.jpeg": "8a52be8b02ec842892896243c293f4d3e34747715e34b486f4ffcecdd93b66dc",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/screencast/page@987152876af1d787892ce3d0af013131-1796234273718.jpeg": "4628f35cfc67f86f6b1c1a3c4916853407ebaa9efa17831f8df577d937706b46",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/screencast/page@987152876af1d787892ce3d0af013131-1796234273786.jpeg": "9abdefefdc96d166f177758c16ee5a4ab719ad669f6e9e8f7ee643ddea76afd2",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/screencast/page@987152876af1d787892ce3d0af013131-1796234273948.jpeg": "25d1d00c987b9db33dbbdaf09bf3ab1d5edc0a2940f3a639e1f52a79d40626d9",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/screencast/page@987152876af1d787892ce3d0af013131-1796234274114.jpeg": "c01ced0f78ffd21a441a6ed5a2e6cc2e3e9726c1c1d3889f7d4b1e6c7d494839",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/screencast/page@987152876af1d787892ce3d0af013131-1796234274250.jpeg": "73dbb78e980b2bbfe9fca0db5752fa14717df18758eba34b59741a13ad7cdd7f",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/screencast/page@987152876af1d787892ce3d0af013131-1796234274262.jpeg": "3b5264a7bb53d6949cf61851fcd9b1d2286f98791a7da2e67721802dfad248d1",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/screencast/page@987152876af1d787892ce3d0af013131-1796234274273.jpeg": "4cde6936e97cdb9f315c00fc0f5ff3e3275319d8857fdf578f2e35d421d5e5e1",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/screencast/page@987152876af1d787892ce3d0af013131-1796234274293.jpeg": "5974448e557cdd98fd8845bb9851191328681dfbfde31f23ee6624093765290b",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/screencast/page@987152876af1d787892ce3d0af013131-1796234274820.jpeg": "3fd845f71aea446616353fffc4b1cc47d5dccd6a01e10db72ff0a711047df12c",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/screencast/page@987152876af1d787892ce3d0af013131-1796234274858.jpeg": "21e19c17bddd664c228e33ead895c6afe8048549d301c40bb3a3ecf7f4e6f110",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/screencast/page@987152876af1d787892ce3d0af013131-1796234275080.jpeg": "f7af6abd3f9e2dce391095c7553eb838f105093601f6935899a444eddf4ef9fd",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/screencast/page@987152876af1d787892ce3d0af013131-1796234275081.jpeg": "cc1b569642fd9da75dd543e1610f6f8471ec294601d3fd86a1cb08677fb59eb6",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/screencast/page@987152876af1d787892ce3d0af013131-1796234275148.jpeg": "1f120fc6be2c62e5e995ac8b034d80424a62747d179bbc5fcd2fd452d1a010f2",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/screencast/page@987152876af1d787892ce3d0af013131-1796234275345.jpeg": "b79b3d0bccf561dafbf0e8ccad50a647fb8690a9695de1f7652235c0cc254a4e",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/screencast/page@987152876af1d787892ce3d0af013131-1796234275378.jpeg": "ea5121e3a6e0f746479455a65448465d0b39e1cf5c1342e274c6767c958cf81f",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/screencast/page@987152876af1d787892ce3d0af013131-1796234275460.jpeg": "2cdedeb2372c3b54ad3a0e5a68bdd3d838eafeb907558d5086780c18cacbfd26",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/screencast/page@987152876af1d787892ce3d0af013131-1796234275539.jpeg": "845f749f696192049f8a5eff9f0ccefa54ca520ff11897b6f8f4f385b915c072",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/screencast/page@987152876af1d787892ce3d0af013131-1796234275555.jpeg": "c72a778e289cbe253d82ebbd29d17a7ba4aaebabb559db8d4bd8fd16c283569a",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/screencast/page@987152876af1d787892ce3d0af013131-1796234275569.jpeg": "d87ad4fa41bc2713ef9444982690580e9121347d57319f6c44b271ef8d3c75a4",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/screencast/page@987152876af1d787892ce3d0af013131-1796234275593.jpeg": "5881374cda04760d6b3097b3d31f044cfd63d9e3d174d11c70513dae599a7b75",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/screencast/page@987152876af1d787892ce3d0af013131-1796234275703.jpeg": "ff52c4c4ece40b8545c112336b98efcfb8b42db4a6b6a192be53b32e7f96c1ac",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/screencast/page@987152876af1d787892ce3d0af013131-1796234275718.jpeg": "3fd845f71aea446616353fffc4b1cc47d5dccd6a01e10db72ff0a711047df12c",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/screencast/page@987152876af1d787892ce3d0af013131-1796234275765.jpeg": "21e19c17bddd664c228e33ead895c6afe8048549d301c40bb3a3ecf7f4e6f110",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/screencast/page@987152876af1d787892ce3d0af013131-1796234275975.jpeg": "ff7a7bb5e37aa9527195747b4185ac3d215210c66eb158a31a04cd0d4738c7d1",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/screencast/page@987152876af1d787892ce3d0af013131-1796234275978.jpeg": "65c4b13bad370c591f8206dac2c9218bcba5045a8c75456baf8d1a9f7c779de0",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/screencast/page@987152876af1d787892ce3d0af013131-1796234276022.jpeg": "df6ea7969d5bf01e33aa40a03ea4e0ea9eb6e6c2630552f7fbc911752c56e257",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/screencast/page@987152876af1d787892ce3d0af013131-1796234276137.jpeg": "55f0d1e1c6ca36d42e41f59fdd994d3a2c09ca6db0d3c7bc31f74960163339e0",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/screencast/page@987152876af1d787892ce3d0af013131-1796234276164.jpeg": "3da1283e72ab86c0b42c74848397c0c3d297092ffa4c25895bb390d3e5560bb5",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/screencast/page@987152876af1d787892ce3d0af013131-1796234276345.jpeg": "ff52c4c4ece40b8545c112336b98efcfb8b42db4a6b6a192be53b32e7f96c1ac",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/screencast/page@987152876af1d787892ce3d0af013131-1796234276356.jpeg": "ad1be63dba7acd00f6a0c875dbb2c3fa2bfb9e795b00c1cb87448e8f02d03477",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/screencast/page@987152876af1d787892ce3d0af013131-1796234276439.jpeg": "21e19c17bddd664c228e33ead895c6afe8048549d301c40bb3a3ecf7f4e6f110",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/screencast/page@987152876af1d787892ce3d0af013131-1796234276548.jpeg": "07f8da089bd87b9d6f3416373a3650ac8ea7e9e8a5373c8bfd7984a89e0b1275",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/screencast/page@987152876af1d787892ce3d0af013131-1796234276562.jpeg": "eedc9523d7a73e3e4086b5667a78359ff1c165493d042ca14252a41fc7acfd99",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/screencast/page@987152876af1d787892ce3d0af013131-1796234276664.jpeg": "137c8bd17b501e0e75adbb5049ad776553f7488a6b395aada02e1c5ac6fa5741",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/screencast/page@987152876af1d787892ce3d0af013131-1796234276666.jpeg": "8149ae5e604142a8690ab57f66133837d88386cbcd3b278970e19042556b8bd4",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/screencast/page@987152876af1d787892ce3d0af013131-1796234276775.jpeg": "5a5499e230dcd9c388aac1dabb52430a1b499cfaf16a154561ec2599df47beac",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/screencast/page@987152876af1d787892ce3d0af013131-1796234276860.jpeg": "05c1908a6719c4f30606d7ae1972d8471bffaed376100671b950eae4727b4e74",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/screencast/page@987152876af1d787892ce3d0af013131-1796234276963.jpeg": "4e6682617cfaa96c10785b8e12b195ed1cbf1b7ddc17b579d014b3e69fc61267",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/screencast/page@987152876af1d787892ce3d0af013131-1796234277025.jpeg": "351afa850acf7e554ceef2fe56f84e68f8c83167ca51d7dcc6ddafc6831c1193",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/screencast/page@987152876af1d787892ce3d0af013131-1796234277167.jpeg": "dc8676ea152a90af0f64b245a4be48362f9f64da3495b41937196454fa13c12f",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/screencast/page@987152876af1d787892ce3d0af013131-1796234277183.jpeg": "6fac777123f273bab78ae5b89f4ad1fcd7aadca40ae5b69fee993e0a8fe29f7d",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/screencast/page@987152876af1d787892ce3d0af013131-1796234278590.jpeg": "95dde8cc4654a2f6c060c1d8740b248ad9dbad2203e6f1f34f61277667a9db8b",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/screencast/page@987152876af1d787892ce3d0af013131-1796234279027.jpeg": "68584d5f007130281d86290aeddea3cb23cd75818714697b9aa660f97bb8d013",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/screencast/page@987152876af1d787892ce3d0af013131-1796234279038.jpeg": "68584d5f007130281d86290aeddea3cb23cd75818714697b9aa660f97bb8d013",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/screencast/page@987152876af1d787892ce3d0af013131-1796234279059.jpeg": "f6d301226545b6d5815d782a5c77ecc5e5b7da98f16a31ebc7825fc3bcca2463",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/screencast/page@987152876af1d787892ce3d0af013131-1796234279072.jpeg": "3f8a6bfc8e0705d04347c24f1a8a0c25358b4a30af740725422a0a06d3e31672",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/screencast/page@987152876af1d787892ce3d0af013131-1796234279142.jpeg": "ad1be63dba7acd00f6a0c875dbb2c3fa2bfb9e795b00c1cb87448e8f02d03477",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/screencast/page@987152876af1d787892ce3d0af013131-1796234279147.jpeg": "3fd845f71aea446616353fffc4b1cc47d5dccd6a01e10db72ff0a711047df12c",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/screencast/page@987152876af1d787892ce3d0af013131-1796234279179.jpeg": "21e19c17bddd664c228e33ead895c6afe8048549d301c40bb3a3ecf7f4e6f110",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/screencast/page@987152876af1d787892ce3d0af013131-1796234279460.jpeg": "c2189af1e33aa46049ded960a4cc9d207c03c7c2f9b906989bc2a902bff898c5",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/screencast/page@987152876af1d787892ce3d0af013131-1796234279462.jpeg": "19edf6dd14e19ce93043b3764f6f6bb4c7787b364e2d3d08987145a4dcb0dfe6",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/screencast/page@987152876af1d787892ce3d0af013131-1796234279582.jpeg": "6574c5fe2cdc888a0055aa146fc5baf17ae4f741f51317946586e51c86da47a1",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/screencast/page@987152876af1d787892ce3d0af013131-1796234279677.jpeg": "438308cea97e180e1dab7e56c7a1e31ff9e883df7cafce599c940ddc246df0ab",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/screencast/page@987152876af1d787892ce3d0af013131-1796234279912.jpeg": "c6d1575b8d1b7ead550a6caa49f0d9999211f3efbe247dc9fdb6d6596388add0",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/screencast/page@987152876af1d787892ce3d0af013131-1796234280059.jpeg": "2421bc07f7dea3f9795293d8488272fd39b432157bf42289dfb0054038c83cbe",
+        "artifacts/test-results/repro/.playwright-artifacts-0/traces/screencast/page@987152876af1d787892ce3d0af013131-1796234280070.jpeg": "c6d1575b8d1b7ead550a6caa49f0d9999211f3efbe247dc9fdb6d6596388add0",
+        "artifacts/test-results/repro/model-cache-live-en-light--72363-ction-dispatches-physically-chromium/cache-history-en-light.png": "aa362caed42fc156b8f9a3001651e7e0ffd542baae21c20102239c49997704da",
+        "artifacts/test-results/repro/model-cache-live-en-light--72363-ction-dispatches-physically-chromium/cache-live-en-light.png": "e26f7613b4152c07402eec978fceca261d7fa9d886a03b04299c3a4e4086e450",
+        "cleanup.log": "3d839a70aa36ca5b873af0a060f3c96f642147e09d8ff87d8d439935cc272500",
+        "container.json": "64c3890644e70748e65ce101f54e1c4258e7ef7587fb0efa4891c4f05e579f3e",
+        "copy.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "run.log": "5c32fcd839a309401456ba37a222e13c6ba594244d97817857311c0ff716d504",
+        "start.log": "3d839a70aa36ca5b873af0a060f3c96f642147e09d8ff87d8d439935cc272500",
+        "wait.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "wait.log": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      "python": {
+        "cleanup.log": "e41c3343f9c9d5e6342b39762fc59c135079c8bf0d0e11f86da127ffa32d6f9d",
+        "container.json": "64c3890644e70748e65ce101f54e1c4258e7ef7587fb0efa4891c4f05e579f3e",
+        "run.log": "20b291b8a5bbc9ef068e5e599f49b91f26e6fd2e49700ff9da5e1909b8a351f5",
+        "start.log": "e41c3343f9c9d5e6342b39762fc59c135079c8bf0d0e11f86da127ffa32d6f9d",
+        "wait.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "wait.log": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      "interpretation": "Add-only gdb/no package upgrades. Core before regression logically fails3retries under debugger;no native signal. Broad browser GDB loses exited inferior registers(No such process),setup limitation,not target diagnosis.30s direct Python under GDB exits0/no native signal. Neither observation clears native failures."
+    },
+    "witnessControl": {
+      "plan": {
+        "finding": "Unexpected Python arithmetic-load SIGSEGV appears in multiple baseline/candidate slots,including candidate76PASS/2unreported root139. Original loaded-profile receipts are not sufficient liveness proof. Do not silently call these valid sustained-load comparisons or blame Node alone.",
+        "control": "Exactly three bounded2-second arithmetic subprocesses and three matching persistent arithmetic subprocesses stopped with SIGTERM after2seconds,on immutable4756117f without application/Node/browser tests. Python controller records child PID,pollBeforeStop and actual returncode,flushes each result. Same2CPU/8GiB/1GiB-shm/network-none,no retries. Unexpected controller/native exit remains unavailable,not green.",
+        "debugger": "At most one direct GDB Python arithmetic control on add-only debugger image if native witness unexplained. No kernel/security/capability changes. Prior broad browser GDB observation ends with No such process register race,not target diagnosis;preserve this setup limitation instead of retrying it until useful."
+      },
+      "receipt": {
+        "imageId": "sha256:4756117fcea702b8c046b4fb3203f181f16bd59353f312fcd1a34e5b285a9549",
+        "exitCode": 0,
+        "oomKilled": false
+      },
+      "rows": [
+        {
+          "python": "3.11.2 (main, Oct  7 2026, 12:35:07) [GCC 12.2.0]",
+          "executable": "/usr/bin/python3",
+          "ldPreloadPresent": false,
+          "nodeOptionsPresent": false
+        },
+        {
+          "mode": "bounded",
+          "slot": 1,
+          "pid": 8,
+          "pollBeforeStop": null,
+          "returnCode": 0
+        },
+        {
+          "mode": "bounded",
+          "slot": 2,
+          "pid": 9,
+          "pollBeforeStop": null,
+          "returnCode": 0
+        },
+        {
+          "mode": "bounded",
+          "slot": 3,
+          "pid": 10,
+          "pollBeforeStop": null,
+          "returnCode": 0
+        },
+        {
+          "mode": "sigterm",
+          "slot": 1,
+          "pid": 11,
+          "pollBeforeStop": null,
+          "returnCode": -15
+        },
+        {
+          "mode": "sigterm",
+          "slot": 2,
+          "pid": 12,
+          "pollBeforeStop": null,
+          "returnCode": -15
+        },
+        {
+          "mode": "sigterm",
+          "slot": 3,
+          "pid": 13,
+          "pollBeforeStop": null,
+          "returnCode": -15
+        }
+      ],
+      "sha256": {
+        "cleanup.log": "a8e18072d426a80c552cd7ae9463510fc89944feaaab87e1d52f316793f5550b",
+        "container.json": "1416f83599b0ab2f95549bb62ac6a961546f88aba2a1e8fd0fad52a1eaa52803",
+        "exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "run.log": "e223af7c260efe9cfd77602b6dd72970206edfab55f342aa92bb8ea29e8b6058"
+      },
+      "interpretation": "Three2s bounded loops exit0;three persistent loops alive before normal SIGTERM and return-15. Does not explain/exonerate earlier witness SEGFAULTs or validate sustained-load profiles."
+    }
+  },
+  "diagnosticHashes": {
+    "candidate-plan.json": "937bbf8521fc0e294d7e62ebdb75c90538f5574b556be04a97d6734ae584d51a",
+    "after-overlay.mjs": "3161a91e45baf9c16a9e50014c91c5319aaa14d0d5f937822b8088b28c676c5d",
+    "model-cache-candidate-observed.spec.ts": "18033e4451347f5fdd8cd52701decbb00a680221a831c7ad590b0baa73bab712",
+    "browser-held-before.spec.ts": "9dacadaabacc5635a911de555ee8699ecc425d7e37f04ecd342d8f6c2e15ad9d",
+    "browser-held-after.spec.ts": "f4ba8b95d63caff3e404a59ca6732c31a15b04b1af8eea69411ea83882fd6a3f",
+    "browser-hold-plan.json": "da115cb421eb4177f9265eafa8fae24199d6daa022d0ea097531670b3a9f205d",
+    "candidate-matrix.sh": "8db5cbdb1fa1606f10f5df15e2a48e8741a53317032568a3d25a074494dffc23",
+    "candidate-qualify.sh": "e022ac9c6df8c3fc7f4c41787ba543c9bbe40b97c1d5dd41f81af5c1d5d0010d",
+    "strict-addendum.json": "25f647b3a2e9780f788a7bbd50a622c904daba7f362b32de2e423357b7c1146e",
+    "native-plan.json": "cc481ddb06f6f60914d614b8cedfbfe87d992c6a848993f83474cd61caf6f9ed",
+    "gdb.py": "91fcc5fb45de396f8a8c2497b9664db4194615fd4518f6876ae480e71aecd1bd",
+    "gdb-run.sh": "49a37e1325bb612e5ebc42c9705df38bc72d059cce864bff8fb6183bff99256f",
+    "load-control.py": "ba9fdf1033bdcbda66d0907791c3a4a1d5e71f60c27fbe0af1d56ca26da18ab4",
+    "long-load.py": "8eb8ccd00872a7feaefe1ad02a5004b06b7254a1e1c54a8d71de5b34462bc9cd"
+  },
+  "rawRoot": "/tmp/aih-close-fix/phase-repro-4756117f",
+  "status": "All20FIX/REL/OBS PARTIAL. Two mechanisms repaired and bounded healthy checks pass;native failure,incomplete/invalid load comparisons and whole-suite reproducibility remain OPEN. No push/CI rerun/reference update."
+}

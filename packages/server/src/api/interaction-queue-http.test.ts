@@ -45,6 +45,7 @@ describe('ordered interaction queue HTTP', () => {
     vi.spyOn(provider, 'streamChat').mockImplementation(async (messages, _chunk, complete) => {
       complete?.(messages.some(message => message.role === 'tool') ? { content: 'done' } : {
         content: '', toolCalls: [{ id: 'http-outer', name: 'http_ask', input: {} }],
+        usage: { promptTokens: 3, completionTokens: 2, totalTokens: 5 },
       });
     });
   });
@@ -95,20 +96,88 @@ describe('ordered interaction queue HTTP', () => {
 
   it('stops through HTTP, clears every request exactly once and publishes terminal state after durable interruption', async () => {
     const { run } = await begin();
+    const queue = `agent/runs/${run.id}/queue`;
+    expect((await post(queue, { kind: 'steer', content: 'Unsent steer' })).status).toBe(202);
+    expect((await post(queue, { kind: 'follow-up', content: 'Unsent follow-up' })).status).toBe(202);
     const before = await state(run.sessionId);
+    expect(before.run.steerQueue).toHaveLength(1);
+    expect(before.run.followUpQueue).toHaveLength(1);
     const response = await post(`agent/runs/${run.id}/stop`, {});
-    expect(response.status).toBe(202); expect((await response.json()).phase).toBe('stopped');
+    expect(response.status).toBe(202);
+    expect(await response.json()).toMatchObject({ phase: 'stopped', completedAt: expect.any(String), steerQueue: [], followUpQueue: [] });
     await services.agentRuntime.wait(run.id);
     const final = await state(run.sessionId);
     expect(final.run.extensionRequests).toEqual([]); expect(final.run.extensionRequest).toBeUndefined();
     expect(final.session.messages.filter((message: { role: string }) => message.role === 'tool')).toHaveLength(1);
     const disk = await readFile(path.join(data, 'sessions', `${run.sessionId}.jsonl`), 'utf8');
     expect(disk).toContain('interrupted');
+    expect(disk).not.toMatch(/Unsent steer|Unsent follow-up/);
+    expect(final.session.usage).toMatchObject({ totalTokens: 5 });
     const events = services.agentRuntime.journal.replay(run.sessionId).events;
-    const terminal = events.find(event => event.type === 'run.stopped')!;
+    const terminalEvents = events.filter(event => /^run\.(stopped|completed|failed)$/.test(event.type));
+    expect(terminalEvents.map(event => event.type)).toEqual(['run.stopped']);
+    const [terminal] = terminalEvents;
+    const queueCleared = events.filter(event => event.type === 'queue.updated').at(-1)!;
+    expect(queueCleared.data).toEqual({ steer: [], followUp: [] });
+    expect(queueCleared.sequence).toBeLessThan(terminal!.sequence);
     expect(events.filter(event => event.type === 'extension.ui' && (event.data as { action: string }).action === 'resolved')).toHaveLength(2);
-    expect(events.find(event => event.type === 'tool.failed')!.sequence).toBeLessThan(terminal.sequence);
+    expect(events.find(event => event.type === 'tool.failed')!.sequence).toBeLessThan(terminal!.sequence);
     for (const request of before.run.extensionRequests) expect((await respond(run.sessionId, request.id, { cancelled: true })).status).toBe(404);
+  });
+
+  it('resumes from its published event ID and starts an expired cursor at the canonical checkpoint', async () => {
+    const { run } = await begin();
+    const runtime = services.agentRuntime;
+    const url = `${base}/api/agent/sessions/${run.sessionId}/events`;
+    const mark = (text: string) => runtime.publishSessionEvent(run.sessionId, 'notice', { message: text });
+    const first = mark('native cursor');
+    const retained = mark('retained after cursor');
+    const readWire = async (suffix: string, lastEventId: string | undefined, verify: (next: () => Promise<string>) => Promise<void>) => {
+      const controller = new AbortController();
+      const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(2_000)]);
+      try {
+        const response = await fetch(url + suffix, { headers: { ...headers, ...(lastEventId ? { 'Last-Event-ID': lastEventId } : {}) }, signal });
+        expect(response.status).toBe(200);
+        const reader = response.body!.getReader(), decoder = new TextDecoder();
+        let pending = '';
+        await verify(async () => {
+          let end = pending.indexOf('\n\n');
+          while (end < 0) {
+            const { done, value } = await reader.read();
+            if (done) throw new Error('The event stream closed before the next frame.');
+            pending += decoder.decode(value, { stream: true });
+            end = pending.indexOf('\n\n');
+          }
+          const frame = pending.slice(0, end);
+          pending = pending.slice(end + 2);
+          return frame;
+        });
+      } finally { controller.abort(); }
+    };
+    const resumed = async (next: () => Promise<string>) => {
+      expect(await next()).toMatch(/event: connection\.ready\n.*"reset":false/);
+      const frame = await next();
+      expect(frame).toContain(`id: ${retained.id}\n`);
+      expect(frame).not.toContain('native cursor');
+    };
+    await readWire('', first.id, resumed);
+    await readWire(`?after=${first.sequence}`, 'foreign:1', resumed);
+    const invalid = await fetch(url, { headers: { ...headers, 'Last-Event-ID': 'foreign:1' } });
+    expect(invalid.status).toBe(400);
+
+    for (let index = 0; index < 2_000; index++) mark(`expired replay tail ${index}`);
+    expect(runtime.journal.replay(run.sessionId, first.sequence).reset).toBe(true);
+    const before = runtime.snapshot(run.sessionId);
+    await readWire(`?after=${first.sequence}`, undefined, async next => {
+      const ready = await next();
+      expect(ready).toMatch(/event: connection\.ready\n.*"reset":true/);
+      expect(ready).toContain(`"lastSequence":${before.lastSequence}`);
+      expect(ready).toContain(before.run!.extensionRequests![0]!.id);
+      const live = mark('first live event after reset');
+      const frame = await next();
+      expect(frame).toContain(`id: ${live.id}\n`);
+      expect(frame).not.toContain('expired replay tail');
+    });
   });
 
   it('retains requests on failed executable rebuild, clears only successful rebuilds and rejects old context/IDs', async () => {

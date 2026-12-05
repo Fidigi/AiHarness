@@ -95,7 +95,7 @@ export async function runE2e(args, run = execute) {
       const preparation = [
         [process.execPath, ['--test', 'demo/tests/demo.test.mjs']],
         [process.execPath, ['--test', '.docker/test-fonts.test.mjs']],
-        [process.execPath, ['node_modules/typescript/bin/tsc', '--noEmit', '-p', 'demo/tsconfig.json']],
+        [process.execPath, ['scripts/run-typescript.mjs', '--noEmit', '-p', 'demo/tsconfig.json']],
         [process.execPath, ['demo/scripts/build.mjs']],
       ];
       let failed;
@@ -107,8 +107,10 @@ export async function runE2e(args, run = execute) {
     }
     const shard = partition && name === 'standard' ? `${partition.index}/${partition.total}` : undefined;
     console.log(`E2E suite: ${name}${shard ? ` (shard ${shard})` : ''}`);
+    // Scope the existing TypeScript JIT mitigation to Playwright's own transform
+    // host, not application servers or Chromium. Native exits remain failures.
     const outcome = await invoke(process.execPath, [
-      '--no-maglev', 'node_modules/@playwright/test/cli.js', 'test',
+      '--no-maglev', '--no-turbofan', 'node_modules/@playwright/test/cli.js', 'test',
       ...(config ? [`--config=${config}`] : []), ...flags,
       ...(shard ? [`--shard=${shard}`] : []),
       '--workers=1', '--retries=0', ...(all ? [`--output=test-results/${artifact}`] : []),

@@ -6,7 +6,7 @@
 
 | Document | Rules to apply |
 |---|---|
-| `docs/ai/topics/*.md` | Universal + topic acceptance |
+| `docs/ai/topics/<theme>/*.md` | Universal + topic acceptance |
 | `docs/ai/index.md`, `project-map.md` | Universal + navigation acceptance |
 | `docs/ai/AGENTS.md` | Universal + convention acceptance |
 | `docs/ai/acceptance/`, `workflows/` | Universal + internal consistency |
@@ -25,7 +25,7 @@
 ```bash
 make lint-docs
 git diff --check
-wc -l docs/ai/topics/*.md
+find docs/ai/topics -type f -name '*.md' -exec wc -l {} +
 ```
 
 Scan changed non-template files for unresolved placeholders. Language scans are hints only; manually distinguish technical words and literal paths from prose.
@@ -34,7 +34,9 @@ Scan changed non-template files for unresolved placeholders. Language scans are 
 
 ### Topics
 
-- Navigation banner resolves to `../project-map.md`.
+- Topic lives under its owning theme; navigation resolves to `../../project-map.md`.
+- Extracted topics link to their shared overview, and the overview routes back to them.
+- Moved sections retain constraints/evidence and incoming heading links point to the new owner.
 - Ownership and entry points are concrete.
 - Critical flows match code and security/cancellation/persistence boundaries.
 - Associated test paths exist.
@@ -69,7 +71,7 @@ Use:
 
 ```markdown
 **Validation failed:** U-08 — named test path does not exist
-**Location:** docs/ai/topics/example.md:72
+**Location:** docs/ai/topics/providers/example.md:72
 **Evidence:** repository search found the owning test at another path
 **Fix:** replace the path and describe the actual coverage
 ```

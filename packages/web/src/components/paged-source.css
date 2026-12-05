@@ -1,0 +1,5 @@
+.paged-source { height: 100%; display: flex; flex-direction: column; }
+.paged-source-toolbar { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; padding: .4rem; }
+.paged-source-viewport { flex: 1; min-height: 0; overflow: auto; }
+.paged-source-viewport .source-view { position: relative; padding: 0; }
+.paged-source-viewport .source-view > span { position: absolute; inset: 0 auto auto 0; height: 20px; line-height: 20px; white-space: pre; }

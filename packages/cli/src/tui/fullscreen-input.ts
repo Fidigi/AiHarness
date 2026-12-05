@@ -2,6 +2,7 @@ import readline from 'readline';
 import type { AgentMessageQueueKind } from '@ai-harness/core';
 import type { FullscreenUI } from './fullscreen-ui.js';
 import { EditorState } from './editor-state.js';
+import { commonCompletion } from './terminal-settings.js';
 import { EDITOR_ACTION_KEYS, type TerminalActionId } from '../utils/terminal-actions.js';
 import {
   TerminalEscapeSequence,
@@ -11,7 +12,8 @@ import {
 export interface FullscreenInputHandlers {
   onLine: (line: string, kind: AgentMessageQueueKind) => void | Promise<void>;
   onInterrupt: () => void;
-  onEscape: () => void;
+  onEscape: (presses?: readonly number[]) => void;
+  idleEscape?: () => boolean;
   onExit: () => void;
   onError?: (error: Error) => void;
   complete?: (input: string) => string[];
@@ -97,6 +99,7 @@ export class FullscreenInput {
   }
 
   getCursor(): number { return this.cursor; }
+  getRevision(): number { return this.editor.revision; }
 
   replaceValue(value: string, cursor = value.length): void {
     if (this.retired) return;
@@ -152,7 +155,8 @@ export class FullscreenInput {
     }
 
     if (key.name === 'escape' && !key.ctrl && !key.shift) {
-      this.escapeSequence.deferEscape();
+      this.ui.clearCompletions();
+      this.escapeSequence.deferEscape(key.sequence, this.handlers.idleEscape?.());
       return;
     }
 
@@ -224,7 +228,7 @@ export class FullscreenInput {
         break;
       case 'tab':
         this.complete();
-        break;
+        return;
       case 'u':
         if (key.ctrl) {
           this.value = '';
@@ -273,20 +277,10 @@ export class FullscreenInput {
   private complete(): void {
     const candidates = this.handlers.complete?.(this.value) ?? [];
     if (candidates.length === 0) return;
-    let completion = candidates[0];
-    for (const candidate of candidates.slice(1)) {
-      let index = 0;
-      while (index < completion.length && completion[index] === candidate[index]) index++;
-      completion = completion.slice(0, index);
-    }
-    if (completion.length > this.value.length) {
-      this.value = completion;
-      this.cursor = completion.length;
-    }
-    if (candidates.length === 1 && !this.value.endsWith(' ')) {
-      this.value += ' ';
-      this.cursor++;
-    }
+    const completion = commonCompletion(candidates);
+    if (candidates.length === 1) this.replaceValue(completion + ' ');
+    else if (completion.length > this.value.length) this.replaceValue(completion);
+    else this.ui.showCompletions(candidates);
   }
 
   insertText(text: string): void {

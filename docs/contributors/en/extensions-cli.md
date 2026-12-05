@@ -32,7 +32,7 @@ TypeScript entries (`.ts`, `.mts`, `.cts`, `.tsx`) now run directly through Core
 
 Markdown discovery suppression is independent: `--no-skills` / `-ns` and `--no-prompt-templates` / `-np` omit automatic/settings/package candidates, not explicit repeatable `--skill` / `--prompt-template` selections. Trust and stable-file checks still apply; interactive reload keeps this choice and refreshes explicit contents. Core/SDK hosts use additive `discoverSkills` / `discoverPrompts`; legacy `disableSkills` / `disablePrompts` remain all-loading denials. See [SDK resource policy](./session-sdk.md#scoped-markdown-resources).
 
-Terminal theme discovery is shared in Core through `discoverThemeSources` and readonly `ThemeSourceSelector` records. It is metadata-only, bounded, ordered and trust-gated; palette bodies are admitted separately by `ThemeManager`. CLI composes automatic roots, package files and declaring-directory `themes` selectors globally then for a trusted project, followed by literal `--theme-source` requests. `--no-themes` suppresses automatic admission but preserves explicit sources/direct selections and does not affect extensions. Both new flag names are reserved. Interactive reload refreshes the catalogue; this does not add Web CSS or a terminal palette API to RPC. See the [theme contract](../../ai/topics/themes.md) for selector semantics, limits, provenance and actual installed-package evidence.
+Terminal theme discovery is shared in Core through `discoverThemeSources` and readonly `ThemeSourceSelector` records. It is metadata-only, bounded, ordered and trust-gated; palette bodies are admitted separately by `ThemeManager`. CLI composes automatic roots, package files and declaring-directory `themes` selectors globally then for a trusted project, followed by literal `--theme-source` requests. `--no-themes` suppresses automatic admission but preserves explicit sources/direct selections and does not affect extensions. Both new flag names are reserved. Interactive reload refreshes the catalogue; this does not add Web CSS or a terminal palette API to RPC. See the [theme contract](../../ai/topics/cli/themes.md) for selector semantics, limits, provenance and actual installed-package evidence.
 
 Contributed boolean/string options are reparsed with their definitive registered arity. Bootstrap guesses may mask startup error diagnostics, but never register runtime credentials. A `--api-key value` sequence after the first positional prompt remains literal input, not redaction authority; an earlier genuine key and environment/resolved credentials still redact their raw and encoded forms. This applies across print/JSON/RPC and both terminal modes, including reload. It adds no extension privilege or option syntax.
 
@@ -174,7 +174,7 @@ export default function exampleExtension(api) {
 
 ## Available API
 
-Use the [native extension/embedding contract v1](../../ai/topics/native-extension-contract.md) for the complete imports/events/results/UI host matrix, package/resource adaptation and unsupported contracts. Runtime `on`/`before` refuses unknown event names; registration APIs captured from an unloaded generation refuse late registrations. The public root is `@ai-harness/core`, not a private/TUI peer alias.
+Use the [native extension/embedding contract v1](../../ai/topics/extensions/native-extension-contract.md) for the complete imports/events/results/UI host matrix, package/resource adaptation and unsupported contracts. Runtime `on`/`before` refuses unknown event names; registration APIs captured from an unloaded generation refuse late registrations. The public root is `@ai-harness/core`, not a private/TUI peer alias.
 
 Every factory receives `api.version`. Version `1` is also exported as `AI_HARNESS_EXTENSION_API_VERSION` from `@ai-harness/core`; extensions should reject an unsupported major before registering behavior.
 
@@ -188,6 +188,18 @@ Every factory receives `api.version`. Version `1` is also exported as `AI_HARNES
 - `events`: event bus for inter-extension communication.
 
 Current events cover sessions, messages, compaction, agent/provider/tool calls, `system:ready` and `system:shutdown`.
+
+### Terminal confirmation and selection
+
+On real regular/fullscreen TTYs, command and tool contexts supply `requestInteraction` for `confirm` and `select`. For example: `const answer = await context.requestInteraction?.({ kind: 'confirm', title: 'Continue?' });`. Treat absence or `answer.cancelled` as no approval. Confirmation defaults to No; arrows and Enter select, and `y`/`n` answer directly. Selection returns the exact option value, not its label.
+
+Escape cancels the current dialog; Ctrl+C cancels pending dialogs and interrupts the operation; Ctrl+D exits and cancels pending work. Editor draft/caret/undo are restored, and bracketed paste cannot answer a dialog or submit a command. Handles support `update`/`close`; updates preserve order and the original deadline. Caller abort, operation completion, shutdown and committed executable reload withdraw pending requests; retained bound callbacks cannot reopen them. Text remains inert/redacted. Bounds are 16 queued dialogs, 100 options, 16,384 UTF-8 bytes per string, 128,000 bytes per dialog and 512,000 bytes aggregate. Custom forms still return cancellation. Print/JSON supply no interaction callback; RPC retains its separate dialog/presentation contract. No executable custom TUI is added.
+
+### Terminal text input and multiline editing
+
+`requestInteraction({kind:'input',title:'Name',placeholder:'Hint'})` accepts a single-line value with Enter; pasted line breaks/tabs become spaces. `requestInteraction({kind:'editor',title:'Review',output:'Initial text'})` opens an isolated multiline draft: Enter inserts a newline, Ctrl+S accepts. Empty strings are valid. Both support grapheme/word movement, Home/End, deletion, Ctrl+U, Ctrl+Z/Alt+Z and bounded paste. Text is not executed as a command, and paste never submits. The editor shows up to three bounded lines around the caret, not an external or executable editor.
+
+Each text draft is limited to 16,384 UTF-8 bytes, separately from metadata limits. Oversized edits are discarded whole with fixed feedback; undo/redo retains the existing 100-snapshot/1-MiB per-stack bounds. Same-kind updates preserve the draft and undo history, ignoring replacement prefill; a kind change starts a new draft. Returned/displayed values pass through credential redaction. These are not password fields. Escape/Stop/deadlines/shutdown retain the dialog lifecycle above, and closing restores the conversation editor without importing the dialog's text/history.
 
 ### Session state, context and generations
 
@@ -245,7 +257,7 @@ api.before('before:agent:settle', event => event.round === 0
   : undefined);
 ```
 
-Continuations append native model-visible custom messages, retain the existing round budget and cancellation, and never masquerade as user messages. Hooks run in order with copied public output and pinned authority; unknown fields/accessors/invalid output fail closed. Veto/error conserves completed authentic accounting; no arbitrary result details/store/usage or pending tool authority can be forged. Callback retirement on abort/unload is not Node termination or storage rollback. Already streamed text can precede its final replacement; use credential redaction for secrets. See the linked contract for exact boundaries and per-host unsupported UI.
+Continuations append native model-visible custom messages, retain the existing round budget and cancellation, and never masquerade as user messages. Hooks run in order with copied public output and pinned authority. `before:tool:result` accepts partial results including bounded JSON `details` and normalized `usage`; omitted fields remain unchanged, while replacing content clears stale structured content unless supplied again. Details persist as `metadata.details`; accepted tool usage overrides are counted once, independently of `details.usage`. Result-handler exceptions/invalid patches emit a value-free `tool:error` diagnostic and continue with the last valid result and later handlers. Explicit veto/cancellation still stops the chain; other execution hooks retain fail-closed validation. Host store/activation authority cannot be supplied through these fields. Callback retirement on abort/unload is not Node termination or storage rollback. Already streamed text can precede its final replacement; use credential redaction for secrets. See the linked contract for exact boundaries and per-host unsupported UI.
 
 ### Ordered branch and summary hooks
 
@@ -253,7 +265,7 @@ Continuations append native model-visible custom messages, retain the existing r
 
 `before:session:summary` runs only for explicitly requested navigation summaries. Frozen source/from/target IDs, model-visible transcript, token/output budgets and owned signal grant no rewrite authority. Return undefined, cancellation or copied validated `{summary,provider?,model?,usage?}`. The last defined override wins; later veto cancels; fallback runs only without an override. Private data/details stay excluded while `display:false` custom content remains model-visible. Global callbacks use an owned generation signal; legacy per-call summarizers retain the original caller signal.
 
-Registration/removal/unload/rebind/shutdown withdraws unpublished work before awaited cleanup, including ignored callbacks. Limits:128 Core hooks/kind and256 pending admissions; registry128 managers,256 leases/manager and256 callbacks/kind. `attachSessionBranchHooks(manager)` owns an independent lease; SDK borrowing never moves/removes another host's lifecycle binding. Admitted durable writes finish, without rollback/CAS. CLI/RPC keep nondestructive busy refusal, preserve queues/selection on veto and retire dialogs only on publication; Server persisted-target copies remain allowed while the source runs. The SDK adds no facade/store methods. See [session ownership](../../ai/topics/sessions.md#fork-versus-clone).
+Registration/removal/unload/rebind/shutdown withdraws unpublished work before awaited cleanup, including ignored callbacks. Limits:128 Core hooks/kind and256 pending admissions; registry128 managers,256 leases/manager and256 callbacks/kind. `attachSessionBranchHooks(manager)` owns an independent lease; SDK borrowing never moves/removes another host's lifecycle binding. Admitted durable writes finish, without rollback/CAS. CLI/RPC keep nondestructive busy refusal, preserve queues/selection on veto and retire dialogs only on publication; Server persisted-target copies remain allowed while the source runs. The SDK adds no facade/store methods. See [session ownership](../../ai/topics/sessions/persistence-flows.md#fork-versus-clone).
 
 ### Automatic Tool Invocations
 

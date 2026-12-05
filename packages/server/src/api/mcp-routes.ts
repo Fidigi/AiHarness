@@ -208,8 +208,9 @@ export function createMcpRouter(
     response.setHeader('Cache-Control', 'no-store');
     try {
       const services = await servicesPromise;
-      const overview = await services.mcpInventory.getOverview(optionalCwd(request.query.cwd));
-      const owner = services.extensionRegistry.getCommands().find(command => command.name === 'mcp');
+      const cwd=optionalCwd(request.query.cwd);
+      const overview = await services.mcpInventory.getOverview(cwd);
+      const owner = (await services.readWorkspaceCommands(cwd)).find(command => command.name === 'mcp');
       response.json({ ...overview, command: owner
         ? { owner: 'extension', extensionId: services.redactText(owner.extensionId), conflict: true }
         : { owner: 'builtin', conflict: false } });

@@ -19,6 +19,7 @@ import {
   CredentialRedactor,
   EncryptedCredentialStore,
   isValidSessionId,
+  readSideChat,
   McpOAuthCredentialManager,
   McpOAuthFlowService,
   ProviderCredentialService,
@@ -31,14 +32,20 @@ import {
 import type { AgentSettings, Session, SessionManager } from '@ai-harness/core';
 import { createAgentRouter, userBlocks } from './api/agent-routes.js';
 import { sessionCopyRequest } from './api/session-copy-request.js';
+import { createSideChatRouter } from './api/side-chat-routes.js';
 import { createWorkspaceRouter } from './api/workspace-routes.js';
 import type { WorkspaceFileManagerOptions } from './api/workspace-file-manager.js';
 import { createFileRouter } from './api/file-routes.js';
+import { createPlantUmlRouter } from './api/plantuml-routes.js';
 import { createConfigurationRouter } from './api/config-routes.js';
 import { createMcpRouter } from './api/mcp-routes.js';
 import { createModelRouter } from './api/model-routes.js';
 import { createPluginRouter } from './api/plugin-routes.js';
 import { createProviderRegistryRouter } from './api/provider-registry-routes.js';
+import { createProviderUsageRouter } from './api/provider-usage-routes.js';
+import { createLlamaRouterRoutes } from './api/llama-router-routes.js';
+import { configuredLlamaRouter } from './runtime/llama-router.js';
+import { createLlamaHub } from './runtime/llama-hub.js';
 import { createPushRouter } from './api/push-routes.js';
 import { createSkillRouter } from './api/skill-routes.js';
 import { createSubagentRouter } from './api/subagent-routes.js';
@@ -53,9 +60,12 @@ import {
 import {
   authenticationMiddleware,
   clearWebSessions,
+  configureBasicWebAccess,
   createWebSession,
   credentialRedactionMiddleware,
+  loginWebWithBasic,
   originMiddleware,
+  permitsBasicWebLogin,
   publicRequestOrigin,
   rateLimit,
   requireCapability,
@@ -72,7 +82,7 @@ import {
 import { getAppUpdateStatus } from './runtime/app-update.js';
 import { ProviderOAuthService, customProviderOAuthContext } from './runtime/provider-oauth.js';
 import { resolveGitHubCopilotSubscription } from './runtime/github-copilot.js';
-import { resolveOpenAICodexSubscription } from './runtime/openai-codex.js';
+import { captureOpenAICodexUsageGrant, resolveOpenAICodexSubscription } from './runtime/openai-codex.js';
 import { providerOperation } from './runtime/provider-administration.js';
 
 export type { ChatOptions } from '@ai-harness/core';
@@ -431,6 +441,10 @@ export function createApp(config?: ServerConfig): express.Application {
   if (webIndexFile && !existsSync(webIndexFile)) {
     throw new Error(`Web bundle introuvable : ${webIndexFile}. Exécutez npm run build.`);
   }
+  const redactor = new CredentialRedactor();
+  redactor.addEnvironment(process.env);
+  const basicWebAccess = configureBasicWebAccess(process.env, secret => redactor.add(secret));
+  const trustBasicProxy = process.env.AI_HARNESS_TRUST_PROXY === '1';
   const generation = ++applicationGeneration;
   const replacedServices = activeServices;
   const replacedProxy = proxyServer;
@@ -445,8 +459,6 @@ export function createApp(config?: ServerConfig): express.Application {
   sharedSessions.clear();
   activeProviderOAuth?.close();
   activeProviderOAuth = undefined;
-  const redactor = new CredentialRedactor();
-  redactor.addEnvironment(process.env);
 
   const applicationProxy = config?.proxy ?? new AiProxyServer({
     enableMockProvider: config?.enableMockProvider ?? true,
@@ -586,7 +598,26 @@ export function createApp(config?: ServerConfig): express.Application {
 
   const loginLimiter = rateLimit({ windowMs: 60_000, max: 10 });
   const authStatusLimiter = rateLimit({ windowMs: 60_000, max: 120 });
-  app.get('/api/auth/status', originMiddleware(), authStatusLimiter, (req, res) => res.json(webAuthenticationStatus(req)));
+  app.get('/api/auth/status', originMiddleware(), authStatusLimiter, (req, res) => {
+    if (basicWebAccess) res.setHeader('Cache-Control', 'no-store');
+    res.json({
+      ...webAuthenticationStatus(req, Boolean(basicWebAccess)),
+      ...(basicWebAccess && permitsBasicWebLogin(req, trustBasicProxy) ? { basicAuthAvailable: true } : {}),
+    });
+  });
+  if (basicWebAccess) app.get('/api/auth/basic', originMiddleware(), loginLimiter, (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    if (req.method !== 'GET') { res.setHeader('Allow', 'GET'); res.status(405).end(); return; }
+    if (!permitsBasicWebLogin(req, trustBasicProxy)) { res.status(403).json({ error: 'Basic Web login requires same-origin HTTPS.' }); return; }
+    const session = loginWebWithBasic(req, basicWebAccess, trustBasicProxy);
+    if (!session) {
+      res.setHeader('WWW-Authenticate', 'Basic realm="AiHarness", charset="UTF-8"');
+      res.status(401).json({ error: 'Identifiants invalides.' });
+      return;
+    }
+    res.cookie(WEB_SESSION_COOKIE, session.token, { httpOnly: true, sameSite: 'strict', secure: true, expires: session.expiresAt, path: '/' });
+    res.redirect(303, '/');
+  });
   app.post('/api/auth/login', originMiddleware(), loginLimiter, jsonBody, (req, res) => {
     if (typeof req.body?.token !== 'string' || Buffer.byteLength(req.body.token) > 10_000
       || /[\u0000-\u001f\u007f-\u009f]/u.test(req.body.token)) {
@@ -615,7 +646,10 @@ export function createApp(config?: ServerConfig): express.Application {
     res.json({ success: true });
   });
 
-  app.use('/api', originMiddleware(), authenticationMiddleware(), rateLimit(), jsonBody);
+  app.use('/api', originMiddleware(), authenticationMiddleware(Boolean(basicWebAccess)), rateLimit());
+  // Local raster rendering has its own bounded body and never triggers provider bootstrap.
+  app.use('/api/diagrams/plantuml', createPlantUmlRouter(value => redactor.redact(value), credentialRuntime.controller.signal));
+  app.use('/api', jsonBody);
   // Retired stateless chat has no adapter, provider initialization or upgrade path.
   app.use('/api/chat', (_request, response) => { response.status(404).json({ error: 'Not found' }); });
   if (exclusiveHost) app.use('/api', (request, response, next) => {
@@ -635,10 +669,23 @@ export function createApp(config?: ServerConfig): express.Application {
     }
     next();
   });
+  // Operator-granted llama.cpp control is separate from inference discovery and providers.
+  app.use('/api/llama-router', createLlamaRouterRoutes(exclusiveHost ? undefined : configuredLlamaRouter(
+    process.env.AI_HARNESS_LLAMA_ROUTER_URL, process.env.AI_HARNESS_LLAMA_ROUTER_KEY),
+    credentialRuntime.controller.signal, value => redactor.redact(value),
+    (config?.offline ?? process.env.AI_HARNESS_OFFLINE === '1') ? undefined : createLlamaHub(process.env.AI_HARNESS_LLAMA_HF_TOKEN)));
+  // Account reads have their own read-only grant lookup, not inference bootstrap.
+  app.use('/api/provider-usage', createProviderUsageRouter(servicesPromise, credentialRuntime.controller.signal,
+    () => captureOpenAICodexUsageGrant(() => credentialRuntime.service, credentialRuntime.filePath,
+      applicationProxy.getCredentialRedactor(), credentialRuntime.controller.signal)));
   app.use('/api', async (request, _response, next) => {
     // Inventory and independent sidebar presentation never initialize credentials.
     if ((request.method === 'GET' && request.path === '/mcp')
-      || /^\/sessions\/ui-state\/?$/i.test(request.path)) {
+      || (['GET','HEAD'].includes(request.method) && /^\/provider-registry\/extension-oauth\/?$/i.test(request.path))
+      || (request.method === 'GET' && /^\/plugins\/release-notes\/?$/i.test(request.path))
+      || (request.method === 'POST' && (/^\/plugins\/release-notes\/(initialize|acknowledge)\/?$/i.test(request.path)
+        || /^\/agent\/sessions\/[^/]+\/lease\/?$/i.test(request.path)))
+      || /^\/sessions\/ui-state(?:\/read)?\/?$/i.test(request.path)) {
       next();
       return;
     }
@@ -660,7 +707,8 @@ export function createApp(config?: ServerConfig): express.Application {
   });
 
   // Detached agent, workspace and scoped non-secret configuration routes.
-  app.use('/api/agent', requireCapability('chat'), createAgentRouter(servicesPromise));
+  const readEpoch = crypto.randomUUID();
+  app.use('/api/agent', requireCapability('chat'), createAgentRouter(servicesPromise, readEpoch));
   app.use('/api/workspaces', requireCapability('workspace:read'), createWorkspaceRouter(servicesPromise, config?.fileManager));
   app.use('/api/files', requireCapability('files:read'), createFileRouter(servicesPromise));
   app.use('/api/mcp', requireCapability('workspace:read'), createMcpRouter(servicesPromise, {
@@ -701,7 +749,8 @@ export function createApp(config?: ServerConfig): express.Application {
   // Session Management Routes
   // ===================================================================
 
-  app.use('/api/sessions/ui-state', createSidebarRouter(servicesPromise, path.join(dataDir, 'sidebar-state.json')));
+  app.use('/api/sessions/ui-state', createSidebarRouter(servicesPromise, path.join(dataDir, 'sidebar-state.json'), readEpoch));
+  const sideMutations = new Set<string>();
 
   /** GET /api/sessions - List sessions, optionally as metadata-only summaries. */
   asyncGet('/api/sessions', async (req: Request, res: Response): Promise<void> => {
@@ -728,7 +777,7 @@ export function createApp(config?: ServerConfig): express.Application {
       const sessions: ReturnType<typeof serializeSession>[] = [];
       let responseBytes = 2;
       for (const session of sm.list()) {
-        if (cwd && session.cwd !== cwd) continue;
+        if (readSideChat(session) !== undefined || cwd && session.cwd !== cwd) continue;
         const serialized = paginated
           ? serializeSessionPage(session, { limit: messageLimit, includeCommands: false })
           : serializeSession(session);
@@ -797,7 +846,10 @@ export function createApp(config?: ServerConfig): express.Application {
       const sm = (await servicesPromise).sessionManager;
       const tree = sm.getSessionTree(branchId);
 
-      const enrichedTree = tree.map(node => {
+      const enrichedTree = tree.filter(node => {
+        const source = sm.get(node.id);
+        return !source || readSideChat(source) === undefined;
+      }).map(node => {
         const session = sm.get(node.id);
         return {
           id: node.id,
@@ -840,6 +892,11 @@ export function createApp(config?: ServerConfig): express.Application {
     let truncated = false;
     outer: for (const session of sm.list()) {
       if (cwd && session.cwd !== cwd) continue;
+      const side = readSideChat(session);
+      if (side === false) continue;
+      const parent = side && session.parentId ? sm.get(session.parentId) : undefined;
+      if (side && (!parent || parent.cwd !== session.cwd || parent.workspaceId !== session.workspaceId || readSideChat(parent) !== undefined)) continue;
+      const sideTarget = parent ? { parentSessionId: parent.id } : {};
       if (session.title?.toLocaleLowerCase().includes(query)) {
         results.push({
           sessionId: session.id,
@@ -847,11 +904,12 @@ export function createApp(config?: ServerConfig): express.Application {
           cwd: session.cwd,
           updatedAt: session.updatedAt.toISOString(),
           excerpt: session.title,
-          field: 'title',
+          field: 'title', ...sideTarget,
         });
       }
       if (results.length >= limit) break;
-      for (const message of session.messages) {
+      const messages = side ? sm.getSideChatOwnMessages(session.id) : session.messages;
+      for (const message of messages) {
         scannedBytes += Buffer.byteLength(message.content);
         scannedMessages++;
         if (scannedBytes > 64 * 1024 * 1024 || scannedMessages > 100_000) {
@@ -870,7 +928,7 @@ export function createApp(config?: ServerConfig): express.Application {
           excerpt: message.content.slice(start, match + query.length + 120),
           matchStart: match - start,
           matchLength: query.length,
-          field: 'content',
+          field: 'content', ...sideTarget,
         });
         if (results.length >= limit) break;
       }
@@ -886,6 +944,8 @@ export function createApp(config?: ServerConfig): express.Application {
     }
     next();
   });
+
+  app.use('/api/sessions/:id/side-chats', createSideChatRouter(servicesPromise, sideMutations));
 
   /** GET /api/sessions/:id/messages - Load a bounded history page by stable message cursor. */
   asyncGet('/api/sessions/:id/messages', async (req: Request, res: Response, next): Promise<void> => {
@@ -1250,12 +1310,19 @@ export function createApp(config?: ServerConfig): express.Application {
       res.status(400).json({ error: 'No supported session field provided' });
       return;
     }
-    const updated = await sm.update(req.params.id, changes);
-    if (!updated) {
-      res.status(404).json({ error: 'Session not found' });
-      return;
-    }
-    sendBoundedJson(res, serializeSessionPage(updated, { limit: 80 }));
+    const source = changes.model !== undefined || changes.thinking !== undefined ? sm.get(req.params.id) : undefined;
+    const lifetime = source ? sessionCopyRequest(req, res) : undefined;
+    try {
+      const observe = source && lifetime && services.captureSelectionChange?.(source, lifetime.signal);
+      const updated = await sm.update(req.params.id, changes);
+      if (lifetime?.signal.aborted) return;
+      if (!updated) {
+        res.status(404).json({ error: 'Session not found' });
+        return;
+      }
+      if (updated === source) await observe?.();
+      if (!lifetime?.signal.aborted) sendBoundedJson(res, serializeSessionPage(updated, { limit: 80 }));
+    } finally { lifetime?.dispose(); }
   });
 
   /** POST /api/sessions/:id/auto-name - Generate a concise title with the selected provider. */
@@ -1342,9 +1409,10 @@ export function createApp(config?: ServerConfig): express.Application {
 
   /** DELETE /api/sessions/:id - Delete a session */
   asyncDelete('/api/sessions/:id', async (req: Request, res: Response): Promise<void> => {
+    const locks: string[] = [], releases: Array<() => void> = [];
     try {
       const { id } = req.params;
-      const sm = (await servicesPromise).sessionManager;
+      const { sessionManager: sm, agentRuntime: runtime } = await servicesPromise;
       const sessions = sm.list();
       const descendantIds = new Set<string>([id]);
       let discovered = true;
@@ -1368,6 +1436,19 @@ export function createApp(config?: ServerConfig): express.Application {
         });
         return;
       }
+      if ([...descendantIds].some(sessionId => sideMutations.has(sessionId))) {
+        res.status(409).json({ code: 'SIDE_CHAT_BUSY', error: 'A side chat is opening or being deleted.' }); return;
+      }
+      for (const sessionId of descendantIds) { sideMutations.add(sessionId); locks.push(sessionId); }
+      for (const sessionId of descendantIds) {
+        const session = sm.get(sessionId);
+        if (!session || readSideChat(session) === undefined) continue;
+        const release = runtime.reserveManualCompaction(session);
+        if (!release) {
+          res.status(409).json({ code: 'SIDE_CHAT_BUSY', error: 'Stop the side chat before deleting it.' }); return;
+        }
+        releases.push(release);
+      }
       const deletedCount = descendants.length > 0
         ? await sm.deleteWithForks(id)
         : Number(await sm.delete(id));
@@ -1381,7 +1462,7 @@ export function createApp(config?: ServerConfig): express.Application {
       if (!res.headersSent) {
         res.status(500).json({ error: 'Failed to delete session' });
       }
-    }
+    } finally { releases.forEach(release => release()); locks.forEach(id => sideMutations.delete(id)); }
   });
 
   /** POST /api/sessions/:id/fork - Fork a session */
@@ -1695,6 +1776,9 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
         config.port = value && /^(?:0|[1-9]\d{0,4})$/u.test(value) ? Number(value) : Number.NaN;
         break;
       }
+      case '--offline':
+        config.offline = true;
+        break;
       case '--host':
         config.host = process.argv[++i] ?? '';
         break;

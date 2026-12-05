@@ -34,11 +34,18 @@ yarn-debug.log*
 # E2E test reports
 playwright-report/
 test-results/
+unit-test-results/
+coverage-input/
+coverage-results/
+coverage-merge-blobs/
+repro-results/
+repro-image/
 
 # Fichiers de configuration Docker (non nécessaires dans le contexte)
 .docker/*
 # Required by the test image's E2E entry point and build-time packaging controls.
 !.docker/Dockerfile.test
+!.docker/Dockerfile.prod
 !.docker/Dockerfile.accessibility
 !.docker/accessibility/
 !.docker/accessibility/**
@@ -49,11 +56,32 @@ test-results/
 !.docker/baseline-artifacts.mjs
 !.docker/baseline-artifacts.test.mjs
 !.docker/run-e2e.mjs
+!.docker/run-unit.sh
+!.docker/run-unit.test.mjs
+!.docker/coverage-tree.sh
+!.docker/coverage-ci.mjs
+!.docker/coverage-ci.test.mjs
+!.docker/coverage-shard.mjs
+!.docker/run-coverage-merge.sh
+!.docker/run-repro.mjs
+!.docker/run-repro.test.mjs
+!.docker/unit-inventory.mjs
+!.docker/unit-inventory.test.mjs
+!.docker/unit-outcomes.mjs
 !.docker/test-fonts.conf
 !.docker/test-fonts.test.mjs
+!.docker/prepare-plantuml.sh
+!.docker/plantuml.sha256
+!.docker/install-plantuml.mjs
+!.docker/install-plantuml.test.mjs
+!.docker/plantuml-sandbox.c
 Dockerfile*
 docker-compose*
-Makefile
+# Keep Makefile: the parity export control executes its actual target.
+
+# Only the digest-verified build input may enter the context.
+build-inputs/*
+!build-inputs/plantuml.jar
 
 # Documentation et autres
 docs/

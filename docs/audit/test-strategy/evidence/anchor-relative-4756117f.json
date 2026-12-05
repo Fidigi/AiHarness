@@ -1,0 +1,401 @@
+{
+  "scope": "User-authorized messages-container-relative pagination test coordinate correction after arbitration. No application or tolerance/reference change,no push or CI dispatch. Prior complete-owner139 remains failed;no unit retry.",
+  "authorization": "User ok after explicit explanation of container-relative versus absolute browser-window position. Apply only coordinate oracle,not runtime behavior or3px bound.",
+  "image": "sha256:4756117fcea702b8c046b4fb3203f181f16bd59353f312fcd1a34e5b285a9549",
+  "baselineImage": "sha256:614685b6b6c04dc6673935370a0a977363407fe7c87237d410f7cd99f7bcfc75",
+  "inputs": {
+    "node": "v24.15.0",
+    "v8": "13.6.233.17-node.48",
+    "files": {
+      "e2e/visual.spec.ts": "ea6e66888c9bfe6148cf76afd0119e82aff6e4441c2109273e31922cb32756bd",
+      "e2e/fixtures/mock-api.ts": "a61f0480d9d946c2334e8e43677b3c81cacf12b519b89f919d04e02c1e9f8ab3",
+      "playwright.config.ts": "729d0bc1e0733fb234a8d29a1034c322fdb83d77255d983ba414f45119873df7",
+      "packages/web/src/components/ChatView.tsx": "d01fbb4fd88c10bf0da7804903b55e16580dd60483f3ff59b3d55c576bc01c39",
+      "packages/web/src/components/scroll-restoration.ts": "a899740037a276774d99f32c72ba0a085378505dd5e5e87de0b8be88e4c0013d",
+      "packages/web/src/agent.css": "bb954b46d25a957072a79f92f95bef3a9175d865519d162e736b6372fb645a90",
+      "packages/cli/dist/index.js": "c4f47e8eeb90d8dc72f29226f44217028d26461959e464387065331243bc6acd",
+      "packages/core/dist/index.js": "46be7d6ad06f022f9f4d3154d8535515f3d662eec9644b8dff6826f1d2eba1d3",
+      "packages/server/dist/index.js": "b9292dc0ebe17e75057876dbf17b3b07c58891666b8afcda72f0be6ae104e9fb",
+      "packages/web/dist/index.html": "66b42650b61699e00ba4cf5c4a1f7771871250e18dd1e61b616404dbf230d24c",
+      "e2e/visual.spec.ts-snapshots/history-minimap-desktop-dark-chromium-linux.png": "ebd22829dfd15105721ce5990fb85d0d5d3a20fd8ce3dc440c3e0b6ccdbc12aa",
+      "e2e/visual.spec.ts-snapshots/history-minimap-desktop-light-chromium-linux.png": "9938a319f03886b42a4e23b59d498d734e60b314dd86aaf7efa57d322a4e9450",
+      "e2e/visual.spec.ts-snapshots/history-minimap-mobile-dark-chromium-linux.png": "ed59010a2aa8399337c5fba760c7b1598167d623ef585edfc88c7709c2b402e5",
+      "e2e/visual.spec.ts-snapshots/history-minimap-mobile-light-chromium-linux.png": "857ef27f6776d16ea3a1120794d1956cd55a0489b39834e309db689145bb355d",
+      "e2e/visual.spec.ts-snapshots/history-minimap-tablet-dark-chromium-linux.png": "22c37b4441fa2d39661e5e604dcdf0e525bf3c8ac2f8d85cb68932082182a3e4",
+      "e2e/visual.spec.ts-snapshots/history-minimap-tablet-light-chromium-linux.png": "ced1d0239128bb152b249b9501fb99a8e6a0884402318b281f8236ccc3fb2dd9"
+    }
+  },
+  "baselineInputs": {
+    "node": "v24.15.0",
+    "v8": "13.6.233.17-node.48",
+    "files": {
+      "e2e/visual.spec.ts": "27a4cc192123499eb892bdeed455106a5f7b8ccc5179fc80f6cd6e91f34ba265",
+      "e2e/fixtures/mock-api.ts": "a61f0480d9d946c2334e8e43677b3c81cacf12b519b89f919d04e02c1e9f8ab3",
+      "playwright.config.ts": "729d0bc1e0733fb234a8d29a1034c322fdb83d77255d983ba414f45119873df7",
+      "packages/web/src/components/ChatView.tsx": "d01fbb4fd88c10bf0da7804903b55e16580dd60483f3ff59b3d55c576bc01c39",
+      "packages/web/src/components/scroll-restoration.ts": "a899740037a276774d99f32c72ba0a085378505dd5e5e87de0b8be88e4c0013d",
+      "packages/web/src/agent.css": "bb954b46d25a957072a79f92f95bef3a9175d865519d162e736b6372fb645a90",
+      "packages/cli/dist/index.js": "c4f47e8eeb90d8dc72f29226f44217028d26461959e464387065331243bc6acd",
+      "packages/core/dist/index.js": "46be7d6ad06f022f9f4d3154d8535515f3d662eec9644b8dff6826f1d2eba1d3",
+      "packages/server/dist/index.js": "b9292dc0ebe17e75057876dbf17b3b07c58891666b8afcda72f0be6ae104e9fb",
+      "packages/web/dist/index.html": "66b42650b61699e00ba4cf5c4a1f7771871250e18dd1e61b616404dbf230d24c",
+      "e2e/visual.spec.ts-snapshots/history-minimap-desktop-dark-chromium-linux.png": "ebd22829dfd15105721ce5990fb85d0d5d3a20fd8ce3dc440c3e0b6ccdbc12aa",
+      "e2e/visual.spec.ts-snapshots/history-minimap-desktop-light-chromium-linux.png": "9938a319f03886b42a4e23b59d498d734e60b314dd86aaf7efa57d322a4e9450",
+      "e2e/visual.spec.ts-snapshots/history-minimap-mobile-dark-chromium-linux.png": "ed59010a2aa8399337c5fba760c7b1598167d623ef585edfc88c7709c2b402e5",
+      "e2e/visual.spec.ts-snapshots/history-minimap-mobile-light-chromium-linux.png": "857ef27f6776d16ea3a1120794d1956cd55a0489b39834e309db689145bb355d",
+      "e2e/visual.spec.ts-snapshots/history-minimap-tablet-dark-chromium-linux.png": "22c37b4441fa2d39661e5e604dcdf0e525bf3c8ac2f8d85cb68932082182a3e4",
+      "e2e/visual.spec.ts-snapshots/history-minimap-tablet-light-chromium-linux.png": "ced1d0239128bb152b249b9501fb99a8e6a0884402318b281f8236ccc3fb2dd9"
+    }
+  },
+  "correction": {
+    "file": "e2e/visual.spec.ts",
+    "change": "At actual native click capture before older-page React admission,subtract closest messages-container.top from message101.top. Apply the same coordinate basis at existing poll. No new waits,normalization or scrolling before that assertion.",
+    "unchanged": "3px polling bound and existing deadline,native capture-phase listener/once,virtual node bound,minimap/readability/overflow/font checks,genuine-input lease retirement only after anchor assertion,capture-only16px normalization and1px bound,all six unchanged PNGs/0.02 tolerance,application/runtime/quotas/security policies."
+  },
+  "canonical": {
+    "makeExitCode": 0,
+    "container": {
+      "imageId": "sha256:4756117fcea702b8c046b4fb3203f181f16bd59353f312fcd1a34e5b285a9549",
+      "status": "exited",
+      "exitCode": 0,
+      "oomKilled": false,
+      "startedAt": "2026-12-02T15:59:15.453117627Z",
+      "finishedAt": "2026-12-02T16:00:22.660759771Z"
+    },
+    "stats": {
+      "startTime": "2026-12-02T15:59:53.471Z",
+      "duration": 30709.858,
+      "expected": 6,
+      "skipped": 0,
+      "unexpected": 0,
+      "flaky": 0
+    },
+    "cases": [
+      {
+        "title": "desktop-dark garde la mini-carte et les fenêtres lisibles",
+        "expectedStatus": "passed",
+        "status": "passed",
+        "retry": 0,
+        "durationMs": 4392,
+        "errors": []
+      },
+      {
+        "title": "desktop-light garde la mini-carte et les fenêtres lisibles",
+        "expectedStatus": "passed",
+        "status": "passed",
+        "retry": 0,
+        "durationMs": 3891,
+        "errors": []
+      },
+      {
+        "title": "tablet-dark garde la mini-carte et les fenêtres lisibles",
+        "expectedStatus": "passed",
+        "status": "passed",
+        "retry": 0,
+        "durationMs": 3948,
+        "errors": []
+      },
+      {
+        "title": "tablet-light garde la mini-carte et les fenêtres lisibles",
+        "expectedStatus": "passed",
+        "status": "passed",
+        "retry": 0,
+        "durationMs": 3833,
+        "errors": []
+      },
+      {
+        "title": "mobile-dark garde la mini-carte et les fenêtres lisibles",
+        "expectedStatus": "passed",
+        "status": "passed",
+        "retry": 0,
+        "durationMs": 3233,
+        "errors": []
+      },
+      {
+        "title": "mobile-light garde la mini-carte et les fenêtres lisibles",
+        "expectedStatus": "passed",
+        "status": "passed",
+        "retry": 0,
+        "durationMs": 3336,
+        "errors": []
+      }
+    ],
+    "sha256": {
+      "playwright-report/focused/index.html": "94421d45d10a65b7a0d785123d28f8aa285bbb6dd35e9ade962e32514771f2f2",
+      "test-results/.last-run.json": "91d1c43004802cd49950d78eb11c8fa7d05da8ffffe219a8b13b2f561bc00903",
+      "test-results/e2e-container.json": "5facab7f56ee13d4143ae862e8866c668e91b22eea628a3c6596e4c3868bd107",
+      "test-results/e2e-suites.json": "05a943a7c0bdc30c60645a8174df83a9d0cecf8974436465995df75e4becd6dc",
+      "test-results/focused/report.json": "b57dfee15a3c4a83f8c6d28bfb493dfa36a79384a70c8ed9f1371f842635ff04"
+    },
+    "logSha256": "2849e69fd3099edb8bb0d2da47b99ae220553122914a85c25c254e9b2ca3399c",
+    "scope": "Exactly one actual canonical make test-e2e six-scene invocation,no retries or updates. Shared prior host exports moved aside then restored. Ordinary canonical bridge/dispatcher profile,not full nine-owner suite."
+  },
+  "priorControlledNegative": {
+    "evidence": "docs/audit/test-strategy/evidence/anchor-coordinate-261b2aae.json",
+    "evidenceSha256": "4b58d3e4969ed035f2d6d268952759d318997404c9e97fd7732495d5e0a7ff16",
+    "exitCode": 1,
+    "absoluteDelta": 44.78125,
+    "relativeDelta": 0,
+    "limit": "Original absolute assertion fails44.78125 after native1000->1440 resize. Not historical CI geometry reconstruction."
+  },
+  "sameViewportAfter": {
+    "name": "viewport-after",
+    "exitCode": 0,
+    "oomKilled": false,
+    "watchdogExit": 0,
+    "stats": {
+      "startTime": "2026-12-02T16:00:23.693Z",
+      "duration": 13458.106,
+      "expected": 1,
+      "skipped": 0,
+      "unexpected": 0,
+      "flaky": 0
+    },
+    "cases": [
+      {
+        "title": "desktop-dark garde la mini-carte et les fenêtres lisibles",
+        "expectedStatus": "passed",
+        "status": "passed",
+        "retry": 0,
+        "durationMs": 5145,
+        "errors": []
+      }
+    ],
+    "events": [
+      {
+        "event": "capture-click",
+        "t": 3526,
+        "anchorTop": 190.78125,
+        "containerTop": 102.78125,
+        "relative": 88,
+        "scrollTop": 0,
+        "scrollHeight": 10503,
+        "clientHeight": 551,
+        "anchorHeight": 104.78125,
+        "fontStatus": "loaded",
+        "virtualCount": 80
+      },
+      {
+        "event": "native-viewport-restored",
+        "t": 3625,
+        "anchorTop": 146,
+        "containerTop": 58,
+        "relative": 88,
+        "scrollTop": 11566,
+        "scrollHeight": 23344,
+        "clientHeight": 634,
+        "anchorHeight": 104.78125,
+        "fontStatus": "loaded",
+        "virtualCount": 21
+      },
+      {
+        "event": "map-opened",
+        "t": 3859,
+        "anchorTop": 146,
+        "containerTop": 58,
+        "relative": 88,
+        "scrollTop": 11566,
+        "scrollHeight": 23344,
+        "clientHeight": 634,
+        "anchorHeight": 104.78125,
+        "fontStatus": "loaded",
+        "virtualCount": 21
+      },
+      {
+        "event": "fonts-ready",
+        "t": 3931,
+        "anchorTop": 146,
+        "containerTop": 58,
+        "relative": 88,
+        "scrollTop": 11566,
+        "scrollHeight": 23344,
+        "clientHeight": 634,
+        "anchorHeight": 104.78125,
+        "fontStatus": "loaded",
+        "virtualCount": 21
+      }
+    ],
+    "sha256": {
+      "artifacts/playwright-report/diagnostic/index.html": "3c3838b52adfc30cfb61b15c89f3d5f2e454e0b0be3f871e9caaae922fe167df",
+      "artifacts/test-results/diagnostic/.last-run.json": "91d1c43004802cd49950d78eb11c8fa7d05da8ffffe219a8b13b2f561bc00903",
+      "artifacts/test-results/diagnostic/report.json": "daf243963ce9262ca7d37f8bb79f2837faf781905da0654e44e62593b3377f6b",
+      "artifacts/test-results/geometry/anchor.json": "d23a30df94666ef9203ebecb93f61a537afa8a4d8ba543673a7d39255c604175",
+      "cleanup.log": "11cecf5a083878508aeaa681959ef5bc4cc13b0a1ac2b73a188af015c5e10d9a",
+      "copy-html.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "copy.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "run.log": "0bba513e8b916ecfc21b34822403a7922a2fa67edcdd1937a7af9d12ac8b049a",
+      "start.log": "11cecf5a083878508aeaa681959ef5bc4cc13b0a1ac2b73a188af015c5e10d9a",
+      "state.json": "fd4fc1360f55fbc87aed67c6f935e2080a602fc4a350d6f019e4e63cd0cc70bd",
+      "wait.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "wait.log": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    }
+  },
+  "realMovementNegative": {
+    "name": "wheel-after",
+    "exitCode": 1,
+    "oomKilled": false,
+    "watchdogExit": 0,
+    "stats": {
+      "startTime": "2026-12-02T16:00:36.595Z",
+      "duration": 17470.234,
+      "expected": 0,
+      "skipped": 0,
+      "unexpected": 1,
+      "flaky": 0
+    },
+    "cases": [
+      {
+        "title": "desktop-dark garde la mini-carte et les fenêtres lisibles",
+        "expectedStatus": "passed",
+        "status": "failed",
+        "retry": 0,
+        "durationMs": 8814,
+        "errors": [
+          "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBeLessThan\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m\n\nExpected: < \u001b[32m3\u001b[39m\nReceived:   \u001b[31m32\u001b[39m\n\nCall Log:\n- Timeout 5000ms exceeded while waiting on the predicate\n\n  890 |         await page.locator('#visual-history-message-101').evaluate(element => element.getBoundingClientRect().top\n  891 |           - element.closest('.messages-container')!.getBoundingClientRect().top) - priorAnchor,\n> 892 |       )).toBeLessThan(3);\n      |          ^\n  893 |       // The real pagination assertion above retains its measured user anchor.\n  894 |       // Retire pagination's settling lease with real input before framing the capture.\n  895 |       await page.locator('.messages-container').click({ position: { x: 8, y: 8 } });\n    at /app/e2e/visual.spec.ts:892:10"
+        ]
+      }
+    ],
+    "events": [
+      {
+        "event": "capture-click",
+        "t": 3549,
+        "anchorTop": 146,
+        "containerTop": 58,
+        "relative": 88,
+        "scrollTop": 0,
+        "scrollHeight": 10503,
+        "clientHeight": 634,
+        "anchorHeight": 104.78125,
+        "fontStatus": "loaded",
+        "virtualCount": 80
+      },
+      {
+        "event": "map-opened",
+        "t": 3854,
+        "anchorTop": 146,
+        "containerTop": 58,
+        "relative": 88,
+        "scrollTop": 11566,
+        "scrollHeight": 23344,
+        "clientHeight": 634,
+        "anchorHeight": 104.78125,
+        "fontStatus": "loaded",
+        "virtualCount": 21
+      },
+      {
+        "event": "fonts-ready",
+        "t": 3923,
+        "anchorTop": 146,
+        "containerTop": 58,
+        "relative": 88,
+        "scrollTop": 11566,
+        "scrollHeight": 23344,
+        "clientHeight": 634,
+        "anchorHeight": 104.78125,
+        "fontStatus": "loaded",
+        "virtualCount": 21
+      },
+      {
+        "event": "native-wheel-delivered",
+        "t": 4054,
+        "anchorTop": 114,
+        "containerTop": 58,
+        "relative": 56,
+        "scrollTop": 11598,
+        "scrollHeight": 23344,
+        "clientHeight": 634,
+        "anchorHeight": 104.78125,
+        "fontStatus": "loaded",
+        "virtualCount": 21
+      }
+    ],
+    "sha256": {
+      "artifacts/playwright-report/diagnostic/data/51ce73c439cc0db11b3f66915a039c7dba6abf5c.md": "97065d0bf403e89b28903fa2ee3fe02b977d59c61d16fbc30a0548dfec2b9705",
+      "artifacts/playwright-report/diagnostic/data/f42ae317e91fc783a6ebd94f071cfc7318e952e8.zip": "265ccbda4af9e7eaabafd3f66810ade11fdd9cdc123ddb24d3d5339e4569b558",
+      "artifacts/playwright-report/diagnostic/index.html": "554e5ccb1e9a269c5f0917b9e60d30540d7918dde28294b6eff0e8a92c49b07c",
+      "artifacts/playwright-report/diagnostic/trace/assets/codeMirrorModule-BbkfBe3n.js": "274b964242426bf4e1c662a84f6345d8a99f67821caa508fb12c52e2d1dfd48c",
+      "artifacts/playwright-report/diagnostic/trace/assets/defaultSettingsView-Ds6CBOo0.js": "0b48f13034cfa075338cc0839f212297d22cadab9219d9699d161d2b18c79019",
+      "artifacts/playwright-report/diagnostic/trace/assets/urlMatch-L3liM589.js": "1bc6321e32d11c31a452bc75896f0b344e6153321854d9f1658818be7f845c16",
+      "artifacts/playwright-report/diagnostic/trace/codeMirrorModule.-QdMvsKi.css": "20be824a82832b62cc04642d31da3c609fd280b23f1cdcb1e622c4f40aac5ab8",
+      "artifacts/playwright-report/diagnostic/trace/codicon.DCmgc-ay.ttf": "0f1d5219934e96e83b8db162d60b4d8c09b5de1e7d38031cbafe4a3c0f2889c9",
+      "artifacts/playwright-report/diagnostic/trace/defaultSettingsView.Bqk9acqE.css": "cd1d3c277d4962246ed92d7d42734c5ffed6bac5c499232693f9c8331b71801f",
+      "artifacts/playwright-report/diagnostic/trace/index.B4cLoZK3.js": "7b96efd541639738a8d46e4b6ba9780ffaf57a5c104db66764e0cec46d9f64e8",
+      "artifacts/playwright-report/diagnostic/trace/index.B_TqY17P.css": "08a212fcacae1866f44f065654afcc4c7d03409c68c74b3315c5bda17a0ca003",
+      "artifacts/playwright-report/diagnostic/trace/index.html": "139ac80123fb450cfc0631296e9f01463313ca2fec961b3a247ec6c9528447a2",
+      "artifacts/playwright-report/diagnostic/trace/manifest.webmanifest": "d8540500603a32a39fe7e5a0375dc0f9ebafd11118e06a846db7efc608223ab9",
+      "artifacts/playwright-report/diagnostic/trace/playwright-logo.svg": "6b0a4367bdeab10995bc239278f04c68c10e48adbec15e799e01909a0d66dcb9",
+      "artifacts/playwright-report/diagnostic/trace/snapshot.B_Jk1wbt.js": "d4d09e05451d107d8e1a6bbd041405fe518b9fd2833890e4ebaaad83b7f554f5",
+      "artifacts/playwright-report/diagnostic/trace/snapshot.html": "c608c8899c95c5a74d3f556e20146c3d852b9df85ae2854c659a7cc773c9b727",
+      "artifacts/playwright-report/diagnostic/trace/sw.bundle.js": "37b230329280e28e32b03df20738d2ed3bfd0ea45b408a69213158bb8400adb3",
+      "artifacts/playwright-report/diagnostic/trace/uiMode.CU5KtEkS.js": "0c0dc5e0c822c27e60420a5c1659683fda89398f1561e43608f9d829eafdc197",
+      "artifacts/playwright-report/diagnostic/trace/uiMode.CyMfwkXJ.css": "fb403cf0b07007bc1d771e29737f7408924da300e2fab8b289a3ef2e8fc08d7b",
+      "artifacts/playwright-report/diagnostic/trace/uiMode.html": "c6e92923ea7f2b617db3a2128ac8889c6c1461a77764651588e0111b729c3a3d",
+      "artifacts/playwright-report/diagnostic/trace/xtermModule.kHJ-D0s7.css": "0dd60056134e6a2994a86b59a1e9789b9f04e92924da109aef8c923acaf08ce5",
+      "artifacts/test-results/diagnostic/.last-run.json": "11062b59dd884e08bf2ce493e55ac33d355b52664d6409758e0e73275ee697a7",
+      "artifacts/test-results/diagnostic/report.json": "44a6d8792a46345eec31e106aa508c1a959356bed39dc7d0193d347f91e4faa6",
+      "artifacts/test-results/diagnostic/visual-Régression-visuelle-82e5a-te-et-les-fenêtres-lisibles-chromium/error-context.md": "97065d0bf403e89b28903fa2ee3fe02b977d59c61d16fbc30a0548dfec2b9705",
+      "artifacts/test-results/diagnostic/visual-Régression-visuelle-82e5a-te-et-les-fenêtres-lisibles-chromium/trace.zip": "265ccbda4af9e7eaabafd3f66810ade11fdd9cdc123ddb24d3d5339e4569b558",
+      "artifacts/test-results/geometry/anchor.json": "d090cab31483ab71531a31cf1c4d6c22d0809ed7f50a18fe6b469a5f905a1f78",
+      "cleanup.log": "e3c231b0c5f19c3d7ec38158fc998d38516189d8bdb5d29a896f165b21ee912f",
+      "copy-html.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "copy.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+      "run.log": "2415bbb287188cb06e7e85aaf445c674ffd2191efeaa446d2548e7b096751bbe",
+      "start.log": "e3c231b0c5f19c3d7ec38158fc998d38516189d8bdb5d29a896f165b21ee912f",
+      "state.json": "299edd3003c9f863f3ca29e193664b7625c77d3599d7a9ac95c927b8d18c41ec",
+      "wait.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "wait.log": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
+    }
+  },
+  "negativeInterpretation": "Real32px mouse wheel over messages viewport after original checks yields relative88->56 with unchanged container58;corrected3px assertion still fails32 before PNG and retains retry0 trace/JSON. Intentional user input legitimately retires restoration lease. Oracle-sensitivity control,not a product failure or replacement for canonical results.",
+  "typechecks": {
+    "workspaceParity": {
+      "exitCode": 0,
+      "sha256": "05a0c5c20da0602a4eb6833d8ae44871b6ebb60530ec61c9f5ea28fb302e13ec"
+    },
+    "candidateStrict": {
+      "exitCode": 2,
+      "sha256": "763586b8cb43183fab21ad433b43ea849c45981bc4afef7334ac589b01e5410c"
+    },
+    "baselineStrict": {
+      "exitCode": 2,
+      "sha256": "763586b8cb43183fab21ad433b43ea849c45981bc4afef7334ac589b01e5410c"
+    },
+    "byteComparisonExit": 0,
+    "diagnostics": [
+      "e2e/visual.spec.ts(12,51): error TS6133: 'selectModelSettings' is declared but its value is never read.",
+      "e2e/visual.spec.ts(48,13): error TS2339: Property 'cacheNotices' does not exist on type 'MockSession'.",
+      "e2e/visual.spec.ts(576,38): error TS2345: Argument of type '\"borderLeftColor\"' is not assignable to parameter of type '\"color\" | \"borderTopColor\" | \"outlineColor\" | \"accentColor\" | \"boxShadow\" | undefined'.",
+      "e2e/visual.spec.ts(620,38): error TS2345: Argument of type '\"borderLeftColor\"' is not assignable to parameter of type '\"color\" | \"borderTopColor\" | \"outlineColor\" | \"accentColor\" | \"boxShadow\" | undefined'.",
+      "e2e/visual.spec.ts(684,38): error TS2345: Argument of type '\"borderLeftColor\"' is not assignable to parameter of type '\"color\" | \"borderTopColor\" | \"outlineColor\" | \"accentColor\" | \"boxShadow\" | undefined'.",
+      "e2e/visual.spec.ts(727,38): error TS2345: Argument of type '\"borderLeftColor\"' is not assignable to parameter of type '\"color\" | \"borderTopColor\" | \"outlineColor\" | \"accentColor\" | \"boxShadow\" | undefined'."
+    ],
+    "interpretation": "Both whole visual root strict commands exit2 with identical six diagnostics outside modified block:unused selectModelSettings,MockSession.cacheNotices,four borderLeftColor union arguments. No new diagnostics;not a clean strict-root PASS. Do not repair unrelated preexisting type debt in this change."
+  },
+  "planSha256": "30dbcd762bf87b88d5962e426436d7d39c03300ccda0a179080afd123ab34e53",
+  "strictAddendumSha256": "d1b423be53f4a7e3173dc50c23fb7b20f273b2c62078844ab4f6099abed79f01",
+  "diagnosticSourceSha256": {
+    "overlay.mjs": "01962f4dfe62f5bc1336a2c65a181c9fd327a88a7ad9353f7cde98f91ae8da6d",
+    "qualify.sh": "b408ea4f2276cd2a7e62e788e2d44703263051b99c04e4cbd6c0a60a8102ca08",
+    "viewport-visual.spec.ts": "90bfad1120f30e6604114e638055c5a09b199be230abab4ab3ef73eccb58bf0f",
+    "wheel-visual.spec.ts": "8bf742c32741c8df0cb23aeca59c7a7abd30d8254b6aa96ac73066f06b20af7a",
+    "before-visual.spec.ts": "27a4cc192123499eb892bdeed455106a5f7b8ccc5179fc80f6cd6e91f34ba265",
+    "after-visual.spec.ts": "ea6e66888c9bfe6148cf76afd0119e82aff6e4441c2109273e31922cb32756bd",
+    "validate.mjs": "800e8c6bb4f40944a4c7eb084cdb84e09525df7e2a9062ae6fe10770c232d9e6"
+  },
+  "diagnosticProfile": {
+    "network": "bridge",
+    "cpuQuota": 2,
+    "memoryBytes": 8589934592,
+    "memoryAndSwapBytes": 8589934592,
+    "sharedMemoryBytes": 1073741824,
+    "workers": 1,
+    "retries": 0,
+    "externalSafetySeconds": 240,
+    "note": "Controls only;canonical Make keeps ordinary profile. Host load not eliminated."
+  },
+  "qualification": "Six canonical PASS and separate viewport PASS do not replace preserved original44.78125 failure or intentional32px negative. No historical CI causal certificate,new full-root/installed/all-nine/CI qualification,native cure or flake-rate estimate. All20 FIX/REL-01/OBS-01 remain PARTIAL. Complete52-case native139 and earlier failures remain open.",
+  "metadataValidationNote": "Initial evidence-validator literal regex rejects ANSI-colored Received32 in the unchanged native JSON. Original exit1/log retained;project VT controls before matching error text. Metadata parser correction only,no application rerun. Initial precommit checker also compared ignored host dist with Docker outputs and correctly refused mismatch;retain log,restrict host check to source/config/PNG inputs and verify emitted bytes inside Docker only. No generated output changed.",
+  "rawRoot": "/tmp/aih-close-fix/anchor-relative"
+}

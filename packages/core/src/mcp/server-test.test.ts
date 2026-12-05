@@ -131,18 +131,20 @@ describe('MCP server connection tests', () => {
       expect(result.tools[0]).toMatchObject({ description: 'Looks up •••' });
       expect(JSON.stringify(result)).not.toContain('qz');
 
-      const reserved = await connectMcpServerForTest({
-        ...base,
-        name: 'reserved',
-        configKey: 'r'.repeat(64),
-        config: {
-          command: process.execPath,
-          args: [fixturePath],
-          env: { AI_HARNESS_AUTH_TOKEN: 'literal-reserved-value' },
-        },
-      }, new AbortController().signal, { requestTimeoutMs: 2_000, closeWaitMs: 500 });
-      expect(reserved).toMatchObject({ state: 'failed', error: expect.stringContaining('reserved environment name') });
-      expect(JSON.stringify(reserved)).not.toContain('literal-reserved-value');
+      for (const name of ['AI_HARNESS_AUTH_TOKEN', 'AI_HARNESS_WEB_BASIC_PASSWORD']) {
+        const reserved = await connectMcpServerForTest({
+          ...base,
+          name: 'reserved',
+          configKey: 'r'.repeat(64),
+          config: {
+            command: process.execPath,
+            args: [fixturePath],
+            env: { [name]: 'literal-reserved-value' },
+          },
+        }, new AbortController().signal, { requestTimeoutMs: 2_000, closeWaitMs: 500 });
+        expect(reserved).toMatchObject({ state: 'failed', error: expect.stringContaining('reserved environment name') });
+        expect(JSON.stringify(reserved)).not.toContain('literal-reserved-value');
+      }
     } finally {
       if (previous === undefined) delete process.env.MCP_TEST_HOST_SECRET;
       else process.env.MCP_TEST_HOST_SECRET = previous;

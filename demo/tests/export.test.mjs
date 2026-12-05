@@ -52,6 +52,10 @@ async function harness(root, env = {}) {
   await mkdir(path.join(root, 'fixture'), { recursive: true });
   for (const file of ['run-docker.sh', 'scripts/export.sh']) await cp(`demo/${file}`, path.join(root, 'demo', file));
   await writeFile(path.join(root, 'fixture/current.js'), 'validated-current');
+  await writeFile(path.join(root, 'bin/make'), `#!/usr/bin/env bash
+[[ "$#" == 1 && "$1" == prepare-plantuml ]] || exit 46
+if [[ "$FAIL_PHASE" == prepare ]]; then exit "${'${FAIL_CODE:-37}'}"; fi
+`, { mode: 0o755 });
   await writeFile(path.join(root, 'bin/docker'), `#!/usr/bin/env bash
 if [[ "$1" == "$FAIL_PHASE" ]]; then exit "${'${FAIL_CODE:-37}'}"; fi
 if [[ "$1" == cp ]]; then
@@ -77,7 +81,7 @@ test('wrapper clean publication removes stale chunks, optional report failures d
 }));
 
 test('wrapper required cp failures fail success; failed commands retain exact codes and old dist', async () => {
-  for (const env of [{ FAIL_DIST: 'yes' }, ...['build', 'create', 'start'].map(FAIL_PHASE => ({ FAIL_PHASE, FAIL_CODE: '37' }))]) {
+  for (const env of [{ FAIL_DIST: 'yes' }, ...['prepare', 'build', 'create', 'start'].map(FAIL_PHASE => ({ FAIL_PHASE, FAIL_CODE: '37' }))]) {
     await disposable(async root => {
       const run = await harness(root, env);
       await mkdir(path.join(root, 'demo/dist')); await writeFile(path.join(root, 'demo/dist/old.js'), 'old');

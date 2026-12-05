@@ -41,6 +41,25 @@ describe('native authenticated child runtime, policy and journal HTTP', () => {
     } finally { await f.close(); }
   }, 30_000);
 
+  it('returns a synchronous child result to the parent through strict tool-result admission', async () => {
+    const f = await subagentServer();
+    try {
+      await f.trustAndLoad();
+      const parent = await f.request('/api/sessions', 'POST', { cwd: f.cwd }).then(response => response.json());
+      const admitted = await f.request('/api/agent/runs', 'POST', {
+        sessionId: parent.id, cwd: f.cwd, provider: 'mock', input: 'delegate:sync', maxRetries: 0,
+      });
+      expect(admitted.status).toBe(202);
+      const { run } = await admitted.json();
+      await expect.poll(async () => (await f.request(`/api/agent/runs/${run.id}`).then(response => response.json())).phase)
+        .toBe('completed');
+      const state = await f.request(`/api/agent/sessions/${parent.id}/state`).then(response => response.json());
+      const tool = state.session.messages.find((message: { role: string }) => message.role === 'tool');
+      expect(tool.isError).not.toBe(true); expect(tool.content).toBe('CHILD_RESULT_é😀');
+      expect(state.session.messages.at(-1).content).toBe('PARENT_RESULT:CHILD_RESULT_é😀');
+    } finally { await f.close(); }
+  }, 30_000);
+
   it('applies real MCP read-only/empty-tool policy, refuses undeclared writes, and stops background work', async () => {
     const f = await subagentServer();
     try {

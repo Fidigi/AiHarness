@@ -8,10 +8,10 @@ export default defineConfig({
     // Parallel files contend with their existing per-case deadlines on small runners.
     maxWorkers: process.env.CI ? 1 : undefined,
     include: [
-      'packages/core/src/**/*.test.ts',
-      'packages/cli/src/**/*.test.ts',
-      'packages/server/src/**/*.test.ts',
-      'packages/web/src/**/*.test.ts',
+      'packages/core/src/**/*.test.{ts,tsx}',
+      'packages/cli/src/**/*.test.{ts,tsx}',
+      'packages/server/src/**/*.test.{ts,tsx}',
+      'packages/web/src/**/*.test.{ts,tsx}',
       'tests/functional-parity/**/*.test.ts',
       'tests/functional-parity/**/*.test.mjs',
     ],
@@ -24,15 +24,17 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       reporter: ['text', 'json', 'html'],
+      reportOnFailure: true,
       include: [
-        'packages/core/src/**/*.ts',
-        'packages/cli/src/**/*.ts',
-        'packages/server/src/**/*.ts',
-        'packages/web/src/**/*.ts',
+        'packages/core/src/**/*.{ts,tsx}',
+        'packages/cli/src/**/*.{ts,tsx}',
+        'packages/server/src/**/*.{ts,tsx}',
+        'packages/web/src/**/*.{ts,tsx}',
       ],
       exclude: [
-        '**/*.test.ts',
-        '**/*.mock.ts',
+        '**/*.test.{ts,tsx}',
+        '**/*.mock.{ts,tsx}',
+        '**/*.d.ts',
         '**/tests/**',
       ],
       thresholds: {

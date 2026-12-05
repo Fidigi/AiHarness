@@ -11,6 +11,8 @@ ARG NPM_VERSION
 ARG NODE_OPTIONS
 ARG RAYON_NUM_THREADS
 RUN npm install --global npm@${NPM_VERSION}
+# Real plugin dependency-policy fixtures; tools only, not production dependencies.
+RUN npm install --global pnpm@10.23.0 bun@1.3.3 --allow-scripts=bun
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     chromium \
@@ -47,6 +49,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     libxtst6 \
     ca-certificates \
     g++ \
+    graphviz \
+    libseccomp-dev \
+    openjdk-17-jre-headless \
     git \
     make \
     python3 \
@@ -54,6 +59,12 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
 COPY .docker/test-fonts.conf /etc/fonts/local.conf
+COPY .docker/install-plantuml.mjs .docker/plantuml.sha256 .docker/plantuml-sandbox.c /tmp/
+COPY build-inputs/plantuml.jar /tmp/plantuml.jar
+RUN mkdir -p /usr/local/libexec \
+    && cc -std=c11 -Wall -Wextra -Werror -O2 /tmp/plantuml-sandbox.c -lseccomp -o /usr/local/libexec/ai-harness-plantuml \
+    && node /tmp/install-plantuml.mjs --staged \
+    && rm /tmp/install-plantuml.mjs /tmp/plantuml-sandbox.c /tmp/plantuml.jar /tmp/plantuml.sha256
 
 WORKDIR /app
 
@@ -76,7 +87,7 @@ RUN node --test .docker/test-build.test.mjs
 
 # Run against COPY's filtered context, not a later source overlay. Fail the image
 # build if the E2E entry point, declarations or owning configurations are missing.
-RUN node --test .docker/e2e-suites.test.mjs
+RUN node --test .docker/e2e-suites.test.mjs .docker/run-unit.test.mjs .docker/run-repro.test.mjs .docker/unit-inventory.test.mjs .docker/install-plantuml.test.mjs .docker/coverage-ci.test.mjs
 
 FROM base AS test-runner
 ENV PLAYWRIGHT_BROWSERS_PATH=/usr

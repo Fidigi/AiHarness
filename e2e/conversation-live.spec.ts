@@ -21,6 +21,7 @@ let root: string, cwd: string, base: string;
 let host: Awaited<ReturnType<typeof start>>;
 let upstream: ReturnType<typeof createServer>;
 const calls = new Map<string, number>();
+const promptBodies = new Map<string, string>();
 const envNames = ['AI_HARNESS_AUTH_TOKEN', 'AI_HARNESS_ADMIN_TOKEN', 'AI_HARNESS_MASTER_KEY', 'AI_HARNESS_AGENT_DIR'] as const;
 const previous = envNames.map(name => process.env[name]);
 const png = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j1ioAAAAASUVORK5CYII=';
@@ -41,16 +42,31 @@ test.beforeAll(async ({ request }) => {
   await mkdir(path.join(cwd, '.ai-harness', 'extensions'), { recursive: true });
   await writeFile(path.join(cwd, '.ai-harness', 'extensions', 'reading.js'), `import { access } from 'node:fs/promises';
 import path from 'node:path';
-export default api => api.registerTool({ name: 'reading_probe', description: 'Native reading probe',
+export default api => { let priorNotice;
+api.registerCommand('reading-retired-notice', { description: 'Exercise a callback from the previous run', handler: async key => {
+  if (priorNotice?.key !== key) throw Error('Missing previous run callback');
+  await priorNotice.notify('Retired run notice must stay hidden.', 'warning');
+  return 'Previous callback invoked';
+} });
+api.before('before:agent', event => event.input === 'history:refused' ? false : undefined);
+api.before('before:session:branch', async event => {
+  if (event.operation !== 'branch-before') return;
+  try { await access(path.join(${JSON.stringify(cwd)}, event.sourceSessionId + '-veto')); } catch { return; }
+  return false;
+});
+api.before('before:provider', event => event.messages.some(message => message.content === 'plain:prompt-provenance')
+  ? { options: { ...event.options, systemPrompt: 'BROWSER_POST_HOOK web02-model-disposable' } } : undefined);
+api.registerTool({ name: 'reading_probe', description: 'Native reading probe',
   parameters: { type: 'object', properties: { key: { type: 'string' }, dialog: { type: 'boolean' } }, required: ['key'] },
   execute: async (input, context, signal) => {
     await context.onProgress({ version: 1, content: 'Native tool in progress' });
+    if (input.capture) priorNotice = { key: input.key, notify: context.notify };
     if (input.dialog) await context.requestInteraction({ kind: 'input', title: 'Native reading approval', signal });
     while (!signal?.aborted) { try { await access(path.join(context.cwd, input.key + '-tool')); break; } catch {} await new Promise(r => setTimeout(r, 15)); }
     return { content: 'Native structured result', structuredContent: { verified: true, count: 2 },
       blocks: [{ type: 'image', mediaType: 'image/png', name: 'reading.png', url: '${png}' }] };
   }
-});`);
+}); };`);
   process.env.AI_HARNESS_AUTH_TOKEN = 'web02-disposable'; process.env.AI_HARNESS_ADMIN_TOKEN = 'web02-disposable';
   process.env.AI_HARNESS_MASTER_KEY = '22'.repeat(32); process.env.AI_HARNESS_AGENT_DIR = path.join(root, 'agent');
   upstream = createServer(async (request, response) => {
@@ -58,23 +74,36 @@ export default api => api.registerTool({ name: 'reading_probe', description: 'Na
     if (request.method !== 'POST' || !request.url?.endsWith('/chat/completions')) { response.writeHead(404).end(); return; }
     const chunks: Buffer[] = []; for await (const chunk of request) chunks.push(Buffer.from(chunk));
     const body = JSON.parse(Buffer.concat(chunks).toString()) as { messages: Array<{ role: string; content: unknown }> };
-    const prompt = body.messages.filter(message => message.role === 'user' && typeof message.content === 'string' && /^\w+:[\w-]+$/.test(message.content)).at(-1)!.content as string;
-    const [mode, key] = prompt.split(':'); const attempt = (calls.get(key) ?? 0) + 1; calls.set(key, attempt);
-    if (mode === 'retry' && attempt === 1) {
-      await wait(key + '-fail', response);
+    const prompt = body.messages.filter(message => message.role === 'user').flatMap(message =>
+      typeof message.content === 'string' ? [message.content] : Array.isArray(message.content)
+        ? message.content.filter(block => block.type === 'text').map(block => String(block.text)) : [])
+      .filter(text => /^\w+:[\w-]+$/.test(text)).at(-1)!;
+    const [mode, key] = prompt.split(':'); promptBodies.set(key, JSON.stringify(body)); const attempt = (calls.get(key) ?? 0) + 1; calls.set(key, attempt);
+    if ((mode === 'retry' && attempt === 1) || (mode === 'retrydefault' && attempt <= 3)) {
+      if (mode === 'retry') await wait(key + '-fail', response);
       response.writeHead(503, { 'Content-Type': 'application/json' }); response.end(JSON.stringify({ error: { message: 'Temporary reading outage' } })); return;
     }
     response.writeHead(200, { 'Content-Type': 'text/event-stream' });
-    if (['tool', 'dialog', 'rich'].includes(mode) && !body.messages.some(message => message.role === 'tool')) {
+    if (['tool', 'dialog', 'rich', 'reconnect'].includes(mode) && !body.messages.some(message => message.role === 'tool')) {
       response.end(`data: ${JSON.stringify({ choices: [{ index: 0, delta: { tool_calls: [{ index: 0, id: 'reading-call', type: 'function',
-        function: { name: 'reading_probe', arguments: JSON.stringify({ key, dialog: mode === 'dialog' }) } }] }, finish_reason: 'tool_calls' }] })}\n\ndata: [DONE]\n\n`); return;
+        function: { name: 'reading_probe', arguments: JSON.stringify({ key, dialog: mode === 'dialog' || mode === 'reconnect', capture: mode === 'reconnect' }) } }] }, finish_reason: 'tool_calls' }] })}\n\ndata: [DONE]\n\n`); return;
     }
-    delta(response, mode === 'error' ? 'Durable partial answer.' : 'Live reading prefix. ');
+    delta(response, mode === 'error' ? 'Durable partial answer.' : mode === 'source' ? 'New run prefix. '
+      : mode === 'side' ? 'Live side prefix. ' : 'Live reading prefix. ');
+    if (mode === 'reconnect') {
+      for (let index = 0; index < 2_050; index++) delta(response, 'replayed-word ');
+      delta(response, 'Held reconnect checkpoint. ');
+      await wait(key + '-advance', response);
+      if (response.destroyed) return;
+      delta(response, 'One new live delta. ');
+    }
     await wait(key + '-finish', response);
     if (response.destroyed) return;
     if (mode === 'error') { response.end('data: INVALID_PROVIDER_JSON\n\n'); return; }
     if (mode === 'large') for (let index = 0; index < 2_000; index++) delta(response, `Stream ${index}: ` + 'bounded '.repeat(20) + '\n');
-    delta(response, mode === 'rich' ? '\n\n' + rich : 'Canonical reading complete.', 'stop'); response.end('data: [DONE]\n\n');
+    delta(response, mode === 'rich' ? '\n\n' + rich : mode === 'side' ? 'Canonical side reply.' : 'Canonical reading complete.', 'stop');
+    if (mode === 'retrydefault' || mode === 'history') response.write(`data: ${JSON.stringify({ choices: [], usage: { prompt_tokens: 4, completion_tokens: 2, total_tokens: 6 } })}\n\n`);
+    response.end('data: [DONE]\n\n');
   });
   await new Promise<void>(resolve => upstream.listen(0, '127.0.0.1', resolve));
   host = await start({ port: 0, host: '127.0.0.1', dataDir: path.join(root, 'data'), defaultCwd: cwd,
@@ -109,6 +138,40 @@ test.afterAll(async () => {
   envNames.forEach((name, index) => { if (previous[index] === undefined) delete process.env[name]; else process.env[name] = previous[index]; });
   if (root) await rm(root, { recursive: true, force: true });
 });
+test('prompt inspection separates current instructions from retained post-hook history', async ({ page }) => {
+  const instructions = path.join(cwd, 'AGENTS.md');
+  await writeFile(instructions, 'BROWSER_PROJECT_INSTRUCTIONS web02-model-disposable');
+  try {
+    const session = await create(page, 'Prompt provenance');
+    await page.goto(`${base}/chat/${session.id}`);
+    const context = page.getByRole('button', { name: 'Context', exact: true });
+    await context.click();
+    const panel = page.locator('.capabilities-panel');
+    await expect(panel.getByText('System prompt inspection', { exact: true })).toBeVisible();
+    await expect(panel).toContainText('Current resolved instructions (before hooks)');
+    await expect(panel).toContainText('BROWSER_PROJECT_INSTRUCTIONS [REDACTED]');
+    await expect(panel).toContainText('No historical prompt recorded on this branch.');
+    await expect(panel).not.toContainText('web02-model-disposable');
+    await context.click();
+    await gate('prompt-provenance-finish');
+    const response = await page.request.post(`${base}/api/agent/runs`, { data: { sessionId: session.id, cwd,
+      provider: 'reading-upstream', model: 'reading-model', input: 'plain:prompt-provenance', maxRetries: 0 } });
+    expect(response.status()).toBe(202);
+    await expect.poll(async () => (await state(page, session.id)).run?.phase).toBe('completed');
+    await context.click();
+    await expect(panel).toContainText('Historical prompt (after hooks, before dispatch)');
+    await expect(panel).toContainText('BROWSER_POST_HOOK [REDACTED]');
+    await expect(panel).toContainText('reading-upstream / reading-model');
+    await expect(panel).toContainText('not proof of a sent or successful request');
+    await expect(panel).not.toContainText('web02-model-disposable');
+    expect(promptBodies.get('prompt-provenance')).toContain('BROWSER_POST_HOOK [REDACTED]');
+    await page.reload();
+    await page.getByRole('button', { name: 'Context', exact: true }).click();
+
+    await expect(page.locator('.capabilities-panel')).toContainText('BROWSER_POST_HOOK [REDACTED]');
+  } finally { await rm(instructions, { force: true }); }
+});
+
 async function state(page: Page, id: string) {
   const response = await page.request.get(`${base}/api/agent/sessions/${id}/state`); expect(response.status(), await response.text()).toBe(200);
   return await response.json() as { run: AgentRunSnapshot; session: { messages: Message[] }; lastSequence: number };
@@ -133,6 +196,52 @@ async function begin(page: Page, mode: string) {
   expect(response.status(), await response.text()).toBe(202);
   return { id: session.id, key, connections };
 }
+
+test('native /side stays beside a live parent, resumes after reconnect and opens a side search hit', async ({ page }) => {
+  const { id, key } = await begin(page, 'sideparent');
+  const parent = page.locator('.chat-view'), composer = parent.getByRole('textbox', { name: 'Message composer', exact: true });
+  const sideKey = `side-${key}`, stopKey = `stop-side-${key}`;
+  const panel = page.getByRole('complementary', { name: 'Side chats' });
+  try {
+    await expect(parent.getByRole('log')).toContainText('Live reading prefix.');
+    const address = page.url();
+    const admitted = page.waitForResponse(response => response.request().method() === 'POST'
+      && new URL(response.url()).pathname === `/api/sessions/${id}/side-chats`);
+    await composer.fill(`/side side:${sideKey}`);
+    await parent.getByRole('button', { name: 'Queue', exact: true }).click();
+    const created = await admitted; expect(created.status(), await created.text()).toBe(201); const side = await created.json();
+    await expect(page).toHaveURL(address);
+    const sideComposer = panel.getByRole('textbox', { name: 'Side chat message' });
+    await expect(sideComposer).toHaveValue(`side:${sideKey}`); expect(calls.has(sideKey)).toBe(false);
+    await composer.fill('A separate main draft');
+    await panel.getByRole('button', { name: 'Send', exact: true }).click();
+    await expect(panel.getByRole('log')).toContainText('Live side prefix.');
+    await expect(panel.getByText('Side chat starts here')).toBeVisible();
+    expect(promptBodies.get(sideKey)).toContain('This side chat starts here.');
+    expect(promptBodies.get(sideKey)).toContain(`sideparent:${key}`);
+    await page.context().setOffline(true);
+    try { await gate(sideKey + '-finish'); } finally { await page.context().setOffline(false); }
+    await expect(panel.getByRole('log')).toContainText('Canonical side reply.');
+    await expect(composer).toHaveValue('A separate main draft');
+    expect((await state(page, id)).run.phase).toBe('streaming');
+    await sideComposer.fill(`side:${stopKey}`); await panel.getByRole('button', { name: 'Send', exact: true }).click();
+    await expect(panel.getByRole('log')).toContainText('Live side prefix.');
+    await panel.getByRole('button', { name: 'Stop side chat', exact: true }).click();
+    await expect(panel.getByRole('button', { name: 'Stop side chat', exact: true })).not.toBeVisible();
+    expect((await state(page, side.id)).run.phase).toBe('stopped');
+    expect((await state(page, id)).run.phase).toBe('streaming');
+    await gate(key + '-finish'); await expect(parent.getByRole('log')).toContainText('Canonical reading complete.');
+    await page.reload();
+    await parent.getByRole('button', { name: 'Side chats', exact: true }).click();
+    await expect(panel.getByRole('log')).toContainText('Canonical side reply.');
+    await panel.getByRole('button', { name: 'Close side chat panel', exact: true }).click();
+    await openNavigation(page);
+    await page.getByRole('searchbox', { name: 'Search conversations', exact: true }).fill('Canonical side reply');
+    await page.locator('.search-results .session-search-link').click();
+    await expect(page).toHaveURL(new RegExp(`/chat/${id}\\?[^#]*side=${side.id}`));
+    await expect(panel.getByRole('log')).toContainText('Canonical side reply.');
+  } finally { await Promise.all([key, sideKey, stopKey].map(value => gate(value + '-finish'))); }
+});
 
 for (const phase of ['model', 'tool', 'dialog', 'retry']) test(`native offline/reconnect during ${phase} preserves draft, focus and exactly-once history`, async ({ page }) => {
   const { id, key, connections } = await begin(page, phase);
@@ -171,6 +280,110 @@ for (const phase of ['model', 'tool', 'dialog', 'retry']) test(`native offline/r
   expect(calls.get(key)).toBe(phase === 'model' ? 1 : 2);
   await page.reload(); await expect(page.getByRole('log')).toContainText('Canonical reading complete.');
   await expect(page.locator('.message.assistant').filter({ hasText: 'Canonical reading complete.' })).toHaveCount(1);
+});
+
+test('native composer uses the Server default of three agent retries and accounts only the successful reply', async ({ page }) => {
+  // Seed a real journal with a prior provider choice before Server loads it.
+  const manager = new SessionManager({ store: new JsonlSessionStore(path.join(root, 'data', 'sessions')) });
+  const { id } = await manager.create({ cwd, title: 'Default retry policy',
+    providerConfig: { type: 'reading-upstream', model: 'reading-model' }, model: 'reading-model', autoCompaction: false });
+  await gate(id + '-finish');
+  await page.goto(`${base}/chat/${id}`);
+  const composer = page.getByRole('textbox', { name: 'Message composer', exact: true });
+  await expect(composer).toBeEnabled();
+  await expect(page.getByLabel('Select the model', { exact: true })).toHaveValue('reading-model');
+  const admission = page.waitForResponse(reply => new URL(reply.url()).pathname === '/api/agent/runs' && reply.request().method() === 'POST');
+  await composer.fill(`retrydefault:${id}`);
+  await page.getByRole('button', { name: 'Send', exact: true }).click();
+  const reply = await admission;
+  expect(reply.status()).toBe(202);
+  const submitted = reply.request().postDataJSON();
+  expect(submitted).toMatchObject({ provider: 'reading-upstream' });
+  expect(submitted).not.toHaveProperty('maxRetries');
+  await expect.poll(async () => (await state(page, id)).run.phase).toBe('completed');
+  expect(calls.get(id)).toBe(4);
+  await expect(page.locator('.message.assistant').filter({ hasText: 'Canonical reading complete.' })).toHaveCount(1);
+  const messages = (await state(page, id)).session.messages;
+  expect(messages.map(message => message.role)).toEqual(['user', 'assistant']);
+  expect(messages[1]?.usage?.totalTokens).toBe(6);
+});
+
+test('native expired SSE cursor restores one partial, closes the old dialog and retires the replaced view', async ({ page }) => {
+  const other = await create(page, 'Replacement SSE source');
+  expect((await page.request.post(`${base}/api/sessions/${other.id}/messages`, {
+    data: { role: 'assistant', content: 'Independent conversation marker.' },
+  })).status()).toBe(201);
+  const { id, key } = await begin(page, 'reconnect');
+  const dialog = page.getByRole('dialog', { name: 'Native reading approval' });
+  await expect(dialog).toBeVisible();
+  const initial = await state(page, id);
+  const requestId = initial.run.extensionRequests![0]!.id;
+  const deferred = Promise.withResolvers<void>();
+  let cursor = 0;
+  const pattern = `**/api/agent/sessions/${id}/events?*`;
+  // Delay transport admission only. Keep the browser's actual captured cursor
+  // and stream the unchanged Express response after the run has advanced.
+  await page.route(pattern, async route => {
+    cursor = Number(new URL(route.request().url()).searchParams.get('after'));
+    await deferred.promise;
+    await route.continue();
+  }, { times: 1 });
+  try {
+    await page.context().setOffline(true);
+    await page.context().setOffline(false);
+    await expect.poll(() => cursor).toBeGreaterThan(0);
+    await expect(dialog).toBeVisible();
+    const answered = await page.request.post(`${base}/api/agent/sessions/${id}/interactions/${requestId}`, {
+      data: { cancelled: false, value: 'Resolved on a separate connection' },
+    });
+    expect(answered.status()).toBe(200);
+    await gate(key + '-tool');
+    await expect.poll(async () => (await state(page, id)).run.partialMessage?.content).toContain('Held reconnect checkpoint.');
+    const checkpoint = await state(page, id);
+    expect(checkpoint.lastSequence - cursor).toBeGreaterThan(2_000);
+    expect(checkpoint.run.extensionRequests).toEqual([]);
+    const reconnected = page.waitForResponse(response => new URL(response.url()).pathname === `/api/agent/sessions/${id}/events`
+      && Number(new URL(response.url()).searchParams.get('after')) === cursor);
+    deferred.resolve();
+    expect((await reconnected).status()).toBe(200);
+    await expect(dialog).toHaveCount(0);
+    const partial = page.locator('.message.assistant').filter({ hasText: 'Held reconnect checkpoint.' });
+    const content = partial.locator('.message-content');
+    const expected = checkpoint.run.partialMessage!.content;
+    await expect(content).toHaveText(expected.trim());
+    await expect(partial).toHaveCount(1);
+    await gate(key + '-advance');
+    await expect(content).toHaveText(`${expected}One new live delta.`.trim());
+
+    await openNavigation(page);
+    await page.locator(`.sidebar-nav a.session-main[href^="/chat/${other.id}?"]`).click();
+    await expect(page.getByRole('log')).toContainText('Independent conversation marker.');
+    await gate(key + '-finish');
+    await expect.poll(async () => (await state(page, id)).run.phase).toBe('completed');
+    await expect(page.getByRole('log')).not.toContainText('Held reconnect checkpoint.');
+    await expect(dialog).toHaveCount(0);
+    await page.locator(`.sidebar-nav a.session-main[href^="/chat/${id}?"]`).click();
+    await expect(content).toHaveText(`${expected}One new live delta. Canonical reading complete.`.trim());
+    await expect(partial).toHaveCount(1);
+    expect(calls.get(key)).toBe(2);
+
+    const replacement = await page.request.post(`${base}/api/agent/runs`, { data: { sessionId: id, cwd,
+      provider: 'reading-upstream', model: 'reading-model', input: `source:${key}-next`, autoCompaction: false, maxRetries: 0 } });
+    expect(replacement.status()).toBe(202);
+    const fresh = page.locator('.message.assistant .message-content').filter({ hasText: 'New run prefix.' });
+    await expect(fresh).toHaveText('New run prefix.');
+    const oldCallback = await page.request.post(`${base}/api/agent/sessions/${id}/commands/reading-retired-notice`, { data: { args: key } });
+    expect(oldCallback.status()).toBe(200);
+    expect(await oldCallback.json()).toMatchObject({ output: 'Previous callback invoked' });
+    await gate(key + '-next-finish');
+    await expect(fresh).toHaveText('New run prefix. Canonical reading complete.');
+    await expect(page.getByText('Retired run notice must stay hidden.', { exact: true })).toHaveCount(0);
+    await expect(partial).toHaveCount(1);
+  } finally {
+    deferred.resolve();
+    await gate(key + '-tool'); await gate(key + '-advance'); await gate(key + '-finish'); await gate(key + '-next-finish');
+    await page.unroute(pattern);
+  }
 });
 
 for (const mobile of [false, true]) for (const theme of ['light', 'dark']) test(`native rich reading ${mobile ? 'mobile' : 'desktop'} ${theme}`, async ({ page }) => {
@@ -270,7 +483,7 @@ test('native history search, branch and cold anchor restoration preserve the sou
   const row = page.locator(`[id="${target.id}"]`); await expect(row).toBeVisible();
   expect(new URL(page.url()).hash).toBe('#' + encodeURIComponent(target.id));
   await page.reload(); await expect(row).toBeVisible();
-  // Explicit branching is a native new related session, never an in-place leaf edit.
+  // Staging is passive; explicit Fork is still a separate related session.
   await row.getByRole('button', { name: 'Edit from here', exact: true }).click();
   const composer = page.getByRole('textbox', { name: 'Message composer', exact: true }); await expect(composer).toHaveValue(target.content);
   await page.getByRole('button', { name: 'Cancel history edit', exact: true }).click();
@@ -279,6 +492,186 @@ test('native history search, branch and cold anchor restoration preserve the sou
   await page.goto(`${base}/chat/${branch.id}?cwd=${encodeURIComponent(cwd)}`); await expect(page.getByRole('log')).toContainText('UNIQUE_READING_TARGET');
   await page.reload(); await expect(page.getByRole('log')).toContainText('UNIQUE_READING_TARGET');
   expect(await readFile(file, 'utf8')).toBe(original);
+});
+
+for (const atRoot of [true, false]) test(`native history edit resends ${atRoot ? 'at root' : 'below a retained turn'} in the same journal`, async ({ page }) => {
+  const store = new JsonlSessionStore(path.join(root, 'data', 'sessions'));
+  const manager = new SessionManager({ store });
+  const source = await manager.create({ cwd, title: 'Original history', providerConfig: { type: 'reading-upstream' }, model: 'previous-model' });
+  if (!atRoot) {
+    await manager.addMessage(source.id, { role: 'user', content: 'Retained question' });
+    await manager.addMessage(source.id, { role: 'assistant', content: 'Retained answer' });
+  }
+  const previous = source.messages.at(-1)?.id;
+  await manager.addMessage(source.id, { role: 'user', content: 'Original image question', blocks: [
+    { type: 'text', text: 'Original image question' }, { type: 'image', url: png, mediaType: 'image/png', name: 'original.png' },
+  ] });
+  const selected = source.messages.at(-1)!.id;
+  await manager.addMessage(source.id, { role: 'assistant', content: 'Original answer', usage: { inputTokens: 1, outputTokens: 2, totalTokens: 3 } });
+  const originalLeaf = source.activeLeafId;
+  const original = (await store.getRawEntries(source.id)).filter(entry => entry.type !== 'metadata');
+  const url = `${base}/chat/${source.id}?cwd=${encodeURIComponent(cwd)}`;
+  await page.goto(url);
+  const composer = page.getByRole('textbox', { name: 'Message composer', exact: true });
+  const edit = page.locator(`[id="${selected}"]`).getByRole('button', { name: 'Edit from here', exact: true });
+  await composer.fill('Earlier unsent draft');
+  await edit.click();
+  await expect(composer).toHaveValue('Original image question');
+  await expect(page.locator('.attachment-previews img')).toHaveAttribute('src', png);
+  expect((await store.loadSession(source.id))!.activeLeafId).toBe(originalLeaf);
+  await page.getByRole('button', { name: 'Cancel history edit' }).click();
+  await expect(composer).toHaveValue('Earlier unsent draft');
+  await expect(page.locator('.attachment-previews img')).toHaveCount(0);
+  const chosen = await page.request.patch(`${base}/api/sessions/${source.id}`, { data: { model: 'reading-model' } });
+  expect(chosen.ok(), await chosen.text()).toBe(true);
+  await page.reload();
+  await edit.click();
+  const key = `history-${source.id}`;
+  await composer.fill(`history:${key}`);
+  await gate(key + '-finish');
+  const navigation = page.waitForResponse(response => response.url().endsWith(`/sessions/${source.id}/history`) && response.request().method() === 'POST');
+  const resend = page.waitForResponse(response => response.url().endsWith('/api/agent/runs') && response.request().method() === 'POST');
+  await page.getByRole('button', { name: 'Send', exact: true }).click();
+  const moved = await navigation;
+  expect(moved.status(), await moved.text()).toBe(200);
+  expect((await moved.json()).session.activeLeafId ?? null).toBe(previous ?? null);
+  const started = await resend;
+  expect(started.status(), await started.text()).toBe(202);
+  await expect.poll(async () => (await state(page, source.id)).run?.phase).toBe('completed');
+  await expect(page).toHaveURL(url);
+  await expect(page.getByRole('log')).not.toContainText('Original answer');
+  const wire = JSON.parse(promptBodies.get(key)!);
+  expect(wire.model).toBe('reading-model');
+  expect(JSON.stringify(wire.messages)).toContain(png);
+  expect(JSON.stringify(wire.messages)).not.toContain('Original image question');
+  expect(JSON.stringify(wire.messages).includes('Retained answer')).toBe(!atRoot);
+  expect(calls.get(key)).toBe(1);
+  const journal = (await store.getRawEntries(source.id)).filter(entry => entry.type !== 'metadata');
+  expect(journal.slice(0, original.length)).toEqual(original);
+  expect(journal.filter(entry => entry.type === 'message' && entry.role === 'assistant').at(-1)).toMatchObject({ usage: { totalTokens: 6 } });
+
+  await page.getByRole('button', { name: 'Branches', exact: true }).click();
+  await page.getByText('Conversation history', { exact: true }).click();
+  await page.getByRole('searchbox', { name: 'Search conversation branches' }).fill('Original answer');
+  await page.getByRole('button', { name: 'Assistant: Original answer' }).click();
+  await expect(page.getByRole('log')).toContainText('Original answer');
+  await expect(page).toHaveURL(url);
+  await page.reload();
+  await expect(page.getByRole('log')).toContainText('Original answer');
+  const reopened = (await store.loadSession(source.id))!;
+  expect(reopened.activeLeafId).toBe(originalLeaf);
+  expect(reopened.usage?.totalTokens).toBe(9);
+  if (atRoot) {
+    const beforeCopy = await store.getRawEntries(source.id);
+    const copied = page.waitForResponse(response => response.url().endsWith(`/sessions/${source.id}/clone`) && response.request().method() === 'POST');
+    await page.locator(`[id="${selected}"]`).getByRole('button', { name: 'New chat from here' }).click();
+    const copy = await copied;
+    expect(copy.status(), await copy.text()).toBe(201);
+    const destination = await copy.json();
+    expect(destination.id).not.toBe(source.id);
+    expect(destination.parentId).toBeUndefined();
+    await expect(page).toHaveURL(new RegExp(`/chat/${destination.id}\\?`));
+    expect(await store.getRawEntries(source.id)).toEqual(beforeCopy);
+  }
+});
+
+test('native history edit preserves staging when busy and preserves navigation when resend is refused', async ({ page }) => {
+  const store = new JsonlSessionStore(path.join(root, 'data', 'sessions'));
+  const manager = new SessionManager({ store });
+  const source = await manager.create({ cwd, title: 'Refused history resend', providerConfig: { type: 'reading-upstream' }, model: 'reading-model' });
+  await manager.addMessage(source.id, { role: 'user', content: 'Prior question' });
+  await manager.addMessage(source.id, { role: 'assistant', content: 'Prior answer' });
+  const branchPoint = source.activeLeafId!;
+  await manager.addMessage(source.id, { role: 'user', content: 'Question selected for refusal' });
+  const entryId = source.activeLeafId!;
+  const history = `${base}/api/agent/sessions/${source.id}/history`;
+  await page.goto(`${base}/chat/${source.id}?cwd=${encodeURIComponent(cwd)}`);
+  await page.locator(`[id="${entryId}"]`).getByRole('button', { name: 'Edit from here' }).click();
+  const composer = page.getByRole('textbox', { name: 'Message composer', exact: true });
+  await composer.fill('history:refused');
+  const key = `busy-edit-${source.id}`;
+  const active = await page.request.post(`${base}/api/agent/runs`, { data: { sessionId: source.id, cwd, input: `plain:${key}` } });
+  expect(active.status(), await active.text()).toBe(202);
+  try {
+    await expect(page.getByRole('log')).toContainText('Live reading prefix.');
+    await composer.press('Enter');
+    const busyLeaf = (await store.loadSession(source.id))!.activeLeafId;
+    const denied = await page.request.post(history, { data: { cwd, entryId, beforeUser: true, expectedActiveLeafId: busyLeaf } });
+    expect(denied.status(), await denied.text()).toBe(409);
+    expect(await denied.json()).toMatchObject({ code: 'SESSION_BUSY' });
+    const snapshot = await state(page, source.id);
+    expect(snapshot.run.steerQueue).toEqual([]); expect(snapshot.run.followUpQueue).toEqual([]);
+    await expect(page.getByRole('button', { name: 'Cancel history edit' })).toBeVisible();
+    await expect(composer).toHaveValue('history:refused');
+  } finally { await gate(key + '-finish'); }
+  await expect.poll(async () => (await state(page, source.id)).run?.phase).toBe('completed');
+  const stale = await page.request.post(history, { data: { cwd, entryId, beforeUser: true, expectedActiveLeafId: entryId } });
+  expect(stale.status()).toBe(409);
+  const vetoFile = path.join(cwd, source.id + '-veto');
+  await writeFile(vetoFile, 'veto navigation');
+  const veto = page.waitForResponse(response => response.url() === history && response.request().method() === 'POST');
+  await page.getByRole('button', { name: 'Send', exact: true }).click();
+  expect((await veto).ok()).toBe(false);
+  await expect(page.getByRole('button', { name: 'Cancel history edit' })).toBeEnabled();
+  await expect(composer).toHaveValue('history:refused');
+  await expect(page.getByRole('log')).toContainText('Question selected for refusal');
+  await rm(vetoFile);
+  const accepted = page.waitForResponse(response => response.url() === history && response.request().method() === 'POST');
+  const stopped = page.waitForResponse(response => response.url().endsWith('/api/agent/runs') && response.request().method() === 'POST');
+  await page.getByRole('button', { name: 'Send', exact: true }).click();
+  const receipt = await (await accepted).json() as { treeRevision: string };
+  expect((await stopped).ok()).toBe(false);
+  await expect(page.getByRole('button', { name: 'Cancel history edit' })).toHaveCount(0);
+  await expect(composer).toHaveValue('history:refused');
+  await expect(page.getByRole('log')).not.toContainText('Question selected for refusal');
+  expect((await store.loadSession(source.id))!.activeLeafId).toBe(branchPoint);
+  expect(calls.get('refused')).toBeUndefined();
+  const away = await page.request.post(history, { data: { cwd, entryId, expectedActiveLeafId: branchPoint } });
+  expect(away.status(), await away.text()).toBe(200);
+  const back = await page.request.post(history, { data: { cwd, entryId: branchPoint, expectedActiveLeafId: entryId } });
+  expect(back.status(), await back.text()).toBe(200);
+  const retired = await page.request.post(`${base}/api/agent/runs`, { data: { sessionId: source.id, cwd,
+    input: 'history:retired', expectedActiveLeafId: branchPoint, expectedTreeRevision: receipt.treeRevision } });
+  expect(retired.status(), await retired.text()).toBe(409);
+  expect(await retired.json()).toMatchObject({ code: 'SESSION_BRANCH_CHANGED' });
+  expect(calls.get('retired')).toBeUndefined();
+});
+
+test('native history edit retires its late navigation response after leaving the view', async ({ page }) => {
+  const store = new JsonlSessionStore(path.join(root, 'data', 'sessions'));
+  const manager = new SessionManager({ store });
+  const source = await manager.create({ cwd, title: 'History response source' });
+  await manager.addMessage(source.id, { role: 'user', content: 'Source question' });
+  const other = await create(page, 'Replacement history view');
+  const history = `**/api/agent/sessions/${source.id}/history`;
+  let release!: () => void;
+  const held = new Promise<void>(resolve => { release = resolve; });
+  let accepted = false, delivered = false, sent = false;
+  page.on('request', request => {
+    if (request.url().endsWith('/api/agent/runs') && request.postDataJSON()?.input === 'history:late-edit') sent = true;
+  });
+  await page.route(history, async route => {
+    const response = await route.fetch(); accepted = response.ok();
+    await held;
+    try { await route.fulfill({ response }); } catch { /* Retired browser transport. */ }
+    delivered = true;
+  });
+  try {
+    await page.goto(`${base}/chat/${source.id}?cwd=${encodeURIComponent(cwd)}`);
+    await page.getByRole('button', { name: 'Edit from here' }).click();
+    const composer = page.getByRole('textbox', { name: 'Message composer' });
+    await composer.fill('history:late-edit');
+    await page.getByRole('button', { name: 'Send', exact: true }).click();
+    await expect.poll(() => accepted).toBe(true);
+    await openNavigation(page);
+    await page.locator(`.sidebar-nav a.session-main[href^="/chat/${other.id}?"]`).click();
+    await composer.fill('Replacement draft');
+    release();
+    await expect.poll(() => delivered).toBe(true);
+    await expect(composer).toHaveValue('Replacement draft');
+    expect(sent).toBe(false);
+    expect((await store.loadSession(source.id))!.activeLeafId).toBeUndefined();
+  } finally { release(); await page.unrouteAll({ behavior: 'wait' }); }
 });
 
 for (const query of ['before', 'around']) test(`native late ${query} page is retired across an A/B/A view replacement`, async ({ page }) => {

@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { getSessionCacheWarmingStatus, MockProvider } from '../packages/core/dist/index.js';
@@ -20,6 +20,9 @@ for (const [locale, theme, width] of [['en', 'light', 1280], ['fr', 'dark', 390]
     let services!: Awaited<ReturnType<typeof createRuntimeServices>>;
     await mkdir(cwd);
     try {
+      // This fixture counts one in-flight refresh; idle continuation has separate coverage.
+      await mkdir(path.join(root, 'agent'));
+      await writeFile(path.join(root, 'agent/settings.json'), JSON.stringify({ cacheWarming: 'streaming' }));
       const server = await start({ port: 0, host: '127.0.0.1', dataDir: path.join(root, 'data'), defaultCwd: cwd, allowedRoots: [cwd],
         webRoot: path.resolve('packages/web/dist'), enableMockProvider: true, runtimeServicesFactory: async (proxy, options) => {
           services = await createRuntimeServices(proxy, options);
@@ -67,10 +70,23 @@ for (const [locale, theme, width] of [['en', 'light', 1280], ['fr', 'dark', 390]
         usage: { inputTokens: 100_000, outputTokens: 1 } });
       const last = session.messages.at(-1)!.id;
       await page.setViewportSize({ width, height: 900 });
-      await page.addInitScript(({ locale, theme }) => {
+      await page.addInitScript(({ locale, theme, sessionId }) => {
         localStorage.setItem('ai-harness-locale', locale);
         localStorage.setItem('ai-harness-preferences-v4', JSON.stringify({ version: 4, theme }));
-      }, { locale, theme });
+        const nativeFetch = window.fetch.bind(window), streams = new Set<AbortController>();
+        window.fetch = (input, init) => {
+          const url = new URL(input instanceof Request ? input.url : String(input), location.href);
+          if (url.origin !== location.origin || url.pathname !== `/api/agent/sessions/${sessionId}/events`) return nativeFetch(input, init);
+          const transport = new AbortController(); streams.add(transport);
+          const caller = init?.signal ?? (input instanceof Request ? input.signal : undefined);
+          return nativeFetch(input, { ...init, signal: caller ? AbortSignal.any([caller, transport.signal]) : transport.signal });
+        };
+        (window as unknown as { closeCacheSessionStream: () => number }).closeCacheSessionStream = () => {
+          const count = streams.size;
+          for (const stream of streams) stream.abort();
+          streams.clear(); return count;
+        };
+      }, { locale, theme, sessionId: session.id });
       const chat = `${base}/chat/${session.id}?cwd=${encodeURIComponent(cwd)}`;
       await page.goto(chat);
       await expect(page.locator('.cache-notice')).toHaveCount(2);
@@ -86,8 +102,8 @@ for (const [locale, theme, width] of [['en', 'light', 1280], ['fr', 'dark', 390]
       for (const enabled of [false, true]) {
         const beforeReconnect = stateReads;
         await page.context().setOffline(true);
-        // Offline emulation alone leaves an established SSE response open in Chromium.
-        await page.evaluate(() => window.stop());
+        // Interrupt only the fixture's real session stream; document Stop does not own fetch SSE.
+        expect(await page.evaluate(() => (window as unknown as { closeCacheSessionStream: () => number }).closeCacheSessionStream())).toBeGreaterThan(0);
         await expect.poll(() => stateReads).toBeGreaterThan(beforeReconnect);
         await services.configurationStore.patch('global', { showCacheMissNotices: enabled });
         const reconnected = page.waitForResponse(isSessionStream);
@@ -115,8 +131,13 @@ for (const [locale, theme, width] of [['en', 'light', 1280], ['fr', 'dark', 390]
       if (width < 600) await page.getByRole('button', { name: 'Afficher ou masquer la navigation', exact: true }).click();
       await page.getByRole('button', { name: locale === 'fr' ? 'Nouvelle conversation' : 'New chat', exact: true }).click();
       await page.getByRole('textbox', { name: locale === 'fr' ? 'Zone de rédaction' : 'Message composer' }).fill('Route this browser request');
+      const physicalAdmission = page.waitForResponse(response => response.url() === `${base}/api/agent/runs`
+        && response.request().method() === 'POST' && response.status() === 202);
       await page.getByRole('button', { name: locale === 'fr' ? 'Envoyer' : 'Send', exact: true }).click();
       await expect(page.locator('.message.assistant')).toContainText('Physical browser response.');
+      const { run: physicalRun } = await (await physicalAdmission).json();
+      // Streamed text can be visible before the assistant's durable terminal append.
+      expect((await services.agentRuntime.wait(physicalRun.id))?.phase).toBe('completed');
       expect(calls).toBe(1); expect(routes).toBe(1);
       await page.reload(); await expect(page.locator('.message.assistant')).toContainText('Physical browser response.');
       const id = new URL(page.url()).pathname.split('/').at(-1)!;
@@ -126,9 +147,13 @@ for (const [locale, theme, width] of [['en', 'light', 1280], ['fr', 'dark', 390]
       expect(calls).toBe(1); expect(routes).toBe(1);
       await services.extensionRegistry.unload('browser-router');
       await page.getByRole('textbox', { name: locale === 'fr' ? 'Zone de rédaction' : 'Message composer' }).fill('Continue without the router');
+      const resumedAdmission = page.waitForResponse(response => response.url() === `${base}/api/agent/runs`
+        && response.request().method() === 'POST' && response.status() === 202);
       await page.getByRole('button', { name: locale === 'fr' ? 'Envoyer' : 'Send', exact: true }).click();
       await expect(page.locator('.message.assistant')).toHaveCount(2);
       await expect(page.locator('.message.assistant').last()).toContainText('Physical browser response.');
+      const { run: resumedRun } = await (await resumedAdmission).json();
+      expect((await services.agentRuntime.wait(resumedRun.id))?.phase).toBe('completed');
       await page.reload(); await expect(page.locator('.message.assistant')).toHaveCount(2);
       const resumed = await page.request.get(`${base}/api/sessions/${id}`).then(response => response.json());
       expect(resumed.messages.at(-1)).toMatchObject({ provider: 'physical-proof', model: 'physical-proof',

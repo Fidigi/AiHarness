@@ -1,0 +1,45 @@
+{
+  "scope": "Second fresh authorized GitHub CI, not an unchanged workflow rerun. All unit shards and nine browser configurations completed. Later local fixture repairs remain separate.",
+  "run": {
+    "id": 46739416247,
+    "attempt": 1,
+    "event": "pull_request",
+    "headSha": "d26f4c3a0b6a15cc3b899a539ffd3ce485407148",
+    "checkoutMergeSha": "8ca5d2699b303cfee8c76a61f34b5c71dca8438d",
+    "headAndMergeTree": "a4706ced2792a9262eefafb7ffafdc13c879cfdd",
+    "url": "https://github.com/Fidigi/AiHarness/actions/runs/46739416247",
+    "conclusion": "failure"
+  },
+  "unit": {
+    "totals": { "passedCases": 12322, "failedCases": 0, "totalCases": 12322, "passedFiles": 701, "failedFiles": 0, "totalFiles": 701 },
+    "partitions": [
+      { "partition": 1, "jobId": 142972120664, "conclusion": "success", "passedCases": 3010, "failedCases": 0, "files": 176, "durationSeconds": 839.71, "logSha256": "208342310366c59adf3791d27e42acf010185fcfa28c37edb430b0d98b02ae12" },
+      { "partition": 2, "jobId": 142972120621, "conclusion": "success", "passedCases": 3370, "failedCases": 0, "files": 175, "durationSeconds": 1964.78, "logSha256": "bf80c9bed12bfb83fc411cf48daf830aa74bbca67a726e59e13a065502f80120" },
+      { "partition": 3, "jobId": 142972120574, "conclusion": "success", "passedCases": 3577, "failedCases": 0, "files": 175, "durationSeconds": 1084.29, "logSha256": "44820218ca263e75b46e4dfa78366abe11b66e848fccb5d6cee82533d344c24e" },
+      { "partition": 4, "jobId": 142972120760, "conclusion": "success", "passedCases": 2365, "failedCases": 0, "files": 175, "durationSeconds": 1277.78, "logSha256": "686f68c45bb3200596243d711617daae167b639434254a13c19d56be5fccf397" }
+    ]
+  },
+  "browser": {
+    "totals": { "passedCases": 911, "failedCases": 1, "totalCases": 912, "owningConfigurations": 9 },
+    "partitions": [
+      { "partition": 1, "jobId": 142972120682, "conclusion": "success", "passedCases": 246, "failedCases": 0, "suites": [ { "name": "standard", "passed": 176, "failed": 0 }, { "name": "interactions", "passed": 70, "failed": 0 } ], "logSha256": "5506054607f059f3782950c5e4bb37050040cceca4a8abb5648aff5e8d91f8fc" },
+      { "partition": 2, "jobId": 142972120651, "conclusion": "success", "passedCases": 240, "failedCases": 0, "suites": [ { "name": "standard", "passed": 176, "failed": 0 }, { "name": "pane", "passed": 19, "failed": 0 }, { "name": "linked", "passed": 45, "failed": 0 } ], "logSha256": "ea2859e09da4920b64325f7ab4f88f6168e59b22038ca81192807295a74a4df6" },
+      { "partition": 3, "jobId": 142972120685, "conclusion": "failure", "passedCases": 205, "failedCases": 1, "suites": [ { "name": "standard", "passed": 175, "failed": 1 }, { "name": "locale", "passed": 11, "failed": 0 }, { "name": "workspace", "passed": 17, "failed": 0 }, { "name": "title", "passed": 2, "failed": 0 } ], "logSha256": "8c4842df02b441f52df1928a8d73ca1eb6fe95ce29d8510c38515e5b2c8e2668" },
+      { "partition": 4, "jobId": 142972120652, "conclusion": "success", "passedCases": 220, "failedCases": 0, "suites": [ { "name": "standard", "passed": 175, "failed": 0 }, { "name": "progress", "passed": 37, "failed": 0 }, { "name": "demo", "passed": 8, "failed": 0 } ], "logSha256": "ce8f218cf102fa1397c4f29db116d8d55b2bff46f058bc327261d9fac29f8fdb" }
+    ],
+    "failedCases": [
+      {
+        "file": "e2e/session-event-lifetime.spec.ts",
+        "title": "matching terminal frame reconciles once after canonical discovery observed its watermark",
+        "kind": "Initial Earlier reading projection missing within5000ms before any terminal-frame release",
+        "jobId": 142972120685
+      }
+    ]
+  },
+  "otherJobs": [
+    { "jobId": 142972120626, "name": "Typecheck", "conclusion": "success" },
+    { "jobId": 142972120066, "name": "Production image build", "conclusion": "success" },
+    { "jobId": 142997237970, "name": "CI success", "conclusion": "failure" }
+  ],
+  "qualification": "Failed on one browser case. All seven distinct failures from46722960161 are absent in this new source-qualified run. No native test exit is reported here; older native/local full-root failures are not resolved or replaced. No unchanged workflow rerun, assertion removal, timeout increase or further PNG update was performed."
+}

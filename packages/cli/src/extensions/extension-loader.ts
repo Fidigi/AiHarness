@@ -1,4 +1,5 @@
 import os from 'node:os';
+import { existsSync } from 'node:fs';
 import path from 'node:path';
 import {
   ExtensionModuleLoader,
@@ -14,7 +15,7 @@ import {
 export type ExtensionLoaderOptions = ExtensionModuleLoaderOptions;
 export type ExtensionLoadResult = ExtensionModuleLoadResult;
 
-/** CLI facade over the shared, transactional Node extension loader. */
+/** CLI facade over shared Node admission and host-selected package isolation. */
 export class ExtensionLoader extends ExtensionModuleLoader {
   constructor(registry: ExtensionRegistry, options: ExtensionLoaderOptions = {}) {
     super(registry, options);
@@ -38,8 +39,14 @@ export function configuredBuiltinExtensions(settings: ResolvedAgentSettings, opt
   return options.noMcp === true ? Object.freeze({ ...policy, mcp: false }) : policy;
 }
 
+export function temporaryPackageSources(entries: readonly string[] = []): string[] {
+  return entries.filter(entry => !entry.startsWith('builtin:') && (/^(?:npm:|git:)/.test(entry)
+    || existsSync(path.resolve(entry,'package.json'))));
+}
+
 export function explicitExtensionFiles(entries: readonly string[] = []): string[] {
-  return entries.filter(entry => !entry.startsWith('builtin:'));
+  const packages = new Set(temporaryPackageSources(entries));
+  return entries.filter(entry => !entry.startsWith('builtin:') && !packages.has(entry));
 }
 
 export function configuredExtensionSelectors(settings: ResolvedAgentSettings, noExtensions = false): ExtensionModuleSelector[] {

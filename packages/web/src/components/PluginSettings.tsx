@@ -6,6 +6,7 @@ import type {
   PluginScope,
   PluginUpdateResult,
 } from '@ai-harness/core';
+import { PluginReleaseNotes } from './PluginReleaseNotes';
 import { useI18n } from '../hooks/useI18n';
 import {
   checkPluginUpdates,
@@ -156,13 +157,6 @@ export function PluginSettings({ presented }: { presented: boolean }) {
     pkg?: PluginPackageInfo,
   ) => {
     if (pkg) selectPackage(pkg);
-    const actionKey = `${action}:${pkg?.key ?? 'all'}`;
-    const generation = epoch.current;
-    setBusy(actionKey);
-    setError(undefined);
-    setMessage(undefined);
-    setMessageWarning(false);
-    setBatchFailures([]);
     if (pkg && (action === 'enable' || action === 'disable')) {
       const enabled = action === 'enable';
       setCatalog(current => current ? {
@@ -171,7 +165,16 @@ export function PluginSettings({ presented }: { presented: boolean }) {
           ? { ...item, enabled, status: enabled ? 'active' : 'disabled' }
           : item),
       } : current);
+      await runGroupAction(pkg.scope, enabled, [pkg]);
+      return;
     }
+    const actionKey = `${action}:${pkg?.key ?? 'all'}`;
+    const generation = epoch.current;
+    setBusy(actionKey);
+    setError(undefined);
+    setMessage(undefined);
+    setMessageWarning(false);
+    setBatchFailures([]);
     const result = await mutatePlugin({
       action,
       ...context,
@@ -184,18 +187,26 @@ export function PluginSettings({ presented }: { presented: boolean }) {
         setUpdates(current => {
           const next = { ...current };
           if (pkg) delete next[pkg.key];
-          else for (const key of Object.keys(next)) delete next[key];
+          else if (result.data?.updateBatch) {
+            for (const item of result.data.updateBatch.outcomes) if (item.state === 'updated') delete next[item.key];
+          } else for (const key of Object.keys(next)) delete next[key];
           return next;
         });
       }
-      setMessage(t(`settings.plugins.action.${action}`));
+      const batch = result.data.updateBatch;
+      setMessage(batch ? pluginSettingsMessage(locale, 'updateBatch') : t(`settings.plugins.action.${action}`));
+      if (batch) setMessageWarning(batch.cancelled || batch.outcomes.some(item => item.state === 'failed' || item.state === 'not-attempted' || item.reason === 'untrusted'));
+      if (action === 'update') {
+        const changed = new Set(batch ? batch.outcomes.filter(item => item.state === 'updated').map(item => item.key) : pkg ? [pkg.key] : []);
+        if ([...(catalog?.packages ?? []), ...result.data.packages].some(item => changed.has(item.key) && item.counts.extensions > 0)) setReloadPending(true);
+      }
       await hydrateSkillCatalog(true);
     } else await reconcileFailure(generation);
     if (generation === epoch.current) setBusy(undefined);
   };
 
   const runGroupAction = async (groupScope: PluginScope, enabled: boolean, packages: PluginPackageInfo[]) => {
-    const targets = packages.filter(pkg => pkg.enabled !== enabled);
+    const targets = packages.filter(pkg => !pkg.configurationSource && pkg.enabled !== enabled);
     if (targets.length === 0) return;
     const actionKey = `batch:${groupScope}:${enabled ? 'enable' : 'disable'}`;
     const generation = epoch.current;
@@ -284,8 +295,11 @@ export function PluginSettings({ presented }: { presented: boolean }) {
     if (generation !== epoch.current) return;
     if (result.success && result.data) {
       setCatalog(result.data.catalog);
-      setMessage(result.data.reload.message);
-      setReloadPending(false);
+      const warnings=result.data.reload.packageWarnings??[];
+      const errors=result.data.reload.errors??[];
+      setMessage([result.data.reload.message,...warnings.map(warning=>`${warning.source}: ${warning.reason}`),...errors.map(error=>`${error.path}: ${error.message}`)].join('\n'));
+      setMessageWarning(warnings.length>0||errors.length>0);
+      setReloadPending(warnings.length>0||result.data.reload.committed===false);
       await hydrateSkillCatalog(true);
     } else await reconcileFailure(generation);
     if (generation === epoch.current) setBusy(undefined);
@@ -300,6 +314,8 @@ export function PluginSettings({ presented }: { presented: boolean }) {
         </div>
         {catalog && <span className="plugin-generation">{t('settings.plugins.generation', { generation: catalog.generation })}</span>}
       </div>
+
+      {catalog && presented && <PluginReleaseNotes key={`${context.cwd}:${context.projectId}:${workspace?.trusted}`} cwd={context.cwd} projectId={context.projectId} locale={locale} revision={catalog.updatedAt} />}
 
       {catalog && !catalog.projectResourcesLoaded && (
         <p className="status-warning plugin-trust-notice" role="status">{t('settings.plugins.untrustedProject')}</p>
@@ -343,7 +359,7 @@ export function PluginSettings({ presented }: { presented: boolean }) {
             onChange={event => setFilter(event.target.value)} />
         </label>
         <div className="plugin-toolbar-actions">
-          <button type="button" disabled={Boolean(busy) || !(catalog?.packages.some(pkg => pkg.canCheckForUpdates))}
+          <button type="button" disabled={Boolean(busy) || !(catalog?.packages.some(pkg => pkg.canCheckForUpdates && !pkg.configurationSource))}
             onClick={() => void check()}>
             {busy === 'check:all' ? t('settings.plugins.checking') : t('settings.plugins.checkAll')}
           </button>
@@ -370,6 +386,12 @@ export function PluginSettings({ presented }: { presented: boolean }) {
         {!error && batchFailures.length > 0 && <ul className="plugin-batch-failures">
           {batchFailures.map(failure => <li key={failure.key}><strong>{failure.label}:</strong> {failure.reason}</li>)}
         </ul>}
+        {catalog?.updateBatch && <ul className="plugin-update-outcomes">
+          {catalog.updateBatch.outcomes.map(item => <li key={`${item.scope}:${item.key}`}>
+            <strong>{catalog.packages.find(pkg => pkg.key === item.key)?.packageName || item.source}:</strong>{' '}
+            {pluginSettingsMessage(locale, item.reason ?? item.state)}
+          </li>)}
+        </ul>}
         {reloadPending && <p role="status" className="status-warning">{t('settings.plugins.reloadPending')}</p>}
       </div>
 
@@ -385,8 +407,8 @@ export function PluginSettings({ presented }: { presented: boolean }) {
         <nav ref={navigationRef} tabIndex={-1} aria-label={t('settings.plugins.title')}
           hidden={mobile && !overview && Boolean(selected)}>
         {groups.map(({ scope: groupScope, packages: group }) => {
-          const enableCount = group.filter(pkg => !pkg.enabled).length;
-          const disableCount = group.filter(pkg => pkg.enabled).length;
+          const enableCount = group.filter(pkg => !pkg.configurationSource && !pkg.enabled).length;
+          const disableCount = group.filter(pkg => !pkg.configurationSource && pkg.enabled).length;
           return (
             <fieldset key={groupScope}>
               <legend>{t(`settings.plugins.scope.${groupScope}`)}</legend>
@@ -441,9 +463,10 @@ export function PluginSettings({ presented }: { presented: boolean }) {
                         </div>
                         <code title={pkg.source}>{pkg.source}</code>
                         {pkg.description && <span>{pkg.description}</span>}
+                        {pkg.configurationSource && <code>{pkg.configurationSource}</code>}
                       </div>
                       <div className="plugin-actions">
-                        {pkg.canCheckForUpdates && (
+                        {pkg.canCheckForUpdates && !pkg.configurationSource && (
                           <button type="button" disabled={Boolean(busy)}
                             aria-label={t('settings.plugins.checkOne', { plugin: pkg.packageName || pkg.source })}
                             onClick={() => void (update?.state === 'update-available' ? runAction('update', pkg) : check(pkg))}>
@@ -454,12 +477,12 @@ export function PluginSettings({ presented }: { presented: boolean }) {
                           </button>
                         )}
                         <label className="plugin-toggle">
-                          <input type="checkbox" checked={pkg.enabled} disabled={Boolean(busy) || (!pkg.trusted && !pkg.enabled)}
+                          <input type="checkbox" checked={pkg.enabled} disabled={Boolean(busy) || Boolean(pkg.configurationSource) || (!pkg.trusted && !pkg.enabled)}
                             aria-label={t('settings.plugins.toggle', { plugin: pkg.packageName || pkg.source })}
                             onChange={() => void runAction(pkg.enabled ? 'disable' : 'enable', pkg)} />
                           <span>{pkg.enabled ? t('settings.plugins.enabled') : t('settings.plugins.disabled')}</span>
                         </label>
-                        <button type="button" className="danger" disabled={Boolean(busy)}
+                        <button type="button" className="danger" disabled={Boolean(busy) || Boolean(pkg.configurationSource)}
                           onClick={() => {
                             if (window.confirm(t('settings.plugins.removeConfirm', { plugin: pkg.packageName || pkg.source }))) {
                               void runAction('remove', pkg);

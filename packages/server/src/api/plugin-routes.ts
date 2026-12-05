@@ -1,4 +1,4 @@
-import { Router, type Request } from 'express';
+import { Router, type Request, type Response } from 'express';
 import type { PluginEnableChange, PluginScope } from '@ai-harness/core';
 import { requireCapability } from '../security/request-security.js';
 import type { RuntimeServices } from '../runtime/services.js';
@@ -72,13 +72,15 @@ function webPluginSource(value: unknown): string {
   return source;
 }
 
-function operationSignal(request: Request): { signal: AbortSignal; dispose(): void } {
+function operationSignal(request: Request, response: Response): { signal: AbortSignal; dispose(): void } {
   const controller = new AbortController();
   const abort = () => controller.abort();
+  const closed = () => { if (!response.writableEnded) abort(); };
   request.once('aborted', abort);
+  response.once('close', closed); // A fully received body does not emit request.aborted on disconnect.
   return {
     signal: controller.signal,
-    dispose: () => request.off('aborted', abort),
+    dispose: () => { request.off('aborted', abort); response.off('close', closed); },
   };
 }
 
@@ -118,6 +120,26 @@ export function createPluginRouter(servicesPromise: Promise<RuntimeServices>): R
     }
   });
 
+  router.get('/release-notes', async (request, response, next) => {
+    try {
+      const services = await servicesPromise;
+      response.setHeader('Cache-Control', 'no-store');
+      response.json(await services.pluginService.getReleaseNoteStatus({ cwd: optionalString(request.query.cwd, 'cwd'), projectId: optionalString(request.query.projectId, 'projectId', 200) }));
+    } catch (error) { next(error); }
+  });
+
+  router.post('/release-notes/:action', requireCapability('packages'), async (request, response, next) => {
+    try {
+      const body = request.body;
+      if (!body || typeof body !== 'object' || Array.isArray(body) || Object.keys(body).some(key => !['cwd','projectId','key','receipt'].includes(key))) throw Object.assign(new Error('Invalid release note request.'), { status: 400, code: 'INVALID_PLUGIN_INPUT' });
+      const services = await servicesPromise, input = context(body);
+      response.setHeader('Cache-Control', 'no-store');
+      if (request.params.action === 'initialize' && body.key === undefined && body.receipt === undefined) response.json(await services.pluginService.initializeReleaseNotes(input));
+      else if (request.params.action === 'acknowledge' && typeof body.key === 'string' && body.key.length <= 250 && typeof body.receipt === 'string' && /^[a-f0-9]{64}$/.test(body.receipt)) response.json(await services.pluginService.acknowledgeReleaseNotes({ ...input, key: body.key, receipt: body.receipt }));
+      else throw Object.assign(new Error('Invalid release note request.'), { status: 400, code: 'INVALID_PLUGIN_INPUT' });
+    } catch (error) { next(error); }
+  });
+
   router.patch('/enabled', requireCapability('packages'), async (request, response, next) => {
     try {
       const services = await servicesPromise;
@@ -135,7 +157,7 @@ export function createPluginRouter(servicesPromise: Promise<RuntimeServices>): R
   });
 
   router.post('/', requireCapability('packages'), async (request, response, next) => {
-    const operation = operationSignal(request);
+    const operation = operationSignal(request, response);
     try {
       const services = await servicesPromise;
       const input = context(request.body);
@@ -188,7 +210,7 @@ export function createPluginRouter(servicesPromise: Promise<RuntimeServices>): R
   });
 
   router.post('/check', requireCapability('packages'), async (request, response, next) => {
-    const operation = operationSignal(request);
+    const operation = operationSignal(request, response);
     try {
       const services = await servicesPromise;
       const key = optionalString(request.body?.key, 'key', 300);
@@ -234,10 +256,12 @@ export function createPluginRouter(servicesPromise: Promise<RuntimeServices>): R
           ...(session.workspaceId ? { projectId: session.workspaceId } : input.projectId ? { projectId: input.projectId } : {}),
         };
       }
+      const packageWarnings=await services.resolvePackages(input);
       const result = await services.pluginService.reload(input);
       const executable = await services.reloadResources({
         cwd: result.catalog.cwd,
         projectId: result.catalog.projectId,
+        packagesPrepared: true,
       });
       await refreshSkills(services, result.catalog.cwd, result.catalog.projectId);
       response.json({
@@ -245,12 +269,16 @@ export function createPluginRouter(servicesPromise: Promise<RuntimeServices>): R
         reload: {
           ...result.reload,
           generation: Math.max(result.reload.generation, executable.generation),
-          restartRequired: executable.errors.length > 0,
-          message: executable.errors.length
-            ? 'Declarative resources were reloaded; executable extensions kept the previous atomic generation.'
-            : 'Extensions, skills, tools and commands were reloaded atomically.',
+          committed: executable.committed,
+          restartRequired: !executable.committed,
+          message: !executable.committed
+            ? 'Executable reload was rejected; no candidate generation was admitted.'
+            : executable.errors.length
+              ? 'Resources were reloaded; package extension failures or collisions are reported below.'
+              : 'Extensions, skills, tools and commands were reloaded.',
           loadedExtensions: executable.loadedExtensions.length,
           errors: executable.errors,
+          packageWarnings,
           ...(sessionId ? { sessionId } : {}),
         },
       });

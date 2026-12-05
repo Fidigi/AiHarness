@@ -22,6 +22,7 @@ async function fixture(decide?: ConstructorParameters<typeof CacheWarmer>[2], on
     complete?.({ content: 'ignored', usage: { promptTokens: 0, completionTokens: 1, cacheReadTokens: 100_000, cacheWriteTokens: 0, totalTokens: 100_001 } });
   });
   const warmer = new CacheWarmer(manager, session.id, decide, onUsage); warmers.push(warmer);
+  warmer.setMode('streaming');
   let current = true;
   const request = { provider, providerName: 'anthropic', model: 'claude-sonnet-4-6', messages: session.messages,
     options: { model: 'claude-sonnet-4-6', systemPrompt: 'system', tools: [{ name: 'never_execute', description: '', parameters: {} }] },
@@ -173,6 +174,7 @@ describe('Native prompt-cache warming policy', () => {
     });
     f.warmer.start(f.request);
     await vi.advanceTimersByTimeAsync(20_000);
+    expect(f.warmer.retireForNavigation()).toBe(false);
     const originalLeaf = f.session.activeLeafId!;
     await f.manager.navigateTree(f.session.id, f.session.messages[0].id);
     await f.manager.addMessage(f.session.id, { role: 'user', content: 'new branch' });
@@ -180,7 +182,9 @@ describe('Native prompt-cache warming policy', () => {
     let settled = false;
     const stop = f.warmer.settle(false).then(() => { settled = true; });
     await Promise.resolve(); expect(settled).toBe(false);
+    expect(f.warmer.retireForNavigation()).toBe(false); // Even after logical stop, the accepted receipt is pending.
     release(); await stop;
+    expect(f.warmer.retireForNavigation()).toBe(true);
     expect(f.session.activeLeafId).toBe(newLeaf);
     const entries = await f.manager.getRawEntries(f.session.id);
     expect(entries.at(-1)).toMatchObject({ parentEntryId: originalLeaf, customType: 'provider.cache_warm' });

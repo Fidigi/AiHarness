@@ -1,4 +1,6 @@
 import chalk from 'chalk';
+import type { RasterPreview } from '@ai-harness/core';
+import { graphicsSequence, removeKittyImage, sizePreview, type TerminalImageOptions, type TerminalImagePlacement } from './terminal-graphics.js';
 import {
   TerminalUI,
   type ShellCommandWriter,
@@ -6,6 +8,8 @@ import {
   type TranscriptEntry,
 } from './terminal-ui.js';
 import { statusLines } from './status.js';
+import { FullscreenViewport } from './fullscreen-viewport.js';
+import type { TerminalMouseEvent } from '../utils/keypress-gate.js';
 import { clipTerminalText, plainTerminalText, tailTerminalText, terminalWidth, wrapTerminalText } from './terminal-text.js';
 
 interface ScreenWriter {
@@ -19,12 +23,15 @@ export interface FullscreenOptions extends TerminalOptions {
   output?: ScreenWriter;
   columns?: number;
   rows?: number;
+  mouse?: boolean;
+  viewportSettings?: ConstructorParameters<typeof FullscreenViewport>[0];
+  copySelection?: (text: string, current: () => boolean) => void | Promise<unknown>;
 }
 
-interface ScreenEntry {
-  type: TranscriptEntry['type'];
-  content: string;
-}
+const caretGraphemes = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
+type ScreenEntry=Omit<TranscriptEntry,'timestamp'>;
+interface InlinePreview { image: RasterPreview; id: number; start: number; placement: TerminalImagePlacement; protocol: TerminalImageOptions['protocol'] }
+interface PaintedPreview { key: string; row: number; preview: InlinePreview }
 
 const MAX_SCREEN_BYTES = 16 * 1024 * 1024;
 const MAX_SCREEN_ENTRY_BYTES = 1024 * 1024;
@@ -42,15 +49,36 @@ export class FullscreenUI extends TerminalUI {
   private readonly configuredRows?: number;
   private readonly screenEntries: ScreenEntry[] = [];
   private screenBytes = 0;
+  private toolImage?: { entry: ScreenEntry; image: RasterPreview; id: number; current: () => boolean };
+  private paintedImage?: PaintedPreview;
   private active = false;
+  private screenEpoch = 0;
   private promptLabel = '> ';
   private inputValue = '';
   private inputCursor = 0;
+  private completions: string[] = [];
+  private hardwareCursor = true;
+  private editorFrame?:{value:string;cursor:number};
+  onDraftChange?: (text:string,cursor:number)=>void;
+
+  setEditorFrame(frame?:{value:string;cursor:number}):void {
+    if(!frame&&!this.editorFrame)return;
+    this.editorFrame=frame;
+    this.render();
+  }
   private inputBusy = false;
   private status = 'Prêt';
   private streamingContent = '';
-  private scrollOffset = 0;
-  private panelProvider?: () => string[];
+  private streamingDiagram?: { text: string; width: number };
+  private streamEpoch?: object;
+  private readonly diagramFrames = new Map<string, { text: string; width: number }>();
+  private workingFrame?: (step?: number) => string | undefined;
+  private workingStep = 0;
+  private workingTimer?: NodeJS.Timeout;
+  private hiddenThinkingFrame?: () => string | undefined;
+  private readonly viewport: FullscreenViewport;
+  private readonly mouseMode?: 1002 | 1003;
+  private panelProvider?: () => {lines:string[];header?:string;footer?:string} | undefined;
   private viewProvider?: () => string[] | undefined;
 
   constructor(options: FullscreenOptions = {}) {
@@ -58,7 +86,20 @@ export class FullscreenUI extends TerminalUI {
     this.output = options.output ?? process.stdout;
     this.configuredColumns = options.columns;
     this.configuredRows = options.rows;
+    this.viewport = new FullscreenViewport(options.viewportSettings ?? (() => ({})), () => this.render(), text => {
+      const safe = this.safeText(text), epoch = this.screenEpoch;
+      if (safe && Buffer.byteLength(safe) <= 65_536) {
+        void Promise.resolve(options.copySelection?.(safe, () => this.active && epoch === this.screenEpoch)).catch(() => undefined);
+      }
+    });
+    if (options.mouse) {
+      const term = process.env.TERM ?? '';
+      if (term && term !== 'dumb') this.mouseMode = /^(?:screen|tmux)/u.test(term) || ['TMUX', 'STY', 'ZELLIJ'].some(key => process.env[key] !== undefined) ? 1002 : 1003;
+    }
   }
+
+  mouse(event: TerminalMouseEvent): void { if (this.active && this.mouseMode) this.viewport.mouse(event); }
+  copyManualSelection(): boolean { return this.active && this.viewport.copyManualSelection(); }
 
   static isSupported(
     input: Pick<NodeJS.ReadStream, 'isTTY' | 'setRawMode'> = process.stdin,
@@ -74,14 +115,19 @@ export class FullscreenUI extends TerminalUI {
   enter(): void {
     if (this.active) return;
     this.active = true;
-    this.output.write('\u001b[?1049h\u001b[?25h');
+    this.hardwareCursor = true;
+    this.output.write(`\x1b[?1049h\x1b[?25h${this.mouseMode ? `\x1b[?${this.mouseMode}h\x1b[?1006h` : ''}`);
     this.render();
   }
 
   leave(): void {
     if (!this.active) return;
     this.active = false;
-    this.output.write('\u001b[?25h\u001b[?1049l');
+    this.screenEpoch++;
+    this.stopWorkingAnimation();
+    this.viewport.stop();
+    this.clearPaintedImage();
+    this.output.write(`${this.mouseMode ? `\x1b[?${this.mouseMode}l\x1b[?1006l` : ''}\x1b[?25h\x1b[?1049l`);
   }
 
   welcome(): void {
@@ -109,7 +155,7 @@ export class FullscreenUI extends TerminalUI {
     return this.inputBusy && !this.isStreaming ? 'busy' : super.editorStatus();
   }
 
-  setPanelProvider(provider: () => string[]): void {
+  setPanelProvider(provider: NonNullable<FullscreenUI['panelProvider']>): void {
     this.panelProvider = provider;
     this.render();
   }
@@ -126,11 +172,21 @@ export class FullscreenUI extends TerminalUI {
   }
 
   setInput(value: string, cursor: number = value.length): void {
+    this.completions = [];
     this.inputValue = this.safeText(value);
     this.inputCursor = Math.min(this.inputValue.length,
       this.safeText(value.slice(0, Math.max(0, Math.min(value.length, cursor)))).length);
+    this.editorFrame=undefined;
+    this.onDraftChange?.(value,cursor);
     this.render();
   }
+
+  showCompletions(candidates: string[]): void {
+    this.completions = candidates.slice(0, this.layoutSettings?.().autocompleteMaxVisible ?? 5);
+    this.render();
+  }
+
+  clearCompletions(): void { if (this.completions.length) { this.completions = []; this.render(); } }
 
   displayUserMessage(_content: string): void {
     this.status = 'Message envoyé';
@@ -142,17 +198,23 @@ export class FullscreenUI extends TerminalUI {
   }
 
   addTranscriptEntry(entry: Omit<TranscriptEntry, 'timestamp'>): void {
-    const safeEntry = { ...entry, content: this.safeText(entry.content) };
+    const safeEntry = this.ownTranscriptEntry(entry);
     super.addTranscriptEntry(safeEntry);
     this.addScreenEntry(safeEntry);
-    this.scrollOffset = 0;
+    this.render();
+  }
+
+  override displayToolImage(image?: RasterPreview, current = () => true): void {
+    if (!current()) return;
+    const entry: ScreenEntry = { type: 'command', content: '[Image d’outil]' };
+    this.addScreenEntry(entry);
+    this.toolImage = image ? { entry, image, id: this.nextImageId(), current } : undefined;
     this.render();
   }
 
   writeOutput(output: string): void {
     if (!output) return;
     this.addScreenEntry({ type: 'command', content: this.stripAnsi(this.safeText(output)) });
-    this.scrollOffset = 0;
     this.render();
   }
 
@@ -163,8 +225,10 @@ export class FullscreenUI extends TerminalUI {
     if (wasActive) this.enter();
   }
 
-  displayCommand(name: string, output: string): void {
-    this.writeOutput(`[${name}]\n${output}`);
+  displayCommand(name: string, output: string, display?:TranscriptEntry['display'], toolResult = false): void {
+    if (display || toolResult) this.addTranscriptEntry({type:'command',content:`[${name}]\n${output}`,
+      ...(toolResult ? {toolResult:name} : {}), ...(display ? {display:{text:`[${name}]\n${display.text}`,revision:display.revision}} : {})});
+    else this.writeOutput(`[${name}]\n${output}`);
   }
 
   showError(message: string): void {
@@ -177,7 +241,7 @@ export class FullscreenUI extends TerminalUI {
     this.writeOutput([
       'Commandes principales',
       '/help · /new [titre] · /list [filtre] · /switch <id>',
-      '/provider · /model · /compact · /search <texte>',
+      '/provider · /model · /compact · /search <texte> · /tree',
       '/edit · /export · /import · /settings · /extensions · /tools · /trust · /reload · /exit',
       '/mcp [status|tools|exposure|test] : inspecter/gérer MCP (status est passif)',
       'MCP : exposition absente = direct ; codemode par script ; deferred après tool_search.',
@@ -187,12 +251,14 @@ export class FullscreenUI extends TerminalUI {
       '!commande (contexte) · !!commande (hors contexte)',
       '',
       'Entrée : envoyer/steer · Alt+Entrée ou Ctrl+Q : follow-up · Alt+↑ : rappeler la file',
-      'Escape/Ctrl+C : interrompre · ↑/↓ historique · Alt+↓ transcript · Ctrl+L rafraîchir',
+      'Escape/Ctrl+C : interrompre · double Escape à vide : voir doubleEscapeAction',
+      '↑/↓ historique · Alt+↓ transcript · Ctrl+L rafraîchir',
       'F1 / Alt+K : actions et raccourcis · filtre + Entrée · Escape pour revenir',
       'Alt+J : nouvelle ligne · Ctrl+←/→ ou Alt+B/F : mots · Alt+Backspace/D : supprimer un mot',
       'Ctrl+Z / Alt+Z : annuler/rétablir le brouillon (historique borné, pas les messages envoyés)',
       'Collage bracketed paste : inerte avant Entrée, maximum 64 Kio ; sinon saisie ordinaire.',
-      'Sélection native du terminal seulement ; pas de souris applicative, images inline ou composants terminal personnalisés.',
+      'Molette et barre : défiler · glisser : sélectionner · Ctrl+X : copier si la copie automatique est désactivée.',
+      'Clavier enrichi, liens et images d’outil : disponibles selon le terminal, sinon repli natif ou texte.',
       '/settings distingue les préférences stockées non prises en charge du comportement actif.',
     ].join('\n'));
   }
@@ -211,12 +277,18 @@ export class FullscreenUI extends TerminalUI {
     this.writeOutput(`Résultats pour « ${query} » (${result.totalMatches})\n${lines.join('\n\n')}`);
   }
 
-  exitMessage(message: string): void {
-    const safe = this.safeText(message);
-    this.status = safe;
-    this.render();
+  override exitMessage(message: string, mode: 'transcript' | 'resume-hint' = 'transcript', resumeCommand?: string): void {
+    if (!this.active) return;
     this.leave();
-    process.stdout.write(`${safe}\n`);
+    if (mode === 'transcript') {
+      // Replay committed presentation only: no editor, overlays, animation or partial reply.
+      for (const entry of this.screenEntries) {
+        const text = this.safeText(this.displayText({ ...entry, hiddenThinking: undefined }));
+        this.output.write(`${this.padOutput(this.transcriptLabel(entry.type) + this.indentCodeFences(text))}\n`);
+      }
+    }
+    this.output.write(`${this.safeText(message)}\n`);
+    if (resumeCommand) this.output.write(`Pour reprendre cette session :\n${this.safeText(resumeCommand)}\n`);
   }
 
   clear(): void {
@@ -282,7 +354,24 @@ export class FullscreenUI extends TerminalUI {
     };
   }
 
-  startStreaming(): { write: (text: string) => void; finish: () => void; cancel: () => void } {
+  private stopWorkingAnimation(): void {
+    clearInterval(this.workingTimer);
+    this.workingTimer = undefined;
+  }
+
+  startStreaming(workingFrame?: (step?: number) => string | undefined, animated = false, runSignal?: AbortSignal): ReturnType<TerminalUI['startStreaming']> {
+    this.stopWorkingAnimation();
+    const epoch = {};
+    this.streamEpoch = epoch;
+    this.streamingDiagram = undefined;
+    this.workingFrame = workingFrame;
+    this.workingStep = 0;
+    if (animated && this.active) this.workingTimer = setInterval(() => {
+      this.workingStep++;
+      if (this.workingFrame?.(this.workingStep) === undefined) this.stopWorkingAnimation();
+      this.render();
+    }, 120).unref();
+    this.hiddenThinkingFrame = undefined;
     this.isStreaming = true;
     this.streamingContent = '';
     this.status = 'Réponse en cours…';
@@ -300,13 +389,29 @@ export class FullscreenUI extends TerminalUI {
       append(redactor.flush());
       this.isStreaming = false;
       this.streamingContent = '';
+      this.streamingDiagram = undefined;
+      this.streamEpoch = undefined;
+      this.stopWorkingAnimation();
+      this.workingFrame = undefined;
+      this.hiddenThinkingFrame = undefined;
       this.status = status;
       this.render();
     };
     return {
-      write: (text: string) => {
-        if (!this.isStreaming) return;
+      write: async (text: string) => {
+        if (!this.isStreaming || this.streamEpoch !== epoch || runSignal?.aborted) return;
         append(redactor.push(text));
+        const raw = this.streamingContent, width = this.diagramWidth();
+        if (this.mermaidMode() === 'streaming' && /mermaid/iu.test(raw)) {
+          const projected = await this.mermaid.project(raw, width, runSignal);
+          if (this.streamEpoch !== epoch || raw !== this.streamingContent || runSignal?.aborted) return;
+          this.streamingDiagram = width === this.diagramWidth() && projected !== raw ? { text: projected, width } : undefined;
+        }
+        this.render();
+      },
+      showHiddenThinking: frame => {
+        if (!this.isStreaming) return;
+        this.hiddenThinkingFrame = frame;
         this.render();
       },
       finish: () => finish('Réponse terminée'),
@@ -314,114 +419,175 @@ export class FullscreenUI extends TerminalUI {
     };
   }
 
-  scrollUp(lines = 3): void {
-    this.scrollOffset = Math.min(this.getRenderedTranscriptLines().length, this.scrollOffset + lines);
-    this.render();
+  private diagramWidth(): number { return Math.max(1, (this.configuredColumns ?? this.output.columns ?? 80) - 2); }
+
+  async rememberMermaid(content: string, signal: AbortSignal, current: () => boolean): Promise<void> {
+    if (this.mermaidMode() === 'off' || !current() || !/mermaid/iu.test(content)) return;
+    const raw = this.safeText(content), width = this.diagramWidth();
+    const text = await this.mermaid.project(raw, width, signal);
+    if (text === raw || signal.aborted || !current()) return;
+    this.diagramFrames.set(raw, { text, width });
+    if (this.diagramFrames.size > 16) this.diagramFrames.delete(this.diagramFrames.keys().next().value!);
   }
 
-  scrollDown(lines = 3): void {
-    this.scrollOffset = Math.max(0, this.scrollOffset - lines);
-    this.render();
-  }
+  scrollUp(lines = 3): void { this.viewport.scroll(-lines); }
+
+  scrollDown(lines = 3): void { this.viewport.scroll(lines); }
 
   render(): void {
     if (!this.active) return;
 
     const width = Math.max(1, this.configuredColumns ?? this.output.columns ?? 80);
     const height = Math.max(2, this.configuredRows ?? this.output.rows ?? 24);
+    const layout = this.layoutSettings?.();
+    const outputPad = layout ? layout.outputPad ?? 1 : 0;
     const innerWidth = Math.max(1, width - 2);
     const view = this.viewProvider?.();
-    const panels = (view ? [] : this.panelProvider?.() ?? [])
+    const hardwareCursor = Boolean(view || !layout || layout.showHardwareCursor);
+    if (this.hardwareCursor !== hardwareCursor) {
+      this.hardwareCursor = hardwareCursor;
+      this.output.write(hardwareCursor ? '\x1b[?25h' : '\x1b[?25l');
+    }
+    const chrome=view?undefined:this.panelProvider?.();
+    const panels = [...(chrome?.lines ?? []), ...(!view ? this.completions : [])]
       .slice(0, 32)
       .flatMap(panel => this.wrap(this.stripAnsi(this.safeText(panel)), width))
       .slice(0, Math.max(0, height - 7));
     const footerBudget = Math.max(0, height - 6 - panels.length);
-    const footer = this.statusVisible && this.terminalStatus
+    const footer = chrome?.footer
+      ? this.wrap(this.stripAnsi(this.safeText(chrome.footer)),width).slice(0,footerBudget)
+      : this.statusVisible && this.terminalStatus
       ? statusLines(this.terminalStatus, this.editorStatus(), width, footerBudget)
         .map(line => chalk.hex(this.theme.colors.muted)(this.safeText(line))) : [];
-    const logicalLines = this.inputValue.split('\n');
-    const activeLine = this.inputValue.slice(0, this.inputCursor).split('\n').length - 1;
+    const editorFrame=view?undefined:this.editorFrame;
+    const inputValue=editorFrame?.value??this.inputValue,inputCursor=editorFrame?.cursor??this.inputCursor;
+    const logicalLines = inputValue.split('\n');
+    const activeLine = inputValue.slice(0, inputCursor).split('\n').length - 1;
     const editorHeight = Math.min(3, logicalLines.length, Math.max(1, height - 4 - panels.length - footer.length));
     const editorStart = Math.max(0, Math.min(activeLine - Math.floor(editorHeight / 2), logicalLines.length - editorHeight));
     const editorLines = logicalLines.slice(editorStart, editorStart + editorHeight);
     const viewportHeight = Math.max(0, height - 3 - editorHeight - panels.length - footer.length);
     const separator = chalk.hex(this.theme.colors.borderMuted)('─'.repeat(width));
-    const title = this.fit(` ${this.safeText(this.title).replace(/\s+/g, ' ')} · ${this.safeText(this.status).replace(/\s+/g, ' ')} `, width);
+    const working = !view && this.isStreaming ? this.workingFrame?.(this.workingStep) : undefined;
+    const heading = chrome?.header ?? this.title;
+    const status = working ?? (chrome?.header ? '' : this.status);
+    const title = this.fit(` ${this.safeText(status ? `${heading} · ${status}` : heading).replace(/\s+/g, ' ')} `, width);
     const transcript = view
-      ? view.map(line => this.safeText(line)) : this.getRenderedTranscriptLines();
-    const streaming = !view && this.streamingContent
-      ? this.wrap(`Assistant: ${this.streamingContent}`, innerWidth)
-          .map(line => chalk.hex(this.theme.colors.text)(line))
+      ? { lines: view.map(line => this.safeText(line)) } : this.getRenderedTranscriptLines(viewportHeight, outputPad);
+    const streamText = this.mermaidMode() === 'streaming' && this.streamingDiagram && this.streamingDiagram.width <= innerWidth
+      ? this.streamingDiagram.text : this.streamingContent;
+    const streaming = !view && streamText
+      ? this.wrap(`Assistant: ${this.indentCodeFences(streamText)}`, innerWidth)
+          .map(line => ' '.repeat(outputPad) + chalk.hex(this.theme.colors.text)(line))
       : [];
-    const allLines = [...transcript, ...streaming];
-    const end = Math.max(0, allLines.length - this.scrollOffset);
-    const start = Math.max(0, end - viewportHeight);
-    const visible = view ? allLines.slice(0, viewportHeight) : allLines.slice(start, end);
-
+    const thinking = !view && this.isStreaming && !layout?.hideThinkingBlock ? this.hiddenThinkingFrame?.() : undefined;
+    const allLines = [...transcript.lines, ...(thinking ? [' '.repeat(outputPad) + this.safeText(thinking)] : []), ...streaming];
+    const start = this.viewport.layout(width, panels.length + 2, viewportHeight, allLines, Boolean(view));
+    const visible = allLines.slice(view ? 0 : start, (view ? 0 : start) + viewportHeight);
     while (visible.length < viewportHeight) visible.unshift('');
+    const bar = this.viewport.scrollbar();
+    const gutter = (row: number): string => bar
+      ? chalk.hex(this.theme.colors.muted)(row >= bar.head && row < bar.head + bar.size ? '┃' : '│') : ' ';
 
-    const lineStart = this.inputValue.slice(0, this.inputCursor).lastIndexOf('\n') + 1;
-    const caret = this.inputCursor - lineStart;
-    const label = activeLine === 0 ? this.promptLabel : '… ';
-    const windowBefore = tailTerminalText((label + logicalLines[activeLine]!.slice(0, caret)).replace(/\t/g, ' '), width - 1);
+    const lineStart = inputValue.slice(0, inputCursor).lastIndexOf('\n') + 1;
+    const caret = inputCursor - lineStart;
+    const label = editorFrame?'':activeLine === 0 ? this.promptLabel : '… ';
+    const editorPad = Math.min(layout?.editorPaddingX ?? 0, Math.floor((width - 1) / 2));
+    const editorWidth = width - 2 * editorPad;
+    const windowBefore = tailTerminalText((label + logicalLines[activeLine]!.slice(0, caret)).replace(/\t/g, ' '), editorWidth - 1);
     const input = editorLines.map((line, index) => {
       const absolute = editorStart + index;
-      const text = absolute === activeLine
-        ? windowBefore + line.slice(caret) : (absolute === 0 ? this.promptLabel : '… ') + line;
-      return chalk.hex(this.theme.colors.accent)(clipTerminalText(text.replace(/\t/g, ' '), width));
+      let text: string;
+      if (absolute === activeLine) {
+        const rest = clipTerminalText(line.slice(caret).replace(/\t/g, ' '), editorWidth - terminalWidth(windowBefore));
+        const first = caretGraphemes.segment(rest)[Symbol.iterator]().next().value?.segment ?? '';
+        text = windowBefore + (hardwareCursor ? rest : `\x1b[7m${first || ' '}\x1b[27m${rest.slice(first.length)}`);
+      } else text = (editorFrame ? '' : absolute === 0 ? this.promptLabel : '… ') + line.replace(/\t/g, ' ');
+      return ' '.repeat(editorPad) + chalk.hex(this.theme.colors.accent)(clipTerminalText(text, editorWidth));
     });
     const below = editorStart + editorHeight - 1 - activeLine;
-    const cursorFromEnd = Math.max(0, terminalWidth(input.at(-1)!) - terminalWidth(windowBefore));
-    const cursorMove = below > 0 ? `\x1b[${below}A\x1b[${terminalWidth(windowBefore) + 1}G`
+    const cursorColumn = terminalWidth(windowBefore) + editorPad;
+    const cursorFromEnd = Math.max(0, terminalWidth(input.at(-1)!) - cursorColumn);
+    const cursorMove = below > 0 ? `\x1b[${below}A\x1b[${cursorColumn + 1}G`
       : cursorFromEnd > 0 ? `\x1b[${cursorFromEnd}D` : '';
-    const frame = [
+    const rows = [
       chalk.bold.hex(this.theme.colors.accent)(title),
       ...panels.map(panel => this.fit(panel, width)),
       separator,
-      ...visible.map(line => this.fit(line, width)),
+      ...visible.map((line, row) => {
+        const content = this.viewport.highlight(line, row);
+        const fitted = this.fit(content, bar ? width - 1 : width);
+        return (view ? fitted : this.presentLinks(fitted)) + (bar ? gutter(row) : '');
+      }),
       separator,
       ...footer.map(line => this.fit(line, width)),
       ...input,
-    ].slice(-(height)).join('\n');
+    ].slice(-height);
+    const preview = transcript.preview;
+    let painted: PaintedPreview | undefined;
+    if (preview && preview.start >= start && preview.start + preview.placement.rows <= start + viewportHeight && rows.length === height) {
+      const row = panels.length + 2 + Math.max(0, viewportHeight - allLines.length) + preview.start - start;
+      painted = { key: `${preview.id}:${preview.protocol}:${row}:${preview.placement.columns}:${preview.placement.rows}:${width}:${height}`, row, preview };
+    }
+    if (painted && this.paintedImage?.key === painted.key) {
+      // Preserve the existing graphics placement instead of uploading pixels on every stream repaint.
+      const last = painted.row + painted.preview.placement.rows;
+      this.output.write(rows.map((line, index) => index >= painted!.row && index < last
+        ? `\x1b[${index + 1};${width}H${gutter(index - panels.length - 2)}`
+        : `\x1b[${index + 1};1H${line}`).join('') + cursorMove);
+    } else {
+      this.clearPaintedImage();
+      this.output.write(`\x1b[2J\x1b[H${rows.join('\n')}${cursorMove}`);
+      if (painted) {
+        const { image, protocol, id, placement } = painted.preview;
+        this.output.write(`\x1b7\x1b[${painted.row + 1};1H${graphicsSequence(protocol, image, placement, id, true)}\x1b8`);
+      }
+    }
+    this.paintedImage = painted;
+  }
 
-    this.output.write(`\u001b[2J\u001b[H${frame}${cursorMove}`);
+  private clearPaintedImage(): void {
+    if (this.paintedImage?.preview.protocol === 'kitty') this.output.write(removeKittyImage(this.paintedImage.preview.id));
+    this.paintedImage = undefined;
   }
 
   private addScreenEntry(entry: ScreenEntry): void {
-    if (Buffer.byteLength(entry.content) > MAX_SCREEN_ENTRY_BYTES) {
-      entry.content = '[REDACTED: terminal output exceeded safe limit]';
+    if(this.entryBytes(entry)>MAX_SCREEN_ENTRY_BYTES)delete entry.display;
+    if (this.entryBytes(entry) > MAX_SCREEN_ENTRY_BYTES) {
+      entry.content = '[REDACTED: terminal output exceeded safe limit]';delete entry.display;
     }
     this.screenEntries.push(entry);
-    this.screenBytes += Buffer.byteLength(entry.content);
+    this.screenBytes += this.entryBytes(entry);
     while (this.screenEntries.length > 500 || this.screenBytes > MAX_SCREEN_BYTES) {
       const removed = this.screenEntries.shift();
-      if (removed) this.screenBytes -= Buffer.byteLength(removed.content);
+      if (removed) this.screenBytes -= this.entryBytes(removed);
     }
   }
 
   private updateScreenEntry(entry: ScreenEntry, content: string): void {
     if (!this.screenEntries.includes(entry)) return;
-    this.screenBytes -= Buffer.byteLength(entry.content);
+    this.screenBytes -= this.entryBytes(entry);delete entry.display;
     entry.content = Buffer.byteLength(content) <= MAX_SCREEN_ENTRY_BYTES
       ? content
       : '[REDACTED: terminal output exceeded safe limit]';
-    this.screenBytes += Buffer.byteLength(entry.content);
+    this.screenBytes += this.entryBytes(entry);
     while (this.screenEntries.length > 1 && this.screenBytes > MAX_SCREEN_BYTES) {
       const removed = this.screenEntries.shift();
-      if (removed) this.screenBytes -= Buffer.byteLength(removed.content);
+      if (removed) this.screenBytes -= this.entryBytes(removed);
     }
   }
 
-  private getRenderedTranscriptLines(): string[] {
+  private transcriptLabel(type: ScreenEntry['type']): string {
+    return type === 'user' ? 'Vous: ' : type === 'assistant' ? 'Assistant: ' : type === 'system' ? 'Système: ' : 'Commande: ';
+  }
+
+  private getRenderedTranscriptLines(height: number, pad: number): { lines: string[]; preview?: InlinePreview } {
     const width = Math.max(1, (this.configuredColumns ?? this.output.columns ?? 80) - 2);
-    return this.screenEntries.flatMap(entry => {
-      const prefix = entry.type === 'user'
-        ? 'Vous: '
-        : entry.type === 'assistant'
-          ? 'Assistant: '
-          : entry.type === 'system'
-            ? 'Système: '
-            : 'Commande: ';
+    if (this.toolImage && (!this.toolImage.current() || !this.screenEntries.includes(this.toolImage.entry))) this.toolImage = undefined;
+    const lines: string[] = [], options = this.toolOutputCollapsed() ? undefined : this.terminalImage?.(), tool = this.toolImage;
+    let preview: InlinePreview | undefined;
+    for (const entry of this.screenEntries) {
+      const prefix = this.transcriptLabel(entry.type);
       const color = entry.type === 'user'
         ? this.theme.colors.userMessageText
         : entry.type === 'assistant'
@@ -429,9 +595,23 @@ export class FullscreenUI extends TerminalUI {
           : entry.type === 'command'
             ? this.theme.colors.toolOutput
             : this.theme.colors.muted;
-      return this.wrap(`${prefix}${this.stripAnsi(entry.content)}`, width)
-        .map(line => chalk.hex(color)(line));
-    });
+      let body = this.stripAnsi(this.displayText(entry));
+      if (this.mermaidMode() !== 'off' && this.diagramFrames.size && /mermaid/iu.test(body)) {
+        const raw = this.stripAnsi(this.displayText({ ...entry, hiddenThinking: undefined }));
+        const projected = this.diagramFrames.get(raw);
+        if (projected && projected.width <= width && body.endsWith(raw)) body = body.slice(0, body.length - raw.length) + projected.text;
+      }
+      if (!body && entry.hiddenThinking && this.layoutSettings?.().hideThinkingBlock) continue;
+      for (const line of this.wrap(`${prefix}${this.indentCodeFences(body)}`, width)) lines.push(' '.repeat(pad) + chalk.hex(color)(line));
+      if (options && tool?.entry === entry) {
+        const placement = sizePreview(tool.image, width, Math.min(12, height - 2), options.cells);
+        if (placement) {
+          preview = { image: tool.image, id: tool.id, protocol: options.protocol, placement, start: lines.length };
+          for (let row = 0; row < placement.rows; row++) lines.push('');
+        }
+      }
+    }
+    return { lines, preview };
   }
 
   private wrap(value: string, width: number): string[] {

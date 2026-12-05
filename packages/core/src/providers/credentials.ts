@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { copySessionCustomValue } from '../sessions/session-custom-data.js';
 import { refreshXaiToken, validXaiOAuthIdentity, type XaiOAuthIdentity } from './xai-oauth.js';
 import { refreshMetaApiKey, validMetaOAuthIdentity, type MetaOAuthIdentity } from './meta-oauth.js';
 import { refreshAnthropicToken, validAnthropicOAuthIdentity, type AnthropicOAuthIdentity } from './anthropic-oauth.js';
@@ -87,6 +88,8 @@ export interface ProviderOAuthRefreshConfig {
 }
 
 export interface ResolveProviderCredentialOptions {
+  /** Explicit generic OAuth adapter. Never used for native subscription credentials. */
+  oauthRefresh?: (current: Readonly<ProviderOAuthCredential>, signal: AbortSignal) => Promise<ProviderOAuthCredential>;
   env?: NodeJS.ProcessEnv;
   /** Subscription consumers must select their issuer; ordinary API-key consumers cannot resolve subscription tokens. */
   subscriptionProvider?: 'github-copilot' | 'openai-codex' | 'kimi-coding' | 'anthropic' | 'meta' | 'xai';
@@ -100,6 +103,8 @@ export interface ResolveProviderCredentialOptions {
   allowCommands?: boolean;
   /** False leaves expired OAuth credentials unchanged and resolves them as unavailable. */
   allowRefresh?: boolean;
+  /** Owned host admission before refresh I/O and before publishing its result. */
+  authorizeRefresh?: () => boolean | Promise<boolean>;
   oauth?: ProviderOAuthRefreshConfig;
   fetcher?: typeof fetch;
   now?: number;
@@ -821,6 +826,14 @@ export class ProviderCredentialService {
     return structuredClone(credential);
   }
 
+  /** Bind a process-private read to its exact stored slot and lifecycle, without resolving or refreshing it. */
+  captureStoredCredential(provider: string): { credential: ProviderCredential; current: () => boolean } | undefined {
+    const id = providerId(provider), generation = this.generations.get(id);
+    const slot = () => this.volatile.get(id) ?? this.options.store?.get(this.storageName(id));
+    const original = slot(), credential = this.readStoredCredential(id);
+    return credential ? { credential, current: () => this.generations.get(id) === generation && slot() === original } : undefined;
+  }
+
   async setApiKey(provider: string, apiKey: string, persist = true, vertexAuthMode?: ProviderApiKeyCredential['vertexAuthMode']): Promise<ProviderCredentialDescriptor> {
     const id = providerId(provider);
     if (vertexAuthMode !== undefined && (id !== 'vertex' || vertexAuthMode !== 'api-key' && vertexAuthMode !== 'bearer')) throw new ProviderCredentialError('invalid-credential', 'The provider credential is invalid.');
@@ -841,10 +854,10 @@ export class ProviderCredentialService {
    * Any intervening store write fails closed, including logout of an absent key.
    * This deliberately prefers restarting login over overwriting another frontend.
    */
-  async prepareOAuthLogin(provider: string, signal?: AbortSignal): Promise<
+  async prepareOAuthLogin(provider: string, signal?: AbortSignal, options?: {requireAbsent: boolean}): Promise<
     (value: Omit<ProviderOAuthCredential, 'version' | 'type'>) => Promise<ProviderCredentialDescriptor>
   > {
-    const publish = await this.prepareLogin(provider, signal);
+    const publish = await this.prepareLogin(provider, signal, options?.requireAbsent === true);
     return async value => publish({ ...value, version: 1, type: 'oauth' });
   }
 
@@ -854,14 +867,18 @@ export class ProviderCredentialService {
     return apiKey => publish({ version: 1, type: 'api-key', apiKey });
   }
 
-  private async prepareLogin(provider: string, signal?: AbortSignal): Promise<(value: ProviderCredential) => Promise<ProviderCredentialDescriptor>> {
+  private async prepareLogin(provider: string, signal?: AbortSignal, requireAbsent = false): Promise<(value: ProviderCredential) => Promise<ProviderCredentialDescriptor>> {
     const id = providerId(provider), store = this.options.store;
     if (!store) throw new ProviderCredentialError('storage-unavailable', 'Credential storage is unavailable.');
-    const generation = (this.generations.get(id) ?? 0) + 1;
-    this.generations.set(id, generation);
+    let generation = this.generations.get(id) ?? 0;
+    if(!requireAbsent)this.generations.set(id, ++generation);
     await store.load();
     this.assertCurrent(id, generation, signal);
     const name = this.storageName(id), expected = store.get(name), revision = store.getRevision();
+    if(requireAbsent){
+      if(expected !== undefined || this.volatile.has(id))throw new ProviderCredentialError('credential-changed', 'A credential already exists for this provider.');
+      this.generations.set(id, ++generation);
+    }
     let consumed = false;
     return async value => {
       const credential = validateCredential(value);
@@ -929,6 +946,26 @@ export class ProviderCredentialService {
   }
 
   async resolve(provider: string, options: ResolveProviderCredentialOptions = {}): Promise<ResolvedProviderCredential | undefined> {
+    // Capture policy and lifetime before awaiting, without reading disabled refresh settings.
+    const allowRefresh = options.allowRefresh;
+    options = {
+      env: options.env,
+      subscriptionProvider: options.subscriptionProvider,
+      kimiOAuthHost: options.kimiOAuthHost,
+      cwd: options.cwd,
+      signal: options.signal,
+      commandTimeoutMs: options.commandTimeoutMs,
+      allowCommands: options.allowCommands,
+      allowRefresh,
+      now: options.now,
+      ...(allowRefresh === false ? {} : {
+        oauthRefresh: options.oauthRefresh,
+        refreshTimeoutMs: options.refreshTimeoutMs,
+        authorizeRefresh: options.authorizeRefresh,
+        oauth: options.oauth,
+        fetcher: options.fetcher,
+      }),
+    };
     const id = providerId(provider);
     const generation = this.generations.get(id) ?? 0;
     const env = options.env ?? process.env;
@@ -1048,11 +1085,14 @@ export class ProviderCredentialService {
       return { credential: structuredClone(credential), descriptor: descriptor(provider, credential, source) };
     }
     if (options.allowRefresh === false) return undefined;
-    if (!credential.refreshToken || !options.oauth && !credential.subscription) {
+    if (!credential.refreshToken || !options.oauth && !options.oauthRefresh && !credential.subscription) {
       throw new ProviderCredentialError('refresh-unavailable', 'The provider credential has expired and cannot be refreshed.');
     }
+    if (options.authorizeRefresh && !await options.authorizeRefresh()) return undefined;
+    this.assertCurrent(provider, generation, options.signal);
     const refreshed = await this.refresh(credential, options.oauth, options);
     this.rememberCredential(refreshed);
+    if (options.authorizeRefresh && !await options.authorizeRefresh()) return undefined;
     this.assertCurrent(provider, generation, options.signal);
     if (source === 'encrypted-store') {
       const serialized = JSON.stringify({ ...refreshed, revision: randomUUID() });
@@ -1083,6 +1123,17 @@ export class ProviderCredentialService {
       : DEFAULT_REFRESH_TIMEOUT_MS;
     const timeout = AbortSignal.timeout(timeoutMs);
     const signal = options.signal ? AbortSignal.any([options.signal, timeout]) : timeout;
+    if (!current.subscription && options.oauthRefresh) {
+      try {
+        signal.throwIfAborted();
+        const refreshed = validateCredential(copySessionCustomValue(await abortable(Promise.resolve(options.oauthRefresh(Object.freeze(structuredClone(current)), signal)), signal), 256 * 1024));
+        if (refreshed.type !== 'oauth' || refreshed.subscription) throw new Error('Invalid generic OAuth refresh.');
+        return refreshed;
+      } catch {
+        if (options.signal?.aborted) throw options.signal.reason;
+        throw new ProviderCredentialError('refresh-failed', 'The provider credential could not be refreshed.');
+      }
+    }
     if (current.subscription?.provider === 'openai-codex') {
       try {
         const refreshed = await refreshOpenAICodexToken(current.refreshToken!, current.subscription.accountId, {
