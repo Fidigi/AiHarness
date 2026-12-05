@@ -316,23 +316,24 @@ describe('ProviderCredentialService', () => {
 
   it('redacts credentials split across streaming chunks and bounds hostile JSON shapes', () => {
     const secret = 'split+credential';
-    const redactor = new CredentialRedactor([secret]);
-    const variants = [
-      secret,
-      encodeURIComponent(secret),
-      encodeURI(secret),
-      Buffer.from(secret).toString('base64'),
-      Buffer.from(secret).toString('base64url'),
-      Buffer.from(secret).toString('hex'),
-      JSON.stringify(secret).slice(1, -1),
-    ];
-    for (const variant of variants) {
+    const secrets = [secret, 'ababa', 'é😀"\\'];
+    const redactor = new CredentialRedactor(secrets);
+    const variants = secrets.flatMap(value => [
+      value,
+      encodeURIComponent(value),
+      encodeURI(value),
+      Buffer.from(value).toString('base64'),
+      Buffer.from(value).toString('base64url'),
+      Buffer.from(value).toString('hex'),
+      JSON.stringify(value).slice(1, -1),
+    ]);
+    const padding = '!'.repeat(64 * 1024);
+    for (const variant of variants) for (let split = 0; split <= variant.length; split++) {
       const stream = redactor.createStream();
-      const split = Math.max(1, Math.floor(variant.length / 2));
-      const output = stream.push(`before:${variant.slice(0, split)}`)
+      const output = stream.push(`before:${variant}:${padding}${variant.slice(0, split)}`)
         + stream.push(`${variant.slice(split)}:after`)
         + stream.flush();
-      expect(output).toBe('before:[REDACTED]:after');
+      expect(output).toBe(`before:[REDACTED]:${padding}[REDACTED]:after`);
       expect(output).not.toContain(variant);
       expect(stream.redacted).toBe(true);
     }
@@ -346,6 +347,40 @@ describe('ProviderCredentialService', () => {
     const serialized = JSON.stringify(result);
     expect(serialized).not.toContain(secret);
     expect(serialized).toContain('safe redaction limit');
+  });
+
+  it('bounds suffix-state lookups independently of the safe chunk length', () => {
+    const secret = 'short';
+    const stream = new CredentialRedactor([secret]).createStream();
+    expect(stream.push('!')).toBe('!'); // Build the matcher before measuring its scan.
+    const chunk = '!'.repeat(64 * 1024);
+    const get = vi.spyOn(Map.prototype, 'get');
+    let output = '', lookups = 0;
+    try {
+      output = stream.push(chunk);
+      lookups = get.mock.calls.length;
+    } finally { get.mockRestore(); }
+    expect(output).toBe(chunk);
+    expect(lookups).toBeLessThanOrEqual(Buffer.from(secret).toString('hex').length);
+    expect(stream.redacted).toBe(false);
+  });
+
+  it('refreshes long pending suffixes after additions and retains fail-closed stream limits', () => {
+    const redactor = new CredentialRedactor();
+    const stream = redactor.createStream();
+    const padding = '!'.repeat(64 * 1024);
+    expect(stream.push(padding)).toBe(padding);
+    redactor.add('ababa');
+    expect(stream.push('abab')).toBe('');
+    redactor.add('abab-longer-é😀');
+    expect(stream.push('-longer-é')).toBe('');
+    expect(stream.push('😀!') + stream.flush()).toBe('[REDACTED]!');
+    expect(stream.redacted).toBe(true);
+    const blocked = redactor.createStream();
+    expect(blocked.push('!'.repeat(1024 * 1024 + 1))).toContain('safe redaction limit');
+    expect(blocked.redacted).toBe(true);
+    expect(blocked.push('ordinary')).toBe('');
+    expect(blocked.flush()).toBe('');
   });
 
   it('does not invoke accessors or allow special keys to mutate clone prototypes', () => {

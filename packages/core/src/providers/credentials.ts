@@ -404,6 +404,7 @@ type StreamMatcher = {
 };
 
 function buildStreamMatcher(variants: readonly string[]): StreamMatcher {
+  const maxLength = variants.reduce((length, variant) => Math.max(length, variant.length), 0);
   const nodes: StreamMatcherNode[] = [{ next: new Map(), fail: 0, depth: 0 }];
   for (const variant of variants) {
     let state = 0;
@@ -438,7 +439,8 @@ function buildStreamMatcher(variants: readonly string[]): StreamMatcher {
     limited: false,
     suffixLength(value: string): number {
       let state = 0;
-      for (let index = 0; index < value.length; index++) {
+      // Only a suffix as long as a variant can remain a trie prefix.
+      for (let index = Math.max(0, value.length - maxLength); index < value.length; index++) {
         const unit = value[index]!;
         while (state !== 0 && !nodes[state]!.next.has(unit)) state = nodes[state]!.fail;
         state = nodes[state]!.next.get(unit) ?? 0;
