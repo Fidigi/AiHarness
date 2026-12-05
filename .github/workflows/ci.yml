@@ -12,7 +12,7 @@ on:
         type: boolean
         default: false
       coverage:
-        description: 'Instrument the ordinary unit partitions and require merged coverage (single pass)'
+        description: 'Instrument unit partitions; publish diagnostic coverage on complete test failures (single pass)'
         type: boolean
         default: false
 
@@ -185,7 +185,7 @@ jobs:
         with:
           pattern: unit-results-partition-*-attempt-${{ github.run_attempt }}
           path: coverage-input/
-      - name: Validate and merge all four native partitions (Docker)
+      - name: Validate and merge all four native partitions, retaining diagnostic failures (Docker)
         run: make test-coverage-merge
       - name: Publish coverage summary
         if: ${{ !cancelled() }}

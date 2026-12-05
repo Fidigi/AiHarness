@@ -7,6 +7,7 @@ import test from 'node:test';
 import base from '../vitest.config.ts';
 import CoverageShard from './coverage-shard.mjs';
 import { manifest, summary, validateInputs } from './coverage-ci.mjs';
+import * as coverage from './coverage-ci.mjs';
 
 const context = 'a'.repeat(40) + ':321:1';
 async function fixture(t) {
@@ -23,7 +24,7 @@ async function fixture(t) {
       'coverage/shard.json': { version: 1, context, root: '/app', digest: expected.digest, vitestVersion: '5.0.3', shard: { index, count: 4 }, discoveredFiles: expected.tests, files, startedAt: 1, finishedAt: 2 },
       'export.json': { runnerExitCode: 0, report: 'copied', outcomes: 'copied', exportFailed: false, coverage: 'partial' },
       'container.json': { exitCode: 0, oomKilled: false, startedAt: '2026-12-05T00:00:00Z', finishedAt: '2026-12-05T00:00:01Z' },
-      'vitest.json': { success: true, numTotalTests: 1, testResults: [{ name, assertionResults: [{ ancestorTitles: ['scope'], title: 'case', status: 'passed' }] }] },
+      'vitest.json': { success: true, numTotalTests: 1, numFailedTests: 0, testResults: [{ name, assertionResults: [{ ancestorTitles: ['scope'], title: 'case', status: 'passed' }] }] },
       'outcomes.json': { version: 1, unhandledErrors: 0, cases: [{ file: name, id: 'id', name: 'scope > case', mode: 'run', state: 'passed' }] },
       'coverage/blob.json': blob,
     };
@@ -45,6 +46,8 @@ test('coverage mode is default-off, mutually exclusive and required only when se
   assert.match(workflow, /always\(\) && inputs.coverage && !inputs.reproducibility/);
   assert.match(workflow, /pattern: unit-results-partition-\*-attempt-\$\{\{ github.run_attempt \}\}/);
   assert.match(workflow, /GITHUB_STEP_SUMMARY/); assert.match(workflow, /contents: read/);
+  assert.match(workflow, /needs\.test\.result == 'success'/);
+  assert.doesNotMatch(workflow, /continue-on-error/);
   assert.doesNotMatch(workflow, /pull_request_target|workflow_run|contents: write|id-token:/);
   assert.equal((workflow.match(/partition: \[1, 2, 3, 4\]/g) ?? []).length, 3);
   assert.ok(!(await readFile('vitest.config.ts', 'utf8')).includes('COVERAGE_CONTEXT'));
@@ -67,10 +70,41 @@ test('four native receipts and disjoint file plans corroborate terminal cases', 
   assert.deepEqual(result.timings.map(t => t.containerSeconds), [1, 1, 1, 1]);
 });
 
-test('missing, duplicate, stale and native-failed partitions never become complete coverage', async t => {
+test('complete terminal failures are diagnostic inputs, not successful tests', async t => {
+  const f = await fixture(t), directory = f.directories[0];
+  await change(directory, 'export.json', r => { r.runnerExitCode = 1; });
+  await change(directory, 'container.json', r => { r.exitCode = 1; });
+  await change(directory, 'vitest.json', r => { r.success = false; r.numFailedTests = 1; r.testResults[0].assertionResults[0].status = 'failed'; });
+  await change(directory, 'outcomes.json', r => { r.cases[0].state = 'failed'; });
+  const result = await validateInputs(f.input, context, f.expected);
+  assert.equal(result.cases, 4); assert.equal(result.failedCases, 1);
+  assert.equal(result.timings[0].runnerExitCode, 1); assert.equal(result.timings[0].failedCases, 1);
+  assert.equal(JSON.parse(await readFile(path.join(directory, 'export.json'), 'utf8')).runnerExitCode, 1);
+});
+
+test('diagnostic publication never overrides producer or native merge failure', () => {
+  assert.equal(coverage.mergeExitCode({ code: 0 }, 0), 0);
+  assert.equal(coverage.mergeExitCode({ code: 0 }, 1), 1);
+  assert.equal(coverage.mergeExitCode({ code: 1 }, 0), 1);
+  assert.equal(coverage.mergeExitCode({ code: 7 }, 1), 7);
+  assert.equal(coverage.mergeExitCode({ code: null, signal: 'SIGSEGV' }, 0), 1);
+});
+
+test('missing, duplicate, stale and native-loss partitions never become diagnostic coverage', async t => {
   const mutations = [
     f => rm(f.directories[3], { recursive: true }),
     f => change(f.directories[0], 'export.json', r => { r.runnerExitCode = 137; }),
+    f => change(f.directories[0], 'export.json', r => { r.runnerExitCode = 1; }),
+    async f => {
+      await change(f.directories[0], 'export.json', r => { r.runnerExitCode = 1; });
+      await change(f.directories[0], 'container.json', r => { r.exitCode = 1; });
+    },
+    async f => {
+      await change(f.directories[0], 'vitest.json', r => { r.numFailedTests = 1; r.testResults[0].assertionResults[0].status = 'failed'; });
+      await change(f.directories[0], 'outcomes.json', r => { r.cases[0].state = 'failed'; });
+    },
+    f => change(f.directories[0], 'vitest.json', r => { r.numFailedTests = 1; }),
+    f => change(f.directories[0], 'container.json', r => { r.exitCode = 139; }),
     f => change(f.directories[0], 'container.json', r => { r.oomKilled = true; }),
     f => change(f.directories[0], 'outcomes.json', r => { r.cases[0].state = 'pending'; }),
     f => change(f.directories[0], 'outcomes.json', r => { r.unhandledErrors = 1; }),

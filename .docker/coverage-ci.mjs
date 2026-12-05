@@ -31,28 +31,30 @@ function terminalCases(report, outcomes, files) {
   assert.equal(outcomes.version, 1); assert.equal(outcomes.unhandledErrors, 0);
   assert.ok(Array.isArray(report.testResults) && Array.isArray(outcomes.cases));
   assert.deepEqual(report.testResults.map(f => f.name).sort(), [...files].sort());
-  const names = new Map(), ids = new Set(); let total = 0;
+  const names = new Map(), ids = new Set(); let total = 0, failed = 0;
   for (const file of report.testResults) for (const test of file.assertionResults) {
-    assert.ok(['passed', 'pending', 'skipped', 'todo'].includes(test.status));
+    assert.ok(['passed', 'failed', 'pending', 'skipped', 'todo'].includes(test.status));
     const key = JSON.stringify([file.name, [...test.ancestorTitles, test.title].join(' > '), test.status]);
     names.set(key, (names.get(key) ?? 0) + 1); total++;
   }
   for (const test of outcomes.cases) {
-    assert.ok(['passed', 'skipped'].includes(test.state));
+    assert.ok(['passed', 'failed', 'skipped'].includes(test.state));
+    if (test.state === 'failed') failed++;
     const id = JSON.stringify([test.file, test.id]); assert.ok(!ids.has(id)); ids.add(id);
-    const statuses = test.state === 'passed' ? ['passed'] : ['pending', 'skipped', 'todo'];
+    const statuses = test.state === 'skipped' ? ['pending', 'skipped', 'todo'] : [test.state];
     const key = statuses.map(s => JSON.stringify([test.file, test.name, s])).find(k => names.get(k) > 0);
     assert.ok(key); names.set(key, names.get(key) - 1);
   }
   assert.equal(outcomes.cases.length, total); assert.equal(report.numTotalTests, total);
   assert.ok([...names.values()].every(n => n === 0));
-  return total;
+  assert.equal(report.numFailedTests, failed);
+  return { total, failed };
 }
 export async function validateInputs(input, context, expected) {
   assert.ok(validContext(context));
   const attempt = context.split(':')[2], folders = Array.from({ length: 4 }, (_, i) => `unit-results-partition-${i + 1}-attempt-${attempt}`);
   assert.deepEqual((await readdir(input)).sort(), folders);
-  const assigned = new Set(), blobs = [], timings = []; let cases = 0; let version;
+  const assigned = new Set(), blobs = [], timings = []; let cases = 0, failedCases = 0; let version;
   for (const [i, folder] of folders.entries()) {
     const children = await readdir(path.join(input, folder));
     assert.equal(children.length, 1); assert.match(children[0], /^\d+$/);
@@ -66,19 +68,24 @@ export async function validateInputs(input, context, expected) {
     assert.ok(Array.isArray(meta.files) && meta.files.length);
     for (const file of meta.files) { assert.ok(expected.tests.includes(file) && !assigned.has(file)); assigned.add(file); }
     const disposition = await json(path.join(directory, 'export.json')), container = await json(path.join(directory, 'container.json'));
-    assert.equal(disposition.runnerExitCode, 0); assert.equal(disposition.exportFailed, false);
+    assert.ok([0, 1].includes(disposition.runnerExitCode)); assert.equal(disposition.exportFailed, false);
     assert.equal(disposition.report, 'copied'); assert.equal(disposition.outcomes, 'copied'); assert.equal(disposition.coverage, 'partial');
-    assert.equal(container.exitCode, 0); assert.equal(container.oomKilled, false);
-    cases += terminalCases(await json(path.join(directory, 'vitest.json')), await json(path.join(directory, 'outcomes.json')),
+    assert.equal(container.exitCode, disposition.runnerExitCode); assert.equal(container.oomKilled, false);
+    const terminal = terminalCases(await json(path.join(directory, 'vitest.json')), await json(path.join(directory, 'outcomes.json')),
       meta.files.map(file => path.join(expected.root, file)));
+    // Exit1 is diagnostic input only when every result is terminal and at least
+    // one failed case is corroborated. Setup/native-loss exits are not waived.
+    assert.equal(disposition.runnerExitCode, terminal.failed ? 1 : 0);
+    cases += terminal.total; failedCases += terminal.failed;
     const blob = path.join(coverage, 'blob.json'), content = await bytes(blob);
     assert.ok(content.length > 0); assert.equal(createHash('sha256').update(content).digest('hex'), meta.blobSha256);
     blobs.push(blob);
-    timings.push({ partition: i + 1, containerSeconds: (Date.parse(container.finishedAt) - Date.parse(container.startedAt)) / 1000 });
+    timings.push({ partition: i + 1, runnerExitCode: disposition.runnerExitCode, failedCases: terminal.failed,
+      containerSeconds: (Date.parse(container.finishedAt) - Date.parse(container.startedAt)) / 1000 });
     assert.ok(Number.isFinite(timings.at(-1).containerSeconds) && timings.at(-1).containerSeconds >= 0);
   }
   assert.deepEqual([...assigned].sort(), expected.tests);
-  return { blobs, cases, timings, version };
+  return { blobs, cases, failedCases, timings, version };
 }
 
 export function summary(data, sources, root) {
@@ -103,6 +110,10 @@ export function summary(data, sources, root) {
     ...Object.entries({ total: data.total, ...packages }).map(([name, values]) => `| ${name} | ${metrics.map(m => percent(values[m])).join(' | ')} |`)].join('\n') + '\n';
 }
 
+export function mergeExitCode(result, failedCases) {
+  return (result.code ?? 1) || (failedCases ? 1 : 0);
+}
+
 async function merge(input, output) {
   const root = process.cwd(), context = process.env.COVERAGE_CONTEXT;
   const { default: config } = await import(pathToFileURL(path.join(root, 'vitest.config.ts')).href);
@@ -116,15 +127,22 @@ async function merge(input, output) {
     child.once('error', () => resolve({ code: null, signal: null, spawnFailed: true }));
     child.once('close', (code, signal) => resolve({ code, signal, spawnFailed: false }));
   });
-  process.exitCode = result.code ?? 1;
+  process.exitCode = mergeExitCode(result, validated.failedCases);
   await mkdir(output, { recursive: true });
   await writeFile(path.join(output, 'merge.json'), JSON.stringify({ kind: 'coverage-merge-replay', context, ...result,
+    exitCode: process.exitCode, diagnostic: validated.failedCases > 0, failedTerminalCases: validated.failedCases,
     elapsedSeconds: (Date.now() - started) / 1000, reportedTerminalCases: validated.cases, timings: validated.timings }) + '\n');
   // Threshold failure still leaves the native reports; do not erase its exit.
   const text = summary(await json(path.join(output, 'coverage-summary.json')), expected.sources, root);
-  await writeFile(path.join(output, 'summary.md'), text + `\nContext: \`${context}\`. Native merge code: ${result.code}; signal: ${result.signal}.\n\n` +
-    '| Partition | Container seconds (tests + coverage) |\n|---|---|\n' + validated.timings.map(t => `| ${t.partition} | ${t.containerSeconds.toFixed(3)} |`).join('\n') + '\n');
-  process.exitCode = result.code ?? 1;
+  const status = validated.failedCases
+    ? `**DIAGNOSTIC ONLY: ${validated.failedCases} failed terminal test(s). Tests and CI remain failed.**`
+    : 'All input test cases are terminal with no failed cases; coverage thresholds remain required.';
+  await writeFile(path.join(output, 'summary.md'), status + '\n\n' + text +
+    `\nContext: \`${context}\`. Native merge code: ${result.code}; signal: ${result.signal}; final exit: ${process.exitCode}.\n` +
+    'A nonzero native merge exit alone does not distinguish replayed test failures from threshold failures.\n\n' +
+    '| Partition | Native test exit | Failed cases | Container seconds (tests + coverage) |\n|---|---|---|---|\n' +
+    validated.timings.map(t => `| ${t.partition} | ${t.runnerExitCode} | ${t.failedCases} | ${t.containerSeconds.toFixed(3)} |`).join('\n') + '\n');
+  process.exitCode = mergeExitCode(result, validated.failedCases);
 }
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
   const [command, input, output, ...extra] = process.argv.slice(2);
