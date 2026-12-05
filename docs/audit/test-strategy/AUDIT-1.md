@@ -2,7 +2,7 @@
 
 > **Status: IN PROGRESS** (2026-12-05)
 >
-> §85 completes the separately authorized bounded diagnosis:4known synthetic faults are distinguished,then3instrumented local60-control gates eachPASS(parent0/signal:null),180named executions. The §84failure **is not reproduced**;its underlying type remainsUNKNOWN. User now explicitly waives observedSIGSEGV as nonblocking host incidents;raw failures remain failures and unknown errors are not presumedSIGSEGV. No Rootcoverage/browser/CIrun or permanentpipelinechange. Tracker **23DONE/11PARTIAL/1ABSENT;65.7%closure** unchanged.
+> §86 prepares the requested quantified CI partition/coverage plan from existing run47400582106:recommend **4 balanced unit + 6 E2E jobs**,with whole installed/progress lanes. Models suggest28–30min beforecoverage versus measured38m33s,but are not measured speedups;large E2E residuals remain unattributed. Prefer coverage in existing unit lanes plus strict blob-merge/reporting,with activation/cost policy awaiting user choice. No workflow/test campaign/push;the newly authorized localcoverage attempt was paused before admission. Tracker **23DONE/11PARTIAL/1ABSENT;65.7%closure** unchanged;COV-02PARTIAL/CI-03ABSENT.
 
 <details>
 <summary>Historical progress digest through §65 — not the current CI status</summary>
@@ -17,11 +17,11 @@ Source review and the first authenticated GitHub CI failure inventory are record
 |---|---|
 | Target observed | Repository test discovery/coverage, timeouts, reproducibility, parallel CI and report publication; lockfile-resolved Vitest/coverage-v8 5.0.3 and Playwright 1.63.0 |
 | Audited instance | Original source `09880957ae373987793dd878892796c2f7945ae5`; CI PR checkout `e9ef825e36f87b3128bb62b6d58328775e404d0f` has the same tree `8aa2069fdea61b90f8c07ee9d41b1bedf4494493`. Follow-up review starts at clean local `4d7d3655474c39f9bcd1708128a861258e76db1e`, whose changes since the original source are audit documentation only |
-| Audit date | Initial review2026-12-01; current targeted-diagnostic review2026-12-05 |
-| Current reviewed source | Latest PR head `91097fc3ec6f6db80109e721ec5013301b25be47`;actual checkout merge `6950bb1e6c5eb8191ad29379b1710740bd71641f` confirmed by eleven producer/worker/build/typecheck logs. Both trees equal `d07254178d5e89fbedadec11ab2aed98787c1dd6`. §78 reviews terminalCI;local §79 changes only the synthetic Demo export fixture. Local §§80–82 start6d03b46e and qualify private helper/config/coverage changes;§83 startsf19c804a and qualifies reporting/retention with explicit retained-image/source-overlay/syntheticMake profiles. No new remote run. §84thenfreezes locale5000b13andexecutesoneactualMakecoverageattempt;buildfailsbeforeRootbody,so no whole-rootbaseline. §85starts localeed264b5for3bounded instrumentedNodegate slots with unchangedtracked/criticalinputs;temporaryreporter/supervisor outsideGit. Earlier local Rolldown/native and remote failure scopes remain separate |
+| Audit date | Initial review2026-12-01; current CI partition/coverage planning review2026-12-05 |
+| Current reviewed source | Latest PR head `91097fc3ec6f6db80109e721ec5013301b25be47`;actual checkout merge `6950bb1e6c5eb8191ad29379b1710740bd71641f` confirmed by eleven producer/worker/build/typecheck logs. Both trees equal `d07254178d5e89fbedadec11ab2aed98787c1dd6`. §78 reviews terminalCI;local §79 changes only the synthetic Demo export fixture. Local §§80–82 start6d03b46e and qualify private helper/config/coverage changes;§83 startsf19c804a and qualifies reporting/retention with explicit retained-image/source-overlay/syntheticMake profiles. No new remote run. §84thenfreezes locale5000b13andexecutesoneactualMakecoverageattempt;buildfailsbeforeRootbody,so no whole-rootbaseline. §85starts localeed264b5for3bounded instrumentedNodegate slots with unchangedtracked/criticalinputs;temporaryreporter/supervisor outsideGit. §86plans from49538572and existing91097fc3nativeCIreports;no new measured run/workflowchange. Earlier local Rolldown/native and remote failure scopes remain separate |
 | Verified repeat input | `ce0ab70f54a55236826b1c398886c351f4257f31`, tree `58181cc351cd8e0f1ca17ea376d4390e2101f808`; manual campaign46945452424, independently reconciled in §64 |
 | Pinned source | Origin `https://github.com/Fidigi/AiHarness.git`; original baseline `09880957ae373987793dd878892796c2f7945ae5`,current reviewed PR head `91097fc3ec6f6db80109e721ec5013301b25be47` |
-| Detailed references | Current checkpoint in §2 and priorities in §10; source register in §8; dated inventories in §7; reporter contracts in §9; original CI evidence in §11 and subsequent scoped receipts in §12–85 |
+| Detailed references | Current checkpoint in §2 and priorities in §10; source register in §8; dated inventories in §7; reporter contracts in §9; original CI evidence in §11 and subsequent scoped receipts in §12–86 |
 
 **Objective:** Identify actionable improvements to test signal, useful coverage, wall time and reporting without removing CLI/API/browser/installed evidence or masking failures through retries, larger deadlines or reduced assertions. Interpret “more files in CI” as more independently schedulable jobs/partitions, not simply more test files.
 
@@ -39,10 +39,11 @@ Source review and the first authenticated GitHub CI failure inventory are record
 
 These statuses describe improvement criteria, not the percentage of tests passing, fixes implemented or code covered. `ABSENT` means the specified deliverable is absent from the reviewed checkout/configuration, not that no developer has ever produced it elsewhere. The **65.7% closure is not a test pass rate**:it counts23 verified criteria out of35,not passed cases or universal reliability.
 
-### Current Qualification Checkpoint — 2026-12-05 (§85)
+### Current Qualification Checkpoint — 2026-12-05 (§86)
 
 | Boundary / input | Established evidence | Still not established |
 |---|---|---|
+| Partition/coverage plan (§86) |25existingnativeJSON inputs reconcile701files/12326unit/912browser cases. Proposed4unit lanes covereverywholefileonce;6E2E lanes keep8dedicatedowners whole/once and5nativeStandardshards.4/6/8models/materializedownership recorded |Not measured acceleration/currentbaseline or workflowimplementation. V8/merge overhead,queue/cost/defaultactivation unmeasured;COV-02PARTIAL/CI-03ABSENT. Localnewcoverage attempt prepared only,pausedbeforeadmission |
 | Bounded Nodegate diagnosis (§85) |4synthetic negative calibrations distinguish assertion/uncaughtJS/timeout/intentionalSIGKILL.3localinstrumented60-control gates eachPASS,180namedpasses,all runnerparentscode0/signalnull/watchdogfalse. Earlierbuildsteps cache-reused,source/JARhashesstable |Historical§84failure not reproduced;underlyingtype remainsUNKNOWN. Reporter/supervisor/cacheprofile canperturbbehavior;not coldhostequivalence,flake rate,fixorRootcoveragebaseline. UserSIGSEGVwaiver doesnotclassifyunknownerrors |
 | Single authorized fullcoverageattempt (§84) |Realunfiltered/unsharded canonicalMakeoneattempt onfrozene5000b13,source/JARmanifestsstable.4workspace builds/10packaging PASS;41namedlauncherPASS,onefilelevelE2Econtrolfailure,19declaredresultsunreported. NativeNode1/build1/Make2,52swall |No candidateimage/Rootbody/coveragecollector/JSONHTML/metrics. Childcode/signal/cause/OOM unavailable—not assumedSIGSEGV. Oneattempt exhausted,no retry;COV-02PARTIAL |
 | Canonical coverage persistence (§83) |4newcontrols/all60launcher/all10packaging PASS. ActualMake syntheticPASS(native0) andassertionFAIL(native1/Make2) retainJSON+HTML;actualrootfocusedTSXthresholdFAIL(native1) retains547-entryJSON/HTMLaftercontainerremoval. Nativefailuresnotrewritten |Not a fullrootquality/per-packagebaseline,freshcandidatebuild,browser/subprocesscoverage or hostedpublication. TreechecksafterDockerCPdo notboundcopyI/O/hardloss. Fullbaselineattempt needsuserarbitration |
@@ -220,6 +221,7 @@ No criterion-level accepted gaps. **Operational decision,2026-12-05:** the user 
 |---|---|---|---|---|---|
 | 2026-12-03 | FIX-01–FIX-20,OBS-01,REL-01,REL-05,PERF-01/02 | PARTIAL → PARTIAL;finite full-test milestone consolidated | §64 and its versioned native inventory;source ce0ab70f | Previously executed Docker evidence verification:three complete12325-unit/912-browser passes,24 same-image dispositions,17 artifacts/48 reports and39711 native case executions reconciled | This row records established evidence,not new runtime execution. Ordinary typecheck/production were not repeated three times;historical failures/native causes stay separate |
 | 2026-12-03 | TST-02,OBS-01,REL-01/03 | PARTIAL → PARTIAL;manual-unit census boundary consolidated | §65 and its versioned census inventory;source493d69b2 | Previously executed40 controls,two complete6380-case catalogs,native/synthetic missing-report fixtures and production build;third collection fails/fourth not run | Failed complete collection is not replaced by the one-owner14-case diagnostic;no remote census qualification follows |
+| 2026-12-05 | PERF-01/02,CI-01,COV-02,CI-03 | States unchanged;quantifiedproposal only |§86,ci-partition-coverage-plan-49538572.json;25existingnativeCIJSON inputs |Readonly job/container/file/suite timing analysis and4/6/8ownership models;recommended4unit+6E2E exact701wholefiles/8wholeowners+5Standardshards. CoverageV8/blobmerge/threshold/publication design,not execution |No workflow/fanout/coveragecampaign/push. Activation/cost awaits arbitration;Docker metadata/source/ownership/status verifier PASS,docs162files/2184links PASS,diffcheck PASS |
 | 2026-12-05 | OBS-01,REL-01 | States unchanged;boundeddiagnosis doesnotreconstructoldfailure |§85,node-gate-diagnostic-eed264b5.json;temporarypublicNode reporter/parentsupervisor |4knownnegative sensors distinguish types;initialprototypehookdeliversnoevents andisremovedbeforetarget.3diagnosticgate slots each60PASS/parent0/signalnull,caseidentitymultisets match,tracked/criticalhashesstable. No reproducedtargetfailure |User subsequentlywaives explicitSIGSEGV as nonblocking host incidents;unknown§84error notcoveredbyguess. No historicalsignal/cure or persistenttelemetry;Docker metadata/status verification PASS,docs162files/2183links PASS,diffcheck PASS |
 | 2026-12-04 | COV-02,OBS-01,REL-01 | States unchanged;one authorized canonicalattempt failed in build |§84,full-coverage-e5000b13.json;source/tree/pin/manifest receipts |One actualMakecoverage exits2after4workspace builds/10packagingPASS,thenNodegate41namedPASS/oneE2Efileprocessfailure/19unreported. Childcode/signal/causeunknown;Rootbody/collector/reports not-run. Manifestsstable52swall;Docker native/source/status verifier PASS,make lint-docs162files/2182links PASS,diff check PASS |No secondattempt/alternativeimage/filter/bodybypass;baselineunavailable,not fake0percent or failed12329cases. Furtherdiagnosticrequiresarbitration |
 | 2026-12-04 | COV-02,OBS-01 | COV-02 ABSENT → PARTIAL;23DONE/11PARTIAL/1ABSENT=35,65.7%closure |§83,coverage-retention-f19c804a.json;Make/collector/failure-reportingcontrols |OldactualMake retentionguardFAILmissingreceipt;candidate4new/60launcher/10packagingPASS. Actual syntheticMake success0/assertion1(Make2) and rootfocusedthreshold1 preserve native reports/HTMLafter removal. Unsafe/missing/incomplete collection negativevectors and simulated137retain originalcode |Not fullbaseline/per-package/CIpublication orhardlossIObound. Userarbitration needed before globalcoverageattempt;Docker source/native/persistence/status verifier PASS,make lint-docs162files/2181links PASS,diff check PASS |
@@ -359,18 +361,18 @@ GitHub does not consume GitLab's `coverage_report` YAML. A workflow summary, dow
 
 ## 10. Proposed Rationalization Sequence
 
-### Current Next Actions After §85
+### Current Next Actions After §86
 
 | Priority | Criterion / next boundary | Required evidence / stopping rule |
 |---|---|---|
-| 1 | Userarbitration:persistent value-free Nodefile telemetry |§85uses the targeteddiagnosisauthorization:4sensorcontrols/3gate slots complete,butoldfailure not reproduced. Askbefore adding minimalcode/signal/failureType diagnostics tocanonicalbuild toclassify a futureoccurrence,or anyfurtherprobe. ExplicitSIGSEGV isnow nonblocking by userdecision,butunknownexit isnotpresumedSIGSEGV. No new Rootcoverage authorization or JITflags;COV-02baseline remainsunavailable |
+| 1 | Userarbitration:CI layout and coverage activation |§86recommends4balancedunit+6E2E jobs ratherthan8everywhere. Validate proposed+2matriximagebuilds/concurrency12 andcoverage-in-existingunitlanes+strictmerge. Choose firstopt-inmanualcoveragepilot versus coverageoneveryPR;V8/merge cost and68/55/70/70baseline unknown. No workflowchange/push/dispatch until choice. A secondlocalcoverageattempt was authorized thenpausedbeforeadmission onuserCIquestion;not executed/consumed asfailure |
 | 2 | REL-02/03:remaining process ownership |§80 now fixes installed-process.ts direct-child earlyrejection with8owner/two compilerchecks;§67 fixes anothermeasuredhelper. Caller cancellation,descendant trees and other owner-specific helpers remain unqualified;preserve20s/1MiB/parent bounds and do not infer descendantsleaked fromstaticrisk |
 | 3 | OBS-01/TST-02/REL-03:classify the incomplete unit census | Preserve the third-partition exit1/unhandled error and14 missing registrations;capture bounded error/process dispositions at that boundary. The owner-only14-case success is not a replacement. No unchanged retry-until-green or inferred SIGSEGV |
 | 4 | Complete independent discovery/phase accounting | Qualify all four unit catalogs and their early publication/reconciliation on an expressly authorized scope;add independent browser discovery preserving all nine owning configs. Keep setup/native/absent results distinct and never fabricate passes/skips |
 | 5 | Pending remote integration,held while local audit advances |§79standalone fixture and §§80–82localhelper/retry/coveragechanges are committed/qualified locally,not a new whole-root/standalone hostedvalidation. Keep latest91097fc3main-green/standalone-red/local-nativefailed scopes. No assistant push/dispatch or unchangedretry;futureuserpush may qualify ordinaryintegrationonly |
 | 6 | PERF-01/02 and CI-01 | Measure queue/build/setup/body/cleanup/quota/export separately before comparing reuse,contract-family splits or6/8 jobs. §64's runner-minutes are a finite observation,not billed cost or an approved broader performance campaign |
 
-Further pushes,manual campaigns or reference updates require their own authorization. The current request explicitly advances local audit work before push;no push or hosted run is performed. Keep deadlines,assertions,trust/security/quota policy and normal application profiles unchanged.
+Further pushes,manual campaigns or reference updates require their own authorization. The current request prepares a partition/coverage plan before push;no push,workflowchange or hosted run is performed. Keep deadlines,assertions,trust/security/quota policy and normal application profiles unchanged.
 
 ### Initial Roadmap — Historical Proposal, Not the Current Execution Queue
 
@@ -2615,3 +2617,87 @@ The diagnostic distinguishes the four known fault categories,but the actual §84
 After this bounded sample the user states that the host has known instability and asks to ignore SIGSEGV. Accept this operational risk decision: **explicitly observed SIGSEGV does not block further scoped work**. Keep the actual failed native result and evidence,without converting it to PASS or inventing missing metrics. The user-reported host attribution is not a newly captured causal stack. Assertions,timeouts,other signals and unknown errors remain distinct;§84's unknown childsignal is not retroactively calledSIGSEGV. This waiver grants neither a fourth diagnostic slot nor another globalcoverage attempt or broader flag/deadline/security changes.
 
 Docker metadata/source/status verification PASS;`make lint-docs` PASS(162files/2183links);`git diff --check` PASS. Tracker stays **23 DONE/11 PARTIAL/1 ABSENT;65.7%closure**,COV-02PARTIAL/CI-03ABSENT. The next arbitration is whether to persist minimal value-free Nodefilecode/signal/failureType telemetry in the canonical build to capture a future occurrence,without another implicit globalcoverage attempt. No permanent source fix,push,dispatch or further probe is performed.
+
+## 86. Quantified Partition Plan and CI Coverage Design,Without a New Campaign
+
+The user requests a partition plan from existing reports and asks to integrate coverage in CI. The [sanitized plan and proposed file allocation](./evidence/ci-partition-coverage-plan-49538572.json) records the current reviewed source **49538572d9c4356a9e535be14077797093962415**,input hashes,models and all701proposed unit-file owners. It analyzes the already reviewed ordinary [CI47400582106](https://github.com/Fidigi/AiHarness/actions/runs/47400582106),attempt1,on **91097fc3**. The second localcoverage attempt was authorized but only prepared;the user's CI question paused it **before Make/body admission**. No workflow,partition count,coverage job,push or hosted campaign is changed/launched here.
+
+### Measured inputs and limits
+
+Twenty-five retained native JSON inputs comprise jobs,4paired unit JSON/outcome/container sets,and12Playwright reports. They reconcile **701disjoint unit files/12326terminal unit passes** and **912retry0 browser passes**. Current tracked file membership remains701;three later helper cases are unmeasured additions,not new passes in this dataset. Source/helper/config changes since91097fc3are not timing-equivalent by assertion.
+
+| Existing boundary | Measured duration |
+|---|---|
+| Complete ordinary main workflow |38m33s,not billed minutes |
+| Unit partitions1/2/3/4 |18m21s /38m00s /20m57s /28m09s |
+| E2E partitions1/2/3/4 |34m56s /36m46s /24m59s /36m21s |
+| Installed executable file |19m03s native file span,459cases;not split by adding file shards |
+| Whole progress configuration |16m30s native suite elapsed,37cases |
+
+Native case durations do not explain all elapsed time. Standard's four suite reports total5406.37s versus2805.53s of summed case durations;per-partition residuals range250.55–1049.90s. Progress reports989.80s versus116.98s of case durations,leaving872.82s unattributed. These gaps are **not diagnosed as quota waits,builds or startup**. The existing61s wait,real quota reservation,renderer/inner deadlines and all assertions stay unchanged. Further phase instrumentation is a separate qualification,not a shortcut that deletes waits.
+
+### Counterfactual comparisons,not a speed benchmark
+
+Unit models reserve the entire installed-executable file,then assign the other700wholefiles by descending native file-span weight to the least-loaded lane. The model adds the maximum observed within-container residual plus maximum outside-container residual;this is a sensitivity allowance,not a proven future bound. It is **not** the allocation obtained merely by changing Vitest's shard count.
+
+E2E models reserve the entire progress configuration. The other lanes receive native Standard shards and the remaining seven whole owning configurations. One model redistributes all observed Standard elapsed;another holds its mean unattributed residual constant per new Standard lane. A stress calculation retains the largest residual instead. Queue availability,runner variance,changed setup/quotas and V8 overhead are unmeasured. All estimates assume sufficient parallel runners and unchanged fixed policy.
+
+| Layout | Matrix jobs | Extra matrix image builds | Illustrative main wall time before coverage | Worst-residual stress |
+|---|---:|---:|---|---|
+| Current4unit+4E2E |8 |0 |**38m33s measured** |Not a model |
+| Balanced4unit+unchanged4E2E |8 |0 |37m19s model;E2E remains critical |Not a measured gain |
+| **Balanced4unit+6E2E** |10 |+2 |**28m15s–29m51s models** |36m31s |
+| Balanced6unit+6E2E |12 |+4 |27m41s–29m51s models |36m31s |
+| Balanced8unit+8E2E |16 |+8 |26m49s–27m11s models |33m51s |
+
+These are **not measured speedups**,confidence intervals,guaranteed bounds or billing estimates. They exclude V8 instrumentation,blob/artifact transfer and coverage merge/setup/reporting. More partitions can increase consumed minutes;no account quota or price is assumed. The measured-run model supports a **4 unit + 6 E2E** cost-conscious pilot before paying for8+8. Coverage may change the critical path and therefore the eventual best unit count.
+
+### Proposed concrete layout
+
+The linked JSON materializes every unit file and reconciles exact disjoint ownership:
+
+| Unit lane | Whole files | Cases in measured91097fc3input | Sum of native file-span weights |
+|---|---:|---:|---|
+| Installed executable only |1 |459 |19m03s |
+| Balanced remaining lane2 |233 |3940 |20m29s |
+| Balanced remaining lane3 |234 |4639 |20m29s |
+| Balanced remaining lane4 |233 |3288 |20m29s |
+
+These case counts describe the old measured input,not a fresh pre-body plan. A private exact-file CI include/manifest must select each wholefile once;do not apply `--shard` a second time to an already assigned list or use substring/grep filters. New/missing/duplicate files must fail ownership validation. Full-root/localparity and the separate manual4partition/3pass mode retain their complete original scopes.
+
+| E2E lane | Native Standard shard | Whole dedicated owners |
+|---|---|---|
+| 1 |None |progress |
+| 2 |1/5 |linked |
+| 3 |2/5 |interactions |
+| 4 |3/5 |demo |
+| 5 |4/5 |locale,title |
+| 6 |5/5 |pane,workspace |
+
+Six jobs therefore require **five**,not six,Standard shards. Preserve native serial grouping,independent owning hosts,all eight dedicated configs exactly once,one worker/retry0 and separate artifacts. Update workflow/dispatcher/ownership/accounting guards together. Unit parallelism remains4;browser max-parallel becomes6,for up to12ordinary consumer jobs including typecheck/production,excluding the earlier input producer and separate Demo workflow. This fanout/cost is proposed,not enabled. Preserve `ci-success`;review actual required-check settings before any context rename.
+
+### Integrating coverage without replaying the full test suite
+
+| Option | Benefit | Cost/risk |
+|---|---|---|
+| Extra complete `make test-coverage` job |Simplest existing full-root collector/unchanged thresholds |Duplicates the entire unit body alongside ordinary tests;adds build/runtime and can dominate the critical path |
+| **V8 on existing unit lanes + aggregate merge** |Same native test executions;all source counters merged once |V8 overhead and merge/artifact work still cost time;requires explicit partial-collection semantics and completeness guards |
+
+Vitest5.0.3 documents [blob shards and coverage merge](https://github.com/vitest-dev/vitest/blob/v5.0.3/docs/guide/features.md),[merge-reports](https://github.com/vitest-dev/vitest/blob/v5.0.3/docs/guide/cli.md) and [coverage thresholds](https://github.com/vitest-dev/vitest/blob/v5.0.3/docs/config/coverage.md). This is an API/static-source design basis,**not an executed merge qualification**. Simply appending `--coverage` to every current shard would incorrectly check whole-project thresholds on each partial result.
+
+Proposed implementation boundaries:
+
+1. Instrument existing unit lanes,retaining their untouched native JSON,public final states,container and actual exits. Add a unique Vitest blob inside the already bounded copied coverage tree;keep partial JSON/HTML for diagnosis. Clearly label it partial,not global coverage. Do not silently relax the collector's existing missing/unsafe checks.
+2. Explicitly defer global threshold checking only in the partial-collection profile. Keep base/global **68statements/55branches/70functions/70lines** unchanged;the aggregate merge is the authoritative coverage gate. Do not average shard percentages.
+3. Require the exact expected lane/file identities,source revision,tool version and compatible source paths. Reject missing/duplicate/mismatched/unsafe/oversize reports. Native failed/upstream unreported results remain authoritative even if a blob says success or merged percentages pass. SIGSEGV waivers do not manufacture absent evidence.
+4. Merge native blobs without rerunning test bodies,then publish HTML/JSON/LCOV plus a GitHub step summary with global and Core/CLI/Server/Web counters and gaps. Distinguish replayed report events from new execution. Make enabled coverage a required `ci-success` dependency;missing/failed merge cannot be silently skipped.
+5. Retain the current TS/TSX/unimported source denominator and exclusions. Do not claim browser or emitted-child coverage without separate instrumentation. Use same-workflow read-only fork context,7day artifacts and native step summary;no new service,token,write permission or privileged workflow-run consumer. Blob/error payloads are not guaranteed secret scrubbers.
+6. Qualify narrowly with synthetic fixture data/loopback only:disjoint-source and unimportedTSX merge,all four metrics and unchanged aggregate thresholds,native failure despite JSONsuccess,pending/missing/duplicate/version/source mismatch,unsafe/path/size limits and artifact retention. No full campaign is needed merely to test these contracts. Current64MiB/file/256MiB/tree/10000entries/24level caps stay;review actual data before proposing any increase.
+
+The first real coverage baseline remains unknown and may legitimately fail unchanged thresholds after the TSX denominator correction. Do not lower them automatically. With coverage,the model becomes `max(E2E,unit+V8overhead+merge/setup/export)+workflowoverhead`;the table above does not predict that duration. A merge job may add an image build,or require separately reviewed immutable image reuse;neither is hidden in the +2matrix-build figure.
+
+### Required arbitration and next qualification
+
+Recommended first policy:approve the4+6layout,then add an **opt-in single-pass coverage mode** to the existing workflow,defaultfalse,with reproducibilityfalse;reject combining it with the existing three-pass campaign. When selected,its aggregate gate is mandatory. Measure that first coverage pilot before deciding whether every PR should pay the overhead or whether6unit lanes become useful. The alternative is coverage on every PR immediately,with unmeasured cost/threshold failure risk;that needs explicit user choice. No dispatch follows merely from approving code preparation.
+
+Docker metadata/source/ownership/status verification PASS;`make lint-docs` PASS(162files/2184links);`git diff --check` PASS. No test campaign follows this planning work. **CI-03 is still ABSENT**,COV-02PARTIAL,and the tracker remains23DONE/11PARTIAL/1ABSENT/35=65.7%closure. A plan or supported library flag is not delivered CI coverage or a reviewed baseline.
