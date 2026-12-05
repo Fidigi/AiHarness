@@ -37,6 +37,9 @@ yarn-error.log*
 playwright-report/
 test-results/
 unit-test-results/
+coverage-input/
+coverage-results/
+coverage-merge-blobs/
 repro-results/
 repro-image/
 

@@ -18,6 +18,8 @@ PROD_BIND_ADDRESS  ?= 127.0.0.1
 PROD_PORT          ?= 3080
 PROD_DOCKER_ARGS   ?=
 E2E_DOCKER_ARGS    ?= --shm-size=1g
+COVERAGE_INPUT    ?= coverage-input
+COVERAGE_OUTPUT   ?= coverage-results
 
 # Couleurs pour le terminal
 GREEN  := \033[0;32m
@@ -76,7 +78,7 @@ help: ## Afficher cette aide
 prepare-plantuml: ## Acquérir une fois ou vérifier le JAR PlantUML épinglé
 	bash .docker/prepare-plantuml.sh
 
-build-test build-prod typecheck test test-watch test-coverage test-architecture test-parity test-e2e test-accessibility shell: prepare-plantuml
+build-test build-prod typecheck test test-watch test-coverage test-coverage-merge test-architecture test-parity test-e2e test-accessibility shell: prepare-plantuml
 
 build-test: ## Construire l'image de test
 	@printf "$(YELLOW)[BUILD] Construction de l'image de test...$(NC)\n"
@@ -172,6 +174,12 @@ test-coverage: ## Lancer les tests avec couverture dans Docker (rebuild inclus)
 	bash .docker/run-unit.sh $(IMAGE_TEST_RUN) \
 		$(CONTAINER_PREFIX)-unit-cov-$(RUN_ID) \
 		unit-test-results/coverage-$(RUN_ID) --coverage
+
+.PHONY: test-coverage-merge
+test-coverage-merge: ## Fusionner les quatre partitions instrumentées sans rejouer leurs tests
+	docker build -f .docker/Dockerfile.test --target test-runner -t $(IMAGE_TEST_RUN) .
+	bash .docker/run-coverage-merge.sh $(IMAGE_TEST_RUN) \
+		$(CONTAINER_PREFIX)-coverage-merge-$(RUN_ID) $(COVERAGE_INPUT) $(COVERAGE_OUTPUT)
 
 test-architecture: ## Vérifier les frontières architecturales dans Docker
 	docker build -f .docker/Dockerfile.test \

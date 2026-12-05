@@ -12,17 +12,17 @@ async function probe(options = {}) {
   const root = await mkdtemp(path.join(os.tmpdir(), 'aih-unit-export-'));
   try {
     const bin = path.join(root, 'bin'), log = path.join(root, 'docker.jsonl');
-    const output = options.coverage ? path.join(root, 'unit-test-results', 'coverage-fixture')
+    const output = options.merge ? path.join(root, 'merged') : options.partial ? path.join(root, 'unit-test-results', 'fixture') : options.coverage ? path.join(root, 'unit-test-results', 'coverage-fixture')
       : options.parity ? path.join(root, 'unit-test-results', 'parity-fixture') : path.join(root, 'results');
     await mkdir(bin);
-    if (options.parity || options.plantuml || options.coverage) {
+    if (options.parity || options.plantuml || options.coverage || options.partial || options.merge) {
       await mkdir(path.join(root, '.docker'));
-      for (const file of ['run-unit.sh', 'prepare-plantuml.sh', 'install-plantuml.mjs', 'plantuml.sha256']) {
+      for (const file of ['run-unit.sh', 'coverage-tree.sh', 'run-coverage-merge.sh', 'prepare-plantuml.sh', 'install-plantuml.mjs', 'plantuml.sha256']) {
         await copyFile(new URL(file, import.meta.url), path.join(root, '.docker', file));
       }
       await copyFile(new URL('../Makefile', import.meta.url), path.join(root, 'Makefile'));
       await copyFile('/usr/local/share/ai-harness/plantuml.jar', path.join(root, 'reference.jar'));
-      if (options.parity || options.coverage || options.cache) {
+      if (options.parity || options.coverage || options.partial || options.merge || options.cache) {
         await mkdir(path.join(root, 'build-inputs'));
         const jar = path.join(root, 'build-inputs', 'plantuml.jar');
         if (options.cache === 'symlink') await symlink(path.join(root, 'reference.jar'), jar);
@@ -30,6 +30,7 @@ async function probe(options = {}) {
         else await copyFile(path.join(root, 'reference.jar'), jar);
       }
     }
+    if (options.merge) await mkdir(path.join(root, 'inputs'));
     await writeFile(path.join(bin, 'docker'), `#!/usr/bin/env node
 import { appendFileSync, mkdirSync, readFileSync, writeFileSync, symlinkSync, linkSync, truncateSync } from 'node:fs';
 const args = process.argv.slice(2), [command] = args;
@@ -42,6 +43,7 @@ switch (command) {
   case 'inspect':
     process.stdout.write(JSON.stringify({ imageId: 'sha256:synthetic', status: 'exited', exitCode: Number(process.env.TEST_EXIT || 0), oomKilled: false })); break;
   case 'cp': {
+    if (args.at(-1).endsWith(':/app/coverage-input')) break;
     if (process.env.PREPARE) {
       if (args[1].includes(':/usr/local/share/')) writeFileSync(args.at(-1), process.env.BAD_JAR ? 'synthetic corrupt export' : readFileSync(process.env.JAR_FILE));
       break;
@@ -51,6 +53,12 @@ switch (command) {
       if (mode === 'missing') process.exit(1);
       if (mode === 'rootlink') { symlinkSync('/nonexistent/synthetic-coverage', directory); break; }
       mkdirSync(directory);
+      if (mode === 'blob') {
+        writeFileSync(directory + '/blob.json', 'synthetic blob');
+        writeFileSync(directory + '/shard.json', '{}');
+        break;
+      }
+      if (mode === 'merge') for (const name of ['coverage-summary.json', 'lcov.info', 'summary.md', 'merge.json']) writeFileSync(directory + '/' + name, '{}');
       writeFileSync(directory + '/coverage-final.json', '{"synthetic":true}');
       if (mode !== 'partial') writeFileSync(directory + '/index.html', '<html>synthetic coverage</html>');
       if (mode === 'symlink') symlinkSync('/nonexistent/synthetic-coverage', directory + '/linked');
@@ -75,17 +83,21 @@ switch (command) {
     // The executable mock is ESM without relying on the fixture directory's package type.
     await writeFile(path.join(root, 'package.json'), '{"type":"module"}');
     if (options.existing) { await mkdir(output); await writeFile(path.join(output, 'prior'), 'unchanged'); }
-    const command = options.parity || options.plantuml || options.coverage ? 'make' : 'bash';
-    const args = options.coverage ? ['test-coverage', 'IMAGE_TEST_RUN=synthetic-image', 'CONTAINER_PREFIX=synthetic', 'RUN_ID=fixture']
+    const command = options.parity || options.plantuml || options.coverage || options.partial || options.merge ? 'make' : 'bash';
+    const args = options.partial ? ['test', 'IMAGE_TEST_RUN=synthetic-image', 'CONTAINER_PREFIX=synthetic', 'RUN_ID=fixture',
+      'TEST_ARGS=--shard=1/4 --coverage --config=vitest.coverage-ci.config.ts']
+      : options.merge ? ['test-coverage-merge', 'IMAGE_TEST_RUN=synthetic-image', 'CONTAINER_PREFIX=synthetic', 'RUN_ID=fixture', 'COVERAGE_INPUT=inputs', 'COVERAGE_OUTPUT=merged']
+      : options.coverage ? ['test-coverage', 'IMAGE_TEST_RUN=synthetic-image', 'CONTAINER_PREFIX=synthetic', 'RUN_ID=fixture']
       : options.plantuml ? [options.build ? 'build-test' : 'prepare-plantuml'] : options.parity
       ? ['test-parity', 'IMAGE_TEST_RUN=synthetic-image', 'CONTAINER_PREFIX=synthetic', 'RUN_ID=fixture']
       : [runner, 'synthetic-image', 'synthetic-container', output, '--shard=3/4', 'path with spaces.test.ts'];
     const run = () => execute(command, args, { cwd: root,
       env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, PROBE_LOG: log,
         CREATE_EXIT: String(options.createExit ?? 0), TEST_EXIT: String(options.exit ?? 0), REPORT_MODE: options.report ?? 'present',
-        OUTCOMES_MODE: options.outcomes ?? options.report ?? 'present', COVERAGE_MODE: options.coverageReport ?? 'present',
+        OUTCOMES_MODE: options.outcomes ?? options.report ?? 'present', COVERAGE_MODE: options.coverageReport ?? (options.partial ? 'blob' : options.merge ? 'merge' : 'present'),
+        COVERAGE_CONTEXT: 'a'.repeat(40) + ':123:1',
         PREPARE: options.plantuml ? '1' : '', JAR_FILE: path.join(root, 'reference.jar'), BAD_JAR: options.badExport ? '1' : '',
-        PLANTUML_OFFLINE: options.offline || options.parity || options.coverage ? '1' : '0' },
+        PLANTUML_OFFLINE: options.offline || options.parity || options.coverage || options.partial || options.merge ? '1' : '0' },
     }).then(value => ({ ...value, code: 0 }), error => ({ code: error.code, stderr: error.stderr }));
     const result = await run();
     if (options.twice && result.code === 0) assert.equal((await run()).code, 0);
@@ -102,6 +114,42 @@ switch (command) {
       prior: await read('prior').catch(() => undefined) };
   } finally { await rm(root, { recursive: true, force: true }); }
 }
+
+test('opt-in partial coverage keeps its blob/context and native exits without pretending HTML exists', async () => {
+  for (const exit of [0, 1, 137]) {
+    const result = await probe({ partial: true, exit });
+    assert.equal(result.code, exit === 0 ? 0 : 2);
+    assert.equal(result.receipt.runnerExitCode, exit);
+    assert.equal(result.receipt.coverage, 'partial');
+    assert.equal(result.receipt.exportFailed, false);
+    assert.equal(result.coverageIndex, undefined);
+    const create = result.calls.find(args => args[0] === 'create');
+    assert.ok(create.includes('COVERAGE_CONTEXT=' + 'a'.repeat(40) + ':123:1'));
+    assert.ok(create.includes('--reporter=/app/.docker/coverage-shard.mjs'));
+    assert.ok(create.includes('--coverage.reportsDirectory=/app/test-results/unit/coverage'));
+  }
+  const missing = await probe({ partial: true, coverageReport: 'missing' });
+  assert.equal(missing.code, 2); assert.equal(missing.receipt.exportFailed, true);
+});
+
+test('Make coverage merge exports before deletion and keeps simulated nonzero dispositions', async () => {
+  for (const exit of [0, 1, 137]) {
+    const result = await probe({ merge: true, exit });
+    assert.equal(result.code, exit === 0 ? 0 : 2);
+    assert.equal(result.receipt.kind, 'coverage-merge-replay');
+    assert.equal(result.receipt.runnerExitCode, exit);
+    assert.equal(result.receipt.coverage, 'copied');
+    assert.equal(result.receipt.exportFailed, false);
+    const create = result.calls.find(args => args[0] === 'create');
+    assert.ok(create.includes('.docker/coverage-ci.mjs'));
+    assert.ok(!create.includes('npm'));
+    assert.ok(result.calls.findIndex(args => args[0] === 'cp' && args[1].endsWith('/coverage')) < result.calls.findIndex(args => args[0] === 'rm'));
+  }
+  const unsafe = await probe({ merge: true, coverageReport: 'symlink' });
+  assert.equal(unsafe.code, 2); assert.equal(unsafe.receipt.coverage, 'rejected');
+  const missing = await probe({ merge: true, coverageReport: 'missing', exit: 137 });
+  assert.equal(missing.receipt.runnerExitCode, 137); assert.equal(missing.receipt.exportFailed, true);
+});
 
 test('success retains JSON, selected container identity and exact unchanged test arguments', async () => {
   const result = await probe();

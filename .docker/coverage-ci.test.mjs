@@ -1,0 +1,126 @@
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { mkdtemp, mkdir, readFile, rm, symlink, writeFile } from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import test from 'node:test';
+import base from '../vitest.config.ts';
+import CoverageShard from './coverage-shard.mjs';
+import { manifest, summary, validateInputs } from './coverage-ci.mjs';
+
+const context = 'a'.repeat(40) + ':321:1';
+async function fixture(t) {
+  const input = await mkdtemp(path.join(os.tmpdir(), 'aih-coverage-input-'));
+  t.after(() => rm(input, { recursive: true, force: true }));
+  const expected = { root: '/app', digest: 'synthetic-source-digest', tests: [1, 2, 3, 4].map(n => `packages/core/src/${n}.test.ts`) };
+  const directories = [];
+  for (const index of [1, 2, 3, 4]) {
+    const directory = path.join(input, `unit-results-partition-${index}-attempt-1`, '123'); directories.push(directory);
+    await mkdir(path.join(directory, 'coverage'), { recursive: true });
+    const files = [expected.tests[index - 1]], name = '/app/' + files[0];
+    const blob = ['synthetic blob, not a native integration pass', index];
+    const values = {
+      'coverage/shard.json': { version: 1, context, root: '/app', digest: expected.digest, vitestVersion: '5.0.3', shard: { index, count: 4 }, discoveredFiles: expected.tests, files, startedAt: 1, finishedAt: 2 },
+      'export.json': { runnerExitCode: 0, report: 'copied', outcomes: 'copied', exportFailed: false, coverage: 'partial' },
+      'container.json': { exitCode: 0, oomKilled: false, startedAt: '2026-12-05T00:00:00Z', finishedAt: '2026-12-05T00:00:01Z' },
+      'vitest.json': { success: true, numTotalTests: 1, testResults: [{ name, assertionResults: [{ ancestorTitles: ['scope'], title: 'case', status: 'passed' }] }] },
+      'outcomes.json': { version: 1, unhandledErrors: 0, cases: [{ file: name, id: 'id', name: 'scope > case', mode: 'run', state: 'passed' }] },
+      'coverage/blob.json': blob,
+    };
+    values['coverage/shard.json'].blobSha256 = createHash('sha256').update(JSON.stringify(blob)).digest('hex');
+    for (const [file, value] of Object.entries(values)) await writeFile(path.join(directory, file), JSON.stringify(value));
+  }
+  return { input, expected, directories };
+}
+async function change(directory, file, mutate) {
+  const target = path.join(directory, file), value = JSON.parse(await readFile(target, 'utf8'));
+  mutate(value); await writeFile(target, JSON.stringify(value));
+}
+
+test('coverage mode is default-off, mutually exclusive and required only when selected', async () => {
+  const workflow = await readFile('.github/workflows/ci.yml', 'utf8');
+  assert.match(workflow, /coverage:\n        description:[^\n]*\n        type: boolean\n        default: false/);
+  assert.match(workflow, /inputs.coverage && inputs.reproducibility/);
+  assert.match(workflow, /!inputs.coverage \|\| needs.coverage.result == 'success'/);
+  assert.match(workflow, /always\(\) && inputs.coverage && !inputs.reproducibility/);
+  assert.match(workflow, /pattern: unit-results-partition-\*-attempt-\$\{\{ github.run_attempt \}\}/);
+  assert.match(workflow, /GITHUB_STEP_SUMMARY/); assert.match(workflow, /contents: read/);
+  assert.doesNotMatch(workflow, /pull_request_target|workflow_run|contents: write|id-token:/);
+  assert.equal((workflow.match(/partition: \[1, 2, 3, 4\]/g) ?? []).length, 3);
+  assert.ok(!(await readFile('vitest.config.ts', 'utf8')).includes('COVERAGE_CONTEXT'));
+});
+
+test('only the partial config defers thresholds, preserving all source/test/runtime scope', async () => {
+  const previous = process.env.COVERAGE_CONTEXT; process.env.COVERAGE_CONTEXT = context;
+  try {
+    const { default: partial } = await import('../vitest.coverage-ci.config.ts');
+    assert.deepEqual(partial.test.include, base.test.include); assert.deepEqual(partial.test.exclude, base.test.exclude);
+    assert.deepEqual(partial.test.coverage, { ...base.test.coverage, thresholds: undefined, reporter: [] });
+    assert.deepEqual(base.test.coverage.thresholds, { statements: 68, branches: 55, functions: 70, lines: 70 });
+    assert.equal(partial.test.maxWorkers, base.test.maxWorkers);
+  } finally { if (previous === undefined) delete process.env.COVERAGE_CONTEXT; else process.env.COVERAGE_CONTEXT = previous; }
+});
+
+test('four native receipts and disjoint file plans corroborate terminal cases', async t => {
+  const f = await fixture(t), result = await validateInputs(f.input, context, f.expected);
+  assert.equal(result.cases, 4); assert.equal(result.blobs.length, 4);
+  assert.deepEqual(result.timings.map(t => t.containerSeconds), [1, 1, 1, 1]);
+});
+
+test('missing, duplicate, stale and native-failed partitions never become complete coverage', async t => {
+  const mutations = [
+    f => rm(f.directories[3], { recursive: true }),
+    f => change(f.directories[0], 'export.json', r => { r.runnerExitCode = 137; }),
+    f => change(f.directories[0], 'container.json', r => { r.oomKilled = true; }),
+    f => change(f.directories[0], 'outcomes.json', r => { r.cases[0].state = 'pending'; }),
+    f => change(f.directories[0], 'outcomes.json', r => { r.unhandledErrors = 1; }),
+    f => change(f.directories[0], 'coverage/shard.json', r => { r.files = [f.expected.tests[1]]; }),
+    f => change(f.directories[0], 'coverage/shard.json', r => { r.context = 'b'.repeat(40) + ':321:1'; }),
+    f => change(f.directories[0], 'coverage/shard.json', r => { r.digest = 'stale'; }),
+    f => change(f.directories[0], 'coverage/shard.json', r => { r.discoveredFiles.pop(); }),
+    f => writeFile(path.join(f.directories[0], 'coverage/blob.json'), 'different blob'),
+    f => change(f.directories[0], 'coverage/shard.json', r => { r.vitestVersion = 'wrong-version'; }),
+    f => change(f.directories[0], 'coverage/shard.json', r => { r.finishedAt = null; }),
+    async f => { const blob = path.join(f.directories[0], 'coverage/blob.json'); await rm(blob); await symlink('/nonexistent/synthetic-secret', blob); },
+  ];
+  for (const mutate of mutations) { const f = await fixture(t); await mutate(f); await assert.rejects(validateInputs(f.input, context, f.expected)); }
+});
+
+test('package summaries sum counters rather than averaging percentages and reject missing sources', () => {
+  const sources = ['packages/core/src/a.ts', 'packages/web/src/b.tsx'];
+  const metrics = (total, covered) => Object.fromEntries(['lines', 'branches', 'functions', 'statements'].map(k => [k, { total, covered }]));
+  const data = { total: metrics(10, 8), '/app/packages/core/src/a.ts': metrics(2, 1), '/app/packages/web/src/b.tsx': metrics(8, 7) };
+  const text = summary(data, sources, '/app');
+  assert.match(text, /80.00% \(8\/10\)/); assert.match(text, /50.00% \(1\/2\)/); assert.match(text, /87.50% \(7\/8\)/);
+  assert.match(text, /n\/a \(0\/0\)/);
+  assert.throws(() => summary(data, sources.slice(0, 1), '/app'));
+});
+
+test('reporter separates unsharded discovery from native terminal module ownership', async t => {
+  const output = await mkdtemp(path.join(os.tmpdir(), 'aih-coverage-lifecycle-'));
+  t.after(() => rm(output, { recursive: true, force: true }));
+  const previous = process.env.COVERAGE_CONTEXT; process.env.COVERAGE_CONTEXT = context;
+  try {
+    const reporter = new CoverageShard(), root = process.cwd();
+    reporter.onInit({ version: '5.0.3', config: { root, shard: { index: 1, count: 4 }, coverage: { reportsDirectory: output } } });
+    const specs = ['first', 'second'].map(name => ({ moduleId: path.join(root, `packages/core/src/${name}.test.ts`) }));
+    await reporter.onTestRunStart(specs);
+    reporter.blob = { onTestRunEnd: () => writeFile(path.join(output, 'blob.json'), 'synthetic lifecycle blob') };
+    await reporter.onTestRunEnd([specs[0]], []);
+    const meta = JSON.parse(await readFile(path.join(output, 'shard.json'), 'utf8'));
+    assert.deepEqual(meta.files, ['packages/core/src/first.test.ts']);
+    assert.deepEqual(meta.discoveredFiles, ['packages/core/src/first.test.ts', 'packages/core/src/second.test.ts']);
+  } finally { if (previous === undefined) delete process.env.COVERAGE_CONTEXT; else process.env.COVERAGE_CONTEXT = previous; }
+});
+
+test('source fingerprint includes unimported TSX and test bytes, excluding declarations', async t => {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'aih-coverage-source-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  await mkdir(path.join(root, 'packages/web/src'), { recursive: true }); await mkdir(path.join(root, '.docker'));
+  for (const file of ['package.json', 'package-lock.json', 'vitest.config.ts', 'vitest.coverage-ci.config.ts', '.docker/coverage-ci.mjs', '.docker/coverage-shard.mjs',
+    'packages/web/src/unused.tsx', 'packages/web/src/a.test.tsx', 'packages/web/src/vite-env.d.ts']) await writeFile(path.join(root, file), 'synthetic');
+  const before = await manifest(root, base);
+  assert.deepEqual(before.sources, ['packages/web/src/unused.tsx']); assert.deepEqual(before.tests, ['packages/web/src/a.test.tsx']);
+  await writeFile(path.join(root, 'packages/web/src/unused.tsx'), 'changed');
+  assert.notEqual((await manifest(root, base)).digest, before.digest);
+});

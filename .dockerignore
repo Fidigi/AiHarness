@@ -35,6 +35,9 @@ yarn-debug.log*
 playwright-report/
 test-results/
 unit-test-results/
+coverage-input/
+coverage-results/
+coverage-merge-blobs/
 repro-results/
 repro-image/
 
@@ -55,6 +58,11 @@ repro-image/
 !.docker/run-e2e.mjs
 !.docker/run-unit.sh
 !.docker/run-unit.test.mjs
+!.docker/coverage-tree.sh
+!.docker/coverage-ci.mjs
+!.docker/coverage-ci.test.mjs
+!.docker/coverage-shard.mjs
+!.docker/run-coverage-merge.sh
 !.docker/run-repro.mjs
 !.docker/run-repro.test.mjs
 !.docker/unit-inventory.mjs

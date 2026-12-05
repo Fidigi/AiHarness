@@ -11,6 +11,10 @@ on:
         description: 'Run three complete test passes on one frozen image (about 3x test cost)'
         type: boolean
         default: false
+      coverage:
+        description: 'Instrument the ordinary unit partitions and require merged coverage (single pass)'
+        type: boolean
+        default: false
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}-${{ inputs.reproducibility && github.run_id || 'normal' }}
@@ -21,12 +25,18 @@ permissions:
 
 env:
   PLANTUML_OFFLINE: '1'
+  COVERAGE_CONTEXT: ${{ github.sha }}:${{ github.run_id }}:${{ github.run_attempt }}
 
 jobs:
   plantuml:
     name: Prepare pinned PlantUML input
     runs-on: ubuntu-latest
     steps:
+      - name: Reject combined optional campaigns
+        if: ${{ inputs.coverage && inputs.reproducibility }}
+        run: |
+          echo 'Coverage is a single-pass mode, not the three-pass reproducibility campaign.'
+          exit 1
       - uses: actions/checkout@v5
       - name: Restore exact pinned input
         id: plantuml-cache
@@ -93,7 +103,12 @@ jobs:
           path: build-inputs/
 
       - name: Run isolated Vitest partition (Docker)
-        run: make test TEST_ARGS='--shard=${{ matrix.partition }}/4'
+        run: |
+          args='--shard=${{ matrix.partition }}/4'
+          if [[ '${{ inputs.coverage }}' == 'true' ]]; then
+            args="$args --coverage --config=vitest.coverage-ci.config.ts"
+          fi
+          make test TEST_ARGS="$args"
 
       - name: Upload available unit results and container disposition
         if: ${{ !cancelled() }}
@@ -155,15 +170,49 @@ jobs:
       - name: Build production Docker image
         run: make build-prod
 
+  coverage:
+    name: Merge opt-in unit coverage
+    needs: [plantuml, test]
+    if: ${{ always() && inputs.coverage && !inputs.reproducibility && needs.plantuml.result == 'success' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v6
+        with:
+          name: plantuml-input-attempt-${{ github.run_attempt }}
+          path: build-inputs/
+      - uses: actions/download-artifact@v6
+        with:
+          pattern: unit-results-partition-*-attempt-${{ github.run_attempt }}
+          path: coverage-input/
+      - name: Validate and merge all four native partitions (Docker)
+        run: make test-coverage-merge
+      - name: Publish coverage summary
+        if: ${{ !cancelled() }}
+        run: |
+          if [[ -f coverage-results/coverage/summary.md ]]; then
+            cat coverage-results/coverage/summary.md >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo 'Coverage unavailable or incomplete; see failed steps and native receipts.' >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Upload coverage and native merge disposition
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v6
+        with:
+          name: unit-coverage-attempt-${{ github.run_attempt }}
+          path: coverage-results/
+          retention-days: 7
+          if-no-files-found: warn
+
   ci-success:
     name: ${{ inputs.reproducibility && 'Excluded ordinary CI gate' || 'CI success' }}
     if: ${{ always() && !inputs.reproducibility }}
-    needs: [plantuml, typecheck, test, test-e2e, build-prod]
+    needs: [plantuml, typecheck, test, test-e2e, build-prod, coverage]
     runs-on: ubuntu-latest
     steps:
       - name: Check required jobs
         run: |
-          if [[ "${{ needs.plantuml.result == 'success' && needs.typecheck.result == 'success' && needs.test.result == 'success' && needs.test-e2e.result == 'success' && needs.build-prod.result == 'success' }}" != "true" ]]; then
+          if [[ "${{ needs.plantuml.result == 'success' && needs.typecheck.result == 'success' && needs.test.result == 'success' && needs.test-e2e.result == 'success' && needs.build-prod.result == 'success' && (!inputs.coverage || needs.coverage.result == 'success') }}" != "true" ]]; then
             echo "One or more required jobs did not succeed."
             exit 1
           fi

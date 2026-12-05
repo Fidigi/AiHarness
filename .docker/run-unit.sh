@@ -13,17 +13,16 @@ for argument in "$@"; do
     coverage_args=(--coverage.reportsDirectory=/app/test-results/unit/coverage)
   fi
 done
-validate_coverage() {
-  local directory=$1 bad entries
-  [ -d "$directory" ] && [ ! -L "$directory" ] || return 1
-  bad=$(find "$directory" -mindepth 1 \( \( ! -type f ! -type d \) -o \( -type f -links +1 \) \) -print -quit 2>/dev/null) || return 1
-  [ -z "$bad" ] || return 1
-  bad=$(find "$directory" -mindepth 25 -print -quit 2>/dev/null) || return 1
-  [ -z "$bad" ] || return 1
-  entries=$(find "$directory" -mindepth 1 -printf '.' 2>/dev/null | wc -c) || return 1
-  [ "$entries" -le 10000 ] || return 1
-  find "$directory" -type f -printf '%s\n' 2>/dev/null | awk '{ if ($1 > 67108864) invalid=1; total+=$1 } END { exit (invalid || total > 268435456) }'
-}
+source "$(dirname "$0")/coverage-tree.sh"
+partial=false
+docker_env=(-e CI=true)
+partial_args=()
+if [[ " $* " == *' --config=vitest.coverage-ci.config.ts '* ]]; then
+  [[ $# = 3 && " $* " == *' --coverage '* && " $* " =~ ' --shard='[1-4]'/4 ' && ${COVERAGE_CONTEXT:-} =~ ^[a-f0-9]{40}:[0-9]+:[0-9]+$ ]] || exit 2
+  partial=true
+  docker_env+=(-e "COVERAGE_CONTEXT=$COVERAGE_CONTEXT")
+  partial_args=(--reporter=/app/.docker/coverage-shard.mjs)
+fi
 mkdir -p "$(dirname "$output")"
 mkdir "$output" # Refuse stale evidence rather than overwriting another invocation.
 created=0
@@ -57,7 +56,11 @@ cleanup() {
       if [ -e "$output/coverage" ] || [ -L "$output/coverage" ]; then
         if validate_coverage "$output/coverage"; then
           coverage=incomplete
-          if "$coverage_copied" && [ -s "$output/coverage/coverage-final.json" ] && [ -s "$output/coverage/index.html" ]; then coverage=copied; fi
+          if "$coverage_copied"; then
+            if "$partial"; then
+              if [ -s "$output/coverage/blob.json" ] && [ -s "$output/coverage/shard.json" ]; then coverage=partial; fi
+            elif [ -s "$output/coverage/coverage-final.json" ] && [ -s "$output/coverage/index.html" ]; then coverage=copied; fi
+          fi
         else
           coverage=rejected
           rm -rf "$output/coverage"
@@ -72,7 +75,7 @@ cleanup() {
   fi
   if "$coverage_requested"; then
     coverage_metadata=",\"coverage\":\"$coverage\""
-    if [ "$coverage" != copied ]; then
+    if [ "$coverage" != copied ] && { ! "$partial" || [ "$coverage" != partial ]; }; then
       export_failed=true
       printf '%s\n' 'COVERAGE_REPORT_UNAVAILABLE: retain native failure/partial evidence, never infer a complete coverage result.' >&2
     fi
@@ -84,7 +87,7 @@ cleanup() {
 trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
-docker create --name "$container" -e CI=true "$image" \
-  npm test -- "$@" --reporter=default --reporter=json --reporter=/app/.docker/unit-outcomes.mjs --outputFile.json=/app/test-results/unit/vitest.json "${coverage_args[@]}" >/dev/null
+docker create --name "$container" "${docker_env[@]}" "$image" \
+  npm test -- "$@" --reporter=default --reporter=json --reporter=/app/.docker/unit-outcomes.mjs --outputFile.json=/app/test-results/unit/vitest.json "${coverage_args[@]}" "${partial_args[@]}" >/dev/null
 created=1
 docker start --attach "$container"
