@@ -1,8 +1,8 @@
 # Audit Report — AiHarness Test Coverage, Reliability and CI Efficiency
 
-> **Status: IN PROGRESS** (2026-12-04)
+> **Status: IN PROGRESS** (2026-12-05)
 >
-> §84 executes the user's **single authorized complete Makecoverageattempt** on e5000b13. It stops during image construction:4workspace builds/10packagingcontrols PASS,then41namedlauncherPASS/oneE2Econtrol-file processfailure/19declared results unreported. Make2/Nodeparent1;childcode/signal/cause unknown. RootVitestcoverage/collector **not-run**,no baseline or metrics generated,no retry. Tracker **23DONE/11PARTIAL/1ABSENT;65.7%closure** unchanged. Further targeted diagnostic/another attempt requires userarbitration;no push/dispatch or native-cause claim.
+> §85 completes the separately authorized bounded diagnosis:4known synthetic faults are distinguished,then3instrumented local60-control gates eachPASS(parent0/signal:null),180named executions. The §84failure **is not reproduced**;its underlying type remainsUNKNOWN. User now explicitly waives observedSIGSEGV as nonblocking host incidents;raw failures remain failures and unknown errors are not presumedSIGSEGV. No Rootcoverage/browser/CIrun or permanentpipelinechange. Tracker **23DONE/11PARTIAL/1ABSENT;65.7%closure** unchanged.
 
 <details>
 <summary>Historical progress digest through §65 — not the current CI status</summary>
@@ -17,11 +17,11 @@ Source review and the first authenticated GitHub CI failure inventory are record
 |---|---|
 | Target observed | Repository test discovery/coverage, timeouts, reproducibility, parallel CI and report publication; lockfile-resolved Vitest/coverage-v8 5.0.3 and Playwright 1.63.0 |
 | Audited instance | Original source `09880957ae373987793dd878892796c2f7945ae5`; CI PR checkout `e9ef825e36f87b3128bb62b6d58328775e404d0f` has the same tree `8aa2069fdea61b90f8c07ee9d41b1bedf4494493`. Follow-up review starts at clean local `4d7d3655474c39f9bcd1708128a861258e76db1e`, whose changes since the original source are audit documentation only |
-| Audit date | Initial review2026-12-01; current terminal-CI review2026-12-04 |
-| Current reviewed source | Latest PR head `91097fc3ec6f6db80109e721ec5013301b25be47`;actual checkout merge `6950bb1e6c5eb8191ad29379b1710740bd71641f` confirmed by eleven producer/worker/build/typecheck logs. Both trees equal `d07254178d5e89fbedadec11ab2aed98787c1dd6`. §78 reviews terminalCI;local §79 changes only the synthetic Demo export fixture. Local §§80–82 start6d03b46e and qualify private helper/config/coverage changes;§83 startsf19c804a and qualifies reporting/retention with explicit retained-image/source-overlay/syntheticMake profiles. No new remote run. §84thenfreezes locale5000b13andexecutesoneactualMakecoverageattempt;buildfailsbeforeRootbody,so no whole-rootbaseline. Earlier local Rolldown/native and remote failure scopes remain separate |
+| Audit date | Initial review2026-12-01; current targeted-diagnostic review2026-12-05 |
+| Current reviewed source | Latest PR head `91097fc3ec6f6db80109e721ec5013301b25be47`;actual checkout merge `6950bb1e6c5eb8191ad29379b1710740bd71641f` confirmed by eleven producer/worker/build/typecheck logs. Both trees equal `d07254178d5e89fbedadec11ab2aed98787c1dd6`. §78 reviews terminalCI;local §79 changes only the synthetic Demo export fixture. Local §§80–82 start6d03b46e and qualify private helper/config/coverage changes;§83 startsf19c804a and qualifies reporting/retention with explicit retained-image/source-overlay/syntheticMake profiles. No new remote run. §84thenfreezes locale5000b13andexecutesoneactualMakecoverageattempt;buildfailsbeforeRootbody,so no whole-rootbaseline. §85starts localeed264b5for3bounded instrumentedNodegate slots with unchangedtracked/criticalinputs;temporaryreporter/supervisor outsideGit. Earlier local Rolldown/native and remote failure scopes remain separate |
 | Verified repeat input | `ce0ab70f54a55236826b1c398886c351f4257f31`, tree `58181cc351cd8e0f1ca17ea376d4390e2101f808`; manual campaign46945452424, independently reconciled in §64 |
 | Pinned source | Origin `https://github.com/Fidigi/AiHarness.git`; original baseline `09880957ae373987793dd878892796c2f7945ae5`,current reviewed PR head `91097fc3ec6f6db80109e721ec5013301b25be47` |
-| Detailed references | Current checkpoint in §2 and priorities in §10; source register in §8; dated inventories in §7; reporter contracts in §9; original CI evidence in §11 and subsequent scoped receipts in §12–84 |
+| Detailed references | Current checkpoint in §2 and priorities in §10; source register in §8; dated inventories in §7; reporter contracts in §9; original CI evidence in §11 and subsequent scoped receipts in §12–85 |
 
 **Objective:** Identify actionable improvements to test signal, useful coverage, wall time and reporting without removing CLI/API/browser/installed evidence or masking failures through retries, larger deadlines or reduced assertions. Interpret “more files in CI” as more independently schedulable jobs/partitions, not simply more test files.
 
@@ -39,10 +39,11 @@ Source review and the first authenticated GitHub CI failure inventory are record
 
 These statuses describe improvement criteria, not the percentage of tests passing, fixes implemented or code covered. `ABSENT` means the specified deliverable is absent from the reviewed checkout/configuration, not that no developer has ever produced it elsewhere. The **65.7% closure is not a test pass rate**:it counts23 verified criteria out of35,not passed cases or universal reliability.
 
-### Current Qualification Checkpoint — 2026-12-04 (§84)
+### Current Qualification Checkpoint — 2026-12-05 (§85)
 
 | Boundary / input | Established evidence | Still not established |
 |---|---|---|
+| Bounded Nodegate diagnosis (§85) |4synthetic negative calibrations distinguish assertion/uncaughtJS/timeout/intentionalSIGKILL.3localinstrumented60-control gates eachPASS,180namedpasses,all runnerparentscode0/signalnull/watchdogfalse. Earlierbuildsteps cache-reused,source/JARhashesstable |Historical§84failure not reproduced;underlyingtype remainsUNKNOWN. Reporter/supervisor/cacheprofile canperturbbehavior;not coldhostequivalence,flake rate,fixorRootcoveragebaseline. UserSIGSEGVwaiver doesnotclassifyunknownerrors |
 | Single authorized fullcoverageattempt (§84) |Realunfiltered/unsharded canonicalMakeoneattempt onfrozene5000b13,source/JARmanifestsstable.4workspace builds/10packaging PASS;41namedlauncherPASS,onefilelevelE2Econtrolfailure,19declaredresultsunreported. NativeNode1/build1/Make2,52swall |No candidateimage/Rootbody/coveragecollector/JSONHTML/metrics. Childcode/signal/cause/OOM unavailable—not assumedSIGSEGV. Oneattempt exhausted,no retry;COV-02PARTIAL |
 | Canonical coverage persistence (§83) |4newcontrols/all60launcher/all10packaging PASS. ActualMake syntheticPASS(native0) andassertionFAIL(native1/Make2) retainJSON+HTML;actualrootfocusedTSXthresholdFAIL(native1) retains547-entryJSON/HTMLaftercontainerremoval. Nativefailuresnotrewritten |Not a fullrootquality/per-packagebaseline,freshcandidatebuild,browser/subprocesscoverage or hostedpublication. TreechecksafterDockerCPdo notboundcopyI/O/hardloss. Fullbaselineattempt needsuserarbitration |
 | Installed helper retirement (§80) |Olddeadline/bytecontrolsbothFAILclosed=false;correctedowner8PASS,parity+strictrootPASS. ActualSIGKILL/close/PIDESRCH checked;legacy6args/result/channels/20s/1MiB unchanged |Not all descendant/processgroup/caller cancellation or completeinstalled/freshimage qualification;REL-03remainsPARTIAL |
@@ -178,7 +179,7 @@ All20 original FIX criteria are **DONE** after the individual §68 review. The d
 
 ## 5. Decisions and Accepted Gaps
 
-No accepted gaps. No permission is inferred to increase deadlines, enable blanket retries, suppress tests, lower coverage thresholds, regenerate visual baselines indiscriminately or remove installed/browser/account-isolation safeguards.
+No criterion-level accepted gaps. **Operational decision,2026-12-05:** the user reports known host instability and explicitly asks to ignore SIGSEGV. Treat explicitly observed SIGSEGV as **nonblocking host incidents**,retaining their exact native disposition/raw evidence rather than relabeling PASS. This is a user risk decision,not a recovered causal stack or closure of missing criteria. It does not waive assertions,timeouts,other signals,setup errors or unclassified failures;an unknown childexit is not presumedSIGSEGV. Missing/unreported evidence stays missing. No globalcampaign,retry-until-green,JITflag,deadline,threshold,security or screenshot-policy change is implied.
 
 | Decision | Evidence / needed input | Direction |
 |---|---|---|
@@ -219,6 +220,7 @@ No accepted gaps. No permission is inferred to increase deadlines, enable blanke
 |---|---|---|---|---|---|
 | 2026-12-03 | FIX-01–FIX-20,OBS-01,REL-01,REL-05,PERF-01/02 | PARTIAL → PARTIAL;finite full-test milestone consolidated | §64 and its versioned native inventory;source ce0ab70f | Previously executed Docker evidence verification:three complete12325-unit/912-browser passes,24 same-image dispositions,17 artifacts/48 reports and39711 native case executions reconciled | This row records established evidence,not new runtime execution. Ordinary typecheck/production were not repeated three times;historical failures/native causes stay separate |
 | 2026-12-03 | TST-02,OBS-01,REL-01/03 | PARTIAL → PARTIAL;manual-unit census boundary consolidated | §65 and its versioned census inventory;source493d69b2 | Previously executed40 controls,two complete6380-case catalogs,native/synthetic missing-report fixtures and production build;third collection fails/fourth not run | Failed complete collection is not replaced by the one-owner14-case diagnostic;no remote census qualification follows |
+| 2026-12-05 | OBS-01,REL-01 | States unchanged;boundeddiagnosis doesnotreconstructoldfailure |§85,node-gate-diagnostic-eed264b5.json;temporarypublicNode reporter/parentsupervisor |4knownnegative sensors distinguish types;initialprototypehookdeliversnoevents andisremovedbeforetarget.3diagnosticgate slots each60PASS/parent0/signalnull,caseidentitymultisets match,tracked/criticalhashesstable. No reproducedtargetfailure |User subsequentlywaives explicitSIGSEGV as nonblocking host incidents;unknown§84error notcoveredbyguess. No historicalsignal/cure or persistenttelemetry;Docker metadata/status verification PASS,docs162files/2183links PASS,diffcheck PASS |
 | 2026-12-04 | COV-02,OBS-01,REL-01 | States unchanged;one authorized canonicalattempt failed in build |§84,full-coverage-e5000b13.json;source/tree/pin/manifest receipts |One actualMakecoverage exits2after4workspace builds/10packagingPASS,thenNodegate41namedPASS/oneE2Efileprocessfailure/19unreported. Childcode/signal/causeunknown;Rootbody/collector/reports not-run. Manifestsstable52swall;Docker native/source/status verifier PASS,make lint-docs162files/2182links PASS,diff check PASS |No secondattempt/alternativeimage/filter/bodybypass;baselineunavailable,not fake0percent or failed12329cases. Furtherdiagnosticrequiresarbitration |
 | 2026-12-04 | COV-02,OBS-01 | COV-02 ABSENT → PARTIAL;23DONE/11PARTIAL/1ABSENT=35,65.7%closure |§83,coverage-retention-f19c804a.json;Make/collector/failure-reportingcontrols |OldactualMake retentionguardFAILmissingreceipt;candidate4new/60launcher/10packagingPASS. Actual syntheticMake success0/assertion1(Make2) and rootfocusedthreshold1 preserve native reports/HTMLafter removal. Unsafe/missing/incomplete collection negativevectors and simulated137retain originalcode |Not fullbaseline/per-package/CIpublication orhardlossIObound. Userarbitration needed before globalcoverageattempt;Docker source/native/persistence/status verifier PASS,make lint-docs162files/2181links PASS,diff check PASS |
 | 2026-12-04 | REL-02/03 | PARTIAL → PARTIAL;direct child failure retirement |§80,installed-process-retirement-6d03b46e.json;privatehelper+owner tests |Olddeadline/bytecases bothFAILclosed=false(6filteredskips);candidateowner8PASS,parity+strictmodifiedrootPASS. RealSIGKILL/close/PIDESRCH observed,firsterror/default20s/1MiB/argv/result/channels preserved |Not caller cancellation or descendant/process-tree/global installed proof;no push/hostedrun |
@@ -357,11 +359,11 @@ GitHub does not consume GitLab's `coverage_report` YAML. A workflow summary, dow
 
 ## 10. Proposed Rationalization Sequence
 
-### Current Next Actions After §84
+### Current Next Actions After §85
 
 | Priority | Criterion / next boundary | Required evidence / stopping rule |
 |---|---|---|
-| 1 | Userarbitration:targeted Nodefile-process observability |§84consumes the one fullMakecoverageauthorization and fails before Rootbody. DefaultNodegate reports onlytestfailed for e2e-suites.test.mjs. Askbefore a targeted diagnostic/observability qualification that captures value-free childcode/signal/phase without rerunning globalcoverage or adding JIT flags. No remaining blanket retry authorization;COV-02baseline remainsunavailable |
+| 1 | Userarbitration:persistent value-free Nodefile telemetry |§85uses the targeteddiagnosisauthorization:4sensorcontrols/3gate slots complete,butoldfailure not reproduced. Askbefore adding minimalcode/signal/failureType diagnostics tocanonicalbuild toclassify a futureoccurrence,or anyfurtherprobe. ExplicitSIGSEGV isnow nonblocking by userdecision,butunknownexit isnotpresumedSIGSEGV. No new Rootcoverage authorization or JITflags;COV-02baseline remainsunavailable |
 | 2 | REL-02/03:remaining process ownership |§80 now fixes installed-process.ts direct-child earlyrejection with8owner/two compilerchecks;§67 fixes anothermeasuredhelper. Caller cancellation,descendant trees and other owner-specific helpers remain unqualified;preserve20s/1MiB/parent bounds and do not infer descendantsleaked fromstaticrisk |
 | 3 | OBS-01/TST-02/REL-03:classify the incomplete unit census | Preserve the third-partition exit1/unhandled error and14 missing registrations;capture bounded error/process dispositions at that boundary. The owner-only14-case success is not a replacement. No unchanged retry-until-green or inferred SIGSEGV |
 | 4 | Complete independent discovery/phase accounting | Qualify all four unit catalogs and their early publication/reconciliation on an expressly authorized scope;add independent browser discovery preserving all nine owning configs. Keep setup/native/absent results distinct and never fabricate passes/skips |
@@ -2574,3 +2576,42 @@ Default reporter case delivery can be buffered/lost;the nineteen missing termina
 The single authorized attempt is exhausted. No unchangedbuild/Rootretry,alternate image,filtered body run,extra typecheck,global JIT flag or reporter change is executed afterward. Only source/metadata/document review follows. Prior local49/60-control and similar file-level incidents are separate receipts;similar symptoms do not diagnose a shared cause. Earlier maingreen/standalonered/localRolldown and workerSIGSEGV outcomes remain unchanged.
 
 Docker native/source/status verification PASS;`make lint-docs` PASS(162files/2182links);`git diff --check` PASS. **COV-02 staysPARTIAL**,CI-03ABSENT,and tracker stays **23 DONE/11 PARTIAL/1 ABSENT;65.7%closure**. The next useful arbitration is a specifically bounded diagnostic/observability task for this Nodefile-process failure,retaining childcode/signal/phase without a new globalcoverage run or changed runtime profile. No further attempt is implicitly authorized.
+
+## 85. Bounded Diagnostic Distinguishes Known Error Types,But Does Not Reproduce the Historical Failure
+
+The user separately authorizes a diagnostic to identify the error type. The [sanitized diagnostic receipt](./evidence/node-gate-diagnostic-eed264b5.json) pins localeed264b5and the unchanged tracked/critical/JARmanifests. The predeclared cap is four known synthetic sensor controls,then at most three instrumented executions of the original five-file/60-control Nodegate,stopping at the first targetfailure. No new Rootcoverage,Vitestglobal,browser or CIcampaign is admitted.
+
+### Calibrate error evidence,not a guessed exit-code convention
+
+A temporary reporter reads the public Node testevent stream and projects bounded own-data name/code/failureType/exitCode/signal/cause fields;an external Node supervisor records the actual runnerparent close/code/signal. Raw messages/stderr remain local,not arbitrary versioned exception dumps. All four intentional negative controls return parent1and show distinct metadata:
+
+| Known synthetic control | Actual diagnostic evidence |
+|---|---|
+| Assertion |Causecode **ERR_ASSERTION** under ERR_TEST_FAILURE/testCodeFailure |
+| Uncaught JavaScript |Filefailure exitCode1/signalnull plus known synthetic uncaught-exception stderr |
+| Test timeout |Failuretype **testTimeoutFailure**,original20mscontroltimeout |
+| Deliberately killed worker |Public filefailure **exitCode:null,signal:SIGKILL**;not a spontaneousSIGSEGV |
+
+An initially attempted parentprototype hook delivers no NODE_CHILD events in calibration. It is not counted as working evidence:the unused preloader is removed before targetexecution. The public reporter and externalparent sensor already distinguish all four controls;target worker fields would come from public Nodefailuremetadata,not a separately observed workerPID. No production event is delayed/replaced,signal intercepted or optimizationflag added.
+
+### Three declared target slots,not retries-until-green
+
+A temporary Make target and Dockerfile derive from the canonical build and change only the final Nodegate to seed/run the reporter and supervisor. Earlier workspace/packaging stages are cache-reused;the target is base,so it keeps the original buildstage environment before the runner's CItrue/PlaywrightENV. No assertions,quotas,workerconcurrency,sourceNodefiles,innerdeadlines,JITflags,securitycaps or browser/snapshot policies change. An external180sdiagnostic safety guard is recorded separately and never fires. Temporary sources stay outside Git;diagnostic image tags are not normalcandidate/production qualifications.
+
+| Slot | Reported named controls | Runnerparent | Outcome |
+|---|---|---|---|
+| 1 |60PASS/0FAIL |code0,signalnull,watchdogfalse,5609ms |No targetfailure |
+| 2 |60PASS/0FAIL |code0,signalnull,watchdogfalse,5562ms |No targetfailure |
+| 3 |60PASS/0FAIL |code0,signalnull,watchdogfalse,5491ms |No targetfailure |
+
+All three full name multisets agree: **180named control executions PASS**. This finite instrumented/cache-reused local sample is not a flake-rate estimate,cold-host equivalence,universal stability or a fix. Reporter/supervisor instrumentation can perturb behavior. The maximum is reached;no fourth slot,globalretry or optimizationflag experiment follows.
+
+### What can and cannot be concluded
+
+The diagnostic distinguishes the four known fault categories,but the actual §84failure is **NOT REPRODUCED**. Its original **test failed** file-level message/Nodeparent1/Make2does not retain the childcode/signal/cause necessary to choose assertion,uncaughtJS,timeout or native signal. Similar generic messages appear for different calibrated categories. It therefore remains **UNKNOWN**,not a provedSIGSEGV or an ordinary assertion reclassified after later greens. Original41PASS/filefailure/19unreported and unadmittedRootcoverage outcomes are unchanged.
+
+### Subsequent user decision:explicit SIGSEGV is nonblocking
+
+After this bounded sample the user states that the host has known instability and asks to ignore SIGSEGV. Accept this operational risk decision: **explicitly observed SIGSEGV does not block further scoped work**. Keep the actual failed native result and evidence,without converting it to PASS or inventing missing metrics. The user-reported host attribution is not a newly captured causal stack. Assertions,timeouts,other signals and unknown errors remain distinct;§84's unknown childsignal is not retroactively calledSIGSEGV. This waiver grants neither a fourth diagnostic slot nor another globalcoverage attempt or broader flag/deadline/security changes.
+
+Docker metadata/source/status verification PASS;`make lint-docs` PASS(162files/2183links);`git diff --check` PASS. Tracker stays **23 DONE/11 PARTIAL/1 ABSENT;65.7%closure**,COV-02PARTIAL/CI-03ABSENT. The next arbitration is whether to persist minimal value-free Nodefilecode/signal/failureType telemetry in the canonical build to capture a future occurrence,without another implicit globalcoverage attempt. No permanent source fix,push,dispatch or further probe is performed.
