@@ -17,3 +17,18 @@ it.each([401, 500, 'oversize'])('cancels %s bodies and never turns auth/transien
   await expect(rejectProviderHttpResponse(new Response(body, { status: typeof status === 'number' ? status : 400 }), 'Safe refusal')).rejects.toThrow('Safe refusal');
   expect(cancel).toHaveBeenCalledOnce();
 });
+it.each([400, 401])('keeps safe refusal and releases the reader when body retirement rejects (%i)', async status => {
+  const privateError = new Error('disposable-private-read-or-cancel-error');
+  const cancel = vi.fn(() => { throw privateError; });
+  const body = new ReadableStream<Uint8Array>({
+    start(controller) { if (status === 400) controller.error(privateError); },
+    cancel,
+  });
+  const cancellation = vi.spyOn(body, 'cancel');
+  try {
+    await expect(rejectProviderHttpResponse(new Response(body, { status }), 'Safe refusal')).rejects.toEqual(new Error('Safe refusal'));
+    expect(body.locked).toBe(false);
+    expect(cancellation).toHaveBeenCalledOnce();
+    expect(cancel).toHaveBeenCalledTimes(status === 401 ? 1 : 0);
+  } finally { cancellation.mockRestore(); }
+});

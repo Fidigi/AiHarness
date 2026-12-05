@@ -102,6 +102,21 @@ test('real production builds validate root and deeply nested deployment assets w
   }
 });
 
+test('standalone JSON report stays exported and preserves absolute dispatcher paths', async () => {
+  const previous = ['DEMO_E2E', 'PLAYWRIGHT_JSON_OUTPUT_NAME'].map(name => [name, process.env[name]]);
+  try {
+    for (const [mode, outputFile] of [['standalone', path.resolve('demo/test-results/report.json')],
+      ['dispatcher', path.resolve('test-results/partition-4/demo/report.json')]]) {
+      if (mode === 'standalone') delete process.env.PLAYWRIGHT_JSON_OUTPUT_NAME;
+      else process.env.PLAYWRIGHT_JSON_OUTPUT_NAME = outputFile;
+      const { default: config } = await import(`../playwright.config.ts?json-report=${mode}`);
+      const reporter = config.reporter.find(([name]) => name === 'json');
+      assert.equal(reporter[1]?.outputFile, outputFile);
+      assert.equal(config.retries, 0);
+    }
+  } finally { for (const [name, value] of previous) { if (value === undefined) delete process.env[name]; else process.env[name] = value; } }
+});
+
 test('Pages workflow isolates deployment authority and Docker validation from pull requests', async () => {
   const workflow = await readFile('.github/workflows/demo-pages.yml', 'utf8');
   // js-yaml is already installed/locked through the repository's ESLint toolchain.

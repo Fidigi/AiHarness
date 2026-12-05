@@ -1,0 +1,569 @@
+{
+  "date": "2026-12-05",
+  "base": "edf8a9ef9c8b5e0c3cfac8e57043899636ccf18a",
+  "rawEvidence": "/tmp/aih-close-fix/audit-local-edf8a9ef-g3tlyl",
+  "authorization": "Three bounded local tasks before manual user push;no CI/dispatch/globalcampaign",
+  "image": {
+    "name": "ai-harness:coverage-ci-candidate-yzxtim",
+    "id": "sha256:2494f4cde55f1e1386710816286ad9b9375248ad47de9236c8eb58017ab83b5a",
+    "qualification": "Retained Make image plus exact selected overlays,not fresh full context"
+  },
+  "resources": {
+    "cpu": 2,
+    "memoryBytes": 8589934592,
+    "network": "none",
+    "demoShmBytes": 2147483648,
+    "retries": 0
+  },
+  "hashes": [
+    {
+      "file": "demo/playwright.config.ts",
+      "before": "97e62fe483a31893f54bc38fb4f642ea785da0613fe0b767eb9ba9fde6e8f1db",
+      "after": "cf2254aed9538857eaa47454dc79a21ab79867d12abeb7350591d75668d1d779"
+    },
+    {
+      "file": "demo/tests/demo.test.mjs",
+      "before": "7d11419cae39b5a4459dda592f48f03dd2260c930d0efa865032beb5db330cdf",
+      "after": "ef6a83d873d3b4f5d347601eb484bf69b288414249e89ea78c0246508ac5be9d"
+    },
+    {
+      "file": "demo/tests/export.test.mjs",
+      "before": "98696e837ca8554ba671f5ee177479c6dd283f75a85e878700b9fd924f4889f1",
+      "after": "f9f6d41488fd253ae432340d99b4a1eb63680f2ccf70c39123ac801782943f7d"
+    },
+    {
+      "file": "packages/core/src/providers/context-overflow.test.ts",
+      "before": "ace023f7c0d0d9f76a03322f771796c7507d37d1dd48503c6cdf92750164116d",
+      "after": "d0b1e1399c4e64cd9939829864a72bdbdc4cbb7d569f27aa9d7dda23f49b7063"
+    }
+  ],
+  "demo": {
+    "change": "JSONreporter honors canonical absolute PLAYWRIGHT_JSON_OUTPUT_NAME,otherwise writes absolute import.meta.dirname/test-results/report.json;existing wrapper/publication/uploadpaths unchanged",
+    "regression": {
+      "nativeExit": 1,
+      "passed": 0,
+      "failed": 1,
+      "actual": "undefined",
+      "expected": "/app/demo/test-results/report.json"
+    },
+    "inputCheck": {
+      "count": 313,
+      "bad": []
+    },
+    "policy": {
+      "passed": 16,
+      "failed": 0,
+      "fontsPassed": 2,
+      "demoTypesExit": 0,
+      "buildExit": 0
+    },
+    "normal": {
+      "commandExit": 0,
+      "nativeExit": 0,
+      "stats": {
+        "startTime": "2026-12-05T20:43:09.532Z",
+        "duration": 27088.822,
+        "expected": 8,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      },
+      "errors": 0,
+      "workers": 1,
+      "reportSHA256": "57192a211d987999bed6989c660553b351392e30d621cd7743b9d0ec8bd160a2",
+      "htmlRetained": false,
+      "distPublished": true
+    },
+    "initialCandidate": {
+      "normal": {
+        "commandExit": 0,
+        "nativeExit": 0,
+        "stats": {
+          "startTime": "2026-12-05T20:22:24.974Z",
+          "duration": 26893.287,
+          "expected": 8,
+          "skipped": 0,
+          "unexpected": 0,
+          "flaky": 0
+        },
+        "errors": 0,
+        "workers": 1,
+        "reportSHA256": "d304a7e7c37e0e96632f023697be5bf5b2679cb930165ed1be8d68055afacdaa",
+        "htmlRetained": false,
+        "distPublished": true
+      },
+      "negative": {
+        "commandExit": 1,
+        "nativeExit": 1,
+        "stats": {
+          "startTime": "2026-12-05T20:24:24.448Z",
+          "duration": 450.559,
+          "expected": 0,
+          "skipped": 0,
+          "unexpected": 1,
+          "flaky": 0
+        },
+        "errors": 0,
+        "workers": 1,
+        "reportSHA256": "2db3f20a957ba68b7aee88e64528f4eb94900c8d3ef38bbccfc70176b403ff81",
+        "htmlRetained": false,
+        "distPublished": false
+      },
+      "qualification": "Standalone-only initial candidate;not dispatcher compatible,not finalsource",
+      "configSHA256": "b7a41b29248a146856d7e63ffccc390ee93e748b3b315a4d95ac5187acc79eba"
+    },
+    "dispatcherRegression": {
+      "nativeExit": 1,
+      "passed": 0,
+      "failed": 1,
+      "actual": "/app/demo/test-results/report.json",
+      "expected": "/app/test-results/partition-4/demo/report.json"
+    },
+    "dispatcherPreservation": {
+      "testedModes": [
+        "standalone",
+        "absolute dispatcher NAME"
+      ],
+      "preparationEnvRestored": true,
+      "upstreamPriority": "Playwright1.63options.outputFile outranks OUTPUT_NAME;finalconfig explicitly preserves NAME",
+      "fullCanonicalBrowserInvocation": false
+    },
+    "negativeSetup": {
+      "commandExit": 1,
+      "nativeExit": 1,
+      "stats": {
+        "startTime": "2026-12-05T20:23:47.120Z",
+        "duration": 195.05499999999995,
+        "expected": 0,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      },
+      "errors": 1,
+      "workers": 1,
+      "reportSHA256": "da5c224da1227405e173cb8cab34aa5ffbb950869f5ec3c69f90b01681d546b5",
+      "htmlRetained": false,
+      "distPublished": false
+    },
+    "setupCorrection": {
+      "initialGrep": "^private JSON retention failure probe$",
+      "correctedGrep": "private JSON retention failure probe",
+      "initialError": "No tests found",
+      "initialPostRunMetadataReaderExit": 1,
+      "initialPostRunMetadataAssertion": "unexpected 0 !== 1",
+      "initialNativeFailureRetained": true,
+      "bodyReplay": false,
+      "reason": "Playwright grep matches the full title including filename;initialfilter selected no case. Correct selection before first/only private body execution."
+    },
+    "negative": {
+      "commandExit": 1,
+      "nativeExit": 1,
+      "stats": {
+        "startTime": "2026-12-05T20:44:09.989Z",
+        "duration": 439.80500000000006,
+        "expected": 0,
+        "skipped": 0,
+        "unexpected": 1,
+        "flaky": 0
+      },
+      "errors": 0,
+      "workers": 1,
+      "reportSHA256": "6f979d0582969de3b056e1d14f5ee7d283ce807b864ee27836dec8abaabb2406",
+      "htmlRetained": false,
+      "distPublished": false
+    },
+    "qualified": "Native8pass JSON/HTML and deliberate1assertionfailure JSON/HTML/trace retained through existing safe publisher and actual Docker cp;stub-wrapper controls separately prove status0/37 authority.",
+    "hostedDelivery": false,
+    "fullFreshWrapperBuild": false
+  },
+  "counter": {
+    "commandExit": 0,
+    "node": "v24.15.0",
+    "converter": "1.0.7",
+    "inProcessInspector": true,
+    "listeningPort": false,
+    "scriptSource": "export function syncIf(flag) { if (flag) { return 1; } return 0; }\nexport async function awaitIf(gate) { if (await gate) { return 1; } return 0; }\nexport async function afterAwaitIf(gate, flag) { await gate; if (flag) { return 1; } return 0; }\nexport async function guard(gate, check) { const result = await gate; if (!result || !check()) return 0; return 1; }\n",
+    "cohorts": [
+      {
+        "mode": "sync",
+        "results": [
+          1,
+          0
+        ],
+        "raw": {
+          "scriptId": "315",
+          "url": "file:///app/repro-sync.mjs",
+          "functions": [
+            {
+              "functionName": "syncIf",
+              "ranges": [
+                {
+                  "startOffset": 7,
+                  "endOffset": 66,
+                  "count": 2
+                },
+                {
+                  "startOffset": 41,
+                  "endOffset": 65,
+                  "count": 1
+                }
+              ],
+              "isBlockCoverage": true
+            }
+          ]
+        },
+        "rawBeforeReset": null,
+        "negatives": [],
+        "combinedNegatives": null
+      },
+      {
+        "mode": "await-normal",
+        "results": [
+          1,
+          0
+        ],
+        "raw": {
+          "scriptId": "317",
+          "url": "file:///app/repro-await-normal.mjs",
+          "functions": [
+            {
+              "functionName": "awaitIf",
+              "ranges": [
+                {
+                  "startOffset": 74,
+                  "endOffset": 146,
+                  "count": 2
+                },
+                {
+                  "startOffset": 121,
+                  "endOffset": 145,
+                  "count": 1
+                }
+              ],
+              "isBlockCoverage": true
+            }
+          ]
+        },
+        "rawBeforeReset": null,
+        "negatives": [],
+        "combinedNegatives": null
+      },
+      {
+        "mode": "await-reset",
+        "results": [
+          1
+        ],
+        "raw": {
+          "scriptId": "318",
+          "url": "file:///app/repro-await-reset.mjs",
+          "functions": [
+            {
+              "functionName": "awaitIf",
+              "ranges": [
+                {
+                  "startOffset": 74,
+                  "endOffset": 146,
+                  "count": 0
+                },
+                {
+                  "startOffset": 119,
+                  "endOffset": 134,
+                  "count": 1
+                }
+              ],
+              "isBlockCoverage": true
+            }
+          ]
+        },
+        "rawBeforeReset": {
+          "scriptId": "318",
+          "url": "file:///app/repro-await-reset.mjs",
+          "functions": [
+            {
+              "functionName": "awaitIf",
+              "ranges": [
+                {
+                  "startOffset": 74,
+                  "endOffset": 146,
+                  "count": 1
+                },
+                {
+                  "startOffset": 119,
+                  "endOffset": 145,
+                  "count": 0
+                }
+              ],
+              "isBlockCoverage": true
+            }
+          ]
+        },
+        "negatives": [
+          {
+            "file": "/app/repro-await-reset.mjs",
+            "id": "1",
+            "slot": 1,
+            "value": -1,
+            "map": {
+              "loc": {
+                "start": {
+                  "line": 2,
+                  "column": 38
+                },
+                "end": {
+                  "line": 2,
+                  "column": 67
+                }
+              },
+              "type": "if",
+              "locations": [
+                {
+                  "start": {
+                    "line": 2,
+                    "column": 38
+                  },
+                  "end": {
+                    "line": 2,
+                    "column": 67
+                  }
+                },
+                {
+                  "start": {},
+                  "end": {}
+                }
+              ],
+              "line": 2
+            }
+          }
+        ],
+        "combinedNegatives": []
+      },
+      {
+        "mode": "after-await-reset",
+        "results": [
+          1,
+          0
+        ],
+        "raw": {
+          "scriptId": "319",
+          "url": "file:///app/repro-after-await-reset.mjs",
+          "functions": [
+            {
+              "functionName": "afterAwaitIf",
+              "ranges": [
+                {
+                  "startOffset": 154,
+                  "endOffset": 243,
+                  "count": 0
+                },
+                {
+                  "startOffset": 207,
+                  "endOffset": 231,
+                  "count": 1
+                }
+              ],
+              "isBlockCoverage": true
+            },
+            {
+              "functionName": "guard",
+              "ranges": [
+                {
+                  "startOffset": 251,
+                  "endOffset": 360,
+                  "count": 0
+                },
+                {
+                  "startOffset": 313,
+                  "endOffset": 337,
+                  "count": 1
+                },
+                {
+                  "startOffset": 339,
+                  "endOffset": 348,
+                  "count": 1
+                }
+              ],
+              "isBlockCoverage": true
+            }
+          ]
+        },
+        "rawBeforeReset": {
+          "scriptId": "319",
+          "url": "file:///app/repro-after-await-reset.mjs",
+          "functions": [
+            {
+              "functionName": "afterAwaitIf",
+              "ranges": [
+                {
+                  "startOffset": 154,
+                  "endOffset": 243,
+                  "count": 1
+                },
+                {
+                  "startOffset": 207,
+                  "endOffset": 242,
+                  "count": 0
+                }
+              ],
+              "isBlockCoverage": true
+            },
+            {
+              "functionName": "guard",
+              "ranges": [
+                {
+                  "startOffset": 251,
+                  "endOffset": 360,
+                  "count": 1
+                },
+                {
+                  "startOffset": 313,
+                  "endOffset": 337,
+                  "count": 0
+                },
+                {
+                  "startOffset": 339,
+                  "endOffset": 359,
+                  "count": 0
+                }
+              ],
+              "isBlockCoverage": true
+            }
+          ]
+        },
+        "negatives": [],
+        "combinedNegatives": []
+      }
+    ],
+    "cohortCount": 4,
+    "syntheticTargetExportCalls": 7,
+    "rawValuesInjected": false,
+    "normalization": false,
+    "originalHostedCauseEstablished": false,
+    "interpretation": "Actual nonnegative V8 ranges yield -1 synthetic else for an if(await gate) resumed after a capture reset. Sync/normalasync/after-await-reset witnesses nonnegative;merging before+after raw windows yields nonnegative counts in this toy. No real product/source-map/hosted-capture equivalence or speculative fix."
+  },
+  "usefulCoverage": {
+    "snapshot": {
+      "run": 47541512297,
+      "source": "e9f365122b55ee7189ffaae38c9c5e25ffecf158",
+      "currentBaseline": false
+    },
+    "rejectedCandidates": [
+      {
+        "file": "packages/core/src/agent/work-retention.ts",
+        "reason": "Uncovered60secondemptytimer callback,not useful threshold padding."
+      },
+      {
+        "file": "packages/core/src/media/image-processing.ts",
+        "reason": "All5functions0inprocess but8existing emitted/worker image-preparation tests already cover substantive behavior;do not duplicate tests to alter Root percentages."
+      }
+    ],
+    "selection": {
+      "source": "packages/core/src/providers/context-overflow.ts",
+      "sourceSHA256": "fe5d0947aafc19c4a821b7fb5de8fe026b99b6799abd50d44c201e2056fc286d",
+      "sameHistoricalSource": true,
+      "test": "packages/core/src/providers/context-overflow.test.ts",
+      "oldCases": 8,
+      "newCases": 10,
+      "addedCases": 2,
+      "behavior": "Synthetic real ReadableStream read/cancel rejects for400/401;public safe refusal unchanged,reader unlocked,outercancel observed once,no unhandled/private-error leakage;no network/account fixtures."
+    },
+    "plain": {
+      "commandExit": 0,
+      "total": 10,
+      "passed": 10,
+      "failed": 0,
+      "pending": 0,
+      "publicPassed": 10,
+      "unhandledErrors": 0
+    },
+    "v8": {
+      "commandExit": 1,
+      "total": 10,
+      "passed": 10,
+      "failed": 0,
+      "pending": 0,
+      "publicPassed": 10,
+      "unhandledErrors": 0
+    },
+    "strict": {
+      "exit": 0,
+      "launcher": "scripts/run-typescript.mjs",
+      "rootAt": "/app/strict-context.tsconfig.json"
+    },
+    "callbacks": [
+      {
+        "id": "2",
+        "line": 26,
+        "name": "(anonymous_2)",
+        "historicalHits": 0,
+        "focusedHits": 1,
+        "sameFunctionMap": true
+      },
+      {
+        "id": "4",
+        "line": 38,
+        "name": "(anonymous_4)",
+        "historicalHits": 0,
+        "focusedHits": 2,
+        "sameFunctionMap": true
+      }
+    ],
+    "globalFocusedThresholds": {
+      "nativeExit": 1,
+      "unchanged": {
+        "statements": 68,
+        "branches": 55,
+        "functions": 70,
+        "lines": 70
+      },
+      "validWholeProductBaseline": false
+    }
+  },
+  "bodyAccounting": {
+    "namedCaseExecutions": 76,
+    "passed": 72,
+    "expectedFailedAssertions": 4,
+    "detail": "Two Nodeconfigregressions1each;two normalDemo profiles16policy+2font+8browser each;two private assertionfailures1each;two Coreprofiles10each. Initial emptygrep isonecollectionfailure/zero cases. Seven synthetic targetexports are not producttestpasses."
+  },
+  "status": {
+    "done": 23,
+    "partial": 12,
+    "absent": 0,
+    "total": 35,
+    "closurePercent": 65.7,
+    "obs01": "PARTIAL",
+    "cov02": "PARTIAL",
+    "ci03": "PARTIAL"
+  },
+  "excluded": [
+    "push",
+    "CI dispatch",
+    "new global product campaign",
+    "dependency/threshold/deadline/cap changes",
+    "PNG/reference changes",
+    "counter normalization",
+    "real account data"
+  ],
+  "validation": {
+    "dockerAudit": {
+      "exit": 0,
+      "actualNativeInputFiles": 49,
+      "sourceHashesAnd313SelectedInputs": true,
+      "v8RangesIndependentlyReconverted": true,
+      "initialSetup": {
+        "exit": 1,
+        "phase": "Docker cp before verifier admission",
+        "error": "Missing /app/docs/audit/test-strategy parent in retained image",
+        "verifierStarted": false,
+        "correction": "Copy owned docs subtree into same never-started container,then start verifier once"
+      }
+    },
+    "docs": {
+      "exit": 0,
+      "markdownFiles": 163,
+      "localLinks": 2210
+    },
+    "diff": {
+      "exit": 0
+    }
+  }
+}
