@@ -1,0 +1,225 @@
+{
+  "version": 1,
+  "date": "2026-12-06",
+  "sourceHead": "6425dba39b3eddc67b7fd247ea55daa155fd87e3",
+  "evidenceDirectory": "/tmp/aih-close-fix/m3-parent-6425dba3-QAsDMq",
+  "authorization": "User explicitly approves only the previously proposed aggregate parent30000 to60000 for minimax/MiniMax-M3;no permission for push/CI/coverage/global/retry.",
+  "changedFile": "e2e/reasoning-budgets-live.spec.ts",
+  "beforeSha256": "4d06e4540bb6dc1c2d10fbf6ee322380165765af7793c49d010b59cc7cc0d498",
+  "afterSha256": "7b400f81ccf61460252557890a475fbf1522221ae197301647faea5aed041129",
+  "image": "sha256:719262e2d54099d555f97b956159ad6a33c12d8dc40a3b133017dfa45ea613d8",
+  "qualification": "Retained Make image plus exact single test overlay,not fresh full context. 2CPU/8GiB/1GiBshm,bridge/no published ports for browser;none for metadata/types;serial one worker/retry0. Source inputs frozen before first admission.",
+  "sourceCheck": {
+    "matchedInputs": 1832,
+    "originalBodyRestoredExactly": true,
+    "rows": [
+      {
+        "dialect": "anthropic",
+        "selectedModel": null,
+        "timeout": 30000
+      },
+      {
+        "dialect": "google",
+        "selectedModel": null,
+        "timeout": 30000
+      },
+      {
+        "dialect": "vertex",
+        "selectedModel": null,
+        "timeout": 30000
+      },
+      {
+        "dialect": "responses",
+        "selectedModel": null,
+        "timeout": 30000
+      },
+      {
+        "dialect": "azure-responses",
+        "selectedModel": null,
+        "timeout": 30000
+      },
+      {
+        "dialect": "bedrock",
+        "selectedModel": null,
+        "timeout": 30000
+      },
+      {
+        "dialect": "minimax",
+        "selectedModel": null,
+        "timeout": 30000
+      },
+      {
+        "dialect": "minimax",
+        "selectedModel": "MiniMax-M2.7-highspeed",
+        "timeout": 30000
+      },
+      {
+        "dialect": "minimax",
+        "selectedModel": "MiniMax-M3",
+        "timeout": 60000
+      },
+      {
+        "dialect": "minimax-cn",
+        "selectedModel": null,
+        "timeout": 30000
+      },
+      {
+        "dialect": "minimax-cn",
+        "selectedModel": "MiniMax-M2.7-highspeed",
+        "timeout": 30000
+      },
+      {
+        "dialect": "minimax-cn",
+        "selectedModel": "MiniMax-M3",
+        "timeout": 30000
+      }
+    ],
+    "beforeSha256": "4d06e4540bb6dc1c2d10fbf6ee322380165765af7793c49d010b59cc7cc0d498",
+    "afterSha256": "7b400f81ccf61460252557890a475fbf1522221ae197301647faea5aed041129"
+  },
+  "excludedFromInputEquivalence": {
+    "excluded": [
+      ".docker/Dockerfile.lockfile",
+      "scripts/check-doc-versioning.sh",
+      "scripts/sync-doc-screenshots.sh",
+      "e2e/conversation-live.spec.ts",
+      "packages/core/src/mcp/oauth-provider-factory.test.ts",
+      "e2e/reasoning-budgets-live.spec.ts"
+    ],
+    "note": "Three unused image-absent/unequal files and two other committed test overlays are not input-equivalence claims;own selected candidate is checked separately against its before source."
+  },
+  "collection": {
+    "nativeExit": 0,
+    "metadata": {
+      "collection": [
+        {
+          "title": "native signed anthropic blocks survive server restart, replay and guarded export",
+          "timeout": 30000
+        },
+        {
+          "title": "native signed google blocks survive server restart, replay and guarded export",
+          "timeout": 30000
+        },
+        {
+          "title": "native signed vertex blocks survive server restart, replay and guarded export",
+          "timeout": 30000
+        },
+        {
+          "title": "native signed responses blocks survive server restart, replay and guarded export",
+          "timeout": 30000
+        },
+        {
+          "title": "native signed azure-responses blocks survive server restart, replay and guarded export",
+          "timeout": 30000
+        },
+        {
+          "title": "native signed bedrock blocks survive server restart, replay and guarded export",
+          "timeout": 30000
+        },
+        {
+          "title": "native signed minimax blocks survive server restart, replay and guarded export",
+          "timeout": 30000
+        },
+        {
+          "title": "native signed minimax/MiniMax-M2.7-highspeed blocks survive server restart, replay and guarded export",
+          "timeout": 30000
+        },
+        {
+          "title": "native signed minimax/MiniMax-M3 blocks survive server restart, replay and guarded export",
+          "timeout": 30000
+        },
+        {
+          "title": "native signed minimax-cn blocks survive server restart, replay and guarded export",
+          "timeout": 30000
+        },
+        {
+          "title": "native signed minimax-cn/MiniMax-M2.7-highspeed blocks survive server restart, replay and guarded export",
+          "timeout": 30000
+        },
+        {
+          "title": "native signed minimax-cn/MiniMax-M3 blocks survive server restart, replay and guarded export",
+          "timeout": 30000
+        },
+        {
+          "title": "en/light: scoped reasoning budgets survive Settings reload and reach parent/child native numeric requests",
+          "timeout": 30000
+        },
+        {
+          "title": "fr/dark: scoped reasoning budgets survive Settings reload and reach parent/child native numeric requests",
+          "timeout": 30000
+        }
+      ],
+      "terminal": [],
+      "status": "passed"
+    },
+    "exactSelected": [
+      {
+        "title": "native signed minimax/MiniMax-M3 blocks survive server restart, replay and guarded export",
+        "timeout": 30000
+      }
+    ],
+    "note": "14registrations/no test bodies;per-case conditional timeout applies only at runtime,so collection timeout30000 is not a missing patch."
+  },
+  "browser": {
+    "nativeExit": 1,
+    "containerExit": 1,
+    "oomKilled": false,
+    "stats": {
+      "startTime": "2026-12-06T09:09:07.271Z",
+      "duration": 36789.741,
+      "expected": 0,
+      "skipped": 0,
+      "unexpected": 1,
+      "flaky": 0
+    },
+    "tests": [
+      {
+        "title": "native signed minimax/MiniMax-M3 blocks survive server restart, replay and guarded export",
+        "status": "failed",
+        "retry": 0,
+        "durationMs": 0,
+        "error": "Error: worker process exited unexpectedly (code=null, signal=SIGSEGV)"
+      }
+    ],
+    "timeoutMetadata": {
+      "collection": [
+        {
+          "title": "native signed minimax/MiniMax-M3 blocks survive server restart, replay and guarded export",
+          "timeout": 30000
+        }
+      ],
+      "terminal": [
+        {
+          "title": "native signed minimax/MiniMax-M3 blocks survive server restart, replay and guarded export",
+          "timeout": 30000,
+          "status": "failed",
+          "retry": 0,
+          "duration": 0
+        }
+      ],
+      "status": "failed"
+    },
+    "conclusion": "One exact selected case fails with worker SIGSEGV/code:null. Body entry/phase and actual60000 application unestablished. duration0 is not nonexecution proof. Native1/failure retained,no replay or invented PASS. Local-only tolerance does not clear GitHub failures."
+  },
+  "types": {
+    "workspaceParityExit": 0,
+    "initialStrictExit": 2,
+    "initialStrictDiagnostics": "e2e/fixtures/settings-navigation.ts(167,45): error TS2584: Cannot find name 'document'. Do you need to change your target library? Try changing the 'lib' compiler option to include 'dom'.\ne2e/fixtures/settings-navigation.ts(168,101): error TS2304: Cannot find name 'location'.\ne2e/fixtures/settings-navigation.ts(170,23): error TS2584: Cannot find name 'document'. Do you need to change your target library? Try changing the 'lib' compiler option to include 'dom'.\n",
+    "correctedStrictExit": 0,
+    "correction": "Only private strict config adds DOM/DOM.Iterable to Node-only ES2022 libs;one corrected strict-root command,not workspace/product replay."
+  },
+  "historical": "Pilot47623439593 remainsfailed;its final poll8.780ms was preempted by30000ms aggregate parent. The two unchanged localglobal/CN passes from§104 are nonreproduction. This change preserves the cumulative lifetime,not a historical latency/provider-cause cure or proof that60000 always suffices.",
+  "nonChanges": [
+    "minimax-cn and all other model parents",
+    "inner poll/assertion/provider budgets",
+    "all original assertion/setup/cleanup bytes",
+    "production code/security/quotas",
+    "screenshots/dependencies/coverage thresholds/JIT flags"
+  ],
+  "criteria": {
+    "done": 23,
+    "partial": 12,
+    "absent": 0
+  },
+  "nextBoundary": "No furtherlocal browser replay/newCI authorized. User may choose manualpush for ordinary hosted integration;actualruntime60/cleanwholebaseline/nativecauses remain unqualified."
+}
