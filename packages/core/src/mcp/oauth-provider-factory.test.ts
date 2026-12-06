@@ -82,6 +82,25 @@ describe('persistent MCP OAuth provider factory', () => {
     await expect(binding!.provider.discoveryState?.()).rejects.toThrow('configuration changed during OAuth refresh');
     expect(network).toHaveBeenCalledTimes(1);
   });
+  it.each(['before', 'after'] as const)('refuses cancellation %s target resolution without running a secret command or writing credentials', async phase => {
+    const directory = await mkdtemp(path.join(os.tmpdir(), 'ai-harness-oauth-factory-'));
+    directories.push(directory);
+    const marker = path.join(directory, 'command-ran'), initial = target(marker);
+    const backend = new MemoryBackend(), controller = new AbortController();
+    const resolveTarget = vi.fn(async () => {
+      if (phase === 'after') controller.abort(new Error('PRIVATE_CANCEL_REASON'));
+      return initial;
+    });
+    const factory = createMcpOAuthProviderFactory({ manager: new McpOAuthCredentialManager(backend), resolveTarget });
+    const binding = await factory(initial, controller.signal);
+    if (phase === 'before') controller.abort(new Error('PRIVATE_CANCEL_REASON'));
+    await expect(binding!.provider.clientInformation()).rejects.toMatchObject({
+      name: 'AbortError', message: 'The MCP OAuth connection was aborted.',
+    });
+    expect(resolveTarget).toHaveBeenCalledTimes(phase === 'before' ? 0 : 1);
+    await expect(readFile(marker)).rejects.toMatchObject({ code: 'ENOENT' });
+    expect(backend.values.size).toBe(0);
+  });
   it('defers configured secret commands until an auth challenge and revalidates first', async () => {
     const directory = await mkdtemp(path.join(os.tmpdir(), 'ai-harness-oauth-factory-'));
     directories.push(directory);

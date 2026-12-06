@@ -737,5 +737,6 @@ test('native historical selection and its focused action survive new live output
   const action = page.getByRole('toolbar', { name: 'Selected text actions' }).getByRole('button', { name: 'Ask here', exact: true }); await action.focus();
   await gate(session.id + '-finish'); await expect(page.getByRole('log')).toContainText('Canonical reading complete.');
   await expect(action).toBeFocused(); expect(await page.evaluate(() => getSelection()!.toString())).toBe(text);
-  await action.click(); await expect(page.getByRole('textbox', { name: 'Message composer', exact: true })).toHaveValue(`> ${text}\n\n`);
+  // Activate the retained keyboard focus, not a pointer coordinate moving with live scroll.
+  await page.keyboard.press('Enter'); await expect(page.getByRole('textbox', { name: 'Message composer', exact: true })).toHaveValue(`> ${text}\n\n`);
 });
