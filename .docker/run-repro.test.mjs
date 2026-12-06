@@ -28,6 +28,21 @@ async function probe(options, check) {
       }));
       return { status: status(), output: '' };
     }
+    if (command === process.execPath && args[0] === '.docker/e2e-artifacts.mjs') {
+      if (args[1] === '--check-tools') return { status: options.toolsMissing ? 1 : 0, output: '' };
+      if (options.collectorMissing) return { status: 125, output: '' };
+      const dir = path.join(args[3], 'test-results'); await mkdir(dir, { recursive: true });
+      await mkdir(path.join(args[3], 'playwright-report'), { recursive: true });
+      await writeFile(path.join(dir, 'e2e-container.json'), JSON.stringify({ imageId: options.mismatch ? 'other-image' : image, exitCode: status() }));
+      await writeFile(path.join(dir, 'e2e-export.json'), JSON.stringify({ runnerExitCode: status(), exportFailed: !!options.missing,
+        requiredReports: !options.missing, finalExitCode: status() || (options.missing ? 1 : 0) }));
+      await writeFile(path.join(dir, 'e2e-suites.json'), '{"status":0}');
+      for (const name of ['standard', ...ciPartitions[(options.partition ?? 1) - 1].suites]) {
+        const report = path.join(dir, `partition-${options.partition ?? 1}/${name}`); await mkdir(report, { recursive: true });
+        if (!(options.missing && name === 'standard')) await writeFile(path.join(report, 'report.json'), '{"stats":{"expected":1}}');
+      }
+      return { status: status() || (options.missing ? 1 : 0), output: '' };
+    }
     if (args[0] === 'image') return { status: 0, output: ++inspections === options.disappearAt ? 'unavailable' : image };
     if (args[0] === 'info') return { status: 0, output: '{"cpus":4,"memoryBytes":7000000000}' };
     if (args[0] === 'create') {
@@ -46,15 +61,7 @@ async function probe(options, check) {
             cases: [{ id: 'one', name: 'synthetic', mode: 'run' }] }] }));
         return { status: 0, output: '' };
       }
-      await mkdir(dir, { recursive: true });
-      if (args[1].endsWith('/test-results')) {
-        await writeFile(path.join(dir, 'e2e-suites.json'), '{"status":0}');
-        for (const name of ['standard', ...ciPartitions[(options.partition ?? 1) - 1].suites]) {
-          const report = path.join(dir, `partition-${options.partition ?? 1}/${name}`); await mkdir(report, { recursive: true });
-          if (!(options.missing && name === 'standard')) await writeFile(path.join(report, 'report.json'), '{"stats":{"expected":1}}');
-        }
-      }
-      return { status: 0, output: '' };
+      throw new Error('E2E evidence must use the shared bounded collector, not raw Docker copy.');
     }
     return { status: 0, output: '' };
   };
@@ -124,12 +131,14 @@ test('all four E2E partitions use complete canonical ownership in three fresh co
     assert(creates.every(c => c.args.includes('--pull=never') && c.args.includes('--shm-size=1g')));
     assert(creates.every(c => c.args.slice(-3).join(' ') === `node .docker/run-e2e.mjs --ci-partition=${partition}/4`));
     assert(creates.every(c => c.args.includes(image) && !c.args.some(a => /--grep|--last-failed|--update/.test(a))));
-    assert.equal(calls.filter(c => c.args[0] === 'rm').length, 3);
+    const collectors = calls.filter(c => c.command === process.execPath && c.args[0] === '.docker/e2e-artifacts.mjs' && c.args[1] !== '--check-tools');
+    assert.equal(collectors.length, 3);
+    assert.equal(calls.filter(c => c.args[0] === 'rm').length, 0); // Collector owns successful retirement.
   });
 });
 
 test('E2E missing report or wrong container identity fails even nominal runner success', async () => {
-  for (const failure of [{ missing: true }, { mismatch: true }]) await probe(failure, async ({ output, run }) => {
+  for (const failure of [{ missing: true }, { mismatch: true }, { collectorMissing: true }]) await probe(failure, async ({ output, run }) => {
     await prepare(image, 'e2e', 1, output, run); assert.equal(await campaign(output, run), 1);
     const result = JSON.parse(await readFile(path.join(output, 'campaign.json')));
     assert(result.passes.every(p => p.runnerExitCode === 0 && p.collectionFailed && p.exitCode === 1));
@@ -137,6 +146,10 @@ test('E2E missing report or wrong container identity fails even nominal runner s
 });
 
 test('immutable identity loss stops safely and records remaining passes as not-run', async () => {
+  await probe({ toolsMissing: true }, async ({ output, calls, run }) => {
+    await assert.rejects(prepare(image, 'e2e', 1, output, run), /collection tools/);
+    assert(!calls.some(c => c.args[0] === 'create'));
+  });
   await probe({ disappearAt: 2 }, async ({ output, calls, run }) => {
     await prepare(image, 'unit', 1, output, run); assert.equal(await campaign(output, run), 1);
     const result = JSON.parse(await readFile(path.join(output, 'campaign.json')));

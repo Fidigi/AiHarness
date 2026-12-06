@@ -34,6 +34,8 @@ yarn-debug.log*
 # E2E test reports
 playwright-report/
 test-results/
+.e2e-source.json
+.e2e-export-*/
 unit-test-results/
 coverage-input/
 coverage-results/
@@ -56,6 +58,8 @@ repro-image/
 !.docker/baseline-artifacts.mjs
 !.docker/baseline-artifacts.test.mjs
 !.docker/run-e2e.mjs
+!.docker/e2e-artifacts.mjs
+!.docker/e2e-artifacts.test.mjs
 !.docker/run-unit.sh
 !.docker/run-unit.test.mjs
 !.docker/coverage-tree.sh

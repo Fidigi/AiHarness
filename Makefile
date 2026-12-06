@@ -214,20 +214,20 @@ test-accessibility: ## Tester le bureau/lecteur d'écran isolé, hors suite head
 test-e2e: ## Lancer les tests e2e Playwright dans Docker (rebuild inclus)
 	@printf "$(GREEN)[TEST] Exécution des tests e2e...$(NC)\n"
 	@set -eu; \
+		node .docker/e2e-artifacts.mjs --check-tools; \
 		run_id=$$$$; \
 		image="$(IMAGE_TEST)-run-$$run_id"; \
 		container="$(CONTAINER_PREFIX)-e2e-$$run_id"; \
+		created=0; \
 		cleanup() { \
 			status=$$?; \
 			trap - EXIT; \
-			mkdir -p playwright-report test-results; \
-			docker cp "$${container}:/app/playwright-report/." playwright-report/ 2>/dev/null || true; \
-			docker cp "$${container}:/app/test-results/." test-results/ 2>/dev/null || true; \
-			docker inspect --format '{"imageId":{{json .Image}},"status":{{json .State.Status}},"exitCode":{{json .State.ExitCode}},"oomKilled":{{json .State.OOMKilled}},"startedAt":{{json .State.StartedAt}},"finishedAt":{{json .State.FinishedAt}}}' "$$container" > test-results/e2e-container.json 2>/dev/null || rm -f test-results/e2e-container.json; \
-			docker cp "$${container}:/app/.e2e-updated-baselines/." . 2>/dev/null || true; \
-			docker rm -f "$$container" >/dev/null 2>&1 || true; \
+			set +e; \
+			owned=""; [ "$$created" = 0 ] || owned="$$container"; \
+			node .docker/e2e-artifacts.mjs "$$owned" "$$status"; \
+			exported=$$?; \
 			docker image rm "$$image" >/dev/null 2>&1 || true; \
-			exit $$status; \
+			exit $$exported; \
 		}; \
 		trap cleanup EXIT; \
 		rm -rf playwright-report test-results; \
@@ -242,6 +242,7 @@ test-e2e: ## Lancer les tests e2e Playwright dans Docker (rebuild inclus)
 			$(E2E_DOCKER_ARGS) \
 			"$$image" \
 			node .docker/run-e2e.mjs $(E2E_ARGS) >/dev/null; \
+		created=1; \
 		docker start --attach "$$container"
 
 # =============================================================================

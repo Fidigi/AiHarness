@@ -18,6 +18,7 @@ test('container E2E entry point and preparation inputs survive the Docker build 
   assert.equal(packageJson.scripts['test:e2e'], 'node .docker/e2e-suites.mjs');
   for (const file of [
     '.docker/e2e-suites.mjs', '.docker/e2e-suites.d.mts', '.docker/run-e2e.mjs',
+    '.docker/e2e-artifacts.mjs', '.docker/e2e-artifacts.test.mjs',
     '.docker/baseline-artifacts.mjs', '.docker/test-fonts.test.mjs', '.docker/test-fonts.conf',
     'playwright.config.ts', 'demo/tests/demo.test.mjs', 'demo/scripts/build.mjs',
     'demo/tsconfig.json', 'scripts/run-typescript.mjs', '.github/workflows/demo-pages.yml', '.github/workflows/ci.yml',

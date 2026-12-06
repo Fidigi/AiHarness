@@ -36,6 +36,9 @@ function parameters(image, kind, partition) {
 
 export async function prepare(image, kind, partition, output, run = execute) {
   const values = parameters(image, kind, partition);
+  if (kind === 'e2e' && (await run(process.execPath, ['.docker/e2e-artifacts.mjs', '--check-tools'])).status) {
+    throw new Error('E2E collection tools are unavailable.');
+  }
   await mkdir(output); // Refuse existing evidence, never clear another run.
   const plan = { ...values, passes: [1, 2, 3], workers: 1, retries: 0,
     isolation: 'Fresh container per pass; default bridge; no artificial load or host mounts.',
@@ -145,15 +148,15 @@ export async function campaign(output, run = execute) {
         if (!status) {
           created = true;
           status = (await run('docker', ['start', '--attach', name], path.join(dir, 'console.log'))).status;
-          const receipt = await run('docker', ['inspect', '--format', receiptFormat, name]);
-          if (receipt.status) collected = false;
-          else {
-            await writeFile(path.join(dir, 'container.json'), receipt.output);
-            if (JSON.parse(receipt.output).imageId !== plan.image) collected = false;
-          }
-          for (const folder of ['test-results', 'playwright-report']) {
-            if ((await run('docker', ['cp', `${name}:/app/${folder}`, path.join(dir, folder)])).status) collected = false;
-          }
+          const collection = await run(process.execPath, ['.docker/e2e-artifacts.mjs', name, String(status), dir]);
+          const exported = JSON.parse(await readFile(path.join(dir, 'test-results/e2e-export.json'), 'utf8'));
+          // A complete collector receipt follows its own container retirement.
+          created = false;
+          if (exported.runnerExitCode !== status || exported.exportFailed || !exported.requiredReports
+            || collection.status !== exported.finalExitCode) collected = false;
+          const receipt = await readFile(path.join(dir, 'test-results/e2e-container.json'), 'utf8');
+          await writeFile(path.join(dir, 'container.json'), receipt);
+          if (JSON.parse(receipt).imageId !== plan.image) collected = false;
           for (const suite of plan.scope) {
             if (!await availableReport(path.join(dir, `test-results/partition-${plan.partition}/${suite}/report.json`))) collected = false;
           }

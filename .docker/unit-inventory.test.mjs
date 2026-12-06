@@ -97,10 +97,14 @@ beforeAll(()=>writeFileSync(${marker},'hook'));it('not executed by discovery',()
 ${loss ? "process.kill(process.pid,'SIGKILL');" : "throw new Error('synthetic-import-diagnostic',{cause:new Error('synthetic-native-cause')});"}`;
       for (let n = 0; n < 4; n++) await writeFile(path.join(root, `fixture-${n}.test.mjs`), source);
       const output = path.join(root, 'inventory.json');
+      let termination;
       const exit = await promisify(execFile)(process.execPath,
         [fileURLToPath(new URL('./unit-inventory.mjs', import.meta.url)), '1', output],
-        { cwd: root, env: { ...process.env, CI: 'true' }, timeout: 30000 }).then(() => 0, error => error.code);
-      assert.equal(exit, 1);
+        { cwd: root, env: { ...process.env, CI: 'true' }, timeout: 30000 }).then(() => 0, error => {
+          termination = { signal: error.signal ?? null, killed: error.killed === true };
+          return error.code;
+        });
+      assert.equal(exit, 1, JSON.stringify({ code: exit, ...termination }));
       const result = JSON.parse(await readFile(output, 'utf8'));
       assert.equal(result.complete, false); assert.throws(() => validateInventory(result));
       assert.ok(result.discoveryErrors?.length > 0, 'Native collection error detail must be retained.');
