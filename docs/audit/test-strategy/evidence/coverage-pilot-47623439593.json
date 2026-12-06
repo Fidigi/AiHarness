@@ -1,0 +1,1475 @@
+{
+  "date": "2026-12-06",
+  "authorization": "Exactlyone explicitly authorizedcoverage=true/reproducibility=false pilot onalready-pushed a1e7170d;no retry/second dispatch/push/bodyrerun/manualnative merge",
+  "run": {
+    "id": 47623439593,
+    "head": "a1e7170d6607b9b474ef0be3dcb612a2a5c80741",
+    "attempt": 1,
+    "event": "workflow_dispatch",
+    "status": "completed",
+    "conclusion": "failure",
+    "url": "https://github.com/Fidigi/AiHarness/actions/runs/47623439593",
+    "createdAt": "2026-12-06T07:33:20Z",
+    "updatedAt": "2026-12-06T08:18:03Z"
+  },
+  "dispatch": {
+    "count": 1,
+    "nativeExit": 0,
+    "ref": "feature/v0.1.2",
+    "inputs": {
+      "coverage": true,
+      "reproducibility": false
+    },
+    "initialIdentification": "Immediate post-dispatch listing0newmatches/assertion1;read-onlyrefresh identifiesexactlyonenewrun,no redispatch"
+  },
+  "source": {
+    "head": "a1e7170d6607b9b474ef0be3dcb612a2a5c80741",
+    "tree": "7197f84a3cc08d69da8a90ae8f7289fe29a691de",
+    "allCheckoutLogs": [
+      {
+        "id": 145999463224,
+        "name": "Prepare pinned PlantUML input",
+        "checkout": "a1e7170d6607b9b474ef0be3dcb612a2a5c80741",
+        "launcher73": false,
+        "packaging10": false,
+        "downloadExit": 0,
+        "sha256": "c68359492f97dcf761c690df1bcee6491a59267b9f837c3060dfb5fa28af6039"
+      },
+      {
+        "id": 145999515507,
+        "name": "Production image build",
+        "checkout": "a1e7170d6607b9b474ef0be3dcb612a2a5c80741",
+        "launcher73": false,
+        "packaging10": false,
+        "downloadExit": 0,
+        "sha256": "6c8c7c877cf4712fb9b7e75b501db1b38cc7b0044429dd60735fdbf48f59b270"
+      },
+      {
+        "id": 145999515526,
+        "name": "Typecheck",
+        "checkout": "a1e7170d6607b9b474ef0be3dcb612a2a5c80741",
+        "launcher73": true,
+        "packaging10": true,
+        "downloadExit": 0,
+        "sha256": "5216a90fdc2e6fafd3ce2a7a8ee99778f8fa4d446d5407b4bfe5b95a485baffd"
+      },
+      {
+        "id": 145999515546,
+        "name": "E2E tests (partition 2/4)",
+        "checkout": "a1e7170d6607b9b474ef0be3dcb612a2a5c80741",
+        "launcher73": true,
+        "packaging10": true,
+        "downloadExit": 0,
+        "sha256": "e0abfcc4d1a439b5e88b0d63de2f984c34ff9d92ba57b850a4c82dde28458a5e"
+      },
+      {
+        "id": 145999515560,
+        "name": "E2E tests (partition 1/4)",
+        "checkout": "a1e7170d6607b9b474ef0be3dcb612a2a5c80741",
+        "launcher73": true,
+        "packaging10": true,
+        "downloadExit": 0,
+        "sha256": "c5c0697f82722e362daa44872cc63f06f747d250d7c6c3487327dc46ae67f30b"
+      },
+      {
+        "id": 145999515562,
+        "name": "E2E tests (partition 3/4)",
+        "checkout": "a1e7170d6607b9b474ef0be3dcb612a2a5c80741",
+        "launcher73": true,
+        "packaging10": true,
+        "downloadExit": 0,
+        "sha256": "5bd2d5fd1ea8e47b8fb145b1e0228ecae400c5c2761cb4ee51cf41dae25c966f"
+      },
+      {
+        "id": 145999515563,
+        "name": "Unit tests (partition 3/4)",
+        "checkout": "a1e7170d6607b9b474ef0be3dcb612a2a5c80741",
+        "launcher73": true,
+        "packaging10": true,
+        "downloadExit": 0,
+        "sha256": "84ce22d74bcbbcced1a80da07892cca7db4ec3a715ac5e4f03630b5463e7ea47"
+      },
+      {
+        "id": 145999515567,
+        "name": "Unit tests (partition 4/4)",
+        "checkout": "a1e7170d6607b9b474ef0be3dcb612a2a5c80741",
+        "launcher73": true,
+        "packaging10": true,
+        "downloadExit": 0,
+        "sha256": "f0ec8ac4f1752857608e7295567e604cd982c5e9860bada701125111b6ec58ba"
+      },
+      {
+        "id": 145999515577,
+        "name": "Unit tests (partition 2/4)",
+        "checkout": "a1e7170d6607b9b474ef0be3dcb612a2a5c80741",
+        "launcher73": true,
+        "packaging10": true,
+        "downloadExit": 0,
+        "sha256": "020ea6d9966042b83f92e5b144ff463458669e42606a30c26f63886c41a68528"
+      },
+      {
+        "id": 145999515578,
+        "name": "E2E tests (partition 4/4)",
+        "checkout": "a1e7170d6607b9b474ef0be3dcb612a2a5c80741",
+        "launcher73": true,
+        "packaging10": true,
+        "downloadExit": 0,
+        "sha256": "c48517d97650d1063d9665038ee0beec56af797e7f412923afda16847e7ecf9e"
+      },
+      {
+        "id": 145999515604,
+        "name": "Unit tests (partition 1/4)",
+        "checkout": "a1e7170d6607b9b474ef0be3dcb612a2a5c80741",
+        "launcher73": true,
+        "packaging10": true,
+        "downloadExit": 0,
+        "sha256": "5e2f390d60130afb1553b2b1d926d9b15e158378edfd8a0facd0e520830dcdb7"
+      },
+      {
+        "id": 146009154696,
+        "name": "Merge opt-in unit coverage",
+        "checkout": "a1e7170d6607b9b474ef0be3dcb612a2a5c80741",
+        "launcher73": true,
+        "packaging10": true,
+        "downloadExit": 0,
+        "sha256": "dbdca25dc7276eaf4dc476ad362c399cfc5d531f52d1b72bc41f7a77a37ced15"
+      }
+    ],
+    "metadataDockerProfile": "Retained Makeimage with exact a1runtime sources/helper;metadata only,not newproductbuild or testbody/merge replay",
+    "validationExit": 0,
+    "globalFormatExit": 0,
+    "kind": "read-only-source-native-quality-guard",
+    "tests": 701,
+    "sources": 546,
+    "tsx": 65,
+    "digest": "bfdd07430520b7a7127f9cc2464a4fa902162f511db799af269384355d33ba6e",
+    "cases": 12335,
+    "failedCases": 0,
+    "version": "5.0.3",
+    "integrity": [
+      {
+        "partition": 1,
+        "valid": true,
+        "issueCount": 0,
+        "samples": [],
+        "truncated": false
+      },
+      {
+        "partition": 2,
+        "valid": false,
+        "issueCount": 4,
+        "samples": [
+          {
+            "file": "packages/cli/src/commands/handler.ts",
+            "metric": "b",
+            "counter": "253",
+            "branch": 1,
+            "value": -2,
+            "reason": "negative"
+          },
+          {
+            "file": "packages/core/src/agent/runtime.ts",
+            "metric": "b",
+            "counter": "192",
+            "branch": 1,
+            "value": -13,
+            "reason": "negative"
+          },
+          {
+            "file": "packages/core/src/extensions/extension-registry.ts",
+            "metric": "b",
+            "counter": "372",
+            "branch": 1,
+            "value": -2,
+            "reason": "negative"
+          },
+          {
+            "file": "packages/core/src/tools/shell-command-runtime.ts",
+            "metric": "b",
+            "counter": "42",
+            "branch": 1,
+            "value": -1,
+            "reason": "negative"
+          }
+        ],
+        "truncated": false
+      },
+      {
+        "partition": 3,
+        "valid": false,
+        "issueCount": 1,
+        "samples": [
+          {
+            "file": "packages/core/src/agent/runtime.ts",
+            "metric": "b",
+            "counter": "192",
+            "branch": 1,
+            "value": -27,
+            "reason": "negative"
+          }
+        ],
+        "truncated": false
+      },
+      {
+        "partition": 4,
+        "valid": false,
+        "issueCount": 4,
+        "samples": [
+          {
+            "file": "packages/core/src/agent/runtime.ts",
+            "metric": "b",
+            "counter": "192",
+            "branch": 1,
+            "value": -21,
+            "reason": "negative"
+          },
+          {
+            "file": "packages/core/src/extensions/extension-registry.ts",
+            "metric": "b",
+            "counter": "307",
+            "branch": 1,
+            "value": -7,
+            "reason": "negative"
+          },
+          {
+            "file": "packages/core/src/providers/index.ts",
+            "metric": "b",
+            "counter": "922",
+            "branch": 1,
+            "value": -18,
+            "reason": "negative"
+          },
+          {
+            "file": "packages/core/src/tools/shell-command-runtime.ts",
+            "metric": "b",
+            "counter": "42",
+            "branch": 1,
+            "value": -2,
+            "reason": "negative"
+          }
+        ],
+        "truncated": false
+      }
+    ],
+    "timings": [
+      {
+        "partition": 1,
+        "runnerExitCode": 0,
+        "failedCases": 0,
+        "containerSeconds": 838.768
+      },
+      {
+        "partition": 2,
+        "runnerExitCode": 0,
+        "failedCases": 0,
+        "containerSeconds": 1972.145
+      },
+      {
+        "partition": 3,
+        "runnerExitCode": 0,
+        "failedCases": 0,
+        "containerSeconds": 882.328
+      },
+      {
+        "partition": 4,
+        "runnerExitCode": 0,
+        "failedCases": 0,
+        "containerSeconds": 1409.232
+      }
+    ],
+    "invokesBodies": false,
+    "invokesMerge": false
+  },
+  "units": [
+    {
+      "partition": 1,
+      "total": 3015,
+      "passed": 3015,
+      "failed": 0,
+      "pending": 0,
+      "paired": 3015,
+      "files": 176,
+      "relativeReport": "artifacts/unit-results-partition-1-attempt-1/1796542422704317342/vitest.json",
+      "container": {
+        "imageId": "sha256:e66e4bdb32f78942233be3a98718b999e8f9be3017f5df5a6684882d1ad8ee3f",
+        "status": "exited",
+        "exitCode": 0,
+        "oomKilled": false,
+        "startedAt": "2026-12-06T07:38:25.873839895Z",
+        "finishedAt": "2026-12-06T07:52:24.641159803Z"
+      },
+      "export": {
+        "runnerExitCode": 0,
+        "report": "copied",
+        "outcomes": "copied",
+        "exportFailed": false,
+        "coverage": "partial"
+      },
+      "source": {
+        "digest": "bfdd07430520b7a7127f9cc2464a4fa902162f511db799af269384355d33ba6e",
+        "context": "a1e7170d6607b9b474ef0be3dcb612a2a5c80741:47623439593:1",
+        "version": "5.0.3",
+        "discoveredFiles": 701,
+        "assignedFiles": 176
+      },
+      "identitiesEqualOrdinary": true,
+      "blob": {
+        "bytes": 31383326,
+        "sha256": "87d9c5433a184924c57c338d27f24a9672c32747ad65da638f5d854877fe914a"
+      },
+      "transfer": []
+    },
+    {
+      "partition": 2,
+      "total": 3370,
+      "passed": 3370,
+      "failed": 0,
+      "pending": 0,
+      "paired": 3370,
+      "files": 175,
+      "relativeReport": "artifacts/unit-results-partition-2-attempt-1/1796542426430023755/vitest.json",
+      "container": {
+        "imageId": "sha256:d3c7a8eba9bff69cc2a3f0b1b7a0127b3530a3abf4f57944974c041f6c9d279f",
+        "status": "exited",
+        "exitCode": 0,
+        "oomKilled": false,
+        "startedAt": "2026-12-06T07:37:57.361580348Z",
+        "finishedAt": "2026-12-06T08:10:49.506726782Z"
+      },
+      "export": {
+        "runnerExitCode": 0,
+        "report": "copied",
+        "outcomes": "copied",
+        "exportFailed": false,
+        "coverage": "partial"
+      },
+      "source": {
+        "digest": "bfdd07430520b7a7127f9cc2464a4fa902162f511db799af269384355d33ba6e",
+        "context": "a1e7170d6607b9b474ef0be3dcb612a2a5c80741:47623439593:1",
+        "version": "5.0.3",
+        "discoveredFiles": 701,
+        "assignedFiles": 175
+      },
+      "identitiesEqualOrdinary": true,
+      "blob": {
+        "bytes": 31683977,
+        "sha256": "e07ea1d93011c98bfd4f64e06ca00864d89f620f54242fd6496c886dda657484"
+      },
+      "transfer": []
+    },
+    {
+      "partition": 3,
+      "total": 3583,
+      "passed": 3583,
+      "failed": 0,
+      "pending": 0,
+      "paired": 3583,
+      "files": 175,
+      "relativeReport": "artifacts/unit-results-partition-3-attempt-1/1796542423399975278/vitest.json",
+      "container": {
+        "imageId": "sha256:af58e0c9bab7b6754beff43691dc223ace697a0489f2e4ea220758e9007a9b06",
+        "status": "exited",
+        "exitCode": 0,
+        "oomKilled": false,
+        "startedAt": "2026-12-06T07:37:13.092498092Z",
+        "finishedAt": "2026-12-06T07:51:55.42083397Z"
+      },
+      "export": {
+        "runnerExitCode": 0,
+        "report": "copied",
+        "outcomes": "copied",
+        "exportFailed": false,
+        "coverage": "partial"
+      },
+      "source": {
+        "digest": "bfdd07430520b7a7127f9cc2464a4fa902162f511db799af269384355d33ba6e",
+        "context": "a1e7170d6607b9b474ef0be3dcb612a2a5c80741:47623439593:1",
+        "version": "5.0.3",
+        "discoveredFiles": 701,
+        "assignedFiles": 175
+      },
+      "identitiesEqualOrdinary": true,
+      "blob": {
+        "bytes": 32144285,
+        "sha256": "8d8fe77c754f7c9ec19f00663154e7fdea3d13bc5deefdec50033486be2f8280"
+      },
+      "transfer": []
+    },
+    {
+      "partition": 4,
+      "total": 2367,
+      "passed": 2367,
+      "failed": 0,
+      "pending": 0,
+      "paired": 2367,
+      "files": 175,
+      "relativeReport": "artifacts/unit-results-partition-4-attempt-1/1796542424341713389/vitest.json",
+      "container": {
+        "imageId": "sha256:495c7dbcfd84f6f0a5cd213f7da836631d218f6f439450602e64605f6885ce27",
+        "status": "exited",
+        "exitCode": 0,
+        "oomKilled": false,
+        "startedAt": "2026-12-06T07:38:26.556725727Z",
+        "finishedAt": "2026-12-06T08:01:55.788766793Z"
+      },
+      "export": {
+        "runnerExitCode": 0,
+        "report": "copied",
+        "outcomes": "copied",
+        "exportFailed": false,
+        "coverage": "partial"
+      },
+      "source": {
+        "digest": "bfdd07430520b7a7127f9cc2464a4fa902162f511db799af269384355d33ba6e",
+        "context": "a1e7170d6607b9b474ef0be3dcb612a2a5c80741:47623439593:1",
+        "version": "5.0.3",
+        "discoveredFiles": 701,
+        "assignedFiles": 175
+      },
+      "identitiesEqualOrdinary": true,
+      "blob": {
+        "bytes": 30778491,
+        "sha256": "4cc554e964f026d65ad66c724d00228e171fce5854f64a5e94eb004ff2cf31ed"
+      },
+      "transfer": [
+        {
+          "name": "native multipart and attachment ceilings applies the file limit to actual bytes (104857599)",
+          "status": "passed",
+          "durationMs": 1401.3850720000003
+        },
+        {
+          "name": "native multipart and attachment ceilings applies the file limit to actual bytes (104857600)",
+          "status": "passed",
+          "durationMs": 1541.2598719999996
+        },
+        {
+          "name": "native multipart and attachment ceilings applies the file limit to actual bytes (104857601)",
+          "status": "passed",
+          "durationMs": 301.34578100000044
+        },
+        {
+          "name": "native multipart and attachment ceilings downloads exactly 100 MiB as a byte-identical attachment",
+          "status": "passed",
+          "durationMs": 1374.4670450000003
+        },
+        {
+          "name": "native multipart and attachment ceilings applies the batch limit before publishing any member (104857599)",
+          "status": "passed",
+          "durationMs": 1377.2318599999999
+        },
+        {
+          "name": "native multipart and attachment ceilings applies the batch limit before publishing any member (104857600)",
+          "status": "passed",
+          "durationMs": 1332.7781809999997
+        },
+        {
+          "name": "native multipart and attachment ceilings applies the batch limit before publishing any member (104857601)",
+          "status": "passed",
+          "durationMs": 267.5679170000003
+        },
+        {
+          "name": "native multipart and attachment ceilings bounds envelope overhead independently of file bytes and rejects oversized attachments",
+          "status": "passed",
+          "durationMs": 45.973352999999406
+        },
+        {
+          "name": "native multipart and attachment ceilings keeps authentication, path and collision policy before publication",
+          "status": "passed",
+          "durationMs": 26.985631999999896
+        },
+        {
+          "name": "native multipart and attachment ceilings accepts twenty files but never publishes an over-count batch",
+          "status": "passed",
+          "durationMs": 82.07885399999941
+        },
+        {
+          "name": "native multipart and attachment ceilings preserves the active credential guard for multipart and beyond the old download ceiling",
+          "status": "passed",
+          "durationMs": 437.67085399999996
+        },
+        {
+          "name": "native multipart and attachment ceilings does not publish a completed first part when its remaining request is cancelled",
+          "status": "passed",
+          "durationMs": 10.492488999998386
+        }
+      ]
+    }
+  ],
+  "browsers": [
+    {
+      "partition": 1,
+      "suite": "interactions",
+      "relativeReport": "artifacts/playwright-report-partition-1-attempt-1/test-results/partition-1/interactions/report.json",
+      "stats": {
+        "startTime": "2026-12-06T08:11:33.025Z",
+        "duration": 75796.676,
+        "expected": 70,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      },
+      "cases": 70,
+      "workers": 1,
+      "allRetry0": true,
+      "errors": 0,
+      "failures": [],
+      "reportSHA256": "a7e2a7636bb118e1493d58dd90db2b7f21e95c1f69d5efbbc1165c3328eb8802"
+    },
+    {
+      "partition": 1,
+      "suite": "standard",
+      "relativeReport": "artifacts/playwright-report-partition-1-attempt-1/test-results/partition-1/standard/report.json",
+      "stats": {
+        "startTime": "2026-12-06T07:38:56.100Z",
+        "duration": 1955442.567,
+        "expected": 179,
+        "skipped": 0,
+        "unexpected": 1,
+        "flaky": 0
+      },
+      "cases": 180,
+      "workers": 1,
+      "allRetry0": true,
+      "errors": 0,
+      "failures": [
+        {
+          "file": "conversation-live.spec.ts",
+          "line": 721,
+          "name": "native historical selection and its focused action survive new live output",
+          "status": "unexpected",
+          "results": [
+            {
+              "status": "failed",
+              "retry": 0,
+              "durationMs": 7616,
+              "error": "Error: expect(locator).toHaveValue(expected) failed\n\nLocator: getByRole('textbox', { name: 'Message composer', exact: true })\nTimeout: 5000ms\nExpected: \"> This historical selection belongs to the reader.·\n\"\nReceived: \"\"\n\nCall log:\n  - Expect \"toHaveValue\" getByRole('textbox', { name: 'Message composer', exact: true }) with timeout 5000ms\n  - waiting for getByRole('textbox', { name: 'Message composer', exact: true })\n    14 × locator resolved to <textarea rows=\"1\" aria-label=\"Message composer\" placeholder=\"Type your message... (Provider: mock)\"></textarea>\n       - unexpected value \"\"\n"
+            }
+          ]
+        }
+      ],
+      "reportSHA256": "824bffb24ac366465d91037a4fbae31ec3a4cf690521df1ac3ddc7a227ae3fca"
+    },
+    {
+      "partition": 2,
+      "suite": "linked",
+      "relativeReport": "artifacts/playwright-report-partition-2-attempt-1/test-results/partition-2/linked/report.json",
+      "stats": {
+        "startTime": "2026-12-06T08:14:19.492Z",
+        "duration": 208823.3,
+        "expected": 45,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      },
+      "cases": 45,
+      "workers": 1,
+      "allRetry0": true,
+      "errors": 0,
+      "failures": [],
+      "reportSHA256": "e2c62ab60fede567cabc2eb493660b3e605c6f1c38f32f6dcb2ceeedca587dc1"
+    },
+    {
+      "partition": 2,
+      "suite": "pane",
+      "relativeReport": "artifacts/playwright-report-partition-2-attempt-1/test-results/partition-2/pane/report.json",
+      "stats": {
+        "startTime": "2026-12-06T08:13:26.251Z",
+        "duration": 52429.051,
+        "expected": 19,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      },
+      "cases": 19,
+      "workers": 1,
+      "allRetry0": true,
+      "errors": 0,
+      "failures": [],
+      "reportSHA256": "cb265769cc5b0d94c2482ebd3c1a929f5a2c67c81a394f1e45c919dc155f3f1a"
+    },
+    {
+      "partition": 2,
+      "suite": "standard",
+      "relativeReport": "artifacts/playwright-report-partition-2-attempt-1/test-results/partition-2/standard/report.json",
+      "stats": {
+        "startTime": "2026-12-06T07:39:41.957Z",
+        "duration": 2022215.262,
+        "expected": 173,
+        "skipped": 0,
+        "unexpected": 1,
+        "flaky": 0
+      },
+      "cases": 174,
+      "workers": 1,
+      "allRetry0": true,
+      "errors": 0,
+      "failures": [
+        {
+          "file": "reasoning-budgets-live.spec.ts",
+          "line": 14,
+          "name": "native signed minimax/MiniMax-M3 blocks survive server restart, replay and guarded export",
+          "status": "unexpected",
+          "results": [
+            {
+              "status": "failed",
+              "retry": 0,
+              "durationMs": 32419,
+              "error": "Error: expect(received).toBe(expected) // Object.is equality\n\nExpected: \"completed\"\nReceived: \"prompting\"\n\nCall Log:\n- Test timeout of 30000ms exceeded"
+            }
+          ]
+        }
+      ],
+      "reportSHA256": "3448abf9051d9f4c9a1de90601c212038ac3692e744c5fbef3ce34d035fe339c"
+    },
+    {
+      "partition": 3,
+      "suite": "locale",
+      "relativeReport": "artifacts/playwright-report-partition-3-attempt-1/test-results/partition-3/locale/report.json",
+      "stats": {
+        "startTime": "2026-12-06T07:55:31.880Z",
+        "duration": 38680.859000000004,
+        "expected": 11,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      },
+      "cases": 11,
+      "workers": 1,
+      "allRetry0": true,
+      "errors": 0,
+      "failures": [],
+      "reportSHA256": "1b6b324aabe318818044e941550c19ed30427afb13909ccc64dd108bec99b3e4"
+    },
+    {
+      "partition": 3,
+      "suite": "standard",
+      "relativeReport": "artifacts/playwright-report-partition-3-attempt-1/test-results/partition-3/standard/report.json",
+      "stats": {
+        "startTime": "2026-12-06T07:38:06.872Z",
+        "duration": 1043727.799,
+        "expected": 177,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      },
+      "cases": 177,
+      "workers": 1,
+      "allRetry0": true,
+      "errors": 0,
+      "failures": [],
+      "reportSHA256": "b34d7c5b435e521e4f0fc1ce7be51bb33c86a6296b5b00888810045efb0c068e"
+    },
+    {
+      "partition": 3,
+      "suite": "title",
+      "relativeReport": "artifacts/playwright-report-partition-3-attempt-1/test-results/partition-3/title/report.json",
+      "stats": {
+        "startTime": "2026-12-06T07:56:36.343Z",
+        "duration": 3040.27,
+        "expected": 2,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      },
+      "cases": 2,
+      "workers": 1,
+      "allRetry0": true,
+      "errors": 0,
+      "failures": [],
+      "reportSHA256": "ce98f596517a41e07ca324c6a8d139965d980ef9272d28404ff22b47a3ccce9f"
+    },
+    {
+      "partition": 3,
+      "suite": "workspace",
+      "relativeReport": "artifacts/playwright-report-partition-3-attempt-1/test-results/partition-3/workspace/report.json",
+      "stats": {
+        "startTime": "2026-12-06T07:56:11.045Z",
+        "duration": 24824.295000000002,
+        "expected": 17,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      },
+      "cases": 17,
+      "workers": 1,
+      "allRetry0": true,
+      "errors": 0,
+      "failures": [],
+      "reportSHA256": "784a3966d9084cefec9887aa26e5a56ec86937031f6165cc43d42c58d3bd1ee2"
+    },
+    {
+      "partition": 4,
+      "suite": "demo",
+      "relativeReport": "artifacts/playwright-report-partition-4-attempt-1/test-results/partition-4/demo/report.json",
+      "stats": {
+        "startTime": "2026-12-06T08:09:58.520Z",
+        "duration": 47238.161,
+        "expected": 8,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      },
+      "cases": 8,
+      "workers": 1,
+      "allRetry0": true,
+      "errors": 0,
+      "failures": [],
+      "reportSHA256": "5ccb64303a0038e748f99b7fa6e1137e5ca854289e4d18f72fe7a0f053cd6a9a"
+    },
+    {
+      "partition": 4,
+      "suite": "progress",
+      "relativeReport": "artifacts/playwright-report-partition-4-attempt-1/test-results/partition-4/progress/report.json",
+      "stats": {
+        "startTime": "2026-12-06T07:53:08.993Z",
+        "duration": 990212.764,
+        "expected": 37,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      },
+      "cases": 37,
+      "workers": 1,
+      "allRetry0": true,
+      "errors": 0,
+      "failures": [],
+      "reportSHA256": "ef0a664bd9433f127ef8d448c9772d7789bf22dbfb59e6ba759ad19faf95fc33"
+    },
+    {
+      "partition": 4,
+      "suite": "standard",
+      "relativeReport": "artifacts/playwright-report-partition-4-attempt-1/test-results/partition-4/standard/report.json",
+      "stats": {
+        "startTime": "2026-12-06T07:38:46.108Z",
+        "duration": 861932.69,
+        "expected": 176,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      },
+      "cases": 176,
+      "workers": 1,
+      "allRetry0": true,
+      "errors": 0,
+      "failures": [],
+      "reportSHA256": "d577c2f2339844668331d4476c529fa3e61283eb8eb4612119cec28271fa1aa4"
+    }
+  ],
+  "totals": {
+    "unitPassed": 12335,
+    "unitFailed": 0,
+    "unitPending": 0,
+    "paired": 12335,
+    "unitFiles": 701,
+    "partialBlobBytes": 125990079,
+    "browserPassed": 914,
+    "browserFailed": 2,
+    "browserNotRun": 0,
+    "browserReports": 12
+  },
+  "merge": {
+    "native": {
+      "kind": "coverage-merge-replay",
+      "context": "a1e7170d6607b9b474ef0be3dcb612a2a5c80741:47623439593:1",
+      "code": 1,
+      "signal": null,
+      "spawnFailed": false,
+      "exitCode": 1,
+      "diagnostic": true,
+      "integrity": {
+        "valid": false,
+        "issueCount": 12,
+        "partitions": [
+          {
+            "partition": 1,
+            "valid": true,
+            "issueCount": 0,
+            "samples": [],
+            "truncated": false
+          },
+          {
+            "partition": 2,
+            "valid": false,
+            "issueCount": 4,
+            "samples": [
+              {
+                "file": "packages/cli/src/commands/handler.ts",
+                "metric": "b",
+                "counter": "253",
+                "branch": 1,
+                "value": -2,
+                "reason": "negative"
+              },
+              {
+                "file": "packages/core/src/agent/runtime.ts",
+                "metric": "b",
+                "counter": "192",
+                "branch": 1,
+                "value": -13,
+                "reason": "negative"
+              },
+              {
+                "file": "packages/core/src/extensions/extension-registry.ts",
+                "metric": "b",
+                "counter": "372",
+                "branch": 1,
+                "value": -2,
+                "reason": "negative"
+              },
+              {
+                "file": "packages/core/src/tools/shell-command-runtime.ts",
+                "metric": "b",
+                "counter": "42",
+                "branch": 1,
+                "value": -1,
+                "reason": "negative"
+              }
+            ],
+            "truncated": false
+          },
+          {
+            "partition": 3,
+            "valid": false,
+            "issueCount": 1,
+            "samples": [
+              {
+                "file": "packages/core/src/agent/runtime.ts",
+                "metric": "b",
+                "counter": "192",
+                "branch": 1,
+                "value": -27,
+                "reason": "negative"
+              }
+            ],
+            "truncated": false
+          },
+          {
+            "partition": 4,
+            "valid": false,
+            "issueCount": 4,
+            "samples": [
+              {
+                "file": "packages/core/src/agent/runtime.ts",
+                "metric": "b",
+                "counter": "192",
+                "branch": 1,
+                "value": -21,
+                "reason": "negative"
+              },
+              {
+                "file": "packages/core/src/extensions/extension-registry.ts",
+                "metric": "b",
+                "counter": "307",
+                "branch": 1,
+                "value": -7,
+                "reason": "negative"
+              },
+              {
+                "file": "packages/core/src/providers/index.ts",
+                "metric": "b",
+                "counter": "922",
+                "branch": 1,
+                "value": -18,
+                "reason": "negative"
+              },
+              {
+                "file": "packages/core/src/tools/shell-command-runtime.ts",
+                "metric": "b",
+                "counter": "42",
+                "branch": 1,
+                "value": -2,
+                "reason": "negative"
+              }
+            ],
+            "truncated": false
+          }
+        ],
+        "merged": {
+          "valid": false,
+          "issueCount": 3,
+          "samples": [
+            {
+              "file": "packages/cli/src/commands/handler.ts",
+              "metric": "b",
+              "counter": "253",
+              "branch": 1,
+              "value": -2,
+              "reason": "negative"
+            },
+            {
+              "file": "packages/core/src/agent/runtime.ts",
+              "metric": "b",
+              "counter": "192",
+              "branch": 1,
+              "value": -55,
+              "reason": "negative"
+            },
+            {
+              "file": "packages/core/src/tools/shell-command-runtime.ts",
+              "metric": "b",
+              "counter": "42",
+              "branch": 1,
+              "value": -3,
+              "reason": "negative"
+            }
+          ],
+          "truncated": false
+        }
+      },
+      "failedTerminalCases": 0,
+      "elapsedSeconds": 8.513,
+      "reportedTerminalCases": 12335,
+      "timings": [
+        {
+          "partition": 1,
+          "runnerExitCode": 0,
+          "failedCases": 0,
+          "containerSeconds": 838.768
+        },
+        {
+          "partition": 2,
+          "runnerExitCode": 0,
+          "failedCases": 0,
+          "containerSeconds": 1972.145
+        },
+        {
+          "partition": 3,
+          "runnerExitCode": 0,
+          "failedCases": 0,
+          "containerSeconds": 882.328
+        },
+        {
+          "partition": 4,
+          "runnerExitCode": 0,
+          "failedCases": 0,
+          "containerSeconds": 1409.232
+        }
+      ]
+    },
+    "container": {
+      "imageId": "sha256:07dc35596a633a686b9bbee566e98b7fd98aeee4d2ae753390b67a41a932d3b4",
+      "exitCode": 1,
+      "oomKilled": false,
+      "startedAt": "2026-12-06T08:15:04.427678506Z",
+      "finishedAt": "2026-12-06T08:15:15.880833299Z"
+    },
+    "export": {
+      "kind": "coverage-merge-replay",
+      "runnerExitCode": 1,
+      "coverage": "copied",
+      "exportFailed": false
+    },
+    "requiredOutputFiles": [
+      {
+        "file": "coverage/coverage-final.json",
+        "bytes": 22053798,
+        "sha256": "7eb0085728787b37f2df6b657e05730bb98d99b54cd27c198f8e7fca747c0e5b"
+      },
+      {
+        "file": "coverage/coverage-summary.json",
+        "bytes": 160633,
+        "sha256": "85898d5383b39692cf83d717680b880f23358dc36aa4902458dae98b306cd201"
+      },
+      {
+        "file": "coverage/index.html",
+        "bytes": 34630,
+        "sha256": "bdd22a9399790b183fd4a79f95e9f40e5345825677343311f7b2251555338eba"
+      },
+      {
+        "file": "coverage/lcov.info",
+        "bytes": 2550081,
+        "sha256": "2bae8cf5c09ce6e8296c1278ce2a6e5ff8aa5a915541d2959ce9a70484ce6710"
+      },
+      {
+        "file": "coverage/merge.json",
+        "bytes": 2492,
+        "sha256": "947a7af3fbdf47333b81da2f7fe2ec962ed217ecb5f3845490d32eeab4199dfb"
+      },
+      {
+        "file": "coverage/summary.md",
+        "bytes": 3042,
+        "sha256": "d22175b0a4dda6c278a7522a5fe71e2229d8d978a27b872538e2c19acff5c5e3"
+      }
+    ],
+    "outputFiles": 1201,
+    "outputBytes": 70080995,
+    "maxFileBytes": 22053798,
+    "manifestSHA256": "7745cf57141340da8c970824673b2bbe0978fada93560600ede91b120927c00e"
+  },
+  "coverage": {
+    "scope": "In-processunitTS/TSX;notbrowser/installed-childinstrumentation",
+    "globalNative": {
+      "lines": {
+        "total": 55664,
+        "covered": 41361,
+        "skipped": 0,
+        "pct": 74.3
+      },
+      "statements": {
+        "total": 76006,
+        "covered": 53576,
+        "skipped": 0,
+        "pct": 70.48
+      },
+      "functions": {
+        "total": 14132,
+        "covered": 9778,
+        "skipped": 0,
+        "pct": 69.19
+      },
+      "branches": {
+        "total": 74438,
+        "covered": 50124,
+        "skipped": 0,
+        "pct": 67.33
+      },
+      "branchesTrue": {
+        "total": 0,
+        "covered": 0,
+        "skipped": 0,
+        "pct": 100
+      }
+    },
+    "packagesWeighted": {
+      "core": {
+        "statements": {
+          "total": 40354,
+          "covered": 34704
+        },
+        "branches": {
+          "total": 40706,
+          "covered": 33601
+        },
+        "functions": {
+          "total": 7100,
+          "covered": 6385
+        },
+        "lines": {
+          "total": 28364,
+          "covered": 25895
+        }
+      },
+      "cli": {
+        "statements": {
+          "total": 11620,
+          "covered": 6547
+        },
+        "branches": {
+          "total": 11007,
+          "covered": 5567
+        },
+        "functions": {
+          "total": 1992,
+          "covered": 1103
+        },
+        "lines": {
+          "total": 8672,
+          "covered": 5243
+        }
+      },
+      "server": {
+        "statements": {
+          "total": 11337,
+          "covered": 9305
+        },
+        "branches": {
+          "total": 10406,
+          "covered": 8225
+        },
+        "functions": {
+          "total": 1889,
+          "covered": 1647
+        },
+        "lines": {
+          "total": 9048,
+          "covered": 7770
+        }
+      },
+      "web": {
+        "statements": {
+          "total": 12695,
+          "covered": 3020
+        },
+        "branches": {
+          "total": 12319,
+          "covered": 2731
+        },
+        "functions": {
+          "total": 3151,
+          "covered": 643
+        },
+        "lines": {
+          "total": 9580,
+          "covered": 2453
+        }
+      }
+    },
+    "thresholds": {
+      "statements": {
+        "minimum": 68,
+        "total": 76006,
+        "covered": 53576,
+        "nativeReportedPct": 70.48,
+        "exactPct": 70.489171907481,
+        "passes": true
+      },
+      "branches": {
+        "minimum": 55,
+        "total": 74438,
+        "covered": 50124,
+        "nativeReportedPct": 67.33,
+        "exactPct": 67.33657540503506,
+        "passes": true
+      },
+      "functions": {
+        "minimum": 70,
+        "total": 14132,
+        "covered": 9778,
+        "nativeReportedPct": 69.19,
+        "exactPct": 69.19048966883668,
+        "passes": false
+      },
+      "lines": {
+        "minimum": 70,
+        "total": 55664,
+        "covered": 41361,
+        "nativeReportedPct": 74.3,
+        "exactPct": 74.30475711411326,
+        "passes": true
+      }
+    },
+    "integrity": {
+      "valid": false,
+      "issueCount": 12,
+      "partitions": [
+        {
+          "partition": 1,
+          "valid": true,
+          "issueCount": 0,
+          "samples": [],
+          "truncated": false
+        },
+        {
+          "partition": 2,
+          "valid": false,
+          "issueCount": 4,
+          "samples": [
+            {
+              "file": "packages/cli/src/commands/handler.ts",
+              "metric": "b",
+              "counter": "253",
+              "branch": 1,
+              "value": -2,
+              "reason": "negative"
+            },
+            {
+              "file": "packages/core/src/agent/runtime.ts",
+              "metric": "b",
+              "counter": "192",
+              "branch": 1,
+              "value": -13,
+              "reason": "negative"
+            },
+            {
+              "file": "packages/core/src/extensions/extension-registry.ts",
+              "metric": "b",
+              "counter": "372",
+              "branch": 1,
+              "value": -2,
+              "reason": "negative"
+            },
+            {
+              "file": "packages/core/src/tools/shell-command-runtime.ts",
+              "metric": "b",
+              "counter": "42",
+              "branch": 1,
+              "value": -1,
+              "reason": "negative"
+            }
+          ],
+          "truncated": false
+        },
+        {
+          "partition": 3,
+          "valid": false,
+          "issueCount": 1,
+          "samples": [
+            {
+              "file": "packages/core/src/agent/runtime.ts",
+              "metric": "b",
+              "counter": "192",
+              "branch": 1,
+              "value": -27,
+              "reason": "negative"
+            }
+          ],
+          "truncated": false
+        },
+        {
+          "partition": 4,
+          "valid": false,
+          "issueCount": 4,
+          "samples": [
+            {
+              "file": "packages/core/src/agent/runtime.ts",
+              "metric": "b",
+              "counter": "192",
+              "branch": 1,
+              "value": -21,
+              "reason": "negative"
+            },
+            {
+              "file": "packages/core/src/extensions/extension-registry.ts",
+              "metric": "b",
+              "counter": "307",
+              "branch": 1,
+              "value": -7,
+              "reason": "negative"
+            },
+            {
+              "file": "packages/core/src/providers/index.ts",
+              "metric": "b",
+              "counter": "922",
+              "branch": 1,
+              "value": -18,
+              "reason": "negative"
+            },
+            {
+              "file": "packages/core/src/tools/shell-command-runtime.ts",
+              "metric": "b",
+              "counter": "42",
+              "branch": 1,
+              "value": -2,
+              "reason": "negative"
+            }
+          ],
+          "truncated": false
+        }
+      ],
+      "merged": {
+        "valid": false,
+        "issueCount": 3,
+        "samples": [
+          {
+            "file": "packages/cli/src/commands/handler.ts",
+            "metric": "b",
+            "counter": "253",
+            "branch": 1,
+            "value": -2,
+            "reason": "negative"
+          },
+          {
+            "file": "packages/core/src/agent/runtime.ts",
+            "metric": "b",
+            "counter": "192",
+            "branch": 1,
+            "value": -55,
+            "reason": "negative"
+          },
+          {
+            "file": "packages/core/src/tools/shell-command-runtime.ts",
+            "metric": "b",
+            "counter": "42",
+            "branch": 1,
+            "value": -3,
+            "reason": "negative"
+          }
+        ],
+        "truncated": false
+      }
+    },
+    "cleanBaseline": false,
+    "diagnosticOnly": true,
+    "quality": "All12335unitcasesPASS yet partial/globalcountersinvalid;reportedpercentagesdiagnosticonly. Nativefunctions69.19<70 alreadycausesmerge1,so this hostedrun doesnot independently isolate native0→final1;local§98tinycontrols remain that evidence. Valuesnotclamped."
+  },
+  "observer": {
+    "polls": [
+      {
+        "round": 0,
+        "at": "2026-12-06T07:33:42.846Z",
+        "runReadExit": 0,
+        "jobsReadExit": 0
+      },
+      {
+        "round": 1,
+        "at": "2026-12-06T07:38:42.847Z",
+        "runReadExit": 0,
+        "jobsReadExit": 0
+      },
+      {
+        "round": 2,
+        "at": "2026-12-06T07:43:42.850Z",
+        "runReadExit": 0,
+        "jobsReadExit": 0
+      },
+      {
+        "round": 3,
+        "at": "2026-12-06T07:48:42.851Z",
+        "runReadExit": 0,
+        "jobsReadExit": 0
+      },
+      {
+        "round": 4,
+        "at": "2026-12-06T07:53:42.862Z",
+        "runReadExit": 0,
+        "jobsReadExit": 0
+      },
+      {
+        "round": 5,
+        "at": "2026-12-06T07:58:42.870Z",
+        "runReadExit": 0,
+        "jobsReadExit": 0
+      },
+      {
+        "round": 6,
+        "at": "2026-12-06T08:03:42.873Z",
+        "runReadExit": 0,
+        "jobsReadExit": 0
+      },
+      {
+        "round": 7,
+        "at": "2026-12-06T08:08:42.875Z",
+        "runReadExit": 0,
+        "jobsReadExit": 0
+      },
+      {
+        "round": 8,
+        "at": "2026-12-06T08:13:42.888Z",
+        "runReadExit": 0,
+        "jobsReadExit": 0
+      },
+      {
+        "round": 9,
+        "at": "2026-12-06T08:18:42.892Z",
+        "runReadExit": 0,
+        "jobsReadExit": 0
+      }
+    ],
+    "configuredPollSeconds": 300,
+    "actualWallIntervalsSeconds": [
+      300.001,
+      300.003,
+      300.001,
+      300.011,
+      300.008,
+      300.003,
+      300.002,
+      300.013,
+      300.004
+    ],
+    "healthChecks": 48,
+    "healthStartedAt": "2026-12-06T07:33:45.848Z",
+    "healthFinishedAt": "2026-12-06T08:19:49.251Z",
+    "healthExit": 0,
+    "pollingComplete": "2026-12-06T08:18:44.125Z",
+    "collectorComplete": "2026-12-06T08:19:39.367Z",
+    "artifactDownloadExit": 0,
+    "implementation": "Wall-clockdeadline rechecks prevent earlypolls;independentPIDidentity/progresshealthmonitor plusforegroundfollow throughcollection. No observerrestart/CIretry."
+  },
+  "timing": {
+    "ordinaryRun": 47616090251,
+    "ordinaryWallSeconds": 2566,
+    "pilotWallSeconds": 2683,
+    "deltaSeconds": 117,
+    "ratio": 1.0455962587685113,
+    "nativeMergeSeconds": 8.513,
+    "unitContainers": [
+      {
+        "partition": 1,
+        "seconds": 838.768
+      },
+      {
+        "partition": 2,
+        "seconds": 1972.145
+      },
+      {
+        "partition": 3,
+        "seconds": 882.328
+      },
+      {
+        "partition": 4,
+        "seconds": 1409.232
+      }
+    ],
+    "interpretation": "Onefailed diagnostic-path comparison,notpureV8overhead/billing/flake-rate/controlledspeedup. Browserfailures/setup/build/runner variance differ;allunitbodiespassunderV8,notcleanquality."
+  },
+  "artifacts": [
+    {
+      "name": "playwright-report-partition-2-attempt-1",
+      "bytes": 44772004
+    },
+    {
+      "name": "playwright-report-partition-1-attempt-1",
+      "bytes": 7478826
+    },
+    {
+      "name": "unit-results-partition-4-attempt-1",
+      "bytes": 8981978
+    },
+    {
+      "name": "unit-coverage-attempt-1",
+      "bytes": 11676540
+    },
+    {
+      "name": "playwright-report-partition-4-attempt-1",
+      "bytes": 11398985
+    },
+    {
+      "name": "unit-results-partition-2-attempt-1",
+      "bytes": 9096329
+    },
+    {
+      "name": "unit-results-partition-3-attempt-1",
+      "bytes": 9146098
+    },
+    {
+      "name": "playwright-report-partition-3-attempt-1",
+      "bytes": 17905460
+    },
+    {
+      "name": "unit-results-partition-1-attempt-1",
+      "bytes": 9100556
+    },
+    {
+      "name": "plantuml-input-attempt-1",
+      "bytes": 26582963
+    }
+  ],
+  "limits": [
+    "No newdispatchauthorized;bothbrowserfailures remainfailed,originalcausesunknown.",
+    "Normal916PASS isnot sustainedstability;current914PASS/2FAIL onunchanged browser code isnot proofV8causedthem.",
+    "OldGitHubtimeouts/nativefailures andlocalmetadataSIGSEGV retainoriginaloutcomes;no waiver applied toGitHub.",
+    "COV-02/CI-03 remainPARTIAL:invalidrawcounts/functionsbelow70preventcleanbaseline.",
+    "NoPNG/security/quota/threshold/deadline/cap/permission/dependency/globalJITchange or realoldblobmerge."
+  ],
+  "status": {
+    "done": 23,
+    "partial": 12,
+    "absent": 0,
+    "total": 35,
+    "closurePercent": 65.7
+  },
+  "rawEvidence": "/tmp/aih-close-fix/coverage-pilot-a1e7170d-m0JDJn",
+  "validation": {
+    "dockerAudit": {
+      "exit": 0,
+      "sourceNativeGuardExit": 0,
+      "globalJsonLcovReconciliationExit": 0,
+      "rawIntegrityStillInvalid": true,
+      "nativeAndFinalMergeFailurePreserved": true,
+      "singleDispatchAndTwoBrowserFailuresPreserved": true,
+      "actual300SecondPollsAnd48HealthChecks": true,
+      "testBodiesOrMergeReplayedLocally": false,
+      "criteriaDone": 23,
+      "criteriaPartial": 12
+    },
+    "docs": {
+      "exit": 0,
+      "markdownFiles": 163,
+      "localLinks": 2219
+    },
+    "diff": {
+      "exit": 0
+    }
+  }
+}

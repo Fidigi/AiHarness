@@ -1,0 +1,341 @@
+{
+  "date": "2026-12-06",
+  "head": "a1e7170d6607b9b474ef0be3dcb612a2a5c80741",
+  "units": [
+    {
+      "partition": 1,
+      "cases": 3015,
+      "files": 176,
+      "paired": 3015,
+      "lockOwner": 28
+    },
+    {
+      "partition": 2,
+      "cases": 3370,
+      "files": 175,
+      "paired": 3370,
+      "lockOwner": 0
+    },
+    {
+      "partition": 3,
+      "cases": 3583,
+      "files": 175,
+      "paired": 3583,
+      "lockOwner": 0
+    },
+    {
+      "partition": 4,
+      "cases": 2367,
+      "files": 175,
+      "paired": 2367,
+      "lockOwner": 0
+    }
+  ],
+  "browsers": [
+    {
+      "run": "run-47616090251",
+      "file": "run-47616090251/artifacts/playwright-report-partition-1-attempt-1/test-results/partition-1/interactions/report.json",
+      "passed": 70,
+      "cases": 70,
+      "formerIncidentCases": []
+    },
+    {
+      "run": "run-47616090251",
+      "file": "run-47616090251/artifacts/playwright-report-partition-1-attempt-1/test-results/partition-1/standard/report.json",
+      "passed": 180,
+      "cases": 180,
+      "formerIncidentCases": [
+        {
+          "name": "real external consent revocation retires stale file content and revision-bound descendants",
+          "status": "expected"
+        }
+      ]
+    },
+    {
+      "run": "run-47616090251",
+      "file": "run-47616090251/artifacts/playwright-report-partition-2-attempt-1/test-results/partition-2/linked/report.json",
+      "passed": 45,
+      "cases": 45,
+      "formerIncidentCases": [
+        {
+          "name": "real external consent revocation retires stale file content and revision-bound descendants",
+          "status": "expected"
+        }
+      ]
+    },
+    {
+      "run": "run-47616090251",
+      "file": "run-47616090251/artifacts/playwright-report-partition-2-attempt-1/test-results/partition-2/pane/report.json",
+      "passed": 19,
+      "cases": 19,
+      "formerIncidentCases": []
+    },
+    {
+      "run": "run-47616090251",
+      "file": "run-47616090251/artifacts/playwright-report-partition-2-attempt-1/test-results/partition-2/standard/report.json",
+      "passed": 174,
+      "cases": 174,
+      "formerIncidentCases": []
+    },
+    {
+      "run": "run-47616090251",
+      "file": "run-47616090251/artifacts/playwright-report-partition-3-attempt-1/test-results/partition-3/locale/report.json",
+      "passed": 11,
+      "cases": 11,
+      "formerIncidentCases": []
+    },
+    {
+      "run": "run-47616090251",
+      "file": "run-47616090251/artifacts/playwright-report-partition-3-attempt-1/test-results/partition-3/standard/report.json",
+      "passed": 177,
+      "cases": 177,
+      "formerIncidentCases": [
+        {
+          "name": "restaure la position de lecture virtualisée après navigation et rechargement",
+          "status": "expected"
+        }
+      ]
+    },
+    {
+      "run": "run-47616090251",
+      "file": "run-47616090251/artifacts/playwright-report-partition-3-attempt-1/test-results/partition-3/title/report.json",
+      "passed": 2,
+      "cases": 2,
+      "formerIncidentCases": []
+    },
+    {
+      "run": "run-47616090251",
+      "file": "run-47616090251/artifacts/playwright-report-partition-3-attempt-1/test-results/partition-3/workspace/report.json",
+      "passed": 17,
+      "cases": 17,
+      "formerIncidentCases": []
+    },
+    {
+      "run": "run-47616090251",
+      "file": "run-47616090251/artifacts/playwright-report-partition-4-attempt-1/test-results/partition-4/demo/report.json",
+      "passed": 8,
+      "cases": 8,
+      "formerIncidentCases": []
+    },
+    {
+      "run": "run-47616090251",
+      "file": "run-47616090251/artifacts/playwright-report-partition-4-attempt-1/test-results/partition-4/progress/report.json",
+      "passed": 37,
+      "cases": 37,
+      "formerIncidentCases": []
+    },
+    {
+      "run": "run-47616090251",
+      "file": "run-47616090251/artifacts/playwright-report-partition-4-attempt-1/test-results/partition-4/standard/report.json",
+      "passed": 176,
+      "cases": 176,
+      "formerIncidentCases": []
+    },
+    {
+      "run": "run-47616090275",
+      "file": "run-47616090275/artifacts/demo-test-evidence/test-results/report.json",
+      "passed": 8,
+      "cases": 8,
+      "formerIncidentCases": []
+    }
+  ],
+  "logs": [
+    {
+      "run": "run-47616090251",
+      "job": "Prepare pinned PlantUML input",
+      "id": 145976423368,
+      "checkout": "53cb72beeadaf5a5e0f8bb984de30dfe121c980a",
+      "launcher73": false,
+      "packaging10": false
+    },
+    {
+      "run": "run-47616090251",
+      "job": "E2E tests (partition 1/4)",
+      "id": 145976494213,
+      "checkout": "53cb72beeadaf5a5e0f8bb984de30dfe121c980a",
+      "launcher73": true,
+      "packaging10": true
+    },
+    {
+      "run": "run-47616090251",
+      "job": "Production image build",
+      "id": 145976494231,
+      "checkout": "53cb72beeadaf5a5e0f8bb984de30dfe121c980a",
+      "launcher73": false,
+      "packaging10": false
+    },
+    {
+      "run": "run-47616090251",
+      "job": "Unit tests (partition 4/4)",
+      "id": 145976494235,
+      "checkout": "53cb72beeadaf5a5e0f8bb984de30dfe121c980a",
+      "launcher73": true,
+      "packaging10": true
+    },
+    {
+      "run": "run-47616090251",
+      "job": "Typecheck",
+      "id": 145976494239,
+      "checkout": "53cb72beeadaf5a5e0f8bb984de30dfe121c980a",
+      "launcher73": true,
+      "packaging10": true
+    },
+    {
+      "run": "run-47616090251",
+      "job": "E2E tests (partition 4/4)",
+      "id": 145976494242,
+      "checkout": "53cb72beeadaf5a5e0f8bb984de30dfe121c980a",
+      "launcher73": true,
+      "packaging10": true
+    },
+    {
+      "run": "run-47616090251",
+      "job": "E2E tests (partition 3/4)",
+      "id": 145976494252,
+      "checkout": "53cb72beeadaf5a5e0f8bb984de30dfe121c980a",
+      "launcher73": true,
+      "packaging10": true
+    },
+    {
+      "run": "run-47616090251",
+      "job": "Unit tests (partition 1/4)",
+      "id": 145976494271,
+      "checkout": "53cb72beeadaf5a5e0f8bb984de30dfe121c980a",
+      "launcher73": true,
+      "packaging10": true
+    },
+    {
+      "run": "run-47616090251",
+      "job": "Unit tests (partition 2/4)",
+      "id": 145976494273,
+      "checkout": "53cb72beeadaf5a5e0f8bb984de30dfe121c980a",
+      "launcher73": true,
+      "packaging10": true
+    },
+    {
+      "run": "run-47616090251",
+      "job": "Unit tests (partition 3/4)",
+      "id": 145976494282,
+      "checkout": "53cb72beeadaf5a5e0f8bb984de30dfe121c980a",
+      "launcher73": true,
+      "packaging10": true
+    },
+    {
+      "run": "run-47616090251",
+      "job": "E2E tests (partition 2/4)",
+      "id": 145976494307,
+      "checkout": "53cb72beeadaf5a5e0f8bb984de30dfe121c980a",
+      "launcher73": true,
+      "packaging10": true
+    },
+    {
+      "run": "run-47616090275",
+      "job": "build",
+      "id": 145976423734,
+      "checkout": "53cb72beeadaf5a5e0f8bb984de30dfe121c980a",
+      "launcher73": true,
+      "packaging10": true
+    }
+  ],
+  "observedPolls": [
+    {
+      "round": 0,
+      "at": "2026-12-06T06:05:25Z"
+    },
+    {
+      "round": 1,
+      "at": "2026-12-06T06:10:19Z"
+    },
+    {
+      "round": 2,
+      "at": "2026-12-06T06:15:13Z"
+    },
+    {
+      "round": 3,
+      "at": "2026-12-06T06:20:07Z"
+    },
+    {
+      "round": 4,
+      "at": "2026-12-06T06:25:00Z"
+    },
+    {
+      "round": 5,
+      "at": "2026-12-06T06:29:54Z"
+    },
+    {
+      "round": 6,
+      "at": "2026-12-06T06:34:49Z"
+    },
+    {
+      "round": 7,
+      "at": "2026-12-06T06:39:42Z"
+    },
+    {
+      "round": 8,
+      "at": "2026-12-06T06:44:36Z"
+    },
+    {
+      "round": 9,
+      "at": "2026-12-06T06:49:30Z"
+    }
+  ],
+  "source": {
+    "head": "a1e7170d6607b9b474ef0be3dcb612a2a5c80741",
+    "headTree": "7197f84a3cc08d69da8a90ae8f7289fe29a691de",
+    "merge": "53cb72beeadaf5a5e0f8bb984de30dfe121c980a",
+    "mergeTree": "7197f84a3cc08d69da8a90ae8f7289fe29a691de"
+  },
+  "actualWallIntervalsSeconds": [
+    294,
+    294,
+    294,
+    293,
+    294,
+    295,
+    293,
+    294,
+    294
+  ],
+  "configuredPollSeconds": 300,
+  "pollQualification": "Actual wall intervals retained,not falsely asserted exact300seconds. Newpilot watcher waits to wall-clock deadlines with repeated clock checks.",
+  "healthMonitorExit": 0,
+  "qualification": "Source-bound ordinary hosted integration/native pair and original owning browser cases,not historical cause cure or current V8baseline.",
+  "run": {
+    "id": 47616090251,
+    "head": "a1e7170d6607b9b474ef0be3dcb612a2a5c80741",
+    "attempt": 1,
+    "event": "pull_request",
+    "conclusion": "success",
+    "createdAt": "2026-12-06T06:04:31Z",
+    "updatedAt": "2026-12-06T06:47:17Z",
+    "url": "https://github.com/Fidigi/AiHarness/actions/runs/47616090251"
+  },
+  "demoRun": 47616090275,
+  "rawEvidence": "/tmp/aih-close-fix/authorized-ci-a1e7170d-gjblcA",
+  "validation": {
+    "dockerPreflightExit": 0,
+    "dockerFinalAuditExit": 0,
+    "nativeUnitPairs": 12335,
+    "allFormerIncidentBrowserCasesPassed": true,
+    "docs": {
+      "exit": 0,
+      "markdownFiles": 163,
+      "localLinks": 2219
+    },
+    "diff": {
+      "exit": 0
+    }
+  },
+  "limits": [
+    "Finiteordinary12335unit/916browser/Demo8 integration,not historicalcausecure orV8baseline.",
+    "Oldwatcherconfigured300s butactualwall293–295s retained;manualforegroundhealthchecks started06:36:48,not entireworkflow. Newpilotwallclockwatcher isseparateprofile.",
+    "No retry/push/newnative/globalcampaign."
+  ],
+  "status": {
+    "done": 23,
+    "partial": 12,
+    "absent": 0,
+    "total": 35,
+    "closurePercent": 65.7
+  }
+}
