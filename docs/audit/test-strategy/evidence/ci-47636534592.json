@@ -1,0 +1,750 @@
+{
+  "date": "2026-12-06",
+  "scope": "Read-only review of existing user-pushed ordinary runs;no dispatch/rerun/product body/native merge",
+  "source": {
+    "head": "b77c82e9ba1ed8d9301f7900d43c03e5c67ce38b",
+    "headTree": "6de52e3900ca6b611b5668f88bdf4130750e2b9d",
+    "checkout": "05bcc090ab04fe4d459fefeb45ed6a216236e4f1",
+    "checkoutTree": "6de52e3900ca6b611b5668f88bdf4130750e2b9d"
+  },
+  "runs": [
+    {
+      "id": 47636534592,
+      "event": "pull_request",
+      "attempt": 1,
+      "head": "b77c82e9ba1ed8d9301f7900d43c03e5c67ce38b",
+      "conclusion": "success",
+      "createdAt": "2026-12-06T10:05:13Z",
+      "updatedAt": "2026-12-06T10:50:07Z",
+      "url": "https://github.com/Fidigi/AiHarness/actions/runs/47636534592",
+      "jobs": [
+        {
+          "id": 146040904704,
+          "name": "Prepare pinned PlantUML input",
+          "conclusion": "success"
+        },
+        {
+          "id": 146040982748,
+          "name": "Unit tests (partition 4/4)",
+          "conclusion": "success"
+        },
+        {
+          "id": 146040982757,
+          "name": "Typecheck",
+          "conclusion": "success"
+        },
+        {
+          "id": 146040982764,
+          "name": "E2E tests (partition 4/4)",
+          "conclusion": "success"
+        },
+        {
+          "id": 146040982771,
+          "name": "Unit tests (partition 2/4)",
+          "conclusion": "success"
+        },
+        {
+          "id": 146040982777,
+          "name": "Unit tests (partition 1/4)",
+          "conclusion": "success"
+        },
+        {
+          "id": 146040982784,
+          "name": "E2E tests (partition 3/4)",
+          "conclusion": "success"
+        },
+        {
+          "id": 146040982792,
+          "name": "E2E tests (partition 2/4)",
+          "conclusion": "success"
+        },
+        {
+          "id": 146040982811,
+          "name": "Production image build",
+          "conclusion": "success"
+        },
+        {
+          "id": 146040982826,
+          "name": "E2E tests (partition 1/4)",
+          "conclusion": "success"
+        },
+        {
+          "id": 146040983008,
+          "name": "Unit tests (partition 3/4)",
+          "conclusion": "success"
+        },
+        {
+          "id": 146040984433,
+          "name": "Repro ${{ matrix.kind }} partition ${{ matrix.partition }}/4",
+          "conclusion": "skipped"
+        },
+        {
+          "id": 146040984655,
+          "name": "Freeze reproducibility image",
+          "conclusion": "skipped"
+        },
+        {
+          "id": 146040985430,
+          "name": "Reproducibility campaign result",
+          "conclusion": "skipped"
+        },
+        {
+          "id": 146053691794,
+          "name": "CI success",
+          "conclusion": "success"
+        },
+        {
+          "id": 146053693096,
+          "name": "Merge opt-in unit coverage",
+          "conclusion": "skipped"
+        }
+      ],
+      "artifacts": [
+        {
+          "name": "unit-results-partition-2-attempt-1",
+          "bytes": 195223
+        },
+        {
+          "name": "playwright-report-partition-2-attempt-1",
+          "bytes": 12841628
+        },
+        {
+          "name": "playwright-report-partition-4-attempt-1",
+          "bytes": 11403371
+        },
+        {
+          "name": "playwright-report-partition-1-attempt-1",
+          "bytes": 5458826
+        },
+        {
+          "name": "unit-results-partition-3-attempt-1",
+          "bytes": 207757
+        },
+        {
+          "name": "unit-results-partition-4-attempt-1",
+          "bytes": 154885
+        },
+        {
+          "name": "unit-results-partition-1-attempt-1",
+          "bytes": 189558
+        },
+        {
+          "name": "playwright-report-partition-3-attempt-1",
+          "bytes": 17905477
+        },
+        {
+          "name": "plantuml-input-attempt-1",
+          "bytes": 26582963
+        }
+      ],
+      "downloadExit": 0
+    },
+    {
+      "id": 47636534572,
+      "event": "pull_request",
+      "attempt": 1,
+      "head": "b77c82e9ba1ed8d9301f7900d43c03e5c67ce38b",
+      "conclusion": "success",
+      "createdAt": "2026-12-06T10:05:13Z",
+      "updatedAt": "2026-12-06T10:10:54Z",
+      "url": "https://github.com/Fidigi/AiHarness/actions/runs/47636534572",
+      "jobs": [
+        {
+          "id": 146040904883,
+          "name": "build",
+          "conclusion": "success"
+        },
+        {
+          "id": 146042542012,
+          "name": "deploy",
+          "conclusion": "skipped"
+        }
+      ],
+      "artifacts": [
+        {
+          "name": "demo-test-evidence",
+          "bytes": 2105535
+        },
+        {
+          "name": "github-pages",
+          "bytes": 1581440
+        }
+      ],
+      "downloadExit": 0
+    }
+  ],
+  "logs": [
+    {
+      "run": "run-47636534592",
+      "job": "Prepare pinned PlantUML input",
+      "id": 146040904704,
+      "checkout": "05bcc090ab04fe4d459fefeb45ed6a216236e4f1",
+      "launcher73": false,
+      "packaging10": false,
+      "sha256": "d6c8d075b7c3b3d6ee97f72a4f26527cacd3a06ddb6f7f05e7b70a9770e838b2"
+    },
+    {
+      "run": "run-47636534592",
+      "job": "Unit tests (partition 4/4)",
+      "id": 146040982748,
+      "checkout": "05bcc090ab04fe4d459fefeb45ed6a216236e4f1",
+      "launcher73": true,
+      "packaging10": true,
+      "sha256": "1820d3dd13000e9fbdffc9fbe5ea2df4a8c38ad72ac6764721de79463159ec48"
+    },
+    {
+      "run": "run-47636534592",
+      "job": "Typecheck",
+      "id": 146040982757,
+      "checkout": "05bcc090ab04fe4d459fefeb45ed6a216236e4f1",
+      "launcher73": true,
+      "packaging10": true,
+      "sha256": "8de187ce89aff924c33d5711cd23c11060b4c16f0ced4d75d2e5487b41fe1905"
+    },
+    {
+      "run": "run-47636534592",
+      "job": "E2E tests (partition 4/4)",
+      "id": 146040982764,
+      "checkout": "05bcc090ab04fe4d459fefeb45ed6a216236e4f1",
+      "launcher73": true,
+      "packaging10": true,
+      "sha256": "d88c025a98935189a46d1fc1e0e98e899a256652df8f326394256aee4b284fc2"
+    },
+    {
+      "run": "run-47636534592",
+      "job": "Unit tests (partition 2/4)",
+      "id": 146040982771,
+      "checkout": "05bcc090ab04fe4d459fefeb45ed6a216236e4f1",
+      "launcher73": true,
+      "packaging10": true,
+      "sha256": "9ec7b522539d8b8b00cca6483e4af5a4baa44a98592894cc04b397bf07d2eb81"
+    },
+    {
+      "run": "run-47636534592",
+      "job": "Unit tests (partition 1/4)",
+      "id": 146040982777,
+      "checkout": "05bcc090ab04fe4d459fefeb45ed6a216236e4f1",
+      "launcher73": true,
+      "packaging10": true,
+      "sha256": "ee4172983849036981e794d48488d118656a850d9453e7dc8977955af31e866b"
+    },
+    {
+      "run": "run-47636534592",
+      "job": "E2E tests (partition 3/4)",
+      "id": 146040982784,
+      "checkout": "05bcc090ab04fe4d459fefeb45ed6a216236e4f1",
+      "launcher73": true,
+      "packaging10": true,
+      "sha256": "a8247ddb67c961f0100779d9459ed63b5877d924357259417e0f05e44e6eb795"
+    },
+    {
+      "run": "run-47636534592",
+      "job": "E2E tests (partition 2/4)",
+      "id": 146040982792,
+      "checkout": "05bcc090ab04fe4d459fefeb45ed6a216236e4f1",
+      "launcher73": true,
+      "packaging10": true,
+      "sha256": "51c7a59da4f6593ec09ea537fc297fe9e767c3edd127c73a5dc49533d3bac127"
+    },
+    {
+      "run": "run-47636534592",
+      "job": "Production image build",
+      "id": 146040982811,
+      "checkout": "05bcc090ab04fe4d459fefeb45ed6a216236e4f1",
+      "launcher73": false,
+      "packaging10": false,
+      "sha256": "5e0996084093598ed07a6832b689ef88eb6efed4ff161096fe97cd6bc77e5c89"
+    },
+    {
+      "run": "run-47636534592",
+      "job": "E2E tests (partition 1/4)",
+      "id": 146040982826,
+      "checkout": "05bcc090ab04fe4d459fefeb45ed6a216236e4f1",
+      "launcher73": true,
+      "packaging10": true,
+      "sha256": "e1ab5d48ff7fb27cfb4490584c4d0ee3d6e925faa131cc9b0067863d01df4ca2"
+    },
+    {
+      "run": "run-47636534592",
+      "job": "Unit tests (partition 3/4)",
+      "id": 146040983008,
+      "checkout": "05bcc090ab04fe4d459fefeb45ed6a216236e4f1",
+      "launcher73": true,
+      "packaging10": true,
+      "sha256": "a6ad2504aaf80b2363185f2c361e8413d9b8792bcaf3ba90fee1c2f3735f067e"
+    },
+    {
+      "run": "run-47636534592",
+      "job": "CI success",
+      "id": 146053691794,
+      "checkout": null,
+      "launcher73": false,
+      "packaging10": false,
+      "sha256": "1ca7030af2bf3e3ddbc0d883fd23ed3b543f3c02b6298579190c320c89fe7d2b"
+    },
+    {
+      "run": "run-47636534572",
+      "job": "build",
+      "id": 146040904883,
+      "checkout": "05bcc090ab04fe4d459fefeb45ed6a216236e4f1",
+      "launcher73": true,
+      "packaging10": true,
+      "sha256": "520d5abbf400c79767d956d4d34a026a54e93b9f330fcf8c14b2ffe827141365"
+    }
+  ],
+  "units": [
+    {
+      "partition": 1,
+      "cases": 3015,
+      "files": 176,
+      "paired": 3015,
+      "unhandledErrors": 0,
+      "nativeExit": 0,
+      "oomKilled": false,
+      "export": {
+        "runnerExitCode": 0,
+        "report": "copied",
+        "outcomes": "copied",
+        "exportFailed": false
+      },
+      "mcpFactoryCases": [],
+      "relativeReport": "run-47636534592/artifacts/unit-results-partition-1-attempt-1/1796551540438239652/vitest.json",
+      "sha256": "91fceb3dc7e27c59f09d9e650f951a53f46284ae3d73965d7ca75407ff44e895"
+    },
+    {
+      "partition": 2,
+      "cases": 3370,
+      "files": 175,
+      "paired": 3370,
+      "unhandledErrors": 0,
+      "nativeExit": 0,
+      "oomKilled": false,
+      "export": {
+        "runnerExitCode": 0,
+        "report": "copied",
+        "outcomes": "copied",
+        "exportFailed": false
+      },
+      "mcpFactoryCases": [],
+      "relativeReport": "run-47636534592/artifacts/unit-results-partition-2-attempt-1/1796551542130949834/vitest.json",
+      "sha256": "9f02745658e796ba5631275224f78795826805501a921096f39f04497bc4744d"
+    },
+    {
+      "partition": 3,
+      "cases": 3585,
+      "files": 175,
+      "paired": 3585,
+      "unhandledErrors": 0,
+      "nativeExit": 0,
+      "oomKilled": false,
+      "export": {
+        "runnerExitCode": 0,
+        "report": "copied",
+        "outcomes": "copied",
+        "exportFailed": false
+      },
+      "mcpFactoryCases": [
+        {
+          "file": "/app/packages/core/src/mcp/oauth-provider-factory.test.ts",
+          "id": "-1283595487_0_0",
+          "name": "persistent MCP OAuth provider factory > isolates registration OAuth credentials from files, foreign owners and replacement generations",
+          "mode": "run",
+          "state": "passed"
+        },
+        {
+          "file": "/app/packages/core/src/mcp/oauth-provider-factory.test.ts",
+          "id": "-1283595487_0_1",
+          "name": "persistent MCP OAuth provider factory > loads configured metadata only after challenge, revalidates, and never echoes malformed bodies",
+          "mode": "run",
+          "state": "passed"
+        },
+        {
+          "file": "/app/packages/core/src/mcp/oauth-provider-factory.test.ts",
+          "id": "-1283595487_0_2",
+          "name": "persistent MCP OAuth provider factory > refuses cancellation before target resolution without running a secret command or writing credentials",
+          "mode": "run",
+          "state": "passed"
+        },
+        {
+          "file": "/app/packages/core/src/mcp/oauth-provider-factory.test.ts",
+          "id": "-1283595487_0_3",
+          "name": "persistent MCP OAuth provider factory > refuses cancellation after target resolution without running a secret command or writing credentials",
+          "mode": "run",
+          "state": "passed"
+        },
+        {
+          "file": "/app/packages/core/src/mcp/oauth-provider-factory.test.ts",
+          "id": "-1283595487_0_4",
+          "name": "persistent MCP OAuth provider factory > defers configured secret commands until an auth challenge and revalidates first",
+          "mode": "run",
+          "state": "passed"
+        }
+      ],
+      "relativeReport": "run-47636534592/artifacts/unit-results-partition-3-attempt-1/1796551539229309473/vitest.json",
+      "sha256": "e921c502c65a2db083d4fa4b5a6862fc6a379ba643a19536c382c217012daeb5"
+    },
+    {
+      "partition": 4,
+      "cases": 2367,
+      "files": 175,
+      "paired": 2367,
+      "unhandledErrors": 0,
+      "nativeExit": 0,
+      "oomKilled": false,
+      "export": {
+        "runnerExitCode": 0,
+        "report": "copied",
+        "outcomes": "copied",
+        "exportFailed": false
+      },
+      "mcpFactoryCases": [],
+      "relativeReport": "run-47636534592/artifacts/unit-results-partition-4-attempt-1/1796551539390101700/vitest.json",
+      "sha256": "931d159339e331be1d5a50933fc09db60d05e036b8d2b35ace4030585a2ec1b6"
+    }
+  ],
+  "browsers": [
+    {
+      "run": "run-47636534592",
+      "partition": 1,
+      "suite": "interactions",
+      "file": "run-47636534592/artifacts/playwright-report-partition-1-attempt-1/test-results/partition-1/interactions/report.json",
+      "passed": 70,
+      "cases": 70,
+      "retry": 0,
+      "sha256": "f8c226666b7780afa663f1a91139af4595a2edfce0d4cb6a2d2a97ccb1d084d1"
+    },
+    {
+      "run": "run-47636534592",
+      "partition": 1,
+      "suite": "standard",
+      "file": "run-47636534592/artifacts/playwright-report-partition-1-attempt-1/test-results/partition-1/standard/report.json",
+      "passed": 180,
+      "cases": 180,
+      "retry": 0,
+      "sha256": "ba6283aad2f9d3d5b3e202b2658476f95b32b4ccbf6bfbb065f487f7bdb8754b"
+    },
+    {
+      "run": "run-47636534592",
+      "partition": 2,
+      "suite": "linked",
+      "file": "run-47636534592/artifacts/playwright-report-partition-2-attempt-1/test-results/partition-2/linked/report.json",
+      "passed": 45,
+      "cases": 45,
+      "retry": 0,
+      "sha256": "41b947848b1de7589d201691c27e2d6412e02f0bd3a43266923f606c9f6f342e"
+    },
+    {
+      "run": "run-47636534592",
+      "partition": 2,
+      "suite": "pane",
+      "file": "run-47636534592/artifacts/playwright-report-partition-2-attempt-1/test-results/partition-2/pane/report.json",
+      "passed": 19,
+      "cases": 19,
+      "retry": 0,
+      "sha256": "deb24c27350622af66042210536d7aadf7ab0ca80112a101766b6d7c0d6eb527"
+    },
+    {
+      "run": "run-47636534592",
+      "partition": 2,
+      "suite": "standard",
+      "file": "run-47636534592/artifacts/playwright-report-partition-2-attempt-1/test-results/partition-2/standard/report.json",
+      "passed": 174,
+      "cases": 174,
+      "retry": 0,
+      "sha256": "5048aeab2fd7b8a4666ffb90a84c2d8b3bfb2304a9dcabacd630cb09cb7ab5aa"
+    },
+    {
+      "run": "run-47636534592",
+      "partition": 3,
+      "suite": "locale",
+      "file": "run-47636534592/artifacts/playwright-report-partition-3-attempt-1/test-results/partition-3/locale/report.json",
+      "passed": 11,
+      "cases": 11,
+      "retry": 0,
+      "sha256": "991a682a1fe0a7b126784c455d3fa749f7ce7b943afd256b9ef28a8e5e137269"
+    },
+    {
+      "run": "run-47636534592",
+      "partition": 3,
+      "suite": "standard",
+      "file": "run-47636534592/artifacts/playwright-report-partition-3-attempt-1/test-results/partition-3/standard/report.json",
+      "passed": 177,
+      "cases": 177,
+      "retry": 0,
+      "sha256": "42649ac173a94e9275370d9c3a79d735caf66e45ebcce9622efc24b6f5bbf97a"
+    },
+    {
+      "run": "run-47636534592",
+      "partition": 3,
+      "suite": "title",
+      "file": "run-47636534592/artifacts/playwright-report-partition-3-attempt-1/test-results/partition-3/title/report.json",
+      "passed": 2,
+      "cases": 2,
+      "retry": 0,
+      "sha256": "25c41fa8fcec167abd142f5d122c09952cada78060f3ee90a5ba67268191ea1f"
+    },
+    {
+      "run": "run-47636534592",
+      "partition": 3,
+      "suite": "workspace",
+      "file": "run-47636534592/artifacts/playwright-report-partition-3-attempt-1/test-results/partition-3/workspace/report.json",
+      "passed": 17,
+      "cases": 17,
+      "retry": 0,
+      "sha256": "bca68cac68e98f4da82926ddc8526696dfe2614861b9af10ac2856877b3d46bb"
+    },
+    {
+      "run": "run-47636534592",
+      "partition": 4,
+      "suite": "demo",
+      "file": "run-47636534592/artifacts/playwright-report-partition-4-attempt-1/test-results/partition-4/demo/report.json",
+      "passed": 8,
+      "cases": 8,
+      "retry": 0,
+      "sha256": "6b4e9e0f55339f40e6315ea6c2277c8bff7ad916c78341d0501f67b372724cbe"
+    },
+    {
+      "run": "run-47636534592",
+      "partition": 4,
+      "suite": "progress",
+      "file": "run-47636534592/artifacts/playwright-report-partition-4-attempt-1/test-results/partition-4/progress/report.json",
+      "passed": 37,
+      "cases": 37,
+      "retry": 0,
+      "sha256": "c231790703be3c25b27249d2f7650188d21b2dcfc140b8ffcfd6a6dcb86d4f79"
+    },
+    {
+      "run": "run-47636534592",
+      "partition": 4,
+      "suite": "standard",
+      "file": "run-47636534592/artifacts/playwright-report-partition-4-attempt-1/test-results/partition-4/standard/report.json",
+      "passed": 176,
+      "cases": 176,
+      "retry": 0,
+      "sha256": "6bd7ea19dd8c961df0ce762da9be117ab8a8aa9c1c5b7ec8f7a6a17a9b3d96f1"
+    },
+    {
+      "run": "run-47636534572",
+      "partition": null,
+      "suite": "test-results",
+      "file": "run-47636534572/artifacts/demo-test-evidence/test-results/report.json",
+      "passed": 8,
+      "cases": 8,
+      "retry": 0,
+      "sha256": "6a980dcc9689f7145b8e214e256c0f6565361304c3b64a20a815a358db8e0927"
+    }
+  ],
+  "formerCases": [
+    {
+      "name": "native historical selection and its focused action survive new live output",
+      "file": "conversation-live.spec.ts",
+      "timeout": 60000,
+      "status": "passed",
+      "durationMs": 2563,
+      "retry": 0
+    },
+    {
+      "name": "native signed minimax/MiniMax-M3 blocks survive server restart, replay and guarded export",
+      "file": "reasoning-budgets-live.spec.ts",
+      "timeout": 60000,
+      "status": "passed",
+      "durationMs": 17027,
+      "retry": 0
+    }
+  ],
+  "signedParents": [
+    {
+      "name": "native signed anthropic blocks survive server restart, replay and guarded export",
+      "timeout": 30000,
+      "status": "passed",
+      "durationMs": 4328
+    },
+    {
+      "name": "native signed google blocks survive server restart, replay and guarded export",
+      "timeout": 30000,
+      "status": "passed",
+      "durationMs": 4157
+    },
+    {
+      "name": "native signed vertex blocks survive server restart, replay and guarded export",
+      "timeout": 30000,
+      "status": "passed",
+      "durationMs": 4083
+    },
+    {
+      "name": "native signed responses blocks survive server restart, replay and guarded export",
+      "timeout": 30000,
+      "status": "passed",
+      "durationMs": 4105
+    },
+    {
+      "name": "native signed azure-responses blocks survive server restart, replay and guarded export",
+      "timeout": 30000,
+      "status": "passed",
+      "durationMs": 4371
+    },
+    {
+      "name": "native signed bedrock blocks survive server restart, replay and guarded export",
+      "timeout": 30000,
+      "status": "passed",
+      "durationMs": 4515
+    },
+    {
+      "name": "native signed minimax blocks survive server restart, replay and guarded export",
+      "timeout": 30000,
+      "status": "passed",
+      "durationMs": 17555
+    },
+    {
+      "name": "native signed minimax/MiniMax-M2.7-highspeed blocks survive server restart, replay and guarded export",
+      "timeout": 30000,
+      "status": "passed",
+      "durationMs": 17001
+    },
+    {
+      "name": "native signed minimax/MiniMax-M3 blocks survive server restart, replay and guarded export",
+      "timeout": 60000,
+      "status": "passed",
+      "durationMs": 17027
+    },
+    {
+      "name": "native signed minimax-cn blocks survive server restart, replay and guarded export",
+      "timeout": 30000,
+      "status": "passed",
+      "durationMs": 17083
+    },
+    {
+      "name": "native signed minimax-cn/MiniMax-M2.7-highspeed blocks survive server restart, replay and guarded export",
+      "timeout": 30000,
+      "status": "passed",
+      "durationMs": 17233
+    },
+    {
+      "name": "native signed minimax-cn/MiniMax-M3 blocks survive server restart, replay and guarded export",
+      "timeout": 30000,
+      "status": "passed",
+      "durationMs": 17088
+    }
+  ],
+  "totals": {
+    "unitPassed": 12337,
+    "paired": 12337,
+    "unitFiles": 701,
+    "unitFailed": 0,
+    "unitPending": 0,
+    "browserPassed": 916,
+    "browserFailed": 0,
+    "browserNotRun": 0,
+    "browserReports": 12,
+    "browserOwners": 9,
+    "standaloneDemoPassed": 8
+  },
+  "monitoring": {
+    "polls": [
+      {
+        "round": 0,
+        "wallMs": 1796551634964,
+        "monotonicMs": 13.033168,
+        "configuredIntervalSeconds": 300
+      },
+      {
+        "round": 1,
+        "wallMs": 1796551934965,
+        "monotonicMs": 307205.763184,
+        "configuredIntervalSeconds": 300
+      },
+      {
+        "round": 2,
+        "wallMs": 1796552234981,
+        "monotonicMs": 613757.36805,
+        "configuredIntervalSeconds": 300
+      },
+      {
+        "round": 3,
+        "wallMs": 1796552534982,
+        "monotonicMs": 921062.374512,
+        "configuredIntervalSeconds": 300
+      },
+      {
+        "round": 4,
+        "wallMs": 1796552834990,
+        "monotonicMs": 1227684.142184,
+        "configuredIntervalSeconds": 300
+      },
+      {
+        "round": 5,
+        "wallMs": 1796553135007,
+        "monotonicMs": 1535062.665873,
+        "configuredIntervalSeconds": 300
+      },
+      {
+        "round": 6,
+        "wallMs": 1796553435019,
+        "monotonicMs": 1841715.729883,
+        "configuredIntervalSeconds": 300
+      },
+      {
+        "round": 7,
+        "wallMs": 1796553735020,
+        "monotonicMs": 2149091.17079,
+        "configuredIntervalSeconds": 300
+      },
+      {
+        "round": 8,
+        "wallMs": 1796554035025,
+        "monotonicMs": 2455794.77417,
+        "configuredIntervalSeconds": 300
+      },
+      {
+        "round": 9,
+        "wallMs": 1796554335027,
+        "monotonicMs": 2763227.897844,
+        "configuredIntervalSeconds": 300
+      }
+    ],
+    "actualIntervalsSeconds": [
+      300.001,
+      300.016,
+      300.001,
+      300.008,
+      300.017,
+      300.012,
+      300.001,
+      300.005,
+      300.002
+    ],
+    "healthChecks": 48,
+    "healthConfiguredSeconds": 60,
+    "actualHealthWallIntervalsSeconds": {
+      "min": 58.518,
+      "max": 59.38
+    },
+    "foregroundChecks": 48,
+    "pollingComplete": "2026-12-06T10:52:17.107Z",
+    "collectorComplete": "2026-12-06T10:52:58.384Z",
+    "observerExit": 0,
+    "healthExit": 0,
+    "observerRestarts": 0,
+    "firstPollAt": "2026-12-06T10:07:14.964Z",
+    "lastPollAt": "2026-12-06T10:52:15.027Z",
+    "pidIdentityAndProgressChecksPassed": true,
+    "foregroundThroughCollection": true
+  },
+  "qualification": "Finite ordinary hosted integration of keyboard/MCP/approved parent;nativeJSON confirms M3timeout60000 andPASS17027ms,not evidence that60s was necessary/always sufficient. Historical localSIGSEGV/pilot failures/rawcounter invalidity remain. Coverage/reproducibility skipped;no current cleanbaseline/native-cause cure/cost comparison.",
+  "status": {
+    "done": 23,
+    "partial": 12,
+    "absent": 0,
+    "total": 35,
+    "closurePercent": 65.7
+  },
+  "verification": {
+    "metadataDockerExit": 0,
+    "inputs": 298,
+    "noBodyReplay": true,
+    "initialMetadataDockerExit": 1,
+    "correction": "Initial read-only auditor used tree instead of commit.tree for repos/commits response;failed1 before source/native assertions. Corrected response path validates identical frozen inputs0,no body/native merge/download/workflow replay.",
+    "runtimeImage": "sha256:719262e2d54099d555f97b956159ad6a33c12d8dc40a3b133017dfa45ea613d8",
+    "rawEvidenceDirectory": "/tmp/aih-close-fix/authorized-ci-b77c82e9-g34wRD"
+  }
+}
