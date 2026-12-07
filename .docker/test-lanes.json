@@ -738,6 +738,7 @@
     "build": {
       "files": [
         ".docker/e2e-suites.test.mjs",
+        ".docker/api-budget.test.mjs",
         ".docker/e2e-artifacts.test.mjs",
         ".docker/run-unit.test.mjs",
         ".docker/run-repro.test.mjs",

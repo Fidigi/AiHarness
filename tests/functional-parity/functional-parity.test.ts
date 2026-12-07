@@ -48,8 +48,8 @@ describe('functional parity harness contract', () => {
 });
 
 describe.each(manifest.processScenarios)('$id', scenario => {
-  it(scenario.description, async ({ signal }) => {
-    const result = await runProcessScenario(scenario, signal);
+  it(scenario.description, async ({ signal, task }) => {
+    const result = await runProcessScenario(scenario, signal, performance.now() + task.timeout - 1_000);
     try {
       const fixtures = await assertProcessScenario(scenario, result);
       expect(result.code, `${scenario.id}: stderr=${result.stderr.slice(-4_000)}`).toBe(scenario.expected.exitCode);
@@ -93,13 +93,13 @@ describe('parity subprocess ownership', () => {
     } finally { controller.abort(); await pending; await rm(root, { recursive: true, force: true }); }
   }, 10_000);
 
-  it('keeps runtime JSON/channels exact while reaping an inherited-pipe detached descendant', async () => {
+  it('keeps runtime JSON/channels exact while reaping an inherited-pipe detached descendant', async ({ signal, task }) => {
     const root = await mkdtemp(path.join(os.tmpdir(), 'aih-sdk-owner-'));
     const file = path.join(root, 'probe.mjs'), marker = path.join(root, 'child');
     try {
       const child = "process.send(process.pid);setInterval(()=>{},1000);";
       await writeFile(file, `import{spawn}from'node:child_process';import{writeFileSync}from'node:fs';const child=spawn(process.execPath,['-e',${JSON.stringify(child)}],{detached:true,stdio:['ignore','inherit','inherit','ipc']});child.once('message',pid=>{writeFileSync(${JSON.stringify(marker)},String(pid));process.stderr.write('synthetic-stderr');process.stdout.write(JSON.stringify({owned:true}),()=>process.exit(0))});`);
-      expect(await runRuntimeProbe(path.relative(fixtureRoot, file))).toEqual({ code: 0, stdout: { owned: true }, stderr: 'synthetic-stderr' });
+      expect(await runRuntimeProbe(path.relative(fixtureRoot, file), signal, performance.now() + task.timeout - 1_000)).toEqual({ code: 0, stdout: { owned: true }, stderr: 'synthetic-stderr' });
       const pid = Number(await readFile(marker, 'utf8'));
       await expect(readFile(`/proc/${pid}/stat`)).rejects.toMatchObject({ code: 'ENOENT' });
     } finally { await rm(root, { recursive: true, force: true }); }
@@ -115,10 +115,10 @@ describe.each(manifest.sessionScenarios)('$id', scenario => {
 });
 
 describe.each(manifest.sdkScenarios)('$id', scenario => {
-  it(scenario.description, async ({ signal }) => {
+  it(scenario.description, async ({ signal, task }) => {
     const actual = scenario.kind === 'types'
       ? runTypeProbe(scenario.input)
-      : await runRuntimeProbe(scenario.input, signal);
+      : await runRuntimeProbe(scenario.input, signal, performance.now() + task.timeout - 1_000);
     const expected = await readFile(path.join(fixtureRoot, scenario.expected), 'utf8');
     const encoded = `${JSON.stringify(actual, null, 2)}\n`;
 

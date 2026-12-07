@@ -31,6 +31,7 @@ jobs:
   plantuml:
     name: Prepare pinned PlantUML input
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: Reject combined optional campaigns
         if: ${{ inputs.coverage && inputs.reproducibility }}
@@ -45,6 +46,7 @@ jobs:
           path: build-inputs/plantuml.jar
           key: plantuml-${{ hashFiles('.docker/plantuml.sha256') }}
       - name: Verify cache or acquire once from canonical source
+        timeout-minutes: 3
         env:
           PLANTUML_OFFLINE: '0'
         run: make prepare-plantuml
@@ -67,19 +69,24 @@ jobs:
     if: ${{ !inputs.reproducibility }}
     name: ${{ inputs.reproducibility && 'Excluded ordinary Typecheck' || 'Typecheck' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 90
     steps:
       - name: Checkout
         uses: actions/checkout@v5
+        timeout-minutes: 5
 
       - uses: actions/download-artifact@v6
+        timeout-minutes: 5
         with:
           name: plantuml-input-attempt-${{ github.run_attempt }}
           path: build-inputs/
 
       - name: Run TypeScript checks (Docker)
+        timeout-minutes: 70
         run: make typecheck
 
       - name: Check architecture policy and negative controls (Docker)
+        timeout-minutes: 5
         run: make test-architecture
 
   test:
@@ -87,6 +94,7 @@ jobs:
     if: ${{ !inputs.reproducibility }}
     name: ${{ inputs.reproducibility && 'Excluded ordinary unit tests' || 'Unit tests' }} (partition ${{ matrix.partition }}/4)
     runs-on: ubuntu-latest
+    timeout-minutes: 90
     strategy:
       # Report every partition's result even if a sibling fails.
       fail-fast: false
@@ -96,13 +104,16 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v5
+        timeout-minutes: 5
 
       - uses: actions/download-artifact@v6
+        timeout-minutes: 5
         with:
           name: plantuml-input-attempt-${{ github.run_attempt }}
           path: build-inputs/
 
       - name: Run isolated Vitest partition (Docker)
+        timeout-minutes: 70
         run: |
           args='--shard=${{ matrix.partition }}/4'
           if [[ '${{ inputs.coverage }}' == 'true' ]]; then
@@ -111,6 +122,7 @@ jobs:
           make test TEST_ARGS="$args"
 
       - name: Upload available unit results and container disposition
+        timeout-minutes: 5
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v6
         with:
@@ -124,6 +136,7 @@ jobs:
     if: ${{ !inputs.reproducibility }}
     name: ${{ inputs.reproducibility && 'Excluded ordinary E2E tests' || 'E2E tests' }} (partition ${{ matrix.partition }}/4)
     runs-on: ubuntu-latest
+    timeout-minutes: 90
     strategy:
       # Keep every partition's failures and artifacts; do not cancel siblings.
       fail-fast: false
@@ -133,16 +146,20 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v5
+        timeout-minutes: 5
 
       - uses: actions/download-artifact@v6
+        timeout-minutes: 5
         with:
           name: plantuml-input-attempt-${{ github.run_attempt }}
           path: build-inputs/
 
       - name: Run isolated Playwright partition (Docker)
+        timeout-minutes: 70
         run: make test-e2e E2E_ARGS='--ci-partition=${{ matrix.partition }}/4'
 
       - name: Upload Playwright report
+        timeout-minutes: 5
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v6
         with:
@@ -158,16 +175,20 @@ jobs:
     if: ${{ !inputs.reproducibility }}
     name: ${{ inputs.reproducibility && 'Excluded ordinary production build' || 'Production image build' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 90
     steps:
       - name: Checkout
         uses: actions/checkout@v5
+        timeout-minutes: 5
 
       - uses: actions/download-artifact@v6
+        timeout-minutes: 5
         with:
           name: plantuml-input-attempt-${{ github.run_attempt }}
           path: build-inputs/
 
       - name: Build production Docker image
+        timeout-minutes: 70
         run: make build-prod
 
   coverage:
@@ -206,6 +227,7 @@ jobs:
 
   ci-success:
     name: ${{ inputs.reproducibility && 'Excluded ordinary CI gate' || 'CI success' }}
+    timeout-minutes: 5
     if: ${{ always() && !inputs.reproducibility }}
     needs: [plantuml, typecheck, test, test-e2e, build-prod, coverage]
     runs-on: ubuntu-latest

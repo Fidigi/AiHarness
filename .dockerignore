@@ -54,6 +54,7 @@ repro-image/
 !.docker/e2e-suites.mjs
 !.docker/e2e-suites.d.mts
 !.docker/e2e-suites.test.mjs
+!.docker/api-budget.test.mjs
 !.docker/test-build.test.mjs
 !.docker/test-lanes.json
 !.docker/test-lanes.mjs

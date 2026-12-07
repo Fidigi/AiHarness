@@ -111,6 +111,37 @@ async function cleanupWitnesses(rows: Array<{ pid: number; identity: string | un
 }
 
 describe('owned test process trees', () => {
+  it('shares a caller deadline across sequential commands and leaves measured retirement margin', async () => {
+    const root = await mkdtemp(path.join(os.tmpdir(), 'aih-owned-budget-'));
+    const deadline = performance.now() + 1200;
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    let rows: Awaited<ReturnType<typeof witnesses>> = [];
+    try {
+      expect(await run(process.execPath, ['-e', 'setTimeout(()=>{},100)'], root, process.env, '', 20_000, undefined, deadline))
+        .toEqual({ code: 0, stdout: '', stderr: '' });
+      const failure = run(process.execPath, ['-e', tree(root, 'deadline')], root, process.env, '', 20_000, undefined, deadline).then(() => undefined, error => error);
+      rows = await witnesses(root);
+      const error = await failure;
+      expect(error.message).toMatch(/Process deadline:/);
+      expect(error.process).toMatchObject({ retired: true, signal: 'SIGKILL', reapedDescendants: 2 });
+      expect(error.process.cleanupMs).toBeLessThan(200);
+      const overshootMs = performance.now() - deadline;
+      expect(overshootMs).toBeLessThan(200);
+      console.info('[installed-deadline-phase]', JSON.stringify({ cleanupMs: error.process.cleanupMs, overshootMs, reserveMs: 200 }));
+      for (const row of rows) expect(await processIdentity(row.pid)).not.toBe(row.identity);
+    } finally { log.mockRestore(); await cleanupWitnesses(rows); await rm(root, { recursive: true, force: true }); }
+  }, 5000);
+
+  it('refuses child admission after the cumulative caller budget is exhausted', async () => {
+    const root = await mkdtemp(path.join(os.tmpdir(), 'aih-owned-expired-'));
+    const marker = path.join(root, 'unexpected');
+    try {
+      await expect(run(process.execPath, ['-e', `require('node:fs').writeFileSync(${JSON.stringify(marker)},'late')`], root, process.env,
+        '', 20_000, undefined, performance.now() - 1)).rejects.toThrow('caller budget exhausted before admission');
+      await expect(readFile(marker)).rejects.toMatchObject({ code: 'ENOENT' });
+    } finally { await rm(root, { recursive: true, force: true }); }
+  });
+
   it.each(['deadline', 'bytes'] as const)('reaps children and detached grandchildren before %s rejection', async reason => {
     const root = await mkdtemp(path.join(os.tmpdir(), 'aih-owned-tree-'));
     const log = vi.spyOn(console, 'error').mockImplementation(() => {});

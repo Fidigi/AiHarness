@@ -15,8 +15,10 @@ export function compilerNodeArgs(command: string, args: readonly string[], compi
 }
 
 export function run(command: string, args: string[], cwd: string, env: NodeJS.ProcessEnv, input = '', timeoutMs = 20_000,
-  signal?: AbortSignal): Promise<Result> {
+  signal?: AbortSignal, deadline = Infinity): Promise<Result> {
   return new Promise((resolve, reject) => {
+    const remaining = Math.min(timeoutMs, deadline - performance.now());
+    if (remaining <= 0) throw new Error('Process deadline: caller budget exhausted before admission.');
     const testName = expect.getState().currentTestName?.slice(0, 512);
     const caller = TestRunner.getCurrentTest()?.context.signal;
     const owner = signal && caller ? AbortSignal.any([signal, caller]) : signal ?? caller;
@@ -26,7 +28,7 @@ export function run(command: string, args: string[], cwd: string, env: NodeJS.Pr
     let stderr = '';
     let bytes = 0;
     let failure: Error | undefined;
-    const timer = setTimeout(() => fail(new Error('Process deadline: child execution.')), timeoutMs);
+    const timer = setTimeout(() => fail(new Error('Process deadline: child execution.')), remaining);
     function fail(error: Error): void {
       if (failure || owner?.aborted) return;
       failure = error;

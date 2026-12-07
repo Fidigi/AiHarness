@@ -87,7 +87,7 @@ RUN node --test .docker/test-build.test.mjs
 
 # Run against COPY's filtered context, not a later source overlay. Fail the image
 # build if the E2E entry point, declarations or owning configurations are missing.
-RUN node --test .docker/test-accounting.test.mjs .docker/test-lanes.test.mjs .docker/e2e-suites.test.mjs .docker/e2e-artifacts.test.mjs .docker/run-unit.test.mjs .docker/run-repro.test.mjs .docker/unit-inventory.test.mjs .docker/install-plantuml.test.mjs .docker/coverage-ci.test.mjs
+RUN node --test .docker/api-budget.test.mjs .docker/test-accounting.test.mjs .docker/test-lanes.test.mjs .docker/e2e-suites.test.mjs .docker/e2e-artifacts.test.mjs .docker/run-unit.test.mjs .docker/run-repro.test.mjs .docker/unit-inventory.test.mjs .docker/install-plantuml.test.mjs .docker/coverage-ci.test.mjs
 
 FROM base AS test-runner
 ENV PLAYWRIGHT_BROWSERS_PATH=/usr

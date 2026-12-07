@@ -70,9 +70,11 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v5
+        timeout-minutes: 2
         with:
           persist-credentials: false
       - name: Validate repository-derived Pages base, build and test in Docker
+        timeout-minutes: 18
         env:
           GITHUB_REPOSITORY: ${{ github.repository }}
         run: |
@@ -81,6 +83,7 @@ jobs:
           export DEMO_BASE
           bash demo/run-docker.sh
       - name: Upload test evidence
+        timeout-minutes: 2
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v6
         with:
@@ -91,6 +94,7 @@ jobs:
           retention-days: 7
           if-no-files-found: ignore
       - name: Upload validated static Pages artifact
+        timeout-minutes: 2
         uses: actions/upload-pages-artifact@v3
         with:
           path: demo/dist

@@ -5,7 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { stripVTControlCharacters } from 'node:util';
 import { spawn as spawnPty } from 'node-pty';
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fixtureRoot, loadManifest, normalizeFixture, readExpected } from './harness.js';
 import { compilerNodeArgs, run as runInstalled, type Result } from './installed-process.js';
 import { bedrockText } from '../fixtures/bedrock-event-stream.js';
@@ -110,8 +110,11 @@ let inventory: Array<{ name: string; filename: string; files: Array<{ path: stri
 const dependencies = new Map<string, string>();
 const processOwner = new AbortController();
 const pendingProcesses = new Set<Promise<Result>>();
+let processDeadline = Infinity;
+let preparation = Promise.resolve();
+beforeEach(({ task }) => { processDeadline = task.timeout > 0 ? performance.now() + task.timeout - 200 : Infinity; });
 function run(command: string, args: string[], cwd: string, env: NodeJS.ProcessEnv, input = '', timeoutMs = 20_000): Promise<Result> {
-  const pending = runInstalled(command, args, cwd, env, input, timeoutMs, processOwner.signal)
+  const pending = runInstalled(command, args, cwd, env, input, timeoutMs, processOwner.signal, processDeadline)
     .finally(() => { pendingProcesses.delete(pending); });
   pendingProcesses.add(pending);
   return pending;
@@ -167,6 +170,9 @@ async function assertNoLinks(directory: string): Promise<void> {
 const invoke = (args: string[], input = '') => run('ai-harness', args, workspace, environment, input);
 
 beforeAll(async () => {
+  const setupStarted = performance.now();
+  processDeadline = setupStarted + 110_000; // Existing120s hook leaves10s for settlement.
+  preparation = (async () => {
   artifactRoot = await mkdtemp(path.join(os.tmpdir(), 'aih-installed-cli-'));
   expect(outside(await realpath(artifactRoot), await realpath(checkout))).toBe(true);
   if (process.env.AIH_INSTALLED_REQUIRE_READ_ONLY_SOURCE === '1') {
@@ -291,12 +297,20 @@ beforeAll(async () => {
     await mkdir(evidence, { recursive: true });
     await writeFile(path.join(evidence, 'inventory.json'), JSON.stringify({ artifactRoot, checkout, inventory, copiedDependencies: [...dependencies], consumerDependencies, offlineCache, installation, installArguments: ['install', '--offline', '--ignore-scripts', '--no-audit', '--no-fund', '--omit=dev', ...tarballs] }, null, 2));
   }
+  })();
+  await preparation.finally(() => console.info('[installed-fixture-phase]', JSON.stringify({
+    phase: 'setup', elapsedMs: performance.now() - setupStarted, executionBudgetMs: 110_000, hookBudgetMs: 120_000,
+  })));
 }, 120_000);
 
 afterAll(async () => {
-  processOwner.abort();
-  await Promise.allSettled([...pendingProcesses]);
-  if (artifactRoot) await rm(artifactRoot, { recursive: true, force: true });
+  const started = performance.now();
+  try {
+    processOwner.abort();
+    await preparation.catch(() => {});
+    await Promise.allSettled([...pendingProcesses]);
+    if (artifactRoot) await rm(artifactRoot, { recursive: true, force: true });
+  } finally { console.info('[installed-fixture-phase]', JSON.stringify({ phase: 'cleanup', elapsedMs: performance.now() - started })); }
 });
 
 describe('CLI-RUN-01 genuine locally packed installed executable', () => {
