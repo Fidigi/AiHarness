@@ -65,6 +65,17 @@ test('cancels a quota wait without its private reason and refuses a reset outsid
   assert.equal(reads, 2); assert.equal(disposed, 2);
   await assert.rejects(reserveQuota(peer, '', 200, performance.now() + 30), /deadline exhausted/);
 });
+test('preserves deadline exhaustion after response disposal before starting a quota wait', async t => {
+  let reads = 0, disposed = 0;
+  t.mock.method(performance, 'now', () => disposed === 2 ? 20 : 10);
+  const peer = { get: async (_url, options) => {
+    reads++; assert.equal(options.timeout, 10);
+    return { headers: () => ({ 'ratelimit-remaining': '0', 'ratelimit-reset': '0' }),
+      dispose: async () => { disposed++; } };
+  } };
+  await assert.rejects(reserveQuota(peer, '', 200, 20), { message: 'Quota admission deadline exhausted.' });
+  assert.equal(reads, 2); assert.equal(disposed, 2);
+});
 test('native quota request timeout retires a real loopback read before its outer owner', async () => {
   let closed;
   const retired = new Promise(resolve => { closed = resolve; });

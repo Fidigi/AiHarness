@@ -29,7 +29,8 @@ export async function reserveQuota(request: Pick<APIRequestContext, 'get'>, base
     const insufficient = observations.some(({ headers, reserve }) => headers['ratelimit-remaining'] !== undefined
       && headers['ratelimit-reset'] !== undefined && Number(headers['ratelimit-remaining']) < reserve);
     if (!insufficient) { remaining(); return; }
-    try { await pause(Math.min(Math.max(1_000, delay), remaining()), undefined, { signal }); }
+    const waitMs = Math.min(Math.max(1_000, delay), remaining());
+    try { await pause(waitMs, undefined, { signal }); }
     catch { if (signal?.aborted) throw cancelled(); throw new Error('Quota admission wait failed.'); }
   }
 }

@@ -1,0 +1,193 @@
+{
+  "version": 1,
+  "criterion": "REL-02",
+  "status": "DONE",
+  "date": "2026-12-07",
+  "baseline": "458cf95ca2ea65f66aeafafdb263c6a540125ec0",
+  "original": {
+    "commit": "4d7d3655474c39f9bcd1708128a861258e76db1e",
+    "criterion": "| REL-02 | PARTIAL | P1 | Several deadline layers coexist: process helpers, test/hook timeouts, 120s web-server readiness and 70s quota reservation fixtures. A linked-directory case explicitly waits 61s inside a 95s test. Audit each owner and measure setup/body/cleanup/quota separately. Complete with event-based readiness where appropriate and inner deadline + cleanup margin below its enclosing deadline; preserve tests whose elapsed time is itself the requirement (§8 E4–E6). |",
+    "owners": [
+      "| E4 | `.docker/{run-e2e,e2e-suites,e2e-suites.test}.mjs`, `playwright.config.ts`, `demo/playwright.config.ts` | Nine suites, explicit four-partition plan, protected whole-suite ownership, zero canonical retries, repeated build, reporter/trace mismatch and process receipts |",
+      "| E5 | `tests/functional-parity/{installed-executable.test,installed-process,installed-process.test}.ts`, `packages/cli/src/cli/anthropic-tool-history-process.test.ts` | Outside-checkout rebuild/pack/install, 120s setup hook, installed declaration warmup/cache, bounded child output and differing deadline/close evidence |",
+      "| E6 | `e2e/fixtures/{test-budget,api-budget}.ts`, `e2e/linked-directories.spec.ts`, `e2e/tool-progress.spec.ts` | Genuine quota reservation, serial linked-directory lifetime and explicit 61s wait, bounded poll/retirement fixtures; not proof of flaky execution |"
+    ],
+    "temporalPreservation": "`REL-02` does **not** recommend simply deleting the 61s wait: its purpose is preserving the real production limiter. Candidate improvement is isolated fixture-server ownership or header-driven inter-case quota admission, with the original cancellation/late-publication assertions intact. Temporal tests need real elapsed observation where it is the contract; pure clock policy can use controlled clocks, while genuine subprocess/browser boundaries must remain genuine.",
+    "ciGuidance": "Set explicit CI job deadlines from measured preparation and high-percentile execution costs, leaving time for cleanup and artifact export. Diagnose the phase that exhausted its budget before changing any case/hook limit. Blanket timeout increases, more in-container workers or repeated retries can make the signal worse rather than fix the cause."
+  },
+  "scope": "Userauthorizesfocusedquota deadlinefix only;twoexecutablefiles,oneaddedreal-owningNodecontrol. No parent/inner quota/CI/JIT/permission/dependency/product/PNGrewrite.",
+  "source": {
+    "changed": [
+      {
+        "file": ".docker/api-budget.test.mjs",
+        "bytes": 5884,
+        "sha256": "3ea34e3d763f1670c38e805ed79e869d19a337833de93a7ce4676ff53dd426eb"
+      },
+      {
+        "file": "e2e/fixtures/api-budget.ts",
+        "bytes": 2693,
+        "sha256": "058d0288fd83cee84e56bc609b7dc61ef80ca4b55344125edf5d5b633c364953"
+      }
+    ],
+    "includedFiles": 2075,
+    "includedManifestSHA256": "f59e9e75bc9518ca4838ef35418c337b61f8241fbf56875a3b056bde2f76745c",
+    "includedDocumentation": [
+      {
+        "file": ".docker/accessibility/README.md",
+        "bytes": 6683,
+        "sha256": "b3126e922dd0357fc54c7228d520540c73075ec8fcb4a95f73249583dad3ba28"
+      },
+      {
+        "file": "packages/core/src/sdk/README.md",
+        "bytes": 51625,
+        "sha256": "0c4cb677b3103414eab90a4c05d74a61fc91c23a956fb2673a293dd6f3f82a60"
+      }
+    ],
+    "pinnedJar": {
+      "file": "build-inputs/plantuml.jar",
+      "bytes": 28037129,
+      "sha256": "71972b58fe9208a78bbed614c806042b8404ca5f24022581d986bd9a1cc9463e"
+    },
+    "allImageSourcesMatch": true,
+    "allOther2073InputsUnchanged": true,
+    "existingNineControlsByteIdentical": true,
+    "helperDelta": "Onlycomputetheexactsame waitMs expression beforetry;letownremaining()errorretainitsdeadlineclassification. pause/cancellation/request/header/cleanup code unchanged."
+  },
+  "proof": {
+    "profiles": [
+      {
+        "name": "old",
+        "nativeExit": 1,
+        "oomKilled": false,
+        "passed": 0,
+        "failed": 1,
+        "filteredNotRun": 9,
+        "image": "sha256:28a5bd9f1816834179261bb016da7858655af8b6007ab5da003e7502897bfc1a",
+        "resources": {
+          "cpu": 2,
+          "memory": 8589934592,
+          "network": "none",
+          "init": true
+        },
+        "source": [
+          {
+            "file": ".docker/api-budget.test.mjs",
+            "sha256": "3ea34e3d763f1670c38e805ed79e869d19a337833de93a7ce4676ff53dd426eb"
+          },
+          {
+            "file": "e2e/fixtures/api-budget.ts",
+            "sha256": "b1875e6134c52f578707925af894a39c46d86a98f69cb94ea5f599158300dc4f"
+          }
+        ],
+        "logSHA256": "4ad3ca6c14cd53393c17052b3ef8cfca0544a9e333eefc3cc854afbe80492440"
+      },
+      {
+        "name": "candidate",
+        "nativeExit": 0,
+        "oomKilled": false,
+        "passed": 10,
+        "failed": 0,
+        "filteredNotRun": 0,
+        "image": "sha256:28a5bd9f1816834179261bb016da7858655af8b6007ab5da003e7502897bfc1a",
+        "resources": {
+          "cpu": 2,
+          "memory": 8589934592,
+          "network": "none",
+          "init": true
+        },
+        "source": [
+          {
+            "file": ".docker/api-budget.test.mjs",
+            "sha256": "3ea34e3d763f1670c38e805ed79e869d19a337833de93a7ce4676ff53dd426eb"
+          },
+          {
+            "file": "e2e/fixtures/api-budget.ts",
+            "sha256": "058d0288fd83cee84e56bc609b7dc61ef80ca4b55344125edf5d5b633c364953"
+          }
+        ],
+        "logSHA256": "0918da69bdf1967e210a3c59dec937800e0e33921ecb93924bc4c9a66a937e13"
+      }
+    ],
+    "freshBuild": {
+      "nativeMake": 0,
+      "launcherPass": 112,
+      "packagingPass": 10,
+      "image": "sha256:b26876b8abb8cecba300e786ee21f6d306c61c95408781d72ebbe965cdc8bd22",
+      "source": "FreshcleanMakebuildfromHEADarchive+twofileoverlay+verifiedpinnedJAR;notretainedoverlayqualification.",
+      "logSHA256": "fb403831659b49b2de810b6f2c779dba88d36e94ee40e4404a682b7293fd8190"
+    },
+    "types": {
+      "globalWorkspaceNative": 1,
+      "explicitCompilerSignal": "SIGSEGV",
+      "compiler": "Web TypeScript",
+      "oomKilled": false,
+      "diagnosticTypeErrorsProven": false,
+      "disposition": "FAIL,notPASS ornativecausecure;local-onlyexistingtolerance,neverGitHubwaiver.",
+      "unadmittedOnlyNative": 0,
+      "parity": 0,
+      "strictEightRoots": 0,
+      "workspaceRetried": false,
+      "globalLogSHA256": "a97a343d1714ae2ac30e9f7390fb7c92d10d0e36654e72150a2deb658006bcbb",
+      "unadmittedLogSHA256": "24898d8498443740b4fe06639cf300587ee1e04d0a24825898a8f26799fdf05f"
+    }
+  },
+  "closureMatrix": [
+    {
+      "requirement": "Audit actual E4/E5/E6 deadline owners and distinct clocks",
+      "evidence": "All9originalPWprofiles/native11bodies+all9selectedlists;15realwebservers useURLreadiness. Native489registrations includeall459installedparents. Independent70squotafixture isnotnestedin30sbody;PWteardown/workerhooks separate;95stest/1600mstemporalwindow retained.",
+      "current": "Originalsource-boundproofsretained;onlytwoincludedfileschange,allother2073inputshashesidentical."
+    },
+    {
+      "requirement": "Measure setup/body/cleanup/quota separately",
+      "evidence": "Directinstalledsetup/cleanup/Anthropicsetup-body-cleanup/parityworkspace+exec+treecleanup logs;privatepublicBeforeHooks/body-window/AfterHooks andnestedquota observations across9owners;genuine production429/reset waits60854msmonotonicbefore5msnativebody. Clocks retainedseparately,notpureserverCPU/bodycausality.",
+      "current": "Originalphase-measurementproofs retained;newdeterministicpre-sleep errorboundaryandoldsourceassertion1/candidate10PASS/fresh112+10repairtheexactunmetclassificationgap."
+    },
+    {
+      "requirement": "Event-based readiness and preserved temporal contracts",
+      "evidence": "NativeURLstartupandrealfile/progressgates retained. Deleteonlyredundant61squota sleep,admitfromactualunchangedlimiterheaders;bothdeclaredlinkedhosts passsamecancellation/latecontent/focus assertions withactual1600mspostabortwait. No quota/service/security orreferencechanges.",
+      "current": "Originalsource-boundproofsretained;onlytwoincludedfileschange,allother2073inputshashesidentical."
+    },
+    {
+      "requirement": "Inner deadline plus cleanup margin below its enclosing deadline",
+      "evidence": "Quota63000+request5000<fixture70000;directcaller sharesactualtestclockminus1000 withclosedowner/pendingjoin. Installedallcommands cumulativeparentminus200;actualcleanup16.452ms/settlementovershoot23.371ms<200;setup110000<120000,SDK<=4000<5000,parity<=20000<30000,Anthropic25000<30000. Prior1sreservewouldcut4validcases;200msvalidatedagainstall459priornativeparentsandoneunadmittedfullscreenforkcase,withoutparentincrease.",
+      "current": "Originalsource-boundproofsretained;onlytwoincludedfileschange,allother2073inputshashesidentical."
+    },
+    {
+      "requirement": "ExplicitCIceilings/margins from measured execution,without campaign/timeout inflation",
+      "evidence": "Fivepreviouslycollectedordinarycohorts/50jobobservations,max+descriptivep95 disclosedwithoutcontrolledfuturecostclaims. Ordinarycommand70min/job90,allnominalsteps85<90;Demo24<25 existingparent. Dockeractionlint0/newpolicycontrol/current111+10freshgates. Conditions/permissions/retention/shards/nativecommandargv/optionalcampaigns unchanged;newGitHubpolicy notyetpushed/exercised.",
+      "current": "§115actual70/90min andDemo18/25source/durationsverified;notforcedtimeoutkillproof."
+    }
+  ],
+  "retainedHosted": {
+    "run": 47825671503,
+    "head": "0947ba1f8c7222caefc05e3b93a18f6b6e4bb66a",
+    "conclusion": "failure",
+    "failedQuotaGate": "110PASS/1assertionFAIL,build1/Make2,notclearedbylocalcorrection",
+    "unitPassed": 12348,
+    "browserPassed": 695,
+    "sourceExpectedButUninvoked": 221,
+    "missingActualCaseCounts": null,
+    "separateDemoPassed": 8,
+    "currentFixHosted": false,
+    "notAGreenUnion": true
+  },
+  "qualification": "OriginalREL02scopedcontractrecloseslocallyafteractualowningboundarynegative/correctiveproof. DoesnotclaimGitHubgreen/exactoriginalschedulerinterleaving/nativecausecure/universalscheduling/pureCPU/cleanV8baseline. Realclock/socket andgenuine429/reset qualification remainsseparatefromnewpureclockpolicycontrol.",
+  "validation": {
+    "metadataExit": 0,
+    "inputs": 41,
+    "inputManifestSHA256": "638a023cdb42d6542eb9bf81011b3f9838dd547be4e90e42453a7d2141cbfad5",
+    "productBodiesExecuted": 0,
+    "validatorSHA256": "6accb04f45c8c035facb95b4b07542910642db6fd0b049c9f1a9745e309230c9",
+    "localEvidenceDirectory": "/tmp/aih-close-fix/rel02-quota-458cf95c-h90bK5",
+    "metadataImage": "sha256:b26876b8abb8cecba300e786ee21f6d306c61c95408781d72ebbe965cdc8bd22",
+    "immutableInputsStillMatch": true
+  },
+  "statusCounts": {
+    "done": 29,
+    "partial": 6,
+    "absent": 0,
+    "total": 35,
+    "closurePercent": 82.9
+  },
+  "next": "Usermanualpushforordinaryintegration;noassistantpush/dispatch/rerun/fullRoot/installed/browser/productioncampaign. CurrentCIstillhistoricallyFAIL;allnativefailuresretained."
+}
