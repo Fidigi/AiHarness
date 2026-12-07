@@ -172,7 +172,7 @@ test('success retains JSON, selected container identity and exact unchanged test
   assert.equal(result.container.imageId, 'sha256:synthetic');
   const create = result.calls.find(args => args[0] === 'create');
   assert.deepEqual(create.slice(create.indexOf('npm')), ['npm', 'test', '--', '--shard=3/4', 'path with spaces.test.ts', '--reporter=default', '--reporter=json', '--reporter=/app/.docker/unit-outcomes.mjs', '--outputFile.json=/app/test-results/unit/vitest.json']);
-  assert.ok(!create.includes('--rm'));
+  assert.ok(!create.includes('--rm')); assert.ok(create.includes('--init'));
   assert.ok(result.calls.findIndex(args => args[0] === 'cp') < result.calls.findIndex(args => args[0] === 'rm'));
   assert.doesNotMatch(result.calls.find(args => args[0] === 'inspect')[2], /\.Env|\.Args|\.Config/);
 });

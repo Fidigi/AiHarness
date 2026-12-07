@@ -34,6 +34,7 @@ test('test image contains emitted entries and declarations for every process-tes
     'packages/server/dist/config/config-store.js', 'packages/server/dist/runtime/services.js',
     'packages/web/dist/index.html',
     'scripts/check-architecture.mjs', 'scripts/check-architecture.test.mjs', 'scripts/architecture-policy.json',
+    'tests/fixtures/owned-process.mjs', 'tests/fixtures/owned-process.d.mts', 'tests/fixtures/owned-process.py',
   ]) {
     const target = path.join(root, file);
     assert.ok((await stat(target)).isFile(), `Missing emitted input: ${file}`);

@@ -1,4 +1,4 @@
-import { spawn } from 'node:child_process';
+import { spawnOwned } from '../../../../tests/fixtures/owned-process.mjs';
 import { createServer } from 'node:https';
 import { mkdir, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
@@ -7,7 +7,7 @@ import os from 'node:os';
 import { expect, it } from 'vitest';
 import { createLocalTLSFixture } from './fixtures/oauth-local-tls.mjs';
 const cli = fileURLToPath(new URL('../../dist/index.js', import.meta.url)), model = 'claude-opus-5';
-it('keeps native initial declarations and loadout deltas across CLI restart/offline without restoring removed executable tools', async () => {
+it('keeps native initial declarations and loadout deltas across CLI restart/offline without restoring removed executable tools', async ({ signal }) => {
   const root = await mkdtemp(path.join(os.tmpdir(), 'aih-tool-history-cli-')), cwd = path.join(root, 'work'), home = path.join(root, 'home'), agent = path.join(root, 'agent'), sessions = path.join(root, 'sessions'), extension = path.join(root, 'tools.mjs'), effects = path.join(root, 'effects.txt');
   await mkdir(cwd); await mkdir(home); await mkdir(agent); await writeFile(path.join(agent, 'settings.json'), JSON.stringify({ cacheWarming: 'off' }));
   const parameters = { type: 'object', properties: { value: { type: 'string' } }, required: ['value'] }, initial = [{ name: 'history_lookup', description: 'Original lookup', parameters }, { name: 'history_retired', description: 'Retired implementation', parameters }], latest = [{ name: 'history_lookup', description: 'Replacement lookup', parameters }, { name: 'history_added', description: 'New implementation', parameters }];
@@ -29,8 +29,11 @@ it('keeps native initial declarations and loadout deltas across CLI restart/offl
   });
   await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve)); const endpoint = `https://127.0.0.1:${(server.address() as { port: number }).port}/native`;
   const launch = (offline: boolean) => new Promise<{ code: number | null; signal: string | null; stdout: string; stderr: string }>((resolve, reject) => {
-    const child = spawn(process.execPath, ['--no-maglev', cli, '--approve', '--no-extensions', '-e', extension, '--no-context-files', '--session-dir', sessions, '--session-id', 'tool-history', '--model', 'anthropic/' + model, '--thinking', 'high', ...(offline ? ['--offline'] : []), '--mode', 'json', 'probe'], { cwd, env: { PATH: process.env.PATH, HOME: home, TMPDIR: root, NO_COLOR: '1', AI_HARNESS_AGENT_DIR: agent, AI_HARNESS_MASTER_KEY: 'synthetic-tool-history-master', NODE_EXTRA_CA_CERTS: path.join(root, 'cert.pem'), ANTHROPIC_API_KEY: 'synthetic-tool-history-cli-key', ANTHROPIC_BASE_URL: endpoint, ANTHROPIC_MODEL: model }, stdio: ['ignore', 'pipe', 'pipe'] }); let stdout = '', stderr = '';
-    child.stdout.on('data', value => { stdout += String(value); }); child.stderr.on('data', value => { stderr += String(value); }); const timer = setTimeout(() => { child.kill('SIGKILL'); reject(new Error('Native tool history child hung')); }, 20000); child.once('error', error => { clearTimeout(timer); reject(error); }); child.once('close', (code, signal) => { clearTimeout(timer); resolve({ code, signal, stdout, stderr }); });
+    const owned = spawnOwned(process.execPath, ['--no-maglev', cli, '--approve', '--no-extensions', '-e', extension, '--no-context-files', '--session-dir', sessions, '--session-id', 'tool-history', '--model', 'anthropic/' + model, '--thinking', 'high', ...(offline ? ['--offline'] : []), '--mode', 'json', 'probe'], { cwd, env: { PATH: process.env.PATH, HOME: home, TMPDIR: root, NO_COLOR: '1', AI_HARNESS_AGENT_DIR: agent, AI_HARNESS_MASTER_KEY: 'synthetic-tool-history-master', NODE_EXTRA_CA_CERTS: path.join(root, 'cert.pem'), ANTHROPIC_API_KEY: 'synthetic-tool-history-cli-key', ANTHROPIC_BASE_URL: endpoint, ANTHROPIC_MODEL: model }, stdio: ['ignore', 'pipe', 'pipe'], signal }); let stdout = '', stderr = ''; const { child } = owned;
+    let failure: Error | undefined;
+    child.stdout.on('data', value => { stdout += String(value); }); child.stderr.on('data', value => { stderr += String(value); });
+    const timer = setTimeout(() => { if (!signal.aborted) failure = new Error('Native tool history child hung'); owned.stop(); }, 20000);
+    owned.result.then(result => { clearTimeout(timer); if (failure) reject(Object.assign(failure, { process: { phase: 'deadline', ...result } })); else resolve({ code: result.code, signal: result.signal, stdout, stderr }); }, error => { clearTimeout(timer); reject(failure ? Object.assign(failure, { process: { ...error.process, phase: 'deadline' } }) : error); });
   });
   try {
     const outputs: string[] = [];

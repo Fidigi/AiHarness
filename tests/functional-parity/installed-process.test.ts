@@ -1,6 +1,9 @@
 import os from 'node:os';
-import { ChildProcess } from 'node:child_process';
-import { describe, expect, it, vi } from 'vitest';
+import { ChildProcess, spawn } from 'node:child_process';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { describe, expect, it, TestRunner, vi } from 'vitest';
 import { compilerNodeArgs, run } from './installed-process.js';
 
 const output = 'synthetic-private-stdout';
@@ -10,17 +13,16 @@ const script = (finish: string): string => `process.stdout.write(${JSON.stringif
 describe('installed child native termination evidence', () => {
   it.each(['deadline', 'bytes'] as const)('joins actual close before rejecting %s and permits fixture retirement', async reason => {
     const marker = `synthetic-installed-retirement-${reason}`;
-    const nativeKill = ChildProcess.prototype.kill;
+    const nativeEmit = ChildProcess.prototype.emit;
     let child: ChildProcess | undefined;
     let closed = false;
     let retired = Promise.resolve();
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
-    const kill = vi.spyOn(ChildProcess.prototype, 'kill').mockImplementation(function (this: ChildProcess, signal) {
-      if (this.spawnargs.at(-1) === marker && !child) {
-        child = this;
-        retired = new Promise<void>(resolve => this.once('close', () => { closed = true; resolve(); }));
+    const close = vi.spyOn(ChildProcess.prototype, 'emit').mockImplementation(function (this: ChildProcess, event, ...args) {
+      if (event === 'close' && this.spawnargs.at(-1) === marker && !child) {
+        child = this; closed = true; retired = Promise.resolve();
       }
-      return nativeKill.call(this, signal);
+      return nativeEmit.call(this, event, ...args);
     });
     try {
       const body = `${reason === 'bytes' ? 'process.stdout.write(Buffer.alloc(1024 * 1024 + 1));' : ''} setInterval(() => {}, 1000);`;
@@ -33,7 +35,7 @@ describe('installed child native termination evidence', () => {
       catch (failure) { expect(failure).toMatchObject({ code: 'ESRCH' }); }
       expect(alive).toBe(false);
       expect(error).toHaveBeenCalledWith('[installed-process] Native child termination.', expect.objectContaining({ code: null, signal: 'SIGKILL' }));
-    } finally { await retired; kill.mockRestore(); error.mockRestore(); }
+    } finally { await retired; close.mockRestore(); error.mockRestore(); }
   });
 
   it('keeps spawn failure fatal while retiring its native close', async () => {
@@ -80,4 +82,104 @@ describe('installed child native termination evidence', () => {
       expect(error).toHaveBeenCalledExactlyOnceWith('[installed-process] Native child termination.', { code: null, signal, testName: owner });
     } finally { getState.mockRestore(); error.mockRestore(); }
   });
+});
+
+// Real children, including an escaped session, not a mock kill-return witness.
+async function processIdentity(pid: number): Promise<string | undefined> {
+  const stat = await readFile(`/proc/${pid}/stat`, 'utf8').catch(() => undefined);
+  return stat?.slice(stat.lastIndexOf(')') + 2).split(' ')[19];
+}
+async function waitFor<T>(read: () => Promise<T | undefined>): Promise<T> {
+  const until = Date.now() + 2500;
+  do { const value = await read(); if (value !== undefined) return value; await new Promise(resolve => setTimeout(resolve, 10)); } while (Date.now() < until);
+  throw new Error('Synthetic process witness unavailable.');
+}
+function tree(root: string, finish: 'deadline' | 'bytes' | 0 | 7): string {
+  const grandchild = "process.send(process.pid);setInterval(()=>{},1000);";
+  const child = `const c=require('node:child_process').spawn(process.execPath,['-e',${JSON.stringify(grandchild)}],{detached:true,stdio:['ignore','inherit','inherit','ipc']});c.on('message',pid=>process.send({child:process.pid,grandchild:pid}));setInterval(()=>{},1000);`;
+  const action = finish === 'bytes' ? 'process.stdout.write(Buffer.alloc(1024*1024+1));setInterval(()=>{},1000);'
+    : typeof finish === 'number' ? `process.exit(${finish});` : 'setInterval(()=>{},1000);';
+  return `const fs=require('node:fs');const c=require('node:child_process').spawn(process.execPath,['-e',${JSON.stringify(child)}],{stdio:['ignore','inherit','inherit','ipc']});c.on('message',row=>{const pids=[process.pid,row.child,row.grandchild].map(pid=>{const stat=fs.readFileSync('/proc/'+pid+'/stat','utf8');return{pid,identity:stat.slice(stat.lastIndexOf(')')+2).split(' ')[19]}});fs.writeFileSync(${JSON.stringify(path.join(root, 'pids.json'))},JSON.stringify(pids));${action}});`;
+}
+async function witnesses(root: string): Promise<Array<{ pid: number; identity: string | undefined }>> {
+  return waitFor(() => readFile(path.join(root, 'pids.json'), 'utf8').then(value => JSON.parse(value) as Array<{ pid: number; identity: string }>, () => undefined));
+}
+async function cleanupWitnesses(rows: Array<{ pid: number; identity: string | undefined }>): Promise<void> {
+  for (const row of rows) if (row.identity && await processIdentity(row.pid) === row.identity) {
+    try { process.kill(row.pid, 'SIGKILL'); } catch { /* Already retired; never target a reused PID. */ }
+  }
+}
+
+describe('owned test process trees', () => {
+  it.each(['deadline', 'bytes'] as const)('reaps children and detached grandchildren before %s rejection', async reason => {
+    const root = await mkdtemp(path.join(os.tmpdir(), 'aih-owned-tree-'));
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    let rows: Awaited<ReturnType<typeof witnesses>> = [];
+    try {
+      const pending = run(process.execPath, ['-e', tree(root, reason)], root, process.env, '', reason === 'deadline' ? 2000 : 20_000);
+      // Observe rejection immediately while waiting for the readiness witness.
+      const failure = pending.then(() => undefined, error => error);
+      rows = await witnesses(root);
+      const error = await failure;
+      expect(error).toBeInstanceOf(Error); expect(error.message).toMatch(reason === 'deadline' ? /Process deadline:/ : /Process byte budget:/);
+      expect(error.process).toMatchObject({ retired: true, code: null, signal: 'SIGKILL', reapedDescendants: 2 });
+      for (const row of rows) expect(await processIdentity(row.pid)).not.toBe(row.identity);
+      expect(JSON.stringify(error.process)).not.toContain(root);
+      expect(await run(process.execPath, ['-e', 'process.stdout.write("next")'], root, process.env)).toEqual({ code: 0, stdout: 'next', stderr: '' });
+    } finally { await cleanupWitnesses(rows); log.mockRestore(); await rm(root, { recursive: true, force: true }); }
+  }, 10_000);
+
+  it.each([0, 7] as const)('preserves native%s and exact channels after reaping inherited-pipe descendants', async code => {
+    const root = await mkdtemp(path.join(os.tmpdir(), 'aih-owned-exit-'));
+    let rows: Awaited<ReturnType<typeof witnesses>> = [];
+    try {
+      const pending = run(process.execPath, ['-e', tree(root, code)], root, process.env);
+      rows = await witnesses(root);
+      expect(await pending).toEqual({ code, stdout: '', stderr: '' });
+      for (const row of rows) if (row.identity) expect(await processIdentity(row.pid)).not.toBe(row.identity);
+    } finally { await cleanupWitnesses(rows); await rm(root, { recursive: true, force: true }); }
+  }, 10_000);
+
+  it('joins a withdrawn caller before returning AbortError without its reason or captured data', async () => {
+    const root = await mkdtemp(path.join(os.tmpdir(), 'aih-owned-abort-'));
+    const controller = new AbortController();
+    const current = TestRunner.getCurrentTest();
+    const context = vi.spyOn(TestRunner, 'getCurrentTest').mockReturnValue({ ...current!, context: { ...current!.context, signal: controller.signal } });
+    let rows: Awaited<ReturnType<typeof witnesses>> = [];
+    try {
+      const failure = run(process.execPath, ['-e', tree(root, 'deadline')], root, process.env).then(() => undefined, error => error);
+      context.mockRestore(); rows = await witnesses(root); controller.abort(new Error('synthetic-private-cancel-reason'));
+      const error = await failure;
+      expect(error).toMatchObject({ name: 'AbortError', process: { phase: 'cancel', retired: true, reapedDescendants: 2 } });
+      expect(JSON.stringify(error) + error.message).not.toContain('synthetic-private-cancel-reason');
+      for (const row of rows) expect(await processIdentity(row.pid)).not.toBe(row.identity);
+    } finally { controller.abort(); context.mockRestore(); await cleanupWitnesses(rows); await rm(root, { recursive: true, force: true }); }
+  }, 10_000);
+
+  it('does not spawn for a previously withdrawn caller', async () => {
+    const root = await mkdtemp(path.join(os.tmpdir(), 'aih-owned-preabort-'));
+    const controller = new AbortController(); controller.abort('synthetic-private-reason');
+    try {
+      await expect(run(process.execPath, ['-e', tree(root, 'deadline')], root, process.env, '', 20_000, controller.signal)).rejects.toMatchObject({ name: 'AbortError' });
+      await expect(readFile(path.join(root, 'pids.json'))).rejects.toMatchObject({ code: 'ENOENT' });
+    } finally { await rm(root, { recursive: true, force: true }); }
+  });
+
+  it('retires and reaps its supervised tree after the Node owner is killed', async () => {
+    const root = await mkdtemp(path.join(os.tmpdir(), 'aih-owned-parent-loss-'));
+    const module = pathToFileURL(path.resolve('tests/fixtures/owned-process.mjs')).href;
+    const ownerFile = path.join(root, 'owner.mjs');
+    await writeFile(ownerFile, `import{spawnOwned}from${JSON.stringify(module)};import{writeFileSync}from'node:fs';const owned=spawnOwned(process.execPath,['-e',${JSON.stringify(tree(root, 'deadline'))}],{cwd:${JSON.stringify(root)},env:process.env});writeFileSync(${JSON.stringify(path.join(root, 'supervisor'))},String(owned.child.pid));owned.result.catch(()=>{});`);
+    const owner = spawn(process.execPath, [ownerFile], { stdio: 'ignore' });
+    const closed = new Promise(resolve => owner.once('close', resolve));
+    let rows: Awaited<ReturnType<typeof witnesses>> = [];
+    try {
+      rows = await witnesses(root);
+      const supervisor = Number(await readFile(path.join(root, 'supervisor'), 'utf8'));
+      rows.push({ pid: supervisor, identity: await processIdentity(supervisor) });
+      expect(rows.every(row => row.identity)).toBe(true);
+      owner.kill('SIGKILL'); await closed;
+      await waitFor(async () => (await Promise.all(rows.map(row => processIdentity(row.pid)))).every((identity, index) => identity !== rows[index].identity) ? true : undefined);
+    } finally { if (owner.exitCode === null && owner.signalCode === null) owner.kill('SIGKILL'); await closed; await cleanupWitnesses(rows); await rm(root, { recursive: true, force: true }); }
+  }, 10_000);
 });

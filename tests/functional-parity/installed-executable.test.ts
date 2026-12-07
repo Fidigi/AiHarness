@@ -7,7 +7,7 @@ import { stripVTControlCharacters } from 'node:util';
 import { spawn as spawnPty } from 'node-pty';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { fixtureRoot, loadManifest, normalizeFixture, readExpected } from './harness.js';
-import { compilerNodeArgs, run, type Result } from './installed-process.js';
+import { compilerNodeArgs, run as runInstalled, type Result } from './installed-process.js';
 import { bedrockText } from '../fixtures/bedrock-event-stream.js';
 
 const checkout = fileURLToPath(new URL('../..', import.meta.url));
@@ -108,6 +108,14 @@ let agent: string;
 let environment: NodeJS.ProcessEnv;
 let inventory: Array<{ name: string; filename: string; files: Array<{ path: string; mode: number; size: number }> }>;
 const dependencies = new Map<string, string>();
+const processOwner = new AbortController();
+const pendingProcesses = new Set<Promise<Result>>();
+function run(command: string, args: string[], cwd: string, env: NodeJS.ProcessEnv, input = '', timeoutMs = 20_000): Promise<Result> {
+  const pending = runInstalled(command, args, cwd, env, input, timeoutMs, processOwner.signal)
+    .finally(() => { pendingProcesses.delete(pending); });
+  pendingProcesses.add(pending);
+  return pending;
+}
 
 async function succeed(command: string, args: string[], cwd: string, env: NodeJS.ProcessEnv, timeout = 60_000): Promise<Result> {
   const actualArgs = compilerNodeArgs(command, args, compiler, path.join(cwd, '.aih-typecheck.tsbuildinfo'));
@@ -285,7 +293,11 @@ beforeAll(async () => {
   }
 }, 120_000);
 
-afterAll(async () => { if (artifactRoot) await rm(artifactRoot, { recursive: true, force: true }); });
+afterAll(async () => {
+  processOwner.abort();
+  await Promise.allSettled([...pendingProcesses]);
+  if (artifactRoot) await rm(artifactRoot, { recursive: true, force: true });
+});
 
 describe('CLI-RUN-01 genuine locally packed installed executable', () => {
   it('enforces the Core API 2 utility removal in installed declarations and runtime', async () => {

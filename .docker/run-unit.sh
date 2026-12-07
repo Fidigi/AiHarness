@@ -96,7 +96,7 @@ cleanup() {
 trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
-docker create --name "$container" "${docker_env[@]}" "$image" \
+docker create --init --name "$container" "${docker_env[@]}" "$image" \
   npm test -- "$@" --reporter=default --reporter=json --reporter=/app/.docker/unit-outcomes.mjs --outputFile.json=/app/test-results/unit/vitest.json "${coverage_args[@]}" "${partial_args[@]}" >/dev/null
 created=1
 docker start --attach "$container"

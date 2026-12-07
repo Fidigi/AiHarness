@@ -173,7 +173,7 @@ test-watch: ## Lancer les tests en mode watch dans Docker (rebuild inclus)
 		--target test-runner \
 		-t $(IMAGE_TEST_RUN) \
 		.
-	docker run --rm -it \
+	docker run --rm --init -it \
 		--name $(CONTAINER_PREFIX)-unit-watch-$(RUN_ID) \
 		-e CI=true \
 		$(IMAGE_TEST_RUN) \
@@ -281,7 +281,7 @@ shell: ## Ouvrir un shell interactif dans le conteneur (rebuild inclus)
 		--target test-runner \
 		-t $(IMAGE_TEST_RUN) \
 		.
-	docker run --rm -it \
+	docker run --rm --init -it \
 		--name $(CONTAINER_PREFIX)-shell-$(RUN_ID) \
 		-e CI=true \
 		$(IMAGE_TEST_RUN) \
