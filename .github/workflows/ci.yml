@@ -16,9 +16,14 @@ on:
         type: boolean
         default: false
 
+      performance:
+        description: 'After complete unit shard 1, measure three fresh 48-case passes on its image/runner (8 minute total cap)'
+        type: boolean
+        default: false
+
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}-${{ inputs.reproducibility && github.run_id || 'normal' }}
-  cancel-in-progress: ${{ !inputs.reproducibility }}
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}-${{ (inputs.reproducibility || inputs.performance) && github.run_id || 'normal' }}
+  cancel-in-progress: ${{ !(inputs.reproducibility || inputs.performance) }}
 
 permissions:
   contents: read
@@ -26,6 +31,7 @@ permissions:
 env:
   PLANTUML_OFFLINE: '1'
   COVERAGE_CONTEXT: ${{ github.sha }}:${{ github.run_id }}:${{ github.run_attempt }}
+  PERF_TIMING: ${{ inputs.performance && '1' || '' }}
 
 jobs:
   plantuml:
@@ -34,9 +40,9 @@ jobs:
     timeout-minutes: 15
     steps:
       - name: Reject combined optional campaigns
-        if: ${{ inputs.coverage && inputs.reproducibility }}
+        if: ${{ (inputs.coverage && inputs.reproducibility) || (inputs.performance && (inputs.coverage || inputs.reproducibility)) }}
         run: |
-          echo 'Coverage is a single-pass mode, not the three-pass reproducibility campaign.'
+          echo 'Coverage, reproducibility and performance are mutually exclusive optional modes.'
           exit 1
       - uses: actions/checkout@v5
       - name: Restore exact pinned input
@@ -115,11 +121,26 @@ jobs:
       - name: Run isolated Vitest partition (Docker)
         timeout-minutes: 70
         run: |
+          SECONDS=0
           args='--shard=${{ matrix.partition }}/4'
           if [[ '${{ inputs.coverage }}' == 'true' ]]; then
             args="$args --coverage --config=vitest.coverage-ci.config.ts"
           fi
-          make test TEST_ARGS="$args"
+          if [[ '${{ inputs.performance }}' == 'true' && '${{ matrix.partition }}' == '1' ]]; then
+            image="ai-harness:timing-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+            baseline="baseline-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+            make test IMAGE_TEST_RUN="$image" RUN_ID="$baseline" TEST_ARGS="$args"
+            # Keep the existing 70/90 minute ceilings;reserve the complete pilot
+            # plus 30 seconds before admission,never truncate an ordinary case.
+            if (( SECONDS + 510 >= 4200 )); then
+              mkdir unit-test-results/timing-comparison
+              printf '{"complete":false,"error":"Insufficient original step budget;no comparison admitted.","plannedCasesPerPass":null}\n' > unit-test-results/timing-comparison/comparison.json
+              exit 1
+            fi
+            timeout --signal=TERM --kill-after=5s 475s node .docker/timing-comparison.mjs "$image" "unit-test-results/$baseline" unit-test-results/timing-comparison
+          else
+            make test TEST_ARGS="$args"
+          fi
 
       - name: Upload available unit results and container disposition
         timeout-minutes: 5

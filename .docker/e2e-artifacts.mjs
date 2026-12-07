@@ -149,8 +149,13 @@ export async function collectArtifacts(container, runnerExitCode, root = process
   const receipt = { version: 1, runnerExitCode, browserExitCode: null, trees: {}, requiredReports: false,
     failureEvidence: { available: 0, unavailable: 0 }, exportFailed: false };
   const accounting = { version: 1, attempt: null, plannedSuites: null, uninvokedSuites: null, suites: [], complete: false };
+  const timingStart = performance.now();
+  const timing = process.env.PERF_TIMING === '1' ? { clock: 'node.performance.now', events: [] } : null;
+  const mark = (phase, event) => { if (timing) timing.events.push({ phase, event, elapsedMs: performance.now() - timingStart }); };
   let source, containerState;
+  mark('collector-before-receipt', 'start');
   try {
+    mark('inspection', 'start');
     if (!container) throw new Error('No owned container.');
     const format = '{"imageId":{{json .Image}},"status":{{json .State.Status}},"exitCode":{{json .State.ExitCode}},"oomKilled":{{json .State.OOMKilled}},"startedAt":{{json .State.StartedAt}},"finishedAt":{{json .State.FinishedAt}}}';
     let state = await execute('docker', ['inspect', '--format', format, container], { maxBuffer: 65536 });
@@ -159,15 +164,19 @@ export async function collectArtifacts(container, runnerExitCode, root = process
       state = await execute('docker', ['inspect', '--format', format, container], { maxBuffer: 65536 });
     }
     containerState = state.stdout;
+    mark('inspection', 'end');
     await mkdir(path.join(root, 'test-results'), { recursive: true });
     // Publish container metadata after the report tree, so it cannot make an
     // otherwise empty/missing native report look complete.
+    mark('source-archive-validate', 'start');
     const metadata = await archive(container, metadataName, temporary);
+    mark('source-archive-validate', 'end');
     source = JSON.parse(await readFile(metadata.extracted, 'utf8'));
     if (!metadata.complete || source.version !== 1 || !Number.isInteger(source.runnerExitCode)
       || source.runnerExitCode < 0 || source.runnerExitCode > 255) throw new Error('Invalid source receipt.');
     receipt.browserExitCode = source.runnerExitCode;
     for (const name of roots) {
+      mark(`archive-validate-publish:${name}`, 'start');
       try {
         if (source.trees?.[name] !== true) throw new Error('Source tree refused.');
         const tree = await archive(container, name, temporary);
@@ -184,7 +193,9 @@ export async function collectArtifacts(container, runnerExitCode, root = process
           await rename(tree.extracted, target);
         }
       } catch { receipt.trees[name] = { disposition: 'unavailable-or-rejected' }; receipt.exportFailed = true; }
+      finally { mark(`archive-validate-publish:${name}`, 'end'); }
     }
+    mark('accounting-and-required-evidence', 'start');
     const ledger = JSON.parse(await readFile(path.join(root, 'test-results', 'e2e-suites.json'), 'utf8'));
     accounting.attempt = ledger.attempt ?? null;
     accounting.plannedSuites = ledger.plannedSuites ?? null;
@@ -235,10 +246,13 @@ export async function collectArtifacts(container, runnerExitCode, root = process
     if (!accounting.complete || !runnerExitCode && accounting.suites.some(suite => suite.hasFailures)) receipt.exportFailed = true;
     if (receipt.failureEvidence.unavailable) receipt.exportFailed = true;
     receipt.requiredReports = true;
+    mark('accounting-and-required-evidence', 'end');
   } catch { receipt.exportFailed = true; }
   finally {
+    mark('retirement', 'start');
     if (container) await execute('docker', ['rm', '-f', container]).catch(() => { receipt.exportFailed = true; });
     await rm(temporary, { recursive: true, force: true }).catch(() => { receipt.exportFailed = true; });
+    mark('retirement', 'end');
   }
   accounting.unaccountedSuites = Array.isArray(accounting.plannedSuites)
     ? accounting.plannedSuites.filter(name => !accounting.suites.some(suite => suite.name === name)) : null;
@@ -250,6 +264,8 @@ export async function collectArtifacts(container, runnerExitCode, root = process
   await mkdir(path.join(root, 'test-results'), { recursive: true });
   if (containerState) await writeFile(path.join(root, 'test-results', 'e2e-container.json'), containerState);
   await writeFile(path.join(root, 'test-results', 'e2e-accounting.json'), JSON.stringify(accounting, null, 2) + '\n');
+  mark('collector-before-receipt', 'end');
+  if (timing) receipt.timing = timing;
   await writeFile(path.join(root, 'test-results', 'e2e-export.json'), JSON.stringify(receipt) + '\n');
   if (receipt.exportFailed) console.error('E2E_EXPORT_INCOMPLETE: keep native failure and available bounded diagnostics; never infer complete reports.');
   return receipt.finalExitCode;

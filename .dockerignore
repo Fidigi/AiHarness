@@ -74,6 +74,8 @@ repro-image/
 !.docker/run-coverage-merge.sh
 !.docker/run-repro.mjs
 !.docker/run-repro.test.mjs
+!.docker/timing-comparison.mjs
+!.docker/timing-comparison.test.mjs
 !.docker/unit-inventory.mjs
 !.docker/unit-inventory.test.mjs
 !.docker/unit-outcomes.mjs

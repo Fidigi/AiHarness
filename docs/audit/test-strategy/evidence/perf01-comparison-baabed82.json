@@ -1,0 +1,592 @@
+{
+  "date": "2026-12-07T16:48:10.170Z",
+  "criterion": "PERF-01",
+  "status": "PARTIAL",
+  "workingHead": "baabed820bcf02e3d40e1ffa64d9fac04c9682bf",
+  "original": "| PERF-01 | ABSENT | P0 | Current suite receipts omit durations and main CI has no persisted timing history. Measure queue/build/setup/body/cleanup/quota/artifact/merge cost and critical path before predicting savings. Complete with at least one full baseline plus a bounded repeated comparison on the same runner class; report both wall time and total runner-minutes (§10). |",
+  "statusCounts": {
+    "done": 30,
+    "partial": 5,
+    "absent": 0,
+    "total": 35,
+    "closurePercent": 85.7
+  },
+  "authorization": "Userouiapprovesimplementingdefaultoff3x48sameimage/samerunner/480s/firstfailurestop. Noassistantpush/dispatch/hostedactivation orlocal48x3benchmark.",
+  "source": {
+    "files": [
+      {
+        "file": ".docker/Dockerfile.test",
+        "bytes": 3323,
+        "sha256": "dc5d02a59868c420cea71313fcdeb4c2a63b9cf3123e286e9578d3f0fe6f304a"
+      },
+      {
+        "file": ".docker/e2e-artifacts.mjs",
+        "bytes": 17297,
+        "sha256": "ee38952773471f1eadd4864273f5ac8f696d49b44ade0e8eb1942da2b6ab4eff"
+      },
+      {
+        "file": ".docker/e2e-artifacts.test.mjs",
+        "bytes": 19139,
+        "sha256": "e0328c789532a0995799f3205385f7769a62e87b6ff6297fa3ad6bd29a5daa29"
+      },
+      {
+        "file": ".docker/run-unit.sh",
+        "bytes": 6358,
+        "sha256": "7f644aad7b939e33f06f7c42dfc34e52dae477da2b71e87f42788c72e6928b53"
+      },
+      {
+        "file": ".docker/run-unit.test.mjs",
+        "bytes": 24608,
+        "sha256": "361a812fe2eff0b8b7a2d2f2ec81bc143e638489f6a28b39043e384b30569dd2"
+      },
+      {
+        "file": ".docker/test-lanes.json",
+        "bytes": 53178,
+        "sha256": "451938fe11ef81cee2a2f085e2e46550ffbe35ec7235c7abb300f9776c14b429"
+      },
+      {
+        "file": ".dockerignore",
+        "bytes": 2438,
+        "sha256": "26f97c3f1c4a7b134e2b92956d9c380c181fc2536c51ab57d230def45ba40a4c"
+      },
+      {
+        "file": ".github/workflows/ci.yml",
+        "bytes": 13814,
+        "sha256": "08c0da6d0ccb0e8e4b6266759ebefee087aa93d9e66f3a2b69d4a859686c7036"
+      },
+      {
+        "file": ".docker/timing-comparison.mjs",
+        "bytes": 16247,
+        "sha256": "43e2664a719ecb25fe8edd7758d0bd89cabd5424ee5f56e31f4b3d5a77a60013"
+      },
+      {
+        "file": ".docker/timing-comparison.test.mjs",
+        "bytes": 12173,
+        "sha256": "426d6d75f3800ea716b21bde07b47cc60d0b83ea844ae1704dabde4963f68bb2"
+      }
+    ],
+    "initialOverlayFiles": [
+      {
+        "file": ".docker/Dockerfile.test",
+        "bytes": 3323,
+        "sha256": "dc5d02a59868c420cea71313fcdeb4c2a63b9cf3123e286e9578d3f0fe6f304a"
+      },
+      {
+        "file": ".docker/e2e-artifacts.mjs",
+        "bytes": 17297,
+        "sha256": "ee38952773471f1eadd4864273f5ac8f696d49b44ade0e8eb1942da2b6ab4eff"
+      },
+      {
+        "file": ".docker/e2e-artifacts.test.mjs",
+        "bytes": 19139,
+        "sha256": "e0328c789532a0995799f3205385f7769a62e87b6ff6297fa3ad6bd29a5daa29"
+      },
+      {
+        "file": ".docker/run-unit.sh",
+        "bytes": 6358,
+        "sha256": "7f644aad7b939e33f06f7c42dfc34e52dae477da2b71e87f42788c72e6928b53"
+      },
+      {
+        "file": ".docker/run-unit.test.mjs",
+        "bytes": 24608,
+        "sha256": "361a812fe2eff0b8b7a2d2f2ec81bc143e638489f6a28b39043e384b30569dd2"
+      },
+      {
+        "file": ".docker/test-lanes.json",
+        "bytes": 53178,
+        "sha256": "451938fe11ef81cee2a2f085e2e46550ffbe35ec7235c7abb300f9776c14b429"
+      },
+      {
+        "file": ".dockerignore",
+        "bytes": 2438,
+        "sha256": "26f97c3f1c4a7b134e2b92956d9c380c181fc2536c51ab57d230def45ba40a4c"
+      },
+      {
+        "file": ".github/workflows/ci.yml",
+        "bytes": 13814,
+        "sha256": "08c0da6d0ccb0e8e4b6266759ebefee087aa93d9e66f3a2b69d4a859686c7036"
+      },
+      {
+        "file": ".docker/timing-comparison.mjs",
+        "bytes": 15936,
+        "sha256": "e931075337023d3fac3b8de4f929176b32417ec21789f42a6fe74629cf0f3004"
+      },
+      {
+        "file": ".docker/timing-comparison.test.mjs",
+        "bytes": 12049,
+        "sha256": "9338d4d09576fcf897b2fb5b8d72b6c19df5c154e8e85917d32f6973239f4855"
+      }
+    ],
+    "sourceRefinement": {
+      "date": "2026-12-07T16:35:26.786Z",
+      "reason": "Afteroriginaloverlay122controlsPASSandNative48catalog0,source review adds per-case native retry/repeat0 verification (CLIpolicyalonecannotcertifyindividualoptions) and counts CLI startup/mkdir in its480sprocess-monotonicbudget. No productbodyrerun/parent/globalflagschange. Eight first-failurematrix variants including positive-retry refusal;existing122Nodegatecountunchanged. Prioroverlay/catalog sources/results preserved;freshbuild-v2 isnewsource profile,notpreviousfailure retry.",
+      "changes": [
+        {
+          "file": ".docker/timing-comparison.mjs",
+          "oldSha256": "e931075337023d3fac3b8de4f929176b32417ec21789f42a6fe74629cf0f3004",
+          "newSha256": "43e2664a719ecb25fe8edd7758d0bd89cabd5424ee5f56e31f4b3d5a77a60013"
+        },
+        {
+          "file": ".docker/timing-comparison.test.mjs",
+          "oldSha256": "9338d4d09576fcf897b2fb5b8d72b6c19df5c154e8e85917d32f6973239f4855",
+          "newSha256": "426d6d75f3800ea716b21bde07b47cc60d0b83ea844ae1704dabde4963f68bb2"
+        }
+      ]
+    },
+    "freshImageId": "sha256:a2e38018a09fb8b94573e742e0779ea62d2a4a8c5cdf3b8a185442685ab814f5",
+    "retainedImageId": "sha256:fd30cd35e40527111ca8c44a378d61d0a43bb462f4cf90ad60a3c6969f9e12fe",
+    "includedInputCount": 2077,
+    "manifestSha256": "c0ff8848b44268dca2d2e6539b4649210bfd86ffdd0899c48e987194f6cf00c8",
+    "comparison": {
+      "priorCount": 2075,
+      "changed": [
+        ".docker/Dockerfile.test",
+        ".docker/e2e-artifacts.mjs",
+        ".docker/e2e-artifacts.test.mjs",
+        ".docker/run-unit.sh",
+        ".docker/run-unit.test.mjs",
+        ".docker/test-lanes.json",
+        ".dockerignore",
+        ".github/workflows/ci.yml"
+      ],
+      "added": [
+        ".docker/timing-comparison.mjs",
+        ".docker/timing-comparison.test.mjs"
+      ],
+      "removed": [],
+      "unchanged": 2067
+    },
+    "nestedMarkdown": [
+      {
+        "file": ".docker/accessibility/README.md",
+        "bytes": 6683,
+        "sha256": "b3126e922dd0357fc54c7228d520540c73075ec8fcb4a95f73249583dad3ba28"
+      },
+      {
+        "file": "packages/core/src/sdk/README.md",
+        "bytes": 51625,
+        "sha256": "0c4cb677b3103414eab90a4c05d74a61fc91c23a956fb2673a293dd6f3f82a60"
+      }
+    ],
+    "pinnedPlantUml": {
+      "file": "build-inputs/plantuml.jar",
+      "bytes": 28037129,
+      "sha256": "71972b58fe9208a78bbed614c806042b8404ca5f24022581d986bd9a1cc9463e"
+    }
+  },
+  "implementation": {
+    "workflowInput": "performance=false",
+    "exclusion": "coverage/reproducibility",
+    "scope": "one existing unit partition1 job after full original shard;no extra fanout. Baseline uses its unique Make image;comparison pins actual immutable baseline imageID.",
+    "budget": "480sfromNodeCLIprocessmonotonicstartupincludingoutputadmission/preflight/3passes/transport/accounting;5sretirementreserve plus1sownedcommandgroupSIGKILLmargin. Original70minstep/90minjobunchanged;510srequiredremainingatstepadmission. ConfiguredfinitebudgetnotD-state/blockedI/O or manualcancellationretirementguarantee.",
+    "nativePolicy": "Public dynamic catalog must have3exactowners17+30+1/allrun. Canonicalunitcollector preservesnative/final. PairJSON/publicids-names-modes/states;48terminalpassed/complete/zeroerrors/zeroactualretry-repeat;runtimeHostConfig/image/context and distinctUUIDs. Firstfailure stopsunadmittedslots;noretry/greenunion.",
+    "namespace": "unit-test-results/timing-comparison/{comparison.json,catalog.json,pass-N/*,command-N.log};existingunit-partition1artifact,7days/read-only. Ordinarybaselineunitpathsand4shard/coveragecounts remainseparate;notaseparatephysicalartifactupload.",
+    "timing": "PERF_TIMING=1 onlyoptin;unit/proc/uptimecentisecondcreate/runner/inspection/report-transport/accounting/retirementpairs plus actualDockerresource receipt. E2EhostNodeperformance inspection/source-archive/tree-archive-validation-publication/accounting-required-evidence/retirement/collector-before-finalreceipt. NestedlabelledwindowsarenotpurewireI/O,bodyCPUorassumedadditive. Finalreceiptwriteexcludedfromownclock;bufferedhooksnotrewritten.",
+    "provenanceLimit": "SelectedcatalogrecordsactualNode/V8/dependency/OS/CPU/memory/cgroupmetadata,sameimmutableimage andhostinstance. Per-passpostrunHostConfigisactual;notindependentlysampledinsidebodycgroups/load/cache equivalence."
+  },
+  "profiles": [
+    {
+      "name": "old-workflow-guard",
+      "native": 1,
+      "expected": true,
+      "selectedNodeCases": 1,
+      "filteredSourceDefinitions": 7,
+      "meaning": "staticnewdefaultoff/exclusionguardfailsoldworkflow;no productbody"
+    },
+    {
+      "name": "retained-overlay-controls-v1",
+      "native": 0,
+      "passedNodeControls": 122,
+      "meaning": "syntheticcontrollers/transports plus inheritednativefixtures;notreal48x3comparison"
+    },
+    {
+      "name": "retained-overlay-native-catalog-v1",
+      "native": 0,
+      "registrations": 48,
+      "owners": [
+        {
+          "file": "/app/tests/functional-parity/functional-parity.test.ts",
+          "cases": 30
+        },
+        {
+          "file": "/app/tests/functional-parity/installed-process.test.ts",
+          "cases": 17
+        },
+        {
+          "file": "/app/packages/cli/src/cli/anthropic-tool-history-process.test.ts",
+          "cases": 1
+        }
+      ],
+      "provenance": {
+        "versions": {
+          "node": "24.15.0",
+          "acorn": "8.16.0",
+          "ada": "3.4.4",
+          "amaro": "1.1.8",
+          "ares": "1.34.6",
+          "brotli": "1.2.0",
+          "cldr": "48.0",
+          "icu": "78.2",
+          "llhttp": "9.3.1",
+          "merve": "1.2.2",
+          "modules": "137",
+          "napi": "10",
+          "nbytes": "0.1.3",
+          "ncrypto": "0.0.1",
+          "nghttp2": "1.68.0",
+          "openssl": "3.5.5",
+          "simdjson": "4.5.0",
+          "simdutf": "6.4.0",
+          "sqlite": "3.51.3",
+          "tz": "2026a",
+          "undici": "7.24.4",
+          "unicode": "17.0",
+          "uv": "1.51.0",
+          "uvwasi": "0.0.23",
+          "v8": "13.6.233.17-node.48",
+          "zlib": "1.3.1-e00f703",
+          "zstd": "1.5.7"
+        },
+        "platform": "linux",
+        "arch": "x64",
+        "kernel": "6.18.33.2-microsoft-standard-WSL2",
+        "visibleCpus": 28,
+        "availableParallelism": 2,
+        "totalMemoryBytes": 33540456448,
+        "cpuModels": [
+          "Intel(R) Core(TM) i7-14700KF"
+        ],
+        "cgroups": {
+          "cpu.max": "200000 100000",
+          "memory.max": "8589934592",
+          "pids.max": "256"
+        },
+        "vitest": "5.0.3",
+        "playwright": "1.63.0",
+        "ci": true,
+        "maxWorkers": 1,
+        "retry": 0
+      },
+      "sourceFiles": [
+        {
+          "file": "tests/functional-parity/installed-process.test.ts",
+          "sha256": "23c8009922aad70c89018692b62c12b8829ccacc02ac09bb53370805396880eb"
+        },
+        {
+          "file": "tests/functional-parity/functional-parity.test.ts",
+          "sha256": "516ebccbaf1dffcf16f30928e442772d35b8dbde0672916fdc89b62741bb4b4c"
+        },
+        {
+          "file": "packages/cli/src/cli/anthropic-tool-history-process.test.ts",
+          "sha256": "477e3ff141cc62aa530977b21326adb4e3b4c26eb189ecd237794d5c83419e02"
+        }
+      ],
+      "productCallbackCredit": 0,
+      "meaning": "Publicnativecollection only;importsnotuniversallyside-effect-free. Collectionfunctionunchangedinfinalsource-v2."
+    },
+    {
+      "name": "fresh-build-v2",
+      "native": 0,
+      "passedNodeControls": 122,
+      "passedPackagingControls": 10,
+      "sequencingCompliant": false,
+      "meaning": "Cleanactual2077-sourceimage;executedafterfailedmetadatapreparationbecauseprivatebatchdidnotshortcircuit. Alloutcomesretained;notprotocol-compliantsequencing."
+    },
+    {
+      "name": "fresh-image-input-runtime-metadata",
+      "native": 0,
+      "verifiedIncludedInputs": 2077,
+      "provenance": {
+        "verifiedIncludedInputs": 2077,
+        "manifestSha256": "c0ff8848b44268dca2d2e6539b4649210bfd86ffdd0899c48e987194f6cf00c8",
+        "nestedMarkdown": [
+          {
+            "file": ".docker/accessibility/README.md",
+            "bytes": 6683,
+            "sha256": "b3126e922dd0357fc54c7228d520540c73075ec8fcb4a95f73249583dad3ba28"
+          },
+          {
+            "file": "packages/core/src/sdk/README.md",
+            "bytes": 51625,
+            "sha256": "0c4cb677b3103414eab90a4c05d74a61fc91c23a956fb2673a293dd6f3f82a60"
+          }
+        ],
+        "versions": {
+          "node": "24.15.0",
+          "acorn": "8.16.0",
+          "ada": "3.4.4",
+          "amaro": "1.1.8",
+          "ares": "1.34.6",
+          "brotli": "1.2.0",
+          "cldr": "48.0",
+          "icu": "78.2",
+          "llhttp": "9.3.1",
+          "merve": "1.2.2",
+          "modules": "137",
+          "napi": "10",
+          "nbytes": "0.1.3",
+          "ncrypto": "0.0.1",
+          "nghttp2": "1.68.0",
+          "openssl": "3.5.5",
+          "simdjson": "4.5.0",
+          "simdutf": "6.4.0",
+          "sqlite": "3.51.3",
+          "tz": "2026a",
+          "undici": "7.24.4",
+          "unicode": "17.0",
+          "uv": "1.51.0",
+          "uvwasi": "0.0.23",
+          "v8": "13.6.233.17-node.48",
+          "zlib": "1.3.1-e00f703",
+          "zstd": "1.5.7"
+        },
+        "node": "v24.15.0",
+        "npm": "12.1.0",
+        "chromium": "Chromium 156.0.8078.114 built on Debian GNU/Linux 12 (bookworm)",
+        "vitest": "5.0.3",
+        "playwright": "1.63.0",
+        "typescript": "5.9.3",
+        "platform": "linux",
+        "arch": "x64",
+        "osRelease": "PRETTY_NAME=\"Debian GNU/Linux 12 (bookworm)\"\nNAME=\"Debian GNU/Linux\"\nVERSION_ID=\"12\"\nVERSION=\"12 (bookworm)\"\nVERSION_CODENAME=bookworm\nID=debian\nHOME_URL=\"https://www.debian.org/\"\nSUPPORT_URL=\"https://www.debian.org/support\"\nBUG_REPORT_URL=\"https://bugs.debian.org/\"",
+        "kernel": "6.18.33.2-microsoft-standard-WSL2",
+        "visibleCpus": 28,
+        "availableParallelism": 2,
+        "totalMemoryBytes": 33540456448,
+        "cpuModels": [
+          "Intel(R) Core(TM) i7-14700KF"
+        ],
+        "cgroup": {
+          "cpu.max": "200000 100000",
+          "memory.max": "8589934592",
+          "pids.max": "256"
+        },
+        "dpkg": {
+          "bytes": 10441,
+          "sha256": "8835627bebc635411eca35ef4041e37817acc28166142c8c55bd855ecd908c78"
+        },
+        "noProductBodies": true,
+        "notScreenshotEquivalent": true
+      }
+    },
+    {
+      "name": "workspace-types",
+      "native": 0
+    },
+    {
+      "name": "explicit-parity-types",
+      "native": 0
+    },
+    {
+      "name": "supplemental-eight-root-strict",
+      "native": 2,
+      "diagnostics": [
+        "vitest.coverage-ci.config.ts(1,18) TS5097 import path .ts requires allowImportingTsExtensions",
+        "vitest.coverage-ci.config.ts(11,20) TS18048 base.test possibly undefined",
+        "vitest.lanes.config.ts(2,18) TS5097 import path .ts requires allowImportingTsExtensions"
+      ],
+      "meaning": "FAIL retained;unchangedconfigs,privateallowImportingTsExtensionsmismatchandoptionalbase.testaccess. No rerun/repair/rootexclusion."
+    },
+    {
+      "name": "actionlint1.7.7",
+      "native": 0
+    }
+  ],
+  "failures": {
+    "metadataPreparation": {
+      "date": "2026-12-07T16:38:03.947Z",
+      "failures": [
+        {
+          "profile": "context-export",
+          "nativeExitCode": 125,
+          "cause": "Dockerclienthasnobuildxplugin;dockerbuildxbuild--file rejectedbeforecontextsnapshotgeneration;originalcontext-export.log/.exitretained."
+        },
+        {
+          "profile": "inline-context-manifest-reader",
+          "nativeExitCode": 1,
+          "error": "ENOENT scandir /tmp/aih-close-fix/perf01-comparison-baabed82-Fo77yr/frozen-included",
+          "stackRetainedIn": "pi bash tool output 2026-12-07; versioned evidence retains exact error and executed command/profile identity",
+          "executed": "HostNode metadata-only manifest walker immediatelyafterfailedexport."
+        }
+      ],
+      "stoppingDeviation": "Earlierexportstatus125waswrittenbutnotchecked;nextbashbatchalsoomittedset-e. ThusitsinlineNodeENOT1didnotblockthealreadydeclaredonefreshMakebuild,whichranandreturned0. This violates announced first-unexpected-failure sequencing. Do not call freshbuild protocol-compliant or hide/relabel failures. No further test/type/body profiles admitted until this metadata setup was diagnosed. No product body rerun/retry is authorized by this addendum.",
+      "sourceDistinctCorrection": "Readactualdockerbuild--help/version;existingdockerbuildsupports-f/--output(local). Useactualdockerbuild -f context.Dockerfile --output type=local,dest=... withset-e for metadata-only extraction fromunchangedfrozen-source-v2. No plugin/dependency/globalflagsinstallation. Verifyallfrozen/currentownedinputsandfreshimagecontainedbytes before any remaining previouslyunadmittedtype/actionlint/metadata qualification.",
+      "scope": "Retainfreshbuild0 as actualsource-boundbuild/gate evidence,notfaithfulsequencing,fullRoot,hostedcomparisonorperformancegain. Preserveoriginaltwofailedmetadatapreparations. Correctedmetadatacountisobservedafterbuildnotclaimedpre-build."
+    },
+    "imageInputSetup": {
+      "date": "2026-12-07T16:40:17.720Z",
+      "driverExitCode": 1,
+      "nativeNodeAdmission": false,
+      "reason": "docker cp into /input/build-inputs.json failed because /input did not exist in created container; failed shell error branch additionally attempted dockerexec before start,which failed: container ec79415fef485b02f3443698de26fa6fb93028e7cc3cbcc426cf84f62eec6948 is not running. Originalcopyerrorandcreated-stateinspectretained;ownedcreatedcontainerremoved.",
+      "sourceDistinctCorrection": "Preserveoriginalreader;newimage-sources-root.mjsreadsroot/build-inputs.json. Copyexistingbasenameinto containerroot;precreatelocaloutputfolder. No productbody/test/type was admitted duringfailedsetup. No build/test rerun. Proceedonlypreviouslyunadmittedmetadata-imagecheck,thenverifybeforetypes.",
+      "limits": "Metadata setupfailure,not product/nativecompilerfailure orpassingprofile."
+    },
+    "supplementalStrict": {
+      "date": "2026-12-07T16:42:58.395Z",
+      "workspaceNative": 0,
+      "explicitParityNative": 0,
+      "additionalEightRootStrictNative": 2,
+      "diagnostics": [
+        "vitest.coverage-ci.config.ts(1,18) TS5097 import path .ts requires allowImportingTsExtensions",
+        "vitest.coverage-ci.config.ts(11,20) TS18048 base.test possibly undefined",
+        "vitest.lanes.config.ts(2,18) TS5097 import path .ts requires allowImportingTsExtensions"
+      ],
+      "source": [
+        {
+          "file": "vitest.coverage-ci.config.ts",
+          "currentSha256": "5e6efea1939c5a1b581d687cd9a2ae18287cb7f5fa63013decfe70f564b76182",
+          "baseSha256": "5e6efea1939c5a1b581d687cd9a2ae18287cb7f5fa63013decfe70f564b76182"
+        },
+        {
+          "file": "vitest.lanes.config.ts",
+          "currentSha256": "159fa378c90ae18eac05e3f02fda24c25d4acaf9edd66ef11c5700713ec4b9aa",
+          "baseSha256": "159fa378c90ae18eac05e3f02fda24c25d4acaf9edd66ef11c5700713ec4b9aa"
+        },
+        {
+          "file": "vitest.config.ts",
+          "currentSha256": "55ea645fb3f87f792b3198d910550302c21414cadf42a39e43cb68aba8ea0f8f",
+          "baseSha256": "55ea645fb3f87f792b3198d910550302c21414cadf42a39e43cb68aba8ea0f8f"
+        }
+      ],
+      "interpretation": "Supplementalprivateeight-rootconfiglacksallowImportingTsExtensionsandincludespre-existingoptionalbase.testaccess. Theseareunchangedinputs;notnewNodecontroller/productTSerrors. Originalstrict2retained;no sourcefix,configrelaxation/rootexclusion orretry. Workspace0includesitsoriginalparity;explicitparity0separate,notapassingunionforstrict2.",
+      "remaining": "No more product/test/type bodyprofiles. Onlypreviouslyunadmittedactionlintmetadata,independentmetadataaudit,docs/exactstaging/localcommit. No new48x3benchmark/hosted/fullcampaign/push. Strict8notclaimedgreen."
+    }
+  },
+  "closureMatrix": [
+    {
+      "requirement": "fullsource-boundbaseline,phasecosts,criticalpath,wallandrawrunner-minutes",
+      "evidence": "§119existing909fullreference42m44s/235m50s andsourcece0same-jobthreepassrowsretained;notcurrent-source/fullphasecompletion."
+    },
+    {
+      "requirement": "currentboundedrepeatedsame-runnercomparison",
+      "evidence": "Implemented/defaultoff/localcontrols;hostedpilotunlaunched. No actualcurrent3x48 measurements;requirementremainsunfulfilled."
+    },
+    {
+      "requirement": "separate setup/body/cleanup/quota/export/accountingcostauthority",
+      "evidence": "Existingnative/helpers+newoptinpassiveunit/E2Eexport clocks;currenthostedpublication/unidentifiableexclusivehooksandpurebody remainunknown/null. No savingsprediction."
+    }
+  ],
+  "unlaunched": {
+    "hostedComparison": true,
+    "localReal48x3": true,
+    "root": true,
+    "browser": true,
+    "installed459": true,
+    "coverage": true,
+    "production": true,
+    "push": true,
+    "dispatch": true
+  },
+  "validation": {
+    "inputCount": 76,
+    "inputManifestSha256": "576777c46ba6ac46f6a899ef8fa05b49f4d71de70d35378cf8fa25db68e92022",
+    "executedReaderSha256": "632ba87eb3329f9ecb7a34026e6d965a2bafb3b6ff246523769a2070a0b64680",
+    "metadataOnly": true,
+    "priorMetadata": {
+      "inputCount": 76,
+      "inputManifestSha256": "576777c46ba6ac46f6a899ef8fa05b49f4d71de70d35378cf8fa25db68e92022",
+      "executedReaderSha256": "632ba87eb3329f9ecb7a34026e6d965a2bafb3b6ff246523769a2070a0b64680",
+      "metadataOnly": true
+    },
+    "finalSupplemental": {
+      "inputCount": 22,
+      "inputManifestSha256": "ba23ac0e7f3c17e0f8f12ecb3d0be72deaa7befe32e7f9c2aa06c6c159e22582",
+      "executedReaderSha256": "c427344de4a5172fcef4a9c3e0684d38c284ba10cc0ec73c7cf59af90c7ca0eb",
+      "metadataOnly": true,
+      "includedOverlayFiles": 2077,
+      "unchangedFreshImageInputs": 2074,
+      "metadataNativeExitCode": 0,
+      "metadataImageId": "sha256:a2e38018a09fb8b94573e742e0779ea62d2a4a8c5cdf3b8a185442685ab814f5",
+      "metadataOomKilled": false,
+      "localEvidenceDirectory": "/tmp/aih-close-fix/perf01-comparison-baabed82-Fo77yr"
+    }
+  },
+  "finalQualification": {
+    "profile": "source-v3/three-fileoverlayonfresh-v2image,NOTfresh-v3build",
+    "sourceFiles": [
+      {
+        "file": ".docker/Dockerfile.test",
+        "bytes": 3323,
+        "sha256": "dc5d02a59868c420cea71313fcdeb4c2a63b9cf3123e286e9578d3f0fe6f304a"
+      },
+      {
+        "file": ".docker/e2e-artifacts.mjs",
+        "bytes": 17297,
+        "sha256": "ee38952773471f1eadd4864273f5ac8f696d49b44ade0e8eb1942da2b6ab4eff"
+      },
+      {
+        "file": ".docker/e2e-artifacts.test.mjs",
+        "bytes": 19139,
+        "sha256": "e0328c789532a0995799f3205385f7769a62e87b6ff6297fa3ad6bd29a5daa29"
+      },
+      {
+        "file": ".docker/run-unit.sh",
+        "bytes": 6358,
+        "sha256": "7f644aad7b939e33f06f7c42dfc34e52dae477da2b71e87f42788c72e6928b53"
+      },
+      {
+        "file": ".docker/run-unit.test.mjs",
+        "bytes": 24608,
+        "sha256": "361a812fe2eff0b8b7a2d2f2ec81bc143e638489f6a28b39043e384b30569dd2"
+      },
+      {
+        "file": ".docker/test-lanes.json",
+        "bytes": 53178,
+        "sha256": "451938fe11ef81cee2a2f085e2e46550ffbe35ec7235c7abb300f9776c14b429"
+      },
+      {
+        "file": ".dockerignore",
+        "bytes": 2438,
+        "sha256": "26f97c3f1c4a7b134e2b92956d9c380c181fc2536c51ab57d230def45ba40a4c"
+      },
+      {
+        "file": ".github/workflows/ci.yml",
+        "bytes": 13857,
+        "sha256": "a8496fde800e96627dd16532a8a928aec5e0b849ed8f1470a2286fe2528a1494"
+      },
+      {
+        "file": ".docker/timing-comparison.mjs",
+        "bytes": 16596,
+        "sha256": "682e814bd927828bc1ab0da162eef636174f9254eee11d50c01de320a9e98c7a"
+      },
+      {
+        "file": ".docker/timing-comparison.test.mjs",
+        "bytes": 13471,
+        "sha256": "2714d026219b93e79ad1546d30815ae9e16fe0e470588cbc20cade469bf86ff8"
+      }
+    ],
+    "changes": {
+      "date": "2026-12-07T16:54:27.862Z",
+      "reason": "Finalreviewfinds480sdeadlinechecks/per-commandtimeoutsareNOT themselvesawhole-invocationouterwatchdog. User8minoutercontractneedsGNUtimeout475s+5sSIGKILL,withCLI SIGTERMpropagationtoitsownedcommandgroupandno further admissions. Threefileschange;collectionfunction/selected48cases/unit-E2Ecollectors/TSinputs unchanged.",
+      "scope": "Onefinalsource-v3retainedfresh-v2-imageoverlay123Nodecontrols/11files includingoneNEWsyntheticCLI watchdogcontrol:GNUparent1s+5s killsstubbornfakegit preflight;no Docker productcase admitted. Source-v2fresh122+10 remainsitsownprofile,NOT freshcurrent-v3integration. No productbuild/root/browser/real48x3/type/strict rerun. Additionalactionlint/supplementalmetadataonly. This narrowlyrevisesearlier no-further-test statement fornecessarynewsource synthetic qualification,not a waiver/retryofstrict2orunknownproductfailure.",
+      "stopping": "Stopfirstunexpectednewprofilefailure;native/shell/metadata outcomes allretained. No parentincrease,dependency/globalflag/controlthresholdchange/push/dispatch.",
+      "resources": "FinalNodecontrols300s/2CPU8GiB/pids256/init1/networknone. Supplementalmetadata120s/sameimage,independentcodehashes andsourceprofiles,notperformanceequivalence.",
+      "changes": [
+        {
+          "file": ".github/workflows/ci.yml",
+          "oldSha256": "08c0da6d0ccb0e8e4b6266759ebefee087aa93d9e66f3a2b69d4a859686c7036",
+          "newSha256": "a8496fde800e96627dd16532a8a928aec5e0b849ed8f1470a2286fe2528a1494"
+        },
+        {
+          "file": ".docker/timing-comparison.mjs",
+          "oldSha256": "43e2664a719ecb25fe8edd7758d0bd89cabd5424ee5f56e31f4b3d5a77a60013",
+          "newSha256": "682e814bd927828bc1ab0da162eef636174f9254eee11d50c01de320a9e98c7a"
+        },
+        {
+          "file": ".docker/timing-comparison.test.mjs",
+          "oldSha256": "426d6d75f3800ea716b21bde07b47cc60d0b83ea844ae1704dabde4963f68bb2",
+          "newSha256": "2714d026219b93e79ad1546d30815ae9e16fe0e470588cbc20cade469bf86ff8"
+        }
+      ]
+    },
+    "passedNodeControls": 123,
+    "nodeControlFileCount": 11,
+    "nativeExitCode": 0,
+    "actionlintNative": 0,
+    "outerWatchdog": "GNUtimeout475secondsTERM+5secondsKILLtotal480,plusCLIpropagatesTERMtoownedcommandgroupandrefusesnextadmission. Syntheticactual1sparenttestobserves124/durablepreflight124/no48-casebodyadmission.",
+    "sourceAgreement": "All2077overlayinputsphysicallychecked;2074sameasfresh-v2,threefilesupdated. Publiccollectionfunctionunchangedfromnative48catalog. Product/TS/typeinputsunchanged;strict2notrerun.",
+    "freshCurrentSourceQualified": false,
+    "localReal48x3Launched": false,
+    "hostedLaunched": false
+  }
+}

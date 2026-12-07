@@ -114,7 +114,7 @@ switch(args[0]){
     const args = options.outputArgument ? [path.resolve('.docker/e2e-artifacts.mjs'), 'synthetic-container', String(options.exit ?? 0), root] : ['test-e2e'];
     const outcome = await run(command, args, { cwd: root, maxBuffer: 1024 * 1024, timeout: 60000,
       env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, PLANTUML_OFFLINE: '1', CALLS: calls, ROOT: root,
-        MODE: options.mode ?? '', CREATE_EXIT: String(options.createExit ?? 0), TEST_EXIT: String(options.exit ?? 0) } })
+        PERF_TIMING: options.timing ? '1' : '', MODE: options.mode ?? '', CREATE_EXIT: String(options.createExit ?? 0), TEST_EXIT: String(options.exit ?? 0) } })
       .then(() => ({ code: 0 }), error => ({ code: error.code }));
     const read = file => readFile(path.join(root, file), 'utf8').catch(() => undefined);
     return { ...outcome, calls: (await read('calls.jsonl') ?? '').trim().split('\n').filter(Boolean).map(JSON.parse),
@@ -124,6 +124,23 @@ switch(args[0]){
       changed: await read('e2e/synthetic.spec.ts-snapshots/changed.png'), untouched: await read('e2e/synthetic.spec.ts-snapshots/untouched.png'), outside: await read('outside') };
   } finally { await rm(root, { recursive: true, force: true }); }
 }
+
+test('opt-in export clocks separate inspection,tree transfer/validation,accounting and retirement without changing native authority', async () => {
+  assert.equal((await probe()).receipt.timing, undefined);
+  for (const exit of [0, 37]) {
+    const result = await probe({ timing: true, exit });
+    assert.equal(result.receipt.finalExitCode, exit);
+    const { clock, events } = result.receipt.timing;
+    assert.equal(clock, 'node.performance.now');
+    for (const phase of ['collector-before-receipt', 'inspection', 'source-archive-validate',
+      'archive-validate-publish:test-results', 'archive-validate-publish:playwright-report',
+      'archive-validate-publish:.e2e-updated-baselines', 'accounting-and-required-evidence', 'retirement']) {
+      const rows = events.filter(row => row.phase === phase);
+      assert.deepEqual(rows.map(row => row.event), ['start', 'end']);
+      assert.ok(rows.every(row => Number.isFinite(row.elapsedMs)) && rows[1].elapsedMs >= rows[0].elapsedMs);
+    }
+  }
+});
 
 test('nominal success fails when copy transport fails', async () => {
   const result = await probe({ mode: 'copy-failure' });

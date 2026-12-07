@@ -107,7 +107,7 @@ switch (command) {
       env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, PROBE_LOG: log,
         CREATE_EXIT: String(options.createExit ?? 0), TEST_EXIT: String(options.exit ?? 0), REPORT_MODE: options.report ?? 'present',
         OUTCOMES_MODE: options.outcomes ?? options.report ?? 'present', PROGRESS_MODE: options.progress ?? options.report ?? 'present', PENDING: options.pending ? '1' : '', COVERAGE_MODE: options.coverageReport ?? (options.partial ? 'blob' : options.merge ? 'merge' : 'present'),
-        COVERAGE_CONTEXT: 'a'.repeat(40) + ':123:1',
+        COVERAGE_CONTEXT: 'a'.repeat(40) + ':123:1', PERF_TIMING: options.timing ? '1' : '',
         PREPARE: options.plantuml ? '1' : '', JAR_FILE: path.join(root, 'reference.jar'), BAD_JAR: options.badExport ? '1' : '',
         PLANTUML_OFFLINE: options.offline || options.parity || options.coverage || options.partial || options.merge ? '1' : '0' },
     }).then(value => ({ ...value, code: 0 }), error => ({ code: error.code, stderr: error.stderr }));
@@ -122,11 +122,23 @@ switch (command) {
       report: await read('vitest.json').catch(() => undefined),
       outcomes: await read('outcomes.json').catch(() => undefined),
       accounting: await read('accounting.json').then(JSON.parse, () => undefined),
+      transport: await read('transport.jsonl').then(value => value.trim().split('\n').map(JSON.parse), () => undefined),
       coverageJson: await read('coverage/coverage-final.json').catch(() => undefined),
       coverageIndex: await read('coverage/index.html').catch(() => undefined),
       prior: await read('prior').catch(() => undefined) };
   } finally { await rm(root, { recursive: true, force: true }); }
 }
+
+test('opt-in monotonic transport spans keep native authority while default profiles remain uninstrumented', async () => {
+  const { transportSpans } = await import('./timing-comparison.mjs');
+  assert.equal((await probe()).transport, undefined);
+  for (const exit of [0, 37]) {
+    const result = await probe({ timing: true, exit });
+    assert.equal(result.code, exit); assert.equal(result.receipt.runnerExitCode, exit);
+    assert.equal(result.receipt.exportFailed, false); assert.equal(transportSpans(result.transport).length, 6);
+    assert.ok(result.calls.find(args => args[0] === 'create').includes('ai-harness.timing=synthetic-container'));
+  }
+});
 
 test('opt-in partial coverage keeps its blob/context and native exits without pretending HTML exists', async () => {
   for (const exit of [0, 1, 137]) {

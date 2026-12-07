@@ -742,6 +742,7 @@
         ".docker/e2e-artifacts.test.mjs",
         ".docker/run-unit.test.mjs",
         ".docker/run-repro.test.mjs",
+        ".docker/timing-comparison.test.mjs",
         ".docker/unit-inventory.test.mjs",
         ".docker/install-plantuml.test.mjs",
         ".docker/coverage-ci.test.mjs",
