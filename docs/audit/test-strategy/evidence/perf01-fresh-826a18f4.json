@@ -1,0 +1,358 @@
+{
+  "date": "2026-12-07T18:57:43.145Z",
+  "criterion": "PERF-01",
+  "status": "PARTIAL",
+  "workingHead": "826a18f4151752963ddd894cdb56e91a96e11267",
+  "trackedTree": "29c926c0a0e560754ab7bb555958e5e730cc25af",
+  "authorization": "Usercontinue;finishmissingfinalsourcefreshDockerqualification. Noassistantpush/dispatch/hostedactivation orreal48x3benchmarkauthorized/inferred.",
+  "scope": "FreshcurrentfinalsourceDockerbuild/integrationonly,noexecutableedits/newtests/real48x3benchmark orhostedcampaign.",
+  "original": "| PERF-01 | ABSENT | P0 | Current suite receipts omit durations and main CI has no persisted timing history. Measure queue/build/setup/body/cleanup/quota/artifact/merge cost and critical path before predicting savings. Complete with at least one full baseline plus a bounded repeated comparison on the same runner class; report both wall time and total runner-minutes (§10). |",
+  "statusCounts": {
+    "done": 30,
+    "partial": 5,
+    "absent": 0,
+    "total": 35,
+    "closurePercent": 85.7
+  },
+  "source": {
+    "imageId": "sha256:80e321d859e45a09a1e07244708490f70f595adc8ab983519a9b591f36fbf038",
+    "includedInputCount": 2077,
+    "manifestSha256": "ad02399e2a91ab6efae650851cc50f3614522a7488113df618adc0d052f47d85",
+    "files": [
+      {
+        "file": ".docker/Dockerfile.test",
+        "bytes": 3323,
+        "sha256": "dc5d02a59868c420cea71313fcdeb4c2a63b9cf3123e286e9578d3f0fe6f304a"
+      },
+      {
+        "file": ".docker/e2e-artifacts.mjs",
+        "bytes": 17297,
+        "sha256": "ee38952773471f1eadd4864273f5ac8f696d49b44ade0e8eb1942da2b6ab4eff"
+      },
+      {
+        "file": ".docker/e2e-artifacts.test.mjs",
+        "bytes": 19139,
+        "sha256": "e0328c789532a0995799f3205385f7769a62e87b6ff6297fa3ad6bd29a5daa29"
+      },
+      {
+        "file": ".docker/run-unit.sh",
+        "bytes": 6358,
+        "sha256": "7f644aad7b939e33f06f7c42dfc34e52dae477da2b71e87f42788c72e6928b53"
+      },
+      {
+        "file": ".docker/run-unit.test.mjs",
+        "bytes": 24608,
+        "sha256": "361a812fe2eff0b8b7a2d2f2ec81bc143e638489f6a28b39043e384b30569dd2"
+      },
+      {
+        "file": ".docker/test-lanes.json",
+        "bytes": 53178,
+        "sha256": "451938fe11ef81cee2a2f085e2e46550ffbe35ec7235c7abb300f9776c14b429"
+      },
+      {
+        "file": ".dockerignore",
+        "bytes": 2438,
+        "sha256": "26f97c3f1c4a7b134e2b92956d9c380c181fc2536c51ab57d230def45ba40a4c"
+      },
+      {
+        "file": ".github/workflows/ci.yml",
+        "bytes": 13857,
+        "sha256": "a8496fde800e96627dd16532a8a928aec5e0b849ed8f1470a2286fe2528a1494"
+      },
+      {
+        "file": ".docker/timing-comparison.mjs",
+        "bytes": 16596,
+        "sha256": "682e814bd927828bc1ab0da162eef636174f9254eee11d50c01de320a9e98c7a"
+      },
+      {
+        "file": ".docker/timing-comparison.test.mjs",
+        "bytes": 13471,
+        "sha256": "2714d026219b93e79ad1546d30815ae9e16fe0e470588cbc20cade469bf86ff8"
+      }
+    ],
+    "unchangedFromFinalOverlay": 2077,
+    "unchangedFromEarlierFreshV2": 2074,
+    "nestedMarkdown": [
+      {
+        "file": ".docker/accessibility/README.md",
+        "bytes": 6683,
+        "sha256": "b3126e922dd0357fc54c7228d520540c73075ec8fcb4a95f73249583dad3ba28"
+      },
+      {
+        "file": "packages/core/src/sdk/README.md",
+        "bytes": 51625,
+        "sha256": "0c4cb677b3103414eab90a4c05d74a61fc91c23a956fb2673a293dd6f3f82a60"
+      }
+    ],
+    "plantUml": {
+      "file": "build-inputs/plantuml.jar",
+      "bytes": 28037129,
+      "sha256": "71972b58fe9208a78bbed614c806042b8404ca5f24022581d986bd9a1cc9463e"
+    },
+    "nodeFiles": 18,
+    "nodeGroups": 6,
+    "nodeBuildFiles": 11
+  },
+  "profiles": [
+    {
+      "name": "prepare-context-manifest-before-build",
+      "native": 0,
+      "interpretation": "FrozenHEAD+JAR/context2077physicalentriesverifiedbeforebuild;fail-fastscriptpreconditions,notretrospectivemetadata."
+    },
+    {
+      "name": "fresh-final-source-build",
+      "native": 0,
+      "packagingPassed": 10,
+      "nodeControlsPassed": 123,
+      "actualGateExecution": true,
+      "workspaceProductBuilds": [
+        "core",
+        "cli",
+        "server",
+        "web"
+      ],
+      "sequencingCompliant": true,
+      "interpretation": "NormalDockerprerequisitecachespreserved. FreshfinalCOPY/productbuild/123+10gatesactuallyexecuted;notnocacheapt/npmfreeze,billingorbodyCPUbenchmark."
+    },
+    {
+      "name": "conditional-cached-controls",
+      "disposition": "not-run",
+      "interpretation": "Notneeded:bothbuildgatesactuallyexecuted. Notzero-costmeasurement."
+    },
+    {
+      "name": "same-image-runtime-source-metadata",
+      "native": 0,
+      "oomKilled": false,
+      "resources": {
+        "cpu": 2,
+        "memoryBytes": 8589934592,
+        "pids": 256,
+        "init": true,
+        "network": "none",
+        "publishedPorts": false
+      },
+      "runtime": {
+        "verifiedIncludedInputs": 2077,
+        "manifestSha256": "ad02399e2a91ab6efae650851cc50f3614522a7488113df618adc0d052f47d85",
+        "nestedMarkdown": [
+          {
+            "file": ".docker/accessibility/README.md",
+            "bytes": 6683,
+            "sha256": "b3126e922dd0357fc54c7228d520540c73075ec8fcb4a95f73249583dad3ba28"
+          },
+          {
+            "file": "packages/core/src/sdk/README.md",
+            "bytes": 51625,
+            "sha256": "0c4cb677b3103414eab90a4c05d74a61fc91c23a956fb2673a293dd6f3f82a60"
+          }
+        ],
+        "versions": {
+          "node": "24.15.0",
+          "acorn": "8.16.0",
+          "ada": "3.4.4",
+          "amaro": "1.1.8",
+          "ares": "1.34.6",
+          "brotli": "1.2.0",
+          "cldr": "48.0",
+          "icu": "78.2",
+          "llhttp": "9.3.1",
+          "merve": "1.2.2",
+          "modules": "137",
+          "napi": "10",
+          "nbytes": "0.1.3",
+          "ncrypto": "0.0.1",
+          "nghttp2": "1.68.0",
+          "openssl": "3.5.5",
+          "simdjson": "4.5.0",
+          "simdutf": "6.4.0",
+          "sqlite": "3.51.3",
+          "tz": "2026a",
+          "undici": "7.24.4",
+          "unicode": "17.0",
+          "uv": "1.51.0",
+          "uvwasi": "0.0.23",
+          "v8": "13.6.233.17-node.48",
+          "zlib": "1.3.1-e00f703",
+          "zstd": "1.5.7"
+        },
+        "node": "v24.15.0",
+        "npm": "12.1.0",
+        "chromium": "Chromium 156.0.8078.114 built on Debian GNU/Linux 12 (bookworm)",
+        "vitest": "5.0.3",
+        "playwright": "1.63.0",
+        "typescript": "5.9.3",
+        "platform": "linux",
+        "arch": "x64",
+        "osRelease": "PRETTY_NAME=\"Debian GNU/Linux 12 (bookworm)\"\nNAME=\"Debian GNU/Linux\"\nVERSION_ID=\"12\"\nVERSION=\"12 (bookworm)\"\nVERSION_CODENAME=bookworm\nID=debian\nHOME_URL=\"https://www.debian.org/\"\nSUPPORT_URL=\"https://www.debian.org/support\"\nBUG_REPORT_URL=\"https://bugs.debian.org/\"",
+        "kernel": "6.18.33.2-microsoft-standard-WSL2",
+        "visibleCpus": 28,
+        "availableParallelism": 2,
+        "totalMemoryBytes": 33540456448,
+        "cpuModels": [
+          "Intel(R) Core(TM) i7-14700KF"
+        ],
+        "cgroup": {
+          "cpu.max": "200000 100000",
+          "memory.max": "8589934592",
+          "pids.max": "256"
+        },
+        "dpkg": {
+          "bytes": 10441,
+          "sha256": "8835627bebc635411eca35ef4041e37817acc28166142c8c55bd855ecd908c78"
+        },
+        "noProductBodies": true,
+        "notScreenshotEquivalent": true
+      },
+      "interpretation": "Runtimeprovenancemetadataonly;notindependentlysampledBuildKitCPU/RAMresourceprofile,actualbrowser/screenshot/productionbodyequivalence."
+    }
+  ],
+  "build": {
+    "nativeExitCode": 0,
+    "groups": [
+      {
+        "buildkitPrefix": "#19",
+        "command": "node --test .docker/test-build.test.mjs",
+        "cached": false,
+        "tests": 10,
+        "passed": 10,
+        "failed": 0
+      },
+      {
+        "buildkitPrefix": "#22",
+        "command": "node --test .docker/api-budget.test.mjs .docker/test-accounting.test.mjs .docker/test-lanes.test.mjs .docker/e2e-suites.test.mjs .docker/e2e-artifacts.test.mjs .docker/run-unit.test.mjs .docker/run-repro.test.mjs .docker/timing-comparison.test.mjs .docker/unit-inventory.test.mjs .docker/install-plantuml.test.mjs .docker/coverage-ci.test.mjs",
+        "cached": false,
+        "tests": 123,
+        "passed": 123,
+        "failed": 0
+      }
+    ],
+    "cachedStages": [
+      {
+        "buildkitPrefix": "#4",
+        "executionCostMs": null
+      },
+      {
+        "buildkitPrefix": "#8",
+        "executionCostMs": null
+      },
+      {
+        "buildkitPrefix": "#23",
+        "executionCostMs": null
+      },
+      {
+        "buildkitPrefix": "#12",
+        "executionCostMs": null
+      },
+      {
+        "buildkitPrefix": "#17",
+        "executionCostMs": null
+      },
+      {
+        "buildkitPrefix": "#11",
+        "executionCostMs": null
+      },
+      {
+        "buildkitPrefix": "#14",
+        "executionCostMs": null
+      },
+      {
+        "buildkitPrefix": "#20",
+        "executionCostMs": null
+      },
+      {
+        "buildkitPrefix": "#15",
+        "executionCostMs": null
+      },
+      {
+        "buildkitPrefix": "#18",
+        "executionCostMs": null
+      },
+      {
+        "buildkitPrefix": "#21",
+        "executionCostMs": null
+      },
+      {
+        "buildkitPrefix": "#16",
+        "executionCostMs": null
+      },
+      {
+        "buildkitPrefix": "#9",
+        "executionCostMs": null
+      },
+      {
+        "buildkitPrefix": "#13",
+        "executionCostMs": null
+      }
+    ],
+    "conditionalCachedControlProfile": {
+      "disposition": "not-run",
+      "reason": "Bothgatesactuallyexecutedinthefreshbuild;noextraNodeinvocationneeded."
+    },
+    "productWorkspaceBuildExecuted": true,
+    "counterfactualPerformanceGain": null,
+    "notFullRootOrHostedPilot": true,
+    "startedAt": "2026-12-07T18:52:53Z",
+    "finishedAt": "2026-12-07T18:53:51Z"
+  },
+  "qualification": {
+    "freshCurrentFinalSourceQualified": true,
+    "originalCaseAndCompilerParentsUnchanged": true,
+    "existingControlsReused": true,
+    "noNewTests": true,
+    "noExecutableSourceChanges": true,
+    "sourceReceipt": "§120source-v3nowhasfreshintegration;earlieroverlay/fresh-v2identitiesremainunchangedhistoricalprofiles."
+  },
+  "priorFailures": {
+    "supplementalStrict": {
+      "native": 2,
+      "diagnostics": [
+        "vitest.coverage-ci.config.ts(1,18) TS5097 import path .ts requires allowImportingTsExtensions",
+        "vitest.coverage-ci.config.ts(11,20) TS18048 base.test possibly undefined",
+        "vitest.lanes.config.ts(2,18) TS5097 import path .ts requires allowImportingTsExtensions"
+      ],
+      "notRerun": true
+    },
+    "workspaceAndParityTypes": {
+      "source": "§120fresh-v2",
+      "native": [
+        0,
+        0
+      ],
+      "notRerun": true
+    },
+    "earlierMetadataAndSequencing": "§120export125/readerENOENT1/input-copysetup1/privatebatchcontinuedbeforebuildremainretained;currentfreshprofiledoesnotrewriteoldsequencing.",
+    "earlierLocalAndHostedNative": "Unchanged;nodiagnosis/cure/waiver."
+  },
+  "remaining": {
+    "hostedFreshIntegration": false,
+    "hostedComparisonLaunched": false,
+    "localReal48x3Launched": false,
+    "fullCurrentBaseline": false,
+    "exclusiveHookPureBodyCosts": null,
+    "measuredSaving": null,
+    "billing": null,
+    "coverageMergeCost": null,
+    "interpretation": "PERF01stillrequiresfullcurrent-sourcephase-authoritativebaseline+boundedactualsame-runnercomparison andwall/rawrunner-minutes. Localfreshbuild0doesnotclosethecriterion."
+  },
+  "notRun": [
+    "globalworkspace/parity/supplementalstrict rerun",
+    "Root",
+    "browser",
+    "installed459",
+    "coverage",
+    "productionimage",
+    "localreal48x3",
+    "hostedAPI/poll/download/dispatch",
+    "push"
+  ],
+  "validation": {
+    "inputCount": 44,
+    "inputManifestSha256": "bc444cae0df2b2881ab83ee73ee08088c5ec32bfaed885bc10998067c1beb2be",
+    "executedReaderSha256": "8543747c356ad8e74c7b51de1d615fd3e68f591f42f59f963de68f4ce238a057",
+    "metadataOnly": true,
+    "metadataNativeExitCode": 0,
+    "metadataImageId": "sha256:80e321d859e45a09a1e07244708490f70f595adc8ab983519a9b591f36fbf038",
+    "metadataOomKilled": false,
+    "localEvidenceDirectory": "/tmp/aih-close-fix/perf01-fresh-826a18f4-HZrgAK"
+  }
+}
