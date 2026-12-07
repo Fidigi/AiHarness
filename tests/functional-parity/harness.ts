@@ -95,15 +95,20 @@ function substitute(value: string, workspace: string): string {
 
 async function prepareWorkspace(scenario: ProcessScenario): Promise<string> {
   const workspace = await mkdtemp(path.join(os.tmpdir(), 'aih-parity-'));
-  for (const file of scenario.workspaceFiles ?? []) {
-    const destination = path.join(workspace, file.destination);
-    await mkdir(path.dirname(destination), { recursive: true });
-    await copyFile(path.join(fixtureRoot, file.source), destination);
+  try {
+    for (const file of scenario.workspaceFiles ?? []) {
+      const destination = path.join(workspace, file.destination);
+      await mkdir(path.dirname(destination), { recursive: true });
+      await copyFile(path.join(fixtureRoot, file.source), destination);
+    }
+    for (const file of scenario.expected.files ?? []) {
+      await mkdir(path.dirname(path.join(workspace, file.path)), { recursive: true });
+    }
+    return workspace;
+  } catch (error) {
+    await rm(workspace, { recursive: true, force: true });
+    throw error;
   }
-  for (const file of scenario.expected.files ?? []) {
-    await mkdir(path.dirname(path.join(workspace, file.path)), { recursive: true });
-  }
-  return workspace;
 }
 
 export async function runProcessScenario(scenario: ProcessScenario, signal?: AbortSignal, deadline = performance.now() + 20_000): Promise<ProcessScenarioResult> {

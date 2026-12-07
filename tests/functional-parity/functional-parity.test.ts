@@ -1,7 +1,7 @@
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   assertFixtureImportsAreAiHarnessOwned,
   assertProcessScenario,
@@ -67,6 +67,23 @@ describe.each(manifest.processScenarios)('$id', scenario => {
 });
 
 describe('parity subprocess ownership', () => {
+  it('removes its workspace after preparation fails without removing caller-owned siblings', async () => {
+    const root = await mkdtemp(path.join(os.tmpdir(), 'aih-parity-setup-owner-'));
+    const temporaryDirectory = vi.spyOn(os, 'tmpdir').mockReturnValue(root);
+    try {
+      await writeFile(path.join(root, 'caller-owned'), 'preserve');
+      const scenario = { ...manifest.processScenarios[0], workspaceFiles: [
+        { source: '__rel05_missing_workspace_input__', destination: 'nested/input' },
+      ] };
+      await expect(runProcessScenario(scenario)).rejects.toMatchObject({ code: 'ENOENT' });
+      expect(await readdir(root)).toEqual(['caller-owned']);
+      expect(await readFile(path.join(root, 'caller-owned'), 'utf8')).toBe('preserve');
+    } finally {
+      temporaryDirectory.mockRestore();
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
   it('joins caller withdrawal before deleting the process-scenario workspace', async () => {
     const root = await mkdtemp(path.join(os.tmpdir(), 'aih-parity-owner-'));
     const preload = path.join(root, 'preload.mjs'), marker = path.join(root, 'witness.json');
