@@ -55,6 +55,10 @@ repro-image/
 !.docker/e2e-suites.d.mts
 !.docker/e2e-suites.test.mjs
 !.docker/test-build.test.mjs
+!.docker/test-lanes.json
+!.docker/test-lanes.mjs
+!.docker/test-lanes.d.mts
+!.docker/test-lanes.test.mjs
 !.docker/baseline-artifacts.mjs
 !.docker/baseline-artifacts.test.mjs
 !.docker/run-e2e.mjs

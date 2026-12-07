@@ -55,6 +55,12 @@ function execute(command, args, env) {
 /** No arguments runs every whole-file lifetime. Explicit arguments retain focused
  * Playwright operation; --ci-partition=N/4 selects a complete isolated CI job. */
 export async function runE2e(args, run = execute) {
+  const owners = args.filter(arg => arg.startsWith('--suite'));
+  const owner = owners.length === 1 && /^--suite=([a-z]+)$/.exec(owners[0])?.[1];
+  if (owners.length && (!owner || !suites.some(suite => suite.name === owner)
+    || args.some(arg => arg.startsWith('--ci-partition') || arg === '--all-suites'))) {
+    throw new Error('Expected exactly one declared --suite=owner, without aggregate/partition selectors');
+  }
   const selectors = args.filter(arg => arg.startsWith('--ci-partition'));
   let partition;
   if (selectors.length) {
@@ -62,16 +68,19 @@ export async function runE2e(args, run = execute) {
     if (!match) throw new Error('Expected exactly one --ci-partition=N/4 with N between 1 and 4');
     partition = ciPartitions[Number(match[1]) - 1];
   }
-  const flags = args.filter(arg => arg !== '--all-suites' && !selectors.includes(arg));
+  const flags = args.filter(arg => arg !== '--all-suites' && !selectors.includes(arg) && !owners.includes(arg));
+  if (owner && flags.some(arg => arg !== '--list' && !/^--reporter=\S+$/.test(arg))) {
+    throw new Error('Whole-suite selection cannot filter or override owning configuration, workers or retries');
+  }
   if (partition && (args.includes('--all-suites')
     || flags.some(arg => arg !== '--list' && !/^--reporter=\S+$/.test(arg)))) {
     throw new Error('CI partitions cannot filter tests or override owning configurations, shards, workers or retries');
   }
-  const all = !!partition || args.length === 0 || args.includes('--all-suites');
+  const all = !!owner || !!partition || args.length === 0 || args.includes('--all-suites');
   if (all && flags.some(arg => arg === '--config' || arg.startsWith('--config='))) {
     throw new Error('--all-suites cannot replace the owning configurations');
   }
-  const plan = partition ? suites.filter(suite => suite.name === 'standard' || partition.suites.includes(suite.name))
+  const plan = owner ? suites.filter(suite => suite.name === owner) : partition ? suites.filter(suite => suite.name === 'standard' || partition.suites.includes(suite.name))
     : all ? suites : [{ name: 'focused' }];
   const results = [];
   // Keep numeric injected runners compatible, but preserve real process evidence.

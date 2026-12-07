@@ -39,7 +39,9 @@ help: ## Afficher cette aide
 	@echo "Commandes disponibles :"
 	@echo ""
 	@echo "  $(GREEN)Tests (toujours dans Docker)$(NC)"
-	@echo "    make test              Lancer tous les tests unitaires"
+	@echo "    make test              Suite Vitest complète (source/API/processus/émis/installé)"
+	@echo "    make test-lane LANE=source|http|emitted|process|installed"
+	@echo "    make test-controls CONTROL=packaging|build|baseline|demo|architecture|desktop"
 	@echo "    make test-watch        Lancer les tests en mode watch"
 	@echo "    make test-coverage     Lancer les tests avec couverture"
 	@echo "    make test-parity       Lancer les contrats CLI/JSON/RPC/session/extension/SDK"
@@ -78,7 +80,7 @@ help: ## Afficher cette aide
 prepare-plantuml: ## Acquérir une fois ou vérifier le JAR PlantUML épinglé
 	bash .docker/prepare-plantuml.sh
 
-build-test build-prod typecheck test test-watch test-coverage test-coverage-merge test-architecture test-parity test-e2e test-accessibility shell: prepare-plantuml
+build-test build-prod typecheck test test-lane test-controls test-watch test-coverage test-coverage-merge test-architecture test-parity test-e2e test-accessibility shell: prepare-plantuml
 
 build-test: ## Construire l'image de test
 	@printf "$(YELLOW)[BUILD] Construction de l'image de test...$(NC)\n"
@@ -126,10 +128,10 @@ clean-containers: ## Supprimer les conteneurs du projet
 clean: clean-containers clean-images ## Nettoyage complet (images + conteneurs)
 
 # =============================================================================
-# TESTS UNITAIRES (Vitest)
+# CONTRATS VITEST (source, HTTP/API, processus, émis et installé)
 # =============================================================================
 
-.PHONY: test test-watch test-coverage test-parity test-architecture typecheck
+.PHONY: test test-lane test-controls test-watch test-coverage test-parity test-architecture typecheck
 
 typecheck: ## Vérifier les types TypeScript dans Docker (rebuild inclus)
 	@printf "$(GREEN)[TYPECHECK] Build de l'image + vérification TypeScript...$(NC)\n"
@@ -143,7 +145,7 @@ typecheck: ## Vérifier les types TypeScript dans Docker (rebuild inclus)
 		$(IMAGE_TYPECHECK) \
 		npm run typecheck
 
-test: ## Lancer tous les tests unitaires dans Docker (rebuild inclus)
+test: ## Lancer toute la suite Vitest dans Docker (pas seulement des unités rapides)
 	@printf "$(GREEN)[TEST] Build de l'image + exécution des tests...$(NC)\n"
 	docker build -f .docker/Dockerfile.test \
 		--target test-runner \
@@ -152,6 +154,18 @@ test: ## Lancer tous les tests unitaires dans Docker (rebuild inclus)
 	bash .docker/run-unit.sh $(IMAGE_TEST_RUN) \
 		$(CONTAINER_PREFIX)-unit-$(RUN_ID) \
 		unit-test-results/$(RUN_ID) $(TEST_ARGS)
+
+test-lane: ## Sélectionner une famille Vitest exhaustive dans Docker
+	@case "$(LANE)" in source|http|emitted|process|installed) ;; *) echo 'LANE invalide' >&2; exit 2 ;; esac
+	docker build -f .docker/Dockerfile.test --target test-runner -t $(IMAGE_TEST_RUN) .
+	bash .docker/run-unit.sh $(IMAGE_TEST_RUN) \
+		$(CONTAINER_PREFIX)-lane-$(LANE)-$(RUN_ID) \
+		unit-test-results/lane-$(LANE)-$(RUN_ID) --config=vitest.lanes.config.ts --project=$(LANE)
+
+test-controls: ## Sélectionner les contrôles Node, sans les confondre avec Vitest
+	@case "$(CONTROL)" in packaging|build|baseline|demo|architecture|desktop) ;; *) echo 'CONTROL invalide' >&2; exit 2 ;; esac
+	docker build -f .docker/Dockerfile.test --target test-runner -t $(IMAGE_TEST_RUN) .
+	docker run --rm $(IMAGE_TEST_RUN) node .docker/test-lanes.mjs node $(CONTROL)
 
 test-watch: ## Lancer les tests en mode watch dans Docker (rebuild inclus)
 	@printf "$(GREEN)[TEST] Mode watch...$(NC)\n"

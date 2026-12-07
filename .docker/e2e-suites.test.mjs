@@ -105,6 +105,22 @@ test('explicit focused configuration is not replaced by an unrelated suite', asy
   assert.equal(calls.at(-1).args.filter(arg => arg.startsWith('--config=')).length, 1);
 });
 
+test('named whole-suite lanes retain their owner, preparation and exact files without filters', async () => {
+  for (const { name, config } of suites) {
+    const { calls, run } = recorder();
+    const result = await runE2e([`--suite=${name}`], run);
+    assert.deepEqual(result.results, [{ name, status: 0 }]);
+    const browser = calls.filter(call => call.args.includes('node_modules/@playwright/test/cli.js'));
+    assert.equal(browser.length, 1); assert.ok(browser[0].args.includes(`--config=${config}`));
+    assert.ok(browser[0].args.includes(`--output=test-results/${name}`));
+    if (name === 'demo') assert.ok(calls.some(call => call.args.includes('demo/scripts/build.mjs')));
+  }
+  for (const args of [['--suite=unknown'], ['--suite'], ['--suite=standard', '--suite=demo'],
+    ['--suite=demo', '--all-suites'], ['--suite=standard', '--ci-partition=1/4'], ['--suite=standard', '--grep=one']]) {
+    const { calls, run } = recorder(); await assert.rejects(runE2e(args, run), /suite|Whole-suite/); assert.equal(calls.length, 0);
+  }
+});
+
 test('all-suite flags cannot replace each owning configuration with one filtered suite', async () => {
   const { calls, run } = recorder();
   await assert.rejects(runE2e(['--all-suites', '--config=e2e/tool-progress.config.ts'], run), /owning configurations/);
