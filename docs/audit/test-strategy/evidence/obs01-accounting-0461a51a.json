@@ -1,0 +1,512 @@
+{
+  "version": 1,
+  "criterion": "OBS-01",
+  "status": "PARTIAL",
+  "date": "2026-12-07",
+  "baseline": "0461a51ade57215fc39ce021895ea3b3a518b121",
+  "sourceHashes": [
+    {
+      "file": ".docker/Dockerfile.test",
+      "sha256": "d2525a87cdcc315f14a275872f4a2231dbc68486aeeedb32e32c6fbfb8e0215f"
+    },
+    {
+      "file": ".docker/e2e-artifacts.mjs",
+      "sha256": "c751ac1790b5e3b2f549703df3d79fc41822c4dde3479cba31a280c0cda32520"
+    },
+    {
+      "file": ".docker/e2e-artifacts.test.mjs",
+      "sha256": "4ed993915d141e96462a75b8fd73923c289b085cfc9eb4c31b8bcefa4133704b"
+    },
+    {
+      "file": ".docker/e2e-suites.d.mts",
+      "sha256": "8e0e0e3472a040dd8a984923b978232c31236e1bbdde02654e6a26649fef2a9f"
+    },
+    {
+      "file": ".docker/e2e-suites.mjs",
+      "sha256": "334e12779d7372811bc2e9d4e30988b06c31693e0583f372b05382f7728c6eae"
+    },
+    {
+      "file": ".docker/e2e-suites.test.mjs",
+      "sha256": "72d14e4d02e83bc01659ff2baf10bf057d30faa80575dbb5bcbec2111e14706c"
+    },
+    {
+      "file": ".docker/run-repro.mjs",
+      "sha256": "fdeafbf57aa3dd79f190e84a00a79e391359c222e37f30b7d8f5b7006cefead9"
+    },
+    {
+      "file": ".docker/run-unit.sh",
+      "sha256": "578a294926497950882d6bae5267db731ae6f4438be783ede27ab62ee21147d5"
+    },
+    {
+      "file": ".docker/run-unit.test.mjs",
+      "sha256": "646e0319027af53c90d80a442796d35df779a9d02e78af2e0c3dd53a8c4e327c"
+    },
+    {
+      "file": ".docker/test-lanes.json",
+      "sha256": "52ddc6d7b9f94d5d60e1500be532d6b21866c97eba1a736c75673b9cc62e4542"
+    },
+    {
+      "file": ".docker/unit-inventory.test.mjs",
+      "sha256": "b7ed999c1042dd7967155c5f7a484a8da65f557aabdfd979f52497b35d31d0b1"
+    },
+    {
+      "file": ".docker/unit-outcomes.mjs",
+      "sha256": "e917e0fa825647ca958adc039e998a69a73775b9a13ab40dc3b625d73c12426a"
+    },
+    {
+      "file": ".dockerignore",
+      "sha256": "70b4bf9ac88ac3685153cdb5a581f70321c33f89054a30215aedcfcff795ba0a"
+    },
+    {
+      "file": "Makefile",
+      "sha256": "4a3fc89d8dc699485a4d5edce8ea52e007220dfc877d0710881458df3142428e"
+    },
+    {
+      "file": ".docker/test-accounting.mjs",
+      "sha256": "554fec77813771c64e83297fcca0ac07b6283ae9df98a09234f3ece0bdad6697"
+    },
+    {
+      "file": ".docker/test-accounting.test.mjs",
+      "sha256": "02f694dd1e4705ea89cf0e90e755f66f2e8bc2dc21425d59acfc4edac2a9513e"
+    }
+  ],
+  "source": {
+    "initialImage": "sha256:0055e79b0761cf019a7ba4d66282c59ace315893c416bfc2811edbe31fb6f1ca",
+    "intermediateImage": "sha256:67f5e66d7c229a3d714d0434a00b2aa2473af0b56e6c2af60816d58f6a15e5fc",
+    "finalImage": "sha256:d8df2ee117f7b2c375396d76e17a566c794dd318a36fd1d42b25351cef77deba",
+    "unitExecutableLogicUnchangedExceptClarifiedComment": true,
+    "actualDockerIncludedInputs": 2072,
+    "finalMetadataOnlyDelta": [
+      ".docker/e2e-artifacts.mjs",
+      ".docker/e2e-artifacts.test.mjs",
+      ".docker/unit-outcomes.mjs"
+    ],
+    "nestedDocumentation": [
+      {
+        "file": ".docker/accessibility/README.md",
+        "bytes": 6683,
+        "mode": 420,
+        "sha256": "b3126e922dd0357fc54c7228d520540c73075ec8fcb4a95f73249583dad3ba28"
+      },
+      {
+        "file": "packages/core/src/sdk/README.md",
+        "bytes": 51625,
+        "mode": 420,
+        "sha256": "0c4cb677b3103414eab90a4c05d74a61fc91c23a956fb2673a293dd6f3f82a60"
+      }
+    ],
+    "jar": {
+      "file": "build-inputs/plantuml.jar",
+      "bytes": 28037129,
+      "mode": 420,
+      "sha256": "71972b58fe9208a78bbed614c806042b8404ca5f24022581d986bd9a1cc9463e"
+    },
+    "immutableSourceSnapshots": [
+      {
+        "manifest": "clean-build-inputs.json",
+        "files": 2072,
+        "unchanged": true
+      },
+      {
+        "manifest": "final-build-inputs.json",
+        "files": 2072,
+        "unchanged": true
+      },
+      {
+        "manifest": "settled-build-inputs.json",
+        "files": 2072,
+        "unchanged": true
+      }
+    ],
+    "applicationDefaultCIInputsUnchanged": true
+  },
+  "qualifications": {
+    "oldPendingNominalSuccessRegressionExit": 1,
+    "failedSourceDistinctControls": [
+      {
+        "tests": 85,
+        "pass": 82,
+        "fail": 3
+      },
+      {
+        "tests": 85,
+        "pass": 83,
+        "fail": 2
+      }
+    ],
+    "optionalDiagnosticObservedUndefinedAndTypeError": true,
+    "shardStartPrecedesNativePoolSelectionCorrected": true,
+    "correctedTargetedControls": 14,
+    "initialFreshBuild": {
+      "exit": 0,
+      "launcher": 102,
+      "packaging": 10
+    },
+    "intermediateFreshBuild": {
+      "exit": 0,
+      "launcher": 102,
+      "packaging": 10
+    },
+    "finalFreshBuild": {
+      "exit": 0,
+      "launcher": 102,
+      "packaging": 10
+    },
+    "workspaceTypes": 0,
+    "parityTypes": 0,
+    "strictReceiptConsumer": 0,
+    "initialProductionBuild": 0,
+    "intermediateProductionBuild": 0,
+    "settledProductionBuild": 0,
+    "newNamedControls": 6,
+    "nodeManifestFiles": 16,
+    "actualRuntimeProfileImage": "sha256:0055e79b0761cf019a7ba4d66282c59ace315893c416bfc2811edbe31fb6f1ca",
+    "currentHelperNativeMetadataReplay": true,
+    "runtimeNotClaimedAsNewFinalImageBodyExecutions": true,
+    "finalProductionBuild": {
+      "exit": 0,
+      "imageId": "sha256:a5c24abb4ea6e49c96763489e37d0bdb6adaf308b5264aac23439bd5aa91123a",
+      "sourceProfile": "frozen-settled-source/2072Dockerincludedinputs"
+    }
+  },
+  "unitProfiles": [
+    {
+      "profile": "healthy",
+      "runnerExitCode": 0,
+      "finalExitCode": 0,
+      "complete": true,
+      "plannedCases": 3,
+      "pairedTerminalCases": 3,
+      "nativeDispositions": {
+        "passed": 1,
+        "skipped": 1,
+        "todo": 1
+      },
+      "unreportedCases": 0,
+      "unhandledErrors": 0,
+      "failedModules": 0,
+      "nativeModuleDiagnostic": {
+        "environmentSetupDuration": 0.09225400000000405,
+        "prepareDuration": 6.281950000000002,
+        "collectDuration": 6.984102000000007,
+        "setupDuration": 8.485275000000001,
+        "duration": 2.4028139999999922
+      },
+      "exportFailed": false
+    },
+    {
+      "profile": "assertion",
+      "runnerExitCode": 1,
+      "finalExitCode": 1,
+      "complete": true,
+      "plannedCases": 1,
+      "pairedTerminalCases": 1,
+      "nativeDispositions": {
+        "failed": 1
+      },
+      "unreportedCases": 0,
+      "unhandledErrors": 0,
+      "failedModules": 1,
+      "nativeModuleDiagnostic": {
+        "environmentSetupDuration": 0.11543499999999796,
+        "prepareDuration": 2.3964110000000005,
+        "collectDuration": 5.831124999999993,
+        "setupDuration": 6.203600999999999,
+        "duration": 4.533292000000003
+      },
+      "exportFailed": false
+    },
+    {
+      "profile": "setup",
+      "runnerExitCode": 1,
+      "finalExitCode": 1,
+      "complete": true,
+      "plannedCases": 1,
+      "pairedTerminalCases": 1,
+      "nativeDispositions": {
+        "skipped": 1
+      },
+      "unreportedCases": 0,
+      "unhandledErrors": 0,
+      "failedModules": 1,
+      "nativeModuleDiagnostic": {
+        "environmentSetupDuration": 0.08086600000000033,
+        "prepareDuration": 3.1424490000000063,
+        "collectDuration": 4.786000999999999,
+        "setupDuration": 6.510415000000009,
+        "duration": 3.2491880000000037
+      },
+      "exportFailed": false
+    },
+    {
+      "profile": "cleanup",
+      "runnerExitCode": 1,
+      "finalExitCode": 1,
+      "complete": true,
+      "plannedCases": 1,
+      "pairedTerminalCases": 1,
+      "nativeDispositions": {
+        "passed": 1
+      },
+      "unreportedCases": 0,
+      "unhandledErrors": 0,
+      "failedModules": 1,
+      "nativeModuleDiagnostic": {
+        "environmentSetupDuration": 0.09376500000000476,
+        "prepareDuration": 2.404648999999999,
+        "collectDuration": 5.296411000000006,
+        "setupDuration": 7.105877000000007,
+        "duration": 3.374765999999994
+      },
+      "exportFailed": false
+    },
+    {
+      "profile": "worker-loss",
+      "runnerExitCode": 1,
+      "finalExitCode": 1,
+      "complete": false,
+      "plannedCases": 4,
+      "pairedTerminalCases": 2,
+      "nativeDispositions": {
+        "skipped": 1,
+        "todo": 1
+      },
+      "unreportedCases": 2,
+      "unhandledErrors": 1,
+      "failedModules": 0,
+      "nativeModuleDiagnostic": {
+        "environmentSetupDuration": 0.07733299999999588,
+        "prepareDuration": 2.1086189999999974,
+        "collectDuration": 5.095140999999998,
+        "setupDuration": 7.099525999999997,
+        "duration": 0
+      },
+      "exportFailed": false
+    }
+  ],
+  "browserProfiles": [
+    {
+      "profile": "healthy",
+      "runnerExitCode": 0,
+      "finalExitCode": 0,
+      "complete": true,
+      "requiredReports": true,
+      "exportFailed": false,
+      "plannedCases": 2,
+      "unreportedCases": 0,
+      "nativeDispositions": {
+        "expected": 1,
+        "unexpected": 0,
+        "flaky": 0,
+        "skipped": 1
+      },
+      "globalErrors": 0,
+      "failureEvidence": {
+        "available": 0,
+        "unavailable": 0
+      },
+      "phases": [
+        {
+          "kind": "build",
+          "owner": null,
+          "state": "finished",
+          "startedAt": "2026-12-07T08:37:35.603Z",
+          "finishedAt": "2026-12-07T08:38:09.100Z",
+          "controllerWaitDurationMs": 36056.464089,
+          "status": 0,
+          "code": 0,
+          "signal": null
+        },
+        {
+          "kind": "browser",
+          "owner": "focused",
+          "state": "finished",
+          "startedAt": "2026-12-07T08:38:09.101Z",
+          "finishedAt": "2026-12-07T08:38:10.511Z",
+          "controllerWaitDurationMs": 1409.2409499999994,
+          "status": 0,
+          "code": 0,
+          "signal": null
+        }
+      ]
+    },
+    {
+      "profile": "assertion",
+      "runnerExitCode": 1,
+      "finalExitCode": 1,
+      "complete": true,
+      "requiredReports": true,
+      "exportFailed": false,
+      "plannedCases": 1,
+      "unreportedCases": 0,
+      "nativeDispositions": {
+        "expected": 0,
+        "unexpected": 1,
+        "flaky": 0,
+        "skipped": 0
+      },
+      "globalErrors": 0,
+      "failureEvidence": {
+        "available": 2,
+        "unavailable": 0
+      },
+      "phases": [
+        {
+          "kind": "build",
+          "owner": null,
+          "state": "finished",
+          "startedAt": "2026-12-07T08:38:11.305Z",
+          "finishedAt": "2026-12-07T08:38:45.174Z",
+          "controllerWaitDurationMs": 35100.130390000006,
+          "status": 0,
+          "code": 0,
+          "signal": null
+        },
+        {
+          "kind": "browser",
+          "owner": "focused",
+          "state": "finished",
+          "startedAt": "2026-12-07T08:38:45.176Z",
+          "finishedAt": "2026-12-07T08:38:46.439Z",
+          "controllerWaitDurationMs": 1262.6194309999992,
+          "status": 1,
+          "code": 1,
+          "signal": null
+        }
+      ]
+    },
+    {
+      "profile": "setup",
+      "runnerExitCode": 1,
+      "finalExitCode": 1,
+      "complete": false,
+      "requiredReports": false,
+      "exportFailed": true,
+      "plannedCases": null,
+      "unreportedCases": null,
+      "nativeDispositions": null,
+      "globalErrors": null,
+      "failureEvidence": {
+        "available": 0,
+        "unavailable": 0
+      },
+      "phases": [
+        {
+          "kind": "build",
+          "owner": null,
+          "state": "finished",
+          "startedAt": "2026-12-07T08:38:47.265Z",
+          "finishedAt": "2026-12-07T08:39:21.520Z",
+          "controllerWaitDurationMs": 35521.590787,
+          "status": 0,
+          "code": 0,
+          "signal": null
+        },
+        {
+          "kind": "browser",
+          "owner": "focused",
+          "state": "finished",
+          "startedAt": "2026-12-07T08:39:21.522Z",
+          "finishedAt": "2026-12-07T08:39:21.944Z",
+          "controllerWaitDurationMs": 416.9634700000024,
+          "status": 1,
+          "code": 1,
+          "signal": null
+        }
+      ]
+    },
+    {
+      "profile": "setup-corrected",
+      "runnerExitCode": 1,
+      "finalExitCode": 1,
+      "complete": false,
+      "requiredReports": true,
+      "exportFailed": true,
+      "plannedCases": null,
+      "unreportedCases": null,
+      "nativeDispositions": {
+        "expected": 0,
+        "unexpected": 0,
+        "flaky": 0,
+        "skipped": 0
+      },
+      "globalErrors": 1,
+      "failureEvidence": {
+        "available": 0,
+        "unavailable": 0
+      },
+      "phases": [
+        {
+          "kind": "build",
+          "owner": null,
+          "state": "finished",
+          "startedAt": "2026-12-07T08:45:14.674Z",
+          "finishedAt": "2026-12-07T08:45:48.456Z",
+          "controllerWaitDurationMs": 35062.770338,
+          "status": 0,
+          "code": 0,
+          "signal": null
+        },
+        {
+          "kind": "browser",
+          "owner": "focused",
+          "state": "finished",
+          "startedAt": "2026-12-07T08:45:48.458Z",
+          "finishedAt": "2026-12-07T08:45:48.891Z",
+          "controllerWaitDurationMs": 427.84442000000126,
+          "status": 1,
+          "code": 1,
+          "signal": null
+        }
+      ]
+    }
+  ],
+  "firstFailureAttachments": [
+    {
+      "file": "browser-assertion/test-results/focused/assertion-synthetic-assertion-chromium/test-failed-1.png",
+      "bytes": 7081,
+      "prefix": "89504e470d0a1a0a",
+      "sha256": "8235d59bd001039266ac362cb2446e8b45759bd15e6f272bad6675c3ce88610d"
+    },
+    {
+      "file": "browser-assertion/test-results/focused/assertion-synthetic-assertion-chromium/trace.zip",
+      "bytes": 12453,
+      "prefix": "504b030414000808",
+      "sha256": "30c3f565a8232b45d416a5c71ea1f89f2f671b26b68872db58709a603ecbfdc4"
+    }
+  ],
+  "authority": {
+    "caseTiming": "Native framework lifecycle, not pure callback/body time.",
+    "setupTiming": "Native Vitest setup-file import/environment/harness/collection/module lifetime; not invented beforeAll timing.",
+    "hookEvents": "Buffered observer phase notifications, not timing or body-entry proof.",
+    "processTiming": "Controller monotonic wait spans for build/preparation/Playwright child; not inner phase or descendant-tree proof.",
+    "skipped": "Native terminal disposition; can be declared, filtered or runtime-skipped, not executed-skip credit.",
+    "uncollected": "Expected file/invocation plan plus observed case catalog. Unknown case counts remain null, not zero.",
+    "customShardSelectors": "Not invoked a second time for metadata; selection remains unavailable outside the stock selector.",
+    "contexts": "The a/b context tuples are explicitly synthetic plumbing controls, not hosted run/source identities."
+  },
+  "publication": {
+    "newFieldsActuallyHosted": false,
+    "lastVerifiedHead": "9158627ccd40b59cc09e11c8c411b26ddb2d39cd",
+    "lastVerifiedCI": 47754113390,
+    "existingUploadPathsAndReadOnlyPermissionsUnchanged": true,
+    "requiredNextEvidence": "User-pushed ordinary CI: download per-attempt progress/accounting/native timing and E2E phase/case aggregates; reconcile four unit shards and all owning browser reports. No automatic push/dispatch/rerun/campaign.",
+    "standaloneDemo": "Optional independent report copies remain outside canonical required-report/stream-bound authority."
+  },
+  "limits": [
+    "No fullproduct/browser/native/manual/coverage campaign or assistant push.",
+    "No independent complete prebody case census/unflushed report recovery/purebody phase witness/universal context equivalence.",
+    "No global native-cause cure/reliability rate/performance-overhead/billing proof; all historical failures remain failed."
+  ],
+  "validation": {
+    "metadataOnly": true,
+    "inputFiles": 120,
+    "inputManifestSHA256": "6fa11eb9c26c67cffc67a2a73191013183c2aed1df6bebe431e2aae27afa33f7",
+    "node": "v24.15.0",
+    "playwright": "1.63.0",
+    "chromium": "Chromium 156.0.8078.114 built on Debian GNU/Linux 12 (bookworm)",
+    "validatorSHA256": "5cc20cf6272682c11ed23fed64f38d3eb426838a202e7402c0938be147ddb8e3",
+    "exit": 0
+  },
+  "localEvidenceDirectory": "/tmp/aih-close-fix/obs01-accounting-0461a51a-LxaZGL"
+}

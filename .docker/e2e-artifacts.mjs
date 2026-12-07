@@ -4,6 +4,7 @@ import { copyFile, lstat, mkdir, mkdtemp, readFile, readdir, rename, rm, writeFi
 import path from 'node:path';
 import { promisify } from 'node:util';
 import { fileURLToPath } from 'node:url';
+import { browserAccounting } from './test-accounting.mjs';
 
 const execute = promisify(execFile);
 const roots = ['playwright-report', 'test-results', '.e2e-updated-baselines'];
@@ -147,6 +148,7 @@ export async function collectArtifacts(container, runnerExitCode, root = process
   const temporary = await mkdtemp(path.join(root, '.e2e-export-'));
   const receipt = { version: 1, runnerExitCode, browserExitCode: null, trees: {}, requiredReports: false,
     failureEvidence: { available: 0, unavailable: 0 }, exportFailed: false };
+  const accounting = { version: 1, attempt: null, plannedSuites: null, uninvokedSuites: null, suites: [], complete: false };
   let source, containerState;
   try {
     if (!container) throw new Error('No owned container.');
@@ -184,6 +186,9 @@ export async function collectArtifacts(container, runnerExitCode, root = process
       } catch { receipt.trees[name] = { disposition: 'unavailable-or-rejected' }; receipt.exportFailed = true; }
     }
     const ledger = JSON.parse(await readFile(path.join(root, 'test-results', 'e2e-suites.json'), 'utf8'));
+    accounting.attempt = ledger.attempt ?? null;
+    accounting.plannedSuites = ledger.plannedSuites ?? null;
+    accounting.uninvokedSuites = ledger.uninvokedSuites ?? null;
     if (!Array.isArray(ledger.results) || !ledger.results.length || ledger.status !== source.runnerExitCode
       || new Set(ledger.results.map(s => s.name)).size !== ledger.results.length) throw new Error('Missing suite receipts.');
     if (ledger.partition && (!Number.isInteger(ledger.partition.index) || ledger.partition.index < 1
@@ -213,8 +218,21 @@ export async function collectArtifacts(container, runnerExitCode, root = process
       const suffix = `${ledger.partition ? `partition-${ledger.partition.index}/` : ''}${suite.name}`;
       const report = JSON.parse(await readFile(path.join(root, 'test-results', suffix, 'report.json'), 'utf8'));
       if (!Array.isArray(report.suites) || !report.stats || !(await lstat(path.join(root, 'playwright-report', suffix, 'index.html'))).size) throw new Error('Missing native reports.');
+      accounting.suites.push({ name: suite.name, ...browserAccounting(report) });
       await failureEvidence(report.suites);
     }
+    accounting.complete = ledger.finished === true && ledger.attempt?.contextValid === true
+      && Array.isArray(ledger.phases) && ledger.phases.filter(phase => phase.kind === 'build').length === 1
+      && ledger.phases.every(phase => phase.state === 'finished' && Number.isInteger(phase.status)
+        && Number.isFinite(phase.controllerWaitDurationMs) && phase.controllerWaitDurationMs >= 0)
+      && ledger.results.every(suite => ledger.phases.filter(phase => phase.kind === 'browser'
+        && phase.owner === suite.name && phase.status === suite.status).length === 1)
+      && typeof ledger.attempt.invocationId === 'string' && Array.isArray(ledger.plannedSuites)
+      && new Set(ledger.plannedSuites).size === ledger.plannedSuites.length
+      && ledger.plannedSuites.length === accounting.suites.length && ledger.uninvokedSuites?.length === 0
+      && ledger.plannedSuites.every(name => accounting.suites.some(suite => suite.name === name))
+      && accounting.suites.every(suite => suite.complete);
+    if (!accounting.complete || !runnerExitCode && accounting.suites.some(suite => suite.hasFailures)) receipt.exportFailed = true;
     if (receipt.failureEvidence.unavailable) receipt.exportFailed = true;
     receipt.requiredReports = true;
   } catch { receipt.exportFailed = true; }
@@ -222,9 +240,16 @@ export async function collectArtifacts(container, runnerExitCode, root = process
     if (container) await execute('docker', ['rm', '-f', container]).catch(() => { receipt.exportFailed = true; });
     await rm(temporary, { recursive: true, force: true }).catch(() => { receipt.exportFailed = true; });
   }
+  accounting.unaccountedSuites = Array.isArray(accounting.plannedSuites)
+    ? accounting.plannedSuites.filter(name => !accounting.suites.some(suite => suite.name === name)) : null;
+  const knownCatalog = accounting.unaccountedSuites?.length === 0 && accounting.suites.length > 0
+    && accounting.suites.every(suite => suite.plannedCases !== null);
+  accounting.plannedCases = knownCatalog ? accounting.suites.reduce((sum, suite) => sum + suite.plannedCases, 0) : null;
+  accounting.unreportedCases = knownCatalog ? accounting.suites.reduce((sum, suite) => sum + suite.unreportedCases, 0) : null;
   receipt.finalExitCode = runnerExitCode || (receipt.exportFailed ? 1 : 0);
   await mkdir(path.join(root, 'test-results'), { recursive: true });
   if (containerState) await writeFile(path.join(root, 'test-results', 'e2e-container.json'), containerState);
+  await writeFile(path.join(root, 'test-results', 'e2e-accounting.json'), JSON.stringify(accounting, null, 2) + '\n');
   await writeFile(path.join(root, 'test-results', 'e2e-export.json'), JSON.stringify(receipt) + '\n');
   if (receipt.exportFailed) console.error('E2E_EXPORT_INCOMPLETE: keep native failure and available bounded diagnostics; never infer complete reports.');
   return receipt.finalExitCode;

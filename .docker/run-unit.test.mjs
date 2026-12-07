@@ -17,7 +17,7 @@ async function probe(options = {}) {
     await mkdir(bin);
     if (options.parity || options.plantuml || options.coverage || options.partial || options.merge) {
       await mkdir(path.join(root, '.docker'));
-      for (const file of ['run-unit.sh', 'coverage-tree.sh', 'run-coverage-merge.sh', 'prepare-plantuml.sh', 'install-plantuml.mjs', 'plantuml.sha256']) {
+      for (const file of ['run-unit.sh', 'test-accounting.mjs', 'unit-inventory.mjs', 'coverage-tree.sh', 'run-coverage-merge.sh', 'prepare-plantuml.sh', 'install-plantuml.mjs', 'plantuml.sha256']) {
         await copyFile(new URL(file, import.meta.url), path.join(root, '.docker', file));
       }
       await copyFile(new URL('../Makefile', import.meta.url), path.join(root, 'Makefile'));
@@ -70,10 +70,22 @@ switch (command) {
       if (mode === 'copyfail') process.exit(1);
       break;
     }
-    const file = args.at(-1), mode = args[1].endsWith('/outcomes.json') ? process.env.OUTCOMES_MODE : process.env.REPORT_MODE;
+    const file = args.at(-1), name = args[1].split('/').at(-1);
+    const mode = name === 'outcomes.json' ? process.env.OUTCOMES_MODE : name === 'progress.jsonl' ? process.env.PROGRESS_MODE : process.env.REPORT_MODE;
+    const attempt = { invocationId: 'synthetic-fixture', contextValid: true, context: null };
+    const test = { file: '/app/a.test.ts', id: 'one', name: 'one', mode: 'run', state: process.env.PENDING ? 'pending' : 'passed',
+      nativeDiagnostic: { durationMs: 1, startTime: 1, retryCount: 0, repeatCount: 0 } };
+    const values = {
+      'vitest.json': { success: true, numTotalTests: mode === 'inconsistent' ? 2 : 1,
+        testResults: [{ name: test.file, assertionResults: [{ ancestorTitles: [], title: test.name, status: test.state }] }] },
+      'outcomes.json': { version: 1, attempt, unhandledErrors: 0, cases: [test], modules: [{ file: test.file, state: 'passed', errors: 0,
+        nativeDiagnostic: { environmentSetupDuration: 0, prepareDuration: 0, collectDuration: 0, setupDuration: 0, duration: 1 } }] },
+    };
+    const progress = [{ version: 1, kind: 'plan', attempt, files: [test.file] },
+      { kind: 'collected', file: test.file, cases: [test] }, { kind: 'run-end-observed', unhandledErrors: 0 }];
     if (mode === 'missing') process.exit(1);
     if (mode === 'symlink') symlinkSync('/nonexistent/synthetic-credential-store', file);
-    else { writeFileSync(file, '{"numTotalTests":1}'); if (mode === 'oversized') truncateSync(file, 67108865); }
+    else { writeFileSync(file, name === 'progress.jsonl' ? progress.map(value => JSON.stringify(value)).join('\\n') + '\\n' : JSON.stringify(values[name])); if (mode === 'oversized') truncateSync(file, 67108865); }
     break;
   }
   case 'rm': break;
@@ -94,7 +106,7 @@ switch (command) {
     const run = () => execute(command, args, { cwd: root,
       env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, PROBE_LOG: log,
         CREATE_EXIT: String(options.createExit ?? 0), TEST_EXIT: String(options.exit ?? 0), REPORT_MODE: options.report ?? 'present',
-        OUTCOMES_MODE: options.outcomes ?? options.report ?? 'present', COVERAGE_MODE: options.coverageReport ?? (options.partial ? 'blob' : options.merge ? 'merge' : 'present'),
+        OUTCOMES_MODE: options.outcomes ?? options.report ?? 'present', PROGRESS_MODE: options.progress ?? options.report ?? 'present', PENDING: options.pending ? '1' : '', COVERAGE_MODE: options.coverageReport ?? (options.partial ? 'blob' : options.merge ? 'merge' : 'present'),
         COVERAGE_CONTEXT: 'a'.repeat(40) + ':123:1',
         PREPARE: options.plantuml ? '1' : '', JAR_FILE: path.join(root, 'reference.jar'), BAD_JAR: options.badExport ? '1' : '',
         PLANTUML_OFFLINE: options.offline || options.parity || options.coverage || options.partial || options.merge ? '1' : '0' },
@@ -109,6 +121,7 @@ switch (command) {
       container: await read('container.json').then(JSON.parse, () => undefined),
       report: await read('vitest.json').catch(() => undefined),
       outcomes: await read('outcomes.json').catch(() => undefined),
+      accounting: await read('accounting.json').then(JSON.parse, () => undefined),
       coverageJson: await read('coverage/coverage-final.json').catch(() => undefined),
       coverageIndex: await read('coverage/index.html').catch(() => undefined),
       prior: await read('prior').catch(() => undefined) };
@@ -154,7 +167,7 @@ test('Make coverage merge exports before deletion and keeps simulated nonzero di
 test('success retains JSON, selected container identity and exact unchanged test arguments', async () => {
   const result = await probe();
   assert.equal(result.code, 0);
-  assert.deepEqual(result.receipt, { runnerExitCode: 0, report: 'copied', outcomes: 'copied', exportFailed: false });
+  assert.deepEqual(result.receipt, { runnerExitCode: 0, finalExitCode: 0, report: 'copied', outcomes: 'copied', progress: 'copied', accounting: 'copied', accountingFailed: false, exportFailed: false });
   assert.ok(result.outcomes);
   assert.equal(result.container.imageId, 'sha256:synthetic');
   const create = result.calls.find(args => args[0] === 'create');
@@ -191,11 +204,17 @@ test('ordinary failure still exports its report and preserves the failing exit',
 test('missing report after a simulated137 disposition never invents results or erases that exit', async () => {
   const result = await probe({ exit: 137, report: 'missing' });
   assert.equal(result.code, 137);
-  assert.deepEqual(result.receipt, { runnerExitCode: 137, report: 'unavailable', outcomes: 'unavailable', exportFailed: true });
+  assert.deepEqual(result.receipt, { runnerExitCode: 137, finalExitCode: 137, report: 'unavailable', outcomes: 'unavailable', progress: 'unavailable', accounting: 'copied', accountingFailed: true, exportFailed: true });
   assert.equal(result.report, undefined); assert.equal(result.container.exitCode, 137);
 });
 
-test('missing, linked or oversized reports fail an otherwise successful export', async () => {
+test('missing, linked, oversized, pending or inconsistent reports fail an otherwise successful export', async () => {
+  for (const options of [{ pending: true }, { report: 'inconsistent' }]) {
+    const result = await probe(options);
+    assert.equal(result.code, 1); assert.equal(result.receipt.runnerExitCode, 0);
+    assert.equal(result.receipt.accountingFailed, true); assert.equal(result.accounting.complete, false);
+    assert.equal(result.receipt.finalExitCode, 1);
+  }
   for (const report of ['missing', 'symlink', 'oversized']) {
     const result = await probe({ report });
     assert.equal(result.code, 1); assert.equal(result.receipt.runnerExitCode, 0);
@@ -204,6 +223,8 @@ test('missing, linked or oversized reports fail an otherwise successful export',
     assert.equal(sidecar.code, 1); assert.equal(sidecar.receipt.runnerExitCode, 0);
     assert.equal(sidecar.receipt.report, 'copied'); assert.ok(sidecar.report);
     assert.equal(sidecar.receipt.exportFailed, true); assert.equal(sidecar.outcomes, undefined);
+    const progress = await probe({ progress: report });
+    assert.equal(progress.code, 1); assert.equal(progress.receipt.progress === 'copied', false);
   }
 });
 

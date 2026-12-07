@@ -6,16 +6,19 @@ import path from 'node:path';
 import test from 'node:test';
 import { promisify } from 'node:util';
 import { inspectListing, recordSource, wireLimit } from './e2e-artifacts.mjs';
+import { attempt } from './test-accounting.mjs';
 
 const run = promisify(execFile);
-const report = JSON.stringify({ suites: [], stats: { expected: 0, unexpected: 0, skipped: 0 } });
+const report = JSON.stringify({ errors: [], suites: [{ specs: [{ id: 'synthetic', tests: [{ projectName: 'chromium',
+  status: 'expected', expectedStatus: 'passed', results: [{ status: 'passed', retry: 0, duration: 1 }] }] }] }],
+  stats: { expected: 1, unexpected: 0, skipped: 0, flaky: 0, duration: 1 } });
 async function probe(options = {}) {
   const root = await mkdtemp(path.join(os.tmpdir(), 'aih-e2e-export-'));
   try {
     const source = path.join(root, 'source'), bin = path.join(root, 'bin'), calls = path.join(root, 'calls.jsonl');
     for (const dir of ['.docker', 'build-inputs', 'bin', 'source/playwright-report/focused', 'source/test-results/focused', 'source/.e2e-updated-baselines']) await mkdir(path.join(root, dir), { recursive: true });
     await copyFile(new URL('../Makefile', import.meta.url), path.join(root, 'Makefile'));
-    for (const file of ['e2e-artifacts.mjs', 'prepare-plantuml.sh', 'plantuml.sha256']) await copyFile(new URL(file, import.meta.url), path.join(root, '.docker', file));
+    for (const file of ['e2e-artifacts.mjs', 'test-accounting.mjs', 'unit-inventory.mjs', 'prepare-plantuml.sh', 'plantuml.sha256']) await copyFile(new URL(file, import.meta.url), path.join(root, '.docker', file));
     await copyFile('/usr/local/share/ai-harness/plantuml.jar', path.join(root, 'build-inputs', 'plantuml.jar'));
     await writeFile(path.join(root, 'package.json'), '{"type":"module"}');
     await writeFile(path.join(source, 'playwright-report/focused/index.html'), 'synthetic native HTML');
@@ -32,15 +35,32 @@ async function probe(options = {}) {
       }
       if (options.partition === 'missing') await rm(path.join(source, 'test-results/partition-2/linked/report.json'));
     }
-    await writeFile(path.join(source, 'test-results/e2e-suites.json'), JSON.stringify({ status: options.exit ?? 0, results, ...(options.partition ? { partition: { index: 2, total: 4 } } : {}) }));
+    await writeFile(path.join(source, 'test-results/e2e-suites.json'), JSON.stringify({ status: options.exit ?? 0, results,
+      attempt: attempt(), finished: true, plannedSuites: results.map(suite => suite.name), uninvokedSuites: [],
+      phases: [{ kind: 'build', state: 'finished', status: 0, controllerWaitDurationMs: 1 },
+        ...results.map(suite => ({ kind: 'browser', owner: suite.name, state: 'finished', status: suite.status, controllerWaitDurationMs: 1 }))],
+      ...(options.partition ? { partition: { index: 2, total: 4 } } : {}) }));
     if (['missing-evidence', 'expected-failure', 'unexpected-pass'].includes(options.mode)) await writeFile(path.join(source, 'test-results/focused/report.json'), JSON.stringify({
-      stats: { unexpected: options.mode === 'expected-failure' ? 0 : 1 }, suites: [{ specs: [{ tests: [{
+      errors: [], stats: { expected: options.mode === 'expected-failure' ? 1 : 0,
+        unexpected: options.mode === 'expected-failure' ? 0 : 1, skipped: 0, flaky: 0 },
+      suites: [{ specs: [{ id: 'synthetic', tests: [{ projectName: 'chromium',
+        status: options.mode === 'expected-failure' ? 'expected' : 'unexpected',
         expectedStatus: options.mode === 'missing-evidence' ? 'passed' : 'failed',
-        results: [{ status: options.mode === 'unexpected-pass' ? 'passed' : 'failed', attachments: options.mode !== 'missing-evidence' ? [] : [
+        results: [{ status: options.mode === 'unexpected-pass' ? 'passed' : 'failed', retry: 0, duration: 1, attachments: options.mode !== 'missing-evidence' ? [] : [
           { name: 'trace', path: '/app/test-results/missing/trace.zip' }, { name: 'screenshot', path: '/app/test-results/missing/failure.png' },
         ] }],
       }] }] }],
     }));
+    if (['inconsistent', 'not-run'].includes(options.mode)) {
+      const value = JSON.parse(report);
+      if (options.mode === 'inconsistent') value.stats.expected++;
+      else {
+        value.stats.expected = 0; value.stats.skipped = 1;
+        value.suites[0].specs[0].tests[0].status = 'skipped';
+        value.suites[0].specs[0].tests[0].results = [{ status: 'skipped', retry: 0, duration: 0 }];
+      }
+      await writeFile(path.join(source, 'test-results/focused/report.json'), JSON.stringify(value));
+    }
     if (options.mode === 'missing-json') await rm(path.join(source, 'test-results/focused/report.json'));
     if (options.mode === 'missing-html') await rm(path.join(source, 'playwright-report/focused/index.html'));
     if (options.baseline) {
@@ -99,6 +119,7 @@ switch(args[0]){
     const read = file => readFile(path.join(root, file), 'utf8').catch(() => undefined);
     return { ...outcome, calls: (await read('calls.jsonl') ?? '').trim().split('\n').filter(Boolean).map(JSON.parse),
       receipt: await read('test-results/e2e-export.json').then(value => value && JSON.parse(value)),
+      accounting: await read('test-results/e2e-accounting.json').then(value => value && JSON.parse(value)),
       html: await read('playwright-report/focused/index.html'), json: await read('test-results/focused/report.json'),
       changed: await read('e2e/synthetic.spec.ts-snapshots/changed.png'), untouched: await read('e2e/synthetic.spec.ts-snapshots/untouched.png'), outside: await read('outside') };
   } finally { await rm(root, { recursive: true, force: true }); }
@@ -113,6 +134,9 @@ test('Make retains actual tar HTML/JSON and native container receipt before remo
   const result = await probe(); assert.equal(result.code, 0);
   assert.equal(result.receipt.requiredReports, true); assert.equal(result.receipt.exportFailed, false);
   assert.equal(result.receipt.browserExitCode, 0); assert.equal(result.json, report); assert.ok(result.html);
+  assert.equal(result.accounting.complete, true); assert.equal(result.accounting.suites[0].plannedCases, 1);
+  assert.equal(result.accounting.plannedCases, 1); assert.equal(result.accounting.unreportedCases, 0);
+  assert.deepEqual(result.accounting.unaccountedSuites, []);
   assert.ok(result.calls.findIndex(a => a[0] === 'cp') < result.calls.findIndex(a => a[0] === 'rm'));
   const directed = await probe({outputArgument:true}); assert.equal(directed.code,0); assert.equal(directed.json,report);
 });
@@ -120,7 +144,15 @@ test('native nonzero outranks successful or failed artifact collection', async (
   for (const mode of ['', 'copy-failure']) { const result = await probe({ exit: 37, mode }); assert.equal(result.code, 2); assert.equal(result.receipt.runnerExitCode, 37); assert.equal(result.receipt.finalExitCode, 37); }
 });
 test('missing required native JSON or HTML cannot produce a green export', async () => {
-  for (const mode of ['missing-json', 'missing-html']) { const result = await probe({ mode }); assert.equal(result.code, 2); assert.equal(result.receipt.requiredReports, false); }
+  for (const mode of ['missing-json', 'missing-html']) {
+    const result = await probe({ mode }); assert.equal(result.code, 2); assert.equal(result.receipt.requiredReports, false);
+    assert.deepEqual(result.accounting.unaccountedSuites, ['focused']); assert.equal(result.accounting.plannedCases, null);
+  }
+  for (const mode of ['inconsistent', 'not-run']) {
+    const result = await probe({ mode }); assert.equal(result.code, 2); assert.equal(result.receipt.runnerExitCode, 0);
+    assert.equal(result.receipt.exportFailed, true); assert.equal(result.accounting.complete, false);
+    assert.ok(result.json); assert.ok(result.html); // Invalid/incomplete evidence stays inspectable.
+  }
 });
 test('partial and truncated streams remain failed without inventing reports', async () => {
   const partial = await probe({ mode: 'partial' }); assert.equal(partial.code, 2); assert.equal(partial.receipt.trees['test-results'].disposition, 'partial'); assert.equal(partial.json, report);

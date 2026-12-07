@@ -244,6 +244,8 @@ for (const kind of ['signal', 'interrupt', 'nonzero', 'success', 'spawn-error'])
       assert.equal(report.results[0].status, result.status);
       assert.equal(report.results[0].code, ['spawn-error', 'signal', 'interrupt'].includes(kind) ? null : result.status);
       assert.equal(report.results[0].signal, kind === 'signal' ? 'SIGTERM' : kind === 'interrupt' ? 'SIGINT' : null);
+      assert.equal(report.finished, true); assert.equal(report.attempt.contextValid, true);
+      assert.ok(report.phases.every(phase => phase.state === 'finished' && Number.isFinite(phase.controllerWaitDurationMs) && phase.controllerWaitDurationMs >= 0));
       if (kind === 'spawn-error') assert.equal(report.results[0].spawnErrorCode, 'ENOENT');
       assert.ok(!JSON.stringify(report).includes(root));
       assert.ok(!JSON.stringify(report).includes('synthetic.config.ts'));
@@ -268,6 +270,24 @@ test('process receipts survive build, CI shard and preparation failures without 
 
 test('failed build prevents starting tests and is not reported as green', async () => {
   const { calls, run } = recorder(call => call.command === 'npm' ? 9 : 0);
-  assert.deepEqual(await runE2e([], run), { status: 9, results: [{ name: 'build', status: 9 }] });
-  assert.equal(calls.length, 1);
+  const result = await runE2e([], run);
+  assert.equal(result.status, 9); assert.deepEqual(result.results, [{ name: 'build', status: 9 }]);
+  assert.deepEqual(result.uninvokedSuites, suites.map(suite => suite.name));
+  assert.equal(result.finished, true); assert.equal(result.phases[0].kind, 'build');
+  assert.equal(result.phases[0].status, 9); assert.equal(calls.length, 1);
+});
+
+test('durable E2E plan distinguishes interrupted preparation or invocation from completed case evidence', async () => {
+  const snapshots = [];
+  await assert.rejects(runE2e(['--suite=standard'], async command => {
+    if (command === 'npm') return 0;
+    throw new Error('synthetic transport loss');
+  }, async receipt => snapshots.push(JSON.parse(JSON.stringify(receipt)))), /synthetic transport loss/);
+  assert.deepEqual(snapshots[0].plannedSuites, ['standard']); assert.deepEqual(snapshots[0].results, []);
+  const last = snapshots.at(-1);
+  assert.equal(last.finished, false); assert.equal(last.status, 1); assert.deepEqual(last.results, []);
+  assert.equal(last.phases[0].state, 'finished'); assert.equal(last.phases[0].status, 0);
+  assert.equal(last.phases[1].kind, 'browser'); assert.equal(last.phases[1].state, 'running');
+  assert.equal(last.phases[1].controllerWaitDurationMs, undefined);
+  assert.ok(!JSON.stringify(last).includes('synthetic transport loss'));
 });

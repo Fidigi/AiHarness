@@ -252,7 +252,7 @@ test-e2e: ## Lancer les tests e2e Playwright dans Docker (rebuild inclus)
 			.; \
 		docker create \
 			--name "$$container" \
-			-e CI=true \
+			-e CI=true -e "COVERAGE_CONTEXT=$${COVERAGE_CONTEXT:-}" \
 			$(E2E_DOCKER_ARGS) \
 			"$$image" \
 			node .docker/run-e2e.mjs $(E2E_ARGS) >/dev/null; \

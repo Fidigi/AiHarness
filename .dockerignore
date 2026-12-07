@@ -76,6 +76,8 @@ repro-image/
 !.docker/unit-inventory.mjs
 !.docker/unit-inventory.test.mjs
 !.docker/unit-outcomes.mjs
+!.docker/test-accounting.mjs
+!.docker/test-accounting.test.mjs
 !.docker/test-fonts.conf
 !.docker/test-fonts.test.mjs
 !.docker/prepare-plantuml.sh

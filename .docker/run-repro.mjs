@@ -142,7 +142,8 @@ export async function campaign(output, run = execute) {
         const exported = JSON.parse(await readFile(path.join(dir, 'unit/export.json'), 'utf8'));
         if (receipt.imageId !== plan.image || exported.exportFailed || exported.report !== 'copied' || exported.outcomes !== 'copied') collected = false;
       } else {
-        const creation = await run('docker', ['create', '--pull=never', '--name', name, '-e', 'CI=true', '--shm-size=1g',
+        const creation = await run('docker', ['create', '--pull=never', '--name', name, '-e', 'CI=true',
+          '-e', `COVERAGE_CONTEXT=${process.env.COVERAGE_CONTEXT ?? ''}`, '--shm-size=1g',
           plan.image, 'node', '.docker/run-e2e.mjs', `--ci-partition=${plan.partition}/4`]);
         status = creation.status;
         if (!status) {

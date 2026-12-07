@@ -7,6 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { validateInventory, reconcileUnits } from './unit-inventory.mjs';
+import { unitAccounting } from './test-accounting.mjs';
 
 const inventory = { complete: true, partition: 1, modules: [{ file: '/app/a.test.ts', collectionFailed: false,
   cases: [ ['one', 'same', 'run'], ['two', 'same', 'run'], ['skip', 'skip', 'skip'], ['todo', 'todo', 'todo'] ]
@@ -53,6 +54,14 @@ it('unreported after worker loss',()=>writeFileSync(${marker('late-body')},'unex
     const native = JSON.parse(await readFile(path.join(root, 'native.json'), 'utf8'));
     const terminal = JSON.parse(await readFile(path.join(root, 'test-results/unit/outcomes.json'), 'utf8'));
     const accounting = reconcileUnits(result, native, terminal);
+    const progress = (await readFile(path.join(root, 'test-results/unit/progress.jsonl'), 'utf8')).trim().split('\n').map(JSON.parse);
+    const observed = unitAccounting(progress, native, terminal, nativeExit);
+    const plan = progress.find(event => event.kind === 'plan');
+    assert.equal(plan.discoveredFiles.length, 4); assert.equal(plan.files.length, 1);
+    assert.deepEqual(plan.shard, { index: 1, count: 4 });
+    assert.equal(observed.complete, !loss); assert.equal(observed.hasFailures, true);
+    assert.equal(observed.plannedCases, loss ? 4 : 6); assert.equal(observed.bodyEntryProven, false);
+    assert.equal(observed.timingsComplete, true);
     assert.equal(accounting.invalidReport, false); assert.deepEqual(accounting.unexpected, []);
     await access(path.join(root, 'hook-ran'));
     if (loss) {
@@ -68,6 +77,38 @@ it('unreported after worker loss',()=>writeFileSync(${marker('late-body')},'unex
       await access(path.join(root, 'body-ran'));
     }
   } finally { await rm(root, { recursive: true, force: true }); }
+});
+
+test('native setup and cleanup failures retain distinct module and case evidence without inventing body entry', async () => {
+  for (const phase of ['beforeAll', 'afterAll']) {
+    const root = await mkdtemp(path.join(os.tmpdir(), 'aih-native-hook-accounting-'));
+    try {
+      await writeFile(path.join(root, 'package.json'), '{"type":"module"}');
+      await symlink(path.resolve('node_modules'), path.join(root, 'node_modules'), 'dir');
+      await writeFile(path.join(root, 'setup.mjs'), 'globalThis.syntheticSetupLoaded = true;');
+      await writeFile(path.join(root, 'vitest.config.mjs'), 'export default { test: { setupFiles: ["./setup.mjs"] } };');
+      const marker = name => JSON.stringify(path.join(root, name));
+      await writeFile(path.join(root, 'fixture.test.mjs'), `import {it,expect,${phase}} from 'vitest';import{writeFileSync}from'node:fs';
+${phase}(()=>{writeFileSync(${marker('hook-witness')},'yes');throw new Error('synthetic ${phase} failure');});
+it('synthetic case',()=>{writeFileSync(${marker('body-witness')},'yes');expect(globalThis.syntheticSetupLoaded).toBe(true);});`);
+      const execute = promisify(execFile);
+      const status = await execute(process.execPath, [path.resolve('node_modules/vitest/vitest.mjs'), 'run', '--maxWorkers=1', '--retry=0',
+        '--reporter=json', `--reporter=${fileURLToPath(new URL('./unit-outcomes.mjs', import.meta.url))}`,
+        `--outputFile.json=${path.join(root, 'native.json')}`], { cwd: root, env: { ...process.env, CI: 'true' }, timeout: 30000 })
+        .then(() => 0, error => error.code);
+      assert.equal(status, 1);
+      const native = JSON.parse(await readFile(path.join(root, 'native.json'), 'utf8'));
+      const terminal = JSON.parse(await readFile(path.join(root, 'test-results/unit/outcomes.json'), 'utf8'));
+      const progress = (await readFile(path.join(root, 'test-results/unit/progress.jsonl'), 'utf8')).trim().split('\n').map(JSON.parse);
+      const observed = unitAccounting(progress, native, terminal, status);
+      assert.equal(observed.complete, true); assert.equal(observed.hasFailures, true); assert.equal(observed.failedModules, 1);
+      assert.equal(observed.timingsComplete, true); assert.equal(observed.bodyEntryProven, false);
+      assert.ok(progress.some(event => event.kind === 'hook-observed' && event.hook === phase && event.event === 'start'));
+      await access(path.join(root, 'hook-witness'));
+      if (phase === 'beforeAll') await assert.rejects(access(path.join(root, 'body-witness')));
+      else { await access(path.join(root, 'body-witness')); assert.equal(terminal.cases[0].state, 'passed'); }
+    } finally { await rm(root, { recursive: true, force: true }); }
+  }
 });
 
 test('discovery error detail is bounded,own-data only and cannot mask hostile fields', async () => {

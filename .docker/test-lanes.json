@@ -744,7 +744,8 @@
         ".docker/unit-inventory.test.mjs",
         ".docker/install-plantuml.test.mjs",
         ".docker/coverage-ci.test.mjs",
-        ".docker/test-lanes.test.mjs"
+        ".docker/test-lanes.test.mjs",
+        ".docker/test-accounting.test.mjs"
       ]
     },
     "baseline": {
