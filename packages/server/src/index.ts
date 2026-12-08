@@ -129,6 +129,18 @@ let proxyServer: AiProxyServer | null = null;
 let appInstance: express.Application | null = null;
 let httpServer: Server | null = null;
 let activeServices: Promise<RuntimeServices> | undefined;
+let activeSidebar: ReturnType<typeof createSidebarRouter> | undefined;
+const closingSidebars = new Set<Promise<void>>();
+function retireSidebar(): Promise<void> {
+  const owner = activeSidebar;
+  activeSidebar = undefined;
+  if (owner) {
+    const work = owner.close();
+    closingSidebars.add(work);
+    void work.then(() => closingSidebars.delete(work));
+  }
+  return Promise.all(closingSidebars).then(() => undefined);
+}
 interface CredentialRuntime {
   readonly filePath: string;
   readonly services: Promise<RuntimeServices>;
@@ -449,6 +461,7 @@ export function createApp(config?: ServerConfig): express.Application {
   const replacedServices = activeServices;
   const replacedProxy = proxyServer;
   const replacedCredentials = activeCredentialRuntime;
+  void retireSidebar();
   activeServices = undefined;
   if (replacedCredentials) { replacedCredentials.closed = true; replacedCredentials.controller.abort(); }
   activeCredentialRuntime = undefined;
@@ -749,7 +762,8 @@ export function createApp(config?: ServerConfig): express.Application {
   // Session Management Routes
   // ===================================================================
 
-  app.use('/api/sessions/ui-state', createSidebarRouter(servicesPromise, path.join(dataDir, 'sidebar-state.json'), readEpoch));
+  activeSidebar = createSidebarRouter(servicesPromise, path.join(dataDir, 'sidebar-state.json'), readEpoch);
+  app.use('/api/sessions/ui-state', activeSidebar.router);
   const sideMutations = new Set<string>();
 
   /** GET /api/sessions - List sessions, optionally as metadata-only summaries. */
@@ -1720,6 +1734,7 @@ export async function stop(): Promise<void> {
   appInstance = null;
   activeProviderOAuth?.close();
   activeProviderOAuth = undefined;
+  const sidebarDrained = settleWithin(retireSidebar().then(() => true), 6_000);
   const services = activeServices;
   const closingProxy = proxyServer;
   const server = httpServer;
@@ -1734,11 +1749,7 @@ export async function stop(): Promise<void> {
     closingCredentials?.mcpOAuthFlows?.shutdown(),
     closingProxy?.closeNetworkDispatchers(),
   ]);
-  if (!server) {
-    await cleanup;
-    return;
-  }
-  const closeServer = new Promise<void>((resolve, reject) => {
+  const closeServer = !server ? Promise.resolve() : new Promise<void>((resolve, reject) => {
     let settled = false;
     const finish = (error?: Error): void => {
       if (settled) return;
@@ -1754,11 +1765,12 @@ export async function stop(): Promise<void> {
     const bound = setTimeout(() => finish(), 10_000);
     server.close(error => finish(error ?? undefined));
   });
-  const [, serverResult] = await Promise.all([cleanup, closeServer.then(
+  const [, serverResult, writesDrained] = await Promise.all([cleanup, closeServer.then(
     () => ({ error: undefined as Error | undefined }),
     error => ({ error: error instanceof Error ? error : new Error('Server shutdown failed.') }),
-  )]);
+  ), sidebarDrained]);
   if (serverResult.error) throw serverResult.error;
+  if (!writesDrained) throw new Error('Sidebar writes did not settle before server shutdown.');
 }
 
 // ===================================================================

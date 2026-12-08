@@ -1,11 +1,16 @@
 import { execFile, spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
+import filesystem from 'node:fs/promises';
+import http from 'node:http';
+import { syncBuiltinESMExports } from 'node:module';
 import { lstat, mkdtemp, mkdir, readFile, readdir, rm, utimes } from 'node:fs/promises';
 import { promisify } from 'node:util';
 import os from 'node:os';
 import path from 'node:path';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { start, stop } from '../index.js';
+import { createRuntimeServices } from '../runtime/services.js';
+import { SidebarStateStore } from '../runtime/sidebar-state.js';
 
 let root: string, dataDir: string, cwd: string, base: string;
 const previous = { AI_HARNESS_AUTH_TOKEN: process.env.AI_HARNESS_AUTH_TOKEN, AI_HARNESS_ADMIN_TOKEN: process.env.AI_HARNESS_ADMIN_TOKEN };
@@ -13,9 +18,61 @@ const headers = () => ({ Authorization: 'Bearer sidebar-user', Origin: base, 'Co
 const get = () => fetch(base + '/api/sessions/ui-state', { headers: headers() });
 const post = (body: unknown, origin = base) => fetch(base + '/api/sessions/ui-state', { method: 'POST', headers: { ...headers(), Origin: origin }, body: JSON.stringify(body) });
 const sessionPost = (route: string, body: unknown) => fetch(base + '/api/sessions' + route, { method: 'POST', headers: headers(), body: JSON.stringify(body) });
-async function launch() {
-  const server = await start({ port: 0, host: '127.0.0.1', dataDir, defaultCwd: cwd, allowedRoots: [cwd], enableMockProvider: true });
+async function launch(onClosed?: () => void) {
+  const server = await start({ port: 0, host: '127.0.0.1', dataDir, defaultCwd: cwd, allowedRoots: [cwd], enableMockProvider: true,
+    ...(onClosed ? { runtimeServicesFactory: async (...args: Parameters<typeof createRuntimeServices>) => {
+      const services = await createRuntimeServices(...args), close = services.close;
+      services.close = async () => { await close(); onClosed(); };
+      return services;
+    } } : {}),
+  });
   base = `http://127.0.0.1:${server.port}`;
+}
+function deferred<T = void>() {
+  let resolve!: (value: T | PromiseLike<T>) => void;
+  const promise = new Promise<T>(done => { resolve = done; });
+  return { promise, resolve };
+}
+async function heldRead() {
+  const runtimeClosed = deferred(), serverClosed = deferred(), responseClosed = deferred(), admitted = deferred(), release = deferred(), acknowledged = deferred();
+  await stop(); await launch(() => runtimeClosed.resolve());
+  const session = await (await sessionPost('', { cwd, title: 'Shutdown publication' })).json();
+  const message = await (await sessionPost(`/${session.id}/messages`, { role: 'assistant', content: 'Durable shutdown tail' })).json();
+  const state = await (await fetch(`${base}/api/agent/sessions/${session.id}/state`, { headers: headers() })).json();
+  const receipt = { sessionId: session.id, messageId: message.id, cwd, epoch: state.session.messagePage.readEpoch };
+  const originalRename = filesystem.rename, originalEmit = http.Server.prototype.emit, originalAck = SidebarStateStore.prototype.acknowledgeRead;
+  filesystem.rename = async (from, to) => {
+    if (path.basename(String(to)) === 'sidebar-state.json') { admitted.resolve(); await release.promise; }
+    return originalRename(from, to);
+  };
+  syncBuiltinESMExports();
+  http.Server.prototype.emit = function (event, ...args) {
+    if (event === 'request' && args[0].url === '/api/sessions/ui-state/read') {
+      this.once('close', () => serverClosed.resolve());
+      args[1].once('close', () => responseClosed.resolve());
+    }
+    return originalEmit.call(this, event, ...args);
+  };
+  SidebarStateStore.prototype.acknowledgeRead = async function (...args) {
+    try { return await originalAck.apply(this, args); }
+    finally { acknowledged.resolve(); }
+  };
+  const request = http.request(`${base}/api/sessions/ui-state/read`, { method: 'POST', headers: { ...headers(), Connection: 'close' } });
+  const clientClosed = new Promise<string | undefined>(resolve => { request.once('error', error => resolve((error as NodeJS.ErrnoException).code)); });
+  request.end(JSON.stringify(receipt));
+  return {
+    receipt, release: () => release.resolve(), acknowledged: acknowledged.promise,
+    async disconnect() { await admitted.promise; request.destroy(); await responseClosed.promise; expect(await clientClosed).toBe('ECONNRESET'); },
+    async otherOwnersClosed() { await Promise.all([runtimeClosed.promise, serverClosed.promise]); await new Promise<void>(resolve => setImmediate(resolve)); },
+    async restore() {
+      release.resolve();
+      try { await acknowledged.promise; await stop(); }
+      finally {
+        filesystem.rename = originalRename; syncBuiltinESMExports();
+        http.Server.prototype.emit = originalEmit; SidebarStateStore.prototype.acknowledgeRead = originalAck;
+      }
+    },
+  };
 }
 beforeAll(async () => {
   process.env.AI_HARNESS_AUTH_TOKEN = 'sidebar-user'; process.env.AI_HARNESS_ADMIN_TOKEN = 'sidebar-admin';
@@ -178,5 +235,43 @@ describe('real HTTP sidebar state, distinct from session journals', () => {
       holder.kill('SIGKILL');
       await exited;
     }
+  });
+
+  it('joins an admitted read publication after client disconnect before concurrent stops resolve', async () => {
+    const held = await heldRead();
+    try {
+      await held.disconnect();
+      let settled = false;
+      const stopping = stop().then(() => { settled = true; });
+      const concurrent = stop();
+      await held.otherOwnersClosed();
+      expect(settled).toBe(false);
+      let concurrentSettled = false;
+      void concurrent.then(() => { concurrentSettled = true; });
+      await new Promise<void>(resolve => setImmediate(resolve));
+      expect(concurrentSettled).toBe(false);
+      held.release();
+      await Promise.all([stopping, concurrent, held.acknowledged]);
+      const disk = JSON.parse(await readFile(path.join(dataDir, 'sidebar-state.json'), 'utf8'));
+      expect(disk.reads).toContainEqual({ sessionId: held.receipt.sessionId, messageId: held.receipt.messageId, epoch: held.receipt.epoch, sequence: expect.any(Number) });
+    } finally { await held.restore(); }
+  });
+
+  it('rejects a shutdown that exhausts its sidebar join bound without cancelling the admitted publication', async () => {
+    const held = await heldRead();
+    try {
+      await held.disconnect();
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+      const stopping = stop();
+      const rejected = expect(stopping).rejects.toThrow('Sidebar writes did not settle before server shutdown.');
+      await held.otherOwnersClosed();
+      await vi.advanceTimersByTimeAsync(6_000);
+      await rejected;
+      vi.useRealTimers();
+      held.release(); await held.acknowledged;
+      const disk = JSON.parse(await readFile(path.join(dataDir, 'sidebar-state.json'), 'utf8'));
+      expect(disk.reads).toContainEqual({ sessionId: held.receipt.sessionId, messageId: held.receipt.messageId, epoch: held.receipt.epoch, sequence: expect.any(Number) });
+      await expect(stop()).resolves.toBeUndefined();
+    } finally { vi.useRealTimers(); await held.restore(); }
   });
 });

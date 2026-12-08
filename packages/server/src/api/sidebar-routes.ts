@@ -9,9 +9,18 @@ function readId(value: unknown): value is string {
     && !/[\u0000-\u001f\u007f-\u009f]/u.test(value);
 }
 
-export function createSidebarRouter(services: Promise<RuntimeServices>, file: string, readEpoch: string): Router {
+export function createSidebarRouter(services: Promise<RuntimeServices>, file: string, readEpoch: string): { router: Router; close(): Promise<void> } {
   const router = Router();
   const store = new SidebarStateStore(file);
+  const pending = new Set<Promise<unknown>>();
+  let closed = false;
+  function write<T>(operation: () => Promise<T>): Promise<T> {
+    if (closed) return Promise.reject(sidebarError(503, 'sidebar-state-busy'));
+    const work = Promise.resolve().then(operation);
+    pending.add(work);
+    void work.then(() => pending.delete(work), () => pending.delete(work));
+    return work;
+  }
   router.use(requireCapability('sessions'), (_request, response, next) => { response.setHeader('Cache-Control', 'no-store'); next(); });
   router.get('/', async (_request, response, next) => {
     try { response.json(await store.read()); } catch (error) { next(error); }
@@ -32,12 +41,12 @@ export function createSidebarRouter(services: Promise<RuntimeServices>, file: st
       const session = sessionManager.get(sessionId);
       if (!session || session.cwd !== cwd) throw sidebarError(404, 'sidebar-session-not-found');
       const workspace = session.workspaceId;
-      const receipt = await store.acknowledgeRead(() => {
+      const receipt = await write(() => store.acknowledgeRead(() => {
         lifetime.signal.throwIfAborted();
         if (sessionManager.get(sessionId) !== session || session.cwd !== cwd || session.workspaceId !== workspace
           || session.messages.at(-1)?.id !== messageId) throw sidebarError(409, 'sidebar-read-changed');
         return { sessionId, messageId, epoch: readEpoch, sequence: agentRuntime.journal.lastSequence(sessionId) };
-      });
+      }));
       if (!lifetime.signal.aborted) response.json(receipt);
     } catch (error) { if (!lifetime.signal.aborted) next(error); }
     finally { lifetime.dispose(); }
@@ -61,7 +70,7 @@ export function createSidebarRouter(services: Promise<RuntimeServices>, file: st
           if (change.kind === 'move-project' && change.before) change.before = await runtime.workspaceManager.resolve(change.before, { kind: 'directory' });
         }
       }
-      response.json(await store.mutate(body.revision, change, body.undoToken));
+      response.json(await write(() => store.mutate(body.revision, change, body.undoToken)));
     } catch (error) { next(error); }
   });
   router.use((error: unknown, _request: Request, response: Response, next: NextFunction) => {
@@ -71,5 +80,11 @@ export function createSidebarRouter(services: Promise<RuntimeServices>, file: st
       response.status(failure.status!).json({ error: failure.code, code: failure.code });
     } else next(error);
   });
-  return router;
+  return {
+    router,
+    close() {
+      closed = true;
+      return Promise.allSettled([...pending]).then(() => undefined);
+    },
+  };
 }
