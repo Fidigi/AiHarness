@@ -1,0 +1,787 @@
+{
+  "date": "2026-12-08",
+  "criterion": "PERF-01",
+  "status": "PARTIAL",
+  "source": {
+    "head": "dac35db3de2c090aec26531cc2434b03da0dbb2f",
+    "headTree": "0b550bdf90c5c5b67b0e944014be8455a8cf3db1",
+    "type": "trackedHEAD+exact4fileworkingoverlay+verifiedcachedJAR,notunchangedHEADorpriorimage",
+    "files": [
+      {
+        "file": ".docker/run-unit.sh",
+        "bytes": 6392,
+        "sha256": "b5b7be4668a4c854148669d1ef79ded26c49d056c18bfd3c2292557ed9b6fb36"
+      },
+      {
+        "file": ".docker/run-unit.test.mjs",
+        "bytes": 25134,
+        "sha256": "1192431ab23910ca247192424b561d53a77601ab3f59701b611f46c10c9863df"
+      },
+      {
+        "file": "tests/functional-parity/installed-process.ts",
+        "bytes": 4634,
+        "sha256": "1856f059f36fc74e2c1ff2d99910dc9eed5a7781f98474636349a09704dd4749"
+      },
+      {
+        "file": "tests/functional-parity/installed-process.test.ts",
+        "bytes": 18586,
+        "sha256": "100c98c2470449042d3de9b1dd45baf28a40778cfe4367f1630ec2ede21272cb"
+      }
+    ],
+    "imageId": "sha256:c08726dda521da2633e8ee2958558a7e7336f7b42acc36d54c4e2d5875353306",
+    "includedInputCount": 2077,
+    "manifestSHA256": "d2fc07327d4568e73ff98faefd5f0526ef8f10739f8bedff3421e67303c67268",
+    "nestedMarkdown": [
+      {
+        "file": ".docker/accessibility/README.md",
+        "bytes": 6683,
+        "sha256": "b3126e922dd0357fc54c7228d520540c73075ec8fcb4a95f73249583dad3ba28"
+      },
+      {
+        "file": "packages/core/src/sdk/README.md",
+        "bytes": 51625,
+        "sha256": "0c4cb677b3103414eab90a4c05d74a61fc91c23a956fb2673a293dd6f3f82a60"
+      }
+    ],
+    "priorFresh": {
+      "count": 2077,
+      "unchanged": 2073,
+      "changed": [
+        ".docker/run-unit.sh",
+        ".docker/run-unit.test.mjs",
+        "tests/functional-parity/installed-process.test.ts",
+        "tests/functional-parity/installed-process.ts"
+      ],
+      "added": [],
+      "removed": []
+    }
+  },
+  "implementation": {
+    "workerMarker": "OnlyexplicitPERF_TIMING=1isforwarded;unset/0/trueunforwarded. Defaultstdout/Result/argv/env/nativeownership/budgets/compilerflagsunchanged.",
+    "publication": "Optin[installed-process-phase]boundedJSONonexistingconsoleafterownedsettlement:capturedpublictestID/context/per-helper-module-sequence,outcome,nativecode/signal,retired,executionMs/cleanupMs/null,timingsComplete. NativeResult/throwvaluesremainunchanged.",
+    "retention": "Existingcontainerstdout/callerconsolelog,NOTnewmandatorynativeJSON/artifactschema. BeforeAllcaseIDmaybenull/source-reviewed,not physicallycalibratedin17controlprofile. Sequencegapsfromunpublished/interceptedoperationsarenotunreportedcases.",
+    "unknown": "Missing/invalidmsremainnull;timingsCompleteischild-metriccompleteness,notcanonicalVitestcase/moduletimingsComplete nor a case verdict. Cancellation/spawnfailurecanremainincomplete. No automaticPASSfromtimings."
+  },
+  "profiles": [
+    {
+      "name": "old-owner",
+      "image": "sha256:80e321d859e45a09a1e07244708490f70f595adc8ab983519a9b591f36fbf038",
+      "native": 1,
+      "final": 1,
+      "accounting": {
+        "version": 1,
+        "kind": "unit",
+        "attempt": {
+          "invocationId": "372d7a19-9c05-4c72-b5df-9fb69b355c34",
+          "contextValid": true,
+          "context": null
+        },
+        "runnerExitCode": 1,
+        "complete": true,
+        "hasFailures": true,
+        "timingsComplete": true,
+        "plannedFiles": [
+          "/app/tests/functional-parity/installed-process.test.ts"
+        ],
+        "unreportedFiles": [],
+        "catalogAuthority": "observed-native-collection",
+        "independentPrebodyCensus": false,
+        "plannedCases": 17,
+        "knownCases": 17,
+        "pairedTerminalCases": 17,
+        "unreportedCases": [],
+        "unexpectedCases": [],
+        "nativeDispositions": {
+          "skipped": 16,
+          "failed": 1
+        },
+        "unhandledErrors": 0,
+        "failedModules": 1,
+        "bodyEntryProven": false,
+        "skippedAuthority": "native-terminal-disposition-not-body-entry"
+      },
+      "export": {
+        "runnerExitCode": 1,
+        "finalExitCode": 1,
+        "report": "copied",
+        "outcomes": "copied",
+        "progress": "copied",
+        "accounting": "copied",
+        "accountingFailed": false,
+        "exportFailed": false
+      },
+      "container": {
+        "imageId": "sha256:80e321d859e45a09a1e07244708490f70f595adc8ab983519a9b591f36fbf038",
+        "status": "exited",
+        "exitCode": 1,
+        "oomKilled": false,
+        "startedAt": "2026-12-08T09:01:46.842709799Z",
+        "finishedAt": "2026-12-08T09:01:47.471653724Z"
+      }
+    },
+    {
+      "name": "candidate-owner",
+      "image": "sha256:80e321d859e45a09a1e07244708490f70f595adc8ab983519a9b591f36fbf038",
+      "native": 0,
+      "final": 0,
+      "accounting": {
+        "version": 1,
+        "kind": "unit",
+        "attempt": {
+          "invocationId": "e561342f-630e-4deb-916d-fddbc0b3aa70",
+          "contextValid": true,
+          "context": null
+        },
+        "runnerExitCode": 0,
+        "complete": true,
+        "hasFailures": false,
+        "timingsComplete": true,
+        "plannedFiles": [
+          "/app/tests/functional-parity/installed-process.test.ts"
+        ],
+        "unreportedFiles": [],
+        "catalogAuthority": "observed-native-collection",
+        "independentPrebodyCensus": false,
+        "plannedCases": 17,
+        "knownCases": 17,
+        "pairedTerminalCases": 17,
+        "unreportedCases": [],
+        "unexpectedCases": [],
+        "nativeDispositions": {
+          "passed": 17
+        },
+        "unhandledErrors": 0,
+        "failedModules": 0,
+        "bodyEntryProven": false,
+        "skippedAuthority": "native-terminal-disposition-not-body-entry"
+      },
+      "export": {
+        "runnerExitCode": 0,
+        "finalExitCode": 0,
+        "report": "copied",
+        "outcomes": "copied",
+        "progress": "copied",
+        "accounting": "copied",
+        "accountingFailed": false,
+        "exportFailed": false
+      },
+      "container": {
+        "imageId": "sha256:80e321d859e45a09a1e07244708490f70f595adc8ab983519a9b591f36fbf038",
+        "status": "exited",
+        "exitCode": 0,
+        "oomKilled": false,
+        "startedAt": "2026-12-08T09:03:38.081377278Z",
+        "finishedAt": "2026-12-08T09:03:43.126799037Z"
+      }
+    },
+    {
+      "name": "fresh-owner",
+      "image": "sha256:c08726dda521da2633e8ee2958558a7e7336f7b42acc36d54c4e2d5875353306",
+      "native": 0,
+      "final": 0,
+      "accounting": {
+        "version": 1,
+        "kind": "unit",
+        "attempt": {
+          "invocationId": "3e1a43b2-9d45-4ad6-8678-987b0face70f",
+          "contextValid": true,
+          "context": null
+        },
+        "runnerExitCode": 0,
+        "complete": true,
+        "hasFailures": false,
+        "timingsComplete": true,
+        "plannedFiles": [
+          "/app/tests/functional-parity/installed-process.test.ts"
+        ],
+        "unreportedFiles": [],
+        "catalogAuthority": "observed-native-collection",
+        "independentPrebodyCensus": false,
+        "plannedCases": 17,
+        "knownCases": 17,
+        "pairedTerminalCases": 17,
+        "unreportedCases": [],
+        "unexpectedCases": [],
+        "nativeDispositions": {
+          "passed": 17
+        },
+        "unhandledErrors": 0,
+        "failedModules": 0,
+        "bodyEntryProven": false,
+        "skippedAuthority": "native-terminal-disposition-not-body-entry"
+      },
+      "export": {
+        "runnerExitCode": 0,
+        "finalExitCode": 0,
+        "report": "copied",
+        "outcomes": "copied",
+        "progress": "copied",
+        "accounting": "copied",
+        "accountingFailed": false,
+        "exportFailed": false
+      },
+      "container": {
+        "imageId": "sha256:c08726dda521da2633e8ee2958558a7e7336f7b42acc36d54c4e2d5875353306",
+        "status": "exited",
+        "exitCode": 0,
+        "oomKilled": false,
+        "startedAt": "2026-12-08T09:09:01.355663866Z",
+        "finishedAt": "2026-12-08T09:09:06.366158473Z"
+      }
+    }
+  ],
+  "oldNode": {
+    "native": 1,
+    "expected": true,
+    "selected": 1,
+    "failed": 1,
+    "reason": "Missingexactworkerflagforwarding."
+  },
+  "candidateNode": {
+    "native": 0,
+    "selected": 1,
+    "passed": 1
+  },
+  "freshBuild": {
+    "native": 0,
+    "nodeControls": 123,
+    "packagingControls": 10,
+    "executedNotCached": true,
+    "manifestToSecondResolutionBuildStampSignedMs": -7,
+    "sequencingAuthority": "Checkedfail-fastdrivercompletesmanifestbeforeMakeadmission;second-resolutionstampcanhaveasignedsubsecondresidual,not7msreversedexecution.",
+    "conditionalExtraNodeInvocation": "not-run/not-needed",
+    "startedAt": "2026-12-08T09:05:55Z",
+    "finishedAt": "2026-12-08T09:06:53Z"
+  },
+  "types": {
+    "workspaceNative": 0,
+    "includesOriginalParity": true,
+    "privateOwnerStrictNative": 0,
+    "roots": [
+      "tests/functional-parity/installed-process.ts",
+      "tests/functional-parity/installed-process.test.ts"
+    ],
+    "priorEightRootStrictNative": 2,
+    "priorNotRerunOrWaived": true
+  },
+  "catalog": {
+    "native": 0,
+    "cases": 48,
+    "owners": [
+      {
+        "file": "tests/functional-parity/installed-process.test.ts",
+        "cases": 17
+      },
+      {
+        "file": "tests/functional-parity/functional-parity.test.ts",
+        "cases": 30
+      },
+      {
+        "file": "packages/cli/src/cli/anthropic-tool-history-process.test.ts",
+        "cases": 1
+      }
+    ],
+    "identityUnchangedFromPriorPilot": true,
+    "registrationsNotBodyCredit": true,
+    "sourceFiles": [
+      {
+        "file": "tests/functional-parity/installed-process.test.ts",
+        "sha256": "100c98c2470449042d3de9b1dd45baf28a40778cfe4367f1630ec2ede21272cb"
+      },
+      {
+        "file": "tests/functional-parity/functional-parity.test.ts",
+        "sha256": "516ebccbaf1dffcf16f30928e442772d35b8dbde0672916fdc89b62741bb4b4c"
+      },
+      {
+        "file": "packages/cli/src/cli/anthropic-tool-history-process.test.ts",
+        "sha256": "477e3ff141cc62aa530977b21326adb4e3b4c26eb189ecd237794d5c83419e02"
+      }
+    ],
+    "provenance": {
+      "versions": {
+        "node": "24.15.0",
+        "acorn": "8.16.0",
+        "ada": "3.4.4",
+        "amaro": "1.1.8",
+        "ares": "1.34.6",
+        "brotli": "1.2.0",
+        "cldr": "48.0",
+        "icu": "78.2",
+        "llhttp": "9.3.1",
+        "merve": "1.2.2",
+        "modules": "137",
+        "napi": "10",
+        "nbytes": "0.1.3",
+        "ncrypto": "0.0.1",
+        "nghttp2": "1.68.0",
+        "openssl": "3.5.5",
+        "simdjson": "4.5.0",
+        "simdutf": "6.4.0",
+        "sqlite": "3.51.3",
+        "tz": "2026a",
+        "undici": "7.24.4",
+        "unicode": "17.0",
+        "uv": "1.51.0",
+        "uvwasi": "0.0.23",
+        "v8": "13.6.233.17-node.48",
+        "zlib": "1.3.1-e00f703",
+        "zstd": "1.5.7"
+      },
+      "platform": "linux",
+      "arch": "x64",
+      "kernel": "6.18.33.2-microsoft-standard-WSL2",
+      "visibleCpus": 28,
+      "availableParallelism": 2,
+      "totalMemoryBytes": 33540456448,
+      "cpuModels": [
+        "Intel(R) Core(TM) i7-14700KF"
+      ],
+      "cgroups": {
+        "cpu.max": "200000 100000",
+        "memory.max": "8589934592",
+        "pids.max": "256"
+      },
+      "vitest": "5.0.3",
+      "playwright": "1.63.0",
+      "ci": true,
+      "maxWorkers": 1,
+      "retry": 0
+    }
+  },
+  "observations": [
+    {
+      "name": "candidate-owner",
+      "records": 11,
+      "rows": [
+        {
+          "sequence": 1,
+          "testId": "-622743523_0_0",
+          "context": null,
+          "outcome": "helper-failure",
+          "code": null,
+          "signal": "SIGKILL",
+          "retired": true,
+          "executionMs": 501.6746209585108,
+          "cleanupMs": 13.32130003720522,
+          "timingsComplete": true
+        },
+        {
+          "sequence": 2,
+          "testId": "-622743523_0_1",
+          "context": null,
+          "outcome": "helper-failure",
+          "code": null,
+          "signal": "SIGKILL",
+          "retired": true,
+          "executionMs": 16.67478500166908,
+          "cleanupMs": 5.590879998635501,
+          "timingsComplete": true
+        },
+        {
+          "sequence": 8,
+          "testId": "-622743523_1_0",
+          "context": null,
+          "outcome": "native-result",
+          "code": 0,
+          "signal": null,
+          "retired": true,
+          "executionMs": 124.99692098936066,
+          "cleanupMs": 0.020535022486001253,
+          "timingsComplete": true
+        },
+        {
+          "sequence": 9,
+          "testId": "-622743523_1_0",
+          "context": null,
+          "outcome": "helper-failure",
+          "code": null,
+          "signal": "SIGKILL",
+          "retired": true,
+          "executionMs": 1049.7466690139845,
+          "cleanupMs": 16.503027989529073,
+          "timingsComplete": true
+        },
+        {
+          "sequence": 10,
+          "testId": "-622743523_1_2",
+          "context": null,
+          "outcome": "helper-failure",
+          "code": null,
+          "signal": "SIGKILL",
+          "retired": true,
+          "executionMs": 2016.3690350018442,
+          "cleanupMs": 16.44213596591726,
+          "timingsComplete": true
+        },
+        {
+          "sequence": 11,
+          "testId": "-622743523_1_2",
+          "context": null,
+          "outcome": "native-result",
+          "code": 0,
+          "signal": null,
+          "retired": true,
+          "executionMs": 20.59186896076426,
+          "cleanupMs": 0.01491903094574809,
+          "timingsComplete": true
+        },
+        {
+          "sequence": 12,
+          "testId": "-622743523_1_3",
+          "context": null,
+          "outcome": "helper-failure",
+          "code": null,
+          "signal": "SIGKILL",
+          "retired": true,
+          "executionMs": 50.17235002014786,
+          "cleanupMs": 16.479621990583837,
+          "timingsComplete": true
+        },
+        {
+          "sequence": 13,
+          "testId": "-622743523_1_3",
+          "context": null,
+          "outcome": "native-result",
+          "code": 0,
+          "signal": null,
+          "retired": true,
+          "executionMs": 20.387547032441944,
+          "cleanupMs": 0.017485988792032003,
+          "timingsComplete": true
+        },
+        {
+          "sequence": 14,
+          "testId": "-622743523_1_4",
+          "context": null,
+          "outcome": "native-result",
+          "code": 0,
+          "signal": null,
+          "retired": true,
+          "executionMs": 61.95408903295174,
+          "cleanupMs": 10.986234992742538,
+          "timingsComplete": true
+        },
+        {
+          "sequence": 15,
+          "testId": "-622743523_1_5",
+          "context": null,
+          "outcome": "native-result",
+          "code": 7,
+          "signal": null,
+          "retired": true,
+          "executionMs": 61.41184101579711,
+          "cleanupMs": 11.083864024840295,
+          "timingsComplete": true
+        },
+        {
+          "sequence": 16,
+          "testId": "-622743523_1_6",
+          "context": null,
+          "outcome": "owner-failure",
+          "code": null,
+          "signal": "SIGKILL",
+          "retired": true,
+          "executionMs": null,
+          "cleanupMs": 16.390340984798968,
+          "timingsComplete": false
+        }
+      ],
+      "authority": "Uninterceptedconsoleobservationsonly;controlledtestsalsospy/assertotherrecords. Not a completeoperationcensus,case verdict,pureCPUorcallback-onlytime."
+    },
+    {
+      "name": "fresh-owner",
+      "records": 11,
+      "rows": [
+        {
+          "sequence": 1,
+          "testId": "-622743523_0_0",
+          "context": null,
+          "outcome": "helper-failure",
+          "code": null,
+          "signal": "SIGKILL",
+          "retired": true,
+          "executionMs": 491.27754697110504,
+          "cleanupMs": 5.812212999444455,
+          "timingsComplete": true
+        },
+        {
+          "sequence": 2,
+          "testId": "-622743523_0_1",
+          "context": null,
+          "outcome": "helper-failure",
+          "code": null,
+          "signal": "SIGKILL",
+          "retired": true,
+          "executionMs": 16.797014977782965,
+          "cleanupMs": 5.751568009145558,
+          "timingsComplete": true
+        },
+        {
+          "sequence": 8,
+          "testId": "-622743523_1_0",
+          "context": null,
+          "outcome": "native-result",
+          "code": 0,
+          "signal": null,
+          "retired": true,
+          "executionMs": 123.93575999885798,
+          "cleanupMs": 0.03292097244411707,
+          "timingsComplete": true
+        },
+        {
+          "sequence": 9,
+          "testId": "-622743523_1_0",
+          "context": null,
+          "outcome": "helper-failure",
+          "code": null,
+          "signal": "SIGKILL",
+          "retired": true,
+          "executionMs": 1050.162450002972,
+          "cleanupMs": 16.46642596460879,
+          "timingsComplete": true
+        },
+        {
+          "sequence": 10,
+          "testId": "-622743523_1_2",
+          "context": null,
+          "outcome": "helper-failure",
+          "code": null,
+          "signal": "SIGKILL",
+          "retired": true,
+          "executionMs": 2002.6720390305854,
+          "cleanupMs": 17.84752798266709,
+          "timingsComplete": true
+        },
+        {
+          "sequence": 11,
+          "testId": "-622743523_1_2",
+          "context": null,
+          "outcome": "native-result",
+          "code": 0,
+          "signal": null,
+          "retired": true,
+          "executionMs": 20.797253004275262,
+          "cleanupMs": 0.017310958355665207,
+          "timingsComplete": true
+        },
+        {
+          "sequence": 12,
+          "testId": "-622743523_1_3",
+          "context": null,
+          "outcome": "helper-failure",
+          "code": null,
+          "signal": "SIGKILL",
+          "retired": true,
+          "executionMs": 45.35435698926449,
+          "cleanupMs": 16.3055129814893,
+          "timingsComplete": true
+        },
+        {
+          "sequence": 13,
+          "testId": "-622743523_1_3",
+          "context": null,
+          "outcome": "native-result",
+          "code": 0,
+          "signal": null,
+          "retired": true,
+          "executionMs": 20.378909015562385,
+          "cleanupMs": 0.017573998775333166,
+          "timingsComplete": true
+        },
+        {
+          "sequence": 14,
+          "testId": "-622743523_1_4",
+          "context": null,
+          "outcome": "native-result",
+          "code": 0,
+          "signal": null,
+          "retired": true,
+          "executionMs": 60.67777198040858,
+          "cleanupMs": 11.20871800230816,
+          "timingsComplete": true
+        },
+        {
+          "sequence": 15,
+          "testId": "-622743523_1_5",
+          "context": null,
+          "outcome": "native-result",
+          "code": 7,
+          "signal": null,
+          "retired": true,
+          "executionMs": 61.616212013177574,
+          "cleanupMs": 11.091478983871639,
+          "timingsComplete": true
+        },
+        {
+          "sequence": 16,
+          "testId": "-622743523_1_6",
+          "context": null,
+          "outcome": "owner-failure",
+          "code": null,
+          "signal": "SIGKILL",
+          "retired": true,
+          "executionMs": null,
+          "cleanupMs": 16.343381954357028,
+          "timingsComplete": false
+        }
+      ],
+      "authority": "Uninterceptedconsoleobservationsonly;controlledtestsalsospy/assertotherrecords. Not a completeoperationcensus,case verdict,pureCPUorcallback-onlytime."
+    }
+  ],
+  "resources": [
+    {
+      "file": "old-node/container.json",
+      "image": "sha256:80e321d859e45a09a1e07244708490f70f595adc8ab983519a9b591f36fbf038",
+      "stateExitCode": 1,
+      "status": "exited",
+      "init": true,
+      "network": "none",
+      "cpuNano": 2000000000,
+      "memoryBytes": 8589934592,
+      "pidsLimit": 256
+    },
+    {
+      "file": "old-owner-hostconfig.json",
+      "image": "sha256:80e321d859e45a09a1e07244708490f70f595adc8ab983519a9b591f36fbf038",
+      "stateExitCode": 0,
+      "status": "created",
+      "init": true,
+      "network": "none",
+      "cpuNano": 2000000000,
+      "memoryBytes": 8589934592,
+      "pidsLimit": 256
+    },
+    {
+      "file": "candidate-node/container.json",
+      "image": "sha256:80e321d859e45a09a1e07244708490f70f595adc8ab983519a9b591f36fbf038",
+      "stateExitCode": 0,
+      "status": "exited",
+      "init": true,
+      "network": "none",
+      "cpuNano": 2000000000,
+      "memoryBytes": 8589934592,
+      "pidsLimit": 256
+    },
+    {
+      "file": "candidate-owner-hostconfig.json",
+      "image": "sha256:80e321d859e45a09a1e07244708490f70f595adc8ab983519a9b591f36fbf038",
+      "stateExitCode": 0,
+      "status": "created",
+      "init": true,
+      "network": "none",
+      "cpuNano": 2000000000,
+      "memoryBytes": 8589934592,
+      "pidsLimit": 256
+    },
+    {
+      "file": "fresh-owner-hostconfig.json",
+      "image": "sha256:c08726dda521da2633e8ee2958558a7e7336f7b42acc36d54c4e2d5875353306",
+      "stateExitCode": 0,
+      "status": "created",
+      "init": true,
+      "network": "none",
+      "cpuNano": 2000000000,
+      "memoryBytes": 8589934592,
+      "pidsLimit": 256
+    },
+    {
+      "file": "image-check-container.json",
+      "image": "sha256:c08726dda521da2633e8ee2958558a7e7336f7b42acc36d54c4e2d5875353306",
+      "stateExitCode": 0,
+      "status": "exited",
+      "init": true,
+      "network": "none",
+      "cpuNano": 2000000000,
+      "memoryBytes": 8589934592,
+      "pidsLimit": 256
+    },
+    {
+      "file": "types-container.json",
+      "image": "sha256:c08726dda521da2633e8ee2958558a7e7336f7b42acc36d54c4e2d5875353306",
+      "stateExitCode": 0,
+      "status": "exited",
+      "init": true,
+      "network": "none",
+      "cpuNano": 2000000000,
+      "memoryBytes": 8589934592,
+      "pidsLimit": 256
+    },
+    {
+      "file": "catalog-container.json",
+      "image": "sha256:c08726dda521da2633e8ee2958558a7e7336f7b42acc36d54c4e2d5875353306",
+      "stateExitCode": 0,
+      "status": "exited",
+      "init": true,
+      "network": "none",
+      "cpuNano": 2000000000,
+      "memoryBytes": 8589934592,
+      "pidsLimit": 256
+    }
+  ],
+  "statusCounts": {
+    "done": 30,
+    "partial": 5,
+    "absent": 0,
+    "total": 35,
+    "closurePercent": 85.7
+  },
+  "decision": {
+    "PERF01": "PARTIAL;ownedsubprocessdurationpublicationimplementedandlocallyqualified,notwholeVitestcallback/hooks/FS/provider/worker-servercleanupbaseline or a saving.",
+    "newRootBrowserInstalled459Or3x48Campaign": false,
+    "newCI": false,
+    "assistantPush": false,
+    "sourceWorkOfSelectedControlsChanged": "Casecatalog48isunchangedbuttwoexisting0/7controlbodiesnowexerciseoff/onpublication. Prior87.291sremainsoldersource,not same-workperformance comparison.",
+    "next": "Usermanualpushforordinaryfreshsource/control/defaultoffintegrationifdesired;performance=trueactivationremainsseparateauthorization. No automaticdispatch/rerun/parent/JIT/threshold/security/service/dependencychange."
+  },
+  "priorFailures": {
+    "strict2AndObserverProtocolFailuresRetained": true,
+    "expectedNegativesAreNotProductFailures": true
+  },
+  "verification": {
+    "metadataOnly": true,
+    "inputs": 100,
+    "inputManifestSHA256": "42e675b37cd3d191505b348e0b42b61372154dc8f1a42215a1f4feefa8307df5",
+    "executedReaderSHA256": "7928a93f2f98b4d8b2a236d92cd0ba85f7457f9a0b218d483e58ff2b539bc49b",
+    "all2077ImageSourcesMatch": true,
+    "newProductBodyReplaysByAuditor": 0,
+    "documentationEditPreparation": {"tool": "edit", "failure": "Could not find exact compressed traceability text in first batched replacement; request rejected atomically.", "nativeExit": null, "correction": "Read exact existing text, remove unmatched/no-op replacements, then apply only matching targeted edits. No executable/index/test/API/body mutation before correction."},
+    "metadataNative": 0,
+    "metadataDriverNative": 0,
+    "metadataImage": "sha256:c08726dda521da2633e8ee2958558a7e7336f7b42acc36d54c4e2d5875353306",
+    "metadataOOMKilled": false,
+    "all100FrozenInputsUnchanged": true,
+    "resourceInterpretation": "Actual2CPU8GiB/pids256/init/networknone/noportsforlocalprofiles;createdHostConfigsnapshotsarenotbodyexitoutcomesorindependentin-bodycgroups/BuildKit/GitHubruntimeequivalence."
+  },
+  "controlCounts": {
+    "existingOwnerRegistrations": 17,
+    "addedOwnerRegistrations": 0,
+    "addedNodeRegistrations": 0,
+    "selectedOwnerCallbacks": {
+      "oldExpectedNegative": 1,
+      "retainedCandidate": 17,
+      "freshCandidate": 17
+    },
+    "oldOwnerFilteredNotRun": 16,
+    "oldOwnerExecutedSkipsClaimed": 0,
+    "oldNodeSelected": 1,
+    "candidateNodeSelected": 1,
+    "freshMandatoryNodeControls": 123,
+    "freshMandatoryPackagingControls": 10,
+    "publicCatalogRegistrations": 48,
+    "publicCatalogTestCallbacks": 0
+  },
+  "acceptance": {
+    "localFourFileImplementationQualified": true,
+    "originalBaselineAndOld144StillSourceBound": true,
+    "currentHostedIntegrationQualified": false,
+    "current144BenchmarkRun": false,
+    "callbackPureCPUWholeFixturePhaseCompletenessClaimed": false,
+    "priorStrict2AndObserverFailuresRetained": true
+  },
+  "gaps": [
+    "OptionalconsolepublicationisnotamandatorynewnativeJSONsidecarorcompleteoperationcensus;controlledspiesintentionallyinterceptsomerecords.",
+    "BeforeAlltestIdnullandhelper-modulecounterarenotgloballyuniqueprocessIDs;joinknowncaseIDswithactualartifactinvocationnamespace,neverassignnulltosubsequentbody. NoactualbeforeAll/459probeisclaimed.",
+    "Error.executionMsisnotcurrentlyforwardedbyexistingownederrorreceipts;retainnull/timingsCompletefalse,nofabricated0orpublicerrorDTOrepair.",
+    "No purecallback/hooks/FS/provider/worker-servercleanupbaseline orspeedup/billing/nativecause/flake-rateclaim."
+  ]
+}

@@ -9,6 +9,14 @@ import { compilerNodeArgs, run } from './installed-process.js';
 const output = 'synthetic-private-stdout';
 const diagnostic = 'synthetic-private-stderr';
 const script = (finish: string): string => `process.stdout.write(${JSON.stringify(output)}, () => process.stderr.write(${JSON.stringify(diagnostic)}, () => { ${finish} }));`;
+function timingRecord(calls: unknown[][]) {
+  expect(calls).toHaveLength(1);
+  expect(calls[0]![0]).toBe('[installed-process-phase]');
+  const record = JSON.parse(String(calls[0]![1]));
+  expect(Object.keys(record).sort()).toEqual(['cleanupMs', 'code', 'context', 'executionMs', 'outcome', 'retired', 'sequence', 'signal', 'testId', 'timingsComplete']);
+  expect(Number.isInteger(record.sequence) && record.sequence > 0).toBe(true);
+  return record;
+}
 
 describe('installed child native termination evidence', () => {
   it.each(['deadline', 'bytes'] as const)('joins actual close before rejecting %s and permits fixture retirement', async reason => {
@@ -39,7 +47,15 @@ describe('installed child native termination evidence', () => {
   });
 
   it('keeps spawn failure fatal while retiring its native close', async () => {
-    await expect(run('/synthetic-missing-installed-command', [], os.tmpdir(), process.env)).rejects.toMatchObject({ code: 'ENOENT' });
+    vi.stubEnv('PERF_TIMING', '1');
+    const info = vi.spyOn(console, 'info').mockImplementation(() => {});
+    try {
+      await expect(run('/synthetic-missing-installed-command', [], os.tmpdir(), process.env)).rejects.toMatchObject({ code: 'ENOENT' });
+      const record = timingRecord(info.mock.calls);
+      expect(record).toMatchObject({ code: 127, signal: null, retired: true, outcome: 'owner-failure', executionMs: null, timingsComplete: false });
+      expect(Number.isFinite(record.cleanupMs) && record.cleanupMs >= 0).toBe(true);
+      expect(JSON.stringify(record)).not.toContain('synthetic-missing-installed-command');
+    } finally { info.mockRestore(); vi.unstubAllEnvs(); }
   });
 
   it('flags only the exact TypeScript process without mutating compiler or application argv', () => {
@@ -58,11 +74,28 @@ describe('installed child native termination evidence', () => {
 
   it.each([0, 7])('preserves ordinary exit %s and exact captured channels without a signal receipt', async code => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const info = vi.spyOn(console, 'info').mockImplementation(() => {});
+    const testId = TestRunner.getCurrentTest()!.id;
+    const context = 'a'.repeat(40) + ':123:1';
     try {
-      const result = await run(process.execPath, ['-e', script(`process.exitCode = ${code};`)], os.tmpdir(), process.env);
-      expect(result).toEqual({ code, stdout: output, stderr: diagnostic });
-      expect(error).not.toHaveBeenCalled();
-    } finally { error.mockRestore(); }
+      for (const timing of [undefined, '1']) {
+        info.mockClear(); vi.stubEnv('PERF_TIMING', timing); vi.stubEnv('COVERAGE_CONTEXT', context);
+        const pending = run(process.execPath, ['-e', script(`process.exitCode = ${code};`), 'synthetic-private-argv'], os.tmpdir(), {
+          ...process.env, AIH_SYNTHETIC_PRIVATE_VALUE: 'synthetic-private-environment',
+        }, 'synthetic-private-stdin');
+        vi.stubEnv('PERF_TIMING', '0'); vi.stubEnv('COVERAGE_CONTEXT', 'synthetic-private-later-context');
+        expect(await pending).toEqual({ code, stdout: output, stderr: diagnostic });
+        expect(error).not.toHaveBeenCalled();
+        if (timing !== '1') expect(info).not.toHaveBeenCalled();
+        else {
+          const record = timingRecord(info.mock.calls);
+          expect(record).toMatchObject({ context, testId, code, signal: null, retired: true, outcome: 'native-result', timingsComplete: true });
+          expect(Number.isFinite(record.executionMs) && record.executionMs >= 0).toBe(true);
+          expect(Number.isFinite(record.cleanupMs) && record.cleanupMs >= 0).toBe(true);
+          for (const value of [output, diagnostic, 'synthetic-private', os.tmpdir()]) expect(JSON.stringify(record)).not.toContain(value);
+        }
+      }
+    } finally { info.mockRestore(); error.mockRestore(); vi.unstubAllEnvs(); }
   });
 
   it.each(['SIGTERM', 'SIGINT'] as const)('retains real %s without command/input/environment/output data in its receipt', async signal => {
@@ -70,17 +103,27 @@ describe('installed child native termination evidence', () => {
     const state = expect.getState();
     const owner = state.currentTestName;
     const getState = vi.spyOn(expect, 'getState').mockReturnValue(state);
+    const current = TestRunner.getCurrentTest();
+    const task = vi.spyOn(TestRunner, 'getCurrentTest');
+    const info = vi.spyOn(console, 'info').mockImplementation(() => {});
+    vi.stubEnv('PERF_TIMING', '1');
     try {
       const pending = run(process.execPath, ['-e', script(`process.kill(process.pid, ${JSON.stringify(signal)});`), 'synthetic-private-argv'], os.tmpdir(), {
         ...process.env, AIH_SYNTHETIC_PRIVATE_VALUE: 'synthetic-private-environment',
       }, 'synthetic-private-stdin');
       // A late close must retain its launch owner, not the next displayed test.
       getState.mockReturnValue({ ...state, currentTestName: 'unrelated later test' });
+      task.mockReturnValue({ ...current!, id: 'unrelated-later-task' });
       const result = await pending;
-      getState.mockRestore();
+      getState.mockRestore(); task.mockRestore();
       expect(result).toEqual({ code: null, stdout: output, stderr: diagnostic });
       expect(error).toHaveBeenCalledExactlyOnceWith('[installed-process] Native child termination.', { code: null, signal, testName: owner });
-    } finally { getState.mockRestore(); error.mockRestore(); }
+      const record = timingRecord(info.mock.calls);
+      expect(record).toMatchObject({ testId: current!.id, code: null, signal, retired: true, outcome: 'native-result', timingsComplete: true });
+      expect(Number.isFinite(record.executionMs) && record.executionMs >= 0).toBe(true);
+      expect(Number.isFinite(record.cleanupMs) && record.cleanupMs >= 0).toBe(true);
+      for (const value of [output, diagnostic, 'synthetic-private', 'unrelated-later-task']) expect(JSON.stringify(record)).not.toContain(value);
+    } finally { task.mockRestore(); info.mockRestore(); getState.mockRestore(); error.mockRestore(); vi.unstubAllEnvs(); }
   });
 });
 

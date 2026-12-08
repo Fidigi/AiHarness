@@ -120,7 +120,10 @@ trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 labels=()
-if "$timing_enabled"; then labels=(--label "ai-harness.timing=$container"); fi
+if "$timing_enabled"; then
+  labels=(--label "ai-harness.timing=$container")
+  docker_env+=(-e PERF_TIMING=1)
+fi
 timing create start
 docker create --init --name "$container" "${labels[@]}" "${docker_env[@]}" "$image" \
   npm test -- "$@" --reporter=default --reporter=json --reporter=/app/.docker/unit-outcomes.mjs --outputFile.json=/app/test-results/unit/vitest.json "${coverage_args[@]}" "${partial_args[@]}" >/dev/null
