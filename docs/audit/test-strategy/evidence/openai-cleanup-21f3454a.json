@@ -1,0 +1,249 @@
+{
+  "date": "2026-12-08",
+  "scope": "Oneauthorizedlocaldiagnostic,notrepairorCIretry. Firstunexpectedassertionfailurestopsfurtheradmissions. No repositoryexecutableedits/build-image/type/fullRoot/performance/CI/push.",
+  "source": {
+    "head": "21f3454a21f7ac072c8032ff807f62065b0af6ca",
+    "hostedFailureSource": "12062ab6e7d944c802fde861d721dd8d20a97cb1",
+    "image": "sha256:c08726dda521da2633e8ee2958558a7e7336f7b42acc36d54c4e2d5875353306",
+    "includedInputs": 2077,
+    "allImageBytesVerifiedBeforePrivateOverlayAndBrowser": true,
+    "ownerFiles": [
+      {
+        "file": "e2e/openai-live.spec.ts",
+        "bytes": 11598,
+        "sha256": "8e56465d1251cdb1626888d967e639332d4414271300cfac52de6be4fab595a4"
+      },
+      {
+        "file": "packages/server/src/index.ts",
+        "bytes": 84927,
+        "sha256": "375ab7acd522c61d5fd4ac42a1ea0c7ebcf57caf76e61a89342e1a375a9f5146"
+      },
+      {
+        "file": "packages/server/src/runtime/services.ts",
+        "bytes": 52372,
+        "sha256": "e474b7e48f4fd570dadf85a8eb8894c2ae920d6f053ee0d9fa390bce80288345"
+      },
+      {
+        "file": "packages/server/src/runtime/runtime-lifecycle.ts",
+        "bytes": 2249,
+        "sha256": "d670c88f0d653e42e47476443e182ff1e710c6ad6e7ca3cab5c9b87bb371effb"
+      },
+      {
+        "file": "packages/server/src/runtime/runtime-lifecycle.test.ts",
+        "bytes": 2029,
+        "sha256": "f36569b3698724627ec8be03811cabc9ecf446a08063dfb5b79a6033349252ff"
+      },
+      {
+        "file": "packages/server/src/api/proxy.ts",
+        "bytes": 55577,
+        "sha256": "b561dffbdcd4b81cf05ab8217b0ea3eb6e4bcefbdfdf8d258718f1076913aaca"
+      },
+      {
+        "file": "packages/server/src/api/sidebar-routes.ts",
+        "bytes": 4411,
+        "sha256": "e427ba7d80ebbcf6a9573ccede0303c1b781fd1b3327f17e21d548cbb21aec3f"
+      },
+      {
+        "file": "packages/server/src/runtime/sidebar-state.ts",
+        "bytes": 8669,
+        "sha256": "a2fd442c19c6a91b119f47ca4288b23aa33c8485a9bf68db31669b2e1b2b6e0d"
+      },
+      {
+        "file": "packages/core/src/agent/runtime.ts",
+        "bytes": 114078,
+        "sha256": "344a16b5878b934bf1d68a51475d79cb3f97ed66ded471eb37d8bd58ddeb1639"
+      }
+    ],
+    "extraSourceReview": {
+      "file": "packages/server/src/runtime/sidebar-lock.ts",
+      "sha256": "45304e13cfc42cafef000eef96e9b934ab867fabc0ca2b15decb6de69e675708",
+      "reviewOnlyAfterStoppedProfile": true
+    },
+    "privateOverlay": {
+      "file": "e2e/openai-live.spec.ts",
+      "sourceSHA256": "8e56465d1251cdb1626888d967e639332d4414271300cfac52de6be4fab595a4",
+      "probeSHA256": "4257bf07dee04ed88e7308b7762130dc7f3d827d63f1a708848e04cd569ddac6",
+      "observerSHA256": "020c251bc5ed6fa23d382b3e0d114ab081b7ad9db5d7a7a83275a6241f0ab7bb"
+    },
+    "executedFilesEqualPrepared": true,
+    "config": "Originalplaywright.config.ts/Chromium/defaultbridge/noports/worker1/retry0/30000mscaseparent;originalfunctionalassertionspreserved",
+    "resources": {
+      "network": "bridge",
+      "cpus": 2,
+      "memoryGiB": 8,
+      "pids": 256,
+      "shmGiB": 1,
+      "init": true,
+      "publishedPorts": []
+    }
+  },
+  "native": {
+    "runner": 1,
+    "driver": 1,
+    "container": 1,
+    "oomKilled": false,
+    "selectedBodies": 1,
+    "passed": 0,
+    "failed": 1,
+    "retry": 0,
+    "chargedDurationMs": 6265,
+    "case": {
+      "file": "openai-live.spec.ts",
+      "id": "0bec89a762a01f767ea7-8bec45689956c2e3b621",
+      "title": "explicit OpenAI R/D Settings retains the native dialect, static import and private R history for the shared ID"
+    },
+    "surfacedError": "Expected 'input_image';second synthetic request contained '[Image omitted: could not be converted or resized below the inline image size limit.]'.",
+    "errorStack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoContain\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // indexOf\u001b[22m\n\nExpected substring: \u001b[32m\"input_image\"\u001b[39m\nReceived string:    \u001b[31m\"{\\\"model\\\":\\\"gpt-6-luna\\\",\\\"input\\\":[{\\\"role\\\":\\\"developer\\\",\\\"content\\\":\\\"You are an expert coding assistant operating inside AiHarness, a coding agent harness. You help users by reading files, executing commands, editing code, and writing new files.\\\\n\\\\n<cwd>\\\\n/tmp/aih-oa-web-Q9F7Hg/work\\\\n</cwd>\\\"},{\\\"role\\\":\\\"user\\\",\\\"content\\\":\\\"Exercise native OpenAI\\\"},{\\\"type\\\":\\\"message\\\",\\\"role\\\":\\\"assistant\\\",\\\"content\\\":[{\\\"type\\\":\\\"output_text\\\",\\\"text\\\":\\\"Native OpenAI R wire received.\\\",\\\"annotations\\\":[]}],\\\"status\\\":\\\"completed\\\",\\\"id\\\":\\\"msg_aih_1\\\"},{\\\"role\\\":\\\"user\\\",\\\"content\\\":\\\"[Custom Message: review:browser-image]\\\\nNative image context\\\\n[Image omitted: could not be converted or resized below the inline image size limit.]\\\"}],\\\"stream\\\":true,\\\"store\\\":false,\\\"reasoning\\\":{\\\"effort\\\":\\\"none\\\"},\\\"prompt_cache_key\\\":\\\"0169d41d-49c2-42ea-806a-95d85c38a4a2\\\"}\"\u001b[39m\n    at /app/e2e/openai-live.spec.ts:87:137",
+    "earlyAssertionNotOriginalHostedENOTEMPTY": true,
+    "imageConversionOrOmissionCause": "UNKNOWN;no explicitnativeSIGSEGV/OOMorparenttimeoutconclusionfromfallbacktext. Not investigated/repaired inthisscope."
+  },
+  "observations": {
+    "rows": 662,
+    "processPid": 148,
+    "markers": [
+      {
+        "sequence": 1,
+        "pid": 148,
+        "clockMs": 1181.981047,
+        "phase": "root-created",
+        "kind": "marker",
+        "name": "root-created",
+        "pending": [],
+        "dropped": 0
+      },
+      {
+        "sequence": 654,
+        "pid": 148,
+        "clockMs": 7013.978458,
+        "phase": "teardown-enter",
+        "kind": "marker",
+        "name": "teardown-enter",
+        "pending": [],
+        "dropped": 0
+      },
+      {
+        "sequence": 655,
+        "pid": 148,
+        "clockMs": 7032.09277,
+        "phase": "before-stop",
+        "kind": "marker",
+        "name": "before-stop",
+        "pending": [],
+        "dropped": 0
+      },
+      {
+        "sequence": 656,
+        "pid": 148,
+        "clockMs": 7034.240495,
+        "phase": "after-stop",
+        "kind": "marker",
+        "name": "after-stop",
+        "pending": [],
+        "dropped": 0
+      },
+      {
+        "sequence": 657,
+        "pid": 148,
+        "clockMs": 7034.365971,
+        "phase": "before-env-restore",
+        "kind": "marker",
+        "name": "before-env-restore",
+        "pending": [],
+        "dropped": 0
+      },
+      {
+        "sequence": 658,
+        "pid": 148,
+        "clockMs": 7034.396183,
+        "phase": "before-rm",
+        "kind": "marker",
+        "name": "before-rm",
+        "pending": [],
+        "dropped": 0
+      },
+      {
+        "sequence": 661,
+        "pid": 148,
+        "clockMs": 7037.1162,
+        "phase": "after-rm",
+        "kind": "marker",
+        "name": "after-rm",
+        "pending": [],
+        "dropped": 0
+      }
+    ],
+    "stopCallMs": 2.1477249999998094,
+    "removeCorridorMs": 2.720017000000553,
+    "observedStartsAfterStopExceptOwnerRm": 0,
+    "pendingAtMarkers": 0,
+    "dropped": 0,
+    "ENOTEMPTYReproduced": false,
+    "partialPathOnly": true,
+    "authority": "OnlyinstrumentedpublicfsPromisescall/settlementobservationsinthetestprocess;notFileHandlewrites,descriptor-relative/proc/self/fdaliases,Nodeinternalrecursivecalls,kernelIO,worker/descendant/backgroundcensus. Wrappermicrotasks/stacks/consolecanperturbtiming;returnedoriginalpromises. EarlierassertionpreventsfullGitHubpath/post-reloadinspection. Noobservedpost-stopstartsdoesNOTproveno writes/retirement/absenceofrace."
+  },
+  "retention": {
+    "nativeJSON": true,
+    "console": true,
+    "nativeHTML": true,
+    "HTMLAssetZIP": {
+      "file": "output/html/data/eb3c735c968b8836c8a316dfca7ae96fdc7d081a.zip",
+      "bytes": 2520659,
+      "sha256": "a73948096174c05ffae2e024233df95106dbc687285215650c76f21d3a5af2e4",
+      "entries": 192,
+      "advertisedInflatedBytes": 5877562,
+      "structurallyReadableWithoutExtraction": true
+    },
+    "originalDefaultTestResultsDirectoryCopied": false,
+    "limitation": "NativeJSONreferencesoriginal/app/test-results/trace.zip;thatdirectorywasnotcopiedbytheprivateprobe. HTMLassetZIPisretained;doNOTclaimtheoriginalreferencedpathwasexported/canonicalREL04collectorqualification."
+  },
+  "sourceFindings": [
+    {
+      "file": "packages/server/src/index.ts",
+      "finding": "shutdownRuntimeServices waits2sforinitialization and6sforclose+flush;lateinitializationclosurecanbedetached;closeandflushUsagestartinparallel. stopalsohas5sforce-close/10sHTTPbound. Theseareboundedbest-effortshutdowns,notall-workquiescenceproof. HittinganyboundinoriginalCIisunobserved."
+    },
+    {
+      "file": "packages/server/src/api/proxy.ts",
+      "finding": "flushUsageawaitsthecurrentusageWritepromise;recordUsagecanqueueanotherpromise. Potentialshutdownorderinggap,NOTprovenlatewriterinCI."
+    },
+    {
+      "file": "packages/server/src/api/sidebar-routes.ts",
+      "finding": "acknowledgeReadchecksrequestlifetimebeforestorewrite;asyncfilesystemworkcanoutliveconnectionretirement. withSidebarLockinitiallymkdirsparentandusesfd-relativepaths. Potentialcandidate,NOTobservedpost-stopwriterinthisprobe/CI."
+    },
+    {
+      "file": "packages/server/src/runtime/runtime-lifecycle.test.ts",
+      "finding": "Existingtwocontrolscoveridempotence/cleanupattemptsanddeadlinecompletion,notpost-stopfilesystemquiescence;no newrepositorytestadded."
+    }
+  ],
+  "decision": {
+    "hostedCI48072398594": "FAILURE/ENOTEMPTYunchanged",
+    "localProbe": "FAILURE/differentimage-assertion;NOThealthyENOTEMPTYnegativecontrol",
+    "rootCause": "UNKNOWN",
+    "patch": "NONE",
+    "rerun": "NONE",
+    "next": "SeparatefinitecontrolledHTTP/filesystem-lifetimeproposalwouldneedapproval;doNOTretrybrowseruntilgreen,blindrmretry/ignoreerror,changeassertion/parent/JIT/productorclaimnativecausecure. Currentadmissionsstopped."
+  },
+  "statusCounts": {
+    "done": 30,
+    "partial": 5,
+    "absent": 0,
+    "total": 35,
+    "closurePercent": 85.7
+  },
+  "verification": {
+    "metadataOnly": true,
+    "frozenInputs": 33,
+    "inputManifestSHA256": "1a71c8436fe17559b4267e9a6b766142228bd8e119c8e9b15bd7bfe600faae82",
+    "executedReaderSHA256": "4473dc938718cdaf87761d59fc8c0b436ea6c3d645c8c23939d17428096c7833",
+    "bodyReplaysByMetadataReader": 0,
+    "metadataNative": 0,
+    "metadataImage": "sha256:c08726dda521da2633e8ee2958558a7e7336f7b42acc36d54c4e2d5875353306",
+    "metadataNonOOM": true,
+    "all33FrozenInputsUnchanged": true
+  },
+  "documentationLibraryReview": {
+    "library": "Node.js",
+    "requestedVersion": "24.15.0",
+    "servedVersion": "24.17.0",
+    "topic": "module.syncBuiltinESMExports;actual24.15bindingidentityselfcheckpassesbeforebody"
+  }
+}
