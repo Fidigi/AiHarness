@@ -36,9 +36,9 @@ function deferred<T = void>() {
 async function heldRead() {
   const runtimeClosed = deferred(), serverClosed = deferred(), responseClosed = deferred(), admitted = deferred(), release = deferred(), acknowledged = deferred();
   await stop(); await launch(() => runtimeClosed.resolve());
-  const session = await (await sessionPost('', { cwd, title: 'Shutdown publication' })).json();
-  const message = await (await sessionPost(`/${session.id}/messages`, { role: 'assistant', content: 'Durable shutdown tail' })).json();
-  const state = await (await fetch(`${base}/api/agent/sessions/${session.id}/state`, { headers: headers() })).json();
+  const session = await (await sessionPost('', { cwd, title: 'Shutdown publication' })).json() as { id: string };
+  const message = await (await sessionPost(`/${session.id}/messages`, { role: 'assistant', content: 'Durable shutdown tail' })).json() as { id: string };
+  const state = await (await fetch(`${base}/api/agent/sessions/${session.id}/state`, { headers: headers() })).json() as { session: { messagePage: { readEpoch: string } } };
   const receipt = { sessionId: session.id, messageId: message.id, cwd, epoch: state.session.messagePage.readEpoch };
   const originalRename = filesystem.rename, originalEmit = http.Server.prototype.emit, originalAck = SidebarStateStore.prototype.acknowledgeRead;
   filesystem.rename = async (from, to) => {
@@ -46,7 +46,7 @@ async function heldRead() {
     return originalRename(from, to);
   };
   syncBuiltinESMExports();
-  http.Server.prototype.emit = function (event, ...args) {
+  http.Server.prototype.emit = function (event: string | symbol, ...args: any[]) {
     if (event === 'request' && args[0].url === '/api/sessions/ui-state/read') {
       this.once('close', () => serverClosed.resolve());
       args[1].once('close', () => responseClosed.resolve());
