@@ -329,6 +329,28 @@ async function begin(page: Page, mode: string) {
   return { id: session.id, key, connections };
 }
 
+test('a side pane reads inherited tool output and images without dispatching tools or changing the parent', async ({ page }) => {
+  const { id } = await begin(page, 'rich');
+  await gate(`${id}-tool`); await gate(`${id}-finish`);
+  await expect(page.getByRole('heading', { name: 'Durable answer' })).toBeVisible();
+  const created = await page.request.post(`${base}/api/sessions/${id}/side-chats`, { data: {} });
+  expect(created.status()).toBe(201); const side = await created.json();
+  const address = page.url(), count = calls.get(id);
+  await page.getByRole('button', { name: 'Side chats', exact: true }).click();
+  const pane = page.getByRole('complementary', { name: 'Side chats' });
+  await expect(pane.getByText('Side chat starts here')).toBeVisible();
+  await expect(pane.getByRole('log')).toContainText('Native structured result');
+  await expect(pane.getByRole('img', { name: 'reading.png' })).toBeVisible();
+  // The graph copies displayable blocks, not the parent's private execution metadata.
+  await expect(page.locator('.chat-view .generic-tool-progress[data-status="completed"]')).toBeVisible();
+  const sideState = await state(page, side.id);
+  expect(sideState.session.messages.find(message => message.role === 'tool')).not.toHaveProperty('metadata.toolProgress');
+  await expect(pane.locator('.generic-tool-progress')).toHaveCount(0);
+  await expect(pane.getByRole('table')).toContainText('Ready');
+  await expect(page).toHaveURL(address); expect(calls.get(id)).toBe(count);
+  expect(sideState.run).toBeFalsy();
+});
+
 test('native /side stays beside a live parent, resumes after reconnect and opens a side search hit', async ({ page }) => {
   const { id, key } = await begin(page, 'sideparent');
   const parent = page.locator('.chat-view'), composer = parent.getByRole('textbox', { name: 'Message composer', exact: true });

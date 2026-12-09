@@ -16,7 +16,7 @@ import { useI18n } from '../hooks/useI18n';
 import { registerFeatureLocaleMessages } from '../i18n/registry';
 import { canSyncCanonicalSession, captureCanonicalRunGuard, captureInteractionReplyGuard, interactionReplyComparison, getSessionRecord, getRunAuthority, getStoredRun, useSessionStore, type RunRequestGuard } from '../store/session-store';
 import { usePreferences } from '../store/preferences';
-import MarkdownContent from './MarkdownContent';
+import TranscriptOutput from './TranscriptOutput';
 import { applyCodemodeProgress, codemodeDetails } from './codemode-state';
 import { applyToolProgress } from './tool-progress-state';
 import ToolProgressBoundary from './ToolProgressBoundary';
@@ -2528,7 +2528,6 @@ function renderMessage(message: Message, reasoningOpen: boolean, t: TranslationF
   const codeDetails = message.name === 'codemode' && message.toolCallId
     ? codemodeDetails(message.metadata?.codemode, message.toolCallId) : undefined;
   const reasoning = message.blocks?.filter(block => block.type === 'reasoning') ?? [];
-  const images = message.blocks?.filter(block => block.type === 'image') ?? [];
   const toolBlocks = message.blocks?.filter(block => block.type === 'tool_call' || block.type === 'tool_result' || block.type === 'command') ?? [];
   const hasWrittenFiles = toolBlocks.some(block => (block.type === 'tool_call' || block.type === 'tool_result') && /(?:write|edit|patch|create|save)/i.test(block.name ?? ''));
   const processCount = reasoning.length + toolBlocks.length;
@@ -2572,15 +2571,8 @@ function renderMessage(message: Message, reasoningOpen: boolean, t: TranslationF
       {message.role === 'tool' && message.name && message.name !== 'codemode' && message.toolCallId && <ToolProgressBoundary
         key={`${message.id}:${message.toolCallId}`} terminal value={message.metadata?.toolProgress}
         toolCallId={message.toolCallId} toolName={message.name} />}
-      {(((!codeDetails||displayContent!==undefined) && (displayContent??message.content)) || images.length > 0) && <section className="message-output" aria-label={message.role === 'assistant' ? t('chat.response') : undefined}>
-        {(displayContent??message.content) && <MarkdownContent content={displayContent ?? message.content}
-          transcript keepLineBreaks={message.role === 'user'} diagramScope={diagramScope} />}
-        {images.map((block, index) => block.type === 'image' && (
-          <a className="message-image" href={block.url} target="_blank" rel="noopener noreferrer" key={`image-${index}`}>
-            <img src={block.url} alt={block.name || 'Attachment'} loading="lazy" />
-          </a>
-        ))}
-      </section>}
+      <TranscriptOutput message={message} text={displayContent ?? message.content} t={t} diagramScope={diagramScope}
+        suppressTextOnly={!!codeDetails && displayContent === undefined} />
       {hasWrittenFiles && <Suspense fallback={null}><WrittenFiles blocks={toolBlocks} t={t} openFile={openWorkspaceFile} /></Suspense>}
     </>
   );

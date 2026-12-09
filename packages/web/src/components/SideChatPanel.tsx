@@ -5,6 +5,8 @@ import { registerFeatureLocaleMessages } from '../i18n/registry';
 import { deleteSession, getAgentState, getSessionMessages, startAgentRun, stopAgentRun, streamAgentEvents, type ApiSession } from '../services/api';
 import { createSideChat, listSideChats, type SideChatRow } from '../services/side-chat';
 import MarkdownContent from './MarkdownContent';
+import TranscriptOutput from './TranscriptOutput';
+import ToolProgressBoundary from './ToolProgressBoundary';
 import { readSidePreference, writeSidePreference } from './side-view';
 import './side-chat.css';
 
@@ -220,13 +222,15 @@ function SideConversation({ cwd, id, parentId, seed, consumeSeed, anchor, onDele
       {older && <button type="button" onClick={() => setReturnedToTail(anchor)}>{t('chat.backToBottom')}</button>}
       {messages?.map(message => <div key={message.id}>
         {message.parentMessageId === boundary && divider}
-        {(message.role === 'user' || message.role === 'assistant') && <article ref={message.id === anchor ? hit : undefined}>
-          <strong>{message.role === 'user' ? t('side.prompt') : t('side.title')}</strong>
-          <MarkdownContent content={message.content} compact keepLineBreaks={message.role === 'user'} />
+        {(message.role === 'user' || message.role === 'assistant' || message.role === 'tool') && <article ref={message.id === anchor ? hit : undefined}>
+          <strong>{message.role === 'tool' ? message.name || t('chat.role.tool') : t(`chat.role.${message.role}`)}</strong>
+          {message.role === 'tool' && message.name && message.name !== 'codemode' && message.toolCallId && <ToolProgressBoundary
+            terminal value={message.metadata?.toolProgress} toolCallId={message.toolCallId} toolName={message.name} />}
+          <TranscriptOutput message={message} text={message.content} t={t} />
         </article>}
       </div>)}
       {session?.activeLeafId === boundary && session && divider}
-      {partial && <div className="side-chat-partial"><MarkdownContent content={partial} compact /></div>}
+      {partial && <div className="side-chat-partial"><MarkdownContent content={partial} transcript /></div>}
       <div ref={end} />
     </div>
     {error && <p role="alert">{error}</p>}
