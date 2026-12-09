@@ -1,0 +1,54 @@
+{
+  "platform": "pi-web",
+  "batch": "ready-offline",
+  "passed": false,
+  "transport": "real PTY, 100 columns x 32 rows",
+  "steps": [
+    {
+      "label": "interactive startup",
+      "observed": true
+    },
+    {
+      "label": "extension startup completed",
+      "observed": true
+    },
+    {
+      "label": "widget",
+      "observed": true
+    },
+    {
+      "label": "custom TUI message renderer",
+      "observed": true
+    },
+    {
+      "label": "custom component",
+      "observed": true
+    },
+    {
+      "label": "custom input and redraw",
+      "observed": true
+    },
+    {
+      "label": "custom completion",
+      "observed": true
+    }
+  ],
+  "argv": [
+    "/audit/pi-web/node_modules/@earendil-works/pi-coding-agent/dist/cli.js",
+    "--no-session",
+    "--no-extensions",
+    "--no-mcp",
+    "--no-skills",
+    "--no-prompt-templates",
+    "--provider",
+    "audit-loopback",
+    "--model",
+    "audit-model",
+    "--thinking",
+    "off",
+    "-e",
+    "/audit-fixture/agent/extensions/audit.js"
+  ],
+  "providerCalls": 1,
+  "error": "AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n\n1 !== 0\n\n    at file:///audit/scripts/tui-v2.mjs:18:68\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)"
+}

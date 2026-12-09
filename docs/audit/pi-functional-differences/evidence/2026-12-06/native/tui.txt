@@ -1,0 +1,1086 @@
+ AiHarness CLI v0.1.0 · Prêt                                                                        
+Audit native plugin ready                                                                           
+────────────────────────────────────────────────────────────────────────────────────────────────────
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+────────────────────────────────────────────────────────────────────────────────────────────────────
+cwd /audit-fixture/project                                                                          
+session Nouvelle conversation [67ac9c2e-bf56-42cb-a1e0-9914790f8257] · memory (not saved)           
+model mock/mock-model · thinking off                                                                
+resources 0 skills · 0 prompts · 2 extensions · 0 instructions · 0 diagnostics                      
+context ~0/? tokens (estimate; effective session context)                                           
+active path · tokens ? · in ? out ? cache R/W ?/? · cost — (no requests)                            
+full history (all branches) · tokens ? · in ? out ? cache R/W ?/? · cost — (no requests)            
+editor ready · Enter send · /edit multiline                                                         
+>   AiHarness CLI v0.1.0 · Tapez /help pour afficher les commandes                                     
+Audit native plugin ready                                                                           
+────────────────────────────────────────────────────────────────────────────────────────────────────
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+────────────────────────────────────────────────────────────────────────────────────────────────────
+cwd /audit-fixture/project                                                                          
+session Nouvelle conversation [67ac9c2e-bf56-42cb-a1e0-9914790f8257] · memory (not saved)           
+model mock/mock-model · thinking off                                                                
+resources 0 skills · 0 prompts · 2 extensions · 0 instructions · 0 diagnostics                      
+context ~0/? tokens (estimate; effective session context)                                           
+active path · tokens ? · in ? out ? cache R/W ?/? · cost — (no requests)                            
+full history (all branches) · tokens ? · in ? out ? cache R/W ?/? · cost — (no requests)            
+editor ready · Enter send · /edit multiline                                                         
+>   AiHarness CLI v0.1.0 · Tapez /help pour afficher les commandes                                     
+Audit native plugin ready                                                                           
+────────────────────────────────────────────────────────────────────────────────────────────────────
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+────────────────────────────────────────────────────────────────────────────────────────────────────
+cwd /audit-fixture/project                                                                          
+session Nouvelle conversation [67ac9c2e-bf56-42cb-a1e0-9914790f8257] · memory (not saved)           
+model mock/mock-model · thinking off                                                                
+resources 0 skills · 0 prompts · 2 extensions · 0 instructions · 0 diagnostics                      
+context ~0/? tokens (estimate; effective session context)                                           
+active path · tokens ? · in ? out ? cache R/W ?/? · cost — (no requests)                            
+full history (all branches) · tokens ? · in ? out ? cache R/W ?/? · cost — (no requests)            
+editor ready · Enter send · /edit multiline                                                         
+Nouvelle conversation:   AiHarness CLI v0.1.0 · Tapez /help pour afficher les commandes                                     
+Audit native plugin ready                                                                           
+────────────────────────────────────────────────────────────────────────────────────────────────────
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+────────────────────────────────────────────────────────────────────────────────────────────────────
+cwd /audit-fixture/project                                                                          
+session Nouvelle conversation [67ac9c2e-bf56-42cb-a1e0-9914790f8257] · memory (not saved)           
+model mock/mock-model · thinking off                                                                
+resources 0 skills · 0 prompts · 2 extensions · 0 instructions · 0 diagnostics                      
+context ~0/? tokens (estimate; effective session context)                                           
+active path · tokens ? · in ? out ? cache R/W ?/? · cost — (no requests)                            
+full history (all branches) · tokens ? · in ? out ? cache R/W ?/? · cost — (no requests)            
+editor ready · Enter send · /edit multiline                                                         
+Nouvelle conversation:   AiHarness CLI v0.1.0 · Tapez /help pour afficher les commandes                                     
+Audit native plugin ready                                                                           
+────────────────────────────────────────────────────────────────────────────────────────────────────
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+────────────────────────────────────────────────────────────────────────────────────────────────────
+cwd /audit-fixture/project                                                                          
+session Nouvelle conversation [67ac9c2e-bf56-42cb-a1e0-9914790f8257] · memory (not saved)           
+model mock/mock-model · thinking off                                                                
+resources 0 skills · 0 prompts · 2 extensions · 0 instructions · 0 diagnostics                      
+context ~0/? tokens (estimate; effective session context)                                           
+active path · tokens ? · in ? out ? cache R/W ?/? · cost — (no requests)                            
+full history (all branches) · tokens ? · in ? out ? cache R/W ?/? · cost — (no requests)            
+editor ready · Enter send · /edit multiline                                                         
+Nouvelle conversation: /  AiHarness CLI v0.1.0 · Tapez /help pour afficher les commandes                                     
+Audit native plugin ready                                                                           
+────────────────────────────────────────────────────────────────────────────────────────────────────
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+────────────────────────────────────────────────────────────────────────────────────────────────────
+cwd /audit-fixture/project                                                                          
+session Nouvelle conversation [67ac9c2e-bf56-42cb-a1e0-9914790f8257] · memory (not saved)           
+model mock/mock-model · thinking off                                                                
+resources 0 skills · 0 prompts · 2 extensions · 0 instructions · 0 diagnostics                      
+context ~0/? tokens (estimate; effective session context)                                           
+active path · tokens ? · in ? out ? cache R/W ?/? · cost — (no requests)                            
+full history (all branches) · tokens ? · in ? out ? cache R/W ?/? · cost — (no requests)            
+editor ready · Enter send · /edit multiline                                                         
+Nouvelle conversation: /a  AiHarness CLI v0.1.0 · Tapez /help pour afficher les commandes                                     
+Audit native plugin ready                                                                           
+────────────────────────────────────────────────────────────────────────────────────────────────────
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+────────────────────────────────────────────────────────────────────────────────────────────────────
+cwd /audit-fixture/project                                                                          
+session Nouvelle conversation [67ac9c2e-bf56-42cb-a1e0-9914790f8257] · memory (not saved)           
+model mock/mock-model · thinking off                                                                
+resources 0 skills · 0 prompts · 2 extensions · 0 instructions · 0 diagnostics                      
+context ~0/? tokens (estimate; effective session context)                                           
+active path · tokens ? · in ? out ? cache R/W ?/? · cost — (no requests)                            
+full history (all branches) · tokens ? · in ? out ? cache R/W ?/? · cost — (no requests)            
+editor ready · Enter send · /edit multiline                                                         
+Nouvelle conversation: /au  AiHarness CLI v0.1.0 · Tapez /help pour afficher les commandes                                     
+Audit native plugin ready                                                                           
+────────────────────────────────────────────────────────────────────────────────────────────────────
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+────────────────────────────────────────────────────────────────────────────────────────────────────
+cwd /audit-fixture/project                                                                          
+session Nouvelle conversation [67ac9c2e-bf56-42cb-a1e0-9914790f8257] · memory (not saved)           
+model mock/mock-model · thinking off                                                                
+resources 0 skills · 0 prompts · 2 extensions · 0 instructions · 0 diagnostics                      
+context ~0/? tokens (estimate; effective session context)                                           
+active path · tokens ? · in ? out ? cache R/W ?/? · cost — (no requests)                            
+full history (all branches) · tokens ? · in ? out ? cache R/W ?/? · cost — (no requests)            
+editor ready · Enter send · /edit multiline                                                         
+Nouvelle conversation: /aud  AiHarness CLI v0.1.0 · Tapez /help pour afficher les commandes                                     
+Audit native plugin ready                                                                           
+────────────────────────────────────────────────────────────────────────────────────────────────────
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+────────────────────────────────────────────────────────────────────────────────────────────────────
+cwd /audit-fixture/project                                                                          
+session Nouvelle conversation [67ac9c2e-bf56-42cb-a1e0-9914790f8257] · memory (not saved)           
+model mock/mock-model · thinking off                                                                
+resources 0 skills · 0 prompts · 2 extensions · 0 instructions · 0 diagnostics                      
+context ~0/? tokens (estimate; effective session context)                                           
+active path · tokens ? · in ? out ? cache R/W ?/? · cost — (no requests)                            
+full history (all branches) · tokens ? · in ? out ? cache R/W ?/? · cost — (no requests)            
+editor ready · Enter send · /edit multiline                                                         
+Nouvelle conversation: /audi  AiHarness CLI v0.1.0 · Tapez /help pour afficher les commandes                                     
+Audit native plugin ready                                                                           
+────────────────────────────────────────────────────────────────────────────────────────────────────
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+────────────────────────────────────────────────────────────────────────────────────────────────────
+cwd /audit-fixture/project                                                                          
+session Nouvelle conversation [67ac9c2e-bf56-42cb-a1e0-9914790f8257] · memory (not saved)           
+model mock/mock-model · thinking off                                                                
+resources 0 skills · 0 prompts · 2 extensions · 0 instructions · 0 diagnostics                      
+context ~0/? tokens (estimate; effective session context)                                           
+active path · tokens ? · in ? out ? cache R/W ?/? · cost — (no requests)                            
+full history (all branches) · tokens ? · in ? out ? cache R/W ?/? · cost — (no requests)            
+editor ready · Enter send · /edit multiline                                                         
+Nouvelle conversation: /audit  AiHarness CLI v0.1.0 · Tapez /help pour afficher les commandes                                     
+Audit native plugin ready                                                                           
+────────────────────────────────────────────────────────────────────────────────────────────────────
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+────────────────────────────────────────────────────────────────────────────────────────────────────
+cwd /audit-fixture/project                                                                          
+session Nouvelle conversation [67ac9c2e-bf56-42cb-a1e0-9914790f8257] · memory (not saved)           
+model mock/mock-model · thinking off                                                                
+resources 0 skills · 0 prompts · 2 extensions · 0 instructions · 0 diagnostics                      
+context ~0/? tokens (estimate; effective session context)                                           
+active path · tokens ? · in ? out ? cache R/W ?/? · cost — (no requests)                            
+full history (all branches) · tokens ? · in ? out ? cache R/W ?/? · cost — (no requests)            
+editor ready · Enter send · /edit multiline                                                         
+Nouvelle conversation: /audit-  AiHarness CLI v0.1.0 · Tapez /help pour afficher les commandes                                     
+Audit native plugin ready                                                                           
+────────────────────────────────────────────────────────────────────────────────────────────────────
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+────────────────────────────────────────────────────────────────────────────────────────────────────
+cwd /audit-fixture/project                                                                          
+session Nouvelle conversation [67ac9c2e-bf56-42cb-a1e0-9914790f8257] · memory (not saved)           
+model mock/mock-model · thinking off                                                                
+resources 0 skills · 0 prompts · 2 extensions · 0 instructions · 0 diagnostics                      
+context ~0/? tokens (estimate; effective session context)                                           
+active path · tokens ? · in ? out ? cache R/W ?/? · cost — (no requests)                            
+full history (all branches) · tokens ? · in ? out ? cache R/W ?/? · cost — (no requests)            
+editor ready · Enter send · /edit multiline                                                         
+Nouvelle conversation: /audit-p  AiHarness CLI v0.1.0 · Tapez /help pour afficher les commandes                                     
+Audit native plugin ready                                                                           
+────────────────────────────────────────────────────────────────────────────────────────────────────
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+────────────────────────────────────────────────────────────────────────────────────────────────────
+cwd /audit-fixture/project                                                                          
+session Nouvelle conversation [67ac9c2e-bf56-42cb-a1e0-9914790f8257] · memory (not saved)           
+model mock/mock-model · thinking off                                                                
+resources 0 skills · 0 prompts · 2 extensions · 0 instructions · 0 diagnostics                      
+context ~0/? tokens (estimate; effective session context)                                           
+active path · tokens ? · in ? out ? cache R/W ?/? · cost — (no requests)                            
+full history (all branches) · tokens ? · in ? out ? cache R/W ?/? · cost — (no requests)            
+editor ready · Enter send · /edit multiline                                                         
+Nouvelle conversation: /audit-pa  AiHarness CLI v0.1.0 · Tapez /help pour afficher les commandes                                     
+Audit native plugin ready                                                                           
+────────────────────────────────────────────────────────────────────────────────────────────────────
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+────────────────────────────────────────────────────────────────────────────────────────────────────
+cwd /audit-fixture/project                                                                          
+session Nouvelle conversation [67ac9c2e-bf56-42cb-a1e0-9914790f8257] · memory (not saved)           
+model mock/mock-model · thinking off                                                                
+resources 0 skills · 0 prompts · 2 extensions · 0 instructions · 0 diagnostics                      
+context ~0/? tokens (estimate; effective session context)                                           
+active path · tokens ? · in ? out ? cache R/W ?/? · cost — (no requests)                            
+full history (all branches) · tokens ? · in ? out ? cache R/W ?/? · cost — (no requests)            
+editor ready · Enter send · /edit multiline                                                         
+Nouvelle conversation: /audit-pan  AiHarness CLI v0.1.0 · Tapez /help pour afficher les commandes                                     
+Audit native plugin ready                                                                           
+────────────────────────────────────────────────────────────────────────────────────────────────────
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+────────────────────────────────────────────────────────────────────────────────────────────────────
+cwd /audit-fixture/project                                                                          
+session Nouvelle conversation [67ac9c2e-bf56-42cb-a1e0-9914790f8257] · memory (not saved)           
+model mock/mock-model · thinking off                                                                
+resources 0 skills · 0 prompts · 2 extensions · 0 instructions · 0 diagnostics                      
+context ~0/? tokens (estimate; effective session context)                                           
+active path · tokens ? · in ? out ? cache R/W ?/? · cost — (no requests)                            
+full history (all branches) · tokens ? · in ? out ? cache R/W ?/? · cost — (no requests)            
+editor ready · Enter send · /edit multiline                                                         
+Nouvelle conversation: /audit-pane  AiHarness CLI v0.1.0 · Tapez /help pour afficher les commandes                                     
+Audit native plugin ready                                                                           
+────────────────────────────────────────────────────────────────────────────────────────────────────
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+────────────────────────────────────────────────────────────────────────────────────────────────────
+cwd /audit-fixture/project                                                                          
+session Nouvelle conversation [67ac9c2e-bf56-42cb-a1e0-9914790f8257] · memory (not saved)           
+model mock/mock-model · thinking off                                                                
+resources 0 skills · 0 prompts · 2 extensions · 0 instructions · 0 diagnostics                      
+context ~0/? tokens (estimate; effective session context)                                           
+active path · tokens ? · in ? out ? cache R/W ?/? · cost — (no requests)                            
+full history (all branches) · tokens ? · in ? out ? cache R/W ?/? · cost — (no requests)            
+editor ready · Enter send · /edit multiline                                                         
+Nouvelle conversation: /audit-panel  AiHarness CLI v0.1.0 · Tapez /help pour afficher les commandes                                     
+Audit native plugin ready                                                                           
+────────────────────────────────────────────────────────────────────────────────────────────────────
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+────────────────────────────────────────────────────────────────────────────────────────────────────
+cwd /audit-fixture/project                                                                          
+session Nouvelle conversation [67ac9c2e-bf56-42cb-a1e0-9914790f8257] · memory (not saved)           
+model mock/mock-model · thinking off                                                                
+resources 0 skills · 0 prompts · 2 extensions · 0 instructions · 0 diagnostics                      
+context ~0/? tokens (estimate; effective session context)                                           
+active path · tokens ? · in ? out ? cache R/W ?/? · cost — (no requests)                            
+full history (all branches) · tokens ? · in ? out ? cache R/W ?/? · cost — (no requests)            
+editor ready · Enter send · /edit multiline                                                         
+Nouvelle conversation:   AiHarness CLI v0.1.0 · Tapez /help pour afficher les commandes                                     
+Audit native plugin ready                                                                           
+────────────────────────────────────────────────────────────────────────────────────────────────────
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+────────────────────────────────────────────────────────────────────────────────────────────────────
+cwd /audit-fixture/project                                                                          
+session Nouvelle conversation [67ac9c2e-bf56-42cb-a1e0-9914790f8257] · memory (not saved)           
+model mock/mock-model · thinking off                                                                
+resources 0 skills · 0 prompts · 2 extensions · 0 instructions · 0 diagnostics                      
+context ~0/? tokens (estimate; effective session context)                                           
+active path · tokens ? · in ? out ? cache R/W ?/? · cost — (no requests)                            
+full history (all branches) · tokens ? · in ? out ? cache R/W ?/? · cost — (no requests)            
+editor ready · Enter send · /edit multiline                                                         
+Nouvelle conversation:   AiHarness CLI v0.1.0 · Tapez /help pour afficher les commandes                                     
+Audit native plugin ready                                                                           
+────────────────────────────────────────────────────────────────────────────────────────────────────
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+────────────────────────────────────────────────────────────────────────────────────────────────────
+cwd /audit-fixture/project                                                                          
+session Nouvelle conversation [67ac9c2e-bf56-42cb-a1e0-9914790f8257] · memory (not saved)           
+model mock/mock-model · thinking off                                                                
+resources 0 skills · 0 prompts · 2 extensions · 0 instructions · 0 diagnostics                      
+context ~0/? tokens (estimate; effective session context)                                           
+active path · tokens ? · in ? out ? cache R/W ?/? · cost — (no requests)                            
+full history (all branches) · tokens ? · in ? out ? cache R/W ?/? · cost — (no requests)            
+editor busy                                                                                         
+Nouvelle conversation:   AiHarness CLI v0.1.0 · Tapez /help pour afficher les commandes                                     
+────────────────────────────────────────────────────────────────────────────────────────────────────
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+Extension: Audit interactive panel                                                                  
+…                                                                                                   
+Escape cancel · Ctrl+C stop                                                                         
+────────────────────────────────────────────────────────────────────────────────────────────────────
+cwd /audit-fixture/project                                                                          
+session Nouvelle conversation [67ac9c2e-bf56-42cb-a1e0-9914790f8257] · memory (not saved)           
+model mock/mock-model · thinking off                                                                
+resources 0 skills · 0 prompts · 2 extensions · 0 instructions · 0 diagnostics                      
+context ~0/? tokens (estimate; effective session context)                                           
+active path · tokens ? · in ? out ? cache R/W ?/? · cost — (no requests)                            
+full history (all branches) · tokens ? · in ? out ? cache R/W ?/? · cost — (no requests)            
+editor busy                                                                                         
+Nouvelle conversation:  AiHarness CLI v0.1.0 · Tapez /help pour afficher les commandes                                     
+────────────────────────────────────────────────────────────────────────────────────────────────────
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+Extension: Audit interactive panel                                                                  
+…                                                                                                   
+Escape cancel · Ctrl+C stop                                                                         
+────────────────────────────────────────────────────────────────────────────────────────────────────
+cwd /audit-fixture/project                                                                          
+session Nouvelle conversation [67ac9c2e-bf56-42cb-a1e0-9914790f8257] · memory (not saved)           
+model mock/mock-model · thinking off                                                                
+resources 0 skills · 0 prompts · 2 extensions · 0 instructions · 0 diagnostics                      
+context ~0/? tokens (estimate; effective session context)                                           
+active path · tokens ? · in ? out ? cache R/W ?/? · cost — (no requests)                            
+full history (all branches) · tokens ? · in ? out ? cache R/W ?/? · cost — (no requests)            
+editor busy                                                                                         
+Extension>  AiHarness CLI v0.1.0 · Tapez /help pour afficher les commandes                                     
+────────────────────────────────────────────────────────────────────────────────────────────────────
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+Extension: Audit interactive panel                                                                  
+…                                                                                                   
+Escape cancel · Ctrl+C stop                                                                         
+────────────────────────────────────────────────────────────────────────────────────────────────────
+cwd /audit-fixture/project                                                                          
+session Nouvelle conversation [67ac9c2e-bf56-42cb-a1e0-9914790f8257] · memory (not saved)           
+model mock/mock-model · thinking off                                                                
+resources 0 skills · 0 prompts · 2 extensions · 0 instructions · 0 diagnostics                      
+context ~0/? tokens (estimate; effective session context)                                           
+active path · tokens ? · in ? out ? cache R/W ?/? · cost — (no requests)                            
+full history (all branches) · tokens ? · in ? out ? cache R/W ?/? · cost — (no requests)            
+editor busy                                                                                         
+Extension>  AiHarness CLI v0.1.0 · Tapez /help pour afficher les commandes                                     
+────────────────────────────────────────────────────────────────────────────────────────────────────
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+Extension: Audit interactive panel                                                                  
+Audit interactive panel                                                                             
+Counter: 0                                                                                          
+j increments; Enter completes                                                                       
+Escape cancel · Ctrl+C stop                                                                         
+────────────────────────────────────────────────────────────────────────────────────────────────────
+cwd /audit-fixture/project                                                                          
+session Nouvelle conversation [67ac9c2e-bf56-42cb-a1e0-9914790f8257] · memory (not saved)           
+model mock/mock-model · thinking off                                                                
+resources 0 skills · 0 prompts · 2 extensions · 0 instructions · 0 diagnostics                      
+context ~0/? tokens (estimate; effective session context)                                           
+active path · tokens ? · in ? out ? cache R/W ?/? · cost — (no requests)                            
+full history (all branches) · tokens ? · in ? out ? cache R/W ?/? · cost — (no requests)            
+editor busy                                                                                         
+Extension>  AiHarness CLI v0.1.0 · Tapez /help pour afficher les commandes                                     
+────────────────────────────────────────────────────────────────────────────────────────────────────
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+Extension: Audit interactive panel                                                                  
+Audit interactive panel                                                                             
+Counter: 0                                                                                          
+j increments; Enter completes                                                                       
+Escape cancel · Ctrl+C stop                                                                         
+────────────────────────────────────────────────────────────────────────────────────────────────────
+cwd /audit-fixture/project                                                                          
+session Nouvelle conversation [67ac9c2e-bf56-42cb-a1e0-9914790f8257] · memory (not saved)           
+model mock/mock-model · thinking off                                                                
+resources 0 skills · 0 prompts · 2 extensions · 0 instructions · 0 diagnostics                      
+context ~0/? tokens (estimate; effective session context)                                           
+active path · tokens ? · in ? out ? cache R/W ?/? · cost — (no requests)                            
+full history (all branches) · tokens ? · in ? out ? cache R/W ?/? · cost — (no requests)            
+editor busy                                                                                         
+Extension>  AiHarness CLI v0.1.0 · Tapez /help pour afficher les commandes                                     
+────────────────────────────────────────────────────────────────────────────────────────────────────
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+Extension: Audit interactive panel                                                                  
+Audit interactive panel                                                                             
+Counter: 1                                                                                          
+j increments; Enter completes                                                                       
+Escape cancel · Ctrl+C stop                                                                         
+────────────────────────────────────────────────────────────────────────────────────────────────────
+cwd /audit-fixture/project                                                                          
+session Nouvelle conversation [67ac9c2e-bf56-42cb-a1e0-9914790f8257] · memory (not saved)           
+model mock/mock-model · thinking off                                                                
+resources 0 skills · 0 prompts · 2 extensions · 0 instructions · 0 diagnostics                      
+context ~0/? tokens (estimate; effective session context)                                           
+active path · tokens ? · in ? out ? cache R/W ?/? · cost — (no requests)                            
+full history (all branches) · tokens ? · in ? out ? cache R/W ?/? · cost — (no requests)            
+editor busy                                                                                         
+Extension>  AiHarness CLI v0.1.0 · Tapez /help pour afficher les commandes                                     
+────────────────────────────────────────────────────────────────────────────────────────────────────
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+Extension: Audit interactive panel                                                                  
+Audit interactive panel                                                                             
+Counter: 1                                                                                          
+j increments; Enter completes                                                                       
+Escape cancel · Ctrl+C stop                                                                         
+────────────────────────────────────────────────────────────────────────────────────────────────────
+cwd /audit-fixture/project                                                                          
+session Nouvelle conversation [67ac9c2e-bf56-42cb-a1e0-9914790f8257] · memory (not saved)           
+model mock/mock-model · thinking off                                                                
+resources 0 skills · 0 prompts · 2 extensions · 0 instructions · 0 diagnostics                      
+context ~0/? tokens (estimate; effective session context)                                           
+active path · tokens ? · in ? out ? cache R/W ?/? · cost — (no requests)                            
+full history (all branches) · tokens ? · in ? out ? cache R/W ?/? · cost — (no requests)            
+editor busy                                                                                         
+Extension>  AiHarness CLI v0.1.0 · Tapez /help pour afficher les commandes                                     
+Audit native plugin ready                                                                           
+────────────────────────────────────────────────────────────────────────────────────────────────────
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+────────────────────────────────────────────────────────────────────────────────────────────────────
+cwd /audit-fixture/project                                                                          
+session Nouvelle conversation [67ac9c2e-bf56-42cb-a1e0-9914790f8257] · memory (not saved)           
+model mock/mock-model · thinking off                                                                
+resources 0 skills · 0 prompts · 2 extensions · 0 instructions · 0 diagnostics                      
+context ~0/? tokens (estimate; effective session context)                                           
+active path · tokens ? · in ? out ? cache R/W ?/? · cost — (no requests)                            
+full history (all branches) · tokens ? · in ? out ? cache R/W ?/? · cost — (no requests)            
+editor busy                                                                                         
+Extension>   AiHarness CLI v0.1.0 · Tapez /help pour afficher les commandes                                     
+Audit native plugin ready                                                                           
+────────────────────────────────────────────────────────────────────────────────────────────────────
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+────────────────────────────────────────────────────────────────────────────────────────────────────
+cwd /audit-fixture/project                                                                          
+session Nouvelle conversation [67ac9c2e-bf56-42cb-a1e0-9914790f8257] · memory (not saved)           
+model mock/mock-model · thinking off                                                                
+resources 0 skills · 0 prompts · 2 extensions · 0 instructions · 0 diagnostics                      
+context ~0/? tokens (estimate; effective session context)                                           
+active path · tokens ? · in ? out ? cache R/W ?/? · cost — (no requests)                            
+full history (all branches) · tokens ? · in ? out ? cache R/W ?/? · cost — (no requests)            
+editor busy                                                                                         
+Nouvelle conversation:   AiHarness CLI v0.1.0 · Tapez /help pour afficher les commandes                                     
+Audit native plugin ready                                                                           
+────────────────────────────────────────────────────────────────────────────────────────────────────
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+────────────────────────────────────────────────────────────────────────────────────────────────────
+cwd /audit-fixture/project                                                                          
+session Nouvelle conversation [67ac9c2e-bf56-42cb-a1e0-9914790f8257] · memory (not saved)           
+model mock/mock-model · thinking off                                                                
+resources 0 skills · 0 prompts · 2 extensions · 0 instructions · 0 diagnostics                      
+context ~0/? tokens (estimate; effective session context)                                           
+active path · tokens ? · in ? out ? cache R/W ?/? · cost — (no requests)                            
+full history (all branches) · tokens ? · in ? out ? cache R/W ?/? · cost — (no requests)            
+editor busy                                                                                         
+Nouvelle conversation:   AiHarness CLI v0.1.0 · Tapez /help pour afficher les commandes                                     
+Audit native plugin ready                                                                           
+────────────────────────────────────────────────────────────────────────────────────────────────────
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+ Commande: Audit panel result: {"status":"completed","value":{"count":1}}                           
+────────────────────────────────────────────────────────────────────────────────────────────────────
+cwd /audit-fixture/project                                                                          
+session Nouvelle conversation [67ac9c2e-bf56-42cb-a1e0-9914790f8257] · memory (not saved)           
+model mock/mock-model · thinking off                                                                
+resources 0 skills · 0 prompts · 2 extensions · 0 instructions · 0 diagnostics                      
+context ~0/? tokens (estimate; effective session context)                                           
+active path · tokens ? · in ? out ? cache R/W ?/? · cost — (no requests)                            
+full history (all branches) · tokens ? · in ? out ? cache R/W ?/? · cost — (no requests)            
+editor busy                                                                                         
+Nouvelle conversation:   AiHarness CLI v0.1.0 · Tapez /help pour afficher les commandes                                     
+Audit native plugin ready                                                                           
+────────────────────────────────────────────────────────────────────────────────────────────────────
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+ Commande: Audit panel result: {"status":"completed","value":{"count":1}}                           
+────────────────────────────────────────────────────────────────────────────────────────────────────
+cwd /audit-fixture/project                                                                          
+session Nouvelle conversation [67ac9c2e-bf56-42cb-a1e0-9914790f8257] · memory (not saved)           
+model mock/mock-model · thinking off                                                                
+resources 0 skills · 0 prompts · 2 extensions · 0 instructions · 0 diagnostics                      
+context ~0/? tokens (estimate; effective session context)                                           
+active path · tokens ? · in ? out ? cache R/W ?/? · cost — (no requests)                            
+full history (all branches) · tokens ? · in ? out ? cache R/W ?/? · cost — (no requests)            
+editor busy                                                                                         
+Nouvelle conversation:   AiHarness CLI v0.1.0 · Tapez /help pour afficher les commandes                                     
+────────────────────────────────────────────────────────────────────────────────────────────────────
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+ Commande: Audit panel result: {"status":"completed","value":{"count":1}}                           
+────────────────────────────────────────────────────────────────────────────────────────────────────
+cwd /audit-fixture/project                                                                          
+session Nouvelle conversation [67ac9c2e-bf56-42cb-a1e0-9914790f8257] · memory (not saved)           
+model mock/mock-model · thinking off                                                                
+resources 0 skills · 0 prompts · 2 extensions · 0 instructions · 0 diagnostics                      
+context ~0/? tokens (estimate; effective session context)                                           
+active path · tokens ? · in ? out ? cache R/W ?/? · cost — (no requests)                            
+full history (all branches) · tokens ? · in ? out ? cache R/W ?/? · cost — (no requests)            
+editor busy                                                                                         
+Nouvelle conversation:   AiHarness CLI v0.1.0 · Tapez /help pour afficher les commandes                                     
+────────────────────────────────────────────────────────────────────────────────────────────────────
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+ Commande: Audit panel result: {"status":"completed","value":{"count":1}}                           
+────────────────────────────────────────────────────────────────────────────────────────────────────
+cwd /audit-fixture/project                                                                          
+session Nouvelle conversation [67ac9c2e-bf56-42cb-a1e0-9914790f8257] · memory (not saved)           
+model mock/mock-model · thinking off                                                                
+resources 0 skills · 0 prompts · 2 extensions · 0 instructions · 0 diagnostics                      
+context ~0/? tokens (estimate; effective session context)                                           
+active path · tokens ? · in ? out ? cache R/W ?/? · cost — (no requests)                            
+full history (all branches) · tokens ? · in ? out ? cache R/W ?/? · cost — (no requests)            
+editor busy                                                                                         
+Nouvelle conversation:   AiHarness CLI v0.1.0 · Tapez /help pour afficher les commandes                                     
+────────────────────────────────────────────────────────────────────────────────────────────────────
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+ Commande: Audit panel result: {"status":"completed","value":{"count":1}}                           
+────────────────────────────────────────────────────────────────────────────────────────────────────
+cwd /audit-fixture/project                                                                          
+session Nouvelle conversation [67ac9c2e-bf56-42cb-a1e0-9914790f8257] · memory (not saved)           
+model mock/mock-model · thinking off                                                                
+resources 0 skills · 0 prompts · 2 extensions · 0 instructions · 0 diagnostics                      
+context ~0/? tokens (estimate; effective session context)                                           
+active path · tokens ? · in ? out ? cache R/W ?/? · cost — (no requests)                            
+full history (all branches) · tokens ? · in ? out ? cache R/W ?/? · cost — (no requests)            
+editor busy                                                                                         
+Nouvelle conversation:   AiHarness CLI v0.1.0 · Tapez /help pour afficher les commandes                                     
+Audit native plugin ready                                                                           
+────────────────────────────────────────────────────────────────────────────────────────────────────
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+ Commande: Audit panel result: {"status":"completed","value":{"count":1}}                           
+────────────────────────────────────────────────────────────────────────────────────────────────────
+cwd /audit-fixture/project                                                                          
+session Nouvelle conversation [67ac9c2e-bf56-42cb-a1e0-9914790f8257] · memory (not saved)           
+model mock/mock-model · thinking off                                                                
+resources 0 skills · 0 prompts · 2 extensions · 0 instructions · 0 diagnostics                      
+context ~0/? tokens (estimate; effective session context)                                           
+active path · tokens ? · in ? out ? cache R/W ?/? · cost — (no requests)                            
+full history (all branches) · tokens ? · in ? out ? cache R/W ?/? · cost — (no requests)            
+editor ready · Enter send · /edit multiline                                                         
+Nouvelle conversation:  

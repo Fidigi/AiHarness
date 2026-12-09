@@ -1,0 +1,42 @@
+{
+  "platform": "native",
+  "browser": "156.0.8078.114",
+  "steps": [
+    {
+      "name": "settings-surface-inventory",
+      "passed": true,
+      "errors": [],
+      "httpErrors": [],
+      "categories": [
+        {
+          "name": "General",
+          "text": "Settings\nGeneral\nModels\nSkills\nTools\nPlugins\nChild agents\nMCP\nAppearance\nBehavior\nNotifications\nAccess\nAbout\nAppearance\n\nThese preferences apply immediately in this browser, not to project or server configuration.\n\nTheme\nSystem\nLight\nDark\nMist\nRose\nPine\nContent width: 1000px\nFont size: 16px"
+        },
+        {
+          "name": "Models",
+          "text": "Settings\nGeneral\nModels\nSkills\nTools\nPlugins\nChild agents\nMCP\nAI Provider\nProvider connections and custom providers\nModel\nCustom models\nAI Provider\nOpenAI (GPT-4, GPT-3.5)\nAnthropic (Claude)\nGoogle AI (Gemini)\nAzure OpenAI\nGoogle Vertex AI (Gemini)\nAWS Bedrock (Claude)\nLocal Model (Ollama, etc.)\nMock (Testing Only)\ngithub-copilot\nopenai-codex\nAudit synthetic provider (audit-loopback)\nOpenAI\nopenai\nAnthropic\nanthropic\nGoogle AI\ngoogle\nAzure OpenAI\nazure\nGoogle Vertex AI\nvertex\nAWS Bedrock\nbedrock\nLocal Model\nlocal\nMock (Testing)\nmock\nOpenAI\nSave\n🔧 Using Mock Provider (no API Key needed)"
+        },
+        {
+          "name": "Skills",
+          "text": "Settings\nGeneral\nModels\nSkills\nTools\nPlugins\nChild agents\nMCP\nSkills\n\nReview discovered skills and choose which trusted instructions the model may load autonomously. Instruction bodies remain on the server.\n\nFilter skills or sources\nRefresh skills\n\nModel invocation scope: built-in default (skill metadata) · Updated 12/6/2026, 10:40:35 AM\n\nNo skill matches this filter.\n\nBrowse Agent Skills registry\n\nOnly changed displayed rows are saved. Hidden rows and other groups are preserved."
+        },
+        {
+          "name": "Tools",
+          "text": "Settings\nGeneral\nModels\nSkills\nTools\nPlugins\nChild agents\nMCP\nTools and presets\nScope\nglobal\nworkspace\n\ndefault scope · built-in\n\nDefault tool preset\nconfigured\nchat-only\nread-only\ndefault\nfull\nread\nbuiltin:workspace-tools · Enabled\nwrite\nbuiltin:workspace-tools · Enabled\nedit\nbuiltin:workspace-tools · Enabled\nls\nbuiltin:workspace-tools · Enabled\nfind\nbuiltin:workspace-tools · Enabled\ngrep\nbuiltin:workspace-tools · Enabled\nbash\nbuiltin:workspace-tools · Enabled\nload_skill\nbuiltin:skills · Enabled\nspawn_subagent\nbuiltin:subagents · Enabled\naudit_question\n/audit-fixture/data/extensions/audit.mjs · Enabled\ncodemode\nbuiltin:codemode · Enabled\ntool_search\nbuiltin:tool-search · Enabled\nread\nRead a text file. Output is truncated to 2000 lines or 50.0 KiB. Use offset/limit to continue. · builtin:workspace-tools\n Enable PowerShell tool (Windows hosts only)"
+        },
+        {
+          "name": "Plugins",
+          "text": "Settings\nGeneral\nModels\nSkills\nTools\nPlugins\nChild agents\nMCP\nPlugins and packages\n\nInstall and inspect extensions, skills, prompts and themes. Installs, checks and updates run only when explicitly requested.\n\ngeneration 0\nPlugin release notes (0 unread)\n\nOptional notes supplied by plugin authors.\n\nPackage source\nInstall scope\nGlobal\nProject\nInstall\nAccepted sources: npm:package, git:https://an-allowed-host/owner/repository, or an absolute path inside an allowed root.\nFilter packages\nCheck all\nReload resources\nRefresh\nStandalone Extensions\naudit\nGLOBAL\n~/.ai-harness/extensions/audit.mjs\n1 extensions · 0 skills · 0 prompts · 0 themes"
+        },
+        {
+          "name": "Child agents",
+          "text": "Settings\nGeneral\nModels\nSkills\nTools\nPlugins\nChild agents\nMCP\nSub-agents\n\nConfigure reusable child-agent profiles, their context, tools and execution limits.\n\nConfiguration scope\nProject workspace\nGlobal defaults\nMaximum concurrent child agents\nEnable the integrated sub-agent engine\nEffective scope: global (built-in)\nFilter profiles\nCreate profile\nRefresh\nExplore\nexplore · Explore\nGeneral purpose\ngeneral · General purpose\nPlan\nplan · Plan\nExplore\nexplore\nExplore · built-in\n\nInspect the workspace and report focused findings without modifying files.\n\nMaximum turns\n8\nModel\nAuto\nTools\nls, read, grep, find, load_skill\nSkills\nAll allowed by the parent\nProfile enabled\nEdit\nDuplicate"
+        },
+        {
+          "name": "MCP",
+          "text": "Settings\nGeneral\nModels\nSkills\nTools\nPlugins\nChild agents\nMCP\nMCP servers\n\nInspect and edit redacted configuration. Test explicitly rereads one entry, may resolve its values, run configured commands, start its process or contact its URL once, then closes it; it never starts OAuth sign-in.\n\nRefresh\nPaste and preview a server\nGlobal configuration\n\nNo MCP server is declared in this scope.\n\nProject configuration\n\nNo MCP server is declared in this scope."
+        }
+      ]
+    }
+  ]
+}

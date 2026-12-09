@@ -1,0 +1,1922 @@
+{
+  "platform": "native",
+  "browser": "156.0.8078.114",
+  "profiles": [
+    {
+      "name": "desktop-light",
+      "width": 1440,
+      "height": 900,
+      "scheme": "light"
+    },
+    {
+      "name": "desktop-dark",
+      "width": 1440,
+      "height": 900,
+      "scheme": "dark"
+    },
+    {
+      "name": "mobile-light",
+      "width": 390,
+      "height": 844,
+      "scheme": "light"
+    },
+    {
+      "name": "mobile-dark",
+      "width": 390,
+      "height": 844,
+      "scheme": "dark"
+    }
+  ],
+  "observations": [
+    {
+      "key": "desktop-light-history",
+      "profile": "desktop-light",
+      "state": "history",
+      "passed": true,
+      "errors": [],
+      "httpErrors": [],
+      "blockedExternal": [],
+      "metrics": {
+        "online": true,
+        "body": {
+          "selector": "body",
+          "x": 0,
+          "y": 0,
+          "width": 1440,
+          "height": 900,
+          "fontSize": "16px",
+          "lineHeight": "normal",
+          "padding": "0px",
+          "background": "rgb(244, 245, 247)"
+        },
+        "toolbar": {
+          "selector": ".chat-toolbar,[data-mobile-toolbar]",
+          "x": 360,
+          "y": 0,
+          "width": 1000,
+          "height": 58,
+          "fontSize": "16px",
+          "lineHeight": "normal",
+          "padding": "10.4px 20px",
+          "background": "rgb(255, 255, 255)"
+        },
+        "sidebar": {
+          "selector": ".sidebar,#session-sidebar",
+          "x": 0,
+          "y": 0,
+          "width": 280,
+          "height": 900,
+          "fontSize": "16px",
+          "lineHeight": "normal",
+          "padding": "0px",
+          "background": "rgb(255, 255, 255)"
+        },
+        "composer": {
+          "selector": ".input-container,.chat-input-shell",
+          "x": 360,
+          "y": 740.421875,
+          "width": 1000,
+          "height": 159.578125,
+          "fontSize": "16px",
+          "lineHeight": "normal",
+          "padding": "16px 32px",
+          "background": "rgb(255, 255, 255)"
+        },
+        "textarea": {
+          "selector": "textarea",
+          "x": 392,
+          "y": 757.421875,
+          "width": 936,
+          "height": 49.1875,
+          "fontSize": "16px",
+          "lineHeight": "23.2px",
+          "padding": "12px 16px",
+          "background": "rgb(248, 249, 251)"
+        },
+        "rootFont": "16px",
+        "overflow": false,
+        "visibleButtons": [
+          {
+            "text": "",
+            "name": "New chat",
+            "svg": true
+          },
+          {
+            "text": "projectmain",
+            "name": "/audit-fixture/project",
+            "svg": false
+          },
+          {
+            "text": "",
+            "name": "Open workspace in file manager",
+            "svg": true
+          },
+          {
+            "text": "Linked directories",
+            "name": "Linked directories",
+            "svg": false
+          },
+          {
+            "text": "",
+            "name": "Create a worktree",
+            "svg": true
+          },
+          {
+            "text": "",
+            "name": "Refresh files",
+            "svg": true
+          },
+          {
+            "text": "Pin",
+            "name": "Pin",
+            "svg": false
+          },
+          {
+            "text": "Unpin",
+            "name": "Unpin",
+            "svg": false
+          },
+          {
+            "text": "Archive",
+            "name": "Archive",
+            "svg": false
+          },
+          {
+            "text": "Unarchive",
+            "name": "Unarchive",
+            "svg": false
+          },
+          {
+            "text": "Refresh organisation",
+            "name": "Refresh organisation",
+            "svg": false
+          },
+          {
+            "text": "",
+            "name": "Move project up: project",
+            "svg": true
+          },
+          {
+            "text": "",
+            "name": "Move project down: project",
+            "svg": true
+          },
+          {
+            "text": "",
+            "name": "Project display name: project",
+            "svg": true
+          },
+          {
+            "text": "Files",
+            "name": "Files",
+            "svg": false
+          },
+          {
+            "text": "Changes",
+            "name": "Changes",
+            "svg": false
+          },
+          {
+            "text": "",
+            "name": "Refresh files",
+            "svg": true
+          },
+          {
+            "text": "",
+            "name": "Upload files",
+            "svg": true
+          },
+          {
+            "text": "",
+            "name": "File options",
+            "svg": true
+          },
+          {
+            "text": "src",
+            "name": "src",
+            "svg": true
+          },
+          {
+            "text": "README.md",
+            "name": "README.md",
+            "svg": true
+          },
+          {
+            "text": "@",
+            "name": "Mention README.md",
+            "svg": false
+          },
+          {
+            "text": "Settings",
+            "name": "Settings",
+            "svg": true
+          },
+          {
+            "text": "Child agentsA0",
+            "name": "Open child agents (0)",
+            "svg": false
+          },
+          {
+            "text": "Side chats",
+            "name": "Side chats",
+            "svg": false
+          },
+          {
+            "text": "Branches",
+            "name": "Branches",
+            "svg": false
+          },
+          {
+            "text": "Context",
+            "name": "Context",
+            "svg": false
+          },
+          {
+            "text": "Information",
+            "name": "Information",
+            "svg": false
+          },
+          {
+            "text": "Copy",
+            "name": "Copy",
+            "svg": false
+          },
+          {
+            "text": "Edit from here",
+            "name": "Edit from here",
+            "svg": false
+          },
+          {
+            "text": "New chat from here",
+            "name": "New chat from here",
+            "svg": false
+          },
+          {
+            "text": "Copy",
+            "name": "Copy",
+            "svg": false
+          },
+          {
+            "text": "Copy",
+            "name": "Copy",
+            "svg": false
+          },
+          {
+            "text": "",
+            "name": "Open workspace terminal",
+            "svg": true
+          },
+          {
+            "text": "",
+            "name": "Add images",
+            "svg": true
+          },
+          {
+            "text": "Send",
+            "name": "Send",
+            "svg": false
+          },
+          {
+            "text": "Save current model as global default",
+            "name": "Save current model as global default",
+            "svg": false
+          },
+          {
+            "text": "Save current reasoning as global default",
+            "name": "Save current reasoning as global default",
+            "svg": false
+          }
+        ]
+      },
+      "url": "http://127.0.0.1:3088/chat/08bed449-dbd7-4512-8847-762bc12dbcce?cwd=%2Faudit-fixture%2Fproject",
+      "screenshot": "desktop-light-history.png",
+      "text": "AiHarness\nLanguage\nEnglish\nFrançais\nWORKSPACE\nproject\nmain\nLinked directories\nmain\nfeature/a\nfeature/b\nOrganise navigation\nWorktree review\n2 · 3 minutes ago\nFiles\nChanges\n src\n README.md\n@\n Settings\nWorktree review\n/audit-fixture/project\nChild agents\n0\nSide chats\nBranches\nContext\nInformation\n You\n\nReview the implementation in this checkout. Summarize the changes and suggest an independent follow-up.\n\n10:25:14 AM\nCopy\nEdit from here\nNew chat from here\n Assistant\nWorktree review\n\nThe implementation is ready for an independent review.\n\nKeep each checkout isolated.\nOpen a side conversation for a focused question.\nts\nCopy\nexport const reviewed = true;\n\nSee README.md for the review checklist.\n\n10:25:14 AM\naudit-model\n60 tokens · $0.0000\nCopy\nModel\nAuto · off\noff\nminimal\nlow\nmedium\nhigh\nxhigh\nmax\nAuto · full\nconfigured\nchat-only\nread-only\ndefault\nfull\nAuto · Off\nOn\nOff\nSend\nModel: this conversation\nThinking level: this conversation\nTools: this conversation\nAuto-compaction: this conversation"
+    },
+    {
+      "key": "desktop-light-empty-composer",
+      "profile": "desktop-light",
+      "state": "empty-composer",
+      "passed": true,
+      "errors": [],
+      "httpErrors": [],
+      "blockedExternal": [],
+      "metrics": {
+        "online": true,
+        "body": {
+          "selector": "body",
+          "x": 0,
+          "y": 0,
+          "width": 1440,
+          "height": 900,
+          "fontSize": "16px",
+          "lineHeight": "normal",
+          "padding": "0px",
+          "background": "rgb(244, 245, 247)"
+        },
+        "toolbar": {
+          "selector": ".chat-toolbar,[data-mobile-toolbar]",
+          "x": 360,
+          "y": 0,
+          "width": 1000,
+          "height": 58,
+          "fontSize": "16px",
+          "lineHeight": "normal",
+          "padding": "10.4px 20px",
+          "background": "rgb(255, 255, 255)"
+        },
+        "sidebar": {
+          "selector": ".sidebar,#session-sidebar",
+          "x": 0,
+          "y": 0,
+          "width": 280,
+          "height": 900,
+          "fontSize": "16px",
+          "lineHeight": "normal",
+          "padding": "0px",
+          "background": "rgb(255, 255, 255)"
+        },
+        "composer": {
+          "selector": ".input-container,.chat-input-shell",
+          "x": 360,
+          "y": 742.609375,
+          "width": 1000,
+          "height": 157.390625,
+          "fontSize": "16px",
+          "lineHeight": "normal",
+          "padding": "16px 32px",
+          "background": "rgb(255, 255, 255)"
+        },
+        "textarea": {
+          "selector": "textarea",
+          "x": 392,
+          "y": 759.609375,
+          "width": 936,
+          "height": 47,
+          "fontSize": "16px",
+          "lineHeight": "23.2px",
+          "padding": "12px 16px",
+          "background": "rgb(248, 249, 251)"
+        },
+        "rootFont": "16px",
+        "overflow": false,
+        "visibleButtons": [
+          {
+            "text": "",
+            "name": "New chat",
+            "svg": true
+          },
+          {
+            "text": "projectmain",
+            "name": "/audit-fixture/project",
+            "svg": false
+          },
+          {
+            "text": "",
+            "name": "Open workspace in file manager",
+            "svg": true
+          },
+          {
+            "text": "Linked directories",
+            "name": "Linked directories",
+            "svg": false
+          },
+          {
+            "text": "",
+            "name": "Create a worktree",
+            "svg": true
+          },
+          {
+            "text": "",
+            "name": "Refresh files",
+            "svg": true
+          },
+          {
+            "text": "Pin",
+            "name": "Pin",
+            "svg": false
+          },
+          {
+            "text": "Unpin",
+            "name": "Unpin",
+            "svg": false
+          },
+          {
+            "text": "Archive",
+            "name": "Archive",
+            "svg": false
+          },
+          {
+            "text": "Unarchive",
+            "name": "Unarchive",
+            "svg": false
+          },
+          {
+            "text": "Refresh organisation",
+            "name": "Refresh organisation",
+            "svg": false
+          },
+          {
+            "text": "",
+            "name": "Move project up: project",
+            "svg": true
+          },
+          {
+            "text": "",
+            "name": "Move project down: project",
+            "svg": true
+          },
+          {
+            "text": "",
+            "name": "Project display name: project",
+            "svg": true
+          },
+          {
+            "text": "Untitled0 · now",
+            "name": "Untitled0 · now",
+            "svg": false
+          },
+          {
+            "text": "Files",
+            "name": "Files",
+            "svg": false
+          },
+          {
+            "text": "Changes",
+            "name": "Changes",
+            "svg": false
+          },
+          {
+            "text": "",
+            "name": "Refresh files",
+            "svg": true
+          },
+          {
+            "text": "",
+            "name": "Upload files",
+            "svg": true
+          },
+          {
+            "text": "",
+            "name": "File options",
+            "svg": true
+          },
+          {
+            "text": "src",
+            "name": "src",
+            "svg": true
+          },
+          {
+            "text": "README.md",
+            "name": "README.md",
+            "svg": true
+          },
+          {
+            "text": "@",
+            "name": "Mention README.md",
+            "svg": false
+          },
+          {
+            "text": "Settings",
+            "name": "Settings",
+            "svg": true
+          },
+          {
+            "text": "",
+            "name": "Open workspace terminal",
+            "svg": true
+          },
+          {
+            "text": "",
+            "name": "Add images",
+            "svg": true
+          },
+          {
+            "text": "Send",
+            "name": "Send",
+            "svg": false
+          },
+          {
+            "text": "Save current model as global default",
+            "name": "Save current model as global default",
+            "svg": false
+          },
+          {
+            "text": "Save current reasoning as global default",
+            "name": "Save current reasoning as global default",
+            "svg": false
+          }
+        ]
+      },
+      "url": "http://127.0.0.1:3088/chat/draft%3A0af0281b-8fcc-4706-b32c-0a8b16460d14?cwd=%2Faudit-fixture%2Fproject",
+      "screenshot": "desktop-light-empty-composer.png",
+      "text": "AiHarness\nLanguage\nEnglish\nFrançais\nWORKSPACE\nproject\nmain\nLinked directories\nmain\nfeature/a\nfeature/b\nOrganise navigation\nUntitled\n0 · now\nWorktree review\n2 · 3 minutes ago\nFiles\nChanges\n src\n README.md\n@\n Settings\nUntitled\n/audit-fixture/project\nModel\nAuto · off\noff\nminimal\nlow\nmedium\nhigh\nxhigh\nmax\nAuto · default\nconfigured\nchat-only\nread-only\ndefault\nfull\nAuto · On\nOn\nOff\nSend\nModel: built-in default\nThinking level: built-in default\nTools: built-in default\nAuto-compaction: built-in default"
+    },
+    {
+      "key": "desktop-light-settings",
+      "profile": "desktop-light",
+      "state": "settings",
+      "passed": true,
+      "errors": [],
+      "httpErrors": [],
+      "blockedExternal": [],
+      "metrics": {
+        "online": true,
+        "body": {
+          "selector": "body",
+          "x": 0,
+          "y": 0,
+          "width": 1440,
+          "height": 900,
+          "fontSize": "16px",
+          "lineHeight": "normal",
+          "padding": "0px",
+          "background": "rgb(244, 245, 247)"
+        },
+        "toolbar": null,
+        "sidebar": {
+          "selector": ".sidebar,#session-sidebar",
+          "x": 0,
+          "y": 0,
+          "width": 280,
+          "height": 900,
+          "fontSize": "16px",
+          "lineHeight": "normal",
+          "padding": "0px",
+          "background": "rgb(255, 255, 255)"
+        },
+        "composer": null,
+        "textarea": null,
+        "rootFont": "16px",
+        "overflow": false,
+        "visibleButtons": [
+          {
+            "text": "",
+            "name": "Close",
+            "svg": true
+          }
+        ]
+      },
+      "url": "http://127.0.0.1:3088/settings?cwd=%2Faudit-fixture%2Fproject",
+      "screenshot": "desktop-light-settings.png",
+      "text": "AiHarness\nLanguage\nEnglish\nFrançais\nWORKSPACE\nproject\nmain\nLinked directories\nmain\nfeature/a\nfeature/b\nOrganise navigation\nWorktree review\n2 · 3 minutes ago\n Settings\nSettings\nGeneral\nModels\nSkills\nTools\nPlugins\nChild agents\nMCP\nAppearance\nBehavior\nNotifications\nAccess\nAbout\nAppearance\n\nThese preferences apply immediately in this browser, not to project or server configuration.\n\nTheme\nSystem\nLight\nDark\nMist\nRose\nPine\nContent width: 1000px\nFont size: 16px"
+    },
+    {
+      "key": "desktop-light-files",
+      "profile": "desktop-light",
+      "state": "files",
+      "passed": false,
+      "errors": [],
+      "httpErrors": [
+        {
+          "status": 404,
+          "path": "/api/agent/sessions/README.md/state"
+        }
+      ],
+      "blockedExternal": [],
+      "error": "locator.waitFor: Timeout 20000ms exceeded.\nCall log:\n  - waiting for locator('.file-viewer') to be visible\n\n    at /audit/scripts/capture.mjs:37:17"
+    },
+    {
+      "key": "desktop-dark-history",
+      "profile": "desktop-dark",
+      "state": "history",
+      "passed": true,
+      "errors": [],
+      "httpErrors": [],
+      "blockedExternal": [],
+      "metrics": {
+        "online": true,
+        "body": {
+          "selector": "body",
+          "x": 0,
+          "y": 0,
+          "width": 1440,
+          "height": 900,
+          "fontSize": "16px",
+          "lineHeight": "normal",
+          "padding": "0px",
+          "background": "rgb(21, 23, 26)"
+        },
+        "toolbar": {
+          "selector": ".chat-toolbar,[data-mobile-toolbar]",
+          "x": 360,
+          "y": 0,
+          "width": 1000,
+          "height": 58,
+          "fontSize": "16px",
+          "lineHeight": "normal",
+          "padding": "10.4px 20px",
+          "background": "rgb(32, 35, 39)"
+        },
+        "sidebar": {
+          "selector": ".sidebar,#session-sidebar",
+          "x": 0,
+          "y": 0,
+          "width": 280,
+          "height": 900,
+          "fontSize": "16px",
+          "lineHeight": "normal",
+          "padding": "0px",
+          "background": "rgb(32, 35, 39)"
+        },
+        "composer": {
+          "selector": ".input-container,.chat-input-shell",
+          "x": 360,
+          "y": 740.421875,
+          "width": 1000,
+          "height": 159.578125,
+          "fontSize": "16px",
+          "lineHeight": "normal",
+          "padding": "16px 32px",
+          "background": "rgb(32, 35, 39)"
+        },
+        "textarea": {
+          "selector": "textarea",
+          "x": 392,
+          "y": 757.421875,
+          "width": 936,
+          "height": 49.1875,
+          "fontSize": "16px",
+          "lineHeight": "23.2px",
+          "padding": "12px 16px",
+          "background": "rgb(23, 25, 29)"
+        },
+        "rootFont": "16px",
+        "overflow": false,
+        "visibleButtons": [
+          {
+            "text": "",
+            "name": "New chat",
+            "svg": true
+          },
+          {
+            "text": "projectmain",
+            "name": "/audit-fixture/project",
+            "svg": false
+          },
+          {
+            "text": "",
+            "name": "Open workspace in file manager",
+            "svg": true
+          },
+          {
+            "text": "Linked directories",
+            "name": "Linked directories",
+            "svg": false
+          },
+          {
+            "text": "",
+            "name": "Create a worktree",
+            "svg": true
+          },
+          {
+            "text": "",
+            "name": "Refresh files",
+            "svg": true
+          },
+          {
+            "text": "Pin",
+            "name": "Pin",
+            "svg": false
+          },
+          {
+            "text": "Unpin",
+            "name": "Unpin",
+            "svg": false
+          },
+          {
+            "text": "Archive",
+            "name": "Archive",
+            "svg": false
+          },
+          {
+            "text": "Unarchive",
+            "name": "Unarchive",
+            "svg": false
+          },
+          {
+            "text": "Refresh organisation",
+            "name": "Refresh organisation",
+            "svg": false
+          },
+          {
+            "text": "",
+            "name": "Move project up: project",
+            "svg": true
+          },
+          {
+            "text": "",
+            "name": "Move project down: project",
+            "svg": true
+          },
+          {
+            "text": "",
+            "name": "Project display name: project",
+            "svg": true
+          },
+          {
+            "text": "Files",
+            "name": "Files",
+            "svg": false
+          },
+          {
+            "text": "Changes",
+            "name": "Changes",
+            "svg": false
+          },
+          {
+            "text": "",
+            "name": "Refresh files",
+            "svg": true
+          },
+          {
+            "text": "",
+            "name": "Upload files",
+            "svg": true
+          },
+          {
+            "text": "",
+            "name": "File options",
+            "svg": true
+          },
+          {
+            "text": "src",
+            "name": "src",
+            "svg": true
+          },
+          {
+            "text": "README.md",
+            "name": "README.md",
+            "svg": true
+          },
+          {
+            "text": "@",
+            "name": "Mention README.md",
+            "svg": false
+          },
+          {
+            "text": "Settings",
+            "name": "Settings",
+            "svg": true
+          },
+          {
+            "text": "Child agentsA0",
+            "name": "Open child agents (0)",
+            "svg": false
+          },
+          {
+            "text": "Side chats",
+            "name": "Side chats",
+            "svg": false
+          },
+          {
+            "text": "Branches",
+            "name": "Branches",
+            "svg": false
+          },
+          {
+            "text": "Context",
+            "name": "Context",
+            "svg": false
+          },
+          {
+            "text": "Information",
+            "name": "Information",
+            "svg": false
+          },
+          {
+            "text": "Copy",
+            "name": "Copy",
+            "svg": false
+          },
+          {
+            "text": "Edit from here",
+            "name": "Edit from here",
+            "svg": false
+          },
+          {
+            "text": "New chat from here",
+            "name": "New chat from here",
+            "svg": false
+          },
+          {
+            "text": "Copy",
+            "name": "Copy",
+            "svg": false
+          },
+          {
+            "text": "Copy",
+            "name": "Copy",
+            "svg": false
+          },
+          {
+            "text": "",
+            "name": "Open workspace terminal",
+            "svg": true
+          },
+          {
+            "text": "",
+            "name": "Add images",
+            "svg": true
+          },
+          {
+            "text": "Send",
+            "name": "Send",
+            "svg": false
+          },
+          {
+            "text": "Save current model as global default",
+            "name": "Save current model as global default",
+            "svg": false
+          },
+          {
+            "text": "Save current reasoning as global default",
+            "name": "Save current reasoning as global default",
+            "svg": false
+          }
+        ]
+      },
+      "url": "http://127.0.0.1:3088/chat/08bed449-dbd7-4512-8847-762bc12dbcce?cwd=%2Faudit-fixture%2Fproject",
+      "screenshot": "desktop-dark-history.png",
+      "text": "AiHarness\nLanguage\nEnglish\nFrançais\nWORKSPACE\nproject\nmain\nLinked directories\nmain\nfeature/a\nfeature/b\nOrganise navigation\nWorktree review\n2 · 4 minutes ago\nFiles\nChanges\n src\n README.md\n@\n Settings\nWorktree review\n/audit-fixture/project\nChild agents\n0\nSide chats\nBranches\nContext\nInformation\n You\n\nReview the implementation in this checkout. Summarize the changes and suggest an independent follow-up.\n\n10:25:14 AM\nCopy\nEdit from here\nNew chat from here\n Assistant\nWorktree review\n\nThe implementation is ready for an independent review.\n\nKeep each checkout isolated.\nOpen a side conversation for a focused question.\nts\nCopy\nexport const reviewed = true;\n\nSee README.md for the review checklist.\n\n10:25:14 AM\naudit-model\n60 tokens · $0.0000\nCopy\nModel\nAuto · off\noff\nminimal\nlow\nmedium\nhigh\nxhigh\nmax\nAuto · full\nconfigured\nchat-only\nread-only\ndefault\nfull\nAuto · Off\nOn\nOff\nSend\nModel: this conversation\nThinking level: this conversation\nTools: this conversation\nAuto-compaction: this conversation"
+    },
+    {
+      "key": "desktop-dark-empty-composer",
+      "profile": "desktop-dark",
+      "state": "empty-composer",
+      "passed": true,
+      "errors": [],
+      "httpErrors": [],
+      "blockedExternal": [],
+      "metrics": {
+        "online": true,
+        "body": {
+          "selector": "body",
+          "x": 0,
+          "y": 0,
+          "width": 1440,
+          "height": 900,
+          "fontSize": "16px",
+          "lineHeight": "normal",
+          "padding": "0px",
+          "background": "rgb(21, 23, 26)"
+        },
+        "toolbar": {
+          "selector": ".chat-toolbar,[data-mobile-toolbar]",
+          "x": 360,
+          "y": 0,
+          "width": 1000,
+          "height": 58,
+          "fontSize": "16px",
+          "lineHeight": "normal",
+          "padding": "10.4px 20px",
+          "background": "rgb(32, 35, 39)"
+        },
+        "sidebar": {
+          "selector": ".sidebar,#session-sidebar",
+          "x": 0,
+          "y": 0,
+          "width": 280,
+          "height": 900,
+          "fontSize": "16px",
+          "lineHeight": "normal",
+          "padding": "0px",
+          "background": "rgb(32, 35, 39)"
+        },
+        "composer": {
+          "selector": ".input-container,.chat-input-shell",
+          "x": 360,
+          "y": 742.609375,
+          "width": 1000,
+          "height": 157.390625,
+          "fontSize": "16px",
+          "lineHeight": "normal",
+          "padding": "16px 32px",
+          "background": "rgb(32, 35, 39)"
+        },
+        "textarea": {
+          "selector": "textarea",
+          "x": 392,
+          "y": 759.609375,
+          "width": 936,
+          "height": 47,
+          "fontSize": "16px",
+          "lineHeight": "23.2px",
+          "padding": "12px 16px",
+          "background": "rgb(23, 25, 29)"
+        },
+        "rootFont": "16px",
+        "overflow": false,
+        "visibleButtons": [
+          {
+            "text": "",
+            "name": "New chat",
+            "svg": true
+          },
+          {
+            "text": "projectmain",
+            "name": "/audit-fixture/project",
+            "svg": false
+          },
+          {
+            "text": "",
+            "name": "Open workspace in file manager",
+            "svg": true
+          },
+          {
+            "text": "Linked directories",
+            "name": "Linked directories",
+            "svg": false
+          },
+          {
+            "text": "",
+            "name": "Create a worktree",
+            "svg": true
+          },
+          {
+            "text": "",
+            "name": "Refresh files",
+            "svg": true
+          },
+          {
+            "text": "Pin",
+            "name": "Pin",
+            "svg": false
+          },
+          {
+            "text": "Unpin",
+            "name": "Unpin",
+            "svg": false
+          },
+          {
+            "text": "Archive",
+            "name": "Archive",
+            "svg": false
+          },
+          {
+            "text": "Unarchive",
+            "name": "Unarchive",
+            "svg": false
+          },
+          {
+            "text": "Refresh organisation",
+            "name": "Refresh organisation",
+            "svg": false
+          },
+          {
+            "text": "",
+            "name": "Move project up: project",
+            "svg": true
+          },
+          {
+            "text": "",
+            "name": "Move project down: project",
+            "svg": true
+          },
+          {
+            "text": "",
+            "name": "Project display name: project",
+            "svg": true
+          },
+          {
+            "text": "Untitled0 · now",
+            "name": "Untitled0 · now",
+            "svg": false
+          },
+          {
+            "text": "Files",
+            "name": "Files",
+            "svg": false
+          },
+          {
+            "text": "Changes",
+            "name": "Changes",
+            "svg": false
+          },
+          {
+            "text": "",
+            "name": "Refresh files",
+            "svg": true
+          },
+          {
+            "text": "",
+            "name": "Upload files",
+            "svg": true
+          },
+          {
+            "text": "",
+            "name": "File options",
+            "svg": true
+          },
+          {
+            "text": "src",
+            "name": "src",
+            "svg": true
+          },
+          {
+            "text": "README.md",
+            "name": "README.md",
+            "svg": true
+          },
+          {
+            "text": "@",
+            "name": "Mention README.md",
+            "svg": false
+          },
+          {
+            "text": "Settings",
+            "name": "Settings",
+            "svg": true
+          },
+          {
+            "text": "",
+            "name": "Open workspace terminal",
+            "svg": true
+          },
+          {
+            "text": "",
+            "name": "Add images",
+            "svg": true
+          },
+          {
+            "text": "Send",
+            "name": "Send",
+            "svg": false
+          },
+          {
+            "text": "Save current model as global default",
+            "name": "Save current model as global default",
+            "svg": false
+          },
+          {
+            "text": "Save current reasoning as global default",
+            "name": "Save current reasoning as global default",
+            "svg": false
+          }
+        ]
+      },
+      "url": "http://127.0.0.1:3088/chat/draft%3A450f50b4-3383-48c4-91d5-8f07428610b7?cwd=%2Faudit-fixture%2Fproject",
+      "screenshot": "desktop-dark-empty-composer.png",
+      "text": "AiHarness\nLanguage\nEnglish\nFrançais\nWORKSPACE\nproject\nmain\nLinked directories\nmain\nfeature/a\nfeature/b\nOrganise navigation\nUntitled\n0 · now\nWorktree review\n2 · 4 minutes ago\nFiles\nChanges\n src\n README.md\n@\n Settings\nUntitled\n/audit-fixture/project\nModel\nAuto · off\noff\nminimal\nlow\nmedium\nhigh\nxhigh\nmax\nAuto · default\nconfigured\nchat-only\nread-only\ndefault\nfull\nAuto · On\nOn\nOff\nSend\nModel: built-in default\nThinking level: built-in default\nTools: built-in default\nAuto-compaction: built-in default"
+    },
+    {
+      "key": "desktop-dark-settings",
+      "profile": "desktop-dark",
+      "state": "settings",
+      "passed": true,
+      "errors": [],
+      "httpErrors": [],
+      "blockedExternal": [],
+      "metrics": {
+        "online": true,
+        "body": {
+          "selector": "body",
+          "x": 0,
+          "y": 0,
+          "width": 1440,
+          "height": 900,
+          "fontSize": "16px",
+          "lineHeight": "normal",
+          "padding": "0px",
+          "background": "rgb(21, 23, 26)"
+        },
+        "toolbar": null,
+        "sidebar": {
+          "selector": ".sidebar,#session-sidebar",
+          "x": 0,
+          "y": 0,
+          "width": 280,
+          "height": 900,
+          "fontSize": "16px",
+          "lineHeight": "normal",
+          "padding": "0px",
+          "background": "rgb(32, 35, 39)"
+        },
+        "composer": null,
+        "textarea": null,
+        "rootFont": "16px",
+        "overflow": false,
+        "visibleButtons": [
+          {
+            "text": "",
+            "name": "Close",
+            "svg": true
+          }
+        ]
+      },
+      "url": "http://127.0.0.1:3088/settings?cwd=%2Faudit-fixture%2Fproject",
+      "screenshot": "desktop-dark-settings.png",
+      "text": "AiHarness\nLanguage\nEnglish\nFrançais\nWORKSPACE\nproject\nmain\nLinked directories\nmain\nfeature/a\nfeature/b\nOrganise navigation\nWorktree review\n2 · 4 minutes ago\n Settings\nSettings\nGeneral\nModels\nSkills\nTools\nPlugins\nChild agents\nMCP\nAppearance\nBehavior\nNotifications\nAccess\nAbout\nAppearance\n\nThese preferences apply immediately in this browser, not to project or server configuration.\n\nTheme\nSystem\nLight\nDark\nMist\nRose\nPine\nContent width: 1000px\nFont size: 16px"
+    },
+    {
+      "key": "desktop-dark-files",
+      "profile": "desktop-dark",
+      "state": "files",
+      "passed": false,
+      "errors": [],
+      "httpErrors": [
+        {
+          "status": 404,
+          "path": "/api/agent/sessions/README.md/state"
+        }
+      ],
+      "blockedExternal": [],
+      "error": "locator.waitFor: Timeout 20000ms exceeded.\nCall log:\n  - waiting for locator('.file-viewer') to be visible\n\n    at /audit/scripts/capture.mjs:37:17"
+    },
+    {
+      "key": "mobile-light-history",
+      "profile": "mobile-light",
+      "state": "history",
+      "passed": true,
+      "errors": [],
+      "httpErrors": [
+        {
+          "status": 429,
+          "path": "/api/agent/sessions/08bed449-dbd7-4512-8847-762bc12dbcce/events"
+        },
+        {
+          "status": 429,
+          "path": "/api/subagents/runs"
+        },
+        {
+          "status": 429,
+          "path": "/api/agent/sessions/08bed449-dbd7-4512-8847-762bc12dbcce/state"
+        },
+        {
+          "status": 429,
+          "path": "/api/agent/running"
+        },
+        {
+          "status": 429,
+          "path": "/api/agent/sessions/08bed449-dbd7-4512-8847-762bc12dbcce/state"
+        },
+        {
+          "status": 429,
+          "path": "/api/agent/sessions/08bed449-dbd7-4512-8847-762bc12dbcce/state"
+        },
+        {
+          "status": 429,
+          "path": "/api/subagents/runs"
+        },
+        {
+          "status": 429,
+          "path": "/api/agent/running"
+        },
+        {
+          "status": 429,
+          "path": "/api/subagents/runs"
+        },
+        {
+          "status": 429,
+          "path": "/api/agent/sessions/08bed449-dbd7-4512-8847-762bc12dbcce/state"
+        },
+        {
+          "status": 429,
+          "path": "/api/agent/sessions/08bed449-dbd7-4512-8847-762bc12dbcce/state"
+        },
+        {
+          "status": 429,
+          "path": "/api/agent/running"
+        },
+        {
+          "status": 429,
+          "path": "/api/agent/sessions/08bed449-dbd7-4512-8847-762bc12dbcce/state"
+        },
+        {
+          "status": 429,
+          "path": "/api/agent/sessions/08bed449-dbd7-4512-8847-762bc12dbcce/state"
+        },
+        {
+          "status": 429,
+          "path": "/api/agent/running"
+        },
+        {
+          "status": 429,
+          "path": "/api/subagents/runs"
+        },
+        {
+          "status": 429,
+          "path": "/api/agent/sessions/08bed449-dbd7-4512-8847-762bc12dbcce/state"
+        },
+        {
+          "status": 429,
+          "path": "/api/subagents/runs"
+        },
+        {
+          "status": 429,
+          "path": "/api/agent/sessions/08bed449-dbd7-4512-8847-762bc12dbcce/state"
+        }
+      ],
+      "blockedExternal": [],
+      "metrics": {
+        "online": true,
+        "body": {
+          "selector": "body",
+          "x": 0,
+          "y": 0,
+          "width": 390,
+          "height": 844,
+          "fontSize": "16px",
+          "lineHeight": "normal",
+          "padding": "0px",
+          "background": "rgb(244, 245, 247)"
+        },
+        "toolbar": {
+          "selector": ".chat-toolbar,[data-mobile-toolbar]",
+          "x": 0,
+          "y": 0,
+          "width": 390,
+          "height": 58,
+          "fontSize": "16px",
+          "lineHeight": "normal",
+          "padding": "8.8px 56.8px 8.8px 54.4px",
+          "background": "rgb(255, 255, 255)"
+        },
+        "sidebar": {
+          "selector": ".sidebar,#session-sidebar",
+          "x": -357,
+          "y": 0,
+          "width": 340,
+          "height": 844,
+          "fontSize": "16px",
+          "lineHeight": "normal",
+          "padding": "0px",
+          "background": "rgb(255, 255, 255)"
+        },
+        "composer": {
+          "selector": ".input-container,.chat-input-shell",
+          "x": 0,
+          "y": 559.5,
+          "width": 390,
+          "height": 284.5,
+          "fontSize": "16px",
+          "lineHeight": "normal",
+          "padding": "12px",
+          "background": "rgb(255, 255, 255)"
+        },
+        "textarea": {
+          "selector": "textarea",
+          "x": 12,
+          "y": 572.5,
+          "width": 366,
+          "height": 49.1875,
+          "fontSize": "16px",
+          "lineHeight": "23.2px",
+          "padding": "12px 16px",
+          "background": "rgb(248, 249, 251)"
+        },
+        "rootFont": "16px",
+        "overflow": false,
+        "visibleButtons": [
+          {
+            "text": "",
+            "name": "Toggle navigation",
+            "svg": true
+          },
+          {
+            "text": "",
+            "name": "Workspace explorer",
+            "svg": true
+          },
+          {
+            "text": "Child agentsA0",
+            "name": "Open child agents (0)",
+            "svg": false
+          },
+          {
+            "text": "Side chats",
+            "name": "Side chats",
+            "svg": false
+          },
+          {
+            "text": "Branches",
+            "name": "Branches",
+            "svg": false
+          },
+          {
+            "text": "Context",
+            "name": "Context",
+            "svg": false
+          },
+          {
+            "text": "Information",
+            "name": "Information",
+            "svg": false
+          },
+          {
+            "text": "Copy",
+            "name": "Copy",
+            "svg": false
+          },
+          {
+            "text": "Edit from here",
+            "name": "Edit from here",
+            "svg": false
+          },
+          {
+            "text": "New chat from here",
+            "name": "New chat from here",
+            "svg": false
+          },
+          {
+            "text": "Copy",
+            "name": "Copy",
+            "svg": false
+          },
+          {
+            "text": "Copy",
+            "name": "Copy",
+            "svg": false
+          },
+          {
+            "text": "",
+            "name": "Open workspace terminal",
+            "svg": true
+          },
+          {
+            "text": "",
+            "name": "Add images",
+            "svg": true
+          },
+          {
+            "text": "Send",
+            "name": "Send",
+            "svg": false
+          },
+          {
+            "text": "Save current model as global default",
+            "name": "Save current model as global default",
+            "svg": false
+          },
+          {
+            "text": "Save current reasoning as global default",
+            "name": "Save current reasoning as global default",
+            "svg": false
+          },
+          {
+            "text": "",
+            "name": "Close",
+            "svg": true
+          },
+          {
+            "text": "",
+            "name": "Close",
+            "svg": true
+          },
+          {
+            "text": "",
+            "name": "Close",
+            "svg": true
+          },
+          {
+            "text": "",
+            "name": "Close",
+            "svg": true
+          },
+          {
+            "text": "",
+            "name": "Close",
+            "svg": true
+          },
+          {
+            "text": "",
+            "name": "Close",
+            "svg": true
+          },
+          {
+            "text": "",
+            "name": "Close",
+            "svg": true
+          },
+          {
+            "text": "",
+            "name": "Close",
+            "svg": true
+          },
+          {
+            "text": "",
+            "name": "Close",
+            "svg": true
+          }
+        ]
+      },
+      "url": "http://127.0.0.1:3088/chat/08bed449-dbd7-4512-8847-762bc12dbcce?cwd=%2Faudit-fixture%2Fproject",
+      "screenshot": "mobile-light-history.png",
+      "text": "AiHarness\nLanguage\nEnglish\nFrançais\nWORKSPACE\nproject\nmain\nLinked directories\nmain\nfeature/a\nfeature/b\nOrganise navigation\n Settings\nWorktree review\n/audit-fixture/project\nA\n0\nSide chats\nBranches\nContext\nInformation\n You\n\nReview the implementation in this checkout. Summarize the changes and suggest an independent follow-up.\n\n10:25:14 AM\nCopy\nEdit from here\nNew chat from here\n Assistant\nWorktree review\n\nThe implementation is ready for an independent review.\n\nKeep each checkout isolated.\nOpen a side conversation for a focused question.\nts\nCopy\nexport const reviewed = true;\n\nSee README.md for the review checklist.\n\n10:25:14 AM\naudit-model\n60 tokens · $0.0000\nCopy\nModel\nAuto · off\noff\nminimal\nlow\nmedium\nhigh\nxhigh\nmax\nAuto · full\nconfigured\nchat-only\nread-only\ndefault\nfull\nAuto · Off\nOn\nOff\nSend\nModel: this conversation\nThinking level: this conversation\nTools: this conversation\nAuto-compaction: this conversation\nTrop de requêtes\nTrop de requêtes\nTrop de requêtes\nTrop de requêtes\nTrop de requêtes\nTrop de requêtes\nTrop de requêtes\nTrop de requêtes\nTrop de requêtes"
+    },
+    {
+      "key": "mobile-light-empty-composer",
+      "profile": "mobile-light",
+      "state": "empty-composer",
+      "passed": true,
+      "errors": [],
+      "httpErrors": [],
+      "blockedExternal": [],
+      "metrics": {
+        "online": true,
+        "body": {
+          "selector": "body",
+          "x": 0,
+          "y": 0,
+          "width": 390,
+          "height": 844,
+          "fontSize": "16px",
+          "lineHeight": "normal",
+          "padding": "0px",
+          "background": "rgb(244, 245, 247)"
+        },
+        "toolbar": {
+          "selector": ".chat-toolbar,[data-mobile-toolbar]",
+          "x": 0,
+          "y": 0,
+          "width": 390,
+          "height": 58,
+          "fontSize": "16px",
+          "lineHeight": "normal",
+          "padding": "8.8px 56.8px 8.8px 54.4px",
+          "background": "rgb(255, 255, 255)"
+        },
+        "sidebar": {
+          "selector": ".sidebar,#session-sidebar",
+          "x": -357,
+          "y": 0,
+          "width": 340,
+          "height": 844,
+          "fontSize": "16px",
+          "lineHeight": "normal",
+          "padding": "0px",
+          "background": "rgb(255, 255, 255)"
+        },
+        "composer": {
+          "selector": ".input-container,.chat-input-shell",
+          "x": 0,
+          "y": 561.6875,
+          "width": 390,
+          "height": 282.3125,
+          "fontSize": "16px",
+          "lineHeight": "normal",
+          "padding": "12px",
+          "background": "rgb(255, 255, 255)"
+        },
+        "textarea": {
+          "selector": "textarea",
+          "x": 12,
+          "y": 574.6875,
+          "width": 366,
+          "height": 47,
+          "fontSize": "16px",
+          "lineHeight": "23.2px",
+          "padding": "12px 16px",
+          "background": "rgb(248, 249, 251)"
+        },
+        "rootFont": "16px",
+        "overflow": false,
+        "visibleButtons": [
+          {
+            "text": "",
+            "name": "Toggle navigation",
+            "svg": true
+          },
+          {
+            "text": "",
+            "name": "Workspace explorer",
+            "svg": true
+          },
+          {
+            "text": "",
+            "name": "Open workspace terminal",
+            "svg": true
+          },
+          {
+            "text": "",
+            "name": "Add images",
+            "svg": true
+          },
+          {
+            "text": "Send",
+            "name": "Send",
+            "svg": false
+          },
+          {
+            "text": "Save current model as global default",
+            "name": "Save current model as global default",
+            "svg": false
+          },
+          {
+            "text": "Save current reasoning as global default",
+            "name": "Save current reasoning as global default",
+            "svg": false
+          }
+        ]
+      },
+      "url": "http://127.0.0.1:3088/chat/draft%3A74fc183a-fa7b-414d-a078-dd44ca038bf1?cwd=%2Faudit-fixture%2Fproject",
+      "screenshot": "mobile-light-empty-composer.png",
+      "text": "AiHarness\nLanguage\nEnglish\nFrançais\nWORKSPACE\nproject\nmain\nLinked directories\nmain\nfeature/a\nfeature/b\nOrganise navigation\n Settings\nUntitled\n/audit-fixture/project\nModel\nAuto · off\noff\nminimal\nlow\nmedium\nhigh\nxhigh\nmax\nAuto · default\nconfigured\nchat-only\nread-only\ndefault\nfull\nAuto · On\nOn\nOff\nSend\nModel: built-in default\nThinking level: built-in default\nTools: built-in default\nAuto-compaction: built-in default"
+    },
+    {
+      "key": "mobile-light-settings",
+      "profile": "mobile-light",
+      "state": "settings",
+      "passed": true,
+      "errors": [],
+      "httpErrors": [],
+      "blockedExternal": [],
+      "metrics": {
+        "online": true,
+        "body": {
+          "selector": "body",
+          "x": 0,
+          "y": 0,
+          "width": 390,
+          "height": 844,
+          "fontSize": "16px",
+          "lineHeight": "normal",
+          "padding": "0px",
+          "background": "rgb(244, 245, 247)"
+        },
+        "toolbar": null,
+        "sidebar": {
+          "selector": ".sidebar,#session-sidebar",
+          "x": -357,
+          "y": 0,
+          "width": 340,
+          "height": 844,
+          "fontSize": "16px",
+          "lineHeight": "normal",
+          "padding": "0px",
+          "background": "rgb(255, 255, 255)"
+        },
+        "composer": null,
+        "textarea": null,
+        "rootFont": "16px",
+        "overflow": false,
+        "visibleButtons": [
+          {
+            "text": "",
+            "name": "Close",
+            "svg": true
+          },
+          {
+            "text": "Back to General settings",
+            "name": "Back to General settings",
+            "svg": false
+          }
+        ]
+      },
+      "url": "http://127.0.0.1:3088/settings?cwd=%2Faudit-fixture%2Fproject",
+      "screenshot": "mobile-light-settings.png",
+      "text": "AiHarness\nLanguage\nEnglish\nFrançais\nWORKSPACE\nproject\nmain\nLinked directories\nmain\nfeature/a\nfeature/b\nOrganise navigation\n Settings\nSettings\nSettings categories\nGeneral\nModels\nSkills\nTools\nPlugins\nChild agents\nMCP\nBack to General settings\nAppearance\n\nThese preferences apply immediately in this browser, not to project or server configuration.\n\nTheme\nSystem\nLight\nDark\nMist\nRose\nPine\nContent width: 1000px\nFont size: 16px"
+    },
+    {
+      "key": "mobile-light-files",
+      "profile": "mobile-light",
+      "state": "files",
+      "passed": false,
+      "errors": [],
+      "httpErrors": [
+        {
+          "status": 404,
+          "path": "/api/agent/sessions/README.md/state"
+        }
+      ],
+      "blockedExternal": [],
+      "error": "locator.waitFor: Timeout 20000ms exceeded.\nCall log:\n  - waiting for locator('.file-viewer') to be visible\n\n    at /audit/scripts/capture.mjs:37:17"
+    },
+    {
+      "key": "mobile-dark-history",
+      "profile": "mobile-dark",
+      "state": "history",
+      "passed": true,
+      "errors": [],
+      "httpErrors": [],
+      "blockedExternal": [],
+      "metrics": {
+        "online": true,
+        "body": {
+          "selector": "body",
+          "x": 0,
+          "y": 0,
+          "width": 390,
+          "height": 844,
+          "fontSize": "16px",
+          "lineHeight": "normal",
+          "padding": "0px",
+          "background": "rgb(21, 23, 26)"
+        },
+        "toolbar": {
+          "selector": ".chat-toolbar,[data-mobile-toolbar]",
+          "x": 0,
+          "y": 0,
+          "width": 390,
+          "height": 58,
+          "fontSize": "16px",
+          "lineHeight": "normal",
+          "padding": "8.8px 56.8px 8.8px 54.4px",
+          "background": "rgb(32, 35, 39)"
+        },
+        "sidebar": {
+          "selector": ".sidebar,#session-sidebar",
+          "x": -357,
+          "y": 0,
+          "width": 340,
+          "height": 844,
+          "fontSize": "16px",
+          "lineHeight": "normal",
+          "padding": "0px",
+          "background": "rgb(32, 35, 39)"
+        },
+        "composer": {
+          "selector": ".input-container,.chat-input-shell",
+          "x": 0,
+          "y": 559.5,
+          "width": 390,
+          "height": 284.5,
+          "fontSize": "16px",
+          "lineHeight": "normal",
+          "padding": "12px",
+          "background": "rgb(32, 35, 39)"
+        },
+        "textarea": {
+          "selector": "textarea",
+          "x": 12,
+          "y": 572.5,
+          "width": 366,
+          "height": 49.1875,
+          "fontSize": "16px",
+          "lineHeight": "23.2px",
+          "padding": "12px 16px",
+          "background": "rgb(23, 25, 29)"
+        },
+        "rootFont": "16px",
+        "overflow": false,
+        "visibleButtons": [
+          {
+            "text": "",
+            "name": "Toggle navigation",
+            "svg": true
+          },
+          {
+            "text": "",
+            "name": "Workspace explorer",
+            "svg": true
+          },
+          {
+            "text": "Child agentsA0",
+            "name": "Open child agents (0)",
+            "svg": false
+          },
+          {
+            "text": "Side chats",
+            "name": "Side chats",
+            "svg": false
+          },
+          {
+            "text": "Branches",
+            "name": "Branches",
+            "svg": false
+          },
+          {
+            "text": "Context",
+            "name": "Context",
+            "svg": false
+          },
+          {
+            "text": "Information",
+            "name": "Information",
+            "svg": false
+          },
+          {
+            "text": "Copy",
+            "name": "Copy",
+            "svg": false
+          },
+          {
+            "text": "Edit from here",
+            "name": "Edit from here",
+            "svg": false
+          },
+          {
+            "text": "New chat from here",
+            "name": "New chat from here",
+            "svg": false
+          },
+          {
+            "text": "Copy",
+            "name": "Copy",
+            "svg": false
+          },
+          {
+            "text": "Copy",
+            "name": "Copy",
+            "svg": false
+          },
+          {
+            "text": "",
+            "name": "Open workspace terminal",
+            "svg": true
+          },
+          {
+            "text": "",
+            "name": "Add images",
+            "svg": true
+          },
+          {
+            "text": "Send",
+            "name": "Send",
+            "svg": false
+          },
+          {
+            "text": "Save current model as global default",
+            "name": "Save current model as global default",
+            "svg": false
+          },
+          {
+            "text": "Save current reasoning as global default",
+            "name": "Save current reasoning as global default",
+            "svg": false
+          }
+        ]
+      },
+      "url": "http://127.0.0.1:3088/chat/08bed449-dbd7-4512-8847-762bc12dbcce?cwd=%2Faudit-fixture%2Fproject",
+      "screenshot": "mobile-dark-history.png",
+      "text": "AiHarness\nLanguage\nEnglish\nFrançais\nWORKSPACE\nproject\nmain\nLinked directories\nmain\nfeature/a\nfeature/b\nOrganise navigation\n Settings\nWorktree review\n/audit-fixture/project\nA\n0\nSide chats\nBranches\nContext\nInformation\n You\n\nReview the implementation in this checkout. Summarize the changes and suggest an independent follow-up.\n\n10:25:14 AM\nCopy\nEdit from here\nNew chat from here\n Assistant\nWorktree review\n\nThe implementation is ready for an independent review.\n\nKeep each checkout isolated.\nOpen a side conversation for a focused question.\nts\nCopy\nexport const reviewed = true;\n\nSee README.md for the review checklist.\n\n10:25:14 AM\naudit-model\n60 tokens · $0.0000\nCopy\nModel\nAuto · off\noff\nminimal\nlow\nmedium\nhigh\nxhigh\nmax\nAuto · full\nconfigured\nchat-only\nread-only\ndefault\nfull\nAuto · Off\nOn\nOff\nSend\nModel: this conversation\nThinking level: this conversation\nTools: this conversation\nAuto-compaction: this conversation"
+    },
+    {
+      "key": "mobile-dark-empty-composer",
+      "profile": "mobile-dark",
+      "state": "empty-composer",
+      "passed": true,
+      "errors": [],
+      "httpErrors": [],
+      "blockedExternal": [],
+      "metrics": {
+        "online": true,
+        "body": {
+          "selector": "body",
+          "x": 0,
+          "y": 0,
+          "width": 390,
+          "height": 844,
+          "fontSize": "16px",
+          "lineHeight": "normal",
+          "padding": "0px",
+          "background": "rgb(21, 23, 26)"
+        },
+        "toolbar": {
+          "selector": ".chat-toolbar,[data-mobile-toolbar]",
+          "x": 0,
+          "y": 0,
+          "width": 390,
+          "height": 58,
+          "fontSize": "16px",
+          "lineHeight": "normal",
+          "padding": "8.8px 56.8px 8.8px 54.4px",
+          "background": "rgb(32, 35, 39)"
+        },
+        "sidebar": {
+          "selector": ".sidebar,#session-sidebar",
+          "x": -357,
+          "y": 0,
+          "width": 340,
+          "height": 844,
+          "fontSize": "16px",
+          "lineHeight": "normal",
+          "padding": "0px",
+          "background": "rgb(32, 35, 39)"
+        },
+        "composer": {
+          "selector": ".input-container,.chat-input-shell",
+          "x": 0,
+          "y": 561.6875,
+          "width": 390,
+          "height": 282.3125,
+          "fontSize": "16px",
+          "lineHeight": "normal",
+          "padding": "12px",
+          "background": "rgb(32, 35, 39)"
+        },
+        "textarea": {
+          "selector": "textarea",
+          "x": 12,
+          "y": 574.6875,
+          "width": 366,
+          "height": 47,
+          "fontSize": "16px",
+          "lineHeight": "23.2px",
+          "padding": "12px 16px",
+          "background": "rgb(23, 25, 29)"
+        },
+        "rootFont": "16px",
+        "overflow": false,
+        "visibleButtons": [
+          {
+            "text": "",
+            "name": "Toggle navigation",
+            "svg": true
+          },
+          {
+            "text": "",
+            "name": "Workspace explorer",
+            "svg": true
+          },
+          {
+            "text": "",
+            "name": "Open workspace terminal",
+            "svg": true
+          },
+          {
+            "text": "",
+            "name": "Add images",
+            "svg": true
+          },
+          {
+            "text": "Send",
+            "name": "Send",
+            "svg": false
+          },
+          {
+            "text": "Save current model as global default",
+            "name": "Save current model as global default",
+            "svg": false
+          },
+          {
+            "text": "Save current reasoning as global default",
+            "name": "Save current reasoning as global default",
+            "svg": false
+          }
+        ]
+      },
+      "url": "http://127.0.0.1:3088/chat/draft%3Af495c243-f9fc-4ee1-8787-65c5afe78a06?cwd=%2Faudit-fixture%2Fproject",
+      "screenshot": "mobile-dark-empty-composer.png",
+      "text": "AiHarness\nLanguage\nEnglish\nFrançais\nWORKSPACE\nproject\nmain\nLinked directories\nmain\nfeature/a\nfeature/b\nOrganise navigation\n Settings\nUntitled\n/audit-fixture/project\nModel\nAuto · off\noff\nminimal\nlow\nmedium\nhigh\nxhigh\nmax\nAuto · default\nconfigured\nchat-only\nread-only\ndefault\nfull\nAuto · On\nOn\nOff\nSend\nModel: built-in default\nThinking level: built-in default\nTools: built-in default\nAuto-compaction: built-in default"
+    },
+    {
+      "key": "mobile-dark-settings",
+      "profile": "mobile-dark",
+      "state": "settings",
+      "passed": true,
+      "errors": [],
+      "httpErrors": [],
+      "blockedExternal": [],
+      "metrics": {
+        "online": true,
+        "body": {
+          "selector": "body",
+          "x": 0,
+          "y": 0,
+          "width": 390,
+          "height": 844,
+          "fontSize": "16px",
+          "lineHeight": "normal",
+          "padding": "0px",
+          "background": "rgb(21, 23, 26)"
+        },
+        "toolbar": null,
+        "sidebar": {
+          "selector": ".sidebar,#session-sidebar",
+          "x": -357,
+          "y": 0,
+          "width": 340,
+          "height": 844,
+          "fontSize": "16px",
+          "lineHeight": "normal",
+          "padding": "0px",
+          "background": "rgb(32, 35, 39)"
+        },
+        "composer": null,
+        "textarea": null,
+        "rootFont": "16px",
+        "overflow": false,
+        "visibleButtons": [
+          {
+            "text": "",
+            "name": "Close",
+            "svg": true
+          },
+          {
+            "text": "Back to General settings",
+            "name": "Back to General settings",
+            "svg": false
+          }
+        ]
+      },
+      "url": "http://127.0.0.1:3088/settings?cwd=%2Faudit-fixture%2Fproject",
+      "screenshot": "mobile-dark-settings.png",
+      "text": "AiHarness\nLanguage\nEnglish\nFrançais\nWORKSPACE\nproject\nmain\nLinked directories\nmain\nfeature/a\nfeature/b\nOrganise navigation\n Settings\nSettings\nSettings categories\nGeneral\nModels\nSkills\nTools\nPlugins\nChild agents\nMCP\nBack to General settings\nAppearance\n\nThese preferences apply immediately in this browser, not to project or server configuration.\n\nTheme\nSystem\nLight\nDark\nMist\nRose\nPine\nContent width: 1000px\nFont size: 16px"
+    },
+    {
+      "key": "mobile-dark-files",
+      "profile": "mobile-dark",
+      "state": "files",
+      "passed": false,
+      "errors": [],
+      "httpErrors": [
+        {
+          "status": 404,
+          "path": "/api/agent/sessions/README.md/state"
+        }
+      ],
+      "blockedExternal": [],
+      "error": "locator.waitFor: Timeout 20000ms exceeded.\nCall log:\n  - waiting for locator('.file-viewer') to be visible\n\n    at /audit/scripts/capture.mjs:37:17"
+    }
+  ]
+}

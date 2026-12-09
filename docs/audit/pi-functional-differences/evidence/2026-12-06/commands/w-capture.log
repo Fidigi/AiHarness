@@ -1,0 +1,23 @@
+pi-web desktop-light-history OBSERVED 
+pi-web desktop-light-empty-composer OBSERVED 
+pi-web desktop-light-settings OBSERVED 
+pi-web desktop-light-files OBSERVED 
+pi-web desktop-dark-history OBSERVED 
+pi-web desktop-dark-empty-composer OBSERVED 
+pi-web desktop-dark-settings OBSERVED 
+pi-web desktop-dark-files OBSERVED 
+pi-web mobile-light-history OBSERVED 
+pi-web mobile-light-empty-composer OBSERVED 
+pi-web mobile-light-settings OBSERVED 
+pi-web mobile-light-files OBSERVED 
+
+
+#
+# Fatal error in , line 0
+# Check failed: !IsFreeSpaceOrFillerMap(map).
+#
+#
+#
+#FailureMessage Object: 0x7cf152c56520
+----- Native stack trace -----
+

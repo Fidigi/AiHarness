@@ -1,0 +1,15 @@
+{
+  "platform": "pi-web",
+  "browser": "156.0.8078.114",
+  "steps": [
+    {
+      "name": "plugin-status-widget",
+      "passed": true,
+      "errors": [],
+      "httpErrors": [],
+      "text": "Pi Web\nNew\nother-project\nproject\nWorktree review\nnow\nReview feature B\nfeature/b\nnow\nReview feature A\nfeature/a\nnow\nReview this disposable checkout before removal.\naudit-history\n5m\nOpen another project…\nFILES\n/audit-fixture/project\nmain\n3\nsrc\nREADME.md\nModels\nSkills\nSettings\nFull history\nGenerate title\nAgents\n1\nSystem\nTools\n440\n220\n0% / 128k\nAudit model\nWorktree review\n\nThe implementation is ready for an independent review.\n\nKeep each checkout isolated.\nOpen a side conversation for a focused question.\nts\nCopy\nexport const reviewed = true;\n↑40\n↓20\n·\ntook 0s\nCopy\n10:36 AM\n\n/reload\n\nCopy\nEdit from here\nNew session\n10:39 AM\nAudit model\nWorktree review\n\nThe implementation is ready for an independent review.\n\nKeep each checkout isolated.\nOpen a side conversation for a focused question.\nts\nCopy\nexport const reviewed = true;\n↑40\n↓20\n·\ntook 0s\nCopy\n10:39 AM\n\nAUDIT_ASK Ask the synthetic review question.\n\nCopy\nEdit from here\nNew session\n10:40 AM\n1 message · 1 tool call · took 0s\nAudit model\n\nAudit questionnaire completed. The approved review is recorded.\n\n↑40\n↓20\nCopy\n10:40 AM\n\n/audit-panel\n\nCopy\nEdit from here\nNew session\n10:41 AM\nAudit model\nWorktree review\n\nThe implementation is ready for an independent review.\n\nKeep each checkout isolated.\nOpen a side conversation for a focused question.\nts\nCopy\nexport const reviewed = true;\n↑40\n↓20\n·\ntook 0s\nCopy\n10:41 AM\n\nAUDIT_ASK Ask the synthetic review question.\n\nCopy\nEdit from here\nNew session\n10:41 AM\n1 message · 1 tool call · took 1m 1s\nAudit model\naudit_question\n1m 3s\n↑40\n↓20\nAudit model\nStopped\n10:42 AM\n\nAUDIT_ASK Ask the synthetic review question.\n\nCopy\nEdit from here\nNew session\n10:44 AM\n1 message · 1 tool call · took 0s\nAudit model\n\nAudit questionnaire completed. The approved review is recorded.\n\n↑40\n↓20\nCopy\n10:44 AM\n\nAUDIT_WAIT_PANEL\n\nCopy\nEdit from here\nNew session\n10:44 AM\nAudit model\n\nAudit running AUDIT_WAIT_PANEL.\n\nStopped\n·\ntook 0s\nCopy\n10:44 AM\naudit-note\n\nAudit native custom message\n\nCopy\nShow details\n10:48 AM\naudit-note\n\nAudit native custom message\n\nCopy\nShow details\n10:54 AM\nSend\nAudit model\noff\nconfigured\nCompact\naudit-widget\nAudit plugin widget ready\naudit-widget\nAudit plugin status ready\nNo file open",
+      "tuiCustomRendererVisible": false,
+      "providerCalls": 0
+    }
+  ]
+}

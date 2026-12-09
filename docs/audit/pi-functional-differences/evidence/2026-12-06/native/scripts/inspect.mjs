@@ -1,0 +1,14 @@
+import fs from 'node:fs/promises';
+import {chromium} from '/app/node_modules/playwright/index.mjs';
+const f=JSON.parse(await fs.readFile('/audit/evidence/fixture.json','utf8'));
+const browser=await chromium.launch({executablePath:'/usr/bin/chromium',args:['--no-sandbox','--disable-dev-shm-usage']});
+const context=await browser.newContext({viewport:{width:1440,height:900},locale:'en-US',colorScheme:'light'});
+await context.route('**/*',route=>{const u=new URL(route.request().url());return ['127.0.0.1','localhost'].includes(u.hostname)||['data:','blob:','about:'].includes(u.protocol)?route.continue():route.abort();});
+if(f.platform==='native')await context.request.post(f.base+'/api/auth/login',{data:{token:'audit-synthetic-auth'}});
+const page=await context.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
+await page.goto(f.platform==='native'?f.base+'/chat/'+f.sessions.main.id+'?cwd='+encodeURIComponent(f.cwd):f.base+'/?session='+f.sessions.main.id,{waitUntil:'domcontentloaded',timeout:120000});
+await page.locator('textarea').first().waitFor({state:'visible',timeout:120000});
+await page.getByText('The implementation is ready for an independent review.',{exact:false}).first().waitFor({state:'visible',timeout:60000});
+await page.screenshot({path:'/audit/evidence/00-bootstrap-'+f.platform+'.png'});
+await fs.writeFile('/audit/evidence/inspect.json',JSON.stringify({platform:f.platform,url:page.url(),errors,text:await page.locator('body').innerText(),buttons:await page.locator('button').evaluateAll(nodes=>nodes.map(n=>({text:n.textContent,aria:n.getAttribute('aria-label'),title:n.title})))},null,2));
+console.log((await page.locator('body').innerText()).slice(0,8000));await browser.close();

@@ -1,0 +1,1954 @@
+{
+  "date": "2026-12-06",
+  "nativeCommit": "b77c82e9ba1ed8d9301f7900d43c03e5c67ce38b",
+  "piSourceCommit": "0cee95fcf33fa33e59f953e04e23d61ae31ce455",
+  "piWebCommit": "2ca2638e95d3381ae7f4a6404a63b09f031be2f3",
+  "nativeImage": "sha256:5c11cde104bf3f9761b7b0e96c6a7b3d19813c9d1bc40cb5a09106aa6d0f1782",
+  "pairedCaptures": 32,
+  "selectedJourneys": [
+    {
+      "platform": "native",
+      "name": "catalogue-search-organization",
+      "observed": true,
+      "source": "native/workflow-repaired-catalogue-search-organization-results.json"
+    },
+    {
+      "platform": "native",
+      "name": "checkout-draft-handoff",
+      "observed": true,
+      "source": "native/workflow-results.json"
+    },
+    {
+      "platform": "native",
+      "name": "parallel-runs-targeted-stop",
+      "observed": true,
+      "source": "native/workflow-results.json"
+    },
+    {
+      "platform": "native",
+      "name": "side-chat-draft-restoration",
+      "observed": true,
+      "source": "native/workflow-results.json"
+    },
+    {
+      "platform": "native",
+      "name": "plugin-tool-questionnaire",
+      "observed": true,
+      "source": "native/workflow-repaired-plugin-tool-questionnaire-results.json"
+    },
+    {
+      "platform": "native",
+      "name": "plugin-custom-panel",
+      "observed": true,
+      "source": "native/workflow-repaired-plugin-custom-panel-results.json"
+    },
+    {
+      "platform": "native",
+      "name": "disposable-worktree-lifecycle",
+      "observed": true,
+      "source": "native/workflow-repaired-disposable-worktree-lifecycle-results.json"
+    },
+    {
+      "platform": "native",
+      "name": "settings-surface-inventory",
+      "observed": true,
+      "source": "native/workflow-repaired-settings-surface-inventory-results.json"
+    },
+    {
+      "platform": "native",
+      "name": "reconnect-without-stop",
+      "observed": true,
+      "source": "native/workflow-controls-reconnect-without-stop-results.json"
+    },
+    {
+      "platform": "native",
+      "name": "removed-checkout-history",
+      "observed": false,
+      "source": "native/workflow-additional-removed-checkout-history-results.json"
+    },
+    {
+      "platform": "native",
+      "name": "plugin-status-widget",
+      "observed": true,
+      "source": "native/workflow-controls-plugin-status-widget-results.json"
+    },
+    {
+      "platform": "pi-web",
+      "name": "catalogue-search-organization",
+      "observed": true,
+      "source": "pi-web/workflow-results.json"
+    },
+    {
+      "platform": "pi-web",
+      "name": "checkout-draft-handoff",
+      "observed": true,
+      "source": "pi-web/workflow-repaired-checkout-draft-handoff-results.json"
+    },
+    {
+      "platform": "pi-web",
+      "name": "parallel-runs-targeted-stop",
+      "observed": true,
+      "source": "pi-web/workflow-results.json"
+    },
+    {
+      "platform": "pi-web",
+      "name": "side-chat-draft-restoration",
+      "observed": true,
+      "source": "pi-web/workflow-results.json"
+    },
+    {
+      "platform": "pi-web",
+      "name": "plugin-tool-questionnaire",
+      "observed": true,
+      "source": "pi-web/workflow-frame-safe-plugin-tool-questionnaire-results.json"
+    },
+    {
+      "platform": "pi-web",
+      "name": "plugin-custom-panel",
+      "observed": true,
+      "source": "pi-web/workflow-frame-safe-plugin-custom-panel-results.json"
+    },
+    {
+      "platform": "pi-web",
+      "name": "disposable-worktree-lifecycle",
+      "observed": true,
+      "source": "pi-web/workflow-results.json"
+    },
+    {
+      "platform": "pi-web",
+      "name": "settings-surface-inventory",
+      "observed": true,
+      "source": "pi-web/workflow-results.json"
+    },
+    {
+      "platform": "pi-web",
+      "name": "reconnect-without-stop",
+      "observed": true,
+      "source": "pi-web/workflow-controls-reconnect-without-stop-results.json"
+    },
+    {
+      "platform": "pi-web",
+      "name": "removed-checkout-history",
+      "observed": true,
+      "source": "pi-web/workflow-additional-removed-checkout-history-results.json"
+    },
+    {
+      "platform": "pi-web",
+      "name": "plugin-status-widget",
+      "observed": true,
+      "source": "pi-web/workflow-controls-plugin-status-widget-results.json"
+    },
+    {
+      "platform": "pi-web",
+      "name": "plugin-floating-command",
+      "observed": true,
+      "source": "pi-web/workflow-additional-plugin-floating-command-results.json"
+    }
+  ],
+  "rawTraces": {
+    "retention": "Local only, not committed. These files are inside /tmp/aiharness-audit-2/runtime/audit-2-raw-evidence.tar.gz; its directory layout starts observed/native and observed/upstream.",
+    "files": [
+      {
+        "path": "native/captures/desktop-dark-empty-composer.zip",
+        "bytes": 511578,
+        "sha256": "a49a000c450ef6efb886ce6fe96a6948069f68cb5894cab61e86672cb6abaa52",
+        "archivePath": "observed/native/captures/desktop-dark-empty-composer.zip"
+      },
+      {
+        "path": "native/captures/desktop-dark-files.zip",
+        "bytes": 727192,
+        "sha256": "e2399ffbc8477b6f243ae095ef5ab9fbeca7ff7a1e45c87d29ff4e889344c385",
+        "archivePath": "observed/native/captures/desktop-dark-files.zip"
+      },
+      {
+        "path": "native/captures/desktop-dark-history.zip",
+        "bytes": 464704,
+        "sha256": "82e97dc006e715af71ae4c7871309c481390e34a7595b212d0f2e8278af4b0f7",
+        "archivePath": "observed/native/captures/desktop-dark-history.zip"
+      },
+      {
+        "path": "native/captures/desktop-dark-settings.zip",
+        "bytes": 624652,
+        "sha256": "9ad8e2baf1fd37b492c24d1e4806d4a9e8217eadfc6535102449f51e41e77a35",
+        "archivePath": "observed/native/captures/desktop-dark-settings.zip"
+      },
+      {
+        "path": "native/captures/desktop-light-empty-composer.zip",
+        "bytes": 591212,
+        "sha256": "29e915a3a135fde0254cd8a461404828cba2aaf83fdf1fc42ef60c58e1cf3e6f",
+        "archivePath": "observed/native/captures/desktop-light-empty-composer.zip"
+      },
+      {
+        "path": "native/captures/desktop-light-files.zip",
+        "bytes": 744645,
+        "sha256": "0f00310ed23419a97bfe55418cfd2180d9254362564bbad57e3727a355fdfa68",
+        "archivePath": "observed/native/captures/desktop-light-files.zip"
+      },
+      {
+        "path": "native/captures/desktop-light-history.zip",
+        "bytes": 550336,
+        "sha256": "c6a6263ccd94a931534965711efa440c4957e68bbea1bc6885a292288868cd13",
+        "archivePath": "observed/native/captures/desktop-light-history.zip"
+      },
+      {
+        "path": "native/captures/desktop-light-settings.zip",
+        "bytes": 629088,
+        "sha256": "36f9cd857eda2cdf159c7dc1927f275ba5a298ebad93f42db1f21ac31993c48c",
+        "archivePath": "observed/native/captures/desktop-light-settings.zip"
+      },
+      {
+        "path": "native/captures/mobile-dark-empty-composer.zip",
+        "bytes": 476424,
+        "sha256": "299460f6d20f88da870c86f3ca87747ebdc62d0398f78f71d90a36a0a52e2837",
+        "archivePath": "observed/native/captures/mobile-dark-empty-composer.zip"
+      },
+      {
+        "path": "native/captures/mobile-dark-files.zip",
+        "bytes": 601514,
+        "sha256": "e7428b82b4d60d0a53cced8929338501e98c2c2d8b0cc54f9e63adf28f0a4a74",
+        "archivePath": "observed/native/captures/mobile-dark-files.zip"
+      },
+      {
+        "path": "native/captures/mobile-dark-history.zip",
+        "bytes": 422701,
+        "sha256": "7d1302cd8165308337bb482645f767c4c80169e3493910fb68a1ba79339978d4",
+        "archivePath": "observed/native/captures/mobile-dark-history.zip"
+      },
+      {
+        "path": "native/captures/mobile-dark-settings.zip",
+        "bytes": 586325,
+        "sha256": "9bdf61619ebdab0c5a42ae8357131379f20825f6a4967f13c460a37494a0dca6",
+        "archivePath": "observed/native/captures/mobile-dark-settings.zip"
+      },
+      {
+        "path": "native/captures/mobile-light-empty-composer.zip",
+        "bytes": 486945,
+        "sha256": "6f598a9206369ec9b2238b9a717fc8c6dca90755c1aaf4bdbba8a1abeea4a70b",
+        "archivePath": "observed/native/captures/mobile-light-empty-composer.zip"
+      },
+      {
+        "path": "native/captures/mobile-light-files.zip",
+        "bytes": 610001,
+        "sha256": "284055400f6447a523f6cf7a8695cc5b0161eb47b4e2bd3f89e3495e4480a316",
+        "archivePath": "observed/native/captures/mobile-light-files.zip"
+      },
+      {
+        "path": "native/captures/mobile-light-history.zip",
+        "bytes": 835020,
+        "sha256": "2ded9112d5f7875823373a8e289a748db0e2fe3010d50180b17580a7fb6bae8d",
+        "archivePath": "observed/native/captures/mobile-light-history.zip"
+      },
+      {
+        "path": "native/captures/mobile-light-settings.zip",
+        "bytes": 598403,
+        "sha256": "f1f7e796ea4f86ff8d197c20334f8d8f640aae6ea99ad0ce5a267f28a6fb02a2",
+        "archivePath": "observed/native/captures/mobile-light-settings.zip"
+      },
+      {
+        "path": "native/captures-explorer-entry/desktop-dark-files.zip",
+        "bytes": 868762,
+        "sha256": "106b3cb10bbff6fc49ef2d37f66c938aa0ffb7babef458a7ec661789bd9e4eba",
+        "archivePath": "observed/native/captures-explorer-entry/desktop-dark-files.zip"
+      },
+      {
+        "path": "native/captures-explorer-entry/desktop-light-files.zip",
+        "bytes": 841286,
+        "sha256": "4fa8ae15cfc339db826d5f000c61b445e0673668f2dd808313cc2988b1ad9b0b",
+        "archivePath": "observed/native/captures-explorer-entry/desktop-light-files.zip"
+      },
+      {
+        "path": "native/captures-explorer-entry/mobile-dark-files.zip",
+        "bytes": 762668,
+        "sha256": "0f9eb40b6eea40ea393f0db73c759169e931e1aec85e06dd04d04b5537edb7cd",
+        "archivePath": "observed/native/captures-explorer-entry/mobile-dark-files.zip"
+      },
+      {
+        "path": "native/captures-explorer-entry/mobile-light-files.zip",
+        "bytes": 775617,
+        "sha256": "c42d477e5f77ff93f7232601085ea64e5fa7b02ac82d228973c9c1699e90e574",
+        "archivePath": "observed/native/captures-explorer-entry/mobile-light-files.zip"
+      },
+      {
+        "path": "native/workflows/catalogue-search-organization.zip",
+        "bytes": 2255496,
+        "sha256": "178e0690e047cfda9eab4741acc6eb610a1aa5e978b15e2e2f7582d07ba96568",
+        "archivePath": "observed/native/workflows/catalogue-search-organization.zip"
+      },
+      {
+        "path": "native/workflows/checkout-draft-handoff.zip",
+        "bytes": 662802,
+        "sha256": "b75a360dec41ea81ee866a4c46563067533d1e328298c215787be595a4c4e0b7",
+        "archivePath": "observed/native/workflows/checkout-draft-handoff.zip"
+      },
+      {
+        "path": "native/workflows/parallel-runs-targeted-stop.zip",
+        "bytes": 511812,
+        "sha256": "c641470bce61a386c4cb83bdacb2a7a458649a5f5e944de266f6ae35e158cb30",
+        "archivePath": "observed/native/workflows/parallel-runs-targeted-stop.zip"
+      },
+      {
+        "path": "native/workflows/side-chat-draft-restoration.zip",
+        "bytes": 1558670,
+        "sha256": "cdfaccf9d9d7a64f1288124ac7b55af70bb510d7b74f37caa3ef7572efcd8a0a",
+        "archivePath": "observed/native/workflows/side-chat-draft-restoration.zip"
+      },
+      {
+        "path": "native/workflows-additional-plugin-status-widget/plugin-status-widget.zip",
+        "bytes": 2275009,
+        "sha256": "2ebe42d71bea8463b5982601788ff5742ff8203a04b6d6d5a6fd739cd53b4b8c",
+        "archivePath": "observed/native/workflows-additional-plugin-status-widget/plugin-status-widget.zip"
+      },
+      {
+        "path": "native/workflows-additional-reconnect-without-stop/reconnect-without-stop.zip",
+        "bytes": 3153903,
+        "sha256": "59ded2e0342800e96df34240d9a524d20d37afbcbe688dd2d164c7fcbe83d46f",
+        "archivePath": "observed/native/workflows-additional-reconnect-without-stop/reconnect-without-stop.zip"
+      },
+      {
+        "path": "native/workflows-additional-removed-checkout-history/removed-checkout-history.zip",
+        "bytes": 147467,
+        "sha256": "3deb770d3be679ee39aa00fafaf6401b340d52b2526a2f2047286004610f8b6d",
+        "archivePath": "observed/native/workflows-additional-removed-checkout-history/removed-checkout-history.zip"
+      },
+      {
+        "path": "native/workflows-controls-plugin-status-widget/plugin-status-widget.zip",
+        "bytes": 508878,
+        "sha256": "8c2e410099a996703e3e02f6c60e7e863342adffc0a39b44cec2d1a9de7acd99",
+        "archivePath": "observed/native/workflows-controls-plugin-status-widget/plugin-status-widget.zip"
+      },
+      {
+        "path": "native/workflows-controls-reconnect-without-stop/reconnect-without-stop.zip",
+        "bytes": 1128627,
+        "sha256": "1f3e0f55fe4b45b07b324be82d5d39b4eadb589ee70746e2d5f2bb566f115cbc",
+        "archivePath": "observed/native/workflows-controls-reconnect-without-stop/reconnect-without-stop.zip"
+      },
+      {
+        "path": "native/workflows-repaired-catalogue-search-organization/catalogue-search-organization.zip",
+        "bytes": 710121,
+        "sha256": "5436e0e722850f3db074a9e2e4d3e8f4e781ef1d510a42abd3892b5c7f657a92",
+        "archivePath": "observed/native/workflows-repaired-catalogue-search-organization/catalogue-search-organization.zip"
+      },
+      {
+        "path": "native/workflows-repaired-disposable-worktree-lifecycle/disposable-worktree-lifecycle.zip",
+        "bytes": 560659,
+        "sha256": "04bf83ec4ab4fa0d1125fe843f6cdaa0f1e5f9a53c83db8aebf9705d83bb4f7c",
+        "archivePath": "observed/native/workflows-repaired-disposable-worktree-lifecycle/disposable-worktree-lifecycle.zip"
+      },
+      {
+        "path": "native/workflows-repaired-plugin-custom-panel/plugin-custom-panel.zip",
+        "bytes": 854268,
+        "sha256": "ce7fdf6778abd79fecb5f6cf1bf417994ff8ad18cd1985f9807095ca810e15bd",
+        "archivePath": "observed/native/workflows-repaired-plugin-custom-panel/plugin-custom-panel.zip"
+      },
+      {
+        "path": "native/workflows-repaired-plugin-tool-questionnaire/plugin-tool-questionnaire.zip",
+        "bytes": 1321507,
+        "sha256": "7f0cd99d08d929f1400bad7f2364a558a0885b7406789c02081a5890c9e5cd2b",
+        "archivePath": "observed/native/workflows-repaired-plugin-tool-questionnaire/plugin-tool-questionnaire.zip"
+      },
+      {
+        "path": "native/workflows-repaired-settings-surface-inventory/settings-surface-inventory.zip",
+        "bytes": 1126863,
+        "sha256": "b16d1cf3f6ad01e44f1391d99821d5d5f845a79294a7177cf1bcf8fb7977f19b",
+        "archivePath": "observed/native/workflows-repaired-settings-surface-inventory/settings-surface-inventory.zip"
+      },
+      {
+        "path": "pi-web/captures/desktop-dark-empty-composer.zip",
+        "bytes": 725157,
+        "sha256": "af581a4c19c5884a5905621cd6386983cda32f26f47d9d30f3487f9d9ffa77ee",
+        "archivePath": "observed/upstream/captures/desktop-dark-empty-composer.zip"
+      },
+      {
+        "path": "pi-web/captures/desktop-dark-files.zip",
+        "bytes": 962273,
+        "sha256": "cd06edbbbeeea6289b5541c9844393a8ece6fb13f89d524b428e377beccc9e9a",
+        "archivePath": "observed/upstream/captures/desktop-dark-files.zip"
+      },
+      {
+        "path": "pi-web/captures/desktop-dark-history.zip",
+        "bytes": 544308,
+        "sha256": "2a3f45dd85140902309c4108f6da628e604dbe934fc2d05a73b0547a08baf736",
+        "archivePath": "observed/upstream/captures/desktop-dark-history.zip"
+      },
+      {
+        "path": "pi-web/captures/desktop-dark-settings.zip",
+        "bytes": 738592,
+        "sha256": "b67789df28684fef78a9c91a1eb0da584c94e087cb03248409e7f59f7a6eadce",
+        "archivePath": "observed/upstream/captures/desktop-dark-settings.zip"
+      },
+      {
+        "path": "pi-web/captures/desktop-light-empty-composer.zip",
+        "bytes": 789860,
+        "sha256": "b385553268b6a4baf2dfbfefa5a1b7e4cda5ebb07e50377a3ccafed31b84f7e8",
+        "archivePath": "observed/upstream/captures/desktop-light-empty-composer.zip"
+      },
+      {
+        "path": "pi-web/captures/desktop-light-files.zip",
+        "bytes": 890019,
+        "sha256": "cd37ec53d051013af5d5da0242b8b53181c3ab02a489f8b6fd295f2732c11e86",
+        "archivePath": "observed/upstream/captures/desktop-light-files.zip"
+      },
+      {
+        "path": "pi-web/captures/desktop-light-history.zip",
+        "bytes": 430378,
+        "sha256": "9c26ff926c1bcf33a4cfca241ee9ad391efa530636c7b1d57ea86f48f5336d1d",
+        "archivePath": "observed/upstream/captures/desktop-light-history.zip"
+      },
+      {
+        "path": "pi-web/captures/desktop-light-settings.zip",
+        "bytes": 793870,
+        "sha256": "831a83de5309875b5ce65a9988c37172e4bdf928791a4ac8b8c98e18ff4ea227",
+        "archivePath": "observed/upstream/captures/desktop-light-settings.zip"
+      },
+      {
+        "path": "pi-web/captures/mobile-light-empty-composer.zip",
+        "bytes": 892240,
+        "sha256": "70d63f70dc8b6f05e92f8c3f5b4938af6e21433e2c1261d27bf8bfe4c9978bae",
+        "archivePath": "observed/upstream/captures/mobile-light-empty-composer.zip"
+      },
+      {
+        "path": "pi-web/captures/mobile-light-files.zip",
+        "bytes": 568942,
+        "sha256": "9b12bb7f58dabbd236470ea2f7eb99c80205af3a085a65bbfc00fe5307592cfb",
+        "archivePath": "observed/upstream/captures/mobile-light-files.zip"
+      },
+      {
+        "path": "pi-web/captures/mobile-light-history.zip",
+        "bytes": 406978,
+        "sha256": "92d26336e19dbfe70ad01a9ed18ab85ddf5949f0b3bbdabd1302c80fd333820e",
+        "archivePath": "observed/upstream/captures/mobile-light-history.zip"
+      },
+      {
+        "path": "pi-web/captures/mobile-light-settings.zip",
+        "bytes": 806620,
+        "sha256": "f96e894e800450e6f788381f02ad08eaef020a77e5f3ecd17458d57215e5c964",
+        "archivePath": "observed/upstream/captures/mobile-light-settings.zip"
+      },
+      {
+        "path": "pi-web/captures-remaining-profile/mobile-dark-empty-composer.zip",
+        "bytes": 891476,
+        "sha256": "1893bbd608f2364c6738639ba1d5f07ac4df8b095c4cd74af060c7ce95b5df0e",
+        "archivePath": "observed/upstream/captures-remaining-profile/mobile-dark-empty-composer.zip"
+      },
+      {
+        "path": "pi-web/captures-remaining-profile/mobile-dark-files.zip",
+        "bytes": 505727,
+        "sha256": "8e1037d525bc8af5652bfa9b6f93b003d00a352dbdbd05017c6f72959f7fab75",
+        "archivePath": "observed/upstream/captures-remaining-profile/mobile-dark-files.zip"
+      },
+      {
+        "path": "pi-web/captures-remaining-profile/mobile-dark-history.zip",
+        "bytes": 389967,
+        "sha256": "77f4f59e9da0e561a8ba406ec963dbbb110003eb2151dbc2b2a5dbb3662c66ea",
+        "archivePath": "observed/upstream/captures-remaining-profile/mobile-dark-history.zip"
+      },
+      {
+        "path": "pi-web/captures-remaining-profile/mobile-dark-settings.zip",
+        "bytes": 759705,
+        "sha256": "9ec0628f5666b337e7ca3fe01abb5fa802edd8d7f15d1c242a72f277d03637ae",
+        "archivePath": "observed/upstream/captures-remaining-profile/mobile-dark-settings.zip"
+      },
+      {
+        "path": "pi-web/workflows/catalogue-search-organization.zip",
+        "bytes": 681988,
+        "sha256": "45fc6403b8100cb326d6e10a10d2a9824fcdd65576d3635b9c78aaf1b3936b05",
+        "archivePath": "observed/upstream/workflows/catalogue-search-organization.zip"
+      },
+      {
+        "path": "pi-web/workflows/checkout-draft-handoff.zip",
+        "bytes": 862680,
+        "sha256": "13c6b17ca6424a9ee2b311fb7fea647f17ed18ae97aff49f584a2d39724ff301",
+        "archivePath": "observed/upstream/workflows/checkout-draft-handoff.zip"
+      },
+      {
+        "path": "pi-web/workflows/disposable-worktree-lifecycle.zip",
+        "bytes": 680287,
+        "sha256": "b87ec627e4a54566ed93244a7504402a55e86550f1a02539e6cf76cc48149d2e",
+        "archivePath": "observed/upstream/workflows/disposable-worktree-lifecycle.zip"
+      },
+      {
+        "path": "pi-web/workflows/parallel-runs-targeted-stop.zip",
+        "bytes": 664528,
+        "sha256": "0058d65d64e7d42aac3337b58aade7e919ac86d628feea4fa8f053a28d69302b",
+        "archivePath": "observed/upstream/workflows/parallel-runs-targeted-stop.zip"
+      },
+      {
+        "path": "pi-web/workflows/plugin-custom-panel.zip",
+        "bytes": 1144078,
+        "sha256": "e459084983b3d05b49f2d9274c52015e68cd571c0b86c9761d69c3fdc3476065",
+        "archivePath": "observed/upstream/workflows/plugin-custom-panel.zip"
+      },
+      {
+        "path": "pi-web/workflows/plugin-tool-questionnaire.zip",
+        "bytes": 1072638,
+        "sha256": "b3b462233365e83d931fabc2296102085f52a6134f4f26e75a62b7d73f921613",
+        "archivePath": "observed/upstream/workflows/plugin-tool-questionnaire.zip"
+      },
+      {
+        "path": "pi-web/workflows/settings-surface-inventory.zip",
+        "bytes": 1863071,
+        "sha256": "761f362c640c17e0828bb0710206bc65e7a04bfc002d1a12abad708f34269aa7",
+        "archivePath": "observed/upstream/workflows/settings-surface-inventory.zip"
+      },
+      {
+        "path": "pi-web/workflows/side-chat-draft-restoration.zip",
+        "bytes": 3248993,
+        "sha256": "2634ccff540ce6f475616f6e44eed6ae7a604c8ce4992866b4cb6e30e3bc9481",
+        "archivePath": "observed/upstream/workflows/side-chat-draft-restoration.zip"
+      },
+      {
+        "path": "pi-web/workflows-additional-plugin-floating-command/plugin-floating-command.zip",
+        "bytes": 1497621,
+        "sha256": "68226bce61afccf1985e4c51796a54bb7de2a6ee068bbef738b431c021419c2b",
+        "archivePath": "observed/upstream/workflows-additional-plugin-floating-command/plugin-floating-command.zip"
+      },
+      {
+        "path": "pi-web/workflows-additional-plugin-status-widget/plugin-status-widget.zip",
+        "bytes": 1175000,
+        "sha256": "f7a79d36e599f168c61a800b34076b4984ffdc97e0598bb18b50c39e43077bef",
+        "archivePath": "observed/upstream/workflows-additional-plugin-status-widget/plugin-status-widget.zip"
+      },
+      {
+        "path": "pi-web/workflows-additional-reconnect-without-stop/reconnect-without-stop.zip",
+        "bytes": 1737995,
+        "sha256": "d7fc485ee07384df2c159f62cb9f34383003e9f3d4cb4debe510f8a767978dd1",
+        "archivePath": "observed/upstream/workflows-additional-reconnect-without-stop/reconnect-without-stop.zip"
+      },
+      {
+        "path": "pi-web/workflows-additional-removed-checkout-history/removed-checkout-history.zip",
+        "bytes": 658609,
+        "sha256": "0dd466a5997c17ddd588c35a412cf1b186726c8793b2ae86aba5f64ddf9ef957",
+        "archivePath": "observed/upstream/workflows-additional-removed-checkout-history/removed-checkout-history.zip"
+      },
+      {
+        "path": "pi-web/workflows-controls-plugin-status-widget/plugin-status-widget.zip",
+        "bytes": 1117346,
+        "sha256": "1ea1a983dc8a4caa31b16c020f5f4d1a082a33f90de56919427d8a8d6ced4d9f",
+        "archivePath": "observed/upstream/workflows-controls-plugin-status-widget/plugin-status-widget.zip"
+      },
+      {
+        "path": "pi-web/workflows-controls-reconnect-without-stop/reconnect-without-stop.zip",
+        "bytes": 1710943,
+        "sha256": "e67ad183955962ed508098585abb4d65d63cbd43b367a8ee9e30e23ec342adda",
+        "archivePath": "observed/upstream/workflows-controls-reconnect-without-stop/reconnect-without-stop.zip"
+      },
+      {
+        "path": "pi-web/workflows-frame-safe-plugin-custom-panel/plugin-custom-panel.zip",
+        "bytes": 2442005,
+        "sha256": "05623d9520e4ae80842b97cc991c87ac06e2b8eed79ecfea70ce4b6452400420",
+        "archivePath": "observed/upstream/workflows-frame-safe-plugin-custom-panel/plugin-custom-panel.zip"
+      },
+      {
+        "path": "pi-web/workflows-frame-safe-plugin-tool-questionnaire/plugin-tool-questionnaire.zip",
+        "bytes": 1566012,
+        "sha256": "e86ebd7d3d2093953a76c1fb7651625f5caeb4aaf9534a86d37686fc7a5f50b3",
+        "archivePath": "observed/upstream/workflows-frame-safe-plugin-tool-questionnaire/plugin-tool-questionnaire.zip"
+      },
+      {
+        "path": "pi-web/workflows-loaded-plugin-custom-panel/plugin-custom-panel.zip",
+        "bytes": 11695423,
+        "sha256": "84930d57687877c117059ce20dd481ea5576af49ab39337453f59595443b5d54",
+        "archivePath": "observed/upstream/workflows-loaded-plugin-custom-panel/plugin-custom-panel.zip"
+      },
+      {
+        "path": "pi-web/workflows-loaded-plugin-tool-questionnaire/plugin-tool-questionnaire.zip",
+        "bytes": 9637817,
+        "sha256": "45588eb20e4854440b4a2c6f4f01c6314b7cf0712e4396d62f1fac1476aa1c89",
+        "archivePath": "observed/upstream/workflows-loaded-plugin-tool-questionnaire/plugin-tool-questionnaire.zip"
+      },
+      {
+        "path": "pi-web/workflows-repaired-checkout-draft-handoff/checkout-draft-handoff.zip",
+        "bytes": 1354404,
+        "sha256": "9ab4f805cf7515aac121abddc207433defec51b9b68c1608001bf7b35d68757b",
+        "archivePath": "observed/upstream/workflows-repaired-checkout-draft-handoff/checkout-draft-handoff.zip"
+      },
+      {
+        "path": "pi-web/workflows-repaired-plugin-custom-panel/plugin-custom-panel.zip",
+        "bytes": 1170989,
+        "sha256": "3f8e9dbcce8e83576a7ad5bab3924c336a60926b1ea3ef13e17eb85702a14fc7",
+        "archivePath": "observed/upstream/workflows-repaired-plugin-custom-panel/plugin-custom-panel.zip"
+      },
+      {
+        "path": "pi-web/workflows-repaired-plugin-tool-questionnaire/plugin-tool-questionnaire.zip",
+        "bytes": 1215673,
+        "sha256": "a8f9dedc73e24f051c8e876e8bbc816d1ad3d607efd890ec4faf77b43741baee",
+        "archivePath": "observed/upstream/workflows-repaired-plugin-tool-questionnaire/plugin-tool-questionnaire.zip"
+      }
+    ],
+    "archive": {
+      "path": "/tmp/aiharness-audit-2/runtime/audit-2-raw-evidence.tar.gz",
+      "bytes": 84552502,
+      "sha256": "9352fd3ef0c80d361f459f6b601f9f0e836ebade11cd042834019dcd2ac6ac94"
+    }
+  },
+  "isolation": {
+    "network": "audit2-isolated-20261206",
+    "internal": true,
+    "attachedExternalNetworks": [],
+    "publishedPorts": [],
+    "services": "127.0.0.1:3088 (each application), 127.0.0.1:3190 (each deterministic model fixture)"
+  },
+  "limitations": [
+    "Bounded Chromium collection, not complete application regression/acceptance.",
+    "Initial exit-139 runs and all failed attempts remain recorded separately.",
+    "Default file surfaces differ: native Source with explorer versus Pi Web Preview.",
+    "Button geometry filtering includes collapsed descendants; do not score actual visible-button counts from it.",
+    "Pi Web toolbar selector returned null; no paired toolbar-height claim."
+  ],
+  "files": [
+    {
+      "path": ".gitignore",
+      "bytes": 97,
+      "sha256": "97774b9f8e1f7e54f3d4d974315b6b89212afa04d523a5d22d4ad9f250e5aba2"
+    },
+    {
+      "path": "README.md",
+      "bytes": 16725,
+      "sha256": "2c6006eae3b3b686493dda3863955e8c3ebc511de13e1105ff78525a1bd6e7ce"
+    },
+    {
+      "path": "commands/aih-build.exit",
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "commands/aih-build.log",
+      "bytes": 28002,
+      "sha256": "711b635179b161b9826ff9065d8681a7925563dd577b125178a489911af7c792"
+    },
+    {
+      "path": "commands/docker-cleanup.exit",
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "commands/docker-cleanup.log",
+      "bytes": 121,
+      "sha256": "1ac64597ebac6fd0130b711982f2121a07d0121d86d3f0107e05bdd7c5961c72"
+    },
+    {
+      "path": "commands/native-additional-plugin-status-widget.exit",
+      "bytes": 2,
+      "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
+    },
+    {
+      "path": "commands/native-additional-plugin-status-widget.log",
+      "bytes": 152,
+      "sha256": "4157bb28e1ee2f2bc7fc49f960de63d6fa221bc7dd18ad31956639f568bd0ffb"
+    },
+    {
+      "path": "commands/native-additional-reconnect-without-stop.exit",
+      "bytes": 2,
+      "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
+    },
+    {
+      "path": "commands/native-additional-reconnect-without-stop.log",
+      "bytes": 154,
+      "sha256": "637e94ad79865e83eb84aaf8799e5d55ab56509ecc8c47076f0578ee6a653659"
+    },
+    {
+      "path": "commands/native-additional-removed-checkout-history.exit",
+      "bytes": 2,
+      "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
+    },
+    {
+      "path": "commands/native-additional-removed-checkout-history.log",
+      "bytes": 177,
+      "sha256": "7c73b2ffc1b1f1fe8645444d964815d78921f49437e1c85ae7cb7de07cf03670"
+    },
+    {
+      "path": "commands/native-capture.exit",
+      "bytes": 2,
+      "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
+    },
+    {
+      "path": "commands/native-capture.log",
+      "bytes": 792,
+      "sha256": "de483e9e29a12071d06f2a408daf0ea595bda38711da35b13ee73d128618c44d"
+    },
+    {
+      "path": "commands/native-controls-plugin-status-widget.exit",
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "commands/native-controls-plugin-status-widget.log",
+      "bytes": 112,
+      "sha256": "b358f6d1857ca86e1201b75c13200d6319bfa4d95bdb6035afda0024f77ec385"
+    },
+    {
+      "path": "commands/native-controls-reconnect-without-stop.exit",
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "commands/native-controls-reconnect-without-stop.log",
+      "bytes": 116,
+      "sha256": "1d064ce8981f880f33a38af591fabbc30173e1101d8faebc4cd51619a2d09387"
+    },
+    {
+      "path": "commands/native-explorer-capture.exit",
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "commands/native-explorer-capture.log",
+      "bytes": 272,
+      "sha256": "2a50922006fe6dc900e0d14a964a800c5994afe0eaca866d5d9bfea03047588e"
+    },
+    {
+      "path": "commands/native-fixture.log",
+      "bytes": 336,
+      "sha256": "07ab64ed886acecf76a17fb7f9efd51e7074f74437a4278ce6e04ca79ebd9f79"
+    },
+    {
+      "path": "commands/native-inspect.log",
+      "bytes": 1029,
+      "sha256": "c1bb55ce1e258b4e6d31eee39c7b6bdd0406ee06c7935036cc2ada875d1b99ca"
+    },
+    {
+      "path": "commands/native-tui.exit",
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "commands/native-tui.log",
+      "bytes": 820,
+      "sha256": "0b35fe3f129d7e5857c6aac3ffab73815182ac4c25448e22534159417107b1b8"
+    },
+    {
+      "path": "commands/native-workflow-catalogue-search-organization.exit",
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "commands/native-workflow-catalogue-search-organization.log",
+      "bytes": 130,
+      "sha256": "18e78c91a0b4e8c206e66b0f9d6498c3914ad8bff15c4e63ad9b24f01a50e684"
+    },
+    {
+      "path": "commands/native-workflow-disposable-worktree-lifecycle.exit",
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "commands/native-workflow-disposable-worktree-lifecycle.log",
+      "bytes": 130,
+      "sha256": "3cc9b2317ac789874169ba4c7feacf9b44c8c429773366eb2f500a1012594faf"
+    },
+    {
+      "path": "commands/native-workflow-plugin-custom-panel.exit",
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "commands/native-workflow-plugin-custom-panel.log",
+      "bytes": 110,
+      "sha256": "af15746099aff8d290f704af6b7a8986b5266763a6d61351a354759dc4c39571"
+    },
+    {
+      "path": "commands/native-workflow-plugin-tool-questionnaire.exit",
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "commands/native-workflow-plugin-tool-questionnaire.log",
+      "bytes": 122,
+      "sha256": "e60272e74947024a992ab6d5d76e357c6f60d9749d7e903f4750d2e68604f507"
+    },
+    {
+      "path": "commands/native-workflow-settings-surface-inventory.exit",
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "commands/native-workflow-settings-surface-inventory.log",
+      "bytes": 124,
+      "sha256": "6839181c41cecf52e6062fa9af26658539235524fcc3a0fb6d612c46340e31c4"
+    },
+    {
+      "path": "commands/native-workflows.exit",
+      "bytes": 4,
+      "sha256": "690e07064753123c967bbac0180f32da6a753a5bd8b79a47644cef58e776d9f0"
+    },
+    {
+      "path": "commands/native-workflows.log",
+      "bytes": 431,
+      "sha256": "1b941ca9f02be9b13e7d9412825baafd73594900cb4e860dadf9463deabbc912"
+    },
+    {
+      "path": "commands/w-additional-plugin-floating-command.exit",
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "commands/w-additional-plugin-floating-command.log",
+      "bytes": 118,
+      "sha256": "adab3a8efb379f20d4c53165b82e3790f56ec528ce9f926637b54b1373ef69f8"
+    },
+    {
+      "path": "commands/w-additional-plugin-status-widget.exit",
+      "bytes": 2,
+      "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
+    },
+    {
+      "path": "commands/w-additional-plugin-status-widget.log",
+      "bytes": 152,
+      "sha256": "9b7f499c29772536d3dc8bd5a1fafcdb36746e7102562af0f5187fb2b51d5fbe"
+    },
+    {
+      "path": "commands/w-additional-reconnect-without-stop.exit",
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "commands/w-additional-reconnect-without-stop.log",
+      "bytes": 116,
+      "sha256": "1c834170252950c7bc4f304cfecfb2e2db97b1ad5244cb5dec114e2822265c2d"
+    },
+    {
+      "path": "commands/w-additional-removed-checkout-history.exit",
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "commands/w-additional-removed-checkout-history.log",
+      "bytes": 120,
+      "sha256": "6c1fc360128aa4e509c732036c78e62321f287cbda2d330468857cb050894029"
+    },
+    {
+      "path": "commands/w-capture.exit",
+      "bytes": 4,
+      "sha256": "690e07064753123c967bbac0180f32da6a753a5bd8b79a47644cef58e776d9f0"
+    },
+    {
+      "path": "commands/w-capture.log",
+      "bytes": 631,
+      "sha256": "7b3329526ef271a2bf41eb57565de7c841c9675d0f6ff59a20f9f04b51e263cf"
+    },
+    {
+      "path": "commands/w-controls-plugin-status-widget.exit",
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "commands/w-controls-plugin-status-widget.log",
+      "bytes": 112,
+      "sha256": "345d411b4a11ec05cb3e0d7b73cbcffbadf02fa90dcdefb3bdd511dd489bf4c7"
+    },
+    {
+      "path": "commands/w-controls-reconnect-without-stop.exit",
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "commands/w-controls-reconnect-without-stop.log",
+      "bytes": 116,
+      "sha256": "1c834170252950c7bc4f304cfecfb2e2db97b1ad5244cb5dec114e2822265c2d"
+    },
+    {
+      "path": "commands/w-fixture.log",
+      "bytes": 536,
+      "sha256": "f182e34f8d77a7131f02f003c06865a4c0754614f407b5331649a4a5fb03741b"
+    },
+    {
+      "path": "commands/w-frame-safe-plugin-custom-panel.exit",
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "commands/w-frame-safe-plugin-custom-panel.log",
+      "bytes": 110,
+      "sha256": "b306d4334d9af41eecb6cf634c3ea4bfc922ee0ca89aea432f55605eebe7c48a"
+    },
+    {
+      "path": "commands/w-frame-safe-plugin-tool-questionnaire.exit",
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "commands/w-frame-safe-plugin-tool-questionnaire.log",
+      "bytes": 122,
+      "sha256": "8603817f07ada1d74870a82910adaf84faae0d6cca257c5f415eb9ed406f9e0d"
+    },
+    {
+      "path": "commands/w-inspect.log",
+      "bytes": 727,
+      "sha256": "088259ffc4002e446f34ab758a4234ba2513e1e91cbd64f5ee2d6e155fb7e806"
+    },
+    {
+      "path": "commands/w-install.exit",
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "commands/w-install.log",
+      "bytes": 1125,
+      "sha256": "baa07eca0d2ab9feef491547fe4893dbffea1e1173206634cc0227ed00b98d79"
+    },
+    {
+      "path": "commands/w-loaded-plugin-custom-panel.exit",
+      "bytes": 2,
+      "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
+    },
+    {
+      "path": "commands/w-loaded-plugin-custom-panel.log",
+      "bytes": 148,
+      "sha256": "752883602e728ae4bd9edae1b3fb414b4647cddbbd1080a04ba506fc00813889"
+    },
+    {
+      "path": "commands/w-loaded-plugin-tool-questionnaire.exit",
+      "bytes": 2,
+      "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
+    },
+    {
+      "path": "commands/w-loaded-plugin-tool-questionnaire.log",
+      "bytes": 162,
+      "sha256": "c8b36654e15c7a38cfe02ec3fee34f3a5dd0fa0fab98d903db86ab6f731714d4"
+    },
+    {
+      "path": "commands/w-remaining-capture.exit",
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "commands/w-remaining-capture.log",
+      "bytes": 292,
+      "sha256": "8213be6fdee98b2f8f769af42f19b85edb0f11d3052a502b1a300916a4b7a7a9"
+    },
+    {
+      "path": "commands/w-tui-isolated-ready-offline.exit",
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "commands/w-tui-isolated-ready-offline.log",
+      "bytes": 1053,
+      "sha256": "365a45a7ec9c2f00b0b66cd832f30ddd08e1ea2302aecf1d039e1291fa786e18"
+    },
+    {
+      "path": "commands/w-tui-ready-offline.exit",
+      "bytes": 2,
+      "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
+    },
+    {
+      "path": "commands/w-tui-ready-offline.log",
+      "bytes": 1273,
+      "sha256": "016c6b65817667811aeee646fba3aae37b7bcaccf875d9878f5ce85313a48dfa"
+    },
+    {
+      "path": "commands/w-tui.exit",
+      "bytes": 2,
+      "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
+    },
+    {
+      "path": "commands/w-tui.log",
+      "bytes": 706,
+      "sha256": "d98646539bef1467b442205c234215d28e69a4806b748e0c2add292e801f88d9"
+    },
+    {
+      "path": "commands/w-workflow-checkout-draft-handoff.exit",
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "commands/w-workflow-checkout-draft-handoff.log",
+      "bytes": 116,
+      "sha256": "dfb832e99bf262f1981cdc900cf4f8dba2220203381502a05622e8217c2ecbce"
+    },
+    {
+      "path": "commands/w-workflow-plugin-custom-panel.exit",
+      "bytes": 2,
+      "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
+    },
+    {
+      "path": "commands/w-workflow-plugin-custom-panel.log",
+      "bytes": 150,
+      "sha256": "840b69102d25f890d5863ec3b86daef8a5ac9e4d9465b375667328ef13a0b465"
+    },
+    {
+      "path": "commands/w-workflow-plugin-tool-questionnaire.exit",
+      "bytes": 2,
+      "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
+    },
+    {
+      "path": "commands/w-workflow-plugin-tool-questionnaire.log",
+      "bytes": 162,
+      "sha256": "c8b36654e15c7a38cfe02ec3fee34f3a5dd0fa0fab98d903db86ab6f731714d4"
+    },
+    {
+      "path": "commands/w-workflows.exit",
+      "bytes": 2,
+      "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
+    },
+    {
+      "path": "commands/w-workflows.log",
+      "bytes": 850,
+      "sha256": "05d167821bc6154d3652a6ba29575188901d300627b94c045692815bdf0ddbb0"
+    },
+    {
+      "path": "isolation.txt",
+      "bytes": 893,
+      "sha256": "e1bab2c006a337985313b1d47e8e0a259fb5c05386f144102ffb5e094d1d6d1f"
+    },
+    {
+      "path": "native/00-bootstrap-native.png",
+      "bytes": 107443,
+      "sha256": "c5673cbae35258e7de5321d912ae7f74ea2f2f88d1fe03dde9aebcdd716283e2"
+    },
+    {
+      "path": "native/capture-explorer-entry-results.json",
+      "bytes": 33019,
+      "sha256": "572e5cbea86ec775ae82ec88e2965d95d7f729f207553502b311990549691e37"
+    },
+    {
+      "path": "native/capture-results.json",
+      "bytes": 57677,
+      "sha256": "0baa0208a0c5341814c18aa659adae4021c9f70bfcbb6a8948cbd7adb995587c"
+    },
+    {
+      "path": "native/captures/desktop-dark-empty-composer.png",
+      "bytes": 54212,
+      "sha256": "9c20df44a071809e60c7c84521124ffdf761d172c2ea1c48c15b339dbca3a4a6"
+    },
+    {
+      "path": "native/captures/desktop-dark-files-failure.png",
+      "bytes": 43840,
+      "sha256": "c16884e02e5486bf15a0daad20aaf4915512de3bc492f592c0242808e9ad0d9c"
+    },
+    {
+      "path": "native/captures/desktop-dark-history.png",
+      "bytes": 105448,
+      "sha256": "789cc0cd55c090021ef285e8fc65189a1dae670d9d75be7b4144895c7b87c046"
+    },
+    {
+      "path": "native/captures/desktop-dark-settings.png",
+      "bytes": 54523,
+      "sha256": "82f64163afc8c8406ccd77317c5a1d245474a140fb8490484c3d4ff2ec8a976f"
+    },
+    {
+      "path": "native/captures/desktop-light-empty-composer.png",
+      "bytes": 53432,
+      "sha256": "7316b84e3b447053af7909517cd01400123f5405e8f1645a16a4ecc24c4ab294"
+    },
+    {
+      "path": "native/captures/desktop-light-files-failure.png",
+      "bytes": 43236,
+      "sha256": "aa07af7fbf6ffb3d410d759517a3fcf9647300e02ee1ae6d27e8fd6dfd06ec18"
+    },
+    {
+      "path": "native/captures/desktop-light-history.png",
+      "bytes": 103839,
+      "sha256": "d9c7363bbd3c3fb897dd1da8b62a8fa88e6cfe0527900c80276eeeddc575de25"
+    },
+    {
+      "path": "native/captures/desktop-light-settings.png",
+      "bytes": 53889,
+      "sha256": "6e4b2f9d4ad668d4441d08717f0fc5d2083586ce250ebf87fa2ebbf1ce84c868"
+    },
+    {
+      "path": "native/captures/mobile-dark-empty-composer.png",
+      "bytes": 23642,
+      "sha256": "d064f65f533ec0e5bc139f7565f0b555e4a0f3feee92098628a5ca55bf0ac1a4"
+    },
+    {
+      "path": "native/captures/mobile-dark-files-failure.png",
+      "bytes": 14300,
+      "sha256": "a1a500dbcd685b3296e9bfdcd6b70064acceb101eda5db24677f16dbb330688f"
+    },
+    {
+      "path": "native/captures/mobile-dark-history.png",
+      "bytes": 58517,
+      "sha256": "7b3afb2d5f2cef24399d5f6aa645630bdcce7709241d4a0d2c9b2f3c8a116279"
+    },
+    {
+      "path": "native/captures/mobile-dark-settings.png",
+      "bytes": 26293,
+      "sha256": "9a22f4b49ba88de0f59daa5199fca13a17491abd69bd9e7a658f1b6f3e1a8787"
+    },
+    {
+      "path": "native/captures/mobile-light-empty-composer.png",
+      "bytes": 23421,
+      "sha256": "5b37f7743b3a22c5d578973ae47860b6caac66a3251a1d9f42420076fa52486e"
+    },
+    {
+      "path": "native/captures/mobile-light-files-failure.png",
+      "bytes": 14815,
+      "sha256": "ef197b897b00726b8497f795c4a314072bbef9c658a0c13a8dd7054def62b20d"
+    },
+    {
+      "path": "native/captures/mobile-light-history.png",
+      "bytes": 73003,
+      "sha256": "1c6ab82c64d52aa45bcf7212e3cd24725acafb82291bdb8320fe0da179d86738"
+    },
+    {
+      "path": "native/captures/mobile-light-settings.png",
+      "bytes": 25412,
+      "sha256": "05fc8123974368b9940dbe385be96e85e2e89cc0f5ae6517c93ce38da8b1d15c"
+    },
+    {
+      "path": "native/captures-explorer-entry/desktop-dark-files.png",
+      "bytes": 130937,
+      "sha256": "49b872e7a676d37625d2ba5aa742bec1becb4b308be9f0be9a99ecd5e84e9049"
+    },
+    {
+      "path": "native/captures-explorer-entry/desktop-light-files.png",
+      "bytes": 129105,
+      "sha256": "42c502855bb03b29232df400a5eae9ef4d19eb790f31d52e0a67e6b8b5f08d5b"
+    },
+    {
+      "path": "native/captures-explorer-entry/mobile-dark-files.png",
+      "bytes": 38563,
+      "sha256": "bd97cad008443f96d4e956a29e1b442d8b9837bf174288f8bab4380ae56d5c6d"
+    },
+    {
+      "path": "native/captures-explorer-entry/mobile-light-files.png",
+      "bytes": 38463,
+      "sha256": "8e7079b9b98ce28ace57aac006b75828cec411d13856f9338ea35f7ffb068056"
+    },
+    {
+      "path": "native/fixture.json",
+      "bytes": 691,
+      "sha256": "4992d421ffd83384e90a8cf556459262a56a5badcf6bb56fff4d4fbedc079f38"
+    },
+    {
+      "path": "native/inspect.json",
+      "bytes": 5352,
+      "sha256": "b6a852893cebe71c26320f5e8458a5b48792986e4ea95630c4c073483220c34f"
+    },
+    {
+      "path": "native/native-reload-repaired.json",
+      "bytes": 184,
+      "sha256": "1fb3afefd1bf4529cb8261e507b4495d0e3e5148efa9306a2f9e4d261d9e2379"
+    },
+    {
+      "path": "native/native-reload-repaired2.json",
+      "bytes": 130,
+      "sha256": "11b64925befa9f5456da6e0bcfb80d03f5ed16d35f1a8073f46e318bebc7444e"
+    },
+    {
+      "path": "native/native-reload.json",
+      "bytes": 109,
+      "sha256": "269c38559cecd84fc6497c0dacdd159e7300f408921a2e443b0516359d51cfce"
+    },
+    {
+      "path": "native/provider-records-final.json",
+      "bytes": 2162,
+      "sha256": "66d01182bde5e7abf0378455f45a37f1b1c5b9198e03cf0d901e8fbae11bf219"
+    },
+    {
+      "path": "native/provider-records.json",
+      "bytes": 2911,
+      "sha256": "a8a46ec02b9e1104ee22b9ae0aeae2de1033df9df0efe4b0775cb9466e686caa"
+    },
+    {
+      "path": "native/question-session.json",
+      "bytes": 5212,
+      "sha256": "ca8b3e0d48143cff8daa186e270b3f9bd9311a85da7b4621d82a100b58967f2a"
+    },
+    {
+      "path": "native/runtime-version.json",
+      "bytes": 90,
+      "sha256": "2f003335f5ed5fb42c71f69d690248774734e634a6dc5a39322eb985aa9a9e29"
+    },
+    {
+      "path": "native/scripts/capture-v2.mjs",
+      "bytes": 6327,
+      "sha256": "bcf6d4cc91278941e2254df71e594167d3e3ca80ad8501b751c41eea245e4b55"
+    },
+    {
+      "path": "native/scripts/capture.mjs",
+      "bytes": 5785,
+      "sha256": "ff7aad8ff5dd65ad528b92bb83542680a1d64e0f5aba07804adc2a2b8b6cb131"
+    },
+    {
+      "path": "native/scripts/card.mjs",
+      "bytes": 925,
+      "sha256": "7778762ed24c426b048728e6150bd3d74cba9a1fcda906dbdece05fe4d538fa9"
+    },
+    {
+      "path": "native/scripts/fixture.mjs",
+      "bytes": 10391,
+      "sha256": "eb94587a61ad886a63c500b20b2dad5d7c06caa05db75263cdd296f69420f4d7"
+    },
+    {
+      "path": "native/scripts/inspect.mjs",
+      "bytes": 1736,
+      "sha256": "afa0b05b282c512a18bb7ba74d7d871bb60d6ba68275bfcf428171859ab9e4ce"
+    },
+    {
+      "path": "native/scripts/native-extension-final.mjs",
+      "bytes": 1130,
+      "sha256": "8acea0d870ba9f495010b316a54c0cec0cfe7a8585009e9660b09269e042a633"
+    },
+    {
+      "path": "native/scripts/native-extension.mjs",
+      "bytes": 1140,
+      "sha256": "84a494c9d1c4e79d10e546f5be092b433ac4c31227a5dbdf952f2f38a1b2c303"
+    },
+    {
+      "path": "native/scripts/pi-extension.mjs",
+      "bytes": 1896,
+      "sha256": "657252ed7c0146ae11fca35640a89b9bf34a1da939dc6e23bda3e870816f0d36"
+    },
+    {
+      "path": "native/scripts/plan.json",
+      "bytes": 1686,
+      "sha256": "6ca0ef2a1a486c5b0bd75bb65f915462280082b5dea87fec0920dd4803008122"
+    },
+    {
+      "path": "native/scripts/tui.mjs",
+      "bytes": 3163,
+      "sha256": "1505c32f90196bc0a4336e376b6785cc240e2b5b9d8256ee313a5a2a9742149a"
+    },
+    {
+      "path": "native/scripts/workflows-v2.mjs",
+      "bytes": 17554,
+      "sha256": "c8bea375b9ae3cd3961ef89de2c68fef044731614af5b975ec568b291860ff87"
+    },
+    {
+      "path": "native/scripts/workflows-v4.mjs",
+      "bytes": 22411,
+      "sha256": "19380e8a42fc6b82b81a82d306f55ac712750484b3c08c3597920a18f1b9b982"
+    },
+    {
+      "path": "native/scripts/workflows-v5.mjs",
+      "bytes": 22728,
+      "sha256": "2b526a6517138075869851f0fedb99a92686eb5951bee3db35253b446ded70b4"
+    },
+    {
+      "path": "native/scripts/workflows.mjs",
+      "bytes": 17109,
+      "sha256": "9c3053df07ded2c92384149d04f638e6a898fa39e9722e964ab1ac4f7c20ff38"
+    },
+    {
+      "path": "native/source-equality.json",
+      "bytes": 132,
+      "sha256": "b97f10bfe8250f229c88b7d5f624db13a74cd588ef2acf8de7b0f3c8e07b5eb1"
+    },
+    {
+      "path": "native/tui-result.json",
+      "bytes": 819,
+      "sha256": "e6770c7df307f5c6a9ef2986698e76b8f5d07fc823035ae93de05f001d7b4c80"
+    },
+    {
+      "path": "native/tui.txt",
+      "bytes": 126102,
+      "sha256": "384479c3ae4647dd73d0169d54efd27b18f811bfc827a48c88ef45ee3e08e4f5"
+    },
+    {
+      "path": "native/tui.typescript",
+      "bytes": 126784,
+      "sha256": "0029056e58304bcecec7c85bfd0b7dc2e72dfac0a9c6fa607fb7700b023d2265"
+    },
+    {
+      "path": "native/workflow-additional-plugin-status-widget-results.json",
+      "bytes": 2863,
+      "sha256": "2cbc65c54abb15fcddb6baeb1243ff3e7d2f8d31317b0b212708f7cdb0e56aeb"
+    },
+    {
+      "path": "native/workflow-additional-reconnect-without-stop-results.json",
+      "bytes": 2227,
+      "sha256": "e57ae626cf034ee37faac1863b122396dbb77974c4d56a642ed2faa0366d5180"
+    },
+    {
+      "path": "native/workflow-additional-removed-checkout-history-results.json",
+      "bytes": 4556,
+      "sha256": "b7281d92ce8ddcdaeab2d4ab04d316cac205fe343d8119286903e93d8ef355af"
+    },
+    {
+      "path": "native/workflow-controls-plugin-status-widget-results.json",
+      "bytes": 2440,
+      "sha256": "594ff29fafc0603ad557fd6d03822bd0b8735778b331b165fe2d52aafca1559b"
+    },
+    {
+      "path": "native/workflow-controls-reconnect-without-stop-results.json",
+      "bytes": 6507,
+      "sha256": "f3dd6e342e943fc30748416c7c3573a666706736b28b9360f2eb04dd6a77c45d"
+    },
+    {
+      "path": "native/workflow-repaired-catalogue-search-organization-results.json",
+      "bytes": 1250,
+      "sha256": "50c2266ffcf315e5499127bcfced9dfa66c643932dff57bbe0ec3fdac7d5c53a"
+    },
+    {
+      "path": "native/workflow-repaired-disposable-worktree-lifecycle-results.json",
+      "bytes": 1318,
+      "sha256": "704814d21cb84eed642442914e287bd004c13b0795f41b2cfb7fc24ab1859de8"
+    },
+    {
+      "path": "native/workflow-repaired-plugin-custom-panel-results.json",
+      "bytes": 292,
+      "sha256": "c1b0186dcbf271193022e9525df8df624801a4c8a13ebb739717b84d891d5464"
+    },
+    {
+      "path": "native/workflow-repaired-plugin-tool-questionnaire-results.json",
+      "bytes": 1135,
+      "sha256": "15b102a985754b712b39444163d1e52d1a708ab9f7f16f9685400a471dc82f5f"
+    },
+    {
+      "path": "native/workflow-repaired-settings-surface-inventory-results.json",
+      "bytes": 4977,
+      "sha256": "374d0898ee3368cbe4b87f38fad4d2c0e1ebee71c44a48b562ea53fc87b8741a"
+    },
+    {
+      "path": "native/workflow-results.json",
+      "bytes": 27276,
+      "sha256": "72a3310316c6b7a9c8cffe9f9dc254d2f9fc65293cbe70e21afe2a215232c6f4"
+    },
+    {
+      "path": "native/workflow-v1-results.json",
+      "bytes": 27276,
+      "sha256": "72a3310316c6b7a9c8cffe9f9dc254d2f9fc65293cbe70e21afe2a215232c6f4"
+    },
+    {
+      "path": "native/workflows/catalogue-search-organization-failure.png",
+      "bytes": 103799,
+      "sha256": "e10695773a597a927eae769a974f9ebcd75c678cc60dd620fe5ad5ab3cb3189f"
+    },
+    {
+      "path": "native/workflows/checkout-draft-handoff-selected-a.png",
+      "bytes": 112713,
+      "sha256": "9ba93f3138eb04bdf711c815bfa7b03503539b7808f6cabed12366dd0b4f8069"
+    },
+    {
+      "path": "native/workflows/parallel-runs-targeted-stop-both-running.png",
+      "bytes": 103557,
+      "sha256": "c1365492b3500897a23ff9dc0a861d9f0f4389b0caa2af8c75b62301c5f308c6"
+    },
+    {
+      "path": "native/workflows/side-chat-draft-restoration-returned.png",
+      "bytes": 172085,
+      "sha256": "a4b4c616c8d63e0822ebe60dac08ad0ad4f2746d37f19548b26c97deb16cafaf"
+    },
+    {
+      "path": "native/workflows/side-chat-draft-restoration-side-pane.png",
+      "bytes": 175205,
+      "sha256": "1ab01b4297f67da8dcca5703925eb66c268e776467658c9928c769c92a70a7ec"
+    },
+    {
+      "path": "native/workflows-additional-plugin-status-widget/plugin-status-widget-failure.png",
+      "bytes": 108833,
+      "sha256": "0a9a885e01b0ada2ea8827828a92ec19dfd511f7d59771dee0e36df34f6a9c60"
+    },
+    {
+      "path": "native/workflows-additional-reconnect-without-stop/reconnect-without-stop-failure.png",
+      "bytes": 108760,
+      "sha256": "25cfd4877ca37cc61656e80b1e94a0fc5b5b0a3eb3fa3c5a906ed8950dcab8d5"
+    },
+    {
+      "path": "native/workflows-additional-reconnect-without-stop/reconnect-without-stop-reattached.png",
+      "bytes": 114356,
+      "sha256": "67739818ad8256fbc2bb57b40fe960c19b0cf2f3168495eb3dd7cd2b88fee4c8"
+    },
+    {
+      "path": "native/workflows-additional-removed-checkout-history/removed-checkout-history-failure.png",
+      "bytes": 35404,
+      "sha256": "360a6e8546d7b1031eebdc7f21c7dca1bcdaf7740941eca04ee36a494fb7c7e2"
+    },
+    {
+      "path": "native/workflows-controls-plugin-status-widget/plugin-status-widget-widget.png",
+      "bytes": 111447,
+      "sha256": "78654820add71ccd28150c7840def6045b236483a74a6e3052aba0a77af51223"
+    },
+    {
+      "path": "native/workflows-controls-reconnect-without-stop/reconnect-without-stop-reattached.png",
+      "bytes": 107488,
+      "sha256": "76c871812db4d5ec1901805ee5cdd4d40a834d3b202376e9958c774173bacd39"
+    },
+    {
+      "path": "native/workflows-repaired-catalogue-search-organization/catalogue-search-organization-session-menu.png",
+      "bytes": 111737,
+      "sha256": "4d019098d87fcdde59f6f236f3507e1cfbdd26fd588c28a0b60f41a282640755"
+    },
+    {
+      "path": "native/workflows-repaired-disposable-worktree-lifecycle/disposable-worktree-lifecycle-worktree-menu.png",
+      "bytes": 118341,
+      "sha256": "32257d6c1d26106d190c23b99cd05abc58d61c7d13c45be9daf8b3ddf29f0324"
+    },
+    {
+      "path": "native/workflows-repaired-plugin-custom-panel/plugin-custom-panel-counter.png",
+      "bytes": 124438,
+      "sha256": "73043e60db0d9ff224172a4610cc84b324f4e4ac4430dd5949bd9671cd511913"
+    },
+    {
+      "path": "native/workflows-repaired-plugin-tool-questionnaire/plugin-tool-questionnaire-answered.png",
+      "bytes": 106132,
+      "sha256": "c8a6b5a2f581c74cbcd69f0d21fa72a50fa63c2e9fe7b184a265313e5e2113bc"
+    },
+    {
+      "path": "native/workflows-repaired-plugin-tool-questionnaire/plugin-tool-questionnaire-waiting.png",
+      "bytes": 119857,
+      "sha256": "2c4a96ef8b24d0a4210b9d6bfa8f9ca0a292b05a75a954f4fb928e5ed8623597"
+    },
+    {
+      "path": "native/workflows-repaired-settings-surface-inventory/settings-surface-inventory-child-agents.png",
+      "bytes": 83777,
+      "sha256": "564274c0d0c04c8d6c14c3ea18293e5b77bc503e8c8bd97676db10d713ae971a"
+    },
+    {
+      "path": "native/workflows-repaired-settings-surface-inventory/settings-surface-inventory-general.png",
+      "bytes": 54175,
+      "sha256": "4b7810f43a1c6e3937fc31064c6a64a9f3b861b2c466b619ad3781aa511c7c88"
+    },
+    {
+      "path": "native/workflows-repaired-settings-surface-inventory/settings-surface-inventory-mcp.png",
+      "bytes": 60716,
+      "sha256": "41631d8d445c04cd7ab4de7fa169e29bef91fe27d9984181c61336c1c74d7c8b"
+    },
+    {
+      "path": "native/workflows-repaired-settings-surface-inventory/settings-surface-inventory-models.png",
+      "bytes": 72351,
+      "sha256": "0831066875df451047769cfeb58db220f3c26f523a7ff3f8aba8d18991a43eb6"
+    },
+    {
+      "path": "native/workflows-repaired-settings-surface-inventory/settings-surface-inventory-plugins.png",
+      "bytes": 80924,
+      "sha256": "5b872593c93381a4e697a4e5537541edb7ec2051bff80d87debf1368f67b98d6"
+    },
+    {
+      "path": "native/workflows-repaired-settings-surface-inventory/settings-surface-inventory-skills.png",
+      "bytes": 60838,
+      "sha256": "8d7094f7391c29717125f9413db812a020606f9123e865ec03e7ab870c90922e"
+    },
+    {
+      "path": "native/workflows-repaired-settings-surface-inventory/settings-surface-inventory-tools.png",
+      "bytes": 77331,
+      "sha256": "c386eeb74cbcb4b7d7eff2c21395675753f40e5b2fe48cacc7903442bd177c3c"
+    },
+    {
+      "path": "paired-captures.json",
+      "bytes": 199501,
+      "sha256": "1d90acaedb1ead954cc858c5476277820bda0438b4e932b0531fc3d133fa0f98"
+    },
+    {
+      "path": "pi-web/00-bootstrap-pi-web.png",
+      "bytes": 76961,
+      "sha256": "f0ffd96533f06e287433f5909ffa83326c82b4c5619cb65ab49d75a14f33c47d"
+    },
+    {
+      "path": "pi-web/capture-remaining-profile-results.json",
+      "bytes": 27210,
+      "sha256": "2ec05472cbeb1611b903ca564b6d7a671d3956574199c72b0f3b341e0dff42ae"
+    },
+    {
+      "path": "pi-web/capture-results.json",
+      "bytes": 97409,
+      "sha256": "b847b7df02b2458c8c6b6341a115b945eb96bcfc7c34725bf898f4ac9fee5c40"
+    },
+    {
+      "path": "pi-web/captures/desktop-dark-empty-composer.png",
+      "bytes": 48195,
+      "sha256": "6cfde2798c3a999d96bf3e391cb00adb6e4ca137559a37ae21ae9f9a9c858416"
+    },
+    {
+      "path": "pi-web/captures/desktop-dark-files.png",
+      "bytes": 91236,
+      "sha256": "63f681be86fd5267332f22d64bbb9b8ebccadbd08163ade123ee6ace4488bbf3"
+    },
+    {
+      "path": "pi-web/captures/desktop-dark-history.png",
+      "bytes": 71975,
+      "sha256": "260958c198084e03307f05b213228683abb1da1dc524476b79001079962cf096"
+    },
+    {
+      "path": "pi-web/captures/desktop-dark-settings.png",
+      "bytes": 91318,
+      "sha256": "aca653fdaa6a1e350cc2a62cb48259fdb9607117b806cec57d94cc4fdb79e56f"
+    },
+    {
+      "path": "pi-web/captures/desktop-light-empty-composer.png",
+      "bytes": 53514,
+      "sha256": "d58c8a9880428f19b5d55b86601032a8c8e9cd2e80f848cea5ab288e1c199d4c"
+    },
+    {
+      "path": "pi-web/captures/desktop-light-files.png",
+      "bytes": 98731,
+      "sha256": "fcea85b0c5b484bc6b2f9611aca16ee3c498a96c38d318aff4f5d7864f4f77e0"
+    },
+    {
+      "path": "pi-web/captures/desktop-light-history.png",
+      "bytes": 76721,
+      "sha256": "50558ae5781b0df99aa93930005b7ca8c60f0d89fa69ab93cc0b02aab7e9dfdb"
+    },
+    {
+      "path": "pi-web/captures/desktop-light-settings.png",
+      "bytes": 104009,
+      "sha256": "083b59d5011584b4e9678822add67cee470ad34b803935eaa3860409a086f161"
+    },
+    {
+      "path": "pi-web/captures/mobile-light-empty-composer.png",
+      "bytes": 19447,
+      "sha256": "973a26759f261970d769e6a27b22daa9021d992d70e383eafa546f9edfdc81fd"
+    },
+    {
+      "path": "pi-web/captures/mobile-light-files.png",
+      "bytes": 22502,
+      "sha256": "98ed2037897587409fc6809f190e8f728e7285e5a857a2b454b82b6736c8c3cc"
+    },
+    {
+      "path": "pi-web/captures/mobile-light-history.png",
+      "bytes": 40421,
+      "sha256": "7889c6a014596af295a94532e4b68ec0fbe5a98807834e7c22df4140de8aae01"
+    },
+    {
+      "path": "pi-web/captures/mobile-light-settings.png",
+      "bytes": 16030,
+      "sha256": "b4e35ff6e7f2735d3f82cf301179aa0e40d0583b00dc7a925ba4e73232798d28"
+    },
+    {
+      "path": "pi-web/captures-remaining-profile/mobile-dark-empty-composer.png",
+      "bytes": 17552,
+      "sha256": "22dc22a0a6e2631505e950af868a8e359107023e3ca3b2db87e5dfe089a5079e"
+    },
+    {
+      "path": "pi-web/captures-remaining-profile/mobile-dark-files.png",
+      "bytes": 21282,
+      "sha256": "97701b6e541fdc5b0bad24e98c2fa3036cc5db712b2cc33565f8e4fac1321c5b"
+    },
+    {
+      "path": "pi-web/captures-remaining-profile/mobile-dark-history.png",
+      "bytes": 37889,
+      "sha256": "a1463fab67ad7ac0aba186727916cc5520cb003fe87bb6920b8ddcb31dbfdb90"
+    },
+    {
+      "path": "pi-web/captures-remaining-profile/mobile-dark-settings.png",
+      "bytes": 14641,
+      "sha256": "21101374219d812f5aec59ace76beab6e7d256874e6dad049d42ae40d2d7deab"
+    },
+    {
+      "path": "pi-web/fixture.json",
+      "bytes": 691,
+      "sha256": "5595b8e5bb12a2065f621e9691c4b2190e4512a7746838e2ad2dec6a22f3ad6e"
+    },
+    {
+      "path": "pi-web/inspect.json",
+      "bytes": 6797,
+      "sha256": "66a9fddd029a1b84b413c745f51e5aa89211ac1ecaab8695b2ad3705c7d8d07e"
+    },
+    {
+      "path": "pi-web/pi-reload-repaired.json",
+      "bytes": 28,
+      "sha256": "a0105373ab767c8218f320cae796022d67ac31e971b75d2f4cb5360f858395cb"
+    },
+    {
+      "path": "pi-web/pi-reload-repaired2.json",
+      "bytes": 1364,
+      "sha256": "25994f073c02519186693c92fc33c79c0a06d77f782484ba3a4dcdfe90e78659"
+    },
+    {
+      "path": "pi-web/pi-reload-widget.json",
+      "bytes": 40,
+      "sha256": "1d837fbe9fa4299799a9b91f3ec57465a392628da7538728c149f0410df477d2"
+    },
+    {
+      "path": "pi-web/pi-tools-repaired.json",
+      "bytes": 64,
+      "sha256": "20f15e3ebef7e03fc618fe61240284d0eeee478b1356b27b51c3c553569851af"
+    },
+    {
+      "path": "pi-web/provider-records-final.json",
+      "bytes": 2783,
+      "sha256": "5d3cab9905a067c8a297e6fb51c3414c42dcb52ce21547cce33e08ff8ec43a58"
+    },
+    {
+      "path": "pi-web/provider-records.json",
+      "bytes": 3839,
+      "sha256": "6dbc94f9e82b34f6ca814ed7a0a3813b90ec8f6658b6b5913b6806af9d67a53c"
+    },
+    {
+      "path": "pi-web/question-session.json",
+      "bytes": 11567,
+      "sha256": "d1fafcb51bb2e759ccde497115870641cd1c9b976f586a8315d2fec120f89b30"
+    },
+    {
+      "path": "pi-web/runtime-version.json",
+      "bytes": 147,
+      "sha256": "e4335ee312cffd44d61bb42c8b16bdf3d34277ca6e7b9f97e3c03ca9372c9222"
+    },
+    {
+      "path": "pi-web/scripts/capture-v2.mjs",
+      "bytes": 6327,
+      "sha256": "bcf6d4cc91278941e2254df71e594167d3e3ca80ad8501b751c41eea245e4b55"
+    },
+    {
+      "path": "pi-web/scripts/capture.mjs",
+      "bytes": 5785,
+      "sha256": "ff7aad8ff5dd65ad528b92bb83542680a1d64e0f5aba07804adc2a2b8b6cb131"
+    },
+    {
+      "path": "pi-web/scripts/card.mjs",
+      "bytes": 925,
+      "sha256": "7778762ed24c426b048728e6150bd3d74cba9a1fcda906dbdece05fe4d538fa9"
+    },
+    {
+      "path": "pi-web/scripts/fixture.mjs",
+      "bytes": 10391,
+      "sha256": "eb94587a61ad886a63c500b20b2dad5d7c06caa05db75263cdd296f69420f4d7"
+    },
+    {
+      "path": "pi-web/scripts/inspect.mjs",
+      "bytes": 1736,
+      "sha256": "afa0b05b282c512a18bb7ba74d7d871bb60d6ba68275bfcf428171859ab9e4ce"
+    },
+    {
+      "path": "pi-web/scripts/native-extension.mjs",
+      "bytes": 1140,
+      "sha256": "84a494c9d1c4e79d10e546f5be092b433ac4c31227a5dbdf952f2f38a1b2c303"
+    },
+    {
+      "path": "pi-web/scripts/pi-extension-final.js",
+      "bytes": 2490,
+      "sha256": "0b23b7ced95fc83e6b307d09e451ec8045b07d29d05759e5d5d9b2c370439aa9"
+    },
+    {
+      "path": "pi-web/scripts/pi-extension-widget.mjs",
+      "bytes": 2400,
+      "sha256": "674d081eeb0db1105b328c58222a9a1dacd7eb700cde1861fa55e091c69676ab"
+    },
+    {
+      "path": "pi-web/scripts/pi-extension.mjs",
+      "bytes": 1896,
+      "sha256": "657252ed7c0146ae11fca35640a89b9bf34a1da939dc6e23bda3e870816f0d36"
+    },
+    {
+      "path": "pi-web/scripts/plan.json",
+      "bytes": 1686,
+      "sha256": "6ca0ef2a1a486c5b0bd75bb65f915462280082b5dea87fec0920dd4803008122"
+    },
+    {
+      "path": "pi-web/scripts/tui-v2.mjs",
+      "bytes": 3379,
+      "sha256": "5b55a1c59da2bf3287dde6b533e6393c62eaa022628e7e1e5a2cd227bf4f5361"
+    },
+    {
+      "path": "pi-web/scripts/tui.mjs",
+      "bytes": 3163,
+      "sha256": "1505c32f90196bc0a4336e376b6785cc240e2b5b9d8256ee313a5a2a9742149a"
+    },
+    {
+      "path": "pi-web/scripts/workflows-v2.mjs",
+      "bytes": 17554,
+      "sha256": "c8bea375b9ae3cd3961ef89de2c68fef044731614af5b975ec568b291860ff87"
+    },
+    {
+      "path": "pi-web/scripts/workflows-v3.mjs",
+      "bytes": 17703,
+      "sha256": "546f8ac410e79d41677531b536e7a8fbe8668ba461c4056a44a614232570bf13"
+    },
+    {
+      "path": "pi-web/scripts/workflows-v4.mjs",
+      "bytes": 22411,
+      "sha256": "19380e8a42fc6b82b81a82d306f55ac712750484b3c08c3597920a18f1b9b982"
+    },
+    {
+      "path": "pi-web/scripts/workflows-v5.mjs",
+      "bytes": 22728,
+      "sha256": "2b526a6517138075869851f0fedb99a92686eb5951bee3db35253b446ded70b4"
+    },
+    {
+      "path": "pi-web/scripts/workflows.mjs",
+      "bytes": 17109,
+      "sha256": "9c3053df07ded2c92384149d04f638e6a898fa39e9722e964ab1ac4f7c20ff38"
+    },
+    {
+      "path": "pi-web/source-equality.json",
+      "bytes": 132,
+      "sha256": "09ecf8541b715a8de766793873145d3e7cc46afb9769861d4ea181496daba58d"
+    },
+    {
+      "path": "pi-web/tui-isolated-ready-offline-result.json",
+      "bytes": 1052,
+      "sha256": "1c485f81cee63488ab673512a4b97efc2598f9ddeb1a6b111a2adf519b322310"
+    },
+    {
+      "path": "pi-web/tui-isolated-ready-offline.txt",
+      "bytes": 3708,
+      "sha256": "ac1d38a61f045ded59555bb03c4283b322ae4abbf48de0f48f6e0423e47307c1"
+    },
+    {
+      "path": "pi-web/tui-isolated-ready-offline.typescript",
+      "bytes": 6150,
+      "sha256": "0c001fd80c20fbf69f4aa05dbee4cf8397088d307dafe870c41406fa2e15fdc6"
+    },
+    {
+      "path": "pi-web/tui-ready-offline-result.json",
+      "bytes": 1272,
+      "sha256": "90a7f43acce47abd5afcb72c0b23e85867e2ae7cb850596c3a91fc6faf97290e"
+    },
+    {
+      "path": "pi-web/tui-ready-offline.txt",
+      "bytes": 3708,
+      "sha256": "ac1d38a61f045ded59555bb03c4283b322ae4abbf48de0f48f6e0423e47307c1"
+    },
+    {
+      "path": "pi-web/tui-ready-offline.typescript",
+      "bytes": 6150,
+      "sha256": "0c001fd80c20fbf69f4aa05dbee4cf8397088d307dafe870c41406fa2e15fdc6"
+    },
+    {
+      "path": "pi-web/tui-result.json",
+      "bytes": 705,
+      "sha256": "833c2f7165a231459dba9a419b2a47a30c9bb3e31adf508963f7e66828c0f005"
+    },
+    {
+      "path": "pi-web/tui.txt",
+      "bytes": 2545,
+      "sha256": "68acc98c6e1c91e394e245a1b36199a4cbb95118dddac013a06cd12e6f602e2e"
+    },
+    {
+      "path": "pi-web/tui.typescript",
+      "bytes": 4647,
+      "sha256": "4bf3f33e6cb1a484bc7b7bd54df5ea203a5a29faf3f85e79ea8e7b0bd79fc2b5"
+    },
+    {
+      "path": "pi-web/workflow-additional-plugin-floating-command-results.json",
+      "bytes": 242,
+      "sha256": "2158db83dd878167bc5c2eb6152b9a4c2447941e57ef19591da16896eb5f4980"
+    },
+    {
+      "path": "pi-web/workflow-additional-plugin-status-widget-results.json",
+      "bytes": 3090,
+      "sha256": "dfc3f8fa15a00f9b1b69f8f856631c191d0276ff6f4335a6f16bb816f29e7eb9"
+    },
+    {
+      "path": "pi-web/workflow-additional-reconnect-without-stop-results.json",
+      "bytes": 3769,
+      "sha256": "b9d97730f8c8c6b66344b88714657fa64a3502fd34544e333c5f0288a47a84b8"
+    },
+    {
+      "path": "pi-web/workflow-additional-removed-checkout-history-results.json",
+      "bytes": 8481,
+      "sha256": "f69a7b936939bd44aaf5f94db1ba1cb041ef626f521241d4f32a29c120433d3a"
+    },
+    {
+      "path": "pi-web/workflow-controls-plugin-status-widget-results.json",
+      "bytes": 2686,
+      "sha256": "2daad43662dc0a0d56b3ac0cee6703f7b666df5e673fb2dc5cf7e656ad2c9af6"
+    },
+    {
+      "path": "pi-web/workflow-controls-reconnect-without-stop-results.json",
+      "bytes": 3685,
+      "sha256": "eab4a44c3564eb51e3c8fc93e7201397d782ba573a1195d32e322bc0222d4a46"
+    },
+    {
+      "path": "pi-web/workflow-frame-safe-plugin-custom-panel-results.json",
+      "bytes": 635,
+      "sha256": "eb6082db79e15cdee09667fc6cc831cc9380248625783609a0ea925bebf3463f"
+    },
+    {
+      "path": "pi-web/workflow-frame-safe-plugin-tool-questionnaire-results.json",
+      "bytes": 1030,
+      "sha256": "22dd54a1513b9889ddb1ce0074ecfc5d7fe0eee8775168ae983afb8e11f01834"
+    },
+    {
+      "path": "pi-web/workflow-loaded-plugin-custom-panel-results.json",
+      "bytes": 3089,
+      "sha256": "5b4e7328c6ac4537745fc8237f0883362454740b126807d3ee6786e4fe760982"
+    },
+    {
+      "path": "pi-web/workflow-loaded-plugin-tool-questionnaire-results.json",
+      "bytes": 2717,
+      "sha256": "1606a0e69d71e979d91177c4e5d764f8229420bb68503ae9ea211c22939d072b"
+    },
+    {
+      "path": "pi-web/workflow-repaired-checkout-draft-handoff-results.json",
+      "bytes": 462,
+      "sha256": "669e110f573704776ca9416c8e9e5e533293d9cdd3b2f172286a276824fed6e4"
+    },
+    {
+      "path": "pi-web/workflow-repaired-plugin-custom-panel-results.json",
+      "bytes": 2937,
+      "sha256": "cc04df1eeb135c3ba527b83e1d02c11f7bfaab635c7e3815d8c5fa4e1c67bc92"
+    },
+    {
+      "path": "pi-web/workflow-repaired-plugin-tool-questionnaire-results.json",
+      "bytes": 2622,
+      "sha256": "3ef6c452b7032f128fc76e87d094ad3c57fb711a6ae74cdcd0cab16049a3bdda"
+    },
+    {
+      "path": "pi-web/workflow-results.json",
+      "bytes": 33088,
+      "sha256": "8a97b7bc30d426a3c3729d81c13b59cf3e74a999c7e1553f4bb5ad043ab1ca8e"
+    },
+    {
+      "path": "pi-web/workflow-v1-results.json",
+      "bytes": 33088,
+      "sha256": "8a97b7bc30d426a3c3729d81c13b59cf3e74a999c7e1553f4bb5ad043ab1ca8e"
+    },
+    {
+      "path": "pi-web/workflows/catalogue-search-organization-session-menu.png",
+      "bytes": 82373,
+      "sha256": "db39dc8550c491e542871932d8576e3a54815f1c0aa8a78261d1e4c249de6f4d"
+    },
+    {
+      "path": "pi-web/workflows/checkout-draft-handoff-failure.png",
+      "bytes": 58188,
+      "sha256": "0e04dfbf1bc6bd9f79d6befef0a4f2454c35d68afbf747130c3511dc1f3555df"
+    },
+    {
+      "path": "pi-web/workflows/disposable-worktree-lifecycle-worktree-menu.png",
+      "bytes": 104350,
+      "sha256": "8d8f687e2048dcfdec5e9bcdd71d00e026732a6a86f67fc002b02e3eecc77b70"
+    },
+    {
+      "path": "pi-web/workflows/parallel-runs-targeted-stop-both-running.png",
+      "bytes": 84167,
+      "sha256": "2fcc7060f8727c74b5730c96c195ed5ff7d84172eaf61818394e80c7c55f723f"
+    },
+    {
+      "path": "pi-web/workflows/plugin-custom-panel-failure.png",
+      "bytes": 100419,
+      "sha256": "bf385c783ff4353d0a351df0b5bfb197ce340c55186c023f68831d510851d4eb"
+    },
+    {
+      "path": "pi-web/workflows/plugin-tool-questionnaire-failure.png",
+      "bytes": 92087,
+      "sha256": "b7995db67613850385f611df0fe272ca56183bb121f15b786f31f93594861cee"
+    },
+    {
+      "path": "pi-web/workflows/settings-surface-inventory-general.png",
+      "bytes": 104624,
+      "sha256": "33c2826baac37ec7084e2b629b8314a3d809ab63001e9bb11452c0d2024b9ec5"
+    },
+    {
+      "path": "pi-web/workflows/settings-surface-inventory-mcp.png",
+      "bytes": 59406,
+      "sha256": "5ea3bc4d16e3b0157f2592723b6c5a110fbeba78e54552e0a41bf64707add584"
+    },
+    {
+      "path": "pi-web/workflows/settings-surface-inventory-models.png",
+      "bytes": 63664,
+      "sha256": "29fb7494876d9c968c165ad8cda19239e840cf6fe2d6d53bb94dac507e2caf7e"
+    },
+    {
+      "path": "pi-web/workflows/settings-surface-inventory-plugins.png",
+      "bytes": 60672,
+      "sha256": "6d3ba5095482831e7cd3c21dcafe197e1aefa52cd75598611de0e7379e402fe6"
+    },
+    {
+      "path": "pi-web/workflows/settings-surface-inventory-skills.png",
+      "bytes": 60852,
+      "sha256": "746523a572b1504aa02852b72d323f68b633792eb1ced600ecc3008a5f2ab207"
+    },
+    {
+      "path": "pi-web/workflows/settings-surface-inventory-sub-agents.png",
+      "bytes": 73346,
+      "sha256": "8bbf1ee0ce2372a530eadf3b71b93f770e81fff058a35f633f7217c0752b9130"
+    },
+    {
+      "path": "pi-web/workflows/side-chat-draft-restoration-returned.png",
+      "bytes": 135490,
+      "sha256": "5b676a0c7a76b37ff449e9ed78506a3bdfb5102083324a0f55670a75a4a705f0"
+    },
+    {
+      "path": "pi-web/workflows/side-chat-draft-restoration-side-pane.png",
+      "bytes": 135031,
+      "sha256": "ab21ca64e9a8f5df4612dd81823aa15e636e4a3cf7211a8934d7451fa42657ee"
+    },
+    {
+      "path": "pi-web/workflows-additional-plugin-floating-command/plugin-floating-command-floating.png",
+      "bytes": 79337,
+      "sha256": "d02ee03bc5b634f41e9781b7f7a9f5eebdd8395763800f36e50b7f003bad048d"
+    },
+    {
+      "path": "pi-web/workflows-additional-plugin-status-widget/plugin-status-widget-failure.png",
+      "bytes": 94714,
+      "sha256": "a84854c801bb6708bc9c81d73326b64141f7fd9912fe344fae8ba01d53f4ab1e"
+    },
+    {
+      "path": "pi-web/workflows-additional-reconnect-without-stop/reconnect-without-stop-reattached.png",
+      "bytes": 93707,
+      "sha256": "93041e84c56f14fde2368017c1fa894707994f640fd61204da7d7eb697046782"
+    },
+    {
+      "path": "pi-web/workflows-additional-removed-checkout-history/removed-checkout-history-read-only-or-recovery.png",
+      "bytes": 83582,
+      "sha256": "cf7f5d6884fd544cc14fe9a0c1b4d0bca7cea9ad05be4bdd88862823e686b58d"
+    },
+    {
+      "path": "pi-web/workflows-controls-plugin-status-widget/plugin-status-widget-widget.png",
+      "bytes": 95828,
+      "sha256": "379f2a07763a6ab4dfeb17e219a05267492d68e6f9907d0763ff4701b24d81fb"
+    },
+    {
+      "path": "pi-web/workflows-controls-reconnect-without-stop/reconnect-without-stop-reattached.png",
+      "bytes": 94922,
+      "sha256": "bba836382b588c7dbb06a6e44d8d795aba688c6cb2dc5c7a91fa26b1c0582b77"
+    },
+    {
+      "path": "pi-web/workflows-frame-safe-plugin-custom-panel/plugin-custom-panel-after-stop.png",
+      "bytes": 98476,
+      "sha256": "f3bdee48e297117f16964489dcebb791842566ed5fbcd26ab5fa1e45d6868312"
+    },
+    {
+      "path": "pi-web/workflows-frame-safe-plugin-custom-panel/plugin-custom-panel-counter.png",
+      "bytes": 101958,
+      "sha256": "c6cb3e22488b2fecabfaf6cf4f800ea1e44ea60d0d4ac754a53e4ba3bb1ace55"
+    },
+    {
+      "path": "pi-web/workflows-frame-safe-plugin-tool-questionnaire/plugin-tool-questionnaire-answered.png",
+      "bytes": 95977,
+      "sha256": "4b8057364580d6456979b832905cc991b0d808d6002e8fa4926d8295de3fbc22"
+    },
+    {
+      "path": "pi-web/workflows-frame-safe-plugin-tool-questionnaire/plugin-tool-questionnaire-waiting.png",
+      "bytes": 68952,
+      "sha256": "26a18e08689328093a37216e2952c582d073ae6ddd374b4f40aa842e61959f81"
+    },
+    {
+      "path": "pi-web/workflows-loaded-plugin-custom-panel/plugin-custom-panel-failure.png",
+      "bytes": 98673,
+      "sha256": "6b9802a8cd9a50f777c3d5db43865a429b67d7d5ca2ca4a687e0cf59f1aa620e"
+    },
+    {
+      "path": "pi-web/workflows-loaded-plugin-tool-questionnaire/plugin-tool-questionnaire-failure.png",
+      "bytes": 76858,
+      "sha256": "f1a258e1d2c7a722ffc93d4fde2003749c431b1278a02213528af883985237ea"
+    },
+    {
+      "path": "pi-web/workflows-repaired-checkout-draft-handoff/checkout-draft-handoff-selected-a.png",
+      "bytes": 54974,
+      "sha256": "e43ee85493421115c4bd717c56eb204e7a06303e69950f51bf090ab6c81b0bc3"
+    },
+    {
+      "path": "pi-web/workflows-repaired-plugin-custom-panel/plugin-custom-panel-failure.png",
+      "bytes": 100981,
+      "sha256": "826406cb3b44f56514ff089df3b94a46d9e46524fc6251672cfc1b13655fb726"
+    },
+    {
+      "path": "pi-web/workflows-repaired-plugin-tool-questionnaire/plugin-tool-questionnaire-failure.png",
+      "bytes": 100530,
+      "sha256": "7a6e501a18b41e488afec5ed67dffa7c81aa4d885c4fc3276b3f9c242619abc7"
+    },
+    {
+      "path": "plan.json",
+      "bytes": 1686,
+      "sha256": "6ca0ef2a1a486c5b0bd75bb65f915462280082b5dea87fec0920dd4803008122"
+    },
+    {
+      "path": "selected-outcomes.json",
+      "bytes": 90082,
+      "sha256": "c55af6f4d5931cd9ccbfb239f4a78a8711225a00a5258b3ac47c303e769bf3a8"
+    },
+    {
+      "path": "source-inputs.json",
+      "bytes": 183719,
+      "sha256": "03d55abc162822e9cab08216a40d6ad99739690c20a122d7575713ae3537d785"
+    },
+    {
+      "path": "upstream-source-inputs.json",
+      "bytes": 170425,
+      "sha256": "3dd08ffcf9fe6474b6ecea3ac4fdbb07dd6121e7dd0bd34603ddccb4c75f1184"
+    }
+  ],
+  "cleanup": {
+    "containersRemoved": [
+      "audit2-native-20261206",
+      "audit2-upstream-20261206"
+    ],
+    "networkRemoved": "audit2-isolated-20261206",
+    "receipt": "commands/docker-cleanup.log",
+    "exit": 0
+  }
+}

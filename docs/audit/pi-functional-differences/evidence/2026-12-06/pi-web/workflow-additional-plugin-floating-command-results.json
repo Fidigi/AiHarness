@@ -1,0 +1,14 @@
+{
+  "platform": "pi-web",
+  "browser": "156.0.8078.114",
+  "steps": [
+    {
+      "name": "plugin-floating-command",
+      "passed": true,
+      "errors": [],
+      "httpErrors": [],
+      "hasStop": true,
+      "providerCalls": 0
+    }
+  ]
+}

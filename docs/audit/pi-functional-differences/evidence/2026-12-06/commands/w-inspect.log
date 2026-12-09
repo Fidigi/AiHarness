@@ -1,0 +1,58 @@
+Pi Web
+New
+other-project
+project
+Review feature B
+feature/b
+now
+Review feature A
+feature/a
+now
+Worktree review
+now
+Open another project…
+FILES
+/audit-fixture/project
+main
+3
+src
+README.md
+Models
+Skills
+Settings
+Full history
+Generate title
+Agents
+System
+Tools
+40
+20
+
+Review the implementation in this checkout. Summarize the changes and suggest an independent follow-up.
+
+Copy
+Edit from here
+New session
+Audit model
+Worktree review
+
+The implementation is ready for an independent review.
+
+Keep each checkout isolated.
+Open a side conversation for a focused question.
+ts
+Copy
+export const reviewed = true;
+
+See README.md for the review checklist.
+
+↑40
+↓20
+Copy
+12:00 PM
+Send
+Audit model
+auto
+configured
+Compact
+No file open
