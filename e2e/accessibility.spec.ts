@@ -218,9 +218,11 @@ test.describe('Accessibilité des parcours majeurs', () => {
     const sidebar = page.getByRole('dialog', { name: 'Main navigation' });
     await expect(sidebar).toBeVisible();
     await expectAccessible(page, 'mobile drawer');
+    await expect(sidebar).not.toHaveCSS('box-shadow', 'none');
     expect(await sidebar.evaluate(element => getComputedStyle(element).transitionDuration)).toBe('0s');
     await page.keyboard.press('Escape');
     await expect(sidebar).toHaveCount(0);
+    await expect(page.locator('.sidebar')).toHaveCSS('box-shadow', 'none');
     await expect(toggle).toBeFocused();
   });
 

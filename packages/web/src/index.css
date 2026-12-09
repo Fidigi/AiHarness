@@ -431,8 +431,8 @@ a:has(> .ui-icon) { display: inline-flex; align-items: center; gap: .35rem; }
   .mobile-menu { left: .55rem; }
   .mobile-files { right: .55rem; font-size: 1.3rem; }
   .mobile-backdrop { position: fixed; z-index: 39; inset: 0; display: block; border: 0; background: #050914aa; }
-  .sidebar { position: fixed; z-index: 40; inset: 0 auto 0 0; width: min(88vw, 340px); transform: translateX(-105%); box-shadow: 10px 0 35px #0008; }
-  .sidebar.open { transform: translateX(0); }
+  .sidebar { position: fixed; z-index: 40; inset: 0 auto 0 0; width: min(88vw, 340px); transform: translateX(-105%); }
+  .sidebar.open { transform: translateX(0); box-shadow: 10px 0 35px #0008; }
   .sidebar-header { padding-left: 3.5rem; }
   .messages-container { padding: 1rem; }
   .input-container { padding: .75rem; }
