@@ -130,7 +130,7 @@ test.beforeEach(async ({ page }) => {
 test.afterEach(async ({ page }, testInfo) => {
   if (testInfo.status === testInfo.expectedStatus) return;
   const id = /\/chat\/([^/?#]+)/.exec(page.url())?.[1];
-  if (id) {
+  if (id && !/^draft(?::|%3a)/i.test(id)) {
     const file = testInfo.outputPath('canonical-failure-state.json');
     await writeFile(file, JSON.stringify(await state(page, id), null, 2));
     await testInfo.attach('canonical-failure-state', { path: file, contentType: 'application/json' });
@@ -224,12 +224,59 @@ test('project library follows exact checkout links and creates only a local proj
   await expect(composer).toHaveValue(''); expect(writes).toEqual([]);
 });
 
-test('parallel worktrees: reopening B and stopping its run keeps A streaming and its draft intact', async ({ page }) => {
+async function checkoutPair(page: Page) {
   const main = await mkdtemp(path.join(root, 'parallel-')), linked = `${main}-linked`;
   execFileSync('git', ['init', '-q', '-b', 'main', main]);
   execFileSync('git', ['-C', main, '-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid', 'commit', '--allow-empty', '-qm', 'Fixture']);
   execFileSync('git', ['-C', main, 'worktree', 'add', '-qb', 'parallel-b', linked]);
   for (const dir of [main, linked]) expect((await page.request.post(`${base}/api/workspaces/trust`, { data: { cwd: dir, confirm: true } })).ok()).toBe(true);
+  return { main, linked };
+}
+
+test('draft checkout transfer keeps model, thinking, attachment and the pre-existing destination draft', async ({ page }) => {
+  const { main, linked } = await checkoutPair(page);
+  const saved = await create(page, 'Saved source conversation', main);
+  await create(page, 'Destination checkout', linked);
+  const vanished = `${main}-vanished`; execFileSync('git', ['-C', main, 'worktree', 'add', '-qb', 'vanishing-draft-target', vanished]);
+  const writes: string[] = [];
+  page.on('request', r => { if (r.method() === 'POST' && ['/api/sessions', '/api/agent/runs'].includes(new URL(r.url()).pathname)) writes.push(r.url()); });
+  const composer = page.getByRole('textbox', { name: 'Message composer', exact: true });
+  await page.goto(`${base}/chat/${saved.id}?cwd=${encodeURIComponent(main)}`); await openNavigation(page);
+  const projectNew = page.getByRole('link', { name: `Start a conversation in ${linked}`, exact: true });
+  await expect(projectNew).toHaveAttribute('href', `/new?cwd=${encodeURIComponent(linked)}`); await projectNew.click();
+  await composer.fill('Already parked in B'); const parked = page.url();
+  await page.goto(`${base}/new?cwd=${encodeURIComponent(main)}`);
+  await expect(composer).toHaveValue('');
+  const draftId = new URL(page.url()).pathname;
+  await composer.fill('Move A to B');
+  const model = page.getByLabel('Select the model', { exact: true }); await model.focus();
+  const options = page.locator('#model-suggestions option'); await expect.poll(() => options.count()).toBeGreaterThan(0);
+  const chosen = await options.first().getAttribute('value'); expect(chosen).toBeTruthy(); await model.fill(chosen!);
+  await page.getByRole('combobox', { name: 'Thinking level', exact: true }).selectOption('medium');
+  await page.locator('input[type=file][accept="image/*"]').setInputFiles({ name: 'handoff.png', mimeType: 'image/png',
+    buffer: Buffer.from(png.split(',')[1]!, 'base64') });
+  const image = page.getByRole('img', { name: 'handoff.png' }); await expect(image).toBeVisible(); const src = await image.getAttribute('src');
+  await page.getByRole('button', { name: 'Choose checkout for this draft' }).click();
+  const picker = page.getByRole('combobox', { name: 'Git worktree', exact: true }); await expect(picker).toBeFocused();
+  await expect(picker.locator('option').filter({ hasText: 'vanishing-draft-target' })).toHaveCount(1);
+  await rm(vanished, { recursive: true }); const prior = page.url();
+  const refused = page.waitForResponse(r => r.url().endsWith('/api/workspaces/validate') && r.request().postDataJSON().cwd === vanished);
+  await picker.selectOption(vanished); expect((await refused).status()).toBe(404);
+  await expect(page.locator('.workspace-selector').getByRole('alert')).toHaveText('The workspace path was not found.');
+  await expect(page).toHaveURL(prior);
+  await expect(composer).toHaveValue('Move A to B'); await expect(image).toHaveAttribute('src', src!);
+  await picker.selectOption(linked);
+  await expect(page).toHaveURL(`${base}${draftId}?cwd=${encodeURIComponent(linked)}`);
+  await expect(composer).toHaveValue('Move A to B'); await expect(image).toHaveAttribute('src', src!);
+  await expect(model).toHaveValue(chosen!);
+  await expect(page.getByRole('combobox', { name: 'Thinking level', exact: true })).toHaveValue('medium');
+  await page.goto(parked); await expect(composer).toHaveValue('Already parked in B'); await expect(image).toHaveCount(0);
+  expect(await (await page.request.get(`${base}/api/sessions/${saved.id}`)).json()).toMatchObject({ cwd: main, messages: [] });
+  expect(writes).toEqual([]);
+});
+
+test('parallel worktrees: reopening B and stopping its run keeps A streaming and its draft intact', async ({ page }) => {
+  const { main, linked } = await checkoutPair(page);
   const a = await create(page, 'Parallel A', main), b = await create(page, 'Parallel B', linked);
   try {
     for (const [session, dir] of [[a, main], [b, linked]] as const) {
