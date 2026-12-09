@@ -2,7 +2,7 @@
 
 > **Status: IN PROGRESS** (2026-12-09)
 >
-> The historical comparison (§12) now has a first local implementation candidate (§13). Four reproduced workflow gaps and a first reading-column change have focused evidence; none of the 37 complete criteria is closed.
+> Local implementation (§13) verifies repository display identity independently of checkout authority (WT-01). The other 36 criteria and whole-product qualification remain open.
 
 ## 1. Audit Reference
 
@@ -10,7 +10,7 @@
 |---|---|
 | Target observed | AiHarness Core/CLI/Server/Web versus Pi coding-agent `1.8.0` and Pi Web `0.21.0`; whole-Web surface review, with emphasis on icons, conversations, worktrees and parallel conversations |
 | Audited instance | AiHarness `6425dba39b3eddc67b7fd247ea55daa155fd87e3`, <https://github.com/Fidigi/AiHarness>; initial `git status --short` empty |
-| Audit date | 2026-12-06; implementation follow-up 2026-12-09, `3976d3cc2b4010fba8d3f68686bef0d17716efc0` on `feature/v0.1.3` (local only) |
+| Audit date | 2026-12-06; implementation follow-up 2026-12-09, through `bbbc164a6bbbfcc5260ca935764b02e1923226af` on `feature/v0.1.3` (local only); see §13 for exact scope and later test-only diagnostics |
 | Runtime follow-up | AiHarness `b77c82e9ba1ed8d9301f7900d43c03e5c67ce38b`, with only this task's documentation/evidence changes; fresh Docker image `sha256:5c11cde104bf3f9761b7b0e96c6a7b3d19813c9d1bc40cb5a09106aa6d0f1782`; 1,351 tracked package/build inputs match its `/app` bytes. Pi Web's 1,454 tracked inputs match the pinned clone; installed Pi SDK `1.8.0`. See §12 and the evidence manifest. |
 | Pi source | <https://github.com/earendil-works/pi/tree/0cee95fcf33fa33e59f953e04e23d61ae31ce455>; `packages/coding-agent/package.json` declares `1.8.0` |
 | Pi Web source | <https://github.com/agegr/pi-web/tree/2ca2638e95d3381ae7f4a6404a63b09f031be2f3>; package `0.21.0`, exact coding-agent dependency `1.8.0` |
@@ -53,27 +53,27 @@ States describe the **remaining integration/qualification work**, not whether th
 
 | Status | Count | Details |
 |---|---:|---|
-| `DONE` | 0 | No new integration criterion receives runtime/visual closure in this assessment |
-| `PARTIAL` | 28 | Existing native foundations with presentation, semantic, plugin insertion or qualification gaps |
+| `DONE` | 1 | WT-01 — verified display grouping, separate checkout cwd and authority |
+| `PARTIAL` | 27 | Existing native foundations with presentation, semantic, plugin insertion or qualification gaps |
 | `ABSENT` | 5 | No dedicated native equivalent found for the bounded capability: SES-06, NEW-04–06, NEW-08 |
 | `TO BE DEFINED` | 4 | NEW-01–03 and NEW-10 need a bounded product/security or qualification decision |
 | `BLOCKED` | 0 | No audit-wide external blocker |
 | `IN PROGRESS` | 0 | No criterion is separately under implementation |
 | `GAP ACCEPTED` | 0 | No new exclusion is accepted by this report |
-| **Total** | **37** | **0.0% closed: (0 + 0) / 37 × 100** |
+| **Total** | **37** | **2.7% closed: (1 + 0) / 37 × 100** |
 
-This is **not a 0% functional-parity score**. The denominator contains new improvement/verification criteria, not all existing AiHarness features.
+This is **not a functional-parity score**. The denominator contains new improvement/verification criteria, not all existing AiHarness features.
 
 | Surface | Done | Partial | Absent | To define | Blocked | In progress | Gap accepted | Total |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
 | Web presentation, VIS-01–10 | 0 | 10 | 0 | 0 | 0 | 0 | 0 | 10 |
 | Conversations, SES-01–06 | 0 | 5 | 1 | 0 | 0 | 0 | 0 | 6 |
-| Worktrees, WT-01–05 | 0 | 5 | 0 | 0 | 0 | 0 | 0 | 5 |
+| Worktrees, WT-01–05 | 1 | 4 | 0 | 0 | 0 | 0 | 0 | 5 |
 | Parallel conversations, PAR-01–04 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 4 |
 | New functional deltas, NEW-01–10 | 0 | 2 | 4 | 4 | 0 | 0 | 0 | 10 |
 | Plugin UI insertion, EXT-01 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 1 |
 | Integrated qualification, QA-01 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 1 |
-| **Total** | **0** | **28** | **5** | **4** | **0** | **0** | **0** | **0** | **37** |
+| **Total** | **1** | **27** | **5** | **4** | **0** | **0** | **0** | **0** | **37** |
 
 ## 3. Traceability by Surface
 
@@ -109,7 +109,7 @@ Priority: **P1** directly serves the requested daily workflow; **P2** completes 
 
 | ID | Status | Priority | Observed delta and bounded completion criterion |
 |---|---|---|---|
-| WT-01 | PARTIAL | P1 | **Repository identity distinct from checkout cwd.** A workspace metadata has `git.root` from `--show-toplevel`, not a stable common-repository grouping identity; lists are exact-cwd. W resolves the common Git dir for top-level worktrees and keeps repo subdirectories distinct (A9/A11/W9). DONE: one project group contains main and linked top-level checkout sessions, rows show checkout/branch, non-Git/subdirectory/submodule/bare cases have explicit tested rules. Display grouping must never expand allowed roots or grant project trust. |
+| WT-01 | DONE | P1 | **Repository identity distinct from checkout cwd.** A workspace metadata has `git.root` from `--show-toplevel`, not a stable common-repository grouping identity; lists are exact-cwd. W resolves the common Git dir for top-level worktrees and keeps repo subdirectories distinct (A9/A11/W9). DONE: one project group contains main and linked top-level checkout sessions, rows show checkout/branch, non-Git/subdirectory/submodule/bare cases have explicit tested rules. Display grouping must never expand allowed roots or grant project trust. |
 | WT-02 | PARTIAL | P1 | **Choose checkout at the empty composer.** W reuses its project/worktree picker in `NewSessionContextBar`, carrying draft, images and model/thinking picks, falling back only when unavailable. A worktree selection invokes ordinary `setWorkspace`, parks/flushed per-workspace state and clears the active store; it has no equivalent explicit carry operation (A1–A2/A9/W9). DONE: sidebar project `+` and composer use the same target rule, branch-only creation can propose a safe destination, old sessions keep their own cwd, unsent input/images/selection survive an intentional move. Existing workspace caches must remain isolated; this is not evidence that ordinary cached drafts are currently lost. |
 | WT-03 | PARTIAL | P1 | **Contextual creation/removal.** A `+` opens a path/branch/create-branch form that also lists deletion actions; candidates exclude current cwd, not explicitly the main checkout. W has a worktree menu, branch-first create form and `isMain`-based remove controls (A1/A11/W9). DONE: clear current/main/linked/detached/locked states, safe suggested path within allowed roots, existing/new-branch flows, source-bound pending/errors and non-main removal only. Keep explicit dirty/untracked force confirmation and preserve Git branch/history; client hiding is not a server authorization check. |
 | WT-04 | PARTIAL | P1 | **Removed or unavailable checkout.** W retains history under the project and has missing-cwd/fork-into-another-folder recovery, including inference limited to its naming convention. A has generic unavailable-workspace recovery but no equivalent repository-grouped removed-worktree workflow in the inspected owners (A1/A9/A11/W4/W9). In the current runtime probe, its API retained history but the direct Web route remained on Loading for the 30-second observation; W displayed the history (§12). DONE: historical sessions remain discoverable/readable, run admission refuses the missing path, user explicitly selects a new independent copy destination; no silent rebind of the original session or recreation of a deleted checkout. Persist trusted display metadata if needed rather than treating a guessed sibling as authority. |
@@ -224,6 +224,9 @@ No duration or performance gain is estimated. A layout prototype should be revie
 | 2026-12-09 | VIS-01/04/09/10, WT-01/03/05, EXT-01, NEW-03, QA-01 | States unchanged | §13; `Icon`, `ChatView`, reading styles, `WorkspaceManager` and existing HTTP/Git scenario; proposed plugin mapping | Original and settled candidate evidence kept distinct; second eager-budget failure, corrected build, 63 owner cases, focused development host exit 139 retained | No automatic acceptance of visual differences, package execution permission or occupied-worktree policy. |
 
 | 2026-12-09 | VIS-04/10, QA-01 | PARTIAL → PARTIAL | `3976d3cc` scopes shared renderer layout to native HTML, preserving the standalone demo baseline. See [integration disposition](./evidence/2026-12-09/README.md#integration-and-failure-disposition). | Fresh build/typecheck and 11 emitted Chromium journeys PASS. Original full E2E, native accessibility, and new demo worker failure remain separate. | No full gate closure or blindly updated screenshots. |
+
+| 2026-12-09 | VIS-01–04/09–10, SES-01–04, WT-02–04, PAR-01–04, QA-01 | PARTIAL → PARTIAL | [Second local ledger](./evidence/2026-12-09-ui/README.md): compact composer, grouped library, family and search, linked checkout draft handoff, direct anchors and side output | Separate Docker Core/HTTP, browser, native AT, typecheck and full campaign receipts; see §13 | No grant of plugin execution, occupied removal or destructive file policy. |
+| 2026-12-09 | WT-01 | PARTIAL → DONE | [Qualified repository identity](./evidence/2026-12-09-ui/README.md#wt-01-repository-identity): Core real Git, scoped library HTTP, browser group and exact destinations | `bbbc164a` built; five owner files / 80 passed, both relevant live Chromium cases passed, four display profiles reviewed | One bounded criterion, not release or whole-suite acceptance. |
 
 ### Initial assessment validation (historical)
 
@@ -418,7 +421,7 @@ Criteria remain **37 total: 28 PARTIAL, five ABSENT, four TO BE DEFINED; zero cl
 
 ## 13. First local implementation — 2026-12-09
 
-[Candidate, commands, results and failure ledger](./evidence/2026-12-09/README.md). The upstream pins and §12 receipts have not moved. `59bf18ca` is the audit-only import; `772481be`, `cfb65c68`, `42fce08e` and `3060714a` are separate product/build increments. `3976d3cc` isolates native layout from the demo after the first integration run. No version release or deployment. Counts stay 28 PARTIAL / five ABSENT / four TO BE DEFINED.
+[Candidate, commands, results and failure ledger](./evidence/2026-12-09/README.md). The upstream pins and §12 receipts have not moved. `59bf18ca` is the audit-only import; `772481be`, `cfb65c68`, `42fce08e` and `3060714a` are separate product/build increments. `3976d3cc` isolates native layout from the demo after the first integration run. No version release or deployment. At that first checkpoint the counts stayed 28 PARTIAL / five ABSENT / four TO BE DEFINED.
 
 ### Execution matrix (read with the complete criteria in §3)
 
@@ -439,7 +442,7 @@ Criteria remain **37 total: 28 PARTIAL, five ABSENT, four TO BE DEFINED; zero cl
 
 ### Second implementation checkpoint
 
-The [composer, navigation and library ledger](./evidence/2026-12-09-ui/README.md) updates the matrix above. VIS-01–04/09–10 and SES-02 now have a compact narrow composer, row menus, mutually exclusive top panels and fresh four-profile observations. PAR-02 restores a tab's side view against the parent's real member list. SES-01/WT-01/04 now have a paged project/checkout library, exact checkout links, local project drafts and discovery of missing checkout history. These advances do not close the whole criteria: large-library search, richer family composition, combined independent runs and final qualification are still missing. A scoped locale correction does not change the failed full root or parity outcomes.
+The [composer, navigation and library ledger](./evidence/2026-12-09-ui/README.md) updates the matrix above. VIS-01–04/09–10 and SES-02 now have a compact narrow composer, row menus, mutually exclusive top panels and fresh four-profile observations. PAR-02 restores a tab's side view against the parent's real member list. SES-01/WT-01/04 now have a paged project/checkout library, exact checkout links, local project drafts and discovery of missing checkout history. WT-01 is now verified on the common candidate `bbbc164a`: main and linked rows, independent cwd/authority, subdirectory, submodule, bare, non-Git and restricted-root cases. Search scope/terms and independently stopped A/B runs also have bounded evidence; large-library qualification, shared panel composition and the complete combined journey are still missing. A scoped locale correction does not change the failed full root or parity outcomes.
 
 ### Native plugin mapping and decision proposal (not permission)
 
