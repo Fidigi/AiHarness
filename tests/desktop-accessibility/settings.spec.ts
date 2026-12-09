@@ -1,5 +1,14 @@
 import { expect, test, type Desktop } from './desktop';
-import { installMockApi, mockSession } from '../../e2e/fixtures/mock-api';
+import { installMockApi, mockSession, type RecordedApiRequest } from '../../e2e/fixtures/mock-api';
+
+// The mock returns renewAfterMs:null, so each visible chat mount acquires one
+// bodyless lease. Settings may validate scope or inspect OAuth, never renew a lease.
+function expectChatLeasesOnly(requests: RecordedApiRequest[], sessionId: string, chatQueries: string[]) {
+  const writes = requests.filter(r => r.method !== 'GET' && !(r.method === 'POST'
+    && ['/api/workspaces/validate', '/api/mcp/oauth/status'].includes(r.path)));
+  expect(writes.map(r => [r.method, r.path, r.body, r.headers.referer])).toEqual(chatQueries.map(query =>
+    ['POST', `/api/agent/sessions/${sessionId}/lease`, undefined, `http://127.0.0.1:3080/chat/${sessionId}${query}`]));
+}
 
 test('environment: native 200% zoom and real Orca synthesis', async ({ desktop }) => {
   const { page } = desktop;
@@ -74,8 +83,7 @@ test('Settings desktop: native reader navigation, history, reload and clean dism
   await desktop.key('ctrl+comma'); await focusAppearanceClose(desktop);
   await desktop.key('Escape'); await expect(dialog).toHaveCount(0);
   await expect(page.locator('main.main-content')).toBeFocused();
-  expect(api.requests.filter(request => request.method !== 'GET'
-    && !['/api/workspaces/validate', '/api/mcp/oauth/status'].includes(request.path))).toEqual([]);
+  expectChatLeasesOnly(api.requests, 'desktop-navigation', ['', '?cwd=%2Fworkspace', '?cwd=%2Fworkspace']);
 });
 
 test('Settings: native-zoom category/context navigation, Keep/Discard and focus return', async ({ desktop }) => {
@@ -179,8 +187,7 @@ test('Settings: native-zoom category/context navigation, Keep/Discard and focus 
     mainFocused: document.activeElement === document.querySelector('main.main-content'),
     pathname: location.pathname,
   }))) });
-  expect(api.requests.filter(request => request.method !== 'GET'
-    && !['/api/workspaces/validate', '/api/mcp/oauth/status'].includes(request.path))).toEqual([]);
+  expectChatLeasesOnly(api.requests, 'desktop-at', ['', '']);
   expect(await page.evaluate(() => JSON.stringify({ ...localStorage, ...sessionStorage }))).not.toContain('DESKTOP_AT_UNSAVED_MODEL');
   await desktop.key('ctrl+comma');
   await expect(model).toHaveValue('saved-model');
