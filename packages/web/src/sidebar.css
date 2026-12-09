@@ -30,6 +30,15 @@
 .directory-create-dialog footer { display: flex; justify-content: flex-end; gap: .6rem; margin-top: 1.25rem; }
 /* Native links retain the Sidebar's existing control presentation. */
 .sidebar-nav a.session-main { display: block; width: 100%; border: 0; border-radius: 4px; color: var(--text-primary); background: transparent; text-align: left; text-decoration: none; font: 400 13.3333px Arial, sans-serif; cursor: pointer; }
+.library-project { margin-bottom: .35rem; }
+.library-project > header, .library-checkout > header { display: flex; align-items: center; gap: .25rem; }
+.library-project header :is(button, a) { min-width: 28px; min-height: 28px; border: 0; border-radius: 4px; background: transparent; color: var(--text-secondary); cursor: pointer; }
+.library-project header :is(button, a):hover { background: var(--surface-hover); }
+.library-project header button[aria-expanded] { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; text-align: left; color: var(--text-primary); font-weight: 600; }
+.library-checkout > header small, .library-note { margin: .2rem .5rem; overflow-wrap: anywhere; color: var(--text-secondary); }
+.library-checkout > header small { flex: 1; }
+.library-note { display: block; }
+@media (pointer: coarse) { .library-project header :is(button, a) { min-width: 44px; min-height: 44px; } }
 .sidebar-nav a.session-main:hover { background: var(--surface-hover); }
 .sidebar-nav li { border-radius: 6px; margin-bottom: .15rem; content-visibility: auto; contain-intrinsic-block-size: 32px; }
 .sidebar-nav li.active { background: var(--surface-selected); box-shadow: inset 3px 0 var(--text-link); }

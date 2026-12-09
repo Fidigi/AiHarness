@@ -477,7 +477,7 @@ export type {
   WorkspacePathKind,
 } from './security/index.js';
 
-export type { SidebarState, SidebarChange, SidebarMutationResult, SidebarReadReceipt } from './types/sidebar-state.js';
+export type { SidebarState, SidebarChange, SidebarMutationResult, SidebarReadReceipt, SessionLibraryCheckout, SessionLibraryPage } from './types/sidebar-state.js';
 export type { DocxPreview, DocxPreviewBlock } from './types/document-preview.js';
 export type { HtmlPreview, HtmlPreviewNode, HtmlPreviewTag } from './types/html-preview.js';
 

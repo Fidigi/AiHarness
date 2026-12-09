@@ -35,6 +35,7 @@ import { isPlainLinkActivation, projectLinkTo, SessionLink, sessionLinkTo, type 
 import { sessionLinkMessages } from './session-link-messages';
 
 import SessionRowCopyMenu from './SessionRowCopyMenu';
+import ProjectLibrary from './ProjectLibrary';
 
 interface SidebarProps {
   isOpen: boolean;
@@ -139,6 +140,7 @@ function Sidebar({ isOpen, modal = false, inactive = false, onRequestClose, onSe
   const organisationCopy = organisationMessages(locale);
   const [manageFamilies, setManageFamilies] = useState(false);
   const [includeArchived, setIncludeArchived] = useState(false);
+  const [libraryRefresh, setLibraryRefresh] = useState(0);
   const [selectedFamilies, setSelectedFamilies] = useState<string[]>([]);
   useEffect(() => { setSelectedFamilies([]); }, [workspace?.cwd, organisation.state?.revision]);
   const visibleSessions = organisedSessions(sessions, runs, organisation.state, includeArchived, selectedSessionId ?? undefined);
@@ -481,7 +483,7 @@ function Sidebar({ isOpen, modal = false, inactive = false, onRequestClose, onSe
         <input type="search" value={search} onChange={event => setSearch(event.target.value)}
           placeholder={t('session.search')} aria-label={t('session.search')} />
         {searching && <span aria-label={t('common.loading')}>…</span>}
-        <button onClick={() => void hydrateSessions()} aria-label={t('files.refresh')}><Icon name="refresh" /></button>
+        <button onClick={() => { void hydrateSessions(); setLibraryRefresh(n => n + 1); }} aria-label={t('files.refresh')}><Icon name="refresh" /></button>
       </div>
       {search.trim().length >= 2 && (
         <div className="search-results" aria-live="polite">
@@ -526,6 +528,9 @@ function Sidebar({ isOpen, modal = false, inactive = false, onRequestClose, onSe
       </details>
 
       <nav className="sidebar-nav" aria-label={t('sidebar.sessions')}>
+        <ProjectLibrary key={JSON.stringify([workspace?.id, workspace?.cwd, workspace?.operationTrusted])} workspace={workspace}
+          inactive={inactive || (!workspace && !workspaceUnavailable)} refresh={libraryRefresh} organisation={organisation.state}
+          archived={includeArchived} create={handleCreate}>
         <ul>
           {visibleSessions.map(session => {
             const run = runs[session.id];
@@ -584,6 +589,7 @@ function Sidebar({ isOpen, modal = false, inactive = false, onRequestClose, onSe
             );
           })}
         </ul>
+        </ProjectLibrary>
       </nav>
 
       <div className="sidebar-files-slot" ref={explorerHostRef} />

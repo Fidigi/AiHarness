@@ -1968,6 +1968,24 @@ describe('combined Web server', () => {
       expect.objectContaining({ path: repository, main: true }),
     ]));
 
+    const makeChat = async (cwd: string, title: string) => {
+      const created = await fetch(`${baseUrl}/api/sessions`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ cwd, title }) });
+      expect(created.status).toBe(201); return (await created.json()).id as string;
+    };
+    expect((await fetch(`${baseUrl}/api/workspaces/trust`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ cwd: checkout, confirm: true }) })).status).toBe(200);
+    const mainChat = await makeChat(repository, 'Main review'), linkedChat = await makeChat(checkout, 'Linked review');
+    const catalogue = async () => {
+      const response = await fetch(`${baseUrl}/api/workspaces/session-library`);
+      expect(response.status).toBe(200); expect(response.headers.get('cache-control')).toBe('no-store');
+      return (await response.json()).checkouts as Array<{ cwd: string; projectId: string; missing: boolean; sessions: Array<{ id: string }> }>;
+    };
+    const groups = await catalogue();
+    const main = groups.find(group => group.cwd === repository), linked = groups.find(group => group.cwd === checkout);
+    expect(main?.sessions).toContainEqual(expect.objectContaining({ id: mainChat, title: 'Main review' }));
+    expect(linked).toMatchObject({ projectId: main!.projectId, branch: 'integration-worktree', missing: false });
+    expect(linked?.sessions).toContainEqual(expect.objectContaining({ id: linkedChat, title: 'Linked review' }));
+    expect(linked?.sessions[0]).not.toHaveProperty('messages');
     const mainRemoval = await fetch(`${baseUrl}/api/workspaces/worktrees`, {
       method: 'DELETE', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ cwd: repository, path: repository, confirm: true, force: true }),
@@ -1994,6 +2012,8 @@ describe('combined Web server', () => {
     });
     expect(removed.status).toBe(200);
     expect(await removed.json()).toEqual({ success: true });
+    expect((await catalogue()).find(group => group.cwd === checkout)).toMatchObject({ missing: true, sessions: [{ id: linkedChat }] });
+    await expect(stat(checkout)).rejects.toMatchObject({ code: 'ENOENT' });
     expect(await fetch(`${baseUrl}/api/workspaces/worktrees?cwd=${encodeURIComponent(repository)}`)
       .then(response => response.json())).not.toEqual(expect.arrayContaining([expect.objectContaining({ path: checkout })]));
   });

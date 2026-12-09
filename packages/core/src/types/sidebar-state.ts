@@ -9,6 +9,18 @@ export interface SidebarState {
   reads?: SidebarReadReceipt[];
 }
 
+/** Navigation metadata only. Never pass a projectId as a cwd, trust grant or session target. */
+export interface SessionLibraryCheckout {
+  cwd: string;
+  projectId: string;
+  projectName: string;
+  branch?: string;
+  missing: boolean;
+  sessions: Array<{ id: string; title?: string; familyId: string; running: boolean }>;
+}
+
+export interface SessionLibraryPage { checkouts: SessionLibraryCheckout[]; next?: number }
+
 export interface SidebarReadReceipt {
   sessionId: string;
   messageId: string;

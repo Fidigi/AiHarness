@@ -2,6 +2,7 @@ import { Router, type Response } from 'express';
 import { ExternalOpenError, WorkspacePathError, type ProjectTrustStatus } from '@ai-harness/core';
 import type { RuntimeServices } from '../runtime/services.js';
 import { requireCapability } from '../security/request-security.js';
+import { sessionLibraryPage } from './session-library.js';
 import type { LinkedDirectoriesService } from '../runtime/linked-directories-service.js';
 import {
   fileManagerAvailable,
@@ -69,6 +70,18 @@ export function createWorkspaceRouter(
       }
       linkedRouter ??= import('./linked-directories-routes.js').then(module => module.createLinkedDirectoriesRouter(getService));
       (await linkedRouter)(request, response, next);
+    } catch (error) { next(error); }
+  });
+
+  router.get('/session-library', requireCapability('sessions'), async (request, response, next) => {
+    response.setHeader('Cache-Control', 'no-store');
+    const offset = request.query.offset ?? '0';
+    if (typeof offset !== 'string' || !/^(?:0|[1-9]\d{0,7})$/.test(offset)) {
+      response.status(400).json({ error: 'Invalid catalogue offset.' }); return;
+    }
+    try {
+      const page = await sessionLibraryPage(await servicesPromise, Number(offset), () => response.destroyed);
+      if (!response.destroyed) response.json(page);
     } catch (error) { next(error); }
   });
 

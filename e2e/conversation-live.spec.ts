@@ -180,6 +180,37 @@ async function create(page: Page, title = 'Native conversation') {
   const response = await page.request.post(`${base}/api/sessions`, { data: { cwd, title } }); expect(response.status()).toBe(201);
   return await response.json() as { id: string };
 }
+test('project library follows exact checkout links and creates only a local project draft', async ({ page }) => {
+  const other = await mkdtemp(path.join(root, 'other-library-project-'));
+  const first = await create(page, 'Library source');
+  const response = await page.request.post(`${base}/api/sessions`, { data: { cwd: other, title: 'Library destination' } });
+  expect(response.status()).toBe(201); const target = await response.json();
+  await page.goto(`${base}/chat/${first.id}?cwd=${encodeURIComponent(cwd)}`);
+  await openNavigation(page);
+  const library = page.getByRole('navigation', { name: 'Conversations' });
+  await library.getByRole('button', { name: path.basename(other), exact: true }).click();
+  const link = library.getByRole('link', { name: 'Library destination' });
+  await expect(link).toHaveAttribute('href', `/chat/${target.id}?cwd=${encodeURIComponent(other)}`);
+  const composer = page.getByRole('textbox', { name: 'Message composer', exact: true });
+  await composer.fill('Draft stays in the source checkout');
+  await expect(link).toHaveAttribute('target', '_blank');
+  const newTab = page.context().waitForEvent('page'); await link.click();
+  const popup = await newTab;
+  try { await expect(popup.locator('.chat-toolbar small').first()).toHaveText(other); }
+  finally { await popup.close(); }
+  await expect(composer).toHaveValue('Draft stays in the source checkout');
+  await composer.fill(''); await link.click();
+  await expect(page).toHaveURL(`${base}/chat/${target.id}?cwd=${encodeURIComponent(other)}`);
+  await expect(page.locator('.chat-toolbar small').first()).toHaveText(other);
+  await openNavigation(page);
+  const writes: string[] = [];
+  page.on('request', request => { if (request.method() === 'POST' && ['/api/sessions', '/api/agent/runs'].includes(new URL(request.url()).pathname)) writes.push(request.url()); });
+  await library.getByRole('link', { name: `Start a conversation in ${cwd}`, exact: true }).click();
+  await expect(page).toHaveURL(/\/chat\/draft(?:%3A|:)/);
+  await expect(page.locator('.chat-toolbar small').first()).toHaveText(cwd);
+  await expect(composer).toHaveValue(''); expect(writes).toEqual([]);
+});
+
 test('removed checkout retains read-only history without rebinding the session', async ({ page }) => {
   const removed = await mkdtemp(path.join(root, 'disposable-checkout-'));
   expect((await page.request.post(`${base}/api/workspaces/trust`, { data: { cwd: removed, confirm: true } })).ok()).toBe(true);

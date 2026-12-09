@@ -112,7 +112,7 @@ function App() {
     if (!authenticated) return;
     void (async () => {
       const requestedCwd = new URLSearchParams(window.location.search).get('cwd') || undefined;
-      const explicitChat = Boolean(requestedCwd && window.location.pathname.startsWith('/chat/'));
+      const explicitChat = Boolean(requestedCwd && (location.pathname.startsWith('/chat/') || location.pathname === '/new'));
       await hydrateWorkspace(requestedCwd, explicitChat);
       if (explicitChat && !useSessionStore.getState().workspace) return;
       await Promise.all([hydrateSessions(), hydrateProviders(), hydrateModelCatalog(), hydrateSkillCatalog()]);
@@ -123,10 +123,17 @@ function App() {
     document.title = t('app.documentTitle');
   }, [t]);
 
+  const draftAddress = useRef<string | undefined>(undefined);
   useEffect(() => {
-    if (!workspace || !activeSessionId || location.pathname !== '/') return;
-    navigate(`/chat/${encodeURIComponent(activeSessionId)}?cwd=${encodeURIComponent(workspace.cwd)}`, { replace: true });
-  }, [activeSessionId, location.pathname, navigate, workspace]);
+    if (!workspace) return;
+    let target = activeSessionId;
+    if (location.pathname === '/new') {
+      if (new URLSearchParams(location.search).get('cwd') !== workspace.cwd || draftAddress.current === location.key) return;
+      draftAddress.current = location.key;
+      target = useSessionStore.getState().createSession();
+    } else if (location.pathname !== '/') return;
+    if (target) navigate(`/chat/${encodeURIComponent(target)}?cwd=${encodeURIComponent(workspace.cwd)}`, { replace: true });
+  }, [activeSessionId, location.pathname, location.search, location.key, navigate, workspace]);
 
   const runPollLifetime = useRef(new InteractionViewLifetime());
   const runPollView = runPollLifetime.current.enter(JSON.stringify([workspace?.id, workspace?.cwd, activeSessionId, location.key, location.pathname, location.search, location.hash, authenticated]));
@@ -285,6 +292,8 @@ function App() {
       <main className="main-content" tabIndex={-1}>
         <Routes>
           <Route path="/" element={<ChatView terminalControl={terminalControl} />} />
+          <Route path="/new" element={<p role="status">{t(workspaceUnavailable || !new URLSearchParams(location.search).get('cwd') ||
+            (workspace && new URLSearchParams(location.search).get('cwd') !== workspace.cwd) ? 'chat.sessionUnavailable' : 'common.loading')}</p>} />
           <Route path="/chat/:id" element={workspaceUnavailable && !workspace
             ? missingCheckout && missingCheckout === new URLSearchParams(location.search).get('cwd')
               ? <Suspense fallback={<p role="status">{t('common.loading')}…</p>}><CheckoutHistory key={location.key} cwd={missingCheckout} /></Suspense>

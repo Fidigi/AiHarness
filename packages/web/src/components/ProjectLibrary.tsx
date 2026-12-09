@@ -1,0 +1,92 @@
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Link } from 'react-router-dom';
+import type { SessionLibraryCheckout, SessionLibraryPage, SidebarState, WorkspaceDescriptor } from '@ai-harness/core';
+import { apiFetch } from '../services/api-transport';
+import { useI18n } from '../hooks/useI18n';
+import { useSessionStore } from '../store/session-store';
+import { SessionLink } from './session-links';
+import { Icon } from './Icon';
+
+/** A catalogue is not the active session store. Follow foreign links through normal cwd bootstrap. */
+export default function ProjectLibrary({ workspace, inactive, refresh, organisation, archived, create, children }: {
+  workspace: WorkspaceDescriptor | null; inactive: boolean; refresh: number; organisation?: SidebarState;
+  archived: boolean; create: () => void; children: ReactNode;
+}) {
+  const { t, locale } = useI18n(), fr = locale.startsWith('fr');
+  const [pages, setPages] = useState<SessionLibraryPage[]>([]), [failedOffset, setFailedOffset] = useState<number>(), [busy, setBusy] = useState(false);
+  const [expanded, setExpanded] = useState(new Map<string, boolean>());
+  const owner = useRef<AbortController | undefined>(undefined);
+  const dirty = useSessionStore(s => Object.values(s.drafts).some(Boolean) || Object.values(s.attachments).some(items => items.length > 0));
+  const load = async (offset: number, signal: AbortSignal) => {
+    setBusy(true); setFailedOffset(undefined);
+    if (!offset) setPages([]);
+    try {
+      const response = await apiFetch(`/api/workspaces/session-library?offset=${offset}`, { signal });
+      if (!response.ok) throw Error();
+      const page: SessionLibraryPage = await response.json();
+      if (!Array.isArray(page.checkouts)) throw Error();
+      if (!signal.aborted) setPages(old => offset ? [...old, page] : [page]);
+    } catch { if (!signal.aborted) setFailedOffset(offset); }
+    finally { if (!signal.aborted) setBusy(false); }
+  };
+  useEffect(() => {
+    if (inactive) return;
+    const controller = new AbortController(); owner.current = controller;
+    void load(0, controller.signal);
+    return () => { controller.abort(); owner.current = undefined; };
+  }, [inactive, refresh]);
+
+  const byCwd = new Map<string, SessionLibraryCheckout>();
+  for (const page of pages) for (const checkout of page.checkouts) {
+    const prior = byCwd.get(checkout.cwd);
+    if (!prior) byCwd.set(checkout.cwd, { ...checkout, sessions: [...checkout.sessions] });
+    else for (const row of checkout.sessions) if (!prior.sessions.some(item => item.id === row.id)) prior.sessions.push(row);
+  }
+  if (workspace && !byCwd.has(workspace.cwd)) byCwd.set(workspace.cwd, { cwd: workspace.cwd, sessions: [], missing: false,
+    branch: workspace.git?.branch, projectId: ((workspace.operationTrusted ?? workspace.trusted) && workspace.git?.projectId) || `cwd:${workspace.cwd}`,
+    projectName: ((workspace.operationTrusted ?? workspace.trusted) && workspace.git?.projectName) || workspace.name });
+  const groups = new Map<string, SessionLibraryCheckout[]>();
+  const projects = organisation?.projects ?? [];
+  // User order first; matching only by exact checkout. No basename joins or path-derived trust.
+  for (const cwd of new Set([...projects.map(project => project.cwd), ...byCwd.keys()])) {
+    const checkout = byCwd.get(cwd); if (!checkout) continue;
+    const members = groups.get(checkout.projectId);
+    if (members) members.push(checkout); else groups.set(checkout.projectId, [checkout]);
+  }
+  const families = new Map(organisation?.families.map(family => [family.id, family]));
+  const more = pages.at(-1)?.next;
+  const newLabel = (cwd: string) => `${fr ? 'Commencer une conversation dans' : 'Start a conversation in'} ${cwd}`;
+  const plus = (checkout: SessionLibraryCheckout) => checkout.missing ? null : checkout.cwd === workspace?.cwd
+    ? <button type="button" aria-label={newLabel(checkout.cwd)} title={newLabel(checkout.cwd)} onClick={create}><Icon name="plus" /></button>
+    : <Link reloadDocument to={`/new?cwd=${encodeURIComponent(checkout.cwd)}`} target={dirty ? '_blank' : undefined}
+      rel={dirty ? 'noopener noreferrer' : undefined} aria-label={newLabel(checkout.cwd)} title={newLabel(checkout.cwd)}><Icon name="plus" /></Link>;
+  return <>
+    {dirty && [...byCwd.keys()].some(cwd => cwd !== workspace?.cwd) && <small className="library-note">{fr
+      ? 'Les autres répertoires s’ouvrent dans un nouvel onglet pour conserver vos brouillons.'
+      : 'Other checkouts open in a new tab to keep your drafts.'}</small>}
+    {[...groups].map(([key, members]) => {
+      const current = members.some(row => row.cwd === workspace?.cwd);
+      const open = expanded.get(key) ?? current;
+      const name = projects.find(project => project.name && members.some(item => item.cwd === project.cwd))?.name ?? members[0]!.projectName;
+      return <section className="library-project" key={key}>
+        <header><button type="button" aria-expanded={open} onClick={() => setExpanded(old => new Map(old).set(key, !open))}>
+          <Icon name={open ? 'chevron-down' : 'chevron-right'} /> {name}</button>{members.length === 1 && plus(members[0]!)}</header>
+        {open && members.map(checkout => <div key={checkout.cwd} className="library-checkout">
+          <header><small title={checkout.cwd}>{checkout.branch || checkout.cwd}{checkout.missing && ` · ${fr ? 'Introuvable' : 'Unavailable'}`}</small>
+            {members.length > 1 && plus(checkout)}</header>
+          {checkout.cwd === workspace?.cwd ? children : <ul>{checkout.sessions.filter(row => archived || row.running || !families.get(row.familyId)?.archived)
+            .sort((a, b) => Number(!!families.get(b.familyId)?.pinned) - Number(!!families.get(a.familyId)?.pinned)).map(row =>
+              <li key={row.id}><SessionLink className="session-main" sessionId={row.id} cwd={checkout.cwd} reloadDocument
+                target={dirty ? '_blank' : undefined} rel={dirty ? 'noopener noreferrer' : undefined}>
+                <span className="session-title">{families.get(row.familyId)?.pinned && <Icon name="star" />}<span className="session-title-text">{row.title || t('sidebar.untitled')}</span></span>
+                {row.running ? <small>{t('session.running')}</small> : dirty && <Icon name="external-link" />}
+              </SessionLink></li>)}</ul>}
+        </div>)}
+      </section>;
+    })}
+    {!groups.size && children}
+    {failedOffset !== undefined && <p role="status">{fr ? 'Bibliothèque indisponible.' : 'Library unavailable.'}</p>}
+    {(failedOffset !== undefined || more !== undefined) && <button type="button" disabled={busy} onClick={() => owner.current && void load(failedOffset ?? more ?? 0, owner.current.signal)}>
+      {failedOffset !== undefined ? t('files.refresh') : fr ? 'Plus de conversations' : 'More conversations'}</button>}
+  </>;
+}

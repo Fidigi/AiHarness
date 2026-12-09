@@ -4,7 +4,7 @@ import { mkdtemp, mkdir, rm, symlink, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ProjectTrustManager, WorkspaceManager } from '@ai-harness/core';
+import { ProjectTrustManager, WorkspaceManager, type Session } from '@ai-harness/core';
 import { createWorkspaceRouter } from './workspace-routes.js';
 import { authenticationMiddleware, requireCapability } from '../security/request-security.js';
 import type { RuntimeServices } from '../runtime/services.js';
@@ -23,8 +23,11 @@ async function fixture(kind: 'relative' | 'missing' | 'file' | 'escape' = 'relat
   await workspaceManager.initialize();
   const trustManager = new ProjectTrustManager(path.join(root, 'trust.json')); await trustManager.load();
   const app = express(); app.use(express.json()); app.use(authenticationMiddleware());
-  app.use('/api/workspaces', requireCapability('workspace:read'), createWorkspaceRouter(Promise.resolve({ workspaceManager, trustManager } as RuntimeServices)));
-  return { app, cwd, home, root, trustManager };
+  const sessions: Session[] = [];
+  const services = Object.assign({ workspaceManager, trustManager } as RuntimeServices,
+    { sessionManager: { list: () => sessions }, agentRuntime: { listRunning: () => [] } });
+  app.use('/api/workspaces', requireCapability('workspace:read'), createWorkspaceRouter(Promise.resolve(services)));
+  return { app, cwd, home, root, trustManager, sessions };
 }
 const get = (app: express.Express) => request(app).get('/api/workspaces/default').set('Authorization', 'Bearer user');
 const validate = (app: express.Express, cwd: string) => request(app).post('/api/workspaces/validate').set('Authorization', 'Bearer user').send({ cwd });
@@ -39,6 +42,26 @@ describe('default workspace HTTP contract', () => {
     expect((await validate(f.app, '.').expect(200)).body).toEqual(initial.body);
     expect(await f.trustManager.isTrusted(f.cwd)).toBe(false);
     await request(f.app).get('/api/workspaces/default').expect(401);
+  });
+
+  it('only publishes allowed checkout titles, with bounded pages and no trust or transcript fields', async () => {
+    const f = await fixture();
+    const paths = [path.join(f.root, 'outside'), f.cwd, ...Array.from({ length: 12 }, (_, i) => path.join(f.home, `missing-${i}`))];
+    for (const [i, cwd] of paths.entries()) f.sessions.push({ id: `library-${i}`, title: `Title ${i}`, cwd,
+      messages: [], createdAt: new Date(0), updatedAt: new Date(0), metadata: { privateNote: 'not library data' } });
+    const list = (offset: string) => request(f.app).get('/api/workspaces/session-library').query({ offset }).set('Authorization', 'Bearer user');
+    await request(f.app).get('/api/workspaces/session-library').expect(401);
+    await list('-1').expect(400);
+    const first = (await list('0').expect(200).expect('Cache-Control', 'no-store')).body;
+    expect(first.next).toBe(12);
+    const second = (await list(String(first.next)).expect(200)).body;
+    expect(second.next).toBeUndefined();
+    const groups = [...first.checkouts, ...second.checkouts];
+    expect(groups.map(g => g.cwd)).toEqual(paths.slice(1));
+    expect(groups[0]).toMatchObject({ missing: false, projectId: `cwd:${f.cwd}`, sessions: [{ id: 'library-1', title: 'Title 1' }] });
+    expect(groups.slice(1).every(g => g.missing)).toBe(true);
+    expect(JSON.stringify(groups)).not.toMatch(/outside|privateNote|messages/);
+    expect(await f.trustManager.isTrusted(f.cwd)).toBe(false);
   });
 
   it.each([

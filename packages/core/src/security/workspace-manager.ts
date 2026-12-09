@@ -25,6 +25,7 @@ export interface WorkspaceDescriptor {
   git?: {
     /** Display grouping only, for top-level checkouts with an allowed common Git directory. */
     projectId?: string;
+    projectName?: string;
     root: string;
     branch?: string;
     detached: boolean;
@@ -410,6 +411,7 @@ export class WorkspaceManager {
       const commonDir = root === canonical && common ? await this.resolve(common, { kind: 'directory' }).catch(() => undefined) : undefined;
       return { root, branch, detached: !branch, ...(commonDir ? {
         projectId: createHash('sha256').update(`git-project\0${commonDir}`).digest('hex').slice(0, 24),
+        projectName: path.basename(path.basename(commonDir) === '.git' ? path.dirname(commonDir) : commonDir),
       } : {}) };
     } catch {
       return undefined;
