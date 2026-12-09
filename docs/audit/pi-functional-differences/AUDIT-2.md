@@ -437,6 +437,10 @@ Criteria remain **37 total: 28 PARTIAL, five ABSENT, four TO BE DEFINED; zero cl
 | NEW-01–02/07/09/10 → filesystem writes, four notice kinds, queue policy, model deltas | File routes, notice/settings/queue owners, provider/CLI fixtures | Read-only reader remains; existing defaults/permissions stay. No new mutation, delivery default or model campaign. | Product/security or scope decisions (§5) |
 | QA-01 → combined acceptance and honest disposition | §10 matrix, actual Make owners | See dated receipt for individual commands; no global parity, accessibility or all-green claim. | Continued qualification on settled product bytes |
 
+### Second implementation checkpoint
+
+The [composer, navigation and library ledger](./evidence/2026-12-09-ui/README.md) updates the matrix above. VIS-01–04/09–10 and SES-02 now have a compact narrow composer, row menus, mutually exclusive top panels and fresh four-profile observations. PAR-02 restores a tab's side view against the parent's real member list. SES-01/WT-01/04 now have a paged project/checkout library, exact checkout links, local project drafts and discovery of missing checkout history. These advances do not close the whole criteria: large-library search, richer family composition, combined independent runs and final qualification are still missing. A scoped locale correction does not change the failed full root or parity outcomes.
+
 ### Native plugin mapping and decision proposal (not permission)
 
 | Author effect | Native insertion / lifetime |
