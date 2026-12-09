@@ -1788,13 +1788,16 @@ export async function installMockApi(page: Page, options: MockApiOptions = {}): 
     if (messagesMatch && method === 'GET') {
       const session = controller.sessions.find(item => item.id === decodeURIComponent(messagesMatch[1]!));
       if (!session) { await fulfillJson(route, { error: 'Session not found' }, 404); return; }
+      const expectedCwd = url.searchParams.get('expectedCwd');
+      if (expectedCwd !== null && expectedCwd !== session.cwd) { await fulfillJson(route, { code: 'SESSION_CHECKOUT_CHANGED' }, 409); return; }
       try {
         const paged = paginatedSession(session, {
           limit: Number(url.searchParams.get('limit')) || 80,
           before: url.searchParams.get('before') || undefined,
           around: url.searchParams.get('around') || undefined,
         });
-        await fulfillJson(route, { ...paged.messagePage, messages: paged.messages, hasMore: paged.messagePage!.hasMoreBefore });
+        await fulfillJson(route, { ...paged.messagePage, messages: paged.messages, hasMore: paged.messagePage!.hasMoreBefore,
+          ...(expectedCwd !== null ? { source: { id: session.id, cwd: session.cwd, title: session.title } } : {}) });
       } catch (error) {
         await fulfillJson(route, { error: error instanceof Error ? error.message : 'Invalid cursor' }, 400);
       }

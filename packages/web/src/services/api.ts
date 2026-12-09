@@ -142,6 +142,7 @@ export type ApiSession = SerializedSession & CacheNoticeProjection & { messagePa
   sideChat?: { parentSessionId: string; boundaryEntryId: string } };
 
 export interface SessionMessagePage extends SessionMessagePageInfo, CacheNoticeProjection {
+  source?: Pick<ApiSession, 'id' | 'cwd' | 'title'>;
   messages: SerializedSession['messages'];
   /** Compatibility with the first server-side pagination response. */
   hasMore?: boolean;
@@ -763,12 +764,13 @@ export async function getSession(sessionId: string, messageLimit = 80, signal?: 
 /** Load a bounded page before a cursor or around an exact search result. */
 export async function getSessionMessages(
   sessionId: string,
-  options: { before?: string; around?: string; limit?: number; signal?: AbortSignal } = {},
+  options: { before?: string; around?: string; limit?: number; expectedCwd?: string; signal?: AbortSignal } = {},
 ): Promise<ApiResponse<SessionMessagePage>> {
   try {
     const params = new URLSearchParams({ limit: String(options.limit ?? 80) });
     if (options.before) params.set('before', options.before);
     if (options.around) params.set('around', options.around);
+    if (options.expectedCwd !== undefined) params.set('expectedCwd', options.expectedCwd);
     const response = await apiFetch(`${API_BASE}/sessions/${encodeURIComponent(sessionId)}/messages?${params}`, {
       signal: options.signal,
     });

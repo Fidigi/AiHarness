@@ -1006,6 +1006,14 @@ export function createApp(config?: ServerConfig): express.Application {
         res.status(404).json({ error: 'Session not found' });
         return;
       }
+      const expectedCwd = req.query.expectedCwd;
+      if (expectedCwd !== undefined) {
+        res.setHeader('Cache-Control', 'no-store');
+        if (typeof expectedCwd !== 'string' || !expectedCwd || Buffer.byteLength(expectedCwd) > 4_096 || UNSAFE_SESSION_TEXT.test(expectedCwd)) {
+          res.status(400).json({ error: 'Invalid expected checkout.' }); return;
+        }
+        if (session.cwd !== expectedCwd) { res.status(409).json({ error: 'Conversation checkout changed.', code: 'SESSION_CHECKOUT_CHANGED' }); return; }
+      }
       await configurationStore.load();
       const before = optionalSessionString(req.query.before, 256);
       const around = optionalSessionString(req.query.around, 256);
@@ -1024,6 +1032,7 @@ export function createApp(config?: ServerConfig): express.Application {
       });
       sendBoundedJson(res, {
         messages: serialized.messages,
+        ...(expectedCwd !== undefined ? { source: { id: session.id, cwd: session.cwd, title: session.title } } : {}),
         ...serialized.messagePage,
         ...await sessionCacheNotices(sm, session.id, serialized.messages.map(message => message.id),
           configurationStore.get('global').showCacheMissNotices !== false),

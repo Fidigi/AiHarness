@@ -302,7 +302,7 @@ function App() {
             (workspace && new URLSearchParams(location.search).get('cwd') !== workspace.cwd) ? 'chat.sessionUnavailable' : 'common.loading')}</p>} />
           <Route path="/chat/:id" element={workspaceUnavailable && !workspace
             ? missingCheckout && missingCheckout === new URLSearchParams(location.search).get('cwd')
-              ? <Suspense fallback={<p role="status">{t('common.loading')}…</p>}><CheckoutHistory key={location.key} cwd={missingCheckout} /></Suspense>
+              ? <Suspense fallback={<p role="status">{t('common.loading')}…</p>}><CheckoutHistory key={JSON.stringify([location.key, location.hash])} cwd={missingCheckout} /></Suspense>
               : <p role="alert">{t('chat.sessionUnavailable')}</p>
             : <ChatView terminalControl={terminalControl} chooseDraftCheckout={chooseDraftCheckout} />} />
           <Route path="/settings" element={<Suspense fallback={

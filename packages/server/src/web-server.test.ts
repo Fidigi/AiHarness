@@ -2068,6 +2068,8 @@ describe('combined Web server', () => {
     const target = await fetch(`${baseUrl}/api/sessions/${created.id}/messages?limit=1&around=${encodeURIComponent(search.results[0]!.messageId)}`)
       .then(response => response.json()) as { messages: Array<{ content: string }>; targetIndex: number };
     expect(target).toMatchObject({ targetIndex: 1, messages: [{ content: 'needle in the transcript' }] });
+    const mismatched = await fetch(`${baseUrl}/api/sessions/${created.id}/messages?${new URLSearchParams({ expectedCwd: path.join(webRoot, 'other'), limit: '1' })}`);
+    expect(mismatched.status).toBe(409); expect(await mismatched.json()).toMatchObject({ code: 'SESSION_CHECKOUT_CHANGED' });
     const summaries = await fetch(`${baseUrl}/api/sessions?cwd=${encodeURIComponent(webRoot)}&messageLimit=0&includeCommands=false`)
       .then(response => response.json()) as Array<{ id: string; messages: unknown[]; messagePage: { total: number } }>;
     expect(summaries.find(session => session.id === created.id)).toMatchObject({

@@ -279,9 +279,11 @@ test('parallel worktrees: reopening B and stopping its run keeps A streaming and
 test('removed checkout retains read-only history without rebinding the session', async ({ page }) => {
   const removed = await mkdtemp(path.join(root, 'disposable-checkout-'));
   expect((await page.request.post(`${base}/api/workspaces/trust`, { data: { cwd: removed, confirm: true } })).ok()).toBe(true);
-  const created = await page.request.post(`${base}/api/sessions`, { data: { cwd: removed, title: 'Removed checkout' } });
-  expect(created.status()).toBe(201);
-  const { id } = await created.json();
+  // Seed the durable graph before this Server opens it; do not make a network write for each history row.
+  const manager = new SessionManager({ store: new JsonlSessionStore(path.join(root, 'data', 'sessions')) });
+  const { id } = await manager.create({ cwd: removed, title: 'Removed checkout', messages: Array.from({ length: 85 }, (_, i) => ({
+    id: `removed-entry-${i}`, role: i % 2 ? 'assistant' : 'user', content: `Removed history entry #${i}.`, timestamp: new Date(1_730_000_000_000 + i),
+  })) });
   await gate(`${id}-finish`);
   const run = await page.request.post(`${base}/api/agent/runs`, { data: { sessionId: id, cwd: removed,
     provider: 'reading-upstream', model: 'reading-model', input: `history:${id}` } });
@@ -293,7 +295,24 @@ test('removed checkout retains read-only history without rebinding the session',
   await expect(page.locator('main')).toContainText('Canonical reading complete.');
   await expect(page.locator('main')).toContainText(removed);
   await expect(page.getByRole('textbox', { name: 'Message composer' })).toHaveCount(0);
-  await expect(page).toHaveURL(address);
+  await expect(page.getByText('Removed history entry #0.', { exact: true })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Load earlier messages' }).click();
+  await expect(page.getByText('Removed history entry #0.', { exact: true })).toBeVisible();
+  await expect(page.locator('.messages-container article')).toHaveCount(7);
+  await page.getByRole('button', { name: 'Latest messages' }).click();
+  await expect(page.locator('main')).toContainText('Canonical reading complete.');
+  await page.goto(`${address}#removed-entry-1`);
+  await expect(page.locator('article[aria-current="location"]')).toContainText('Removed history entry #1.');
+  await expect(page.getByRole('textbox', { name: 'Message composer' })).toHaveCount(0);
+  await expect(page).toHaveURL(`${address}#removed-entry-1`);
+  await page.goto(`${address}#unavailable-entry`);
+  await expect(page.getByRole('alert')).toHaveText('Conversation unavailable');
+  await expect(page.locator('.messages-container article')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Latest messages' }).click(); await expect(page).toHaveURL(address);
+  await expect(page.locator('main')).toContainText('Canonical reading complete.');
+  const refused = await page.request.post(`${base}/api/agent/runs`, { data: { sessionId: id, cwd: removed,
+    provider: 'reading-upstream', model: 'reading-model', input: `history:${id}` } });
+  expect(refused.ok()).toBe(false); expect(calls.get(id)).toBe(1);
   expect(await (await page.request.get(`${base}/api/sessions/${id}`)).json()).toMatchObject({ cwd: removed });
   await expect(access(removed)).rejects.toMatchObject({ code: 'ENOENT' });
 });
