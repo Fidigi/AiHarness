@@ -117,6 +117,25 @@ describe('WorkspaceManager', () => {
     expect(linked.git?.projectId).toBe(main.git?.projectId);
     await mkdir(path.join(repository, 'nested'));
     expect((await manager.describe(path.join(repository, 'nested'), true)).git?.projectId).toBeUndefined();
+    // A second checkout of an existing branch shares display identity, not cwd authority.
+    const other = path.join(base, 'other-worktree');
+    await execFileAsync('git', ['-C', repository, 'branch', 'review']);
+    await manager.createWorktree({ cwd: worktree, path: other, branch: 'review' });
+    const review = await manager.describe(other, true);
+    expect(review.git).toMatchObject({ root: other, branch: 'review', projectId: main.git!.projectId });
+    expect(new Set([main.id, linked.id, review.id]).size).toBe(3);
+    const restricted = new WorkspaceManager({ allowedRoots: [worktree], defaultCwd: worktree });
+    await restricted.initialize();
+    expect((await restricted.describe(worktree, true)).git?.projectId).toBeUndefined();
+    expect(await restricted.listWorktrees(worktree)).toEqual([expect.objectContaining({ path: worktree, main: false })]);
+    expect((await manager.describe(base, true)).git).toBeUndefined();
+    const bare = path.join(base, 'child.git');
+    await execFileAsync('git', ['clone', '--bare', '--no-hardlinks', repository, bare]);
+    expect((await manager.describe(bare, true)).git).toBeUndefined();
+    await execFileAsync('git', ['-C', repository, '-c', 'protocol.file.allow=always', 'submodule', 'add', bare, 'child']);
+    const child = await manager.describe(path.join(repository, 'child'), true);
+    expect(child.git?.projectId).toMatch(/^[a-f0-9]{24}$/);
+    expect(child.git?.projectId).not.toBe(main.git?.projectId);
     const worktreeLink = path.join(base, 'feature-worktree-link');
     await symlink(worktree, worktreeLink);
     await writeFile(path.join(worktree, 'local-change.txt'), 'not committed');

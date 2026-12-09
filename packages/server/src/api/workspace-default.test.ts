@@ -1,5 +1,6 @@
 import express from 'express';
 import request from 'supertest';
+import { execFileSync } from 'node:child_process';
 import { mkdtemp, mkdir, rm, symlink, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -46,6 +47,7 @@ describe('default workspace HTTP contract', () => {
 
   it('only publishes allowed checkout titles, with bounded pages and no trust or transcript fields', async () => {
     const f = await fixture();
+    execFileSync('git', ['init', '-q', '-b', 'main', f.cwd]);
     const paths = [path.join(f.root, 'outside'), f.cwd, ...Array.from({ length: 12 }, (_, i) => path.join(f.home, `missing-${i}`))];
     for (const [i, cwd] of paths.entries()) f.sessions.push({ id: `library-${i}`, title: `Title ${i}`, cwd,
       messages: [], createdAt: new Date(0), updatedAt: new Date(0), metadata: { privateNote: 'not library data' } });
@@ -62,6 +64,9 @@ describe('default workspace HTTP contract', () => {
     expect(groups.slice(1).every(g => g.missing)).toBe(true);
     expect(JSON.stringify(groups)).not.toMatch(/outside|privateNote|messages/);
     expect(await f.trustManager.isTrusted(f.cwd)).toBe(false);
+    await request(f.app).post('/api/workspaces/trust').set('Authorization', 'Bearer user').send({ cwd: f.cwd, confirm: true }).expect(200);
+    const allowed = (await list('0').expect(200)).body.checkouts[0];
+    expect(allowed).toMatchObject({ cwd: f.cwd, projectId: expect.stringMatching(/^[a-f0-9]{24}$/), branch: 'main' });
   });
 
   it.each([

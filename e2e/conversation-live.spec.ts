@@ -241,6 +241,10 @@ test('parallel worktrees: reopening B and stopping its run keeps A streaming and
     await draft.fill('Follow up in A only');
     await openNavigation(page);
     const project = page.locator('.library-project').filter({ has: page.getByRole('link', { name: /Parallel A/ }) });
+    const branches = project.locator('.library-checkout > header small');
+    await expect(branches).toHaveCount(2);
+    await expect(branches.filter({ hasText: /^main$/ })).toHaveAttribute('title', main);
+    await expect(branches.filter({ hasText: /^parallel-b$/ })).toHaveAttribute('title', linked);
     const target = project.getByRole('link', { name: /Parallel B/ });
     await expect(target).toContainText('Agent running');
     await expect(target).toHaveAttribute('href', `/chat/${b.id}?cwd=${encodeURIComponent(linked)}`);
