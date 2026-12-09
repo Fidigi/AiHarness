@@ -289,7 +289,12 @@ test('removed checkout retains read-only history without rebinding the session',
 });
 
 test('side draft survives visiting another conversation and returning to the parent', async ({ page }) => {
-  const parent = await create(page), other = await create(page);
+  const otherCwd = await mkdtemp(path.join(root, 'side-view-project-'));
+  expect((await page.request.post(`${base}/api/workspaces/trust`, { data: { cwd: otherCwd, confirm: true } })).ok()).toBe(true);
+  const parent = await create(page), other = await create(page, 'Other parent', otherCwd);
+  expect((await page.request.post(`${base}/api/sessions/${other.id}/messages`, { data: { role: 'user', content: 'Other parent entry' } })).status()).toBe(201);
+  const otherCreated = await page.request.post(`${base}/api/sessions/${other.id}/side-chats`, { data: {} });
+  expect(otherCreated.status()).toBe(201); const otherSide = await otherCreated.json();
   await gate(`${parent.id}-finish`);
   expect((await page.request.post(`${base}/api/agent/runs`, { data: { sessionId: parent.id, cwd,
     provider: 'reading-upstream', model: 'reading-model', input: `history:${parent.id}` } })).status()).toBe(202);
@@ -313,8 +318,10 @@ test('side draft survives visiting another conversation and returning to the par
   await page.getByRole('button', { name: 'First detour', exact: true }).click();
   await expect(side).toHaveValue('');
   await selected.click(); await expect(side).toHaveValue('Unsent side note');
-  await page.goto(`${base}/chat/${other.id}?cwd=${encodeURIComponent(cwd)}`);
+  await page.goto(`${base}/chat/${other.id}?cwd=${encodeURIComponent(otherCwd)}`);
   await expect(page.getByRole('textbox', { name: 'Message composer' })).toHaveValue('');
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false'); await toggle.click();
+  await expect(side).toHaveValue(''); await side.fill('Only in the other project');
   await page.goBack();
   await expect(toggle).toHaveAttribute('aria-expanded', 'true');
   await expect(selected).toHaveAttribute('aria-pressed', 'true');
@@ -341,6 +348,16 @@ test('side draft survives visiting another conversation and returning to the par
   await member.press('Enter');
   await expect(family).toHaveCount(0); await expect(side).toBeVisible();
   await expect(page).toHaveURL(`${address}&side=${first.id}`); expect(writes).toEqual([]);
+  const foreignReads: string[] = [];
+  page.on('request', r => { if (new URL(r.url()).pathname === `/api/agent/sessions/${otherSide.id}/state`) foreignReads.push(r.url()); });
+  await page.goto(`${address}&side=${otherSide.id}`); // A real side in another checkout is not this parent's member.
+  const pane = page.getByRole('complementary', { name: 'Side chats', exact: true });
+  await expect(pane).toContainText('This side conversation is no longer available.');
+  await expect(side).toHaveCount(0);
+  await pane.getByRole('button', { name: 'First detour' }).click();
+  await expect(page).toHaveURL(`${address}&side=${first.id}`); await expect(side).toHaveValue(''); expect(foreignReads).toEqual([]);
+  await page.goto(`${base}/chat/${other.id}?cwd=${encodeURIComponent(otherCwd)}`);
+  await expect(side).toHaveValue('Only in the other project');
 });
 
 async function openNavigation(page: Page) {
@@ -411,6 +428,24 @@ test('native /side stays beside a live parent, resumes after reconnect and opens
     expect((await state(page, id)).run.phase).toBe('streaming');
     await sideComposer.fill(`side:${stopKey}`); await panel.getByRole('button', { name: 'Send', exact: true }).click();
     await expect(panel.getByRole('log')).toContainText('Live side prefix.');
+    await sideComposer.fill('Parked side draft');
+    await panel.getByRole('button', { name: 'Close this side tab', exact: true }).click();
+    await expect(panel).toBeVisible(); await expect(sideComposer).toHaveCount(0);
+    await expect(panel.getByRole('button', { name: 'New side chat', exact: true })).toBeFocused();
+    const hints = await page.evaluate(prefix => Object.fromEntries(Object.entries(sessionStorage).filter(([key]) => key.startsWith(prefix))),
+      `aih-side-view:${JSON.stringify([cwd, id])}`);
+    expect(Object.values(hints).sort()).toEqual([JSON.stringify([side.id]), 'open'].sort());
+    expect((await state(page, side.id)).run.phase).toBe('streaming');
+    await page.reload(); await expect(panel).toContainText('No open side tabs'); await expect(sideComposer).toHaveCount(0);
+    await page.locator('.subagent-toggle').click();
+    const sideLink = page.locator('.family-members a').filter({ hasNotText: 'Main conversation' });
+    await expect(sideLink).toHaveAttribute('href', `/chat/${id}?cwd=${encodeURIComponent(cwd)}&side=${side.id}`);
+    await sideLink.click(); await expect(sideComposer).toHaveValue('Parked side draft');
+    expect(calls.get(stopKey)).toBe(1);
+    await panel.getByRole('button', { name: 'Close side chat panel' }).click();
+    await expect(panel).toHaveCount(0); expect((await state(page, side.id)).run.phase).toBe('streaming');
+    await page.getByRole('button', { name: 'Side chats', exact: true }).click();
+    await expect(sideComposer).toHaveValue('Parked side draft');
     await panel.getByRole('button', { name: 'Stop side chat', exact: true }).click();
     await expect(panel.getByRole('button', { name: 'Stop side chat', exact: true })).not.toBeVisible();
     expect((await state(page, side.id)).run.phase).toBe('stopped');

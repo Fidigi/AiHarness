@@ -2515,7 +2515,9 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout }: C
     {canOpenSide && sideKey && openedSide?.open && <Suspense fallback={null}><SideChatPanel key={interactionView} viewKey={sideKey} cwd={workspace!.cwd} parentId={currentSession.id}
       targetId={openedSide.id} targetMessageId={openedSide.id === sideTarget ? sideQuery.get('sideMessage') ?? undefined : undefined}
       seed={sidePanel?.view === interactionView ? sidePanel.seed : undefined}
-      close={() => showSide(false)} /></Suspense>}
+      changeAddress={next => {
+        if (sideTarget && next !== sideTarget) navigate(sessionLinkTo(currentSession.id, workspace!.cwd, undefined, next), { replace: true });
+      }} close={() => showSide(false)} /></Suspense>}
   </>);
 }
 

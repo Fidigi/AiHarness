@@ -6,17 +6,20 @@ import { deleteSession, getAgentState, getSessionMessages, startAgentRun, stopAg
 import { createSideChat, listSideChats, type SideChatRow } from '../services/side-chat';
 import MarkdownContent from './MarkdownContent';
 import TranscriptOutput from './TranscriptOutput';
+import { Icon } from './Icon';
 import ToolProgressBoundary from './ToolProgressBoundary';
 import { readSidePreference, writeSidePreference } from './side-view';
 import './side-chat.css';
 
 registerFeatureLocaleMessages({
   en: { 'side.new': 'New side chat', 'side.empty': 'No side chats yet.', 'side.boundary': 'Side chat starts here',
-    'side.prompt': 'Side chat message', 'side.stop': 'Stop side chat', 'side.close': 'Close side chat panel',
+    'side.closeTab': 'Close this side tab', 'side.closedTabs': 'No open side tabs. Select a side chat in Conversation family.',
+    'side.missing': 'This side conversation is no longer available.', 'side.prompt': 'Side chat message', 'side.stop': 'Stop side chat', 'side.close': 'Close side chat panel',
     'side.remove': 'Delete side chat', 'side.confirm': 'Delete this side conversation?',
     'side.disconnected': 'Side chat disconnected. Reconnecting…', 'side.running': 'Side chat running' },
   fr: { 'side.new': 'Nouveau chat latéral', 'side.empty': 'Aucun chat latéral.', 'side.boundary': 'Le chat latéral commence ici',
-    'side.prompt': 'Message du chat latéral', 'side.stop': 'Arrêter le chat latéral', 'side.close': 'Fermer le panneau latéral',
+    'side.closeTab': 'Fermer cet onglet latéral', 'side.closedTabs': 'Aucun onglet latéral ouvert. Choisissez un chat dans Famille de conversations.',
+    'side.missing': 'Cette conversation latérale n’est plus disponible.', 'side.prompt': 'Message du chat latéral', 'side.stop': 'Arrêter le chat latéral', 'side.close': 'Fermer le panneau latéral',
     'side.remove': 'Supprimer le chat latéral', 'side.confirm': 'Supprimer cette conversation latérale ?',
     'side.disconnected': 'Chat latéral déconnecté. Reconnexion…', 'side.running': 'Chat latéral en cours' },
 });
@@ -31,36 +34,57 @@ function reconnectDelay(signal: AbortSignal): Promise<void> {
   });
 }
 
-export default function SideChatPanel({ cwd, viewKey, parentId, targetId, targetMessageId, seed, close }: {
+function readClosedTabs(viewKey: string): string[] {
+  try {
+    const raw = sessionStorage.getItem(`${viewKey}:closed`);
+    const ids: unknown = raw && raw.length <= 32_768 ? JSON.parse(raw) : [];
+    return Array.isArray(ids) ? ids.slice(0, 100).filter(id => typeof id === 'string' && id.length <= 256) : [];
+  } catch { return []; }
+}
+
+export default function SideChatPanel({ cwd, viewKey, parentId, targetId, targetMessageId, seed, close, changeAddress }: {
   cwd: string; viewKey: string; parentId: string; targetId?: string; targetMessageId?: string; seed?: string; close: () => void;
+  changeAddress: (id?: string) => void;
 }) {
   const { t } = useI18n();
   const [rows, setRows] = useState<SideChatRow[]>([]), [selected, setSelected] = useState<string>();
   const [error, setError] = useState<string>(), [creating, setCreating] = useState(false);
   const lifetime = useRef<AbortController | undefined>(undefined);
   const consumedSeed = useRef<string | undefined>(undefined);
+  const newTab = useRef<HTMLButtonElement>(null);
   const [listed, setListed] = useState(false);
-  const refresh = async (signal: AbortSignal) => {
+  const [closed, setClosed] = useState(() => readClosedTabs(viewKey));
+  const closedRef = useRef(closed);
+  const [missing, setMissing] = useState(false);
+  const rememberClosed = (ids: string[]) => { closedRef.current = ids; setClosed(ids); writeSidePreference(`${viewKey}:closed`, ids.length ? JSON.stringify(ids) : undefined); };
+  const refresh = async (signal: AbortSignal, followTarget = false) => {
     const list = await listSideChats(parentId, signal);
     if (!signal.aborted) {
       const saved = readSidePreference(`${viewKey}:selected`);
-      if (saved && !list.some(row => row.id === saved)) {
-        try { sessionStorage.removeItem(sideDraftKey(cwd, parentId, saved)); } catch { /* Optional cache. */ }
+      const members = new Set(list.map(row => row.id));
+      const hiddenBefore = closedRef.current;
+      for (const id of [...hiddenBefore, saved]) if (id && !members.has(id)) {
+        try { sessionStorage.removeItem(sideDraftKey(cwd, parentId, id)); } catch { /* Optional cache. */ }
       }
+      const hidden = hiddenBefore.filter(id => members.has(id) && !(followTarget && id === targetId));
+      rememberClosed(hidden);
+      const available = list.filter(row => !hidden.includes(row.id));
+      const unavailable = !!(followTarget && targetId && !members.has(targetId));
+      setMissing(unavailable);
       writeSidePreference(viewKey, 'open');
       setListed(true);
       setRows(list);
-      setSelected(previous => [targetId, previous, saved].find(id => id && list.some(row => row.id === id)) ?? list[0]?.id);
+      setSelected(previous => unavailable ? undefined : [followTarget ? targetId : undefined, previous, saved].find(id => id && available.some(row => row.id === id)) ?? available[0]?.id);
     }
   };
   useEffect(() => {
     const controller = new AbortController(); lifetime.current = controller;
-    void refresh(controller.signal).catch(error => { if (!controller.signal.aborted) setError(String(error.message)); });
+    void refresh(controller.signal, true).catch(error => { if (!controller.signal.aborted) setError(String(error.message)); });
     return () => controller.abort();
   }, [parentId, targetId]);
   useEffect(() => {
-    if (listed) writeSidePreference(`${viewKey}:selected`, selected);
-  }, [selected, listed, viewKey]);
+    if (listed && !missing) writeSidePreference(`${viewKey}:selected`, selected);
+  }, [selected, listed, missing, viewKey]);
   const create = async () => {
     const signal = lifetime.current?.signal;
     if (!signal || signal.aborted || creating) return;
@@ -69,24 +93,31 @@ export default function SideChatPanel({ cwd, viewKey, parentId, targetId, target
       const side = await createSideChat(parentId, signal);
       if (signal.aborted) return;
       await refresh(signal);
-      if (!signal.aborted) setSelected(side.id);
+      if (!signal.aborted) { setSelected(side.id); changeAddress(side.id); }
     } catch (error) { if (!signal.aborted) setError((error as Error).message); }
     finally { if (!signal.aborted) setCreating(false); }
   };
+  const tabs = rows.filter(row => !closed.includes(row.id));
+  const select = (id?: string) => { setError(undefined); setMissing(false); setSelected(id); changeAddress(id); };
   return <aside className="side-chat-panel" aria-label={t('side.title')}>
     <header><strong>{t('side.title')}</strong><button type="button" onClick={close}>{t('side.close')}</button></header>
     <div className="side-chat-tabs">
-      {rows.map(row => <button type="button" key={row.id} aria-pressed={row.id === selected}
-        onClick={() => { setError(undefined); setSelected(row.id); }}>{row.title || t('side.title')}</button>)}
-      <button type="button" disabled={creating} onClick={() => void create()}>{t('side.new')}</button>
+      {tabs.map(row => <button type="button" key={row.id} aria-pressed={row.id === selected}
+        onClick={() => select(row.id)}>{row.title || t('side.title')}</button>)}
+      {selected && <button type="button" aria-label={t('side.closeTab')} onClick={() => {
+        const next = tabs.find(row => row.id !== selected)?.id;
+        if (!next) newTab.current?.focus();
+        rememberClosed([...closed, selected]); select(next);
+      }}><Icon name="close" /></button>}
+      <button ref={newTab} type="button" disabled={creating} onClick={() => void create()}>{t('side.new')}</button>
     </div>
     {error && <p role="alert">{error}</p>}
     {selected ? <SideConversation key={selected} id={selected} parentId={parentId} cwd={cwd}
       seed={selected === targetId && consumedSeed.current !== selected ? seed : undefined}
       consumeSeed={() => { consumedSeed.current = selected; }} anchor={selected === targetId ? targetMessageId : undefined}
       onTitle={(id, title) => setRows(rows => rows.map(row => row.id === id ? { ...row, title } : row))}
-      onDelete={id => { setRows(rows => rows.filter(row => row.id !== id)); setSelected(rows.find(row => row.id !== id)?.id); }} />
-      : <p>{t('side.empty')}</p>}
+      onDelete={id => { setRows(rows => rows.filter(row => row.id !== id)); select(tabs.find(row => row.id !== id)?.id); }} />
+      : (listed || !error) && <p role="status">{t(missing ? 'side.missing' : !listed ? 'common.loading' : rows.length ? 'side.closedTabs' : 'side.empty')}</p>}
   </aside>;
 }
 
