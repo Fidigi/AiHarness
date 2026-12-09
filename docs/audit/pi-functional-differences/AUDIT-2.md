@@ -1,8 +1,8 @@
 # Audit Report — Pi / Pi Web Functional Differences and AiHarness Web UX
 
-> **Status: IN PROGRESS** (2026-12-06)
+> **Status: IN PROGRESS** (2026-12-09)
 >
-> The source assessment and isolated runtime collection are delivered (§12). Its 37 integration/qualification criteria remain open: closely reproduce Pi Web's visual design and workflows, with Pi/Pi-Web-aligned plugin integration planned alongside the shell; no application changes are delivered by this report.
+> The historical comparison (§12) now has a first local implementation candidate (§13). Four reproduced workflow gaps and a first reading-column change have focused evidence; none of the 37 complete criteria is closed.
 
 ## 1. Audit Reference
 
@@ -10,7 +10,7 @@
 |---|---|
 | Target observed | AiHarness Core/CLI/Server/Web versus Pi coding-agent `1.8.0` and Pi Web `0.21.0`; whole-Web surface review, with emphasis on icons, conversations, worktrees and parallel conversations |
 | Audited instance | AiHarness `6425dba39b3eddc67b7fd247ea55daa155fd87e3`, <https://github.com/Fidigi/AiHarness>; initial `git status --short` empty |
-| Audit date | 2026-12-06 |
+| Audit date | 2026-12-06; implementation follow-up 2026-12-09, `3976d3cc2b4010fba8d3f68686bef0d17716efc0` on `feature/v0.1.3` (local only) |
 | Runtime follow-up | AiHarness `b77c82e9ba1ed8d9301f7900d43c03e5c67ce38b`, with only this task's documentation/evidence changes; fresh Docker image `sha256:5c11cde104bf3f9761b7b0e96c6a7b3d19813c9d1bc40cb5a09106aa6d0f1782`; 1,351 tracked package/build inputs match its `/app` bytes. Pi Web's 1,454 tracked inputs match the pinned clone; installed Pi SDK `1.8.0`. See §12 and the evidence manifest. |
 | Pi source | <https://github.com/earendil-works/pi/tree/0cee95fcf33fa33e59f953e04e23d61ae31ce455>; `packages/coding-agent/package.json` declares `1.8.0` |
 | Pi Web source | <https://github.com/agegr/pi-web/tree/2ca2638e95d3381ae7f4a6404a63b09f031be2f3>; package `0.21.0`, exact coding-agent dependency `1.8.0` |
@@ -220,6 +220,11 @@ No duration or performance gain is estimated. A layout prototype should be revie
 | 2026-12-06 | EXT-01, NEW-03, QA-01 | PARTIAL / TO BE DEFINED unchanged | Separate native/Pi extension fixtures, questionnaire/card, headless component, Web panel/float, widgets, custom TUI renderer and real PTY transcripts | Both real PTY probes observed with zero fixture-model requests; successful Web tool/command probes retained alongside failed setup/driver attempts | Pi Web panel retains Counter 1 after run Stop; sandbox parent-DOM/cookie probes return SecurityError. No native browser-module implementation or security certification. |
 | 2026-12-06 | QA-01; all 37 criteria | States unchanged | §12 and evidence manifest; source-equality receipts; command logs and local raw-trace archive | Final documentation/integrity results recorded in §12 | Original exit-139 runs remain failed. No full-suite, cause diagnosis or all-green union claim. |
 
+| 2026-12-09 | WT-02, WT-04, PAR-02, VIS-07 | PARTIAL → PARTIAL | §13; `session-store.ts`, `Sidebar`, `SideChatPanel`, `CheckoutHistory`, transcript Markdown and existing browser owners | Four candidate reproductions, first eager-budget failure, corrected Docker build and six focused Chromium passes; [dated receipts](./evidence/2026-12-09/README.md) | No draft transfer on ordinary workspace selection, no checkout recreation, no new file authority. Recent read-only text is not full archive recovery. |
+| 2026-12-09 | VIS-01/04/09/10, WT-01/03/05, EXT-01, NEW-03, QA-01 | States unchanged | §13; `Icon`, `ChatView`, reading styles, `WorkspaceManager` and existing HTTP/Git scenario; proposed plugin mapping | Original and settled candidate evidence kept distinct; second eager-budget failure, corrected build, 63 owner cases, focused development host exit 139 retained | No automatic acceptance of visual differences, package execution permission or occupied-worktree policy. |
+
+| 2026-12-09 | VIS-04/10, QA-01 | PARTIAL → PARTIAL | `3976d3cc` scopes shared renderer layout to native HTML, preserving the standalone demo baseline. See [integration disposition](./evidence/2026-12-09/README.md#integration-and-failure-disposition). | Fresh build/typecheck and 11 emitted Chromium journeys PASS. Original full E2E, native accessibility, and new demo worker failure remain separate. | No full gate closure or blindly updated screenshots. |
+
 ### Initial assessment validation (historical)
 
 - `git status --short` before work: clean; internal source pinned with `git log -1`.
@@ -409,4 +414,44 @@ Final checks executed:
 - Host-only Node evidence/bookkeeping check: **PASS**, 269 retained artifact hashes, 32 unique PNGs with expected viewport dimensions and no recorded page errors, 23 selected journey records with the native missing-checkout outcome explicitly unresolved, both final zero-request PTY receipts, source-map/receipt digests and all 37 criterion states/journal coverage reconciled. This is artifact verification, not application execution or a unioned test-pass rate.
 - Both owned containers and their internal network were stopped/removed after extraction. The local image and extracted evidence remain; the manifest records cleanup and the local-only 71-trace archive's checksum/retention boundary.
 
-Criteria remain **37 total: 28 PARTIAL, five ABSENT, four TO BE DEFINED; zero closed**. Next work is the faithful visual prototype and native extension-host design, followed by the grouped library, intentional draft handoff, missing-checkout recovery and unified parallel panels. Implementation has not started.
+Criteria remain **37 total: 28 PARTIAL, five ABSENT, four TO BE DEFINED; zero closed**. Next work is the faithful visual prototype and native extension-host design, followed by the grouped library, intentional draft handoff, missing-checkout recovery and unified parallel panels. Implementation had not started at this historical checkpoint.
+
+## 13. First local implementation — 2026-12-09
+
+[Candidate, commands, results and failure ledger](./evidence/2026-12-09/README.md). The upstream pins and §12 receipts have not moved. `59bf18ca` is the audit-only import; `772481be`, `cfb65c68`, `42fce08e` and `3060714a` are separate product/build increments. `3976d3cc` isolates native layout from the demo after the first integration run. No version release or deployment. Counts stay 28 PARTIAL / five ABSENT / four TO BE DEFINED.
+
+### Execution matrix (read with the complete criteria in §3)
+
+| Criterion → expected effect | Owner / existing coverage | Delivered evidence or missing proof | Dependency / autonomy |
+|---|---|---|---|
+| WT-02 → move a new draft only on explicit checkout selection | Sidebar + workspace-scoped view store; `workspaces.spec.ts` already tests workspace isolation/model restore | Browser now retains text and exact image preview, sends no prompt; store moves only the empty active local draft, with model/thinking, not tool or trust settings. Composer picker, competing target drafts/selections and branch creation still need full qualification. | Autonomous; no ordinary switch may carry an unrelated draft |
+| PAR-02 → side input belongs to the side, not its mount | SideChatPanel; existing live side Send/Stop/reconnect | Real parent → other → parent restores unsent text in a reopened pane. Tab-local key names exact cwd/parent/side; deletion/send clear their draft. No server persistence or change to side policy. Tab membership, selection and trust retirement remain. | Autonomous; family view composition |
+| WT-04 → direct route to removed cwd reads history | Bootstrap/store + read-only CheckoutHistory; existing real session API | Authenticated bounded recent user/assistant text, exact ID/cwd check, no composer, mutable chat mount, default substitution or filesystem creation on the missing route. This is not paged full history, catalogue discovery or an independent-copy destination picker. | Autonomous; grouped discovery and explicit recovery later |
+| VIS-07 → transcript README opens reader, not another chat | Markdown renderer + existing delayed file intent/pane/trust owners; `files.spec.ts` | Reader opens on same conversation. Isolated document-reference mode, explicit file/line support and ordinary non-transcript Markdown retain their existing handling. Other explorer/reader states remain. | Autonomous; no new filesystem mutation |
+| VIS-01–04/09–10, SES-02 → reference shell, menus and composer | ChatView, Sidebar, themes/preferences, keyboard/hints; visual/accessibility and session-link owners | First 260px Sidebar and unboxed reading column, user bubble, named SVG message actions, paired profile review. Toolbar/row/context menus, composer, constrained-column states, native AT and inventory of moved actions remain. | Autonomous; retain Stop and larger/touch targets |
+| WT-01/03/05, SES-01/03–05 → repository-aware library, true cwd on every selection | WorkspaceManager real Git + Server HTTP + workspace browser; sidebar organization, search, history owners | Optional opaque display ID for allowed common Git dir of trusted top-level checkouts (no common path exposed); cwd hash/permission unchanged. Main checkout marked independently of current selection and refused before Git mutation even on force. Large-library grouping/search/branch and non-Git/submodule/bare vectors still need work. | Grouping autonomous; pin/archive and occupied removal policy require decision |
+| VIS-05/08, PAR-01/03/04 → shared family panels, independent runs and targeted Stop | Native side/subagent/terminal owners, `conversation-live`, terminal lifecycle, §12 held A/B streams | Existing engines retained. No shared tab, session accounting or reconnection redesign claimed; combined journey missing. | Autonomous; depend on exact session/panel addressing |
+| VIS-06, SES-06, NEW-08 → settings consistency, bounded quotes, argument suggestions | Settings, composer, command catalogues; file/command completion and hash/consent tests | No new edit, command execution or reference expansion here; verify stale replies and session-level admission before presenting results. | Autonomous with owner-scoped contracts |
+| EXT-01/NEW-03 → native author registration for real custom UI | Existing package registry, command/view intents, display hooks, terminal and headless interactions; §12 package/PTY/Web probes | Mapping below; no browser guest running. Actual installed package + isolated browser card/panel lifecycle and accessible fallback missing. | Design autonomous; concrete execution contract requires approval |
+| NEW-04–06 → external usage receipts, stateless MCP and restrictive terminal resume | Core/CLI plus SDK/HTTP owners; functional-parity and process/PTY tests | No compatibility claim or new protocol execution. Select native bounded fixtures and consumers independently. | Autonomous where behavior defined; no widening trust |
+| NEW-01–02/07/09/10 → filesystem writes, four notice kinds, queue policy, model deltas | File routes, notice/settings/queue owners, provider/CLI fixtures | Read-only reader remains; existing defaults/permissions stay. No new mutation, delivery default or model campaign. | Product/security or scope decisions (§5) |
+| QA-01 → combined acceptance and honest disposition | §10 matrix, actual Make owners | See dated receipt for individual commands; no global parity, accessibility or all-green claim. | Continued qualification on settled product bytes |
+
+### Native plugin mapping and decision proposal (not permission)
+
+| Author effect | Native insertion / lifetime |
+|---|---|
+| Named command/action, optional draft/title or navigation result | Keep public command registration and the existing foreground command response. Palette enumeration is passive; do not make a menu render execute a command. |
+| Status, text widget, notice, standard question | Keep registered UI placements and owned native interaction queue; host renders localized controls and returns the addressed answer. Hiding a widget does not unload its package. |
+| Visible message or tool result | Preserve the raw journal; keep display hooks as projections. A native terminal renderer may have a separate Web card adapter bound to the same registered owner/tool; no interpretation of terminal drawing as DOM. |
+| Custom terminal component | Existing terminal input/frame contract in a real TTY; headless Web text frame/dialog can remain a fallback. Neither is the requested nonblocking panel. |
+| Custom questionnaire, floating command UI, stateful shared-panel tab | **Proposed:** optional package-local browser entry on the matching tool/command registration (not a general App slot or a Pi ABI). Host supplies named card/dialog/tab, theme and focus restoration. Blocking tool answer is single-use; a long-lived command panel can coexist with a run and must not disappear merely because it stops. |
+
+Recommend an opaque-origin script frame with no direct host DOM, credentials, navigation, storage or outbound fetch; packaged audited assets only. Scope a bounded typed state/answer channel to the exact package generation, session, workspace, interaction and sending frame. Refuse stale revisions/duplicate replies, recheck trust server-side, revoke on unload/replacement, and make close/cancel vs stop separate. Reload must renegotiate with the current owner, not revive old authority from browser tab metadata. Require independent keyboard/mobile/dark/fallback tests and installed SDK consumption. **Approval still needed** for admission of package browser assets, channel contract and which state may survive reload. Until then use native integrations; do not treat fixed forms as the capability ceiling.
+
+### Remaining decisions
+
+- NEW-01/02: recommend starting with one existing fully read round-trippable text file, content-hash conflict refusal; decide explorer operations separately (e.g. mkdir/rename before recursive move/delete). Larger scope needs independent filesystem, watch and concurrent-agent tests.
+- SES-03 / WT-05: retain current pin/archive interplay; recommend refusing removal while owned runs, commands or PTYs are live rather than killing them. Decide explicit idle/dirty force separately.
+- NEW-07/09: specify notice visibility/migration independently from actual billing/warming. Choose delivery mode/manual-compaction parking explicitly; do not change arrival order or targeted Stop by implication.
+- NEW-10: recommend a finite matrix of changed model IDs/defaults, context-vs-error recovery, operation routing and resume flags, with synthetic native consumers. No real-account campaign or blanket model certification.
