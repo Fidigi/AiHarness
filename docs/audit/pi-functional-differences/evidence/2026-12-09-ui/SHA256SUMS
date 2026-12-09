@@ -14,7 +14,7 @@ fffe9dbbd684ec27e35382b81b300696fac52db8cc9717d162ab38217e45aa40  ./838eda52/des
 a6711a42f68579069d8ce6e0c3a3d3d4cb49573c54909dfe8fa157f9e67838f0  ./838eda52/desktop-light.png
 3cb48a635934a571f63b61a8c0783bd47ff7af671c82e442b85e27fc7d362c4c  ./838eda52/mobile-dark.png
 5ee3699609b65c0d14cae829dc0253820cb8dea9ac99e9f1bb411368d83d40bf  ./838eda52/mobile-light.png
-fe9ab835b7f977358c0e5ff9cd89f829c5b61c8cc86171d49186e40d29685c03  ./README.md
+cdb8212f3783415a56ee46937688ca014aa16377715379dc5c182a1fc4b1fd50  ./README.md
 7d340b37272cc67bb955a808fa0b7f0487056e7b71d6a68f28089ba8efbd800f  ./bbbc164a/family-desktop-dark.png
 f3fd46d138d00f4c0b28392bf36102327d6001ad09d3b193aa6e9c1425b4e65f  ./bbbc164a/family-desktop-light.png
 bfb4015a54856ab5580aafaf3b808f0ccf0b3c65c37686565a009f32f91b5985  ./bbbc164a/family-mobile-dark.png
@@ -23,6 +23,12 @@ dca5990930fc7b93dd1db4f7de9cc4475772e9957ccd468e864c02e32b10aeb7  ./bbbc164a/lib
 1be02a4ae4056960d202ee452be918b044819e2c509db7643472b1f1625b1b04  ./bbbc164a/library-desktop-light.png
 1555f88daaab48a4108def4e7d45a2cf343d9b3976490c164d3bce2c119fa674  ./bbbc164a/library-mobile-dark.png
 429d1196f3280de898623a941e4e8b9e5ac0f80fa847c62c57781d579775b398  ./bbbc164a/library-mobile-light.png
+9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa  ./commands/25c48199-browser.exit
+9ce387375e32d87b172609d3d94392fee20b7d41cc746895c9252d7bdf43107f  ./commands/25c48199-browser.log.gz
+9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa  ./commands/25c48199-build.exit
+2fb08b8b3ec7e16fa501658e3f9bda6fa227d902ef608142f7312f3dfe7efb8d  ./commands/25c48199-build.log.gz
+9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa  ./commands/25c48199-owners.exit
+5e0655e6eaaddc6f0604879c04c1d760bb7f8e97f3d52b59d05c6dc47c920a88  ./commands/25c48199-owners.log.gz
 53c234e5e8472b6ac51c1ae1cab3fe06fad053beb8ebfd8977b010655bfdd3c3  ./commands/3060714a-parity.exit
 4956d2a37d8de3c8335f2e8b11c8a38984670ef18a9a7c1d7d96b895997ca1c6  ./commands/3060714a-parity.log.gz
 53c234e5e8472b6ac51c1ae1cab3fe06fad053beb8ebfd8977b010655bfdd3c3  ./commands/3060714a-root.exit
@@ -197,6 +203,8 @@ f633df90c20f1a04e91822ac31e599212c5deb6395fefae14047f6238ac048c2  ./commands/sid
 e0e4edcc146218e08dfc1d8ca7019e547f51c5125afc89441393f386f448529a  ./commands/side-build4.log.gz
 9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa  ./commands/side-green.exit
 96e3852c6e9c261b08cfa669dc64b2465eaee2debbd57fb5925aeee76fc87772  ./commands/side-green.log.gz
+9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa  ./commands/side-peer-delete.exit
+1ccf475872729b34890a9c33b1dbeb8770dd210412872c29bffed273743b1779  ./commands/side-peer-delete.log.gz
 4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865  ./commands/side-rich-browser.exit
 84ba5ee07ae48747e2e605c8ef9f52cb16e333ba4c7eca3e4b539d89c3d911e9  ./commands/side-rich-browser.log.gz
 9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa  ./commands/side-rich-build.exit
@@ -209,6 +217,16 @@ cb4d7405915c6140bc32a06b424500ac2c8dce7ef131e281f76302a3d51f2bd4  ./commands/sid
 4351819abefdb3ef95e8ae9fee680b136120d7ef04dbf74afd4bac014eff9b56  ./commands/side-rich-owned.log.gz
 4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865  ./commands/side-rich-red.exit
 85e3c517014dfb25dacf045e14ad391a32bf78b47f812dee0fc30871874a85d1  ./commands/side-rich-red.log.gz
+9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa  ./commands/side-tabs-build.exit
+c850e00b06fc87441c5b349cd53e922050457358a1a5e4aacd1926ec3c4dd98c  ./commands/side-tabs-build.log.gz
+9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa  ./commands/side-tabs-focus-build.exit
+50ccd88546c2049b91a5f767ae30e358705279c03ff91ea299bb45aea31aaac0  ./commands/side-tabs-focus-build.log.gz
+9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa  ./commands/side-tabs-focus.exit
+c25124a30dc024fb4e993c9e1cdab157198bfdd5628da1281ba4e354436b3ff1  ./commands/side-tabs-focus.log.gz
+9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa  ./commands/side-tabs-green.exit
+f2a6e5bc518bc3e94f790d281defbc518c717f4583d2df11d3354b8b30656d37  ./commands/side-tabs-green.log.gz
+4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865  ./commands/side-tabs-red.exit
+eea81881ae1c08b0968324fe3999a5d947df38c90be0bdaedf758aceb1762b3b  ./commands/side-tabs-red.log.gz
 9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa  ./commands/sidegreen-final.exit
 6226c38be019cb2dffdeef2d4551630972540a69e60b80d035b9b1f25772aaf8  ./commands/sidegreen-final.log.gz
 4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865  ./commands/sideview-red.exit
