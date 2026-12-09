@@ -33,6 +33,7 @@ import type { AgentSettings, Session, SessionManager } from '@ai-harness/core';
 import { createAgentRouter, userBlocks } from './api/agent-routes.js';
 import { sessionCopyRequest } from './api/session-copy-request.js';
 import { sessionSearchTerms } from './api/session-search-terms.js';
+import { libraryCheckout } from './api/session-library.js';
 import { createSideChatRouter } from './api/side-chat-routes.js';
 import { createWorkspaceRouter } from './api/workspace-routes.js';
 import type { WorkspaceFileManagerOptions } from './api/workspace-file-manager.js';
@@ -885,6 +886,8 @@ export function createApp(config?: ServerConfig): express.Application {
   });
 
   /** GET /api/sessions/search - Bounded title/content search with exact message anchors. */
+  app.get('/api/sessions/search', requireCapability('sessions'), (req, res, next) => req.query.scope === undefined ? next()
+    : requireCapability('workspace:read')(req, res, next));
   asyncGet('/api/sessions/search', async (req: Request, res: Response): Promise<void> => {
     const rawQuery = typeof req.query.q === 'string' ? req.query.q.trim() : '';
     if (Array.from(rawQuery).length < 2 || Buffer.byteLength(rawQuery) > 500
@@ -904,13 +907,29 @@ export function createApp(config?: ServerConfig): express.Application {
       res.status(400).json({ error: 'Invalid search parameters.' });
       return;
     }
-    const sm = (await servicesPromise).sessionManager;
+    const scope = req.query.scope;
+    if (scope !== undefined && scope !== 'all' && scope !== 'project') { res.status(400).json({ error: 'Invalid search scope.' }); return; }
+    const services = await servicesPromise, sm = services.sessionManager;
+    const source = scope === 'project' && cwd ? await libraryCheckout(services, cwd) : undefined;
+    if (scope === 'project' && !source) { res.status(400).json({ error: 'Unavailable project scope.' }); return; }
+    const allowed = new Map<string, boolean>();
+    if (source) allowed.set(source.cwd, true);
+    res.setHeader('Cache-Control', 'no-store');
     const results: Array<Record<string, unknown>> = [];
     let scannedBytes = 0;
     let scannedMessages = 0;
     let truncated = false;
     for (const session of sm.list()) {
-      if (cwd && session.cwd !== cwd) continue;
+      if (res.destroyed) return;
+      if (scope) {
+        if (!session.cwd) continue;
+        if (!allowed.has(session.cwd)) {
+          if (allowed.size >= 32) { truncated = true; break; }
+          const destination = await libraryCheckout(services, session.cwd, scope === 'project');
+          allowed.set(session.cwd, !!destination && (!source || destination.projectId === source.projectId));
+        }
+        if (!allowed.get(session.cwd)) continue;
+      } else if (cwd && session.cwd !== cwd) continue;
       const side = readSideChat(session);
       if (side === false) continue;
       const parent = side && session.parentId ? sm.get(session.parentId) : undefined;

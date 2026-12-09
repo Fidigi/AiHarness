@@ -3,20 +3,18 @@ import { Link } from 'react-router-dom';
 import type { SessionLibraryCheckout, SessionLibraryPage, SidebarState, WorkspaceDescriptor } from '@ai-harness/core';
 import { apiFetch } from '../services/api-transport';
 import { useI18n } from '../hooks/useI18n';
-import { useSessionStore } from '../store/session-store';
 import { SessionLink } from './session-links';
 import { Icon } from './Icon';
 
 /** A catalogue is not the active session store. Follow foreign links through normal cwd bootstrap. */
-export default function ProjectLibrary({ workspace, inactive, refresh, organisation, archived, create, children }: {
+export default function ProjectLibrary({ workspace, inactive, refresh, organisation, archived, dirty, create, children }: {
   workspace: WorkspaceDescriptor | null; inactive: boolean; refresh: number; organisation?: SidebarState;
-  archived: boolean; create: () => void; children: ReactNode;
+  archived: boolean; dirty: boolean; create: () => void; children: ReactNode;
 }) {
   const { t, locale } = useI18n(), fr = locale.startsWith('fr');
   const [pages, setPages] = useState<SessionLibraryPage[]>([]), [failedOffset, setFailedOffset] = useState<number>(), [busy, setBusy] = useState(false);
   const [expanded, setExpanded] = useState(new Map<string, boolean>());
   const owner = useRef<AbortController | undefined>(undefined);
-  const dirty = useSessionStore(s => Object.values(s.drafts).some(Boolean) || Object.values(s.attachments).some(items => items.length > 0));
   const load = async (offset: number, signal: AbortSignal) => {
     setBusy(true); setFailedOffset(undefined);
     if (!offset) setPages([]);

@@ -194,6 +194,15 @@ test('project library follows exact checkout links and creates only a local proj
   await expect(link).toHaveAttribute('href', `/chat/${target.id}?cwd=${encodeURIComponent(other)}`);
   const composer = page.getByRole('textbox', { name: 'Message composer', exact: true });
   await composer.fill('Draft stays in the source checkout');
+  const search = page.getByRole('searchbox', { name: 'Search conversations', exact: true });
+  const scoped = page.waitForResponse(r => r.url().includes('/api/sessions/search?') && new URL(r.url()).searchParams.get('scope') === 'project');
+  await search.fill('destination Library'); expect((await scoped).ok()).toBe(true);
+  await expect(page.locator('.search-results')).toContainText('0 results');
+  await page.getByRole('combobox', { name: 'Search scope' }).selectOption('all');
+  const found = page.locator('.search-results .session-search-link');
+  await expect(found).toHaveAttribute('href', `/chat/${target.id}?cwd=${encodeURIComponent(other)}`);
+  await expect(found).toHaveAttribute('target', '_blank'); await expect(found.locator('mark')).toHaveText('destination');
+  await search.fill('');
   await expect(link).toHaveAttribute('target', '_blank');
   const newTab = page.context().waitForEvent('page'); await link.click();
   const popup = await newTab;

@@ -724,10 +724,12 @@ export async function searchSessions(
   query: string,
   cwd?: string,
   signal?: AbortSignal,
+  scope?: 'project' | 'all',
 ): Promise<ApiResponse<{ query: string; count: number; truncated?: boolean; results: SessionSearchResult[] }>> {
   try {
     const params = new URLSearchParams({ q: query, syntax: 'terms' });
     if (cwd) params.set('cwd', cwd);
+    if (scope) params.set('scope', scope);
     const response = await apiFetch(`${API_BASE}/sessions/search?${params}`, { signal });
     const data = await response.json().catch(() => ({})) as {
       query: string;

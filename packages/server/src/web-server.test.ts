@@ -1986,6 +1986,13 @@ describe('combined Web server', () => {
     expect(linked).toMatchObject({ projectId: main!.projectId, branch: 'integration-worktree', missing: false });
     expect(linked?.sessions).toContainEqual(expect.objectContaining({ id: linkedChat, title: 'Linked review' }));
     expect(linked?.sessions[0]).not.toHaveProperty('messages');
+    const otherChat = await makeChat(webRoot, 'Separate review');
+    const search = (scope: string, cwd: string) => fetch(`${baseUrl}/api/sessions/search?${new URLSearchParams({ q: 'review', scope, cwd })}`);
+    const project = await search('project', repository);
+    expect((await project.json()).results.map((row: { sessionId: string }) => row.sessionId).sort()).toEqual([mainChat, linkedChat].sort());
+    expect(project.headers.get('cache-control')).toBe('no-store');
+    expect((await (await search('all', repository)).json()).results).toEqual(expect.arrayContaining([expect.objectContaining({ sessionId: otherChat, cwd: webRoot })]));
+    expect((await search('project', path.dirname(webRoot))).status).toBe(400);
     const mainRemoval = await fetch(`${baseUrl}/api/workspaces/worktrees`, {
       method: 'DELETE', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ cwd: repository, path: repository, confirm: true, force: true }),

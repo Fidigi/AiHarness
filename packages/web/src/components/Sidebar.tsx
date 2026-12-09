@@ -123,6 +123,9 @@ function Sidebar({ isOpen, modal = false, inactive = false, onRequestClose, onSe
   const [worktreeOpen, setWorktreeOpen] = useState(false);
   const [pendingWorkspace, setPendingWorkspace] = useState<WorkspaceDescriptor>();
   const [search, setSearch] = useState('');
+  const [scope, setScope] = useState<'project' | 'all'>('project');
+  const searchScope = workspace ? scope : 'all';
+  const dirty = useSessionStore(s => Object.values(s.drafts).some(Boolean) || Object.values(s.attachments).some(items => items.length > 0));
   const [searchResults, setSearchResults] = useState<SessionSearchResult[]>([]);
   const [searchStatus, setSearchStatus] = useState<'idle' | 'loading' | 'failed' | 'truncated'>('idle');
   const searchHint = locale.startsWith('fr') ? 'Séparez les termes par des espaces ; utilisez des guillemets pour une expression exacte.'
@@ -183,7 +186,7 @@ function Sidebar({ isOpen, modal = false, inactive = false, onRequestClose, onSe
     setSearchStatus('loading');
     const controller = new AbortController();
     const timer = window.setTimeout(() => {
-      void searchSessions(search.trim(), workspace?.cwd, controller.signal).then(result => {
+      void searchSessions(search.trim(), workspace?.cwd, controller.signal, searchScope).then(result => {
         if (controller.signal.aborted) return;
         setSearchResults(result.success && result.data ? result.data.results : []);
         setSearchStatus(!result.success || !result.data ? 'failed' : result.data.truncated ? 'truncated' : 'idle');
@@ -193,7 +196,7 @@ function Sidebar({ isOpen, modal = false, inactive = false, onRequestClose, onSe
       controller.abort();
       window.clearTimeout(timer);
     };
-  }, [search, workspace?.cwd]);
+  }, [search, workspace?.cwd, searchScope]);
 
   useEffect(() => {
     if (!workspace?.git || !operationTrusted(workspace)) {
@@ -488,6 +491,11 @@ function Sidebar({ isOpen, modal = false, inactive = false, onRequestClose, onSe
       </div>
       {search.trim().length >= 2 && (
         <div className="search-results" aria-live="polite">
+          <select aria-label={locale.startsWith('fr') ? 'Périmètre de recherche' : 'Search scope'} value={searchScope}
+            onChange={event => setScope(event.target.value === 'all' ? 'all' : 'project')}>
+            <option value="project" disabled={!workspace}>{locale.startsWith('fr') ? 'Ce projet' : 'This project'}</option>
+            <option value="all">{locale.startsWith('fr') ? 'Tous les projets' : 'All projects'}</option>
+          </select>
           <small>{searchStatus === 'loading' ? `${t('common.loading')}…` : searchStatus === 'failed'
             ? (locale.startsWith('fr') ? 'La recherche a échoué.' : 'Search failed.') : t('session.searchCount', { count: searchResults.length })}</small>
           {searchStatus === 'truncated' && <small>{locale.startsWith('fr') ? 'Recherche partielle.' : 'Partial search results.'}</small>}
@@ -496,6 +504,9 @@ function Sidebar({ isOpen, modal = false, inactive = false, onRequestClose, onSe
               <li key={`${result.sessionId}:${result.messageId ?? 'title'}:${index}`}>
                 <SessionLink className="session-search-link" sessionId={result.parentSessionId ?? result.sessionId} cwd={result.cwd || workspace?.cwd}
                   messageId={result.messageId} sideChatId={result.parentSessionId ? result.sessionId : undefined}
+                  reloadDocument={!!result.cwd && result.cwd !== workspace?.cwd}
+                  target={dirty && result.cwd && result.cwd !== workspace?.cwd ? '_blank' : undefined}
+                  rel={dirty && result.cwd && result.cwd !== workspace?.cwd ? 'noopener noreferrer' : undefined}
                   onClick={closeOnPlainLink} onSessionContextMenu={result.parentSessionId ? undefined : onSessionContextMenu}>
                   <strong>{result.title || t('sidebar.untitled')}</strong>
                   <span>{highlightExcerpt(result, search.trim())}</span>
@@ -533,7 +544,7 @@ function Sidebar({ isOpen, modal = false, inactive = false, onRequestClose, onSe
       <nav className="sidebar-nav" aria-label={t('sidebar.sessions')}>
         <ProjectLibrary key={JSON.stringify([workspace?.id, workspace?.cwd, workspace?.operationTrusted])} workspace={workspace}
           inactive={inactive || (!workspace && !workspaceUnavailable)} refresh={libraryRefresh} organisation={organisation.state}
-          archived={includeArchived} create={handleCreate}>
+          archived={includeArchived} dirty={dirty} create={handleCreate}>
         <ul>
           {visibleSessions.map(session => {
             const run = runs[session.id];

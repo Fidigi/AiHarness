@@ -2,14 +2,14 @@ import path from 'node:path';
 import { readSideChat, WorkspacePathError, type SessionLibraryCheckout, type SessionLibraryPage } from '@ai-harness/core';
 import type { RuntimeServices } from '../runtime/services.js';
 
-async function checkout(services: RuntimeServices, cwd: string): Promise<SessionLibraryCheckout | undefined> {
+export async function libraryCheckout(services: RuntimeServices, cwd: string, groupByGit = true): Promise<SessionLibraryCheckout | undefined> {
   const { workspaceManager: manager, trustManager } = services;
   if (!path.isAbsolute(cwd)) return;
   const fallback = { cwd, projectId: `cwd:${cwd}`, projectName: path.basename(cwd) || cwd, sessions: [] };
   try {
     if (await manager.resolve(cwd, { kind: 'directory' }) !== cwd) return;
-    const trust = await trustManager.getStatus(cwd);
-    const git = trust.decision === true && !trust.decisionError ? await manager.gitInfo(cwd) : undefined;
+    const trust = groupByGit ? await trustManager.getStatus(cwd) : undefined;
+    const git = trust?.decision === true && !trust.decisionError ? await manager.gitInfo(cwd) : undefined;
     return { ...fallback, missing: false, projectId: git?.projectId ?? fallback.projectId,
       projectName: git?.projectName ?? fallback.projectName, branch: git?.branch };
   } catch (error) {
@@ -30,7 +30,7 @@ export async function sessionLibraryPage(services: RuntimeServices, start: numbe
     if (!session.cwd || readSideChat(session) !== undefined) continue;
     if (!checkouts.has(session.cwd)) {
       if (checkouts.size >= 12) break;
-      checkouts.set(session.cwd, await checkout(services, session.cwd));
+      checkouts.set(session.cwd, await libraryCheckout(services, session.cwd));
     }
     checkouts.get(session.cwd)?.sessions.push({ id: session.id, familyId: session.branchId || session.id,
       title: session.title?.slice(0, 500), running: running.has(session.id) });
