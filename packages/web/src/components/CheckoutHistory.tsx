@@ -3,6 +3,13 @@ import { useParams } from 'react-router-dom';
 import { useI18n } from '../hooks/useI18n';
 import { getSession, type ApiSession } from '../services/api';
 
+import { registerFeatureLocaleMessages } from '../i18n/registry';
+
+registerFeatureLocaleMessages({
+  en: { 'chat.missingCheckout': 'Checkout not found. Recent conversation history is read-only:' },
+  fr: { 'chat.missingCheckout': 'Répertoire de travail introuvable. L’historique récent est en lecture seule :' },
+});
+
 // A journal read is not workspace admission. Do not mount chat, file actions or a run stream.
 export default function CheckoutHistory({ cwd }: { cwd: string }) {
   const { id } = useParams<{ id: string }>();

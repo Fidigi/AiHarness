@@ -72,8 +72,8 @@ import {
 
 // Presentation-only copy uses the accepted synchronous bounded fill-only registry.
 registerFeatureLocaleMessages({
-  en: { 'chat.extensionInteraction.waiting': '{count} waiting', 'side.title': 'Side chats', 'side.unavailable': 'Use a saved chat without attachments.' },
-  fr: { 'chat.extensionInteraction.waiting': '{count} en attente', 'side.title': 'Chats latéraux', 'side.unavailable': 'Utilisez un chat enregistré sans pièce jointe.' },
+  en: { 'chat.moreControls': 'More controls', 'chat.actionsUnavailable': 'Conversation actions could not be loaded.', 'chat.extensionInteraction.waiting': '{count} waiting', 'side.title': 'Side chats', 'side.unavailable': 'Use a saved chat without attachments.' },
+  fr: { 'chat.moreControls': 'Plus de réglages', 'chat.actionsUnavailable': 'Impossible de charger les actions de conversation.', 'chat.extensionInteraction.waiting': '{count} en attente', 'side.title': 'Chats latéraux', 'side.unavailable': 'Utilisez un chat enregistré sans pièce jointe.' },
 });
 
 interface ChatViewProps {

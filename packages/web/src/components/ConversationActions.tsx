@@ -2,7 +2,10 @@ import { useRef, useState } from 'react';
 import { useEscapeLayer } from '../hooks/useEscapeLayer';
 import { useI18n } from '../hooks/useI18n';
 import { Icon } from './Icon';
+import { registerFeatureLocaleMessages } from '../i18n/registry';
 import './conversation-actions.css';
+
+registerFeatureLocaleMessages({ en: { 'chat.moreActions': 'More conversation actions' }, fr: { 'chat.moreActions': 'Autres actions de conversation' } });
 
 export type TopPanel = 'branches' | 'context' | 'info' | 'map' | 'agents';
 
