@@ -156,10 +156,45 @@ test.describe('Workspaces et worktrees', () => {
     expect(api.requests.filter(request => request.method !== 'GET' && request.path.startsWith('/api/plugins'))).toEqual([]);
   });
 
+  test('manual worktree destination and newer navigation survive prior pending requests', async ({ page }) => {
+    const api = await installMockApi(page);
+    const read = Promise.withResolvers<void>(), finishRead = Promise.withResolvers<void>();
+    const write = Promise.withResolvers<void>(), finishWrite = Promise.withResolvers<void>();
+    await page.route('**/api/workspaces/browse?*', async route => {
+      if (new URL(route.request().url()).searchParams.get('parent') !== '1') return route.fallback();
+      read.resolve(); await finishRead.promise;
+      await route.fulfill({ json: { cwd: '/', entries: [{ path: '/workspace', name: 'workspace', isDirectory: true, isSymbolicLink: false }], truncated: false } });
+    });
+    await page.route('**/api/workspaces/worktrees', async route => {
+      if (route.request().method() === 'POST') { write.resolve(); await finishWrite.promise; }
+      await route.fallback();
+    });
+    await page.goto('/');
+    const toggle = page.getByRole('button', { name: 'Create a worktree' }); await toggle.click();
+    const destination = page.getByPlaceholder('Destination path');
+    await page.getByPlaceholder('Branch name').fill('review/manual');
+    try {
+      await page.getByRole('button', { name: 'Suggest a destination' }).click(); await read.promise;
+      await destination.fill('/chosen-location');
+    } finally { finishRead.resolve(); }
+    await expect(destination).toHaveValue('/chosen-location');
+    const address = page.url();
+    const admitted = page.waitForResponse(r => r.request().method() === 'POST' && new URL(r.url()).pathname === '/api/workspaces/worktrees');
+    try {
+      await page.getByRole('button', { name: 'Create worktree', exact: true }).click(); await write.promise;
+      await toggle.click(); await expect(page.locator('.worktree-form')).toHaveCount(0);
+    } finally { finishWrite.resolve(); }
+    expect((await admitted).status()).toBe(201);
+    await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+    expect(api.worktrees.some(tree => tree.path === '/chosen-location')).toBe(true); // No rollback claim.
+    await expect(page).toHaveURL(address); await expect(page.locator('.workspace-button')).toContainText('workspace');
+  });
+
   test('closing a worktree form retires a delayed force prompt without a second deletion request', async ({ page }) => {
     const api = await installMockApi(page, { worktrees: [
       { path: '/workspace', branch: 'main', main: true, bare: false, detached: false },
-      { path: '/linked', branch: 'review', bare: false, detached: false },
+      { path: '/linked', branch: 'review', main: false, bare: false, detached: false },
+      { path: '/detached', main: false, bare: false, detached: true },
     ], worktreeForceRequired: ['/linked'] });
     const entered = Promise.withResolvers<void>(), release = Promise.withResolvers<void>();
     await page.route('**/api/workspaces/worktrees', async route => {
@@ -169,6 +204,9 @@ test.describe('Workspaces et worktrees', () => {
     const prompts: string[] = [];
     page.on('dialog', async dialog => { prompts.push(dialog.message()); await dialog.accept(); });
     await page.goto('/');
+    const picker = page.getByRole('combobox', { name: 'Git worktree', exact: true });
+    await expect(picker).toHaveValue('/workspace');
+    await expect(picker.locator('option')).toHaveText(['main · Main checkout', 'review · Linked', 'Detached HEAD · Linked']);
     const toggle = page.getByRole('button', { name: 'Create a worktree' }); await toggle.click();
     const refused = page.waitForResponse(r => r.request().method() === 'DELETE' && r.status() === 409);
     try {
@@ -240,21 +278,28 @@ test.describe('Workspaces et worktrees', () => {
     await page.setViewportSize(desktop);
     await page.getByRole('button', { name: 'Create a worktree' }).click();
     const confirmations: string[] = [];
+    let force = false;
     page.on('dialog', async dialog => {
       confirmations.push(dialog.message());
-      await dialog.accept();
+      if (!force && dialog.message().includes('Force removal')) await dialog.dismiss(); else await dialog.accept();
     });
-    await page.getByRole('button', { name: /feature\/existing/ }).click();
+    const remove = page.getByRole('button', { name: /feature\/existing/ });
+    await remove.click(); await expect.poll(() => confirmations.length).toBe(2);
+    expect(api.requests.filter(r => r.method === 'DELETE' && r.path === '/api/workspaces/worktrees')).toHaveLength(1);
+    expect(api.worktrees.some(tree => tree.path === '/workspace-existing')).toBe(true);
+    force = true; await remove.click();
     await expect.poll(() => api.worktrees.some(item => item.path === '/workspace-existing')).toBe(false);
     const removals = api.requests.filter(request => request.method === 'DELETE' && request.path === '/api/workspaces/worktrees');
-    expect(removals).toHaveLength(2);
+    expect(removals).toHaveLength(3);
+    expect(removals[1]?.body).toEqual(removals[0]?.body);
     expect(removals[0]?.body).toMatchObject({
       cwd: '/workspace-new', path: '/workspace-existing', confirm: true, force: false,
     });
-    expect(removals[1]?.body).toMatchObject({
+    expect(removals[2]?.body).toMatchObject({
       cwd: '/workspace-new', path: '/workspace-existing', confirm: true, force: true,
     });
     expect(confirmations).toEqual([
+      expect.stringContaining('Remove worktree'), expect.stringContaining('Force removal'),
       expect.stringContaining('Remove worktree'),
       expect.stringContaining('Force removal'),
     ]);

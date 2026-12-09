@@ -124,6 +124,9 @@ describe('WorkspaceManager', () => {
     const review = await manager.describe(other, true);
     expect(review.git).toMatchObject({ root: other, branch: 'review', projectId: main.git!.projectId });
     expect(new Set([main.id, linked.id, review.id]).size).toBe(3);
+    await execFileAsync('git', ['-C', other, 'switch', '--detach', 'HEAD']);
+    const detached = (await manager.listWorktrees(repository)).find(tree => tree.path === other);
+    expect(detached).toMatchObject({ main: false, detached: true }); expect(detached?.branch).toBeUndefined();
     const restricted = new WorkspaceManager({ allowedRoots: [worktree], defaultCwd: worktree });
     await restricted.initialize();
     expect((await restricted.describe(worktree, true)).git?.projectId).toBeUndefined();
@@ -142,8 +145,10 @@ describe('WorkspaceManager', () => {
     await writeFile(path.join(worktree, 'local-change.txt'), 'not committed');
     await expect(manager.removeWorktree(repository, worktreeLink)).rejects
       .toMatchObject<Partial<WorkspacePathError>>({ code: 'FORCE_REQUIRED' });
+    const branchHead = (await execFileAsync('git', ['-C', worktree, 'rev-parse', 'HEAD'])).stdout.trim();
     await manager.removeWorktree(repository, worktreeLink, true);
     expect((await manager.listWorktrees(repository)).some(item => item.path === worktree)).toBe(false);
+    expect((await execFileAsync('git', ['-C', repository, 'rev-parse', '--verify', 'refs/heads/feature/test'])).stdout.trim()).toBe(branchHead);
 
     await expect(manager.createWorktree({ cwd: repository, path: worktree, branch: '--unsafe', createBranch: true }))
       .rejects.toMatchObject<Partial<WorkspacePathError>>({ code: 'INVALID_PATH' });

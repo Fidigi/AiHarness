@@ -473,7 +473,8 @@ function Sidebar({ isOpen, modal = false, inactive = false, takeCheckoutFocus, o
               {worktrees.length === 0 && <option value={workspace.cwd}>{workspace.git.branch || t('workspace.detached')}</option>}
               {worktrees.map(tree => <option key={tree.path} value={tree.path} title={tree.path}>
                 {[tree.bare ? (locale.startsWith('fr') ? 'Dépôt nu' : 'Bare repository') : tree.branch || t('workspace.detached'),
-                  tree.main && (locale.startsWith('fr') ? 'Principal' : 'Main checkout'),
+                  tree.main === true ? (locale.startsWith('fr') ? 'Principal' : 'Main checkout')
+                    : tree.main === false && (locale.startsWith('fr') ? 'Lié' : 'Linked'),
                   tree.locked !== undefined && (locale.startsWith('fr') ? 'Verrouillé' : 'Locked')].filter(Boolean).join(' · ')}
               </option>)}
             </select>
