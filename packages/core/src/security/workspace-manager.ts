@@ -52,7 +52,7 @@ export interface GitWorktree {
 
 export class WorkspacePathError extends Error {
   constructor(
-    readonly code: 'INVALID_PATH' | 'OUTSIDE_ALLOWED_ROOTS' | 'NOT_FOUND' | 'WRONG_KIND' | 'ALREADY_EXISTS' | 'FORCE_REQUIRED' | 'MAIN_WORKTREE' | 'GIT_ERROR',
+    readonly code: 'INVALID_PATH' | 'OUTSIDE_ALLOWED_ROOTS' | 'NOT_FOUND' | 'WRONG_KIND' | 'ALREADY_EXISTS' | 'FORCE_REQUIRED' | 'MAIN_WORKTREE' | 'LOCKED_WORKTREE' | 'GIT_ERROR',
     message: string,
   ) {
     super(message);
@@ -494,6 +494,7 @@ export class WorkspaceManager {
       throw new WorkspacePathError('GIT_ERROR', 'Worktree inconnu pour ce dépôt.');
     }
     if (entry.main) throw new WorkspacePathError('MAIN_WORKTREE', 'Le worktree principal ne peut pas être supprimé.');
+    if (entry.locked !== undefined) throw new WorkspacePathError('LOCKED_WORKTREE', 'Le worktree est verrouillé.');
     if (!force) {
       try {
         const { stdout } = await execFileAsync('git', ['-C', target, 'status', '--porcelain', '--untracked-files=normal'], {

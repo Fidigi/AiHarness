@@ -80,6 +80,7 @@ export interface MockStreamEvent {
 export interface MockWorktree {
   path: string;
   main?: boolean;
+  locked?: string;
   branch?: string;
   bare: boolean;
   detached: boolean;

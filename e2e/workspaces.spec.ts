@@ -161,13 +161,15 @@ test.describe('Workspaces et worktrees', () => {
       worktrees: [
         { path: '/workspace', branch: 'main', main: true, bare: false, detached: false },
         { path: '/workspace-existing', branch: 'feature/existing', bare: false, detached: false },
+        { path: '/workspace-locked', branch: 'feature/locked', locked: '', bare: false, detached: false },
       ],
       worktreeForceRequired: ['/workspace-existing'],
     });
     await page.goto('/');
 
     const worktree = page.getByRole('combobox', { name: 'Git worktree' });
-    await expect(worktree.locator('option')).toHaveCount(2);
+    await expect(worktree.locator('option')).toHaveCount(3);
+    await expect(worktree.locator('option[value="/workspace-locked"]')).toHaveText('feature/locked · Locked');
     await page.getByRole('button', { name: 'New chat' }).click();
     const composer = page.getByPlaceholder(/Type your message/);
     await composer.fill('Draft for the linked checkout');

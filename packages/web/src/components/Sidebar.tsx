@@ -323,7 +323,8 @@ function Sidebar({ isOpen, modal = false, inactive = false, takeCheckoutFocus, o
       if (!window.confirm(t('workspace.worktreeForceConfirmation', { path: tree.path }))) return;
       result = await removeWorktree(workspace.cwd, tree.path, true);
     }
-    if (!result.success) setError(result.error || t('workspace.worktreeDeleteFailed'));
+    if (!result.success) setError(result.code === 'locked-worktree'
+      ? (locale.startsWith('fr') ? 'Ce worktree est verrouillé.' : 'The worktree is locked.') : result.error || t('workspace.worktreeDeleteFailed'));
     else setWorktrees(items => items.filter(item => item.path !== tree.path));
   };
 
@@ -462,7 +463,11 @@ function Sidebar({ isOpen, modal = false, inactive = false, takeCheckoutFocus, o
             <select ref={checkoutSelect} value={workspace.cwd} aria-label={t('workspace.worktree')}
               onChange={event => void switchWorktree(event.target.value)}>
               {worktrees.length === 0 && <option value={workspace.cwd}>{workspace.git.branch || t('workspace.detached')}</option>}
-              {worktrees.map(tree => <option key={tree.path} value={tree.path}>{tree.branch || t('workspace.detached')}</option>)}
+              {worktrees.map(tree => <option key={tree.path} value={tree.path} title={tree.path}>
+                {[tree.bare ? (locale.startsWith('fr') ? 'Dépôt nu' : 'Bare repository') : tree.branch || t('workspace.detached'),
+                  tree.main && (locale.startsWith('fr') ? 'Principal' : 'Main checkout'),
+                  tree.locked !== undefined && (locale.startsWith('fr') ? 'Verrouillé' : 'Locked')].filter(Boolean).join(' · ')}
+              </option>)}
             </select>
             <button onClick={() => setWorktreeOpen(value => !value)} aria-label={t('workspace.worktreeAdd')}><Icon name="plus" /></button>
           </div>
@@ -476,7 +481,7 @@ function Sidebar({ isOpen, modal = false, inactive = false, takeCheckoutFocus, o
             <label><input type="checkbox" checked={worktreeForm.createBranch}
               onChange={event => setWorktreeForm(form => ({ ...form, createBranch: event.target.checked }))} /> {t('workspace.worktreeNewBranch')}</label>
             <button onClick={() => void addWorktree()}>{t('workspace.worktreeCreate')}</button>
-            {worktrees.filter(tree => !tree.main && tree.path !== workspace.cwd).map(tree => (
+            {worktrees.filter(tree => !tree.main && tree.locked === undefined && tree.path !== workspace.cwd).map(tree => (
               <button className="danger" key={tree.path} onClick={() => void removeTree(tree)}
                 aria-label={`${t('common.delete')}: ${tree.branch || tree.path}`}><Icon name="trash" /> {tree.branch || tree.path}</button>
             ))}

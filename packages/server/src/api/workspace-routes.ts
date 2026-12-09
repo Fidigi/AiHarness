@@ -19,10 +19,11 @@ function sendWorkspacePathError(response: Response, error: unknown): boolean {
   if (!(error instanceof WorkspacePathError)) return false;
   const status = error.code === 'OUTSIDE_ALLOWED_ROOTS' ? 403
     : error.code === 'NOT_FOUND' ? 404
-      : ['ALREADY_EXISTS', 'FORCE_REQUIRED', 'MAIN_WORKTREE', 'GIT_ERROR'].includes(error.code) ? 409 : 400;
+      : ['ALREADY_EXISTS', 'FORCE_REQUIRED', 'MAIN_WORKTREE', 'LOCKED_WORKTREE', 'GIT_ERROR'].includes(error.code) ? 409 : 400;
   const code = error.code.toLowerCase().replaceAll('_', '-');
   const message = error.code === 'ALREADY_EXISTS' ? 'A file or directory already has this name.'
     : error.code === 'MAIN_WORKTREE' ? 'The main worktree cannot be removed.'
+    : error.code === 'LOCKED_WORKTREE' ? 'The worktree is locked.'
     : error.code === 'FORCE_REQUIRED' ? 'Worktree removal requires force confirmation.'
       : error.code === 'OUTSIDE_ALLOWED_ROOTS' ? 'The path is outside the allowed workspace roots.'
         : error.code === 'NOT_FOUND' ? 'The workspace path was not found.'

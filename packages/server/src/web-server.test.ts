@@ -1999,6 +1999,12 @@ describe('combined Web server', () => {
     });
     expect(mainRemoval.status).toBe(409);
     expect(await mainRemoval.json()).toMatchObject({ code: 'main-worktree' });
+    await execFileAsync('git', ['-C', repository, 'worktree', 'lock', checkout]); // A lock need not have a reason.
+    const locked = await fetch(`${baseUrl}/api/workspaces/worktrees`, { method: 'DELETE', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ cwd: repository, path: checkout, confirm: true, force: true }) });
+    expect(locked.status).toBe(409); expect(await locked.json()).toMatchObject({ code: 'locked-worktree' });
+    expect((await stat(checkout)).isDirectory()).toBe(true);
+    await execFileAsync('git', ['-C', repository, 'worktree', 'unlock', checkout]);
     await writeFile(path.join(checkout, 'local-change.txt'), 'uncommitted');
     const refused = await fetch(`${baseUrl}/api/workspaces/worktrees`, {
       method: 'DELETE', headers: { 'Content-Type': 'application/json' },
