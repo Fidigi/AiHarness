@@ -79,6 +79,7 @@ export interface MockStreamEvent {
 }
 export interface MockWorktree {
   path: string;
+  main?: boolean;
   branch?: string;
   bare: boolean;
   detached: boolean;

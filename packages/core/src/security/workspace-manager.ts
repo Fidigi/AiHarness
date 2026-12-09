@@ -23,6 +23,8 @@ export interface WorkspaceDescriptor {
   /** Persisted effective allow suitable for trust-requiring operations. */
   operationTrusted?: boolean;
   git?: {
+    /** Display grouping only, for top-level checkouts with an allowed common Git directory. */
+    projectId?: string;
     root: string;
     branch?: string;
     detached: boolean;
@@ -38,6 +40,7 @@ export interface DirectoryEntry {
 
 export interface GitWorktree {
   path: string;
+  main?: boolean;
   head?: string;
   branch?: string;
   bare: boolean;
@@ -48,7 +51,7 @@ export interface GitWorktree {
 
 export class WorkspacePathError extends Error {
   constructor(
-    readonly code: 'INVALID_PATH' | 'OUTSIDE_ALLOWED_ROOTS' | 'NOT_FOUND' | 'WRONG_KIND' | 'ALREADY_EXISTS' | 'FORCE_REQUIRED' | 'GIT_ERROR',
+    readonly code: 'INVALID_PATH' | 'OUTSIDE_ALLOWED_ROOTS' | 'NOT_FOUND' | 'WRONG_KIND' | 'ALREADY_EXISTS' | 'FORCE_REQUIRED' | 'MAIN_WORKTREE' | 'GIT_ERROR',
     message: string,
   ) {
     super(message);
@@ -393,7 +396,7 @@ export class WorkspaceManager {
     const canonical = await this.resolve(cwd, { kind: 'directory' });
     try {
       const [{ stdout: rootOutput }, { stdout: branchOutput }] = await Promise.all([
-        execFileAsync('git', ['-C', canonical, 'rev-parse', '--show-toplevel'], {
+        execFileAsync('git', ['-C', canonical, 'rev-parse', '--path-format=absolute', '--show-toplevel', '--git-common-dir'], {
           timeout: 5_000, env: gitEnvironment(),
         }),
         execFileAsync('git', ['-C', canonical, 'symbolic-ref', '--quiet', '--short', 'HEAD'], {
@@ -401,9 +404,13 @@ export class WorkspaceManager {
         })
           .catch(() => ({ stdout: '' })),
       ]);
-      const root = await this.resolve(rootOutput.trim(), { kind: 'directory' });
+      const [top, common] = rootOutput.trimEnd().split('\n');
+      const root = await this.resolve(top!, { kind: 'directory' });
       const branch = branchOutput.trim() || undefined;
-      return { root, branch, detached: !branch };
+      const commonDir = root === canonical && common ? await this.resolve(common, { kind: 'directory' }).catch(() => undefined) : undefined;
+      return { root, branch, detached: !branch, ...(commonDir ? {
+        projectId: createHash('sha256').update(`git-project\0${commonDir}`).digest('hex').slice(0, 24),
+      } : {}) };
     } catch {
       return undefined;
     }
@@ -417,7 +424,7 @@ export class WorkspaceManager {
       });
       const records = stdout.trim().split(/\n\s*\n/).filter(Boolean);
       const worktrees: GitWorktree[] = [];
-      for (const record of records.slice(0, 500)) {
+      for (const [index, record] of records.slice(0, 500).entries()) {
         const values = new Map<string, string>();
         for (const line of record.split('\n')) {
           const separator = line.indexOf(' ');
@@ -433,6 +440,7 @@ export class WorkspaceManager {
         }
         worktrees.push({
           path: safePath,
+          main: index === 0, // Git reports the main worktree first, before allowed-root filtering.
           head: values.get('HEAD'),
           branch: values.get('branch')?.replace(/^refs\/heads\//, ''),
           bare: values.has('bare'),
@@ -479,9 +487,11 @@ export class WorkspaceManager {
     const canonicalCwd = await this.resolve(cwd, { kind: 'directory' });
     const target = await this.resolve(worktreePath, { kind: 'directory' });
     const known = await this.listWorktrees(canonicalCwd);
-    if (!known.some(item => item.path === target)) {
+    const entry = known.find(item => item.path === target);
+    if (!entry) {
       throw new WorkspacePathError('GIT_ERROR', 'Worktree inconnu pour ce dépôt.');
     }
+    if (entry.main) throw new WorkspacePathError('MAIN_WORKTREE', 'Le worktree principal ne peut pas être supprimé.');
     if (!force) {
       try {
         const { stdout } = await execFileAsync('git', ['-C', target, 'status', '--porcelain', '--untracked-files=normal'], {

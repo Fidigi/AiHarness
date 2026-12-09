@@ -153,7 +153,7 @@ test.describe('Workspaces et worktrees', () => {
   test('bascule, crée et retire des worktrees avec confirmation', async ({ page }) => {
     const api = await installMockApi(page, {
       worktrees: [
-        { path: '/workspace', branch: 'main', bare: false, detached: false },
+        { path: '/workspace', branch: 'main', main: true, bare: false, detached: false },
         { path: '/workspace-existing', branch: 'feature/existing', bare: false, detached: false },
       ],
       worktreeForceRequired: ['/workspace-existing'],
@@ -179,6 +179,7 @@ test.describe('Workspaces et worktrees', () => {
     expect(api.requests.some(request => request.method === 'POST' && request.path === '/api/sessions')).toBe(false);
 
     await page.getByRole('button', { name: 'Create a worktree' }).click();
+    await expect(page.locator('.worktree-form button.danger')).toHaveCount(0);
     await page.getByPlaceholder('Destination path').fill('/workspace-new');
     await page.getByPlaceholder('Branch name').fill('feature/new');
     await page.getByRole('button', { name: 'Create worktree' }).click();

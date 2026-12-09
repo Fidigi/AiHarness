@@ -1964,9 +1964,16 @@ describe('combined Web server', () => {
     const listed = await fetch(`${baseUrl}/api/workspaces/worktrees?cwd=${encodeURIComponent(repository)}`)
       .then(response => response.json()) as Array<{ path: string; branch?: string }>;
     expect(listed).toEqual(expect.arrayContaining([
-      expect.objectContaining({ path: checkout, branch: 'integration-worktree' }),
+      expect.objectContaining({ path: checkout, branch: 'integration-worktree', main: false }),
+      expect.objectContaining({ path: repository, main: true }),
     ]));
 
+    const mainRemoval = await fetch(`${baseUrl}/api/workspaces/worktrees`, {
+      method: 'DELETE', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ cwd: repository, path: repository, confirm: true, force: true }),
+    });
+    expect(mainRemoval.status).toBe(409);
+    expect(await mainRemoval.json()).toMatchObject({ code: 'main-worktree' });
     await writeFile(path.join(checkout, 'local-change.txt'), 'uncommitted');
     const refused = await fetch(`${baseUrl}/api/workspaces/worktrees`, {
       method: 'DELETE', headers: { 'Content-Type': 'application/json' },

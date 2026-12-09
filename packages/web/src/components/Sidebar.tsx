@@ -467,7 +467,7 @@ function Sidebar({ isOpen, modal = false, inactive = false, onRequestClose, onSe
             <label><input type="checkbox" checked={worktreeForm.createBranch}
               onChange={event => setWorktreeForm(form => ({ ...form, createBranch: event.target.checked }))} /> {t('workspace.worktreeNewBranch')}</label>
             <button onClick={() => void addWorktree()}>{t('workspace.worktreeCreate')}</button>
-            {worktrees.filter(tree => tree.path !== workspace.cwd).map(tree => (
+            {worktrees.filter(tree => !tree.main && tree.path !== workspace.cwd).map(tree => (
               <button className="danger" key={tree.path} onClick={() => void removeTree(tree)}
                 aria-label={`${t('common.delete')}: ${tree.branch || tree.path}`}><Icon name="trash" /> {tree.branch || tree.path}</button>
             ))}

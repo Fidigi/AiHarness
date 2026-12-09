@@ -108,8 +108,15 @@ describe('WorkspaceManager', () => {
 
     await manager.createWorktree({ cwd: repository, path: worktree, branch: 'feature/test', createBranch: true });
     expect(await manager.listWorktrees(repository)).toEqual(expect.arrayContaining([
-      expect.objectContaining({ path: worktree, branch: 'feature/test' }),
+      expect.objectContaining({ path: repository, main: true }),
+      expect.objectContaining({ path: worktree, branch: 'feature/test', main: false }),
     ]));
+    const main = await manager.describe(repository, true), linked = await manager.describe(worktree, true);
+    expect(linked.id).not.toBe(main.id);
+    expect(main.git?.projectId).toMatch(/^[a-f0-9]{24}$/);
+    expect(linked.git?.projectId).toBe(main.git?.projectId);
+    await mkdir(path.join(repository, 'nested'));
+    expect((await manager.describe(path.join(repository, 'nested'), true)).git?.projectId).toBeUndefined();
     const worktreeLink = path.join(base, 'feature-worktree-link');
     await symlink(worktree, worktreeLink);
     await writeFile(path.join(worktree, 'local-change.txt'), 'not committed');
