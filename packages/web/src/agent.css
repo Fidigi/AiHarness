@@ -57,29 +57,6 @@
 
 /* Modal directory picker */
 .modal-backdrop { position: fixed; z-index: 50; inset: 0; display: grid; place-items: center; padding: 1rem; background: rgba(5, 8, 20, .75); }
-.directory-picker { width: min(640px, 100%); max-height: min(620px, 90vh); display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--border-subtle); border-radius: 10px; background: var(--surface-panel); box-shadow: 0 20px 60px #0009; }
-.directory-picker header, .directory-picker footer { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: 1rem; border-bottom: 1px solid var(--border-subtle); }
-.directory-picker footer { border: 0; border-top: 1px solid var(--border-subtle); justify-content: flex-end; }
-.directory-picker header button, .directory-picker footer button, .directory-picker form button, .directory-parent { border: 1px solid var(--border-control); border-radius: 5px; padding: .55rem .8rem; background: var(--surface-raised); color: var(--text-primary); cursor: pointer; }
-.directory-picker footer .primary { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
-.directory-picker form { display: flex; gap: .5rem; padding: 1rem; }
-.directory-picker form input { flex: 1; min-width: 0; border: 1px solid var(--border-control); border-radius: 5px; padding: .65rem; background: var(--surface-input); color: var(--text-primary); }
-.directory-parent { margin: 0 1rem .5rem; text-align: left; }
-.recent-workspaces { display: flex; gap: .35rem; overflow-x: auto; padding: 0 1rem .6rem; }
-.recent-workspaces button { flex: 0 0 auto; max-width: 180px; padding: .4rem .55rem; border: 1px solid var(--border-control); border-radius: 5px; color: var(--text-primary); background: var(--surface-input); text-align: left; cursor: pointer; }
-.recent-workspaces small { display: block; overflow: hidden; color: var(--text-secondary); text-overflow: ellipsis; white-space: nowrap; }
-.directory-list { min-height: 160px; overflow: auto; list-style: none; padding: 0 1rem 1rem; }
-.directory-list button { width: 100%; border: 0; border-radius: 4px; padding: .55rem; background: transparent; color: var(--text-primary); text-align: left; cursor: pointer; }
-.directory-list button:hover { background: var(--surface-hover); }
-.directory-picker [role="alert"] { margin: .5rem 1rem; color: var(--status-danger); }
-.trust-dialog { width: min(520px, 100%); padding: 1.25rem; border: 1px solid var(--border-control); border-radius: 10px; color: var(--text-primary); background: var(--surface-panel); box-shadow: 0 20px 60px #0009; }
-.trust-dialog h2 { margin-bottom: .75rem; }
-.trust-dialog p { color: var(--text-secondary); }
-.trust-dialog code { display: block; margin: 1rem 0; padding: .7rem; overflow-wrap: anywhere; border-radius: 5px; color: var(--status-warning); background: var(--surface-input); }
-.trust-dialog [role="alert"] { color: var(--status-danger); }
-.trust-dialog footer { display: flex; justify-content: flex-end; gap: .6rem; margin-top: 1.25rem; }
-.trust-dialog button { min-height: 44px; padding: .6rem .8rem; border: 1px solid var(--border-control); border-radius: 5px; color: var(--text-primary); background: var(--surface-raised); cursor: pointer; }
-.trust-dialog button.primary { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
 
 /* Agent chat */
 .chat-toolbar { min-height: 58px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; padding: .65rem 1.25rem; border-bottom: 1px solid var(--border-subtle); background: var(--surface-panel); }
