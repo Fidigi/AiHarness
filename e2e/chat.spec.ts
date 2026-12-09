@@ -764,11 +764,11 @@ test.describe('Conversation detached agent', () => {
     expect(await originalNotice!.evaluate(node => node.isConnected && !node.closest('.settings-dialog'))).toBe(true);
     await page.goto(`/chat/${parent.id}`);
 
-    const toggle = page.getByRole('button', { name: 'Open child agents (2)' });
+    const toggle = page.getByRole('button', { name: 'Conversation family · Child agents: 2' });
     await expect(toggle.locator('.subagent-toggle-count')).toHaveText('2');
     await expect(toggle.locator('b')).toHaveText('1');
     await toggle.click();
-    const panel = page.getByRole('complementary', { name: 'Child agents' });
+    const panel = page.getByRole('complementary', { name: 'Conversation family' });
     await expect(panel).toContainText('Inspect sources');
     await expect(panel).toContainText('Turn 3/12 · tool');
     const active = panel.locator('.subagent-run').filter({ hasText: 'General purpose' });

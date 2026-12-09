@@ -141,7 +141,7 @@ test.describe('Accessibilité des parcours majeurs', () => {
       }],
     });
     await page.goto(`/chat/${parent.id}`);
-    await page.getByRole('button', { name: 'Open child agents (1)' }).click();
+    await page.getByRole('button', { name: 'Conversation family · Child agents: 1' }).click();
     await expectAccessible(page, 'child-agent panel (light)');
     await page.evaluate(() => { document.documentElement.dataset.theme = 'dark'; });
     await expectAccessible(page, 'child-agent panel (dark)');

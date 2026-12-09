@@ -323,6 +323,17 @@ test('side draft survives visiting another conversation and returning to the par
   await page.goto(`${base}/chat/${first.id}?cwd=${encodeURIComponent(cwd)}#${encodeURIComponent(entry)}`);
   await expect(page).toHaveURL(`${address}&side=${encodeURIComponent(first.id)}&sideMessage=${encodeURIComponent(entry)}`);
   await expect(side).toHaveValue('');
+  await page.getByRole('button', { name: 'Close side chat panel' }).click();
+  const writes: string[] = [];
+  page.on('request', r => { if (r.method() !== 'GET' && /\/(side-chats|runs|stop)$/.test(new URL(r.url()).pathname)) writes.push(r.url()); });
+  await page.getByRole('button', { name: 'Conversation family · Child agents: 0' }).click();
+  const family = page.getByRole('complementary', { name: 'Conversation family', exact: true });
+  await expect(family.getByRole('link', { name: 'Main conversation' })).toHaveAttribute('href', `/chat/${parent.id}?cwd=${encodeURIComponent(cwd)}`);
+  const member = family.getByRole('link', { name: 'First detour' });
+  await expect(member).toHaveAttribute('href', `/chat/${parent.id}?cwd=${encodeURIComponent(cwd)}&side=${first.id}`);
+  await member.press('Enter');
+  await expect(family).toHaveCount(0); await expect(side).toBeVisible();
+  await expect(page).toHaveURL(`${address}&side=${first.id}`); expect(writes).toEqual([]);
 });
 
 async function openNavigation(page: Page) {

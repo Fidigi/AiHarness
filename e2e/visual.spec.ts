@@ -807,8 +807,8 @@ test.describe('Régression visuelle du suivi des agents enfants', () => {
       });
 
       await page.goto(`/chat/${parent.id}`);
-      await page.getByRole('button', { name: 'Open child agents (2)' }).click();
-      await expect(page.getByRole('complementary', { name: 'Child agents' })).toContainText('Run focused checks');
+      await page.getByRole('button', { name: 'Conversation family · Child agents: 2' }).click();
+      await expect(page.getByRole('complementary', { name: 'Conversation family' })).toContainText('Run focused checks');
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(scenario.width);
       await page.addStyleTag({ content: '*, *::before, *::after { animation: none !important; transition: none !important; caret-color: transparent !important; }' });
       await page.evaluate(() => document.fonts.ready);

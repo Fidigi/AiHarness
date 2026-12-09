@@ -1451,6 +1451,9 @@ export async function installMockApi(page: Page, options: MockApiOptions = {}): 
       }
       await fulfillJson(route, { opened: true }); return;
     }
+    if (/^\/api\/sessions\/[^/]+\/side-chats$/.test(url.pathname) && method === 'GET') {
+      await fulfillJson(route, []); return;
+    }
     if (url.pathname === '/api/workspaces/session-library' && method === 'GET') {
       // Single-checkout intercepted journeys use their active rows. The live fixture owns cross-project classification.
       await fulfillJson(route, { checkouts: [] }); return;

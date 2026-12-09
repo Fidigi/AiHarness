@@ -6,6 +6,30 @@ import { Icon } from './Icon';
 import './subagent-panel.css';
 import { acknowledgeSubagentRun, listSubagentRuns, stopSubagentRun } from '../services/api';
 import { useSessionStore } from '../store/session-store';
+import { listSideChats, type SideChatRow } from '../services/side-chat';
+import { isPlainLinkActivation, SessionLink } from './session-links';
+
+// Only the open, trusted family view reads membership. Following a side link
+// selects its existing pane; it never creates, dispatches or stops a member.
+function FamilyMembers({ parent, cwd, current, close }: { parent: string; cwd: string; current: boolean; close: () => void }) {
+  const { t, locale } = useI18n(), fr = locale.startsWith('fr');
+  const [sides, setSides] = useState<SideChatRow[]>(), [failed, setFailed] = useState(false);
+  useEffect(() => {
+    const controller = new AbortController();
+    void listSideChats(parent, controller.signal).then(rows => { if (!controller.signal.aborted) setSides(rows); })
+      .catch(() => { if (!controller.signal.aborted) setFailed(true); });
+    return () => controller.abort();
+  }, [parent]);
+  return <nav className="family-members" aria-label={fr ? 'Conversations de la famille' : 'Family conversations'}>
+    <SessionLink sessionId={parent} cwd={cwd} aria-current={current ? 'page' : undefined}
+      onClick={e => { if (isPlainLinkActivation(e)) close(); }}>{fr ? 'Conversation principale' : 'Main conversation'}</SessionLink>
+    <strong>{t('side.title')}</strong>
+    {failed ? <small role="status">{fr ? 'Conversations latérales indisponibles.' : 'Side chats unavailable.'}</small>
+      : !sides ? <small role="status">{t('common.loading')}…</small> : !sides.length ? <small>{fr ? 'Aucune.' : 'None.'}</small>
+      : sides.map(row => <SessionLink key={row.id} sessionId={parent} sideChatId={row.id} cwd={cwd}
+        onClick={e => { if (isPlainLinkActivation(e)) close(); }}>{row.title || t('side.title')}</SessionLink>)}
+  </nav>;
+}
 
 function terminal(status: SubagentRunSnapshot['status']): boolean {
   return ['completed', 'failed', 'stopped'].includes(status);
@@ -21,7 +45,8 @@ export function SubagentPanel(props: SubagentPanelProps) {
 }
 
 function ScopedSubagentPanel(props: SubagentPanelProps) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
+  const family = locale.startsWith('fr') ? 'Famille de conversations' : 'Conversation family';
   const navigate = useNavigate();
   const workspace = useSessionStore(state => state.workspace);
   const [runs, setRuns] = useState<SubagentRunSnapshot[]>([]);
@@ -77,14 +102,17 @@ function ScopedSubagentPanel(props: SubagentPanelProps) {
         <button className="subagent-parent-link" onClick={() => go(props.parentLinkId!)}>{t('subagents.backToParent')}</button>
       )}
       <button className={`subagent-toggle ${attention ? 'attention' : ''}`} aria-expanded={props.open}
-        aria-label={t('subagents.openPanel', { count: runs.length })} onClick={() => void openPanel()}>
-        <span className="subagent-toggle-label">{t('subagents.panel')}</span>
+        aria-label={`${family} · ${t('subagents.panel')}: ${runs.length}`} onClick={() => void openPanel()}>
+        <span className="subagent-toggle-label">{family}</span>
         <span className="subagent-toggle-mobile"><Icon name="bot" /></span>
         <span className="subagent-toggle-count">{runs.length}</span>{attention > 0 && <b>{attention}</b>}
       </button>
       {props.open && (
-        <aside className="subagent-panel" aria-label={t('subagents.panel')}>
-          <header><strong>{t('subagents.panel')}</strong><button onClick={props.close} aria-label={t('common.close')}><Icon name="close" /></button></header>
+        <aside className="subagent-panel" aria-label={family}>
+          <header><strong>{family}</strong><button onClick={props.close} aria-label={t('common.close')}><Icon name="close" /></button></header>
+          {workspace && (workspace.operationTrusted ?? workspace.trusted) && <FamilyMembers parent={props.parentSessionId}
+            cwd={workspace.cwd} current={!props.parentLinkId} close={props.close} />}
+          <strong>{t('subagents.panel')}</strong>
           {error && <p role="alert" className="status-warning">{error}</p>}
           {!runs.length && <p>{t('subagents.none')}</p>}
           <div className="subagent-run-list">
