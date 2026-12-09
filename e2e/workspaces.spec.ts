@@ -196,7 +196,7 @@ test.describe('Workspaces et worktrees', () => {
     const desktop = page.viewportSize()!;
     await page.setViewportSize({ width: 390, height: 844 });
     const files = page.locator('.mobile-files');
-    if (await files.getAttribute('aria-expanded') === 'true') await page.keyboard.press('Escape');
+    if (await files.getAttribute('aria-expanded') === 'true') await files.click();
     await expect(files).toHaveAttribute('aria-expanded', 'false');
     const more = page.getByRole('button', { name: 'More controls', exact: true });
     await more.click();
