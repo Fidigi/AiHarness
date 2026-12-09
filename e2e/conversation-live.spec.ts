@@ -318,6 +318,14 @@ test('side draft survives visiting another conversation and returning to the par
   await page.getByRole('button', { name: 'First detour', exact: true }).click();
   await expect(side).toHaveValue('');
   await selected.click(); await expect(side).toHaveValue('Unsent side note');
+  const peer = await page.context().newPage();
+  try {
+    await peer.goto(address);
+    const peerToggle = peer.getByRole('button', { name: 'Side chats', exact: true });
+    await expect(peerToggle).toHaveAttribute('aria-expanded', 'false'); await peerToggle.click();
+    await peer.getByRole('button', { name: 'Second detour', exact: true }).click();
+    await expect(peer.getByRole('textbox', { name: 'Side chat message' })).toHaveValue('');
+  } finally { await peer.close(); }
   await page.goto(`${base}/chat/${other.id}?cwd=${encodeURIComponent(otherCwd)}`);
   await expect(page.getByRole('textbox', { name: 'Message composer' })).toHaveValue('');
   await expect(toggle).toHaveAttribute('aria-expanded', 'false'); await toggle.click();
@@ -358,6 +366,13 @@ test('side draft survives visiting another conversation and returning to the par
   await expect(page).toHaveURL(`${address}&side=${first.id}`); await expect(side).toHaveValue(''); expect(foreignReads).toEqual([]);
   await page.goto(`${base}/chat/${other.id}?cwd=${encodeURIComponent(otherCwd)}`);
   await expect(side).toHaveValue('Only in the other project');
+  const remove = pane.getByRole('button', { name: 'Delete side chat', exact: true });
+  page.once('dialog', dialog => dialog.dismiss()); await remove.click();
+  await expect(side).toHaveValue('Only in the other project');
+  const deleted = page.waitForResponse(r => r.request().method() === 'DELETE' && new URL(r.url()).pathname === `/api/sessions/${otherSide.id}`);
+  page.once('dialog', dialog => dialog.accept()); await remove.click(); expect((await deleted).ok()).toBe(true);
+  await expect(side).toHaveCount(0); await page.reload(); await expect(pane).toContainText('No side chats yet.');
+  expect(await page.evaluate(key => sessionStorage.getItem(key), `aih-side-draft:${JSON.stringify([otherCwd, other.id, otherSide.id])}`)).toBeNull();
 });
 
 async function openNavigation(page: Page) {
