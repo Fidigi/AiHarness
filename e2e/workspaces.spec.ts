@@ -184,6 +184,9 @@ test.describe('Workspaces et worktrees', () => {
     await page.getByPlaceholder('Branch name').fill('feature/new');
     await page.getByRole('button', { name: 'Create worktree' }).click();
     await expect(page).toHaveURL(/\?cwd=%2Fworkspace-new$/);
+    await expect(composer).toHaveValue('Draft for the linked checkout');
+    await expect(preview).toHaveAttribute('src', image!);
+    expect(api.requests.some(r => r.method === 'POST' && ['/api/sessions', '/api/agent/runs'].includes(r.path))).toBe(false);
     expect(api.requests.find(request => request.method === 'POST' && request.path === '/api/workspaces/worktrees')?.body)
       .toMatchObject({ cwd: '/workspace-existing', path: '/workspace-new', branch: 'feature/new', createBranch: true });
 

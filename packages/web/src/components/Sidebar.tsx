@@ -283,15 +283,17 @@ function Sidebar({ isOpen, modal = false, inactive = false, onRequestClose, onSe
       && handoff.address === window.location.href ? handoff.draftId : undefined);
   };
 
-  const switchWorktree = async (cwd: string) => {
-    const address = window.location.href;
+  const checkoutRequest = useRef(0);
+  const selectCheckout = async (resolve: () => ReturnType<typeof validateWorkspace>, failure: string) => {
+    const request = ++checkoutRequest.current, address = window.location.href;
     const draftId = sessionIdFromPathname(location.pathname);
-    const result = await validateWorkspace(cwd);
-    if (address !== window.location.href || useSessionStore.getState().workspace?.id !== workspace?.id) return;
+    const result = await resolve();
+    if (request !== checkoutRequest.current || address !== window.location.href || useSessionStore.getState().workspace?.id !== workspace?.id) return;
     if (!result.success || !result.data) {
-      setError(result.error || t('workspace.invalid'));
+      setError(result.error || failure);
       return;
     }
+    setWorktreeOpen(false);
     if (!operationTrusted(result.data)) {
       pendingHandoff.current = { target: result.data, address, draftId };
       setPendingWorkspace(result.data);
@@ -300,21 +302,8 @@ function Sidebar({ isOpen, modal = false, inactive = false, onRequestClose, onSe
     await activateWorkspace(result.data, draftId);
   };
 
-  const addWorktree = async () => {
-    if (!workspace) return;
-    const result = await createWorktree({ cwd: workspace.cwd, ...worktreeForm });
-    if (!result.success || !result.data) {
-      setError(result.error || t('workspace.worktreeCreateFailed'));
-      return;
-    }
-    const created = result.data;
-    setWorktreeOpen(false);
-    if (!operationTrusted(created)) {
-      setPendingWorkspace(created);
-      return;
-    }
-    await activateWorkspace(created);
-  };
+  const switchWorktree = (cwd: string) => selectCheckout(() => validateWorkspace(cwd), t('workspace.invalid'));
+  const addWorktree = () => workspace && selectCheckout(() => createWorktree({ cwd: workspace.cwd, ...worktreeForm }), t('workspace.worktreeCreateFailed'));
 
   const removeTree = async (tree: GitWorktree) => {
     if (!workspace || !window.confirm(t('workspace.worktreeDeleteConfirmation', { path: tree.path }))) return;
