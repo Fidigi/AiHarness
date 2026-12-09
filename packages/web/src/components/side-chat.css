@@ -20,6 +20,16 @@
   gap: .45rem;
 }
 .side-chat-panel > header { justify-content: space-between; }
+.child-history-panel > header { padding-block: .25rem; border-block-end: 1px solid var(--border-subtle); }
+.child-history-panel > header strong { flex: 1; min-width: 6rem; }
+.child-history-panel > header a, .child-history-panel button { display: inline-flex; align-items: center; justify-content: center; min-height: 36px; }
+.child-history-panel > header a { color: var(--text-link); font-size: .85rem; }
+.child-history-panel button { min-width: 36px; border: 1px solid var(--border-control); border-radius: 6px; background: var(--surface-panel); color: var(--text-primary); cursor: pointer; }
+.child-history-panel .side-chat-history article + article { margin-block-start: 1rem; }
+.child-history-panel .side-chat-history article > strong { color: var(--text-secondary); font-size: .8rem; }
+@media (pointer: coarse) {
+  .child-history-panel > header a, .child-history-panel button { min-width: 44px; min-height: 44px; }
+}
 .side-chat-tabs { max-height: 7rem; overflow-y: auto; }
 .side-chat-tabs button[aria-pressed='true'] { font-weight: bold; text-decoration: underline; }
 .side-chat-history { flex: 1; min-height: 0; overflow-y: auto; overflow-wrap: anywhere; padding: .65rem; }

@@ -3,6 +3,7 @@ import { useEscapeLayer } from '../hooks/useEscapeLayer';
 import { useI18n } from '../hooks/useI18n';
 import { getSessionMessages, type SessionMessagePage } from '../services/api';
 import { SessionLink } from './session-links';
+import { Icon } from './Icon';
 import TranscriptOutput from './TranscriptOutput';
 import './side-chat.css';
 
@@ -26,7 +27,7 @@ export default function ChildHistoryPanel({ childId, parentId, cwd, close }: {
   return <aside ref={pane} className="side-chat-panel child-history-panel" aria-label={title}>
     <header><strong>{title}</strong>
       <SessionLink sessionId={childId} cwd={cwd}>{t('subagents.open')}</SessionLink>
-      <button ref={dismiss} onClick={close}>{t('common.close')}</button></header>
+      <button ref={dismiss} onClick={close} aria-label={t('common.close')} title={t('common.close')}><Icon name="close" /></button></header>
     {!frame || frame.before !== before ? <p role="status">{t('common.loading')}…</p> : !frame.page ? <p role="alert">{t('chat.sessionUnavailable')}</p> : <>
       {frame.page.nextBefore && <button onClick={() => setBefore(frame.page!.nextBefore)}>{t('chat.loadEarlier')}</button>}
       {before && <button onClick={() => setBefore(undefined)}>{t('chat.latestMessages')}</button>}
