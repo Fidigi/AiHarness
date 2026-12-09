@@ -172,6 +172,8 @@ export const frLocale: LocalePlugin = {
     'chat.selectOrCreate': 'Sélectionnez une conversation ou créez-en une nouvelle.',
     'chat.sessionUnavailable': 'Conversation indisponible',
     'chat.moreControls': 'Plus de réglages',
+    'chat.moreActions': 'Autres actions de conversation',
+    'chat.actionsUnavailable': 'Impossible de charger les actions de conversation.',
     'chat.missingCheckout': 'Répertoire de travail introuvable. L’historique récent est en lecture seule :',
     'chat.openAvailableSession': 'Ouvrir une conversation disponible',
     'chat.returnToConversations': 'Retourner aux conversations',

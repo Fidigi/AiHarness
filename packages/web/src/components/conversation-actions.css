@@ -1,0 +1,15 @@
+.conversation-actions { position: relative; }
+.conversation-actions-list { display: flex; align-items: center; flex-wrap: wrap; gap: .15rem; }
+.conversation-actions .toolbar-button, .conversation-more { display: inline-grid; place-items: center; min-width: 32px; min-height: 32px; border: 0; border-radius: 4px; background: transparent; color: var(--text-secondary); cursor: pointer; }
+.conversation-actions button:is(:hover, :focus-visible) { color: var(--text-primary); background: var(--surface-hover); }
+.conversation-actions button[aria-expanded="true"] { background: var(--surface-selected); box-shadow: inset 0 -2px var(--text-link); }
+.conversation-actions button:disabled { opacity: .55; cursor: default; }
+.conversation-more { display: none; }
+@media (max-width: 959px) {
+  .conversation-more { display: inline-grid; min-width: 44px; min-height: 44px; }
+  .conversation-actions-list { display: none; }
+  .conversation-actions-list[data-open="true"] { display: grid; position: fixed; z-index: 36; top: 3.75rem; right: .6rem; width: min(18rem, calc(100vw - 1.2rem)); max-height: calc(100dvh - 5rem); overflow: auto; gap: .15rem; padding: .5rem; border: 1px solid var(--border-control); border-radius: 8px; background: var(--surface-panel); box-shadow: 0 8px 24px #0004; }
+  .conversation-actions .session-navigation { display: contents; }
+  .conversation-actions .toolbar-button { display: flex; gap: .5rem; align-items: center; min-height: 44px; justify-content: flex-start; }
+  .conversation-actions .toolbar-button::after { content: attr(aria-label); }
+}

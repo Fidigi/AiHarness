@@ -25,6 +25,7 @@ import { Icon } from './Icon';
 import { processTurns, type ProcessTurn } from './process-turns';
 import { composerKeySubmits } from './composer-submit';
 import ComposerOptions from './ComposerOptions';
+import type { TopPanel } from './ConversationActions';
 import { clipboardTextToMarkdown } from './markdown-paste';
 import { getMarkdownListContinuation } from './markdown-list-continuation';
 import { InteractionPresentationLedger } from '../services/interaction-presentation';
@@ -94,6 +95,10 @@ const SideChatPanel = lazy(() => import('./SideChatPanel'));
 const SessionInfoPanel = lazy(() => import('./SessionInfoPanel'));
 const SessionHistory = lazy(() => import('./SessionHistory'));
 const ConversationMinimap = lazy(() => import('./ConversationMinimap'));
+const ConversationActions = lazy(() => import('./ConversationActions').catch(() => ({ default: () => {
+  const { t } = useI18n();
+  return <span role="alert">{t('chat.actionsUnavailable')}</span>;
+} })));
 const CacheNotices = lazy(() => import('./CacheNotices'));
 const MessageUsage = lazy(() => import('./CacheNotices').then(module => ({ default: module.MessageUsage })));
 const CodemodeCard = lazy(() => import('./CodemodeCard').then(module => ({ default: module.CodemodeCard })));
@@ -297,10 +302,12 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
   }, [currentRun?.id, currentRun?.sessionId, currentRun?.phase, currentRun?.error, t]);
   const [history, setHistory] = useState<string[]>([]);
   const [historyIndex, setHistoryIndex] = useState(-1);
-  const [branchesOpen, setBranchesOpen] = useState(false);
+  const [top, setTop] = useState<{ owner: string; kind: TopPanel }>();
+  const topRequest = useRef(0), toolbar = useRef<HTMLElement>(null), topInvoker = useRef<HTMLElement | null>(null);
+  const closeTop = () => { ++topRequest.current; setTop(undefined); };
+  const dismissTop = () => { closeTop(); if (topInvoker.current?.isConnected) topInvoker.current.focus(); };
   const [branches, setBranches] = useState<Array<{ id: string; title?: string; parentId?: string; depth: number }>>([]);
   const [info, setInfo] = useState<SessionInfo>();
-  const [infoOpen, setInfoOpen] = useState(false);
   const [sidePanel, setSidePanel] = useState<{ view: string; open: boolean; id?: string; seed?: string }>();
   const openingSide = useRef<AbortController | undefined>(undefined);
   const [commandRun, setCommandRun] = useState<CommandSnapshot>();
@@ -315,7 +322,6 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
   const [unseenMessages, setUnseenMessages] = useState(0);
   const [capabilities, setCapabilities] = useState<AgentCapabilities>();
   const [widgetFrame,setWidgetFrame]=useState<{view:string;rows:ExtensionWidget[]}>();
-  const [capabilitiesOpen, setCapabilitiesOpen] = useState(false);
   const [compacting, setCompacting] = useState(false);
   const [automaticCompacting, setAutomaticCompacting] = useState(false);
   const [savingDefault, setSavingDefault] = useState(false);
@@ -325,11 +331,13 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
   const [sessionUnavailable, setSessionUnavailable] = useState<string>();
   const [loadingHistory, setLoadingHistory] = useState(false);
   const [connectionEpoch, reconnect] = useState(0);
-  const [minimapOpen, setMinimapOpen] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const interactionLifetime = useRef(new InteractionViewLifetime());
   const interactionView = interactionLifetime.current.enter(queueInteractionViewKey(workspace?.id, workspace?.cwd, id, location.key,
     { pathname: location.pathname, search: location.search, hash: location.hash }));
+  // Map selection navigates within this journal; other popovers belong to the exact address.
+  const activeTop = top && top.owner === (top.kind === 'map' ? configurationKey : interactionView) ? top.kind : undefined;
+  useEscapeLayer(!!activeTop, 'menu', dismissTop, toolbar);
   const interactionMount = useRef<symbol | undefined>(Symbol('interaction owner'));
   useLayoutEffect(() => {
     const mount = interactionMount.current ?? Symbol('mounted interaction owner');
@@ -637,7 +645,6 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
     requestedScrollTarget.current = undefined;
     setNearBottom(startsNearBottom);
     setUnseenMessages(0);
-    setMinimapOpen(false);
     return () => {
       if (scrollSaveTimer.current !== undefined) {
         window.clearTimeout(scrollSaveTimer.current);
@@ -1440,13 +1447,7 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
         return true;
       }
       case 'stats': {
-        if (!currentSession.draft) {
-          const result = await getSessionInfo(currentSession.id);
-          if (result.success && result.data) {
-            setInfo(result.data);
-            setInfoOpen(true);
-          }
-        }
+        if (!currentSession.draft) await openTop('info', true);
         return true;
       }
       case 'reload': {
@@ -1807,7 +1808,7 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
         && refreshedConfiguration.success && refreshedConfiguration.data) {
         setEffectiveConfiguration(refreshedConfiguration.data);
       }
-      if (key === 'toolPreset' && capabilitiesOpen) {
+      if (key === 'toolPreset' && activeTop === 'context') {
         const refreshed = await getAgentCapabilities(sessionId);
         if (refreshed.success && refreshed.data) setCapabilities(refreshed.data);
         else setNotice(refreshed.error || t('chat.capabilitiesFailed'));
@@ -1860,7 +1861,7 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
     try {
       if (!await moveHistory(entryId, false, controller.signal)) return;
       cancelHistoryEdit();
-      setBranchesOpen(false);
+      closeTop();
     } catch (error) {
       if (!controller.signal.aborted) setNotice(error instanceof Error ? error.message : t('chat.unexpectedError'));
     } finally {
@@ -1868,33 +1869,30 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
     }
   };
 
-  const toggleBranches = async () => {
-    const next = !branchesOpen;
-    setBranchesOpen(next);
-    if (!next || !currentSession || currentSession.draft) return;
-    const result = await getSessionTree(currentSession.branchId || currentSession.id);
-    if (result.success && result.data) setBranches(result.data);
-  };
-
-  const toggleCapabilities = async () => {
-    const next = !capabilitiesOpen;
-    setCapabilitiesOpen(next);
-    if (!next || !currentSession || currentSession.draft) return;
-    const view = interactionView;
-    setCapabilities(undefined);
-    const result = await getAgentCapabilities(currentSession.id);
-    if (interactionAddressRef.current !== view) return;
-    if (result.success && result.data) setCapabilities(result.data);
-    else setNotice(result.error || t('chat.capabilitiesFailed'));
-  };
-
-  const toggleInfo = async () => {
-    const next = !infoOpen;
-    setInfoOpen(next);
-    if (!next || !currentSession || currentSession.draft) return;
-    const result = await getSessionInfo(currentSession.id);
-    if (result.success && result.data) setInfo(result.data);
-    else setNotice(result.error || t('session.infoFailed'));
+  const openTop = async (kind: TopPanel, force = false) => {
+    if (!currentSession || currentSession.draft) return;
+    if (activeTop === kind && !force) { closeTop(); return; }
+    const ticket = ++topRequest.current;
+    const owns = () => ticket === topRequest.current && interactionAddressRef.current === interactionView;
+    topInvoker.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    setTop({ owner: kind === 'map' ? configurationKey : interactionView, kind });
+    if (kind === 'branches') {
+      setBranches([]);
+      const result = await getSessionTree(currentSession.branchId || currentSession.id);
+      if (owns() && result.success && result.data) setBranches(result.data);
+    } else if (kind === 'context') {
+      setCapabilities(undefined);
+      const result = await getAgentCapabilities(currentSession.id);
+      if (!owns()) return;
+      if (result.success && result.data) setCapabilities(result.data);
+      else { closeTop(); setNotice(result.error || t('chat.capabilitiesFailed')); }
+    } else if (kind === 'info') {
+      setInfo(undefined);
+      const result = await getSessionInfo(currentSession.id);
+      if (!owns()) return;
+      if (result.success && result.data) setInfo(result.data);
+      else { closeTop(); setNotice(result.error || t('session.infoFailed')); }
+    }
   };
 
   const stop = async () => {
@@ -2094,34 +2092,24 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
         '--mobile-keyboard-height': `${mobileKeyboard.viewportHeight}px`,
         '--mobile-keyboard-top': `${mobileKeyboard.viewportOffsetTop}px`,
       } as CSSProperties : undefined}>
-      <header className="chat-toolbar">
+      <header ref={toolbar} className="chat-toolbar">
         <div>
           <strong>{currentSession.title || t('sidebar.untitled')}</strong>
           <small>{workspace?.cwd}</small>
           {currentSession.activeNavigationLabel && <small>{currentSession.activeNavigationLabel}</small>}
         </div>
         <div className="chat-toolbar-actions">
-          {!currentSession.draft && sessions.length > 1 && <div className="session-navigation" role="group" aria-label={t('session.navigation')}>
-            <button className="toolbar-button" disabled={!previousSession}
-              onClick={() => previousSession && navigateToSession(previousSession.id)} aria-label={t('session.previous')}><Icon name="arrow-left" /></button>
-            <button className="toolbar-button" disabled={!nextSession}
-              onClick={() => nextSession && navigateToSession(nextSession.id)} aria-label={t('session.next')}><Icon name="arrow-right" /></button>
-          </div>}
           <span className={`agent-phase ${active ? 'active' : ''}`} role="status">{status}</span>
-          {!currentSession.draft && <Suspense fallback={null}><SubagentPanel
-            parentSessionId={currentSession.metadata?.subagent === true && currentSession.parentId
+          {!currentSession.draft && <Suspense fallback={null}><SubagentPanel open={activeTop === 'agents'}
+            toggle={() => void openTop('agents')} close={dismissTop} parentSessionId={currentSession.metadata?.subagent === true && currentSession.parentId
               ? currentSession.parentId
               : currentSession.id}
             parentLinkId={currentSession.metadata?.subagent === true ? currentSession.parentId : undefined} /></Suspense>}
-          {canOpenSide && <button className="toolbar-button" aria-expanded={openedSide?.open === true}
-            onClick={() => setSidePanel({ view: interactionView, open: !openedSide?.open })}>{t('side.title')}</button>}
-          {!currentSession.draft && <button className="toolbar-button" onClick={() => void toggleBranches()}>{t('session.branches')}</button>}
-          {!currentSession.draft && <button className="toolbar-button" onClick={() => void toggleCapabilities()}>{t('chat.context')}</button>}
-          {!currentSession.draft && <button className="toolbar-button" onClick={() => void toggleInfo()}>{t('session.info')}</button>}
-          {!currentSession.draft && (historyPage?.total ?? currentSession.messages.length) > 8 && (
-            <button className="toolbar-button" aria-expanded={minimapOpen}
-              onClick={() => setMinimapOpen(open => !open)}>{t('chat.minimap')}</button>
-          )}
+          {!currentSession.draft && <Suspense fallback={null}><ConversationActions key={configurationKey} active={activeTop}
+            toggle={kind => void openTop(kind)} closeTop={closeTop} navigation={sessions.length > 1}
+            previous={previousSession && (() => navigateToSession(previousSession.id))} next={nextSession && (() => navigateToSession(nextSession.id))}
+            side={canOpenSide ? () => setSidePanel({ view: interactionView, open: !openedSide?.open }) : undefined}
+            sideOpen={!!openedSide?.open} map={(historyPage?.total ?? currentSession.messages.length) > 8} /></Suspense>}
           {(active || compacting) && <button className="stop-button" onClick={() => void stop()}>{stopLabel}</button>}
         </div>
       </header>
@@ -2174,28 +2162,7 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
           }
         }} t={t} />}
 
-      {!currentSession.draft && (
-        <nav className="mobile-chat-actions" aria-label={t('chat.mobileActions')}>
-          {sessions.length > 1 && <>
-            <button disabled={!previousSession} onClick={() => previousSession && navigateToSession(previousSession.id)}>
-              <span>{t('session.previous')}</span>
-            </button>
-            <button disabled={!nextSession} onClick={() => nextSession && navigateToSession(nextSession.id)}>
-              <span>{t('session.next')}</span>
-            </button>
-          </>}
-          {canOpenSide && <button aria-expanded={openedSide?.open === true}
-            onClick={() => setSidePanel({ view: interactionView, open: !openedSide?.open })}><span>{t('side.title')}</span></button>}
-          <button onClick={() => void toggleBranches()}><span>{t('session.branches')}</span></button>
-          <button onClick={() => void toggleCapabilities()}><span>{t('chat.context')}</span></button>
-          <button onClick={() => void toggleInfo()}><span>{t('session.info')}</span></button>
-          {(historyPage?.total ?? currentSession.messages.length) > 8 && (
-            <button aria-expanded={minimapOpen} onClick={() => setMinimapOpen(open => !open)}><span>{t('chat.minimap')}</span></button>
-          )}
-        </nav>
-      )}
-
-      {branchesOpen && (
+      {activeTop === 'branches' && (
         <nav className="branch-panel" aria-label={t('session.branches')}>
           {!currentSession.draft && !currentSession.sideChat && currentSession.metadata?.subagent !== true && (
             <Suspense fallback={null}><SessionHistory key={interactionView} id={currentSession.id}
@@ -2212,18 +2179,18 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
         </nav>
       )}
 
-      {capabilitiesOpen && capabilities && (!capabilities.promptInspection || capabilities.promptInspection.sessionId === currentSession.id) && (
+      {activeTop === 'context' && capabilities && (!capabilities.promptInspection || capabilities.promptInspection.sessionId === currentSession.id) && (
         <Suspense fallback={null}><PromptInspection capabilities={capabilities} displayToolName={displayToolName} /></Suspense>
       )}
 
-      {infoOpen && info && <Suspense fallback={null}><SessionInfoPanel info={info} branch={workspace?.git?.branch}
-        close={() => setInfoOpen(false)} t={t} /></Suspense>}
+      {activeTop === 'info' && info && <Suspense fallback={null}><SessionInfoPanel info={info} branch={workspace?.git?.branch}
+        close={dismissTop} t={t} /></Suspense>}
 
       <div className="messages-region">
-      {minimapOpen && <Suspense fallback={null}>
+      {activeTop === 'map' && <Suspense fallback={null}>
         <ConversationMinimap id={currentSession.id} messages={currentSession.messages}
           total={historyPage?.total ?? currentSession.messages.length} gaps={historyGaps}
-          close={() => setMinimapOpen(false)} bottom={scrollToBottom} select={scrollToMessage} displayToolName={displayToolName} />
+          close={dismissTop} bottom={scrollToBottom} select={scrollToMessage} displayToolName={displayToolName} />
       </Suspense>}
 
       <div ref={messagesContainerRef} className="messages-container" role="log" aria-label={t('chat.conversation')}

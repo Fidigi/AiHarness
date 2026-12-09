@@ -249,7 +249,7 @@ test.describe('Sessions', () => {
     expect(api.requests.some(request => request.path === '/api/sessions/long-history/messages')).toBe(true);
 
     await page.getByRole('button', { name: 'Conversation map' }).first().click();
-    const minimap = page.getByLabel('Conversation map');
+    const minimap = page.getByRole('complementary', { name: 'Conversation map' });
     await expect(minimap).toContainText('160 of 400 loaded');
     await expect(minimap.getByRole('link', { name: 'Download full history' }))
       .toHaveAttribute('href', '/api/sessions/long-history/export?format=json');
@@ -373,9 +373,14 @@ test.describe('Sessions', () => {
     };
     await installMockApi(page, { sessions: [session] });
     await page.goto('/chat/diagnostics');
+    const branches = page.getByRole('button', { name: 'Branches', exact: true });
+    await branches.click();
+    await expect(page.getByRole('navigation', { name: 'Branches' })).toBeVisible();
     await page.getByRole('button', { name: 'Information' }).click();
+    await expect(page.getByRole('navigation', { name: 'Branches' })).toBeHidden();
+    await expect(branches).toHaveAttribute('aria-expanded', 'false');
 
-    const info = page.getByLabel('Information');
+    const info = page.getByRole('complementary', { name: 'Information' });
     await expect(info).toContainText('diagnostics.jsonl');
     await expect(info).toContainText('/workspace');
     await expect(info).toContainText('feature/info');

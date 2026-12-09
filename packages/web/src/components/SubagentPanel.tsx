@@ -10,7 +10,7 @@ function terminal(status: SubagentRunSnapshot['status']): boolean {
   return ['completed', 'failed', 'stopped'].includes(status);
 }
 
-interface SubagentPanelProps { parentSessionId: string; parentLinkId?: string }
+interface SubagentPanelProps { parentSessionId: string; parentLinkId?: string; open: boolean; toggle: () => void; close: () => void }
 
 export function SubagentPanel(props: SubagentPanelProps) {
   const workspace = useSessionStore(state => state.workspace);
@@ -24,7 +24,6 @@ function ScopedSubagentPanel(props: SubagentPanelProps) {
   const navigate = useNavigate();
   const workspace = useSessionStore(state => state.workspace);
   const [runs, setRuns] = useState<SubagentRunSnapshot[]>([]);
-  const [open, setOpen] = useState(false);
   const [error, setError] = useState('');
   const owner = useRef<AbortController | undefined>(undefined);
   const revision = useRef(0);
@@ -52,9 +51,8 @@ function ScopedSubagentPanel(props: SubagentPanelProps) {
   }, [props.parentSessionId, t]);
 
   const openPanel = async () => {
-    const next = !open;
-    setOpen(next);
-    if (!next) return;
+    props.toggle();
+    if (props.open) return;
     const controller = owner.current;
     if (!controller || controller.signal.aborted) return;
     const started = ++revision.current;
@@ -77,15 +75,15 @@ function ScopedSubagentPanel(props: SubagentPanelProps) {
       {props.parentLinkId && (
         <button className="subagent-parent-link" onClick={() => go(props.parentLinkId!)}>{t('subagents.backToParent')}</button>
       )}
-      <button className={`subagent-toggle ${attention ? 'attention' : ''}`} aria-expanded={open}
+      <button className={`subagent-toggle ${attention ? 'attention' : ''}`} aria-expanded={props.open}
         aria-label={t('subagents.openPanel', { count: runs.length })} onClick={() => void openPanel()}>
         <span className="subagent-toggle-label">{t('subagents.panel')}</span>
-        <span className="subagent-toggle-mobile" aria-hidden="true">A</span>
+        <span className="subagent-toggle-mobile"><Icon name="bot" /></span>
         <span className="subagent-toggle-count">{runs.length}</span>{attention > 0 && <b>{attention}</b>}
       </button>
-      {open && (
+      {props.open && (
         <aside className="subagent-panel" aria-label={t('subagents.panel')}>
-          <header><strong>{t('subagents.panel')}</strong><button onClick={() => setOpen(false)} aria-label={t('common.close')}><Icon name="close" /></button></header>
+          <header><strong>{t('subagents.panel')}</strong><button onClick={props.close} aria-label={t('common.close')}><Icon name="close" /></button></header>
           {error && <p role="alert" className="status-warning">{error}</p>}
           {!runs.length && <p>{t('subagents.none')}</p>}
           <div className="subagent-run-list">

@@ -11,7 +11,7 @@
     padding-left: env(safe-area-inset-left, 0px);
     padding-right: env(safe-area-inset-right, 0px);
   }
-  .chat-view[data-mobile-keyboard="true"] .mobile-chat-actions,
+  .chat-view[data-mobile-keyboard="true"] .conversation-actions:not(:focus-within),
   .chat-view[data-mobile-keyboard="true"] .composer-setting-scopes:not(:focus-within),
   .chat-view[data-mobile-keyboard="true"] .composer-controls > label:not(:focus-within),
   .chat-view[data-mobile-keyboard="true"] .composer-options:not(:focus-within) {

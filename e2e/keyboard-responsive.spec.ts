@@ -89,6 +89,15 @@ for (const viewport of [
       await preset.focus(); await preset.press('Escape');
       await expect(more).toBeFocused(); await expect(preset).toBeHidden();
       expect(api.requests.filter(request => request.method === 'PATCH')).toHaveLength(writes);
+      const toolbar = page.locator('.chat-toolbar');
+      const actions = toolbar.getByRole('button', { name: 'More conversation actions' });
+      await expect(toolbar.getByRole('button', { name: 'Context', exact: true })).toBeHidden();
+      await actions.focus(); await actions.press('Enter');
+      await toolbar.getByRole('button', { name: 'Information' }).click();
+      await expect(page.getByRole('complementary', { name: 'Information' })).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(page.getByRole('complementary', { name: 'Information' })).toBeHidden();
+      await expect(actions).toBeFocused();
     }
 
     const explorer = page.getByRole('region', { name: 'Workspace explorer' });

@@ -245,8 +245,9 @@ test.describe('Régression visuelle des informations de session', () => {
       const actions = scenario.width <= 959
         ? page.getByRole('navigation', { name: 'Conversation actions' })
         : page.locator('.chat-toolbar-actions');
+      if (scenario.width <= 959) await page.getByRole('button', { name: 'More conversation actions' }).click();
       await actions.getByRole('button', { name: 'Information' }).click();
-      await expect(page.getByLabel('Information')).toContainText('25.0%');
+      await expect(page.getByRole('complementary', { name: 'Information' })).toContainText('25.0%');
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(scenario.width);
       await page.addStyleTag({ content: '*, *::before, *::after { animation: none !important; transition: none !important; caret-color: transparent !important; }' });
       await page.evaluate(() => document.fonts.ready);
@@ -854,8 +855,9 @@ test.describe('Régression visuelle des historiques paginés', () => {
       const actions = scenario.width <= 959
         ? page.getByRole('navigation', { name: 'Conversation actions' })
         : page.locator('.chat-toolbar-actions');
+      if (scenario.width <= 959) await page.getByRole('button', { name: 'More conversation actions' }).click();
       await actions.getByRole('button', { name: 'Conversation map' }).click();
-      await expect(page.getByLabel('Conversation map')).toContainText('160 of 180 loaded');
+      await expect(page.getByRole('complementary', { name: 'Conversation map' })).toContainText('160 of 180 loaded');
       await expect(page.getByRole('button', { name: /Back to bottom \(\d+\)/ })).toHaveCount(0);
       // Role prefixes remain accessible, not extra grid cells that displace previews.
       expect(await page.locator('.minimap-entry').evaluateAll(entries => entries.every(entry => {

@@ -156,7 +156,7 @@ for (const scenario of [
         await expect(composer).toBeFocused();
         await expect(page.getByRole('combobox', { name: 'Select the model', exact: true })).toBeHidden();
         await expect(chat.locator('.composer-setting-scopes')).toBeHidden();
-        await expect(chat.locator('.mobile-chat-actions')).toBeHidden();
+        await expect(chat.getByRole('button', { name: 'More conversation actions' })).toBeHidden();
         const send = page.getByRole('button', { name: 'Send', exact: true });
         await expect(send).toBeVisible();
         const actionRoles = await send.evaluate(button => {
