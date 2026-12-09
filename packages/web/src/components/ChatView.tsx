@@ -95,6 +95,7 @@ const PromptInspection = lazy(() => import('./PromptInspection').catch(() => ({ 
 } })));
 const SessionRead = lazy(() => import('./SessionRead').catch(() => ({ default: () => null })));
 const SideChatPanel = lazy(() => import('./SideChatPanel'));
+const ChildHistoryPanel = lazy(() => import('./ChildHistoryPanel'));
 const SessionInfoPanel = lazy(() => import('./SessionInfoPanel'));
 const SessionHistory = lazy(() => import('./SessionHistory'));
 const ConversationMinimap = lazy(() => import('./ConversationMinimap'));
@@ -312,6 +313,7 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout }: C
   const [branches, setBranches] = useState<Array<{ id: string; title?: string; parentId?: string; depth: number }>>([]);
   const [info, setInfo] = useState<SessionInfo>();
   const [sidePanel, setSidePanel] = useState<{ view: string; open: boolean; id?: string; seed?: string }>();
+  const [preview, setPreview] = useState<{ view: string; child: string }>();
   const openingSide = useRef<AbortController | undefined>(undefined);
   const [commandRun, setCommandRun] = useState<CommandSnapshot>();
   const [paletteFrame, setPaletteFrame] = useState<{view:string;items:PaletteItem[]}>();
@@ -1225,8 +1227,10 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout }: C
   const sideKey = canOpenSide ? `aih-side-view:${JSON.stringify([workspace!.cwd, currentSession.id])}` : undefined;
   const savedSide = useMemo(() => sideKey && readSidePreference(sideKey) === 'open' ? { open: true, id: undefined } : undefined, [sideKey, interactionView]);
   const openedSide = sidePanel?.view === interactionView ? sidePanel : sideTarget ? { open: true, id: sideTarget } : savedSide;
+  const childPreview = canOpenSide && preview?.view === interactionView ? preview.child : undefined;
   const showSide = (open: boolean, id?: string, seed?: string) => {
     if (!sideKey) return;
+    setPreview(undefined);
     setSidePanel({ view: interactionView, open, id, seed });
     writeSidePreference(sideKey, open ? 'open' : undefined);
     if (!open) {
@@ -2121,12 +2125,13 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout }: C
             toggle={() => void openTop('agents')} close={dismissTop} parentSessionId={currentSession.metadata?.subagent === true && currentSession.parentId
               ? currentSession.parentId
               : currentSession.id}
-            parentLinkId={currentSession.metadata?.subagent === true ? currentSession.parentId : undefined} /></Suspense>}
+            parentLinkId={currentSession.metadata?.subagent === true ? currentSession.parentId : undefined}
+            preview={canOpenSide ? child => { closeTop(); setPreview({ view: interactionView, child }); } : undefined} /></Suspense>}
           {!currentSession.draft && <Suspense fallback={null}><ConversationActions key={configurationKey} active={activeTop}
             toggle={kind => void openTop(kind)} closeTop={closeTop} navigation={sessions.length > 1}
             previous={previousSession && (() => navigateToSession(previousSession.id))} next={nextSession && (() => navigateToSession(nextSession.id))}
-            side={canOpenSide ? () => showSide(!openedSide?.open) : undefined}
-            sideOpen={!!openedSide?.open} map={(historyPage?.total ?? currentSession.messages.length) > 8} /></Suspense>}
+            side={canOpenSide ? () => showSide(!!childPreview || !openedSide?.open) : undefined}
+            sideOpen={!childPreview && !!openedSide?.open} map={(historyPage?.total ?? currentSession.messages.length) > 8} /></Suspense>}
           {(active || compacting) && <button className="stop-button" onClick={() => void stop()}>{stopLabel}</button>}
         </div>
       </header>
@@ -2512,7 +2517,11 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout }: C
         </div>
       </form>
     </div>
-    {canOpenSide && sideKey && openedSide?.open && <Suspense fallback={null}><SideChatPanel key={interactionView} viewKey={sideKey} cwd={workspace!.cwd} parentId={currentSession.id}
+    {childPreview && <Suspense fallback={null}><ChildHistoryPanel key={`${interactionView}:${childPreview}`}
+      childId={childPreview} parentId={currentSession.id} cwd={workspace!.cwd} close={() => {
+        setPreview(undefined); toolbar.current?.querySelector<HTMLButtonElement>('.subagent-toggle')?.focus();
+      }} /></Suspense>}
+    {!childPreview && canOpenSide && sideKey && openedSide?.open && <Suspense fallback={null}><SideChatPanel key={interactionView} viewKey={sideKey} cwd={workspace!.cwd} parentId={currentSession.id}
       targetId={openedSide.id} targetMessageId={openedSide.id === sideTarget ? sideQuery.get('sideMessage') ?? undefined : undefined}
       seed={sidePanel?.view === interactionView ? sidePanel.seed : undefined}
       changeAddress={next => {

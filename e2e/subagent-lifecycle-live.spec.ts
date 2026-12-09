@@ -3,6 +3,36 @@ import AxeBuilder from '@axe-core/playwright';
 import { subagentServer } from '../tests/fixtures/web06-subagents';
 import { selectSubagentProfile } from './fixtures/settings-navigation';
 
+test('saved child preview shares the side pane without navigating or dispatching a second run', async ({ page }) => {
+  const f = await subagentServer();
+  try {
+    await f.trustAndLoad();
+    expect((await page.request.post(f.base() + '/api/auth/login', { data: { token: f.admin } })).ok()).toBe(true);
+    await reserveReadBudget(page.request, f.base());
+    const started = await f.request('/api/agent/runs', 'POST', { cwd: f.cwd, provider: 'mock', input: 'delegate:sync', maxRetries: 0 });
+    expect(started.status).toBe(202); const { session } = await started.json();
+    await expect.poll(async () => (await (await f.request(`/api/agent/sessions/${session.id}/state`)).json()).run.phase).toBe('completed');
+    const [child] = await (await f.request(`/api/subagents/runs?parentSessionId=${session.id}`)).json();
+    expect((await f.request(`/api/sessions/${session.id}/side-chats`, 'POST', {})).status).toBe(201);
+    const address = `${f.base()}/chat/${session.id}?cwd=${encodeURIComponent(f.cwd)}`;
+    await page.goto(address);
+    const composer = page.getByRole('textbox', { name: 'Message composer', exact: true }); await composer.fill('Draft in the parent');
+    await page.getByRole('button', { name: 'Side chats', exact: true }).click();
+    const side = page.getByRole('textbox', { name: 'Side chat message' }); await side.fill('Draft in the side pane');
+    const calls = f.frames.length;
+    await page.locator('.subagent-toggle').click();
+    await page.getByRole('button', { name: 'View in panel', exact: true }).click();
+    const panel = page.getByRole('complementary', { name: 'Child agent history', exact: true });
+    await expect(panel.getByRole('log')).toContainText('CHILD_RESULT_é😀');
+    await expect(panel.getByRole('link', { name: 'Open details', exact: true })).toHaveAttribute('href', `/chat/${child.childSessionId}?cwd=${encodeURIComponent(f.cwd)}`);
+    await expect(panel.getByRole('textbox')).toHaveCount(0); await expect(side).toHaveCount(0);
+    await expect(page).toHaveURL(address); await expect(composer).toHaveValue('Draft in the parent');
+    await panel.getByRole('button', { name: 'Close', exact: true }).click();
+    await expect(panel).toHaveCount(0); await expect(side).toHaveValue('Draft in the side pane');
+    expect(f.frames).toHaveLength(calls);
+  } finally { await f.close(); }
+});
+
 for (const scene of [
   { locale: 'en', theme: 'light', width: 1280 }, { locale: 'fr', theme: 'dark', width: 1280 },
   { locale: 'en', theme: 'dark', width: 390 }, { locale: 'fr', theme: 'light', width: 390 },

@@ -35,7 +35,7 @@ function terminal(status: SubagentRunSnapshot['status']): boolean {
   return ['completed', 'failed', 'stopped'].includes(status);
 }
 
-interface SubagentPanelProps { parentSessionId: string; parentLinkId?: string; open: boolean; toggle: () => void; close: () => void }
+interface SubagentPanelProps { parentSessionId: string; parentLinkId?: string; open: boolean; toggle: () => void; close: () => void; preview?: (childId: string) => void }
 
 export function SubagentPanel(props: SubagentPanelProps) {
   const workspace = useSessionStore(state => state.workspace);
@@ -127,6 +127,7 @@ function ScopedSubagentPanel(props: SubagentPanelProps) {
                 {run.error && <p className="status-warning">{run.error}</p>}
                 <footer>
                   <button onClick={() => go(run.childSessionId)}>{t('subagents.open')}</button>
+                  {props.preview && <button onClick={() => props.preview!(run.childSessionId)}>{locale.startsWith('fr') ? 'Voir dans le panneau' : 'View in panel'}</button>}
                   {!terminal(run.status) && <button disabled={run.phase === 'stopping'} onClick={async () => {
                     const controller = owner.current;
                     if (!controller || controller.signal.aborted) return;

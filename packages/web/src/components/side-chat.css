@@ -28,4 +28,6 @@
 @media (max-width: 760px) {
   .main-content:has(> .side-chat-panel) { position: relative; }
   .side-chat-panel { position: absolute; inset: 0; z-index: 6; border: 0; }
+  .main-content:has(> .child-history-panel) { flex-direction: column; }
+  .child-history-panel { position: static; flex: 0 1 44%; border-block-start: 1px solid var(--border-color); }
 }

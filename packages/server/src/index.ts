@@ -1014,6 +1014,13 @@ export function createApp(config?: ServerConfig): express.Application {
         }
         if (session.cwd !== expectedCwd) { res.status(409).json({ error: 'Conversation checkout changed.', code: 'SESSION_CHECKOUT_CHANGED' }); return; }
       }
+      if (req.query.expectedParentId !== undefined) {
+        const parent = optionalSessionString(req.query.expectedParentId, 256);
+        if (!expectedCwd || !parent) { res.status(400).json({ error: 'Invalid child journal scope.' }); return; }
+        if (session.parentId !== parent || session.metadata?.subagent !== true) {
+          res.status(409).json({ error: 'Not a child of this conversation.', code: 'SESSION_FAMILY_CHANGED' }); return;
+        }
+      }
       await configurationStore.load();
       const before = optionalSessionString(req.query.before, 256);
       const around = optionalSessionString(req.query.around, 256);
