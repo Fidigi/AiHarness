@@ -27,6 +27,7 @@ import { composerKeySubmits } from './composer-submit';
 import ComposerOptions from './ComposerOptions';
 import type { TopPanel } from './ConversationActions';
 import { readSidePreference, writeSidePreference } from './side-view';
+import { sessionLinkTo } from './session-address';
 import { clipboardTextToMarkdown } from './markdown-paste';
 import { getMarkdownListContinuation } from './markdown-list-continuation';
 import { InteractionPresentationLedger } from '../services/interaction-presentation';
@@ -1238,8 +1239,8 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
   useEffect(() => () => { openingSide.current?.abort(); openingSide.current = undefined; }, [interactionView]);
   useEffect(() => {
     const side = currentSession?.sideChat;
-    if (side && id === currentSession.id) navigate(`/chat/${encodeURIComponent(side.parentSessionId)}?side=${encodeURIComponent(id)}`, { replace: true });
-  }, [id, currentSession, navigate]);
+    if (side && id === currentSession.id) navigate(sessionLinkTo(side.parentSessionId, currentSession.cwd, locationMessageId(location.hash), id), { replace: true });
+  }, [id, currentSession, location.hash, navigate]);
   const canSend = Boolean((input.trim() || attachments.length) && currentSession && !currentSession.sideChat && workspaceOperationTrusted
     && !starting && !busyCompacting && (!stagedEdit || !active) && (!currentSession.draft || configurationReadyFor === configurationKey));
   const status = busyCompacting

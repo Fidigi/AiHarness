@@ -319,6 +319,10 @@ test('side draft survives visiting another conversation and returning to the par
   await toggle.click(); await expect(selected).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'First detour', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await expect(side).toHaveValue('');
+  const entry = (await state(page, first.id)).session.messages[0]!.id;
+  await page.goto(`${base}/chat/${first.id}?cwd=${encodeURIComponent(cwd)}#${encodeURIComponent(entry)}`);
+  await expect(page).toHaveURL(`${address}&side=${encodeURIComponent(first.id)}&sideMessage=${encodeURIComponent(entry)}`);
+  await expect(side).toHaveValue('');
 });
 
 async function openNavigation(page: Page) {
