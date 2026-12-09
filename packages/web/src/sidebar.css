@@ -30,8 +30,26 @@
 .directory-create-dialog footer { display: flex; justify-content: flex-end; gap: .6rem; margin-top: 1.25rem; }
 /* Native links retain the Sidebar's existing control presentation. */
 .sidebar-nav a.session-main { display: block; width: 100%; border: 0; border-radius: 4px; color: var(--text-primary); background: transparent; text-align: left; text-decoration: none; font: 400 13.3333px Arial, sans-serif; cursor: pointer; }
-.sidebar-nav a.session-main:hover, .sidebar-nav a.session-new-tab:hover { background: var(--surface-hover); }
-.session-actions a.session-new-tab { align-self: center; padding: .35rem; border-radius: 4px; color: var(--text-secondary); text-decoration: none; font: 400 13.3333px Arial, sans-serif; }
+.sidebar-nav a.session-main:hover { background: var(--surface-hover); }
+.sidebar-nav li { border-radius: 6px; margin-bottom: .15rem; content-visibility: auto; contain-intrinsic-block-size: 32px; }
+.sidebar-nav li.active { background: var(--surface-selected); box-shadow: inset 3px 0 var(--text-link); }
+.session-row { display: flex; align-items: stretch; }
+.sidebar-nav li .session-main { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .3rem; min-width: 0; min-height: 32px; flex: 1; padding: .3rem .5rem; }
+.session-main span, .session-main small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.session-main .session-title { display: flex; align-items: center; gap: .2rem; }
+.session-unread { color: var(--text-link); font-size: .65rem; }
+.session-main small { max-width: 6em; color: var(--text-secondary); }
+.session-actions { display: flex; align-items: center; visibility: hidden; }
+.session-row:hover .session-actions, .session-row:focus-within .session-actions, li.active .session-actions { visibility: visible; }
+.sidebar-nav li .session-actions button { width: auto; padding: .35rem; }
+.session-rename { display: flex; padding: .45rem; }
+.session-rename input { min-width: 0; flex: 1; background: var(--surface-input); color: var(--text-primary); border: 1px solid var(--border-control); border-radius: 4px; padding: .45rem; }
+.sidebar-nav li .session-rename button { width: auto; padding: .35rem; }
+@media (hover: none), (pointer: coarse) {
+  .session-actions { visibility: visible; }
+  .sidebar-nav li .session-main, .sidebar-nav li .session-actions button { min-height: 44px; }
+  .sidebar-nav li .session-actions button { min-width: 44px; }
+}
 .search-results a.session-search-link { display: block; width: 100%; padding: .55rem; border: 0; border-radius: 4px; color: var(--text-primary); background: transparent; text-align: left; text-decoration: none; font: 400 13.3333px Arial, sans-serif; cursor: pointer; }
 .search-results a.session-search-link:hover, .search-results a.session-search-link:focus-visible { background: var(--surface-hover); }
 .sidebar .search-results small { color: var(--text-secondary); }

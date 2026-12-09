@@ -95,7 +95,10 @@ async function exercise(page: Page, prefix: string, locale: string, theme: strin
       else if (activation === 'middle') await link.click({ button: 'middle' });
       else {
         await link.hover();
-        await link.locator('..').getByRole('link', { name: /^(Open conversation in a new tab|Ouvrir la conversation dans un nouvel onglet)$/ }).click();
+        await link.locator('..').getByRole('button', { name: /^(Conversation actions|Actions de conversation)$/ }).click();
+        const tab = page.getByRole('menuitem', { name: /^(Open conversation in a new tab|Ouvrir la conversation dans un nouvel onglet)$/ });
+        await expect(tab).toHaveAttribute('href', href!);
+        await tab.click();
       }
       const popup = await popupPromise;
       try {

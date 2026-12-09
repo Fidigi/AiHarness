@@ -6,16 +6,18 @@ import { useEscapeLayer } from '../hooks/useEscapeLayer';
 import { useSessionStore, type StoredSession } from '../store/session-store';
 import { copyDisplayedSession } from '../services/session-row-copy';
 import { captureDisplayedSessionCopyTarget } from './session-row-copy-target';
-import { sessionLinkTo } from './session-links';
+import { SessionLink, sessionLinkTo } from './session-links';
+import { sessionLinkMessages } from './session-link-messages';
 import './session-row-copy.css';
 import { Icon } from './Icon';
 
 /** Lazy presentation only. Native popover keeps its DOM inside the Sidebar's
  * focus boundary while painting outside the scrolling list. No source runtime. */
-export default function SessionRowCopyMenu({ session, inactive, onRequestClose }: {
+export default function SessionRowCopyMenu({ session, inactive, onRequestClose, rename, autoName, generating, remove }: {
   session: StoredSession; inactive: boolean; onRequestClose?: () => void;
+  rename: () => void; autoName: () => void; generating: boolean; remove: () => void;
 }) {
-  const { locale } = useI18n(), navigate = useNavigate(), location = useLocation(), id = useId();
+  const { t, locale } = useI18n(), navigate = useNavigate(), location = useLocation(), id = useId();
   const copy = locale.startsWith('fr') ? {
     menu: 'Actions de conversation', action: 'Copier jusqu’à l’entrée affichée',
     unavailable: 'Une entrée enregistrée de cette conversation est requise.',
@@ -50,7 +52,12 @@ export default function SessionRowCopyMenu({ session, inactive, onRequestClose }
     const element = popover.current;
     const toggled = (event: Event) => {
       const opened = (event as ToggleEvent).newState === 'open'; setOpen(opened);
-      if (opened && element) (element.querySelector<HTMLButtonElement>('button:not(:disabled)') ?? element).focus();
+      if (opened && element) {
+        const rect = invoker.current!.getBoundingClientRect();
+        element.style.left = `${Math.round(Math.max(8, Math.min(rect.right - element.offsetWidth, innerWidth - element.offsetWidth - 8)))}px`;
+        element.style.top = `${Math.round(Math.max(8, Math.min(rect.bottom + 4, innerHeight - element.offsetHeight - 8)))}px`;
+        (element.querySelector<HTMLElement>('[role="menuitem"]:not(:disabled)') ?? element).focus();
+      }
     };
     element?.addEventListener('toggle', toggled);
     return () => { element?.removeEventListener('toggle', toggled); };
@@ -65,15 +72,7 @@ export default function SessionRowCopyMenu({ session, inactive, onRequestClose }
     if (popover.current?.matches(':popover-open')) popover.current.hidePopover();
   }, popover);
 
-  const toggle = () => {
-    const element = popover.current, button = invoker.current;
-    if (!element || !button) return;
-    const rect = button.getBoundingClientRect();
-    // Keep the fixed popup origin on CSS pixels, not fractional row layout.
-    // Native viewport clamps and the owning Sidebar/focus boundary stay exact.
-    element.style.left = `${Math.round(Math.max(8, Math.min(rect.right - 220, window.innerWidth - 228)))}px`;
-    element.style.top = `${Math.round(Math.max(8, Math.min(rect.bottom + 4, window.innerHeight - 110)))}px`;
-  };
+  const dismiss = () => { if (popover.current?.matches(':popover-open')) popover.current.hidePopover(); };
   const performCopy = async () => {
     // All target primitives are owned before the first await. Never refresh a
     // missing leaf from later source state, the last message or the current page.
@@ -101,15 +100,30 @@ export default function SessionRowCopyMenu({ session, inactive, onRequestClose }
       }
     }
   };
-  return <div className="session-row-copy" ref={wrapper}>
-    <button type="button" ref={invoker} disabled={!owner || inactive} aria-label={copy.menu} title={copy.menu}
-      aria-haspopup="menu" aria-expanded={open} aria-controls={id} popoverTarget={id} onClick={toggle}><Icon name="more" /></button>
-    {owner && createPortal(<div id={id} ref={popover} popover="auto" tabIndex={-1} className="session-row-copy-menu" role="menu" aria-label={copy.menu}>
+  const menu = <div id={id} ref={popover} popover="auto" tabIndex={-1} className="session-row-copy-menu" role="menu" aria-label={copy.menu}
+    onKeyDown={event => {
+      if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
+      const items = Array.from(event.currentTarget.querySelectorAll<HTMLElement>('[role="menuitem"]:not(:disabled)'));
+      const index = items.indexOf(document.activeElement as HTMLElement);
+      event.preventDefault();
+      items[event.key === 'Home' ? 0 : event.key === 'End' ? items.length - 1
+        : (index + (event.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length]?.focus();
+    }}>
       <button type="button" role="menuitem" disabled={!eligible || pending} onClick={() => void performCopy()}>
-        {pending ? copy.pending : copy.action}
+        <Icon name="copy" /> {pending ? copy.pending : copy.action}
       </button>
       {!eligible && <p>{copy.unavailable}</p>}
+      {!session.draft && <SessionLink className="session-new-tab" role="menuitem" sessionId={session.id} cwd={session.cwd || workspace?.cwd}
+        target="_blank" rel="noopener noreferrer" aria-label={sessionLinkMessages(locale).sessionTab} onClick={dismiss}>
+        <Icon name="external-link" /> {sessionLinkMessages(locale).sessionTab}</SessionLink>}
+      <button role="menuitem" aria-label={t('session.rename')} onClick={() => { dismiss(); rename(); }}><Icon name="edit" /> {t('session.rename')}</button>
+      {!session.draft && <button role="menuitem" disabled={generating} onClick={() => { dismiss(); autoName(); }}><Icon name="bot" /> {t('session.autoName')}</button>}
+      <button role="menuitem" aria-label={t('session.delete')} onClick={() => { dismiss(); remove(); }}><Icon name="trash" /> {t('session.delete')}</button>
       {error && <p role="alert">{error}</p>}
-    </div>, owner)}
+    </div>;
+  return <div className="session-row-copy" ref={wrapper}>
+    <button type="button" ref={invoker} disabled={!owner || inactive} aria-label={copy.menu} title={copy.menu}
+      aria-haspopup="menu" aria-expanded={open} aria-controls={id} popoverTarget={id}><Icon name="more" /></button>
+    {owner ? createPortal(menu, owner) : menu}
   </div>;
 }

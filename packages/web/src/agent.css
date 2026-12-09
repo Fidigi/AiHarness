@@ -26,20 +26,6 @@
 .search-results span { margin: .2rem 0; font-size: .78rem; }
 .search-results small { color: var(--text-secondary); }
 .search-results mark { color: var(--text-primary); background: var(--surface-selected); }
-.sidebar-nav li { border-radius: 6px; margin-bottom: .2rem; content-visibility: auto; contain-intrinsic-block-size: 48px; }
-.session-unread { color: var(--text-link); font-size: .65rem; }
-.sidebar-nav li.active { background: var(--surface-selected); box-shadow: inset 3px 0 var(--text-link); }
-.session-row { display: flex; align-items: stretch; }
-.sidebar-nav li .session-main { min-width: 0; flex: 1; padding: .65rem; }
-.session-main span, .session-main small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.session-main small { color: var(--text-secondary); margin-top: .2rem; }
-.session-title { display: flex !important; gap: .3rem; }
-.session-actions { display: none; align-items: center; padding-right: .2rem; }
-.session-row:hover .session-actions, .session-row:focus-within .session-actions { display: flex; }
-.sidebar-nav li .session-actions button { width: auto; padding: .35rem; }
-.session-rename { display: flex; padding: .45rem; }
-.session-rename input { min-width: 0; flex: 1; background: var(--surface-input); color: var(--text-primary); border: 1px solid var(--border-control); border-radius: 4px; padding: .45rem; }
-.sidebar-nav li .session-rename button { width: auto; padding: .35rem; }
 
 /* Modal directory picker */
 .modal-backdrop { position: fixed; z-index: 50; inset: 0; display: grid; place-items: center; padding: 1rem; background: rgba(5, 8, 20, .75); }

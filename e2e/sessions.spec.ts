@@ -101,7 +101,8 @@ test.describe('Sessions', () => {
     page.once('dialog', dialog => dialog.accept());
     const draftRow = page.locator('.session-row').filter({ hasText: 'Untitled' });
     await draftRow.hover();
-    await draftRow.getByRole('button', { name: 'Delete' }).click();
+    await draftRow.getByRole('button', { name: 'Conversation actions' }).click();
+    await page.getByRole('menuitem', { name: 'Delete conversation' }).click();
     await expect(page.getByRole('button', { name: 'Untitled' })).toHaveCount(0);
     expect(api.requests.some(request => request.method === 'DELETE' && request.path.startsWith('/api/sessions/'))).toBe(false);
   });
@@ -161,14 +162,17 @@ test.describe('Sessions', () => {
     await page.goto('/');
     let row = page.locator('.session-row').filter({ hasText: 'Ancien titre' });
     await row.hover();
-    await row.getByRole('button', { name: 'Generate title' }).click();
+    await expect(row.locator('.session-actions :is(a, button):visible')).toHaveCount(1);
+    await row.getByRole('button', { name: 'Conversation actions' }).click();
+    await page.getByRole('menuitem', { name: 'Generate title' }).click();
     await expect(page.getByRole('link', { name: 'Generated conversation title' })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Generated conversation title' })).toHaveAttribute('href', '/chat/managed?cwd=%2Fworkspace');
     expect(api.requests.some(request => request.method === 'POST' && request.path === '/api/sessions/managed/auto-name')).toBe(true);
 
     row = page.locator('.session-row').filter({ hasText: 'Generated conversation title' });
     await row.hover();
-    await row.getByRole('button', { name: 'Rename conversation' }).click();
+    await row.getByRole('button', { name: 'Conversation actions' }).click();
+    await page.getByRole('menuitem', { name: 'Rename conversation' }).click();
     await page.getByRole('textbox', { name: 'Rename conversation' }).fill('Nouveau titre');
     await page.getByRole('button', { name: 'Save' }).click();
     await expect(page.getByRole('link', { name: 'Nouveau titre' })).toBeVisible();
@@ -178,7 +182,8 @@ test.describe('Sessions', () => {
     page.once('dialog', dialog => dialog.accept());
     const renamedRow = page.locator('.session-row').filter({ hasText: 'Nouveau titre' });
     await renamedRow.hover();
-    await renamedRow.getByRole('button', { name: 'Delete' }).click();
+    await renamedRow.getByRole('button', { name: 'Conversation actions' }).click();
+    await page.getByRole('menuitem', { name: 'Delete conversation' }).click();
     await expect(page.getByRole('link', { name: 'Nouveau titre' })).toHaveCount(0);
     expect(api.requests.some(request => request.method === 'DELETE' && request.path === '/api/sessions/managed')).toBe(true);
   });
@@ -201,7 +206,8 @@ test.describe('Sessions', () => {
 
     const row = page.locator('.session-row').filter({ hasText: 'Parent conversation' });
     await row.hover();
-    await row.getByRole('button', { name: 'Delete conversation' }).click();
+    await row.getByRole('button', { name: 'Conversation actions' }).click();
+    await page.getByRole('menuitem', { name: 'Delete conversation' }).click();
     await expect(page.getByRole('link', { name: 'Parent conversation' })).toHaveCount(0);
     await expect(page.getByRole('link', { name: 'Child branch' })).toHaveCount(0);
     await expect(page.getByRole('link', { name: 'Nested branch' })).toHaveCount(0);

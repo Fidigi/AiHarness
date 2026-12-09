@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState, type MouseEvent, type Ref } from 'react';
+import { useEffect, useMemo, useRef, useState, type MouseEvent, type Ref } from 'react';
 import type { GitWorktree, WorkspaceDescriptor } from '@ai-harness/core';
 import { useSidebarOrganisation } from '../hooks/useSidebarOrganisation';
 import { organisedSessions, organisationMessages, sidebarFamilyId } from './sidebar-organisation';
@@ -34,7 +34,7 @@ import LinkedDirectoryBoundary from './LinkedDirectoryBoundary';
 import { isPlainLinkActivation, projectLinkTo, SessionLink, sessionLinkTo, type SessionContextMenuHook } from './session-links';
 import { sessionLinkMessages } from './session-link-messages';
 
-const SessionRowCopyMenu = lazy(() => import('./SessionRowCopyMenu'));
+import SessionRowCopyMenu from './SessionRowCopyMenu';
 
 interface SidebarProps {
   isOpen: boolean;
@@ -537,7 +537,7 @@ function Sidebar({ isOpen, modal = false, inactive = false, onRequestClose, onSe
                 {run && !['completed', 'failed', 'stopped'].includes(run.phase) && <span aria-label={t('session.running')}>●</span>}
                 {session.attention && <span aria-label={t('session.attention')}>!</span>}
                 {session.unread && !sidebarReadCovers(session.unreadCheckpoint, reads.get(session.id)) && <span className="session-unread" aria-label={t('session.unread')}>●</span>}
-                {session.title || t('sidebar.untitled')}
+                <span className="session-title-text">{session.title || t('sidebar.untitled')}</span>
               </span>
               <small>{session.messagePage?.total ?? session.messages.length} · {relativeDate(session.updatedAt, locale)}</small>
             </>;
@@ -573,18 +573,10 @@ function Sidebar({ isOpen, modal = false, inactive = false, onRequestClose, onSe
                       {contents}
                     </SessionLink>}
                     <div className="session-actions">
-                      {!session.draft && <SessionLink className="session-new-tab" sessionId={session.id} cwd={session.cwd || workspace?.cwd}
-                        target="_blank" rel="noopener noreferrer" aria-label={linkMessages.sessionTab}
-                        title={linkMessages.sessionTab}><Icon name="external-link" /></SessionLink>}
-                      <button onClick={() => {
-                        setRenaming(session.id);
-                        setRenameValue(session.title || '');
-                      }} aria-label={t('session.rename')}><Icon name="edit" /></button>
-                      {!session.draft && <button disabled={Boolean(autoNaming)} onClick={() => void generateTitle(session.id)}
-                        aria-label={t('session.autoName')}>{autoNaming === session.id ? '…' : 'AI'}</button>}
-                      <button onClick={() => void remove(session.id, session.title || t('sidebar.untitled'))}
-                        aria-label={t('session.delete')}><Icon name="trash" /></button>
-                      <Suspense fallback={null}><SessionRowCopyMenu session={session} inactive={inactive} onRequestClose={onRequestClose} /></Suspense>
+                      <SessionRowCopyMenu session={session} inactive={inactive} onRequestClose={onRequestClose}
+                        rename={() => { setRenaming(session.id); setRenameValue(session.title || ''); }}
+                        generating={Boolean(autoNaming)} autoName={() => void generateTitle(session.id)}
+                        remove={() => void remove(session.id, session.title || t('sidebar.untitled'))} />
                     </div>
                   </div>
                 )}

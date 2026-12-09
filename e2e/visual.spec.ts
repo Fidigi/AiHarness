@@ -278,10 +278,12 @@ test.describe('Régression visuelle du cycle de vie des sessions', () => {
       if (scenario.width <= 959) await page.getByRole('button', { name: 'Toggle navigation' }).click();
       let row = page.locator('.session-row').filter({ hasText: 'Lifecycle parent' });
       await row.hover();
-      await row.getByRole('button', { name: 'Generate title' }).click();
+      await row.getByRole('button', { name: 'Conversation actions' }).click();
+      await page.getByRole('menuitem', { name: 'Generate title' }).click();
       row = page.locator('.session-row').filter({ hasText: 'Generated conversation title' });
       await row.hover();
-      await expect(row.getByRole('button', { name: 'Generate title' })).toBeVisible();
+      await row.getByRole('button', { name: 'Conversation actions' }).click();
+      await expect(page.getByRole('menuitem', { name: 'Generate title' })).toBeVisible();
       await expect(page.getByRole('link', { name: 'Nested branch' })).toBeVisible();
       await expect(page.getByRole('link', { name: 'Nested branch' })).toHaveAttribute('href', '/chat/visual-lifecycle-child?cwd=%2Fworkspace');
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(scenario.width);
