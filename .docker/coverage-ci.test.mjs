@@ -66,6 +66,24 @@ test('only the partial config defers thresholds, preserving all source/test/runt
   } finally { if (previous === undefined) delete process.env.COVERAGE_CONTEXT; else process.env.COVERAGE_CONTEXT = previous; }
 });
 
+test('uncovered probes retain native empty source entries but never discard nonempty or mismatched mappings', async t => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), 'aih-empty-source-'));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const file = path.join(dir, 'types.ts'), probe = `${file}?cache=42&vitest-uncovered-coverage=true`;
+  const source = 'export type Name = string;'; await writeFile(file, source);
+  const instrumenter = base.test.coverage.instrumenter({ coverageVariable: '__coverage__',
+    coverageGlobalScope: 'globalThis', coverageGlobalScopeFunc: false, ignoreClassMethods: [] });
+  const map = { version: 3, sources: [file], sourcesContent: [source], names: [], mappings: 'AAAA' };
+  instrumenter.instrumentSync('export {};', probe, map);
+  const empty = instrumenter.lastFileCoverage(); assert.equal(empty.path, file);
+  assert.deepEqual(empty.s, {}); assert.deepEqual(empty.f, {}); assert.deepEqual(empty.b, {});
+  instrumenter.instrumentSync('export {};', probe, { ...map, sourcesContent: ['different source'] });
+  assert.equal(instrumenter.lastFileCoverage().path, probe);
+  instrumenter.instrumentSync('export const name = "x";', probe, map);
+  const nonempty = instrumenter.lastFileCoverage(); assert.equal(nonempty.path, probe);
+  assert.ok(Object.keys(nonempty.s).length); assert.ok(nonempty.inputSourceMap);
+});
+
 test('four native receipts and disjoint file plans corroborate terminal cases', async t => {
   const f = await fixture(t), result = await validateInputs(f.input, context, f.expected);
   assert.equal(result.cases, 4); assert.equal(result.blobs.length, 4);

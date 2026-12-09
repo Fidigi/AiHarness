@@ -1,5 +1,7 @@
 import { defineConfig } from 'vitest/config';
 import path from 'path';
+import { createRequire } from 'node:module';
+import { readFileSync } from 'node:fs';
 
 export default defineConfig({
   test: {
@@ -22,7 +24,29 @@ export default defineConfig({
       '**/e2e/**',
     ],
     coverage: {
-      provider: 'v8',
+      provider: 'istanbul',
+      instrumenter(options) {
+        // Count branches directly; ordinary runs do not load the instrumenter.
+        const { createInstrumenter } = createRequire(import.meta.url)('@vitest/istanbul-lib-instrument') as typeof import('@vitest/istanbul-lib-instrument');
+        const native = createInstrumenter({ ...options, produceSourceMap: true, autoWrap: false,
+          esModules: true, compact: false, ignoreLines: true });
+        return {
+          instrumentSync: native.instrumentSync.bind(native),
+          lastSourceMap: native.lastSourceMap.bind(native),
+          lastFileCoverage() {
+            const file = native.lastFileCoverage();
+            // Istanbul's remapper drops native empty files: there is no position to map.
+            // Only unwrap Vitest's uncovered-file probe with its unique, byte-matching source.
+            const match = /^([^?]+)\?cache=\d+&vitest-uncovered-coverage=true$/.exec(file.path);
+            if (!match || !path.isAbsolute(match[1]) || [file.s, file.f, file.b, file.statementMap, file.fnMap, file.branchMap]
+              .some(table => Object.keys(table).length)) return file;
+            const { inputSourceMap, ...empty } = file;
+            if (inputSourceMap?.sources.length !== 1 || inputSourceMap.sources[0] !== match[1]
+              || inputSourceMap.sourcesContent?.[0] !== readFileSync(match[1], 'utf8')) return file;
+            return { ...empty, path: match[1] };
+          },
+        };
+      },
       reporter: ['text', 'json', 'html'],
       reportOnFailure: true,
       include: [
