@@ -1,4 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
+import { execFileSync } from 'node:child_process';
 import { createServer, type ServerResponse } from 'node:http';
 import { access, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
@@ -176,8 +177,8 @@ async function state(page: Page, id: string) {
   const response = await page.request.get(`${base}/api/agent/sessions/${id}/state`); expect(response.status(), await response.text()).toBe(200);
   return await response.json() as { run: AgentRunSnapshot; session: { messages: Message[] }; lastSequence: number };
 }
-async function create(page: Page, title = 'Native conversation') {
-  const response = await page.request.post(`${base}/api/sessions`, { data: { cwd, title } }); expect(response.status()).toBe(201);
+async function create(page: Page, title = 'Native conversation', checkout = cwd) {
+  const response = await page.request.post(`${base}/api/sessions`, { data: { cwd: checkout, title } }); expect(response.status()).toBe(201);
   return await response.json() as { id: string };
 }
 test('project library follows exact checkout links and creates only a local project draft', async ({ page }) => {
@@ -209,6 +210,44 @@ test('project library follows exact checkout links and creates only a local proj
   await expect(page).toHaveURL(/\/chat\/draft(?:%3A|:)/);
   await expect(page.locator('.chat-toolbar small').first()).toHaveText(cwd);
   await expect(composer).toHaveValue(''); expect(writes).toEqual([]);
+});
+
+test('parallel worktrees: reopening B and stopping its run keeps A streaming and its draft intact', async ({ page }) => {
+  const main = await mkdtemp(path.join(root, 'parallel-')), linked = `${main}-linked`;
+  execFileSync('git', ['init', '-q', '-b', 'main', main]);
+  execFileSync('git', ['-C', main, '-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid', 'commit', '--allow-empty', '-qm', 'Fixture']);
+  execFileSync('git', ['-C', main, 'worktree', 'add', '-qb', 'parallel-b', linked]);
+  for (const dir of [main, linked]) expect((await page.request.post(`${base}/api/workspaces/trust`, { data: { cwd: dir, confirm: true } })).ok()).toBe(true);
+  const a = await create(page, 'Parallel A', main), b = await create(page, 'Parallel B', linked);
+  try {
+    for (const [session, dir] of [[a, main], [b, linked]] as const) {
+      const run = await page.request.post(`${base}/api/agent/runs`, { data: { sessionId: session.id, cwd: dir,
+        provider: 'reading-upstream', model: 'reading-model', input: `model:${session.id}`, maxRetries: 0 } });
+      expect(run.status(), await run.text()).toBe(202);
+      await expect.poll(() => calls.get(session.id)).toBe(1);
+    }
+    await page.goto(`${base}/chat/${a.id}?cwd=${encodeURIComponent(main)}`);
+    await expect(page.getByRole('log')).toContainText('Live reading prefix.');
+    const draft = page.getByRole('textbox', { name: 'Message composer', exact: true });
+    await draft.fill('Follow up in A only');
+    await openNavigation(page);
+    const project = page.locator('.library-project').filter({ has: page.getByRole('link', { name: /Parallel A/ }) });
+    const target = project.getByRole('link', { name: /Parallel B/ });
+    await expect(target).toContainText('Agent running');
+    await expect(target).toHaveAttribute('href', `/chat/${b.id}?cwd=${encodeURIComponent(linked)}`);
+    const opened = page.context().waitForEvent('page'); await target.click(); const tab = await opened;
+    try {
+      await expect(tab.getByRole('log')).toContainText('Live reading prefix.');
+      await tab.reload(); await expect(tab.getByRole('log')).toContainText('Live reading prefix.');
+      await expect(tab.getByRole('textbox', { name: 'Message composer', exact: true })).toHaveValue('');
+      await tab.getByRole('button', { name: 'Stop model', exact: true }).click();
+      await expect.poll(async () => (await state(page, b.id)).run.phase).toBe('stopped');
+    } finally { await tab.close(); }
+    await expect(draft).toHaveValue('Follow up in A only');
+    expect((await state(page, a.id)).run.phase).toBe('streaming');
+    await gate(`${a.id}-finish`); await expect(page.getByRole('log')).toContainText('Canonical reading complete.');
+    expect(calls.get(a.id)).toBe(1); expect(calls.get(b.id)).toBe(1);
+  } finally { await Promise.all([a, b].map(session => gate(`${session.id}-finish`))); }
 });
 
 test('removed checkout retains read-only history without rebinding the session', async ({ page }) => {
