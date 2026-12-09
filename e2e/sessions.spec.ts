@@ -45,6 +45,27 @@ for (const scenario of [
 }
 
 test.describe('Sessions', () => {
+  test('bounds checkout rows and reveals a deep-linked selection without opening neighboring transcripts', async ({ page }) => {
+    const rows = Array.from({ length: 243 }, (_, index) => mockSession(`library-${index}`, `Conversation ${index}`));
+    const api = await installMockApi(page, { sessions: rows });
+    const selected = rows[178]!;
+    await page.goto(`/chat/${selected.id}?cwd=%2Fworkspace`);
+    const nav = page.locator('.sidebar-nav');
+    const links = nav.locator('.library-checkout a.session-main');
+    await expect(links).toHaveCount(40);
+    const active = nav.locator('[aria-current="page"]'); await expect(active).toContainText(selected.title);
+    await expect(active).toBeInViewport();
+    await expect(page.getByRole('textbox', { name: 'Message composer', exact: true })).toBeVisible();
+    await nav.getByRole('button', { name: 'Previous conversations', exact: true }).click();
+    await expect(active).toHaveCount(0); await expect(links).toHaveCount(40);
+    const reveal = nav.getByRole('button', { name: 'Show selected conversation', exact: true });
+    await reveal.focus(); await page.keyboard.press('Enter');
+    await expect(active).toBeInViewport(); await expect(active).toBeFocused();
+    expect(new URL(page.url()).pathname).toBe(`/chat/${selected.id}`);
+    const neighborReads = api.requests.filter(r => /^\/api\/sessions\/library-\d+(?:\/messages)?$/.test(r.path) && !r.path.startsWith(`/api/sessions/${selected.id}`));
+    expect(neighborReads).toEqual([]);
+  });
+
   test('hydrate la liste et ouvre une conversation existante', async ({ page }) => {
     await installMockApi(page, {
       sessions: [

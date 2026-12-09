@@ -46,6 +46,9 @@
 /* Native links retain the Sidebar's existing control presentation. */
 .sidebar-nav a.session-main { display: block; width: 100%; border: 0; border-radius: 4px; color: var(--text-primary); background: transparent; text-align: left; text-decoration: none; font: 400 13.3333px Arial, sans-serif; cursor: pointer; }
 .library-project { margin-bottom: .35rem; }
+.checkout-pager { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .35rem; color: var(--text-secondary); }
+.checkout-pager button { min-width: 32px; min-height: 32px; padding: .25rem .4rem; border: 1px solid var(--border-control); border-radius: 4px; background: var(--surface-panel); color: var(--text-primary); cursor: pointer; }
+@media (pointer: coarse) { .checkout-pager button { min-width: 44px; min-height: 44px; } }
 .library-project > header, .library-checkout > header { display: flex; align-items: center; gap: .25rem; }
 .library-project header :is(button, a) { min-width: 28px; min-height: 28px; border: 0; border-radius: 4px; background: transparent; color: var(--text-secondary); cursor: pointer; }
 .library-project header :is(button, a):hover { background: var(--surface-hover); }

@@ -36,6 +36,7 @@ import { sessionLinkMessages } from './session-link-messages';
 
 import SessionRowCopyMenu from './SessionRowCopyMenu';
 import ProjectLibrary from './ProjectLibrary';
+import CheckoutRows from './CheckoutRows';
 import WorktreeForm from './WorktreeForm';
 
 interface SidebarProps {
@@ -557,8 +558,8 @@ function Sidebar({ isOpen, modal = false, inactive = false, takeCheckoutFocus, o
         <ProjectLibrary key={JSON.stringify([workspace?.id, workspace?.cwd, workspace?.operationTrusted])} workspace={workspace}
           inactive={inactive || (!workspace && !workspaceUnavailable)} refresh={libraryRefresh} organisation={organisation.state}
           archived={includeArchived} dirty={dirty} create={handleCreate}>
-        <ul>
-          {visibleSessions.map(session => {
+        <CheckoutRows rows={visibleSessions} selected={selectedSessionId} inactive={inactive}>
+          {session => {
             const run = runs[session.id];
             const active = session.id === selectedSessionId;
             const contents = <>
@@ -613,8 +614,8 @@ function Sidebar({ isOpen, modal = false, inactive = false, takeCheckoutFocus, o
                 )}
               </li>
             );
-          })}
-        </ul>
+          }}
+        </CheckoutRows>
         </ProjectLibrary>
       </nav>
 

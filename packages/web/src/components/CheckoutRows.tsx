@@ -1,0 +1,38 @@
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import type { StoredSession } from '../store/session-store';
+import { useI18n } from '../hooks/useI18n';
+import { Icon } from './Icon';
+
+const size = 40;
+
+/** Page the active checkout's row controls, not its session store or its transcripts. */
+export default function CheckoutRows({ rows, selected, inactive, children }: {
+  rows: StoredSession[]; selected?: string | null; inactive: boolean; children: (row: StoredSession) => ReactNode;
+}) {
+  const { locale } = useI18n(), fr = locale.startsWith('fr');
+  const [browsing, setBrowsing] = useState<{ selected?: string | null; page: number }>();
+  const browse = (page?: number) => setBrowsing(page === undefined ? undefined : { selected, page });
+  const list = useRef<HTMLUListElement>(null), focusSelection = useRef(false);
+  const index = rows.findIndex(row => row.id === selected), home = Math.max(0, Math.floor(index / size));
+  const last = Math.max(0, Math.ceil(rows.length / size) - 1), page = Math.min(browsing && browsing.selected === selected ? browsing.page : home, last);
+  useEffect(() => {
+    if (inactive || !last || page !== home || index < 0) return;
+    const row = list.current?.querySelector<HTMLElement>('li.active .session-main');
+    const nav = list.current?.closest('nav.sidebar-nav');
+    if (!row || !nav) return;
+    if (focusSelection.current) { row.focus({ preventScroll: true }); focusSelection.current = false; }
+    const item = row.getBoundingClientRect(), box = nav.getBoundingClientRect();
+    if (item.top < box.top) nav.scrollTop += item.top - box.top;
+    else if (item.bottom > box.bottom) nav.scrollTop += item.bottom - box.bottom;
+  }, [inactive, last, page, home, index, selected]);
+  const start = page * size;
+  return <>
+    {last > 0 && <div className="checkout-pager">
+      <button type="button" disabled={!page} aria-label={fr ? 'Conversations précédentes' : 'Previous conversations'} onClick={() => browse(page - 1)}><Icon name="chevron-left" /></button>
+      <small aria-live="polite">{start + 1}–{Math.min(start + size, rows.length)} / {rows.length}</small>
+      <button type="button" disabled={page >= last} aria-label={fr ? 'Conversations suivantes' : 'Next conversations'} onClick={() => browse(page + 1)}><Icon name="chevron-right" /></button>
+      {index >= 0 && page !== home && <button type="button" onClick={() => { focusSelection.current = true; browse(undefined); }}>{fr ? 'Afficher la conversation sélectionnée' : 'Show selected conversation'}</button>}
+    </div>}
+    <ul ref={list}>{rows.slice(start, start + size).map(children)}</ul>
+  </>;
+}
