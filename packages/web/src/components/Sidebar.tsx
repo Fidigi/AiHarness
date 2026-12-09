@@ -100,6 +100,12 @@ function Sidebar({ isOpen, modal = false, inactive = false, takeCheckoutFocus, o
   const { t, locale } = useI18n();
   const feedback = workspaceFeedback(locale);
   const linkMessages = sessionLinkMessages(locale);
+  const actionsLabel = locale.startsWith('fr') ? 'Actions de l’espace de travail' : 'Workspace actions';
+  const [utilities, setUtilities] = useState(false);
+  const utilityTrigger = useRef<HTMLButtonElement>(null);
+  const closeUtilities = () => { setUtilities(false); utilityTrigger.current?.focus(); };
+  useEscapeLayer(utilities && !inactive, 'menu', closeUtilities, utilityTrigger);
+  useEffect(() => { setUtilities(false); }, [workspace?.cwd, linkedDirectoryNavigation, inactive]);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [linkedDirectoryRequest, setLinkedDirectoryRequest] = useState<{ cwd: string; navigation: string }>();
   const linkedDirectoryOpen = Boolean(linkedDirectoryRequest && workspace?.cwd === linkedDirectoryRequest.cwd
@@ -426,21 +432,23 @@ function Sidebar({ isOpen, modal = false, inactive = false, takeCheckoutFocus, o
             <span>{projects.find(item => item.cwd === workspace?.cwd)?.name ?? workspace?.name ?? t(workspaceUnavailable ? 'workspace.choose' : 'workspace.loading')}</span>
             <small>{workspace?.git?.branch ?? workspace?.displayPath ?? workspace?.cwd ?? ''}</small>
           </button>
-          {workspace && <Link className="workspace-new-tab" to={projectLinkTo(workspace.cwd)}
-            target="_blank" rel="noopener noreferrer" title={linkMessages.projectTab}
-            aria-label={linkMessages.projectTab}><Icon name="external-link" /></Link>}
-          {workspace && fileManagerAvailable && (
-            <button className="workspace-file-manager" disabled={fileManagerOpening}
-              onClick={() => void openFileManager()} title={t('workspace.fileManager')}
-              aria-label={t('workspace.fileManager')}>
-              {fileManagerOpening ? '…' : <Icon name="external-link" />}
-            </button>
-          )}
+          {workspace && <div className="workspace-utilities" onBlur={event => {
+            if (!event.currentTarget.contains(event.relatedTarget)) setUtilities(false);
+          }}>
+            <button type="button" className="workspace-options-toggle" ref={utilityTrigger} aria-label={actionsLabel}
+              aria-expanded={utilities} aria-controls="workspace-utilities" onClick={() => setUtilities(!utilities)}><Icon name="more" /></button>
+            <div className="workspace-options-list" id="workspace-utilities" role="group" aria-label={actionsLabel} hidden={!utilities}>
+              <Link className="workspace-new-tab" to={projectLinkTo(workspace.cwd)} target="_blank" rel="noopener noreferrer"
+                aria-label={linkMessages.projectTab} onClick={closeUtilities}><Icon name="external-link" />{linkMessages.projectTab}</Link>
+              {fileManagerAvailable && <button type="button" className="workspace-file-manager" disabled={fileManagerOpening}
+                onClick={() => { closeUtilities(); void openFileManager(); }}><Icon name="folder" />{t('workspace.fileManager')}</button>}
+              <button type="button" className="workspace-linked-directories" onClick={() => {
+                closeUtilities(); setLinkedDirectoryRequest({ cwd: workspace.cwd, navigation: linkedDirectoryNavigation });
+              }}><Icon name="folder" />{linkedDirectoryMessages(locale).title}</button>
+            </div>
+          </div>}
         </div>
         {workspaceUnavailable && <p role="alert">{feedback.unavailable}</p>}
-        {workspace && <button className="workspace-linked-directories" onClick={() => setLinkedDirectoryRequest({ cwd: workspace.cwd, navigation: linkedDirectoryNavigation })}>
-          {linkedDirectoryMessages(locale).title}
-        </button>}
         {workspace && !operationTrusted(workspace) && (
           <button className="trust-warning" onClick={() => {
             setError('');

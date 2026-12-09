@@ -53,7 +53,13 @@ test.describe('Workspaces et worktrees', () => {
     await expect(page.locator('.workspace-button')).toContainText('project');
     expect(api.requests.some(request => request.method === 'POST' && request.path === '/api/sessions')).toBe(false);
 
-    await page.getByRole('button', { name: 'Open workspace in file manager' }).click();
+    const manager = page.getByRole('button', { name: 'Open workspace in file manager' });
+    const actions = page.getByRole('button', { name: 'Workspace actions', exact: true });
+    await expect(manager).toBeHidden(); await actions.press('Enter');
+    await expect(manager).toBeVisible(); await page.keyboard.press('Escape');
+    await expect(actions).toBeFocused(); await expect(manager).toBeHidden();
+    expect(api.requests.some(r => r.method === 'POST' && r.path === '/api/workspaces/file-manager')).toBe(false);
+    await actions.click(); await manager.click();
     expect(api.requests.find(request => request.method === 'POST' && request.path === '/api/workspaces/file-manager')?.body)
       .toEqual({ cwd: '/workspace/project' });
 

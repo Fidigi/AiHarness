@@ -116,6 +116,7 @@ async function exercise(page: Page, prefix: string, locale: string, theme: strin
         await page.keyboard.press('Escape'); expect(page.url()).toBe(original); await openNavigation(page);
       }
     } else if (activation === 'project') {
+      await page.getByRole('button', { name: /^(Workspace actions|Actions de l’espace de travail)$/ }).click();
       const project = page.getByRole('link', { name: /^(Open project in a new tab|Ouvrir le projet dans un nouvel onglet)$/ });
       const popupPromise = page.context().waitForEvent('page'); await project.click(); const popup = await popupPromise;
       try {

@@ -24,9 +24,13 @@
 .sidebar-projects input { width: 100%; min-width: 0; padding: .3rem; }
 .sidebar .family-selector { flex: 0 0 24px; min-height: 32px; align-self: center; }
 @media (pointer: coarse) { .sidebar-organisation button, .sidebar-organisation summary { min-height: 44px; } .sidebar .family-selector { min-height: 44px; } }
-.workspace-linked-directories { width: 100%; margin-top: .45rem; padding: .4rem; border: 1px solid var(--border-control); border-radius: 5px; color: var(--text-primary); background: var(--surface-raised); text-align: left; cursor: pointer; }
 .workspace-control { display: flex; align-items: stretch; gap: .35rem; }
-.workspace-file-manager { flex: 0 0 42px; border: 1px solid var(--border-control); border-radius: 7px; color: var(--text-primary); background: var(--surface-raised); cursor: pointer; }
+.workspace-utilities { position: relative; display: flex; }
+.workspace-options-toggle { min-width: 32px; border: 1px solid var(--border-control); border-radius: 6px; color: var(--text-primary); background: var(--surface-input); cursor: pointer; }
+.workspace-options-list:not([hidden]) { position: absolute; z-index: 15; inset: calc(100% + .25rem) 0 auto auto; width: min(225px, 72vw); padding: .25rem; border: 1px solid var(--border-control); border-radius: 6px; background: var(--surface-panel); box-shadow: 0 3px 12px #0003; }
+.workspace-options-list :is(a,button) { display: flex; align-items: center; gap: .5rem; width: 100%; min-height: 32px; padding: .35rem; border: 0; border-radius: 4px; background: transparent; color: var(--text-primary); font: inherit; text-align: start; text-decoration: none; cursor: pointer; }
+.workspace-options-list :is(a,button):hover { background: var(--surface-hover); }
+@media (pointer: coarse) { .workspace-options-toggle { min-width: 44px; } .workspace-options-list :is(a,button) { min-height: 44px; } }
 .workspace-file-manager:disabled { opacity: .55; cursor: wait; }
 .directory-footer-spacer { flex: 1; }
 .directory-truncated { margin: 0 1rem .5rem; color: var(--status-warning); font-size: .78rem; }
@@ -68,4 +72,3 @@
 .search-results a.session-search-link { display: block; width: 100%; padding: .55rem; border: 0; border-radius: 4px; color: var(--text-primary); background: transparent; text-align: left; text-decoration: none; font: 400 13.3333px Arial, sans-serif; cursor: pointer; }
 .search-results a.session-search-link:hover, .search-results a.session-search-link:focus-visible { background: var(--surface-hover); }
 .sidebar .search-results small { color: var(--text-secondary); }
-a.workspace-new-tab { display: grid; place-items: center; flex: 0 0 32px; border: 1px solid var(--border-control); border-radius: 7px; color: var(--text-primary); background: var(--surface-raised); text-decoration: none; }
