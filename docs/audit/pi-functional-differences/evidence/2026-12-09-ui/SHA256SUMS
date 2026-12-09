@@ -18,7 +18,10 @@ fffe9dbbd684ec27e35382b81b300696fac52db8cc9717d162ab38217e45aa40  ./838eda52/des
 a6711a42f68579069d8ce6e0c3a3d3d4cb49573c54909dfe8fa157f9e67838f0  ./838eda52/desktop-light.png
 3cb48a635934a571f63b61a8c0783bd47ff7af671c82e442b85e27fc7d362c4c  ./838eda52/mobile-dark.png
 5ee3699609b65c0d14cae829dc0253820cb8dea9ac99e9f1bb411368d83d40bf  ./838eda52/mobile-light.png
-59a142644c572a029f59c242a8243d151bddc714f93cad7dc1c28e4c2489fed3  ./README.md
+66c2bedb9a65f99aae265597d4599741b84fbde86ca42e8b6a65640853ea11f5  ./README.md
+e04626597a41591e52f95e4c8d04dce67faf8ff1f4ef6c339b85e8703099ac78  ./bbbc164a-root/accounting.json
+11f71b1822c83cc1a326fd3c073349b92743ee7fac6c6865e0f8d509b4748cfc  ./bbbc164a-root/container.json
+681cb720a44413e48d810d6473e2c2411c444c7d6479b031e8e54e8d38ce8a42  ./bbbc164a-root/export.json
 7d340b37272cc67bb955a808fa0b7f0487056e7b71d6a68f28089ba8efbd800f  ./bbbc164a/family-desktop-dark.png
 f3fd46d138d00f4c0b28392bf36102327d6001ad09d3b193aa6e9c1425b4e65f  ./bbbc164a/family-desktop-light.png
 bfb4015a54856ab5580aafaf3b808f0ccf0b3c65c37686565a009f32f91b5985  ./bbbc164a/family-mobile-dark.png
@@ -58,6 +61,14 @@ c56f9fc50e4e35a98226f93d9677649603b740382814eb8dbab477466c80a7f7  ./commands/4f0
 677063bea8963681c33cbbd6508dc083f0b3e93e077b8b80a4bcfdf6a4faac4f  ./commands/4f0370e5-browser.log.gz
 9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa  ./commands/4f0370e5-build.exit
 b01dfd4bae713a068011f0866cb4fb78a1362bc0f3fb41ee1e552ba25ff00f96  ./commands/4f0370e5-build.log.gz
+9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa  ./commands/530564c0-browser.exit
+edb44781a4bc8be8846eab263ca1ad877ad0ea342f06622c2c09a34c594db9b7  ./commands/530564c0-browser.log.gz
+9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa  ./commands/530564c0-build.exit
+2f7a07f228b73e264c0176d329091299637284187b0918916e8b372ef5542480  ./commands/530564c0-build.log.gz
+9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa  ./commands/530564c0-test-accessibility.exit
+5a651862dc2c6eec5d5c0a8efda89843ed7f3a3f3eae62e6c58d5a76572d1f2a  ./commands/530564c0-test-accessibility.log.gz
+9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa  ./commands/530564c0-typecheck.exit
+6c52f5c1c7dda25659cf8b794eed43843e7a1834179a8ede1fb5eb6816dd5169  ./commands/530564c0-typecheck.log.gz
 9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa  ./commands/5d115a53-browser.exit
 816f740c5d6e7940c25ea3f30b9352bfbceb9d85dbeb4f5292e4e18bd3943699  ./commands/5d115a53-browser.log.gz
 9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa  ./commands/5d115a53-build.exit
@@ -94,6 +105,8 @@ fef855d2bf0671cc9cf6fd719b757fe9fa3c1f971e701f581219e95aedf59675  ./commands/a55
 0ca16017e4e1bdd25d740ae058350bbcb26308c4d5aeeebd952b07bb8b4f0e28  ./commands/bbbc164a-browser.log.gz
 9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa  ./commands/bbbc164a-build.exit
 87a7bd393a7afeb4416cadc178512e8d20444327acaf88054d54372461482b72  ./commands/bbbc164a-build.log.gz
+53c234e5e8472b6ac51c1ae1cab3fe06fad053beb8ebfd8977b010655bfdd3c3  ./commands/bbbc164a-full-test.exit
+b8c8fccf37ca74830283c3c9a39ba3b91277b6dee2eb436d95c851f1b942dd88  ./commands/bbbc164a-full-test.log.gz
 9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa  ./commands/bbbc164a-full-typecheck.exit
 a7153e49e2594df43846b0847b19b1d90315a1d9724caf60f34b75dae2140d8e  ./commands/bbbc164a-full-typecheck.log.gz
 9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa  ./commands/bbbc164a-owners.exit
@@ -116,6 +129,10 @@ a1b372c4b934e1af62b3528ccfeea69d36453222168a28c54c47938ebe9e2c9e  ./commands/d08
 0f7ab2145dfdb4a31203e64b224e05c78b4d4dceda60d772dc3896abf237a716  ./commands/d082a32b-profiles.log.gz
 9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa  ./commands/d082a32b-reading.exit
 b84dda43bbda9966b73358b80fadacde6d99ee311ef7fb4e9c7d1c44f9fe96d6  ./commands/d082a32b-reading.log.gz
+4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865  ./commands/draft-admission.exit
+e37b0b4dbdf4fccb323082be21ae493a4b55f1cc75518160218ed0b546003428  ./commands/draft-admission.log.gz
+9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa  ./commands/draft-destination.exit
+ba75ae18df9c0449ca304801fe61c029b28004038bdcdd54317086ee2afde3e7  ./commands/draft-destination.log.gz
 4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865  ./commands/draft-picker-build.exit
 cbeb8f49809c1810401fdb795a0bf0cf547081397770d752eb3c1912cd02a579  ./commands/draft-picker-build.log.gz
 9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa  ./commands/draft-picker-focus-build.exit
