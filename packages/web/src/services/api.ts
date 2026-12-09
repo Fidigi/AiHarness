@@ -724,9 +724,9 @@ export async function searchSessions(
   query: string,
   cwd?: string,
   signal?: AbortSignal,
-): Promise<ApiResponse<{ query: string; count: number; results: SessionSearchResult[] }>> {
+): Promise<ApiResponse<{ query: string; count: number; truncated?: boolean; results: SessionSearchResult[] }>> {
   try {
-    const params = new URLSearchParams({ q: query });
+    const params = new URLSearchParams({ q: query, syntax: 'terms' });
     if (cwd) params.set('cwd', cwd);
     const response = await apiFetch(`${API_BASE}/sessions/search?${params}`, { signal });
     const data = await response.json().catch(() => ({})) as {

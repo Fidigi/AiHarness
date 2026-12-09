@@ -124,7 +124,9 @@ function Sidebar({ isOpen, modal = false, inactive = false, onRequestClose, onSe
   const [pendingWorkspace, setPendingWorkspace] = useState<WorkspaceDescriptor>();
   const [search, setSearch] = useState('');
   const [searchResults, setSearchResults] = useState<SessionSearchResult[]>([]);
-  const [searching, setSearching] = useState(false);
+  const [searchStatus, setSearchStatus] = useState<'idle' | 'loading' | 'failed' | 'truncated'>('idle');
+  const searchHint = locale.startsWith('fr') ? 'Séparez les termes par des espaces ; utilisez des guillemets pour une expression exacte.'
+    : 'Separate terms with spaces; use double quotes for an exact phrase.';
   const sidebarRef = useRef<HTMLElement>(null);
   const trustDialogRef = useRef<HTMLElement>(null);
   const pickerDialogRef = useRef<HTMLElement>(null);
@@ -174,17 +176,17 @@ function Sidebar({ isOpen, modal = false, inactive = false, onRequestClose, onSe
   useEffect(() => {
     if (search.trim().length < 2) {
       setSearchResults([]);
-      setSearching(false);
+      setSearchStatus('idle');
       return;
     }
     setSearchResults([]);
-    setSearching(true);
+    setSearchStatus('loading');
     const controller = new AbortController();
     const timer = window.setTimeout(() => {
       void searchSessions(search.trim(), workspace?.cwd, controller.signal).then(result => {
         if (controller.signal.aborted) return;
         setSearchResults(result.success && result.data ? result.data.results : []);
-        setSearching(false);
+        setSearchStatus(!result.success || !result.data ? 'failed' : result.data.truncated ? 'truncated' : 'idle');
       });
     }, 250);
     return () => {
@@ -481,13 +483,14 @@ function Sidebar({ isOpen, modal = false, inactive = false, onRequestClose, onSe
 
       <div className="session-search">
         <input type="search" value={search} onChange={event => setSearch(event.target.value)}
-          placeholder={t('session.search')} aria-label={t('session.search')} />
-        {searching && <span aria-label={t('common.loading')}>…</span>}
+          placeholder={t('session.search')} aria-label={t('session.search')} title={searchHint} />
         <button onClick={() => { void hydrateSessions(); setLibraryRefresh(n => n + 1); }} aria-label={t('files.refresh')}><Icon name="refresh" /></button>
       </div>
       {search.trim().length >= 2 && (
         <div className="search-results" aria-live="polite">
-          <small>{t('session.searchCount', { count: searchResults.length })}</small>
+          <small>{searchStatus === 'loading' ? `${t('common.loading')}…` : searchStatus === 'failed'
+            ? (locale.startsWith('fr') ? 'La recherche a échoué.' : 'Search failed.') : t('session.searchCount', { count: searchResults.length })}</small>
+          {searchStatus === 'truncated' && <small>{locale.startsWith('fr') ? 'Recherche partielle.' : 'Partial search results.'}</small>}
           <ul>
             {searchResults.map((result, index) => (
               <li key={`${result.sessionId}:${result.messageId ?? 'title'}:${index}`}>

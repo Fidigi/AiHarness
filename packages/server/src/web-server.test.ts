@@ -2036,6 +2036,14 @@ describe('combined Web server', () => {
       count: number; results: Array<{ sessionId: string; messageId: string }>;
     };
     expect(search).toMatchObject({ count: 1, results: [expect.objectContaining({ sessionId: created.id, messageId: expect.any(String) })] });
+    const terms = async (q: string) => (await fetch(`${baseUrl}/api/sessions/search?${new URLSearchParams({ q, cwd: webRoot, syntax: 'terms' })}`)).json();
+    expect(await terms('"needle in" OMEGA')).toMatchObject({ count: 1, results: [{ sessionId: created.id,
+      messageId: search.results[0]!.messageId, matchStart: 0, matchLength: 9 }] });
+    expect(await terms('"needle transcript" omega')).toMatchObject({ count: 0 });
+    expect(await terms('"needle.*"')).toMatchObject({ count: 0 }); // Punctuation is literal, not a pattern.
+    expect((await fetch(`${baseUrl}/api/sessions/search?syntax=terms&q=${encodeURIComponent('a b c d e f g h i j k l m')}`)).status).toBe(400);
+    expect(await terms('Needle Search')).toMatchObject({ count: 0 }); // Do not mix body terms with title terms.
+    expect(await terms('target Search')).toMatchObject({ count: 1, results: [{ sessionId: created.id, field: 'title', matchStart: 7, matchLength: 6 }] });
     const page = await fetch(`${baseUrl}/api/sessions/${created.id}/messages?limit=2`).then(response => response.json()) as {
       messages: Array<{ id: string; content: string }>; hasMore: boolean; nextBefore: string; total: number;
     };

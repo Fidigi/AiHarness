@@ -390,8 +390,10 @@ test('native /side stays beside a live parent, resumes after reconnect and opens
     await expect(panel.getByRole('log')).toContainText('Canonical side reply.');
     await panel.getByRole('button', { name: 'Close side chat panel', exact: true }).click();
     await openNavigation(page);
-    await page.getByRole('searchbox', { name: 'Search conversations', exact: true }).fill('Canonical side reply');
-    await page.locator('.search-results .session-search-link').click();
+    await page.getByRole('searchbox', { name: 'Search conversations', exact: true }).fill(`"Canonical side reply" ${sideKey}`);
+    const result = page.locator('.search-results .session-search-link');
+    await expect(result.locator('mark')).toHaveText('Canonical side reply');
+    await result.click();
     await expect(page).toHaveURL(new RegExp(`/chat/${id}\\?[^#]*side=${side.id}`));
     await expect(panel.getByRole('log')).toContainText('Canonical side reply.');
   } finally { await Promise.all([key, sideKey, stopKey].map(value => gate(value + '-finish'))); }

@@ -32,6 +32,7 @@ import {
 import type { AgentSettings, Session, SessionManager } from '@ai-harness/core';
 import { createAgentRouter, userBlocks } from './api/agent-routes.js';
 import { sessionCopyRequest } from './api/session-copy-request.js';
+import { sessionSearchTerms } from './api/session-search-terms.js';
 import { createSideChatRouter } from './api/side-chat-routes.js';
 import { createWorkspaceRouter } from './api/workspace-routes.js';
 import type { WorkspaceFileManagerOptions } from './api/workspace-file-manager.js';
@@ -891,7 +892,11 @@ export function createApp(config?: ServerConfig): express.Application {
       res.status(400).json({ error: 'Search must contain between 2 and 500 bounded characters' });
       return;
     }
-    const query = rawQuery.toLocaleLowerCase();
+    const syntax = req.query.syntax ?? 'literal';
+    if (syntax !== 'terms' && syntax !== 'literal') { res.status(400).json({ error: 'Invalid search syntax.' }); return; }
+    const terms = sessionSearchTerms(rawQuery, syntax);
+    if (terms.length > 12) { res.status(400).json({ error: 'Search accepts up to twelve distinct terms.' }); return; }
+    const [first, ...rest] = terms;
     const cwd = typeof req.query.cwd === 'string' && Buffer.byteLength(req.query.cwd) <= 4_096
       && !UNSAFE_SESSION_TEXT.test(req.query.cwd) ? req.query.cwd : undefined;
     const limit = req.query.limit === undefined ? 30 : boundedQueryInteger(req.query.limit, 1, 100);
@@ -904,49 +909,61 @@ export function createApp(config?: ServerConfig): express.Application {
     let scannedBytes = 0;
     let scannedMessages = 0;
     let truncated = false;
-    outer: for (const session of sm.list()) {
+    for (const session of sm.list()) {
       if (cwd && session.cwd !== cwd) continue;
       const side = readSideChat(session);
       if (side === false) continue;
       const parent = side && session.parentId ? sm.get(session.parentId) : undefined;
       if (side && (!parent || parent.cwd !== session.cwd || parent.workspaceId !== session.workspaceId || readSideChat(parent) !== undefined)) continue;
       const sideTarget = parent ? { parentSessionId: parent.id } : {};
-      if (session.title?.toLocaleLowerCase().includes(query)) {
+      const titleHit = session.title && first!.exec(session.title);
+      if (titleHit && rest.every(term => term.test(session.title!))) {
         results.push({
           sessionId: session.id,
           title: session.title,
           cwd: session.cwd,
           updatedAt: session.updatedAt.toISOString(),
           excerpt: session.title,
-          field: 'title', ...sideTarget,
+          matchStart: titleHit.index, matchLength: titleHit[0].length, field: 'title', ...sideTarget,
         });
       }
       if (results.length >= limit) break;
       const messages = side ? sm.getSideChatOwnMessages(session.id) : session.messages;
+      // Only retain bounded first-term anchors. Other terms may occur in different
+      // messages of this same conversation, never in another family member's history.
+      const anchors = [];
+      const anchorLimit = syntax === 'terms' ? 1 : limit - results.length;
+      let pending = rest;
       for (const message of messages) {
         scannedBytes += Buffer.byteLength(message.content);
         scannedMessages++;
         if (scannedBytes > 64 * 1024 * 1024 || scannedMessages > 100_000) {
           truncated = true;
-          break outer;
+          break;
         }
-        const match = message.content.toLocaleLowerCase().indexOf(query);
-        if (match < 0) continue;
-        const start = Math.max(0, match - 80);
-        results.push({
+        if (pending.length) pending = pending.filter(term => !term.test(message.content));
+        if (anchors.length >= anchorLimit) {
+          if (!pending.length) break;
+          continue;
+        }
+        const match = first!.exec(message.content);
+        if (!match) continue;
+        const start = Math.max(0, match.index - 80);
+        anchors.push({
           sessionId: session.id,
           messageId: message.id,
           title: session.title,
           cwd: session.cwd,
           updatedAt: session.updatedAt.toISOString(),
-          excerpt: message.content.slice(start, match + query.length + 120),
-          matchStart: match - start,
-          matchLength: query.length,
+          excerpt: message.content.slice(start, match.index + match[0].length + 120),
+          matchStart: match.index - start,
+          matchLength: match[0].length,
           field: 'content', ...sideTarget,
         });
-        if (results.length >= limit) break;
+        if (!pending.length && anchors.length >= anchorLimit) break;
       }
-      if (results.length >= limit) break;
+      if (!pending.length) results.push(...anchors);
+      if (truncated || results.length >= limit) break;
     }
     res.json({ query: rawQuery, count: results.length, truncated, results });
   });
