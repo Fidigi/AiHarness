@@ -3,6 +3,7 @@ import type { Message } from '@ai-harness/core';
 import { useI18n } from '../hooks/useI18n';
 import { Icon } from './Icon';
 import MarkdownContent from './MarkdownContent';
+import './conversation-minimap.css';
 
 export default function ConversationMinimap({ id, messages, total, gaps, close, bottom, select, displayToolName }: {
   id: string;

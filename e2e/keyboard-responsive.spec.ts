@@ -49,6 +49,7 @@ test.describe('Palette globale et raccourcis', () => {
 });
 
 for (const viewport of [
+  { name: 'mobile-narrow', width: 320, height: 640 },
   { name: 'mobile', width: 360, height: 740 },
   { name: 'tablet', width: 768, height: 900 },
   { name: 'desktop', width: 1024, height: 768 },
@@ -74,6 +75,21 @@ for (const viewport of [
         }).map(control => control.getAttribute('aria-label') || control.getAttribute('placeholder') || control.textContent?.trim() || control.tagName);
     })).toEqual([]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(viewport.width);
+
+    if (viewport.width <= 360) {
+      const form = page.locator('.input-container');
+      await expect.poll(async () => (await form.boundingBox())!.height).toBeLessThanOrEqual(136);
+      const more = form.getByRole('button', { name: 'More controls' });
+      const preset = form.getByRole('combobox', { name: 'Tool preset' });
+      await expect(preset).toBeHidden();
+      const writes = api.requests.filter(request => request.method === 'PATCH').length;
+      await more.focus(); await more.press('Enter');
+      await expect(more).toHaveAttribute('aria-expanded', 'true');
+      await expect(preset).toBeInViewport({ ratio: 1 });
+      await preset.focus(); await preset.press('Escape');
+      await expect(more).toBeFocused(); await expect(preset).toBeHidden();
+      expect(api.requests.filter(request => request.method === 'PATCH')).toHaveLength(writes);
+    }
 
     const explorer = page.getByRole('region', { name: 'Workspace explorer' });
     if (viewport.width <= 959) {

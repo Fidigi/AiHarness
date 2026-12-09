@@ -1,0 +1,5 @@
+.capabilities-panel { max-height: 40vh; overflow: auto; padding: .75rem 1rem; border-bottom: 1px solid var(--border-subtle); background: var(--surface-panel); }
+.capabilities-panel > details { margin-bottom: .5rem; border: 1px solid var(--border-subtle); border-radius: 5px; }
+.capabilities-panel summary { padding: .5rem; cursor: pointer; }
+.capabilities-panel pre, .capabilities-panel p { overflow: auto; padding: .55rem; border-top: 1px solid var(--border-subtle); white-space: pre-wrap; }
+.tool-definition { margin: .35rem; background: var(--surface-raised); }

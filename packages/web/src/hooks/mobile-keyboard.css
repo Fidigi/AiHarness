@@ -14,21 +14,21 @@
   .chat-view[data-mobile-keyboard="true"] .mobile-chat-actions,
   .chat-view[data-mobile-keyboard="true"] .composer-setting-scopes:not(:focus-within),
   .chat-view[data-mobile-keyboard="true"] .composer-controls > label:not(:focus-within),
-  .chat-view[data-mobile-keyboard="true"] .composer-controls > .composer-setting:not(:focus) {
+  .chat-view[data-mobile-keyboard="true"] .composer-options:not(:focus-within) {
     display: none;
   }
   .chat-view[data-mobile-keyboard="true"] .input-container {
     flex-shrink: 0;
     padding: .5rem .75rem max(.75rem, env(safe-area-inset-bottom, 0px));
   }
-  .chat-view[data-mobile-keyboard="true"] .input-container > textarea {
+  .chat-view[data-mobile-keyboard="true"] .input-container textarea {
     max-height: min(160px, calc(var(--mobile-keyboard-height) * .3));
   }
   .chat-view[data-mobile-keyboard="true"] .composer-controls {
     flex-wrap: nowrap;
   }
   /* Compact actions retain the shared theme-owned text/background contrast. */
-  .chat-view[data-mobile-keyboard="true"] .composer-controls > button[type="submit"] {
+  .chat-view[data-mobile-keyboard="true"] .composer-submit {
     background-color: var(--accent);
     color: var(--on-accent);
   }

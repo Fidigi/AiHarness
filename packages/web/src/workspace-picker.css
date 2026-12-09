@@ -1,3 +1,17 @@
+.workspace-selector { padding: .65rem; border-bottom: 1px solid var(--border-subtle); }
+.workspace-label { display: block; padding: 0 .35rem .35rem; color: var(--text-secondary); font-size: .7rem; text-transform: uppercase; letter-spacing: .08em; }
+.workspace-button { width: 100%; min-width: 0; flex: 1; padding: .6rem; border: 1px solid var(--border-control); border-radius: 7px; color: var(--text-primary); background: var(--surface-input); text-align: left; cursor: pointer; overflow: hidden; }
+.workspace-button span, .workspace-button small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.workspace-button small { margin-top: .2rem; color: var(--text-secondary); }
+.trust-warning { display: block; padding: .4rem 0 0; border: 0; color: var(--status-warning); background: transparent; font-size: .75rem; text-align: left; cursor: pointer; }
+.worktree-switcher { display: flex; gap: .3rem; margin-top: .4rem; }
+.worktree-switcher select { min-width: 0; flex: 1; padding: .35rem; border: 1px solid var(--border-control); border-radius: 4px; color: var(--text-primary); background: var(--surface-input); }
+.worktree-switcher button { width: 30px; border: 1px solid var(--border-control); border-radius: 4px; color: var(--text-primary); background: var(--surface-raised); cursor: pointer; }
+.worktree-form { display: grid; gap: .35rem; margin-top: .4rem; padding: .5rem; border: 1px solid var(--border-subtle); border-radius: 5px; background: var(--surface-panel); }
+.worktree-form input { min-width: 0; padding: .35rem; border: 1px solid var(--border-control); border-radius: 3px; color: var(--text-primary); background: var(--surface-input); }
+.worktree-form label { color: var(--text-secondary); font-size: .75rem; }
+.worktree-form button { padding: .35rem; border: 1px solid var(--border-control); border-radius: 3px; color: var(--text-primary); background: var(--surface-raised); cursor: pointer; }
+.worktree-form button.danger { color: var(--status-danger); }
 .directory-picker { width: min(640px, 100%); max-height: min(620px, 90vh); display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--border-subtle); border-radius: 10px; background: var(--surface-panel); box-shadow: 0 20px 60px #0009; }
 .directory-picker header, .directory-picker footer { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: 1rem; border-bottom: 1px solid var(--border-subtle); }
 .directory-picker footer { border: 0; border-top: 1px solid var(--border-subtle); justify-content: flex-end; }

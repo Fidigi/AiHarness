@@ -24,6 +24,7 @@ import ProcessBlock from './ProcessBlockBoundary';
 import { Icon } from './Icon';
 import { processTurns, type ProcessTurn } from './process-turns';
 import { composerKeySubmits } from './composer-submit';
+import ComposerOptions from './ComposerOptions';
 import { clipboardTextToMarkdown } from './markdown-paste';
 import { getMarkdownListContinuation } from './markdown-list-continuation';
 import { InteractionPresentationLedger } from '../services/interaction-presentation';
@@ -2392,6 +2393,7 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
           <span>{t('session.editStaged')}</span>
           <button type="button" disabled={starting} onClick={cancelHistoryEdit}>{t('session.cancelEdit')}</button>
         </div>}
+        <div className="composer-layout">
         <textarea
           ref={textareaRef}
           value={input}
@@ -2436,7 +2438,7 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
               event.target.value = '';
             }} />
           <button type="button" disabled={starting} className="attach-button" onClick={() => imageInputRef.current?.click()} aria-label={t('chat.addImage')}><Icon name="image" /></button>
-          <label>
+          <label className="composer-model">
             <span className="visually-hidden">{t('settings.model')}</span>
             <input
               list="model-suggestions"
@@ -2455,7 +2457,8 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
             />
             <datalist id="model-suggestions">{models?.filter(item=>item.enabled && item.available).map(item => <option key={item.id} value={item.id} />)}</datalist>
           </label>
-          <select
+          <ComposerOptions key={interactionView}>
+          <label className="composer-choice"><span>{t('chat.thinking')}</span><select
             className="composer-setting"
             value={thinkingLocked || currentSession.thinking === undefined ? 'auto' : currentSession.thinking}
             title={t('chat.settingScope', { scope: t(`chat.scope.${thinkingScope}`) })}
@@ -2466,8 +2469,8 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
               : event.target.value as Session['thinking'])}>
             <option value="auto">{t('chat.setting.auto')} · {thinking}</option>
             {['off', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'].map(level => <option key={level} value={level}>{level}</option>)}
-          </select>
-          <select
+          </select></label>
+          <label className="composer-choice"><span>{t('chat.tools')}</span><select
             className="composer-setting"
             value={toolPresetLocked || currentSession.toolPreset === undefined ? 'auto' : currentSession.toolPreset}
             title={modelSupportsTools
@@ -2480,8 +2483,8 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
               : event.target.value as Session['toolPreset'])}>
             <option value="auto">{t('chat.setting.auto')} · {toolPreset}</option>
             {['configured', 'chat-only', 'read-only', 'default', 'full'].map(preset => <option key={preset} value={preset}>{preset}</option>)}
-          </select>
-          <select
+          </select></label>
+          <label className="composer-choice"><span>{t('chat.autoCompaction')}</span><select
             className="composer-setting"
             value={autoCompactionLocked || currentSession.autoCompaction === undefined
               ? 'auto'
@@ -2495,16 +2498,8 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
             <option value="auto">{t('chat.setting.auto')} · {autoCompaction ? t('common.on') : t('common.off')}</option>
             <option value="true">{t('common.on')}</option>
             <option value="false">{t('common.off')}</option>
-          </select>
-          {active && (
-            <select className="queue-mode" value={queueMode} aria-label={t('chat.queueMode')} onChange={event => setQueueMode(event.target.value as QueueMode)}>
-              <option value="steer">{t('chat.steer')}</option>
-              <option value="follow-up">{t('chat.followUp')}</option>
-            </select>
-          )}
-          <button type="submit" disabled={!canSend}>{starting ? '…' : active ? t('chat.queue') : t('chat.send')}</button>
-        </div>
-        <div className="composer-setting-scopes" aria-label={t('chat.settingScopes')}>
+          </select></label>
+          <div className="composer-setting-scopes" aria-label={t('chat.settingScopes')}>
           <details>
             <summary aria-label={t('chat.defaults.modelActions')}>{t('settings.model')}: {t(`chat.scope.${modelScope}`)}</summary>
             <button type="button" disabled={savingDefault || !model || modelLocked}
@@ -2518,6 +2513,18 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
           <span>{t('chat.tools')}: {t(`chat.scope.${toolPresetScope}`)}</span>
           <span>{t('chat.autoCompaction')}: {t(`chat.scope.${autoCompactionScope}`)}</span>
           {defaultWarning && <p role="status">{t('settings.defaults.overrideWarning')}</p>}
+          </div>
+          </ComposerOptions>
+          {active && (
+            <select className="queue-mode" value={queueMode} aria-label={t('chat.queueMode')} onChange={event => setQueueMode(event.target.value as QueueMode)}>
+              <option value="steer">{t('chat.steer')}</option>
+              <option value="follow-up">{t('chat.followUp')}</option>
+            </select>
+          )}
+        </div>
+        <button className="composer-submit" type="submit" disabled={!canSend} aria-label={active ? t('chat.queue') : t('chat.send')}>
+          <Icon name="arrow-right" /><span>{starting ? '…' : active ? t('chat.queue') : t('chat.send')}</span>
+        </button>
         </div>
       </form>
     </div>

@@ -1,5 +1,6 @@
 import type { AgentCapabilities } from '../services/api';
 import { useI18n } from '../hooks/useI18n';
+import './prompt-inspection.css';
 import { registerFeatureLocaleMessages } from '../i18n/registry';
 
 registerFeatureLocaleMessages({
