@@ -150,7 +150,7 @@
 .message.command .message-content { background: var(--surface-input); border: 1px solid var(--border-subtle); text-align: left; }
 .input-container { position: relative; flex-direction: column; gap: .5rem; container-type: inline-size; }
 .composer-layout { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .25rem; align-items: end; }
-.input-container .composer-layout textarea { grid-area: 1 / 1 / 2 / -1; padding-inline-end: 7rem; }
+.input-container .composer-layout textarea { grid-area: 1 / 1 / 2 / -1; padding-inline-end: 7rem; field-sizing: content; }
 .input-container .composer-submit { grid-area: 1 / 2; z-index: 1; align-self: center; display: flex; align-items: center; gap: .35rem; min-height: 36px; margin-inline-end: 4px; padding: .35rem .65rem; }
 .composer-options, .composer-options-panel, .composer-choice { display: contents; }
 .composer-more, .composer-choice > span { display: none; }
@@ -223,6 +223,10 @@
   .composer-choice select { width: 100%; max-width: none; min-height: 44px; }
   .composer-setting-scopes { font-size: .8rem; }
   .composer-setting-scopes summary { min-height: 44px; padding-block: .5rem; }
+}
+
+@container (max-width: 360px) {
+  .input-container .composer-layout textarea { padding-block: .4rem; }
 }
 
 @media (max-width: 340px) {

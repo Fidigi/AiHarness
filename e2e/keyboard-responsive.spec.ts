@@ -48,6 +48,25 @@ test.describe('Palette globale et raccourcis', () => {
   });
 });
 
+test('reflows the French composer placeholder and an unchanged draft at the actual column width', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('ai-harness-locale', 'fr');
+    localStorage.setItem('ai-harness-preferences-v4', JSON.stringify({ version: 4, filesOpen: false, sidebarVisible: false }));
+  });
+  await page.setViewportSize({ width: 1100, height: 800 });
+  await installMockApi(page, { sessions: [mockSession('reflow', 'Test de largeur')] });
+  await page.goto('/chat/reflow');
+  const input = page.getByPlaceholder(/Saisissez votre message/);
+  await expect(input).toBeVisible(); await page.setViewportSize({ width: 320, height: 640 });
+  const clipped = () => input.evaluate(el => el.scrollHeight - el.clientHeight);
+  await expect.poll(clipped).toBeLessThanOrEqual(2);
+  await expect.poll(async () => (await page.locator('.input-container').boundingBox())!.height).toBeLessThanOrEqual(136);
+  await page.setViewportSize({ width: 1100, height: 800 });
+  const text = 'Une note conservée pendant le changement de largeur. '.repeat(3);
+  await input.fill(text); await page.setViewportSize({ width: 320, height: 640 });
+  await expect(input).toHaveValue(text); await expect.poll(clipped).toBeLessThanOrEqual(2);
+});
+
 for (const viewport of [
   { name: 'mobile-narrow', width: 320, height: 640 },
   { name: 'mobile', width: 360, height: 740 },

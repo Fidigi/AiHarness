@@ -579,12 +579,12 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout }: C
     return () => { current = false; };
   }, [currentSession?.draft, currentSession?.id, workspace?.id, configurationKey]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const textarea = textareaRef.current;
-    if (!textarea) return;
+    if (!textarea || CSS.supports('field-sizing', 'content')) return;
     textarea.style.height = 'auto';
     textarea.style.height = `${Math.min(240, Math.max(44, textarea.scrollHeight))}px`;
-  }, [input]);
+  }, [input, currentSession?.id, locale, activeProviderType]);
 
   useEffect(() => {
     const focusPrompt = () => textareaRef.current?.focus();
