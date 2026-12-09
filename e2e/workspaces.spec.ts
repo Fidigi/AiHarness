@@ -156,6 +156,32 @@ test.describe('Workspaces et worktrees', () => {
     expect(api.requests.filter(request => request.method !== 'GET' && request.path.startsWith('/api/plugins'))).toEqual([]);
   });
 
+  test('closing a worktree form retires a delayed force prompt without a second deletion request', async ({ page }) => {
+    const api = await installMockApi(page, { worktrees: [
+      { path: '/workspace', branch: 'main', main: true, bare: false, detached: false },
+      { path: '/linked', branch: 'review', bare: false, detached: false },
+    ], worktreeForceRequired: ['/linked'] });
+    const entered = Promise.withResolvers<void>(), release = Promise.withResolvers<void>();
+    await page.route('**/api/workspaces/worktrees', async route => {
+      if (route.request().method() === 'DELETE' && !route.request().postDataJSON().force) { entered.resolve(); await release.promise; }
+      await route.fallback();
+    });
+    const prompts: string[] = [];
+    page.on('dialog', async dialog => { prompts.push(dialog.message()); await dialog.accept(); });
+    await page.goto('/');
+    const toggle = page.getByRole('button', { name: 'Create a worktree' }); await toggle.click();
+    const refused = page.waitForResponse(r => r.request().method() === 'DELETE' && r.status() === 409);
+    try {
+      await page.getByRole('button', { name: 'Delete: review' }).click(); await entered.promise;
+      await toggle.click(); await expect(page.locator('.worktree-form')).toHaveCount(0);
+    } finally { release.resolve(); }
+    await (await refused).finished();
+    await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+    expect(prompts).toEqual([expect.stringContaining('Remove worktree')]);
+    expect(api.requests.filter(r => r.method === 'DELETE' && r.path === '/api/workspaces/worktrees')).toHaveLength(1);
+    expect(api.worktrees.some(tree => tree.path === '/linked')).toBe(true);
+  });
+
   test('bascule, crée et retire des worktrees avec confirmation', async ({ page }) => {
     const api = await installMockApi(page, {
       worktrees: [

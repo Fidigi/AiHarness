@@ -295,13 +295,19 @@ function Sidebar({ isOpen, modal = false, inactive = false, takeCheckoutFocus, o
   };
 
   const checkoutRequest = useRef(0);
-  const selectCheckout = async (resolve: () => ReturnType<typeof validateWorkspace>, failure: string) => {
+  const [checkoutError, setCheckoutError] = useState('');
+  useEffect(() => { setCheckoutError(''); return () => { ++checkoutRequest.current; }; }, [workspace?.id, linkedDirectoryNavigation, inactive]);
+  const ownCheckoutRequest = () => {
+    setCheckoutError('');
     const request = ++checkoutRequest.current, address = window.location.href;
-    const draftId = sessionIdFromPathname(location.pathname);
+    return () => request === checkoutRequest.current && address === window.location.href && useSessionStore.getState().workspace?.id === workspace?.id;
+  };
+  const selectCheckout = async (resolve: () => ReturnType<typeof validateWorkspace>, failure: string) => {
+    const current = ownCheckoutRequest(), address = window.location.href, draftId = sessionIdFromPathname(location.pathname);
     const result = await resolve();
-    if (request !== checkoutRequest.current || address !== window.location.href || useSessionStore.getState().workspace?.id !== workspace?.id) return;
+    if (!current()) return;
     if (!result.success || !result.data) {
-      setError(result.error || failure);
+      setCheckoutError(result.error || failure);
       return;
     }
     setWorktreeOpen(false);
@@ -317,12 +323,15 @@ function Sidebar({ isOpen, modal = false, inactive = false, takeCheckoutFocus, o
 
   const removeTree = async (tree: GitWorktree) => {
     if (!workspace || !window.confirm(t('workspace.worktreeDeleteConfirmation', { path: tree.path }))) return;
+    const current = ownCheckoutRequest();
     let result = await removeWorktree(workspace.cwd, tree.path);
+    if (!current()) return;
     if (!result.success && result.code === 'force-required') {
       if (!window.confirm(t('workspace.worktreeForceConfirmation', { path: tree.path }))) return;
       result = await removeWorktree(workspace.cwd, tree.path, true);
+      if (!current()) return;
     }
-    if (!result.success) setError(result.code === 'locked-worktree'
+    if (!result.success) setCheckoutError(result.code === 'locked-worktree'
       ? (locale.startsWith('fr') ? 'Ce worktree est verrouillé.' : 'The worktree is locked.') : result.error || t('workspace.worktreeDeleteFailed'));
     else setWorktrees(items => items.filter(item => item.path !== tree.path));
   };
@@ -468,10 +477,11 @@ function Sidebar({ isOpen, modal = false, inactive = false, takeCheckoutFocus, o
                   tree.locked !== undefined && (locale.startsWith('fr') ? 'Verrouillé' : 'Locked')].filter(Boolean).join(' · ')}
               </option>)}
             </select>
-            <button onClick={() => { ++checkoutRequest.current; setWorktreeOpen(value => !value); }}
+            <button onClick={() => { ++checkoutRequest.current; setCheckoutError(''); setWorktreeOpen(value => !value); }}
               aria-label={t('workspace.worktreeAdd')} aria-expanded={worktreeOpen}><Icon name="plus" /></button>
           </div>
         )}
+        {checkoutError && <p role="alert">{checkoutError}</p>}
         {worktreeOpen && workspace?.git && operationTrusted(workspace) && (
           <WorktreeForm key={JSON.stringify([workspace.cwd, location.key])} cwd={workspace.cwd} topLevel={workspace.git.root === workspace.cwd}
             create={form => selectCheckout(() => createWorktree({ cwd: workspace.cwd, ...form }), t('workspace.worktreeCreateFailed'))}>
