@@ -998,8 +998,9 @@ export async function validateWorkspace(cwd: string): Promise<ApiResponse<Worksp
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ cwd }),
     });
-    const data = await response.json().catch(() => ({})) as WorkspaceDescriptor & { error?: string };
-    if (!response.ok) throw new Error(data.error || `HTTP ${response.status}`);
+    const data = await response.json().catch(() => ({})) as WorkspaceDescriptor & { error?: string; code?: string };
+    if (!response.ok) return { success: false, error: data.error || `HTTP ${response.status}`,
+      code: response.status === 404 && data.code === 'not-found' ? 'not-found' : undefined };
     return { success: true, data };
   } catch (error) {
     return { success: false, error: error instanceof Error ? error.message : 'Invalid workspace' };

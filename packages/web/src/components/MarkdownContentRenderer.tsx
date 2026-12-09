@@ -149,14 +149,7 @@ const components: Components = {
   pre: ({ children }) => <>{children}</>,
   code: ({ className, children }) => renderCode(className, children),
   table: ({ children }) => <div className="table-scroll"><table>{children}</table></div>,
-  a: ({ href, children }) => {
-    if (href?.toLocaleLowerCase().startsWith('file:')) return <a href={href} onClick={event => {
-      event.preventDefault();
-      openWorkspaceFile(href.slice(5), event.currentTarget);
-    }}>{children}</a>;
-    if (href && /^https?:\/\//i.test(href)) return <a href={href} target="_blank" rel="noopener noreferrer">{children}</a>;
-    return href ? <a href={href}>{children}</a> : <span>{children}</span>;
-  },
+  a: ({ href, children }) => markdownLink(href, children),
   img: ({ src, alt }) => {
     if (typeof src === 'string' && src.startsWith('data:image/')) return <img src={src} alt={alt || ''} loading="lazy" />;
     if (typeof src === 'string' && /^https?:\/\//i.test(src)) {
@@ -166,27 +159,43 @@ const components: Components = {
   },
 };
 
+function markdownLink(href: string | undefined, children: ReactNode, transcript = false) {
+  if (transcript && href && !/^(?:[a-z][a-z\d+.-]*:|[/\\?#])/i.test(href)) href = `file:${href}`;
+  if (href && /^file:/i.test(href)) {
+    const reference = href.slice(5);
+    return <a href={href} onClick={event => {
+      event.preventDefault();
+      openWorkspaceFile(reference, event.currentTarget);
+    }}>{children}</a>;
+  }
+  if (href && /^https?:\/\//i.test(href)) return <a href={href} target="_blank" rel="noopener noreferrer">{children}</a>;
+  return href ? <a href={href}>{children}</a> : <span>{children}</span>;
+}
+
 export interface MarkdownContentProps {
   content: string;
   /** Preserve typed/pasted line breaks in user messages, including tight lists. */
   keepLineBreaks?: boolean;
   /** Noninteractive text projection for navigation previews; never nests links/buttons. */
   compact?: boolean;
+  /** Relative links in conversation messages address the current checkout. */
+  transcript?: boolean;
   /** Optional in-pane document actions. Relative/file/hash hrefs never become routes. */
   onReference?: (href: string) => void;
   /** Exact settled chat view; non-chat/literal surfaces never get a render control. */
   diagramScope?: string;
 }
 
-export default memo(function MarkdownContentRenderer({ content, keepLineBreaks = false, compact = false, onReference, diagramScope }: MarkdownContentProps) {
+export default memo(function MarkdownContentRenderer({ content, keepLineBreaks = false, compact = false, transcript = false, onReference, diagramScope }: MarkdownContentProps) {
   const renderComponents = useMemo<Components>(() => ({
     ...components,
+    ...(transcript ? { a: ({ href, children }) => markdownLink(href, children, true) } : {}),
     ...(diagramScope ? { code: ({ className, children }) => renderCode(className, children, diagramScope) } : {}),
     ...(onReference ? { a: ({ href, children }) => {
       if (href && /^https?:\/\//i.test(href)) return <a href={href} target="_blank" rel="noopener noreferrer">{children}</a>;
       return href ? <button type="button" className="markdown-reference" onClick={() => onReference(href)}>{children}</button> : <span>{children}</span>;
     } } : {}),
-  }), [onReference, diagramScope]);
+  }), [onReference, diagramScope, transcript]);
   if (compact) return <span className="markdown-compact">{markdownPreviewText(content)}</span>;
   return <div className="markdown-content">
     <ReactMarkdown

@@ -208,6 +208,7 @@ export interface SessionState {
   activeSessionId: string | null;
   workspace: WorkspaceDescriptor | null;
   workspaceUnavailable: boolean;
+  missingCheckout?: string;
   recentWorkspaces: WorkspaceDescriptor[];
   runs: Record<string, AgentRunSnapshot>;
   runAuthorities: Record<string, RunAuthority>;
@@ -216,10 +217,10 @@ export interface SessionState {
   attachments: Record<string, DraftAttachment[]>;
   createSession: (title?: string) => string;
   createRemoteSession: (title?: string) => Promise<string | undefined>;
-  hydrateWorkspace: (requestedCwd?: string) => Promise<void>;
+  hydrateWorkspace: (requestedCwd?: string, requireRequested?: boolean) => Promise<void>;
   /** Revalidate the selected workspace without optimistic trust changes or fallback selection. */
   refreshWorkspace: () => Promise<void>;
-  setWorkspace: (workspace: WorkspaceDescriptor) => Promise<void>;
+  setWorkspace: (workspace: WorkspaceDescriptor, moveDraftId?: string) => Promise<void>;
   hydrateSessions: () => Promise<void>;
   replaceSession: (localId: string, session: ApiSession) => void;
   syncSession: (session: ApiSession) => void;
@@ -775,19 +776,21 @@ export const useSessionStore = create<AppState>((set, get) => ({
     return session.id;
   },
 
-  hydrateWorkspace: async requestedCwd => {
+  hydrateWorkspace: async (requestedCwd, requireRequested = false) => {
     const sequence = ++workspaceHydrationSequence;
     const stored = readWorkspaceState();
     const candidate = requestedCwd || stored.current;
     const selected = candidate ? await validateWorkspace(candidate) : await getDefaultWorkspace();
-    const fallback = candidate && (!selected.success || !selected.data) ? await getDefaultWorkspace() : selected;
+    const fallback = !(requestedCwd && requireRequested) && candidate && (!selected.success || !selected.data)
+      ? await getDefaultWorkspace() : selected;
     if (sequence !== workspaceHydrationSequence) return;
     if (!fallback.success || !fallback.data) {
-      set({ workspace: null, workspaceUnavailable: true });
+      set({ workspace: null, workspaceUnavailable: true,
+        missingCheckout: requireRequested && selected.code === 'not-found' ? requestedCwd : undefined });
       return;
     }
     const recent = [fallback.data, ...stored.recent.filter(item => item.cwd !== fallback.data!.cwd)].slice(0, 8);
-    set({ workspace: fallback.data, workspaceUnavailable: false, recentWorkspaces: recent });
+    set({ workspace: fallback.data, workspaceUnavailable: false, missingCheckout: undefined, recentWorkspaces: recent });
     writeWorkspaceState(fallback.data, recent);
   },
 
@@ -804,7 +807,12 @@ export const useSessionStore = create<AppState>((set, get) => ({
       () => { modelCatalogRequestSequence++; skillCatalogRequestSequence++; }, writeWorkspaceState);
   },
 
-  setWorkspace: async workspace => {
+  setWorkspace: async (workspace, moveDraftId) => {
+    const source = get();
+    const draft = moveDraftId && source.activeSessionId === moveDraftId && source.workspace?.id !== workspace.id
+      ? source.sessions.find(item => item.id === moveDraftId && item.workspaceId === source.workspace?.id
+        && item.draft && item.messages.length === 0) : undefined;
+    if (draft) set({ sessions: source.sessions.filter(item => item.id !== draft.id), activeSessionId: null });
     flushSessionViewCache();
     workspaceHydrationSequence++;
     modelCatalogRequestSequence++;
@@ -814,13 +822,15 @@ export const useSessionStore = create<AppState>((set, get) => ({
     set(state => ({
       workspace,
       workspaceUnavailable: false,
+      missingCheckout: undefined,
       recentWorkspaces: recent,
-      activeSessionId: null,
-      sessions: [],
+      activeSessionId: draft?.id ?? null,
+      sessions: draft ? [{ id: draft.id, draft: true, cwd: workspace.cwd, workspaceId: workspace.id,
+        createdAt: draft.createdAt, updatedAt: new Date(), messages: [], model: draft.model, thinking: draft.thinking }] : [],
       runs: {},
       runEpoch: state.runEpoch + 1,
-      drafts: {},
-      attachments: {},
+      drafts: draft ? { [draft.id]: getSessionRecord(source.drafts, draft.id) ?? '' } : {},
+      attachments: draft ? { [draft.id]: getSessionRecord(source.attachments, draft.id) ?? [] } : {},
       providers: {
         active: PROVIDER.MOCK,
         available: Object.fromEntries(Object.entries(state.providers.available).map(([type, config]) => [type, {

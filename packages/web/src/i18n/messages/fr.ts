@@ -171,6 +171,7 @@ export const frLocale: LocalePlugin = {
     'chat.welcome': 'Bienvenue dans AiHarness',
     'chat.selectOrCreate': 'Sélectionnez une conversation ou créez-en une nouvelle.',
     'chat.sessionUnavailable': 'Conversation indisponible',
+    'chat.missingCheckout': 'Répertoire de travail introuvable. L’historique récent est en lecture seule :',
     'chat.openAvailableSession': 'Ouvrir une conversation disponible',
     'chat.returnToConversations': 'Retourner aux conversations',
     'chat.role.user': 'Vous',

@@ -171,6 +171,7 @@ export const enLocale: LocalePlugin = {
     'chat.welcome': 'Welcome to AiHarness',
     'chat.selectOrCreate': 'Select a conversation or create a new one.',
     'chat.sessionUnavailable': 'Conversation unavailable',
+    'chat.missingCheckout': 'Checkout not found. Recent conversation history is read-only:',
     'chat.openAvailableSession': 'Open an available conversation',
     'chat.returnToConversations': 'Return to conversations',
     'chat.role.user': 'You',

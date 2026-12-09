@@ -28,13 +28,14 @@ function reconnectDelay(signal: AbortSignal): Promise<void> {
   });
 }
 
-export default function SideChatPanel({ parentId, targetId, targetMessageId, seed, close }: {
-  parentId: string; targetId?: string; targetMessageId?: string; seed?: string; close: () => void;
+export default function SideChatPanel({ cwd, parentId, targetId, targetMessageId, seed, close }: {
+  cwd: string; parentId: string; targetId?: string; targetMessageId?: string; seed?: string; close: () => void;
 }) {
   const { t } = useI18n();
   const [rows, setRows] = useState<SideChatRow[]>([]), [selected, setSelected] = useState<string>();
   const [error, setError] = useState<string>(), [creating, setCreating] = useState(false);
   const lifetime = useRef<AbortController | undefined>(undefined);
+  const consumedSeed = useRef<string | undefined>(undefined);
   const refresh = async (signal: AbortSignal) => {
     const list = await listSideChats(parentId, signal);
     if (!signal.aborted) {
@@ -68,20 +69,35 @@ export default function SideChatPanel({ parentId, targetId, targetMessageId, see
       <button type="button" disabled={creating} onClick={() => void create()}>{t('side.new')}</button>
     </div>
     {error && <p role="alert">{error}</p>}
-    {selected ? <SideConversation key={selected} id={selected} parentId={parentId}
-      seed={selected === targetId ? seed : undefined} anchor={selected === targetId ? targetMessageId : undefined}
+    {selected ? <SideConversation key={selected} id={selected} parentId={parentId} cwd={cwd}
+      seed={selected === targetId && consumedSeed.current !== selected ? seed : undefined}
+      consumeSeed={() => { consumedSeed.current = selected; }} anchor={selected === targetId ? targetMessageId : undefined}
       onTitle={(id, title) => setRows(rows => rows.map(row => row.id === id ? { ...row, title } : row))}
       onDelete={id => { setRows(rows => rows.filter(row => row.id !== id)); setSelected(rows.find(row => row.id !== id)?.id); }} />
       : <p>{t('side.empty')}</p>}
   </aside>;
 }
 
-function SideConversation({ id, parentId, seed, anchor, onDelete, onTitle }: {
-  id: string; parentId: string; seed?: string; anchor?: string;
+function SideConversation({ cwd, id, parentId, seed, consumeSeed, anchor, onDelete, onTitle }: {
+  cwd: string; id: string; parentId: string; seed?: string; consumeSeed: () => void; anchor?: string;
   onDelete: (id: string) => void; onTitle: (id: string, title?: string) => void;
 }) {
   const { t } = useI18n();
-  const [draft, setDraft] = useState(seed ?? ''), [session, setSession] = useState<ApiSession>();
+  const storageKey = `aih-side-draft:${JSON.stringify([cwd, parentId, id])}`;
+  const [draft, setDraft] = useState(() => {
+    try { return sessionStorage.getItem(storageKey)?.slice(0, 100_000) ?? seed ?? ''; }
+    catch { return seed ?? ''; }
+  });
+  const [session, setSession] = useState<ApiSession>();
+  useEffect(() => {
+    if (seed !== undefined) consumeSeed();
+  }, [seed, consumeSeed]);
+  useEffect(() => {
+    try {
+      if (draft) sessionStorage.setItem(storageKey, draft);
+      else sessionStorage.removeItem(storageKey);
+    } catch { /* The mounted editor remains usable if tab storage is unavailable. */ }
+  }, [draft, storageKey]);
   const [hitPage, setHitPage] = useState<{ anchor: string; messages: ApiSession['messages'] }>();
   const [returnedToTail, setReturnedToTail] = useState<string>();
   const [run, setRun] = useState<AgentRunSnapshot>(), [partial, setPartial] = useState('');
@@ -180,7 +196,10 @@ function SideConversation({ id, parentId, seed, anchor, onDelete, onTitle }: {
     const signal = lifetime.current?.signal;
     const result = await deleteSession(id);
     if (signal?.aborted) return;
-    if (result.success) onDelete(id); else setError(result.error);
+    if (result.success) {
+      try { sessionStorage.removeItem(storageKey); } catch { /* Tab storage is optional. */ }
+      onDelete(id);
+    } else setError(result.error);
   };
   const boundary = session?.sideChat?.boundaryEntryId;
   const divider = <p className="side-chat-boundary">{t('side.boundary')}</p>;

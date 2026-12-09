@@ -231,8 +231,10 @@ function Sidebar({ isOpen, modal = false, inactive = false, onRequestClose, onSe
     })));
   };
 
-  const activateWorkspace = async (selected: WorkspaceDescriptor) => {
-    await setWorkspace(selected);
+  const pendingHandoff = useRef<{ target: WorkspaceDescriptor; address: string; draftId?: string } | undefined>(undefined);
+  const activateWorkspace = async (selected: WorkspaceDescriptor, moveDraftId?: string) => {
+    await setWorkspace(selected, moveDraftId);
+    if (useSessionStore.getState().workspace?.id !== selected.id) return;
     setPickerOpen(false);
     setPendingWorkspace(undefined);
     navigate(`/?cwd=${encodeURIComponent(selected.cwd)}`);
@@ -268,21 +270,26 @@ function Sidebar({ isOpen, modal = false, inactive = false, onRequestClose, onSe
       setError(refreshed.error || t('workspace.trustFailed'));
       return;
     }
-    await activateWorkspace(refreshed.data);
+    const handoff = pendingHandoff.current;
+    await activateWorkspace(refreshed.data, handoff?.target === pendingWorkspace
+      && handoff.address === window.location.href ? handoff.draftId : undefined);
   };
 
   const switchWorktree = async (cwd: string) => {
+    const address = window.location.href;
+    const draftId = sessionIdFromPathname(location.pathname);
     const result = await validateWorkspace(cwd);
+    if (address !== window.location.href || useSessionStore.getState().workspace?.id !== workspace?.id) return;
     if (!result.success || !result.data) {
       setError(result.error || t('workspace.invalid'));
       return;
     }
     if (!operationTrusted(result.data)) {
+      pendingHandoff.current = { target: result.data, address, draftId };
       setPendingWorkspace(result.data);
       return;
     }
-    await setWorkspace(result.data);
-    navigate(`/?cwd=${encodeURIComponent(result.data.cwd)}`);
+    await activateWorkspace(result.data, draftId);
   };
 
   const addWorktree = async () => {

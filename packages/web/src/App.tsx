@@ -21,6 +21,7 @@ import { currentEscapeModal, keyboardComposing } from './services/escape-stack';
 import { useEscapeLayer } from './hooks/useEscapeLayer';
 import { InteractionViewLifetime } from './services/interaction-scope';
 
+const CheckoutHistory = lazy(() => import('./components/CheckoutHistory'));
 const LoginView = lazy(() => import('./components/LoginView'));
 const SettingsView = lazy(() => import('./components/SettingsView'));
 const Sidebar = lazy(() => import('./components/Sidebar'));
@@ -47,6 +48,8 @@ function App() {
   const hydrateSkillCatalog = useSessionStore(state => state.hydrateSkillCatalog);
   const activeSessionId = useSessionStore(state => state.activeSessionId);
   const workspace = useSessionStore(state => state.workspace);
+  const workspaceUnavailable = useSessionStore(state => state.workspaceUnavailable);
+  const missingCheckout = useSessionStore(state => state.missingCheckout);
   const setRun = useSessionStore(state => state.setRun);
   const { t } = useI18n();
   const [preferences, setPreferences] = usePreferences();
@@ -109,7 +112,9 @@ function App() {
     if (!authenticated) return;
     void (async () => {
       const requestedCwd = new URLSearchParams(window.location.search).get('cwd') || undefined;
-      await hydrateWorkspace(requestedCwd);
+      const explicitChat = Boolean(requestedCwd && window.location.pathname.startsWith('/chat/'));
+      await hydrateWorkspace(requestedCwd, explicitChat);
+      if (explicitChat && !useSessionStore.getState().workspace) return;
       await Promise.all([hydrateSessions(), hydrateProviders(), hydrateModelCatalog(), hydrateSkillCatalog()]);
     })();
   }, [authenticated, hydrateWorkspace, hydrateSessions, hydrateProviders, hydrateModelCatalog, hydrateSkillCatalog]);
@@ -280,7 +285,11 @@ function App() {
       <main className="main-content" tabIndex={-1}>
         <Routes>
           <Route path="/" element={<ChatView terminalControl={terminalControl} />} />
-          <Route path="/chat/:id" element={<ChatView terminalControl={terminalControl} />} />
+          <Route path="/chat/:id" element={workspaceUnavailable && !workspace
+            ? missingCheckout && missingCheckout === new URLSearchParams(location.search).get('cwd')
+              ? <Suspense fallback={<p role="status">{t('common.loading')}…</p>}><CheckoutHistory key={location.key} cwd={missingCheckout} /></Suspense>
+              : <p role="alert">{t('chat.sessionUnavailable')}</p>
+            : <ChatView terminalControl={terminalControl} />} />
           <Route path="/settings" element={<Suspense fallback={
             <div className="app-loading" role="status">{t('common.loading')}…</div>
           }><SettingsView leaveRef={settingsDiscard} onClose={() => navigate(lastChatAddress.current)} onEscape={close => paletteOpen ? setPaletteOpen(false) : close()} onModalChange={setSettingsModal} suspended={paletteModal} /></Suspense>} />

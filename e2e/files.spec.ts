@@ -4,7 +4,7 @@ import { installMockApi, mockSession } from './fixtures/mock-api';
 
 test.describe('Explorer, Git et viewer', () => {
   test('affiche badges/diffs/aperçus, ouvre les liens file: à la ligne et importe un fichier', async ({ page }) => {
-    const session = mockSession('files', 'Files', [{ role: 'assistant', content: '[Open implementation](file:src/app.ts#L2)' }]);
+    const session = mockSession('files', 'Files', [{ role: 'assistant', content: '[Open implementation](file:src/app.ts#L2) · [Read project notes](README.md)' }]);
     session.messages[0]!.blocks = [
       { type: 'text', text: session.messages[0]!.content },
       { type: 'tool_call', id: 'write-1', name: 'write', input: { path: 'src/generated.ts', content: 'export {}' } },
@@ -36,6 +36,10 @@ test.describe('Explorer, Git et viewer', () => {
     const readme = panel.locator('.file-name').filter({ hasText: 'README.md' });
     await expect(readme).toContainText('M');
 
+    await page.getByText('Read project notes', { exact: true }).click();
+    await expect(reader.locator('.file-viewer > header')).toContainText('README.md');
+    await expect(page).toHaveURL(/\/chat\/files(?:\?|$)/);
+    await reader.locator('.file-viewer > header').getByRole('button', { name: 'Close' }).click();
     await readme.click();
     await expect(reader.locator('.viewer-meta')).toContainText('markdown');
     await reader.getByRole('button', { name: 'Preview' }).click();

@@ -180,6 +180,49 @@ async function create(page: Page, title = 'Native conversation') {
   const response = await page.request.post(`${base}/api/sessions`, { data: { cwd, title } }); expect(response.status()).toBe(201);
   return await response.json() as { id: string };
 }
+test('removed checkout retains read-only history without rebinding the session', async ({ page }) => {
+  const removed = await mkdtemp(path.join(root, 'disposable-checkout-'));
+  expect((await page.request.post(`${base}/api/workspaces/trust`, { data: { cwd: removed, confirm: true } })).ok()).toBe(true);
+  const created = await page.request.post(`${base}/api/sessions`, { data: { cwd: removed, title: 'Removed checkout' } });
+  expect(created.status()).toBe(201);
+  const { id } = await created.json();
+  await gate(`${id}-finish`);
+  const run = await page.request.post(`${base}/api/agent/runs`, { data: { sessionId: id, cwd: removed,
+    provider: 'reading-upstream', model: 'reading-model', input: `history:${id}` } });
+  expect(run.status(), await run.text()).toBe(202);
+  await expect.poll(async () => (await state(page, id)).run.phase).toBe('completed');
+  await rm(removed, { recursive: true });
+  const address = `${base}/chat/${id}?cwd=${encodeURIComponent(removed)}`;
+  await page.goto(address);
+  await expect(page.locator('main')).toContainText('Canonical reading complete.');
+  await expect(page.locator('main')).toContainText(removed);
+  await expect(page.getByRole('textbox', { name: 'Message composer' })).toHaveCount(0);
+  await expect(page).toHaveURL(address);
+  expect(await (await page.request.get(`${base}/api/sessions/${id}`)).json()).toMatchObject({ cwd: removed });
+  await expect(access(removed)).rejects.toMatchObject({ code: 'ENOENT' });
+});
+
+test('side draft survives visiting another conversation and returning to the parent', async ({ page }) => {
+  const parent = await create(page), other = await create(page);
+  await gate(`${parent.id}-finish`);
+  expect((await page.request.post(`${base}/api/agent/runs`, { data: { sessionId: parent.id, cwd,
+    provider: 'reading-upstream', model: 'reading-model', input: `history:${parent.id}` } })).status()).toBe(202);
+  await expect.poll(async () => (await state(page, parent.id)).run.phase).toBe('completed');
+  const created = await page.request.post(`${base}/api/sessions/${parent.id}/side-chats`, { data: {} });
+  expect(created.status(), await created.text()).toBe(201);
+  const address = `${base}/chat/${parent.id}?cwd=${encodeURIComponent(cwd)}`;
+  await page.goto(address);
+  const toggle = page.getByRole('button', { name: 'Side chats', exact: true });
+  await toggle.click();
+  const side = page.getByRole('textbox', { name: 'Side chat message' });
+  await side.fill('Unsent side note');
+  await page.goto(`${base}/chat/${other.id}?cwd=${encodeURIComponent(cwd)}`);
+  await expect(page.getByRole('textbox', { name: 'Message composer' })).toHaveValue('');
+  await page.goBack();
+  await toggle.click();
+  await expect(side).toHaveValue('Unsent side note');
+});
+
 async function openNavigation(page: Page) {
   await page.locator('.main-content').focus();
   await page.keyboard.press('Control+Shift+S');

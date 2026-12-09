@@ -2520,7 +2520,7 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
         </div>
       </form>
     </div>
-    {canOpenSide && openedSide?.open && <Suspense fallback={null}><SideChatPanel key={interactionView} parentId={currentSession.id}
+    {canOpenSide && openedSide?.open && <Suspense fallback={null}><SideChatPanel key={interactionView} cwd={workspace!.cwd} parentId={currentSession.id}
       targetId={openedSide.id} targetMessageId={openedSide.id === sideTarget ? sideQuery.get('sideMessage') ?? undefined : undefined}
       seed={'seed' in openedSide ? openedSide.seed : undefined}
       close={() => { openingSide.current?.abort(); setSidePanel({ view: interactionView, open: false }); }} /></Suspense>}
@@ -2584,7 +2584,7 @@ function renderMessage(message: Message, reasoningOpen: boolean, t: TranslationF
         toolCallId={message.toolCallId} toolName={message.name} />}
       {(((!codeDetails||displayContent!==undefined) && (displayContent??message.content)) || images.length > 0) && <section className="message-output" aria-label={message.role === 'assistant' ? t('chat.response') : undefined}>
         {(displayContent??message.content) && <MarkdownContent content={displayContent ?? message.content}
-          keepLineBreaks={message.role === 'user'} diagramScope={diagramScope} />}
+          transcript keepLineBreaks={message.role === 'user'} diagramScope={diagramScope} />}
         {images.map((block, index) => block.type === 'image' && (
           <a className="message-image" href={block.url} target="_blank" rel="noopener noreferrer" key={`image-${index}`}>
             <img src={block.url} alt={block.name || 'Attachment'} loading="lazy" />

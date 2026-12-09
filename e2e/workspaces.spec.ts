@@ -162,8 +162,21 @@ test.describe('Workspaces et worktrees', () => {
 
     const worktree = page.getByRole('combobox', { name: 'Git worktree' });
     await expect(worktree.locator('option')).toHaveCount(2);
+    await page.getByRole('button', { name: 'New chat' }).click();
+    const composer = page.getByPlaceholder(/Type your message/);
+    await composer.fill('Draft for the linked checkout');
+    await page.locator('input[type=file][accept="image/*"]').setInputFiles({
+      name: 'checkout.svg', mimeType: 'image/svg+xml',
+      buffer: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2"/>'),
+    });
+    const preview = page.getByRole('img', { name: 'checkout.svg' });
+    await expect(preview).toBeVisible();
+    const image = await preview.getAttribute('src');
     await worktree.selectOption('/workspace-existing');
     await expect(page).toHaveURL(/\?cwd=%2Fworkspace-existing$/);
+    await expect(composer).toHaveValue('Draft for the linked checkout');
+    await expect(preview).toHaveAttribute('src', image!);
+    expect(api.requests.some(request => request.method === 'POST' && request.path === '/api/sessions')).toBe(false);
 
     await page.getByRole('button', { name: 'Create a worktree' }).click();
     await page.getByPlaceholder('Destination path').fill('/workspace-new');
