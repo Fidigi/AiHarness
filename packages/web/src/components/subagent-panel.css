@@ -20,9 +20,12 @@
 .subagent-progress { display: grid; gap: .2rem; }
 .subagent-progress progress { width: 100%; }
 .subagent-progress small { color: var(--text-secondary); }
-.subagent-run > footer { display: flex; justify-content: flex-end; gap: .35rem; margin-top: .5rem; }
+.subagent-run > footer { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .35rem; margin-top: .5rem; }
 .subagent-run > footer button, .subagent-panel > header > button { min-height: 1.9rem; padding: .3rem .5rem; border: 1px solid var(--border-control); border-radius: 4px; color: var(--text-primary); background: var(--surface-input); cursor: pointer; }
 .subagent-run > footer button:hover, .subagent-panel > header > button:hover { background: var(--surface-hover); }
+@media (pointer: coarse) {
+  .subagent-switcher > button, .subagent-run > footer button, .subagent-panel > header > button { min-width: 44px; min-height: 44px; }
+}
 @media (max-width: 959px) {
   .subagent-parent-link { max-width: 5rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .subagent-toggle-label { display: none; }
