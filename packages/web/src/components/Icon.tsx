@@ -15,6 +15,7 @@ const paths = {
   upload: 'M12 16V3M7 8l5-5 5 5M4 16v5h16v-5',
   download: 'M12 3v13M7 11l5 5 5-5M4 16v5h16v-5',
   copy: 'M8 8h13v13H8zM16 8V3H3v13h5',
+  branch: 'M6 7v10M6 15c7 0 12-1 12-8M8 5a2 2 0 1 1-4 0 2 2 0 0 1 4 0M20 5a2 2 0 1 1-4 0 2 2 0 0 1 4 0M8 19a2 2 0 1 1-4 0 2 2 0 0 1 4 0',
   'arrow-up': 'M12 20V4M5 11l7-7 7 7',
   'arrow-down': 'M12 4v16M5 13l7 7 7-7',
   'arrow-left': 'M20 12H4M11 5l-7 7 7 7',

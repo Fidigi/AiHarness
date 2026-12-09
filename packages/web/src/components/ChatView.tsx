@@ -2061,13 +2061,14 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
     {message.role === 'assistant' && typeof message.metadata?.outputError === 'string' && <p className="notice error reply-evidence" role="note">{message.metadata.outputError}</p>}
     <footer className="message-meta">
       <Suspense fallback={null}><MessageUsage message={message} /></Suspense>
-      <button onClick={() => void copyMessage(message)} aria-live="polite">
-        {copiedMessageId === message.id ? t('chat.copied') : t('chat.copy')}
+      <button onClick={() => void copyMessage(message)} aria-live="polite"
+        aria-label={copiedMessageId === message.id ? t('chat.copied') : t('chat.copy')}>
+        <Icon name={copiedMessageId === message.id ? 'check' : 'copy'} />
       </button>
       {!currentSession.draft && message.role === 'user' && (
         <>
-          {!active && <button onClick={() => stageHistoryEdit(message)}>{t('session.editFromHere')}</button>}
-          <button onClick={() => void cloneFrom(message.id)}>{t('session.newFromHere')}</button>
+          {!active && <button aria-label={t('session.editFromHere')} onClick={() => stageHistoryEdit(message)}><Icon name="edit" /></button>}
+          <button aria-label={t('session.newFromHere')} onClick={() => void cloneFrom(message.id)}><Icon name="branch" /></button>
         </>
       )}
     </footer>

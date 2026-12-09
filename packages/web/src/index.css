@@ -38,7 +38,7 @@ body {
 
 /* Sidebar */
 .sidebar {
-  width: 280px;
+  width: 260px;
   background-color: var(--surface-panel);
   border-right: 1px solid var(--border-subtle);
   display: flex;
@@ -173,7 +173,7 @@ body {
   min-height: 0;
   overflow-y: auto;
   overflow-anchor: none;
-  padding: 2rem;
+  padding: 1rem max(1rem, 9%);
 }
 
 .virtual-message-list { position: relative; width: 100%; }
@@ -197,14 +197,15 @@ body {
 }
 
 .message.user .message-content {
-  background-color: var(--surface-selected);
+  background-color: var(--surface-input);
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
   color: var(--text-primary);
 }
 
-.message.assistant .message-content {
-  background-color: var(--surface-panel);
-  border: 1px solid var(--border-subtle);
-}
+.main-content:has(.chat-view) { background-color: var(--surface-panel); }
+.message.assistant .message-content { display: block; max-width: 100%; padding: 0; }
+.message.user .message-content { max-width: 85%; padding: .35rem .75rem; }
 
 /* Input Container */
 .input-container {
