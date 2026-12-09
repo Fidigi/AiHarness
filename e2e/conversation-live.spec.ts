@@ -210,17 +210,36 @@ test('side draft survives visiting another conversation and returning to the par
   await expect.poll(async () => (await state(page, parent.id)).run.phase).toBe('completed');
   const created = await page.request.post(`${base}/api/sessions/${parent.id}/side-chats`, { data: {} });
   expect(created.status(), await created.text()).toBe(201);
+  const first = await created.json();
+  const next = await page.request.post(`${base}/api/sessions/${parent.id}/side-chats`, { data: {} });
+  expect(next.status()).toBe(201); const second = await next.json();
+  for (const [id, title] of [[first.id, 'First detour'], [second.id, 'Second detour']]) {
+    expect((await page.request.patch(`${base}/api/sessions/${id}`, { data: { title } })).ok()).toBe(true);
+  }
   const address = `${base}/chat/${parent.id}?cwd=${encodeURIComponent(cwd)}`;
   await page.goto(address);
   const toggle = page.getByRole('button', { name: 'Side chats', exact: true });
   await toggle.click();
   const side = page.getByRole('textbox', { name: 'Side chat message' });
+  const selected = page.getByRole('button', { name: 'Second detour', exact: true });
+  await selected.click();
   await side.fill('Unsent side note');
+  await page.getByRole('button', { name: 'First detour', exact: true }).click();
+  await expect(side).toHaveValue('');
+  await selected.click(); await expect(side).toHaveValue('Unsent side note');
   await page.goto(`${base}/chat/${other.id}?cwd=${encodeURIComponent(cwd)}`);
   await expect(page.getByRole('textbox', { name: 'Message composer' })).toHaveValue('');
   await page.goBack();
-  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  await expect(selected).toHaveAttribute('aria-pressed', 'true');
   await expect(side).toHaveValue('Unsent side note');
+  await page.reload(); await expect(side).toHaveValue('Unsent side note');
+  await page.getByRole('button', { name: 'Close side chat panel' }).click();
+  await page.reload(); await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  expect((await page.request.delete(`${base}/api/sessions/${second.id}`)).ok()).toBe(true);
+  await toggle.click(); await expect(selected).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'First detour', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(side).toHaveValue('');
 });
 
 async function openNavigation(page: Page) {
@@ -275,7 +294,7 @@ test('native /side stays beside a live parent, resumes after reconnect and opens
     expect((await state(page, id)).run.phase).toBe('streaming');
     await gate(key + '-finish'); await expect(parent.getByRole('log')).toContainText('Canonical reading complete.');
     await page.reload();
-    await parent.getByRole('button', { name: 'Side chats', exact: true }).click();
+    await expect(parent.getByRole('button', { name: 'Side chats', exact: true })).toHaveAttribute('aria-expanded', 'true');
     await expect(panel.getByRole('log')).toContainText('Canonical side reply.');
     await panel.getByRole('button', { name: 'Close side chat panel', exact: true }).click();
     await openNavigation(page);

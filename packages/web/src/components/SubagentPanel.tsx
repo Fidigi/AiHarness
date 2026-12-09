@@ -3,6 +3,7 @@ import type { SubagentRunSnapshot } from '@ai-harness/core';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useI18n } from '../hooks/useI18n';
 import { Icon } from './Icon';
+import './subagent-panel.css';
 import { acknowledgeSubagentRun, listSubagentRuns, stopSubagentRun } from '../services/api';
 import { useSessionStore } from '../store/session-store';
 

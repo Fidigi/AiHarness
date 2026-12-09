@@ -5,6 +5,7 @@ import { registerFeatureLocaleMessages } from '../i18n/registry';
 import { deleteSession, getAgentState, getSessionMessages, startAgentRun, stopAgentRun, streamAgentEvents, type ApiSession } from '../services/api';
 import { createSideChat, listSideChats, type SideChatRow } from '../services/side-chat';
 import MarkdownContent from './MarkdownContent';
+import { readSidePreference, writeSidePreference } from './side-view';
 import './side-chat.css';
 
 registerFeatureLocaleMessages({
@@ -28,20 +29,26 @@ function reconnectDelay(signal: AbortSignal): Promise<void> {
   });
 }
 
-export default function SideChatPanel({ cwd, parentId, targetId, targetMessageId, seed, close }: {
-  cwd: string; parentId: string; targetId?: string; targetMessageId?: string; seed?: string; close: () => void;
+export default function SideChatPanel({ cwd, viewKey, parentId, targetId, targetMessageId, seed, close }: {
+  cwd: string; viewKey: string; parentId: string; targetId?: string; targetMessageId?: string; seed?: string; close: () => void;
 }) {
   const { t } = useI18n();
   const [rows, setRows] = useState<SideChatRow[]>([]), [selected, setSelected] = useState<string>();
   const [error, setError] = useState<string>(), [creating, setCreating] = useState(false);
   const lifetime = useRef<AbortController | undefined>(undefined);
   const consumedSeed = useRef<string | undefined>(undefined);
+  const [listed, setListed] = useState(false);
   const refresh = async (signal: AbortSignal) => {
     const list = await listSideChats(parentId, signal);
     if (!signal.aborted) {
+      const saved = readSidePreference(`${viewKey}:selected`);
+      if (saved && !list.some(row => row.id === saved)) {
+        try { sessionStorage.removeItem(sideDraftKey(cwd, parentId, saved)); } catch { /* Optional cache. */ }
+      }
+      writeSidePreference(viewKey, 'open');
+      setListed(true);
       setRows(list);
-      setSelected(previous => targetId && list.some(row => row.id === targetId) ? targetId
-        : list.some(row => row.id === previous) ? previous : list[0]?.id);
+      setSelected(previous => [targetId, previous, saved].find(id => id && list.some(row => row.id === id)) ?? list[0]?.id);
     }
   };
   useEffect(() => {
@@ -49,6 +56,9 @@ export default function SideChatPanel({ cwd, parentId, targetId, targetMessageId
     void refresh(controller.signal).catch(error => { if (!controller.signal.aborted) setError(String(error.message)); });
     return () => controller.abort();
   }, [parentId, targetId]);
+  useEffect(() => {
+    if (listed) writeSidePreference(`${viewKey}:selected`, selected);
+  }, [selected, listed, viewKey]);
   const create = async () => {
     const signal = lifetime.current?.signal;
     if (!signal || signal.aborted || creating) return;
@@ -78,12 +88,14 @@ export default function SideChatPanel({ cwd, parentId, targetId, targetMessageId
   </aside>;
 }
 
+const sideDraftKey = (cwd: string, parent: string, id: string) => `aih-side-draft:${JSON.stringify([cwd, parent, id])}`;
+
 function SideConversation({ cwd, id, parentId, seed, consumeSeed, anchor, onDelete, onTitle }: {
   cwd: string; id: string; parentId: string; seed?: string; consumeSeed: () => void; anchor?: string;
   onDelete: (id: string) => void; onTitle: (id: string, title?: string) => void;
 }) {
   const { t } = useI18n();
-  const storageKey = `aih-side-draft:${JSON.stringify([cwd, parentId, id])}`;
+  const storageKey = sideDraftKey(cwd, parentId, id);
   const [draft, setDraft] = useState(() => {
     try { return sessionStorage.getItem(storageKey)?.slice(0, 100_000) ?? seed ?? ''; }
     catch { return seed ?? ''; }

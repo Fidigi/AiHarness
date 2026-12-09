@@ -40,28 +40,6 @@
 .session-navigation { display: flex; gap: .35rem; }
 .agent-phase { color: var(--text-secondary); font-size: .8rem; }
 .agent-phase.active { color: var(--status-success); }
-.subagent-switcher { position: relative; display: flex; align-items: center; gap: .35rem; }
-.subagent-toggle, .subagent-parent-link { position: relative; min-height: 2rem; padding: .42rem .55rem; border: 1px solid var(--border-control); border-radius: 5px; color: var(--text-primary); background: var(--surface-input); cursor: pointer; }
-.subagent-toggle { display: inline-flex; align-items: center; gap: .35rem; }
-.subagent-toggle-mobile { display: none; font-weight: 700; }
-.subagent-toggle-count { min-width: 1.1rem; padding: .05rem .28rem; border-radius: 999px; background: var(--surface-selected); font-size: .72rem; text-align: center; }
-.subagent-toggle.attention { border-color: var(--status-warning); box-shadow: 0 0 0 2px var(--surface-warning); }
-.subagent-toggle b { position: absolute; top: -.5rem; right: -.5rem; min-width: 1rem; padding: .08rem .25rem; border-radius: 999px; color: var(--status-danger); background: var(--surface-danger); font-size: .62rem; }
-.subagent-panel { position: absolute; z-index: 36; top: calc(100% + .65rem); right: 0; width: min(28rem, 85vw); max-height: min(70vh, 620px); overflow: auto; padding: .7rem; border: 1px solid var(--border-control); border-radius: 8px; color: var(--text-primary); background: var(--surface-panel); box-shadow: 0 16px 45px #0008; }
-.subagent-panel > header, .subagent-run > header { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
-.subagent-panel > header > button { padding: .15rem .45rem; }
-.subagent-run-list { display: grid; gap: .55rem; margin-top: .6rem; }
-.subagent-run { padding: .65rem; border: 1px solid var(--border-subtle); border-radius: 6px; background: var(--surface-raised); }
-.subagent-run.attention { border-color: var(--status-warning); }
-.subagent-run.completed > header span { color: var(--status-success); }
-.subagent-run.failed > header span, .subagent-run.stopped > header span { color: var(--status-danger); }
-.subagent-run > p { max-height: 4em; overflow: hidden; margin: .4rem 0; color: var(--text-secondary); font-size: .78rem; }
-.subagent-progress { display: grid; gap: .2rem; }
-.subagent-progress progress { width: 100%; }
-.subagent-progress small { color: var(--text-secondary); }
-.subagent-run > footer { display: flex; justify-content: flex-end; gap: .35rem; margin-top: .5rem; }
-.subagent-run > footer button, .subagent-panel > header > button { min-height: 1.9rem; padding: .3rem .5rem; border: 1px solid var(--border-control); border-radius: 4px; color: var(--text-primary); background: var(--surface-input); cursor: pointer; }
-.subagent-run > footer button:hover, .subagent-panel > header > button:hover { background: var(--surface-hover); }
 .retry-status { display: flex; gap: .55rem; align-items: baseline; padding: .45rem 1.25rem; border-bottom: 1px solid var(--status-warning); color: var(--status-warning); background: var(--surface-warning); font-size: .78rem; }
 .retry-status span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .stop-button { padding: .4rem .7rem; border: 1px solid var(--status-danger); border-radius: 5px; color: var(--status-danger); background: transparent; cursor: pointer; }
@@ -227,10 +205,6 @@
 @media (max-width: 959px) {
   .chat-toolbar { flex-wrap: nowrap; padding-left: 3.4rem; padding-right: 3.55rem; }
   .chat-toolbar-actions { flex: 0 0 auto; gap: .35rem; }
-  .subagent-parent-link { max-width: 5rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .subagent-toggle-label { display: none; }
-  .subagent-toggle-mobile { display: inline; }
-  .subagent-panel { position: fixed; top: 4.2rem; right: .6rem; left: .6rem; width: auto; max-height: calc(100dvh - 5rem); }
   .stop-button { white-space: nowrap; }
   .status-center { top: 9rem; }
   .agent-phase { display: none; }

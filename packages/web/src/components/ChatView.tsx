@@ -26,6 +26,7 @@ import { processTurns, type ProcessTurn } from './process-turns';
 import { composerKeySubmits } from './composer-submit';
 import ComposerOptions from './ComposerOptions';
 import type { TopPanel } from './ConversationActions';
+import { readSidePreference, writeSidePreference } from './side-view';
 import { clipboardTextToMarkdown } from './markdown-paste';
 import { getMarkdownListContinuation } from './markdown-list-continuation';
 import { InteractionPresentationLedger } from '../services/interaction-presentation';
@@ -1218,8 +1219,22 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
     && (workspace.operationTrusted ?? workspace.trusted));
   const sideQuery = new URLSearchParams(location.search);
   const sideTarget = sideQuery.get('side') ?? undefined;
-  const openedSide = sidePanel?.view === interactionView ? sidePanel : sideTarget ? { open: true, id: sideTarget } : undefined;
   const canOpenSide = !!currentSession && !currentSession.draft && !currentSession.sideChat && currentSession.metadata?.subagent !== true && workspaceOperationTrusted;
+  const sideKey = canOpenSide ? `aih-side-view:${JSON.stringify([workspace!.cwd, currentSession.id])}` : undefined;
+  const savedSide = useMemo(() => sideKey && readSidePreference(sideKey) === 'open' ? { open: true, id: undefined } : undefined, [sideKey, interactionView]);
+  const openedSide = sidePanel?.view === interactionView ? sidePanel : sideTarget ? { open: true, id: sideTarget } : savedSide;
+  const showSide = (open: boolean, id?: string, seed?: string) => {
+    if (!sideKey) return;
+    setSidePanel({ view: interactionView, open, id, seed });
+    writeSidePreference(sideKey, open ? 'open' : undefined);
+    if (!open) {
+      openingSide.current?.abort();
+      if (sideTarget) {
+        sideQuery.delete('side'); sideQuery.delete('sideMessage');
+        navigate({ pathname: location.pathname, search: sideQuery.toString(), hash: location.hash }, { replace: true });
+      }
+    }
+  };
   useEffect(() => () => { openingSide.current?.abort(); openingSide.current = undefined; }, [interactionView]);
   useEffect(() => {
     const side = currentSession?.sideChat;
@@ -1574,7 +1589,7 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
         const side = await createSideChat(currentSession.id, controller.signal);
         const state = useSessionStore.getState();
         if (controller.signal.aborted || interactionAddressRef.current !== interactionView || state.activeSessionId !== currentSession.id) return;
-        setSidePanel({ view: interactionView, open: true, id: side.id, seed: sideCommand[1] });
+        showSide(true, side.id, sideCommand[1]);
         if (state.drafts[currentSession.id] === input) setDraft(currentSession.id, '');
       } catch (error) { if (!controller.signal.aborted) setNotice(error instanceof Error ? error.message : t('side.unavailable')); }
       finally { if (openingSide.current === controller) openingSide.current = undefined; }
@@ -2108,7 +2123,7 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
           {!currentSession.draft && <Suspense fallback={null}><ConversationActions key={configurationKey} active={activeTop}
             toggle={kind => void openTop(kind)} closeTop={closeTop} navigation={sessions.length > 1}
             previous={previousSession && (() => navigateToSession(previousSession.id))} next={nextSession && (() => navigateToSession(nextSession.id))}
-            side={canOpenSide ? () => setSidePanel({ view: interactionView, open: !openedSide?.open }) : undefined}
+            side={canOpenSide ? () => showSide(!openedSide?.open) : undefined}
             sideOpen={!!openedSide?.open} map={(historyPage?.total ?? currentSession.messages.length) > 8} /></Suspense>}
           {(active || compacting) && <button className="stop-button" onClick={() => void stop()}>{stopLabel}</button>}
         </div>
@@ -2495,10 +2510,10 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
         </div>
       </form>
     </div>
-    {canOpenSide && openedSide?.open && <Suspense fallback={null}><SideChatPanel key={interactionView} cwd={workspace!.cwd} parentId={currentSession.id}
+    {canOpenSide && sideKey && openedSide?.open && <Suspense fallback={null}><SideChatPanel key={interactionView} viewKey={sideKey} cwd={workspace!.cwd} parentId={currentSession.id}
       targetId={openedSide.id} targetMessageId={openedSide.id === sideTarget ? sideQuery.get('sideMessage') ?? undefined : undefined}
-      seed={'seed' in openedSide ? openedSide.seed : undefined}
-      close={() => { openingSide.current?.abort(); setSidePanel({ view: interactionView, open: false }); }} /></Suspense>}
+      seed={sidePanel?.view === interactionView ? sidePanel.seed : undefined}
+      close={() => showSide(false)} /></Suspense>}
   </>);
 }
 
