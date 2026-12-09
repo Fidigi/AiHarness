@@ -1,0 +1,219 @@
+{
+  "date": "2026-12-09",
+  "scope": "Offline reader controls. No product body, new profiler collection, CI, or reconstruction of the missing real transform.",
+  "reviewed": "a2281d2e",
+  "originalSHA256": "10fb88214cde7dc32b660e62f79d2c907e51506c756deac28134af7f6e985f0f",
+  "candidateSHA256": "e7dcf1739dbb959f7e3208bc2a4d14a046b3195fad33075b3c3249d1a6173320",
+  "controlSHA256": "f0c10aceb680d4ba72d8ac255294e248241c8cc79b106db430e763fa41ee2396",
+  "calibrationInputSHA256": "c7ff03d4e5a1cdf63ecf6b6f5ac6b4b27717d5a650a638d2749658cdc1b03e8e",
+  "dependencies": {
+    "@vitest/coverage-v8/dist/index.js": "7ad0e1fc397b5bc41ef5d85cd6bd51c8c7dc1a36d2815e0e9db0e308a13584d9",
+    "@vitest/coverage-v8/dist/provider.js": "177036ff25749fa505e41ff16e0e6a31e5b3d53d304d57e81b25b36eb258cb60",
+    "vitest/dist/chunks/index.DpLw24bj.js": "1530a89d189ebdc57a1577e7fbfcd34eac55a0165589265b8d776b33f83678bd",
+    "ast-v8-to-istanbul/dist/index.mjs": "855d3467ff70f75a152bee7fd3e51fc8c1207b7f25809853570f099ed1c1e566",
+    "@bcoe/v8-coverage/src/lib/merge.js": "a9c43cfa7a0eb4a654cd3b40f6f713ba44e5ca474451c5467cd4b0b0a65562da"
+  },
+  "realConverterControl": {
+    "syntheticInput": true,
+    "observedAndUnobservedFullMapEqual": true,
+    "status": {
+      "firstDrop": null,
+      "inputs": 1,
+      "outputs": 1,
+      "finals": 1,
+      "remappedHits": [
+        5,
+        -3
+      ],
+      "finalHits": [
+        5,
+        -3
+      ]
+    }
+  },
+  "stubbedProviderControls": [
+    {
+      "reader": "original",
+      "mode": "embedded-map",
+      "files": [],
+      "status": null
+    },
+    {
+      "reader": "candidate",
+      "mode": "missing-map",
+      "files": [
+        "status.json"
+      ],
+      "status": {
+        "firstDrop": {
+          "stage": "remap-input",
+          "reason": "missing-map"
+        },
+        "inputs": 1,
+        "outputs": 1,
+        "finals": 1,
+        "remappedHits": [
+          5,
+          -3
+        ],
+        "finalHits": [
+          5,
+          -3
+        ]
+      }
+    },
+    {
+      "reader": "candidate",
+      "mode": "source-list",
+      "files": [
+        "status.json"
+      ],
+      "status": {
+        "firstDrop": {
+          "stage": "remap-input",
+          "reason": "source-list"
+        },
+        "inputs": 1,
+        "outputs": 1,
+        "finals": 1,
+        "remappedHits": [
+          5,
+          -3
+        ],
+        "finalHits": [
+          5,
+          -3
+        ]
+      }
+    },
+    {
+      "reader": "candidate",
+      "mode": "missing-code",
+      "files": [
+        "status.json"
+      ],
+      "status": {
+        "firstDrop": {
+          "stage": "remap-input",
+          "reason": "missing-code"
+        },
+        "inputs": 1,
+        "outputs": 1,
+        "finals": 1,
+        "remappedHits": [
+          5,
+          -3
+        ],
+        "finalHits": [
+          5,
+          -3
+        ]
+      }
+    },
+    {
+      "reader": "candidate",
+      "mode": "embedded-map",
+      "files": [
+        "status.json"
+      ],
+      "status": {
+        "firstDrop": {
+          "stage": "remap-input",
+          "reason": "embedded-map"
+        },
+        "inputs": 1,
+        "outputs": 1,
+        "finals": 1,
+        "remappedHits": [
+          5,
+          -3
+        ],
+        "finalHits": [
+          5,
+          -3
+        ]
+      }
+    },
+    {
+      "reader": "candidate",
+      "mode": "size-or-count-limit",
+      "files": [
+        "status.json"
+      ],
+      "status": {
+        "firstDrop": {
+          "stage": "remap-input",
+          "reason": "size-or-count-limit"
+        },
+        "inputs": 1,
+        "outputs": 1,
+        "finals": 1,
+        "remappedHits": [
+          5,
+          -3
+        ],
+        "finalHits": [
+          5,
+          -3
+        ]
+      }
+    },
+    {
+      "reader": "candidate",
+      "mode": "record-write",
+      "files": [
+        "00-remap-input.json",
+        "status.json"
+      ],
+      "status": {
+        "firstDrop": {
+          "stage": "remap-input",
+          "reason": "record-write"
+        },
+        "inputs": 1,
+        "outputs": 1,
+        "finals": 1,
+        "remappedHits": [
+          5,
+          -3
+        ],
+        "finalHits": [
+          5,
+          -3
+        ]
+      }
+    },
+    {
+      "reader": "candidate",
+      "mode": "missed-hook",
+      "files": [
+        "00-final.json",
+        "status.json"
+      ],
+      "status": {
+        "firstDrop": null,
+        "inputs": 0,
+        "outputs": 0,
+        "finals": 1,
+        "remappedHits": null,
+        "finalHits": [
+          5,
+          -3
+        ]
+      }
+    }
+  ],
+  "limitations": "Refusal codes come from deliberately supplied inputs. No cause assigned to §135. Status publication itself may fail; absent or incomplete evidence is unknown. A bounded numeric vector does not replace the exact transform.",
+  "execution": {
+    "command": "node /diag/control.mjs",
+    "exitCode": 0,
+    "oomKilled": false,
+    "image": "sha256:3edcfee470804ecd2150e36fbc4f2d20e8928e68b62d6680aa37e4df1241ba6c",
+    "network": "none",
+    "memoryGiB": 2,
+    "pids": 64,
+    "cpu": 2,
+    "timeoutSeconds": 45,
+    "copiedInputsByteIdentical": true
+  }
+}
