@@ -1009,12 +1009,12 @@ export async function validateWorkspace(cwd: string): Promise<ApiResponse<Worksp
   }
 }
 
-export async function browseWorkspace(path?: string, parent = false): Promise<ApiResponse<WorkspaceBrowseResponse>> {
+export async function browseWorkspace(path?: string, parent = false, signal?: AbortSignal): Promise<ApiResponse<WorkspaceBrowseResponse>> {
   try {
     const query = new URLSearchParams();
     if (path) query.set('path', path);
     if (parent) query.set('parent', '1');
-    const response = await apiFetch(`${API_BASE}/workspaces/browse?${query}`);
+    const response = await apiFetch(`${API_BASE}/workspaces/browse?${query}`, { signal });
     const data = await response.json().catch(() => ({})) as WorkspaceBrowseResponse & { error?: string };
     if (!response.ok) throw new Error(data.error || `HTTP ${response.status}`);
     return { success: true, data };

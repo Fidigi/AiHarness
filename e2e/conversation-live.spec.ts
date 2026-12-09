@@ -263,6 +263,16 @@ test('parallel worktrees: reopening B and stopping its run keeps A streaming and
     expect((await state(page, a.id)).run.phase).toBe('streaming');
     await gate(`${a.id}-finish`); await expect(page.getByRole('log')).toContainText('Canonical reading complete.');
     expect(calls.get(a.id)).toBe(1); expect(calls.get(b.id)).toBe(1);
+    await page.getByRole('button', { name: 'Create a worktree' }).click();
+    const branch = page.getByPlaceholder('Branch name'), destination = page.getByPlaceholder('Destination path');
+    const suggest = page.getByRole('button', { name: 'Suggest a destination' });
+    await mkdir(`${main}-review-taken`); await branch.fill('review/taken'); await suggest.click();
+    await expect(page.locator('.worktree-form')).toContainText('No unused sibling destination');
+    await expect(destination).toHaveValue('');
+    await branch.fill('review/next'); await suggest.click();
+    await expect(destination).toHaveValue(`${main}-review-next`);
+    await expect(access(`${main}-review-next`)).rejects.toMatchObject({ code: 'ENOENT' });
+    await expect(draft).toHaveValue('Follow up in A only');
   } finally { await Promise.all([a, b].map(session => gate(`${session.id}-finish`))); }
 });
 

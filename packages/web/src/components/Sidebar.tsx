@@ -36,6 +36,7 @@ import { sessionLinkMessages } from './session-link-messages';
 
 import SessionRowCopyMenu from './SessionRowCopyMenu';
 import ProjectLibrary from './ProjectLibrary';
+import WorktreeForm from './WorktreeForm';
 
 interface SidebarProps {
   isOpen: boolean;
@@ -126,7 +127,6 @@ function Sidebar({ isOpen, modal = false, inactive = false, takeCheckoutFocus, o
   const [renameValue, setRenameValue] = useState('');
   const [autoNaming, setAutoNaming] = useState<string>();
   const [worktrees, setWorktrees] = useState<GitWorktree[]>([]);
-  const [worktreeForm, setWorktreeForm] = useState({ path: '', branch: '', createBranch: true });
   const [worktreeOpen, setWorktreeOpen] = useState(false);
   const [pendingWorkspace, setPendingWorkspace] = useState<WorkspaceDescriptor>();
   const [search, setSearch] = useState('');
@@ -314,7 +314,6 @@ function Sidebar({ isOpen, modal = false, inactive = false, takeCheckoutFocus, o
   };
 
   const switchWorktree = (cwd: string) => selectCheckout(() => validateWorkspace(cwd), t('workspace.invalid'));
-  const addWorktree = () => workspace && selectCheckout(() => createWorktree({ cwd: workspace.cwd, ...worktreeForm }), t('workspace.worktreeCreateFailed'));
 
   const removeTree = async (tree: GitWorktree) => {
     if (!workspace || !window.confirm(t('workspace.worktreeDeleteConfirmation', { path: tree.path }))) return;
@@ -469,23 +468,18 @@ function Sidebar({ isOpen, modal = false, inactive = false, takeCheckoutFocus, o
                   tree.locked !== undefined && (locale.startsWith('fr') ? 'Verrouillé' : 'Locked')].filter(Boolean).join(' · ')}
               </option>)}
             </select>
-            <button onClick={() => setWorktreeOpen(value => !value)} aria-label={t('workspace.worktreeAdd')}><Icon name="plus" /></button>
+            <button onClick={() => { ++checkoutRequest.current; setWorktreeOpen(value => !value); }}
+              aria-label={t('workspace.worktreeAdd')} aria-expanded={worktreeOpen}><Icon name="plus" /></button>
           </div>
         )}
-        {worktreeOpen && workspace?.git && (
-          <div className="worktree-form">
-            <input value={worktreeForm.path} placeholder={t('workspace.worktreePath')}
-              onChange={event => setWorktreeForm(form => ({ ...form, path: event.target.value }))} />
-            <input value={worktreeForm.branch} placeholder={t('workspace.worktreeBranch')}
-              onChange={event => setWorktreeForm(form => ({ ...form, branch: event.target.value }))} />
-            <label><input type="checkbox" checked={worktreeForm.createBranch}
-              onChange={event => setWorktreeForm(form => ({ ...form, createBranch: event.target.checked }))} /> {t('workspace.worktreeNewBranch')}</label>
-            <button onClick={() => void addWorktree()}>{t('workspace.worktreeCreate')}</button>
+        {worktreeOpen && workspace?.git && operationTrusted(workspace) && (
+          <WorktreeForm key={JSON.stringify([workspace.cwd, location.key])} cwd={workspace.cwd} topLevel={workspace.git.root === workspace.cwd}
+            create={form => selectCheckout(() => createWorktree({ cwd: workspace.cwd, ...form }), t('workspace.worktreeCreateFailed'))}>
             {worktrees.filter(tree => !tree.main && tree.locked === undefined && tree.path !== workspace.cwd).map(tree => (
               <button className="danger" key={tree.path} onClick={() => void removeTree(tree)}
                 aria-label={`${t('common.delete')}: ${tree.branch || tree.path}`}><Icon name="trash" /> {tree.branch || tree.path}</button>
             ))}
-          </div>
+          </WorktreeForm>
         )}
       </section>
 

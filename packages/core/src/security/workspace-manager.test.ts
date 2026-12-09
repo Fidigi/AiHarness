@@ -128,6 +128,7 @@ describe('WorkspaceManager', () => {
     await restricted.initialize();
     expect((await restricted.describe(worktree, true)).git?.projectId).toBeUndefined();
     expect(await restricted.listWorktrees(worktree)).toEqual([expect.objectContaining({ path: worktree, main: false })]);
+    await expect(restricted.browse(worktree, true)).rejects.toMatchObject({ code: 'OUTSIDE_ALLOWED_ROOTS' });
     expect((await manager.describe(base, true)).git).toBeUndefined();
     const bare = path.join(base, 'child.git');
     await execFileAsync('git', ['clone', '--bare', '--no-hardlinks', repository, bare]);
