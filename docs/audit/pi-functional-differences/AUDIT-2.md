@@ -2,7 +2,7 @@
 
 > **Status: IN PROGRESS** (2026-12-09)
 >
-> Local implementation (§13) verifies repository identity independently of checkout authority (WT-01) and parent-scoped side tab/draft restoration (PAR-02). The other 35 criteria and whole-product qualification remain open.
+> Local implementation (§13) verifies repository identity (WT-01), contextual worktree creation/removal (WT-03) and parent-scoped side tab/draft restoration (PAR-02). The other 34 criteria and whole-product qualification remain open.
 
 ## 1. Audit Reference
 
@@ -10,7 +10,7 @@
 |---|---|
 | Target observed | AiHarness Core/CLI/Server/Web versus Pi coding-agent `1.8.0` and Pi Web `0.21.0`; whole-Web surface review, with emphasis on icons, conversations, worktrees and parallel conversations |
 | Audited instance | AiHarness `6425dba39b3eddc67b7fd247ea55daa155fd87e3`, <https://github.com/Fidigi/AiHarness>; initial `git status --short` empty |
-| Audit date | 2026-12-06; implementation follow-up 2026-12-09, WT-01 at `bbbc164a6bbbfcc5260ca935764b02e1923226af`, PAR-02 product `25c48199` on `feature/v0.1.3` (local only); see §13 for exact scope and test-only diagnostics |
+| Audit date | 2026-12-06; implementation follow-up 2026-12-09, WT-01 at `bbbc164a6bbbfcc5260ca935764b02e1923226af`, PAR-02 product `25c48199`, WT-03 at `5d115a53` on `feature/v0.1.3` (local only); see §13 for exact scope and test-only diagnostics |
 | Runtime follow-up | AiHarness `b77c82e9ba1ed8d9301f7900d43c03e5c67ce38b`, with only this task's documentation/evidence changes; fresh Docker image `sha256:5c11cde104bf3f9761b7b0e96c6a7b3d19813c9d1bc40cb5a09106aa6d0f1782`; 1,351 tracked package/build inputs match its `/app` bytes. Pi Web's 1,454 tracked inputs match the pinned clone; installed Pi SDK `1.8.0`. See §12 and the evidence manifest. |
 | Pi source | <https://github.com/earendil-works/pi/tree/0cee95fcf33fa33e59f953e04e23d61ae31ce455>; `packages/coding-agent/package.json` declares `1.8.0` |
 | Pi Web source | <https://github.com/agegr/pi-web/tree/2ca2638e95d3381ae7f4a6404a63b09f031be2f3>; package `0.21.0`, exact coding-agent dependency `1.8.0` |
@@ -53,14 +53,14 @@ States describe the **remaining integration/qualification work**, not whether th
 
 | Status | Count | Details |
 |---|---:|---|
-| `DONE` | 2 | WT-01 — checkout identity; PAR-02 — side tab and draft restoration |
-| `PARTIAL` | 26 | Existing native foundations with presentation, semantic, plugin insertion or qualification gaps |
+| `DONE` | 3 | WT-01 — checkout identity; WT-03 — contextual worktree creation/removal; PAR-02 — side tab and draft restoration |
+| `PARTIAL` | 25 | Existing native foundations with presentation, semantic, plugin insertion or qualification gaps |
 | `ABSENT` | 5 | No dedicated native equivalent found for the bounded capability: SES-06, NEW-04–06, NEW-08 |
 | `TO BE DEFINED` | 4 | NEW-01–03 and NEW-10 need a bounded product/security or qualification decision |
 | `BLOCKED` | 0 | No audit-wide external blocker |
 | `IN PROGRESS` | 0 | No criterion is separately under implementation |
 | `GAP ACCEPTED` | 0 | No new exclusion is accepted by this report |
-| **Total** | **37** | **5.4% closed: (2 + 0) / 37 × 100** |
+| **Total** | **37** | **8.1% closed: (3 + 0) / 37 × 100** |
 
 This is **not a functional-parity score**. The denominator contains new improvement/verification criteria, not all existing AiHarness features.
 
@@ -68,12 +68,12 @@ This is **not a functional-parity score**. The denominator contains new improvem
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
 | Web presentation, VIS-01–10 | 0 | 10 | 0 | 0 | 0 | 0 | 0 | 10 |
 | Conversations, SES-01–06 | 0 | 5 | 1 | 0 | 0 | 0 | 0 | 6 |
-| Worktrees, WT-01–05 | 1 | 4 | 0 | 0 | 0 | 0 | 0 | 5 |
+| Worktrees, WT-01–05 | 2 | 3 | 0 | 0 | 0 | 0 | 0 | 5 |
 | Parallel conversations, PAR-01–04 | 1 | 3 | 0 | 0 | 0 | 0 | 0 | 4 |
 | New functional deltas, NEW-01–10 | 0 | 2 | 4 | 4 | 0 | 0 | 0 | 10 |
 | Plugin UI insertion, EXT-01 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 1 |
 | Integrated qualification, QA-01 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 1 |
-| **Total** | **2** | **26** | **5** | **4** | **0** | **0** | **0** | **0** | **37** |
+| **Total** | **3** | **25** | **5** | **4** | **0** | **0** | **0** | **0** | **37** |
 
 ## 3. Traceability by Surface
 
@@ -111,7 +111,7 @@ Priority: **P1** directly serves the requested daily workflow; **P2** completes 
 |---|---|---|---|
 | WT-01 | DONE | P1 | **Repository identity distinct from checkout cwd.** A workspace metadata has `git.root` from `--show-toplevel`, not a stable common-repository grouping identity; lists are exact-cwd. W resolves the common Git dir for top-level worktrees and keeps repo subdirectories distinct (A9/A11/W9). DONE: one project group contains main and linked top-level checkout sessions, rows show checkout/branch, non-Git/subdirectory/submodule/bare cases have explicit tested rules. Display grouping must never expand allowed roots or grant project trust. |
 | WT-02 | PARTIAL | P1 | **Choose checkout at the empty composer.** W reuses its project/worktree picker in `NewSessionContextBar`, carrying draft, images and model/thinking picks, falling back only when unavailable. A worktree selection invokes ordinary `setWorkspace`, parks/flushed per-workspace state and clears the active store; it has no equivalent explicit carry operation (A1–A2/A9/W9). DONE: sidebar project `+` and composer use the same target rule, branch-only creation can propose a safe destination, old sessions keep their own cwd, unsent input/images/selection survive an intentional move. Existing workspace caches must remain isolated; this is not evidence that ordinary cached drafts are currently lost. |
-| WT-03 | PARTIAL | P1 | **Contextual creation/removal.** A `+` opens a path/branch/create-branch form that also lists deletion actions; candidates exclude current cwd, not explicitly the main checkout. W has a worktree menu, branch-first create form and `isMain`-based remove controls (A1/A11/W9). DONE: clear current/main/linked/detached/locked states, safe suggested path within allowed roots, existing/new-branch flows, source-bound pending/errors and non-main removal only. Keep explicit dirty/untracked force confirmation and preserve Git branch/history; client hiding is not a server authorization check. |
+| WT-03 | DONE | P1 | **Contextual creation/removal.** A `+` opens a path/branch/create-branch form that also lists deletion actions; candidates exclude current cwd, not explicitly the main checkout. W has a worktree menu, branch-first create form and `isMain`-based remove controls (A1/A11/W9). DONE: clear current/main/linked/detached/locked states, safe suggested path within allowed roots, existing/new-branch flows, source-bound pending/errors and non-main removal only. Keep explicit dirty/untracked force confirmation and preserve Git branch/history; client hiding is not a server authorization check. |
 | WT-04 | PARTIAL | P1 | **Removed or unavailable checkout.** W retains history under the project and has missing-cwd/fork-into-another-folder recovery, including inference limited to its naming convention. A has generic unavailable-workspace recovery but no equivalent repository-grouped removed-worktree workflow in the inspected owners (A1/A9/A11/W4/W9). In the current runtime probe, its API retained history but the direct Web route remained on Loading for the 30-second observation; W displayed the history (§12). DONE: historical sessions remain discoverable/readable, run admission refuses the missing path, user explicitly selects a new independent copy destination; no silent rebind of the original session or recreation of a deleted checkout. Persist trusted display metadata if needed rather than treating a guessed sibling as authority. |
 | WT-05 | PARTIAL | P1 | **Checkout/run consistency and deletion safety.** Both products have operations, but existence of CRUD does not prove safe composition with parallel runs. A's removal path checks known worktree and Git changes, not a complete cross-session workflow (A11). DONE: specify policy for removal with active agent/shell/PTY work, revalidate target/trust at mutation, prevent main removal server-side and verify switch/create/remove do not reroute any running session. This is native acceptance/hardening, not a claim that W protects every such race or a requirement to copy its force policy. |
 
@@ -229,6 +229,8 @@ No duration or performance gain is estimated. A layout prototype should be revie
 | 2026-12-09 | WT-01 | PARTIAL → DONE | [Qualified repository identity](./evidence/2026-12-09-ui/README.md#wt-01-repository-identity): Core real Git, scoped library HTTP, browser group and exact destinations | `bbbc164a` built; five owner files / 80 passed, both relevant live Chromium cases passed, four display profiles reviewed | One bounded criterion, not release or whole-suite acceptance. |
 
 | 2026-12-09 | PAR-02 | PARTIAL → DONE | [Qualified side-view lifetimes](./evidence/2026-12-09-ui/README.md#par-02-side-view-restoration): closed vs selected vs deleted, per-tab/per-checkout drafts, missing and foreign members | `25c48199` built; 32 owner cases, two live journeys, separate same-image peer/delete extension passed | Close leaves both the target run and parent intact. Explicit Stop and confirmed Delete stay separate. |
+
+| 2026-12-09 | WT-03 | PARTIAL → DONE | [Qualified contextual worktrees](./evidence/2026-12-09-ui/README.md#wt-03-contextual-worktrees): real branch history, guarded suggestion and late prompt/response retirement | Frozen `5d115a53` build, 88 owner cases, five functional browser cases and four reviewed EN/FR light/dark form profiles | Suggestion is not a reservation. The active-work/PTY removal policy in WT-05 is not decided by this criterion. |
 
 ### Initial assessment validation (historical)
 
@@ -444,7 +446,7 @@ Criteria remain **37 total: 28 PARTIAL, five ABSENT, four TO BE DEFINED; zero cl
 
 ### Second implementation checkpoint
 
-The [composer, navigation and library ledger](./evidence/2026-12-09-ui/README.md) updates the matrix above. VIS-01–04/09–10 and SES-02 now have a compact narrow composer, row menus, mutually exclusive top panels and fresh four-profile observations. PAR-02 restores a tab's side view against the parent's real member list. SES-01/WT-01/04 now have a paged project/checkout library, exact checkout links, local project drafts and discovery of missing checkout history. WT-01 is now verified on the common candidate `bbbc164a`: main and linked rows, independent cwd/authority, subdirectory, submodule, bare, non-Git and restricted-root cases. PAR-02 is verified on `25c48199`, including closed membership, stale explicit links, another project's drafts and close while running. Search scope/terms and independently stopped A/B runs also have bounded evidence; large-library qualification, shared panel composition and the complete combined journey are still missing. A scoped locale correction does not change the failed full root or parity outcomes.
+The [composer, navigation and library ledger](./evidence/2026-12-09-ui/README.md) updates the matrix above. VIS-01–04/09–10 and SES-02 now have a compact narrow composer, row menus, mutually exclusive top panels and fresh four-profile observations. PAR-02 restores a tab's side view against the parent's real member list. SES-01/WT-01/04 now have a paged project/checkout library, exact checkout links, local project drafts and discovery of missing checkout history. WT-01 is now verified on the common candidate `bbbc164a`: main and linked rows, independent cwd/authority, subdirectory, submodule, bare, non-Git and restricted-root cases. PAR-02 is verified on `25c48199`, including closed membership, stale explicit links, another project's drafts and close while running. WT-03 is verified on `5d115a53`, including separate dirty/force consent and rejection of main/locked removal. Search scope/terms and independently stopped A/B runs also have bounded evidence; large-library qualification, shared panel composition and the complete combined journey are still missing. A scoped locale correction does not change the failed full root or parity outcomes.
 
 ### Native plugin mapping and decision proposal (not permission)
 
