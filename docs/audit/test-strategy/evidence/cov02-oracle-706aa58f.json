@@ -1,0 +1,118 @@
+{
+  "section": 139,
+  "scope": "One synthetic ESM module, one settled-call cohort, direct in-process inspector; no Vitest worker, product execution, CI, transform, reset between calls or rerun.",
+  "diagnostic": "706aa58f46a2332b13582e345a712a8fd16bebc1",
+  "node": "v24.15.0",
+  "v8": "13.6.233.17-node.48",
+  "binarySHA256": "d1de76d8edf2fededf6f8b30d244e2c0529ac607923a018283b77e9c74bd932c",
+  "readerSHA256": "bf3edab33779344f22a03a7412d6a125825bdd7ef6650fa966344b0cc33e7bfa",
+  "fixtureSHA256": "c4ec255407f253a523880c5db6efcc3df8d2dc6d5442dcca7a8c2702b0e55b24",
+  "dependencyDigests": {
+    "@vitest/coverage-v8/dist/index.js": "7ad0e1fc397b5bc41ef5d85cd6bd51c8c7dc1a36d2815e0e9db0e308a13584d9",
+    "@vitest/coverage-v8/dist/provider.js": "177036ff25749fa505e41ff16e0e6a31e5b3d53d304d57e81b25b36eb258cb60",
+    "vitest/dist/chunks/index.DpLw24bj.js": "1530a89d189ebdc57a1577e7fbfcd34eac55a0165589265b8d776b33f83678bd",
+    "ast-v8-to-istanbul/dist/index.mjs": "855d3467ff70f75a152bee7fd3e51fc8c1207b7f25809853570f099ed1c1e566",
+    "@bcoe/v8-coverage/src/lib/merge.js": "a9c43cfa7a0eb4a654cd3b40f6f713ba44e5ca474451c5467cd4b0b0a65562da"
+  },
+  "protocol": [
+    "Profiler.enable",
+    "Profiler.startPreciseCoverage",
+    "Profiler.takePreciseCoverage",
+    "Profiler.stopPreciseCoverage"
+  ],
+  "params": {
+    "callCount": true,
+    "detailed": true,
+    "allowTriggeredUpdates": false
+  },
+  "window": {
+    "fixtureURL": "file:///diag/oracle.mjs",
+    "scriptId": "310",
+    "digest": "199fcec49310a46d2d4571ec56eb793ff51deacf12e83a0d37c32592e123a803",
+    "functions": 4,
+    "ranges": 33,
+    "min": 1,
+    "max": 10,
+    "finishSpan": {
+      "startOffset": 138,
+      "endOffset": 602,
+      "count": 10
+    },
+    "finishSpanMatchesPlainAst": true
+  },
+  "oracle": {
+    "calls": 10,
+    "rejected": 2,
+    "reached": 8,
+    "consequent": 7,
+    "absentElse": 1
+  },
+  "lookup": {
+    "wrapper": 0,
+    "guardLocation": {
+      "line": 12,
+      "column": 4
+    },
+    "guardEnd": {
+      "line": 14,
+      "column": 5
+    },
+    "slot": "3",
+    "lookups": [
+      {
+        "offset": 451,
+        "count": 4,
+        "normalized": {
+          "start": 383,
+          "end": 482,
+          "count": 4
+        }
+      },
+      {
+        "offset": 484,
+        "count": 7,
+        "normalized": {
+          "start": 483,
+          "end": 517,
+          "count": 7
+        }
+      }
+    ],
+    "derived": [
+      7,
+      -3
+    ],
+    "converted": [
+      7,
+      -3
+    ],
+    "expected": [
+      7,
+      1
+    ]
+  },
+  "agrees": false,
+  "execution": {
+    "image": "sha256:3edcfee470804ecd2150e36fbc4f2d20e8928e68b62d6680aa37e4df1241ba6c",
+    "network": "none",
+    "cpus": 1,
+    "memoryMiB": 512,
+    "pids": 64,
+    "init": true,
+    "mounts": 0,
+    "cmd": [
+      "timeout",
+      "--signal=TERM",
+      "--kill-after=5s",
+      "30s",
+      "node",
+      "/app/.cov02-measure.mjs"
+    ],
+    "started": "2026-12-09T20:16:30.926922106Z",
+    "finished": "2026-12-09T20:16:31.281060457Z",
+    "nativeContainerExit": 0,
+    "attachExit": 0,
+    "oomKilled": false
+  },
+  "interpretation": "Reader completed; accuracy mismatch, not a passing coverage result. The normalized start-offset lookup for the guard is 4 despite 8 visits proven by fixture postconditions. This does not identify a faulty V8 version or prove historical product call counts."
+}
