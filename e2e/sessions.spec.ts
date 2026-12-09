@@ -36,6 +36,7 @@ for (const scenario of [
     expect(api.sessions).toHaveLength(1);
     await page.getByRole('button', { name: 'Send', exact: true }).click();
     await expect(page.getByRole('button', { name: 'Stop model', exact: true })).toBeVisible();
+    if (scenario.width <= 390) await page.getByRole('button', { name: 'More controls' }).click();
     await page.getByLabel('Thinking level').selectOption('high');
     await expect.poll(() => api.sessions[0]?.thinking).toBe('high');
     expect(api.requests.filter(request => request.method === 'POST' && request.path === '/api/agent/runs')).toHaveLength(1);
