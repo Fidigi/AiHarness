@@ -91,14 +91,14 @@ jobs:
           path: |
             demo/playwright-report/
             demo/test-results/
-          retention-days: 7
+          retention-days: 3
           if-no-files-found: ignore
       - name: Upload validated static Pages artifact
         timeout-minutes: 2
         uses: actions/upload-pages-artifact@v3
         with:
           path: demo/dist
-          retention-days: 7
+          retention-days: 3
 
   deploy:
     # Fork/PR code can validate and upload, but never gains Pages or OIDC authority.

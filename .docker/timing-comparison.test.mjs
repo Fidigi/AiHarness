@@ -184,6 +184,6 @@ test('workflow is default-off,exclusive,one existing partition after baseline an
   assert.match(block, /timeout --signal=TERM --kill-after=5s 475s node \.docker\/timing-comparison.mjs/);
   assert.ok(block.indexOf('make test IMAGE_TEST_RUN=') < block.indexOf('node .docker/timing-comparison.mjs'));
   assert.match(block, /else\n            make test TEST_ARGS="\$args"/);
-  assert.match(block, /unit-test-results\/timing-comparison/); assert.match(block, /retention-days: 7/);
+  assert.match(block, /unit-test-results\/timing-comparison/); assert.match(block, /^\s*retention-days: [1-3]$/m);
   assert.match(workflow, /permissions:\n  contents: read/);
 });

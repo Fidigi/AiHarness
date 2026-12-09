@@ -67,7 +67,7 @@ jobs:
         with:
           name: plantuml-input-attempt-${{ github.run_attempt }}
           path: build-inputs/plantuml.jar
-          retention-days: 7
+          retention-days: 3
           if-no-files-found: error
 
   typecheck:
@@ -149,7 +149,7 @@ jobs:
         with:
           name: unit-results-partition-${{ matrix.partition }}-attempt-${{ github.run_attempt }}
           path: unit-test-results/
-          retention-days: 7
+          retention-days: 3
           if-no-files-found: warn
 
   test-e2e:
@@ -188,7 +188,7 @@ jobs:
           path: |
             playwright-report/
             test-results/
-          retention-days: 7
+          retention-days: 3
           if-no-files-found: ignore
 
   build-prod:
@@ -243,7 +243,7 @@ jobs:
         with:
           name: unit-coverage-attempt-${{ github.run_attempt }}
           path: coverage-results/
-          retention-days: 7
+          retention-days: 3
           if-no-files-found: warn
 
   ci-success:
@@ -294,7 +294,7 @@ jobs:
           name: repro-image-attempt-${{ github.run_attempt }}
           path: repro-image/
           compression-level: 0
-          retention-days: 7
+          retention-days: 3
           if-no-files-found: error
 
   repro-test:
@@ -331,7 +331,7 @@ jobs:
         with:
           name: repro-plan-${{ matrix.kind }}-${{ matrix.partition }}-attempt-${{ github.run_attempt }}
           path: repro-results/
-          retention-days: 7
+          retention-days: 3
           if-no-files-found: error
       - name: Execute exactly three fresh-container passes
         run: node .docker/run-repro.mjs run repro-results
@@ -341,7 +341,7 @@ jobs:
         with:
           name: repro-results-${{ matrix.kind }}-${{ matrix.partition }}-attempt-${{ github.run_attempt }}
           path: repro-results/
-          retention-days: 7
+          retention-days: 3
           if-no-files-found: error
 
   repro-success:

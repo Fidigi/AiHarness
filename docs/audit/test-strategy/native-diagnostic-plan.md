@@ -63,7 +63,7 @@ Calibrate these observers with at most **two tiny synthetic processes**,one asse
 - Retain native JSON/outcomes,original console/first-failure trace,private observer receipts,source/patch hashes and container disposition before removal. Reuse existing regular-file/no-link64MiB-per-file/256MiB-tree/entry/depth bounds;do not expand storage or retention.
 - Bound each private structured observer stream to1MiB;on overflow,mark the diagnostic incomplete and stop,without overwriting an earlier failure. Do not call bounded error text secret-free.
 - No real accounts,personal credential stores,host mounts,environment dumps or native memory/core dumps. All service traffic stays synthetic or loopback. Existing dependency acquisition is confined to the image/input preparation owners.
-- Use existing `contents:read` and7-day per-attempt artifacts. Do not add PR write access,external upload services or new secrets.
+- Use existing `contents:read` and three-day per-attempt artifacts. Do not add PR write access,external upload services or new secrets.
 - Inspect any raw diagnostic payload before versioning. Version sanitized classifications and hashes,not arbitrary exception/trace contents.
 
 ## Stopping and review

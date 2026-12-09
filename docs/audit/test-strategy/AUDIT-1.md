@@ -503,7 +503,7 @@ Proposed GitHub artifact step only, **not an executable complete job**:
     path: |
       coverage/
       test-results/junit.xml
-    retention-days: 7
+    retention-days: 3
     if-no-files-found: error
 ```
 
