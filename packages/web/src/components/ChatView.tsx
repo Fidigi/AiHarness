@@ -95,7 +95,7 @@ const PromptInspection = lazy(() => import('./PromptInspection').catch(() => ({ 
 } })));
 const SessionRead = lazy(() => import('./SessionRead').catch(() => ({ default: () => null })));
 const SideChatPanel = lazy(() => import('./SideChatPanel'));
-const ChildHistoryPanel = lazy(() => import('./ChildHistoryPanel'));
+const ChildHistoryPanel = lazy(() => import('./SubagentPanel').then(module => ({ default: module.ChildHistoryPanel })));
 const SessionInfoPanel = lazy(() => import('./SessionInfoPanel'));
 const SessionHistory = lazy(() => import('./SessionHistory'));
 const ConversationMinimap = lazy(() => import('./ConversationMinimap'));

@@ -4,6 +4,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { useI18n } from '../hooks/useI18n';
 import { Icon } from './Icon';
 import './subagent-panel.css';
+export { default as ChildHistoryPanel } from './ChildHistoryPanel';
 import { acknowledgeSubagentRun, listSubagentRuns, stopSubagentRun } from '../services/api';
 import { useSessionStore } from '../store/session-store';
 import { listSideChats, type SideChatRow } from '../services/side-chat';

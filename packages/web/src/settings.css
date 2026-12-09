@@ -301,6 +301,20 @@
   .plugin-context { grid-template-columns: minmax(0, 1fr); }
   .plugin-context > nav { max-height: none; }
 }
+.subagent-profile-list { display: grid; gap: .65rem; }
+.subagent-profile-card { padding: .75rem; border: 1px solid var(--border-subtle); border-radius: 7px; background: var(--surface-panel); }
+.subagent-profile-card > header { display: flex; align-items: start; justify-content: space-between; gap: .5rem; }
+.subagent-profile-card > header div { min-width: 0; display: grid; }
+.subagent-profile-card > header small, .subagent-profile-card > header span { color: var(--text-secondary); font: .68rem ui-monospace, monospace; }
+.subagent-profile-card > p { color: var(--text-secondary); font-size: .8rem; }
+.subagent-profile-card dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .25rem .7rem; font-size: .75rem; }
+.subagent-profile-card dt { color: var(--text-secondary); }
+.subagent-profile-card dd { min-width: 0; overflow-wrap: anywhere; }
+.subagent-profile-card > footer { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: .4rem; margin-top: .65rem; }
+.subagent-profile-card > footer label { margin-right: auto; }
+@media (max-width: 560px) {
+  .subagent-profile-card > header { align-items: stretch; flex-direction: column; }
+}
 .subagent-editor-options label { min-height: 44px; }
 .subagent-editor-options input[type="checkbox"] { flex: 0 0 auto; width: auto; padding: 0; margin: 0; }
 .subagent-context { display: grid; grid-template-columns: minmax(190px, 28%) minmax(0, 1fr); gap: 1rem; align-items: start; }

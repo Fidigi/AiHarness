@@ -318,17 +318,6 @@ a:has(> .ui-icon) { display: inline-flex; align-items: center; gap: .35rem; }
 .subagent-editor-options, .subagent-profile-editor footer { display: flex; flex-wrap: wrap; gap: .65rem; }
 .subagent-editor-options label { display: flex; align-items: center; gap: .35rem; }
 .subagent-profile-editor footer { justify-content: flex-end; }
-.subagent-profile-list { display: grid; gap: .65rem; }
-.subagent-profile-card { padding: .75rem; border: 1px solid var(--border-subtle); border-radius: 7px; background: var(--surface-panel); }
-.subagent-profile-card > header { display: flex; align-items: start; justify-content: space-between; gap: .5rem; }
-.subagent-profile-card > header div { min-width: 0; display: grid; }
-.subagent-profile-card > header small, .subagent-profile-card > header span { color: var(--text-secondary); font: .68rem ui-monospace, monospace; }
-.subagent-profile-card > p { color: var(--text-secondary); font-size: .8rem; }
-.subagent-profile-card dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .25rem .7rem; font-size: .75rem; }
-.subagent-profile-card dt { color: var(--text-secondary); }
-.subagent-profile-card dd { min-width: 0; overflow-wrap: anywhere; }
-.subagent-profile-card > footer { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: .4rem; margin-top: .65rem; }
-.subagent-profile-card > footer label { margin-right: auto; }
 .model-capabilities { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .25rem; }
 .model-capabilities small { padding: .12rem .3rem; border: 1px solid var(--border-subtle); border-radius: 999px; color: var(--text-link); font-size: .62rem; }
 .model-capabilities small.unavailable { color: var(--status-warning); border-color: var(--status-warning); }
@@ -380,5 +369,4 @@ a:has(> .ui-icon) { display: inline-flex; align-items: center; gap: .35rem; }
   .plugin-standalone-list code { grid-column: 2 / -1; }
   .subagent-engine-settings, .subagent-editor-grid { grid-template-columns: 1fr; }
   .subagent-editor-grid .wide, .subagent-engine-settings small { grid-column: 1; }
-  .subagent-profile-card > header { align-items: stretch; flex-direction: column; }
 }
