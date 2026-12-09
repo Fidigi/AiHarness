@@ -80,6 +80,7 @@ registerFeatureLocaleMessages({
 interface ChatViewProps {
   onStreamingUpdate?: (content: string) => void;
   terminalControl?: ReactNode;
+  chooseDraftCheckout?: () => void;
 }
 
 function SubagentUnavailable() {
@@ -234,7 +235,7 @@ function historyGapMessageIds(session: StoredSession | undefined): Set<string> {
   return gaps;
 }
 
-function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
+function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout }: ChatViewProps) {
   const { id } = useParams<{ id: string }>();
   const location = useLocation();
   const navigate = useNavigate();
@@ -2440,7 +2441,7 @@ function ChatView({ onStreamingUpdate, terminalControl }: ChatViewProps) {
             />
             <datalist id="model-suggestions">{models?.filter(item=>item.enabled && item.available).map(item => <option key={item.id} value={item.id} />)}</datalist>
           </label>
-          <ComposerOptions key={interactionView}>
+          <ComposerOptions key={interactionView} chooseCheckout={currentSession.draft && workspaceOperationTrusted && workspace?.git ? chooseDraftCheckout : undefined}>
           <label className="composer-choice"><span>{t('chat.thinking')}</span><select
             className="composer-setting"
             value={thinkingLocked || currentSession.thinking === undefined ? 'auto' : currentSession.thinking}

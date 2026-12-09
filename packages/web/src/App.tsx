@@ -30,6 +30,7 @@ const TerminalPanel = lazy(() => import('./components/TerminalPanel'));
 function App() {
   const [isNarrow, setIsNarrow] = useState(() => window.matchMedia?.('(max-width: 959px)').matches ?? false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [checkoutFocusAt, setCheckoutFocusAt] = useState<string>();
   const [explorerHost, setExplorerHost] = useState<HTMLDivElement | null>(null);
   const [sidebarVisible, setSidebarVisible] = useState(() => readPreferences().sidebarVisible);
   const [filesOpen, setFilesOpen] = useState(() => !window.matchMedia?.('(max-width: 959px)').matches && readPreferences().filesOpen);
@@ -271,6 +272,10 @@ function App() {
     <LoginView basicAuthAvailable={basicAuthAvailable} onLogin={() => setAuthenticated(true)} />
   </Suspense>;
 
+  const chooseDraftCheckout = () => {
+    setCheckoutFocusAt(location.key);
+    if (isNarrow) setSidebarOpen(true); else setSidebarVisible(true);
+  };
   const terminalControl = workspace && terminalWorkspaceId !== workspace.id
     ? <button type="button" className="terminal-launcher" onClick={() => window.dispatchEvent(new Event('aih-open-terminal'))}
       aria-label={t('terminal.open')}><Icon name="terminal" /></button> : null;
@@ -287,18 +292,19 @@ function App() {
       {sidebarOpen && <button className="mobile-backdrop" aria-label={t('common.close')} onClick={() => setSidebarOpen(false)} />}
       {(isNarrow || sidebarVisible) && <Suspense fallback={<p className={`sidebar ${sidebarOpen ? 'open' : ''}`} role="status">{t('common.loading')}…</p>}>
         <Sidebar isOpen={sidebarOpen} modal={isNarrow && sidebarOpen}
+          takeCheckoutFocus={checkoutFocusAt === location.key ? () => setCheckoutFocusAt(undefined) : undefined}
           inactive={isNarrow && !sidebarOpen} onRequestClose={() => setSidebarOpen(false)} explorerHostRef={setExplorerHost} />
       </Suspense>}
       <main className="main-content" tabIndex={-1}>
         <Routes>
-          <Route path="/" element={<ChatView terminalControl={terminalControl} />} />
+          <Route path="/" element={<ChatView terminalControl={terminalControl} chooseDraftCheckout={chooseDraftCheckout} />} />
           <Route path="/new" element={<p role="status">{t(workspaceUnavailable || !new URLSearchParams(location.search).get('cwd') ||
             (workspace && new URLSearchParams(location.search).get('cwd') !== workspace.cwd) ? 'chat.sessionUnavailable' : 'common.loading')}</p>} />
           <Route path="/chat/:id" element={workspaceUnavailable && !workspace
             ? missingCheckout && missingCheckout === new URLSearchParams(location.search).get('cwd')
               ? <Suspense fallback={<p role="status">{t('common.loading')}…</p>}><CheckoutHistory key={location.key} cwd={missingCheckout} /></Suspense>
               : <p role="alert">{t('chat.sessionUnavailable')}</p>
-            : <ChatView terminalControl={terminalControl} />} />
+            : <ChatView terminalControl={terminalControl} chooseDraftCheckout={chooseDraftCheckout} />} />
           <Route path="/settings" element={<Suspense fallback={
             <div className="app-loading" role="status">{t('common.loading')}…</div>
           }><SettingsView leaveRef={settingsDiscard} onClose={() => navigate(lastChatAddress.current)} onEscape={close => paletteOpen ? setPaletteOpen(false) : close()} onModalChange={setSettingsModal} suspended={paletteModal} /></Suspense>} />

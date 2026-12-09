@@ -172,6 +172,9 @@ test.describe('Workspaces et worktrees', () => {
     const preview = page.getByRole('img', { name: 'checkout.svg' });
     await expect(preview).toBeVisible();
     const image = await preview.getAttribute('src');
+    await composer.press('Control+Shift+S'); await expect(worktree).toHaveCount(0);
+    await page.getByRole('button', { name: 'Choose checkout for this draft' }).click();
+    await expect(worktree).toBeFocused();
     await worktree.selectOption('/workspace-existing');
     await expect(page).toHaveURL(/\?cwd=%2Fworkspace-existing$/);
     await expect(composer).toHaveValue('Draft for the linked checkout');
@@ -190,6 +193,17 @@ test.describe('Workspaces et worktrees', () => {
     expect(api.requests.find(request => request.method === 'POST' && request.path === '/api/workspaces/worktrees')?.body)
       .toMatchObject({ cwd: '/workspace-existing', path: '/workspace-new', branch: 'feature/new', createBranch: true });
 
+    const desktop = page.viewportSize()!;
+    await page.setViewportSize({ width: 390, height: 844 });
+    const files = page.locator('.mobile-files');
+    if (await files.getAttribute('aria-expanded') === 'true') await page.keyboard.press('Escape');
+    await expect(files).toHaveAttribute('aria-expanded', 'false');
+    const more = page.getByRole('button', { name: 'More controls', exact: true });
+    await more.click();
+    await page.getByRole('button', { name: 'Choose checkout for this draft' }).press('Enter');
+    await expect(worktree).toBeFocused(); await page.keyboard.press('Escape');
+    await expect(more).toBeFocused(); await expect(composer).toHaveValue('Draft for the linked checkout');
+    await page.setViewportSize(desktop);
     await page.getByRole('button', { name: 'Create a worktree' }).click();
     const confirmations: string[] = [];
     page.on('dialog', async dialog => {

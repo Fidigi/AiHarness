@@ -1,0 +1,16 @@
+.global-command-palette-backdrop { position: fixed; z-index: 80; inset: 0; display: flex; justify-content: center; padding-top: min(18vh, 150px); background: #050914a8; backdrop-filter: blur(3px); }
+.global-command-palette { width: min(680px, calc(100vw - 2rem)); max-height: min(620px, 72vh); overflow: hidden; border: 1px solid var(--border-control); border-radius: 12px; background: var(--surface-panel); box-shadow: 0 24px 80px #000c; }
+.global-command-palette > input { width: 100%; min-height: 52px; padding: .8rem 1rem; border: 0; border-bottom: 1px solid var(--border-control); outline: 0; color: var(--text-primary); background: var(--surface-input); font-size: 1rem; }
+.global-command-palette-results { max-height: calc(min(620px, 72vh) - 52px); overflow-y: auto; padding: .35rem; }
+.global-command-palette-results > p { padding: 1rem; color: var(--text-secondary); text-align: center; }
+.global-command-palette-results > button { width: 100%; display: grid; grid-template-columns: 7rem 1fr auto; align-items: center; gap: .6rem; padding: .65rem .75rem; border: 0; border-radius: 6px; color: var(--text-primary); background: transparent; text-align: left; cursor: pointer; }
+.global-command-palette-results > button.active { background: var(--surface-selected); box-shadow: inset 3px 0 var(--text-link); }
+.global-command-palette-results small { color: var(--text-secondary); font-size: .68rem; text-transform: uppercase; }
+.global-command-palette-results span { min-width: 0; display: flex; flex-direction: column; }
+.global-command-palette-results em { overflow: hidden; color: var(--text-secondary); font-size: .72rem; font-style: normal; text-overflow: ellipsis; white-space: nowrap; }
+.global-command-palette-results kbd { padding: .15rem .35rem; border: 1px solid var(--border-subtle); border-radius: 4px; color: var(--text-secondary); background: var(--surface-input); font: .7rem ui-monospace, monospace; }
+@media (max-width: 560px) {
+  .global-command-palette-backdrop { padding-top: 3.5rem; }
+  .global-command-palette-results > button { grid-template-columns: 1fr auto; }
+  .global-command-palette-results small { grid-column: 1 / -1; }
+}

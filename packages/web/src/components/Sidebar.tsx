@@ -41,6 +41,7 @@ interface SidebarProps {
   isOpen: boolean;
   modal?: boolean;
   inactive?: boolean;
+  takeCheckoutFocus?: () => void;
   onRequestClose?: () => void;
   explorerHostRef?: Ref<HTMLDivElement>;
   /** Host presentation hook only; default native context menus remain intact. */
@@ -80,7 +81,7 @@ function operationTrusted(workspace: WorkspaceDescriptor): boolean {
   return workspace.operationTrusted ?? workspace.trusted;
 }
 
-function Sidebar({ isOpen, modal = false, inactive = false, onRequestClose, onSessionContextMenu, explorerHostRef }: SidebarProps) {
+function Sidebar({ isOpen, modal = false, inactive = false, takeCheckoutFocus, onRequestClose, onSessionContextMenu, explorerHostRef }: SidebarProps) {
   const navigate = useNavigate();
   const location = useLocation();
   const linkedDirectoryNavigation = JSON.stringify([location.key, location.pathname, location.search, location.hash]);
@@ -131,6 +132,10 @@ function Sidebar({ isOpen, modal = false, inactive = false, onRequestClose, onSe
   const searchHint = locale.startsWith('fr') ? 'Séparez les termes par des espaces ; utilisez des guillemets pour une expression exacte.'
     : 'Separate terms with spaces; use double quotes for an exact phrase.';
   const sidebarRef = useRef<HTMLElement>(null);
+  const checkoutSelect = useRef<HTMLSelectElement>(null);
+  useEffect(() => {
+    if (!inactive && takeCheckoutFocus) { checkoutSelect.current?.focus(); takeCheckoutFocus(); }
+  }, [inactive, takeCheckoutFocus]);
   const trustDialogRef = useRef<HTMLElement>(null);
   const pickerDialogRef = useRef<HTMLElement>(null);
   const createFolderDialogRef = useRef<HTMLElement>(null);
@@ -446,7 +451,7 @@ function Sidebar({ isOpen, modal = false, inactive = false, onRequestClose, onSe
         )}
         {workspace?.git && operationTrusted(workspace) && (
           <div className="worktree-switcher">
-            <select value={workspace.cwd} aria-label={t('workspace.worktree')}
+            <select ref={checkoutSelect} value={workspace.cwd} aria-label={t('workspace.worktree')}
               onChange={event => void switchWorktree(event.target.value)}>
               {worktrees.length === 0 && <option value={workspace.cwd}>{workspace.git.branch || t('workspace.detached')}</option>}
               {worktrees.map(tree => <option key={tree.path} value={tree.path}>{tree.branch || t('workspace.detached')}</option>)}
