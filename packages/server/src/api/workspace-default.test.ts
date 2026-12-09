@@ -64,7 +64,11 @@ describe('default workspace HTTP contract', () => {
     expect(groups.slice(1).every(g => g.missing)).toBe(true);
     expect(JSON.stringify(groups)).not.toMatch(/outside|privateNote|messages/);
     expect(await f.trustManager.isTrusted(f.cwd)).toBe(false);
-    await request(f.app).post('/api/workspaces/trust').set('Authorization', 'Bearer user').send({ cwd: f.cwd, confirm: true }).expect(200);
+    const approve = (role: 'user' | 'admin') => request(f.app).post('/api/workspaces/trust')
+      .set('Authorization', `Bearer ${role}`).send({ cwd: f.cwd, confirm: true });
+    await approve('user').expect(403);
+    expect(await f.trustManager.isTrusted(f.cwd)).toBe(false);
+    await approve('admin').expect(200);
     const allowed = (await list('0').expect(200)).body.checkouts[0];
     expect(allowed).toMatchObject({ cwd: f.cwd, projectId: expect.stringMatching(/^[a-f0-9]{24}$/), branch: 'main' });
   });
