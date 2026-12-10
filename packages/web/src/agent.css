@@ -83,9 +83,6 @@
 .reasoning-block summary, .tool-block summary { padding: .45rem .6rem; color: var(--text-secondary); cursor: pointer; }
 .tool-block.error { border-color: var(--status-danger); }
 .truncated-badge { margin-left: .5rem; padding: .1rem .3rem; border-radius: 999px; background: var(--surface-warning); color: var(--status-warning); font-size: .68rem; }
-.process-block-actions { display: flex; flex-wrap: wrap; gap: .35rem; padding: .4rem .6rem 0; border-top: 1px solid var(--border-subtle); }
-.process-block-actions button { padding: .2rem .45rem; border: 1px solid var(--border-control); border-radius: 4px; color: var(--text-primary); background: transparent; cursor: pointer; }
-.process-block-actions button:hover { background: var(--surface-hover); }
 .reasoning-block pre, .tool-block pre { overflow-x: auto; max-height: min(65vh, 50rem); margin: 0; padding: .7rem; white-space: pre-wrap; overflow-wrap: anywhere; }
 .ansi-bold { font-weight: 700; }
 .ansi-black { color: var(--ansi-black); } .ansi-red { color: var(--ansi-red); } .ansi-green { color: var(--ansi-green); }

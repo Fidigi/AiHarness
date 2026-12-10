@@ -597,6 +597,17 @@ test.describe('Conversation detached agent', () => {
   });
 
   test('regroupe raisonnement et outils avec métriques, ANSI et sortie complète', async ({ page }) => {
+    const complete = `\u001b[32m${'complete output '.repeat(700)}\u001b[0m`;
+    await page.addInitScript(() => {
+      let first = true;
+      Object.defineProperty(navigator, 'clipboard', { configurable: true, value: {
+        writeText: async (value: string) => {
+          if (first) { first = false; throw new Error('Clipboard denied by fixture'); }
+          Reflect.set(window, '__processCopy', value);
+        },
+      } });
+    });
+    const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
     const session = mockSession('process-session', 'Process details');
     session.messages.push({
       id: 'assistant-process', role: 'assistant', content: 'Deployment checked.', timestamp: '2025-01-01T12:00:01.000Z',
@@ -607,7 +618,7 @@ test.describe('Conversation detached agent', () => {
         { type: 'tool_call', id: 'call-1', name: 'inspect', input: { target: 'staging' } },
         {
           type: 'tool_result', toolCallId: 'call-1', name: 'inspect', content: 'bounded output',
-          fullContent: `\u001b[32m${'complete output '.repeat(700)}\u001b[0m`, truncated: true, isError: false,
+          fullContent: complete, truncated: true, isError: false,
         },
         { type: 'text', text: 'Deployment checked.' },
       ],
@@ -624,10 +635,24 @@ test.describe('Conversation detached agent', () => {
     const result = process.locator('details').filter({ hasText: 'Tool result: inspect' });
     await result.locator('summary').click();
     await expect(result.getByText('truncated')).toBeVisible();
-    await expect(result.getByRole('button', { name: 'Show complete output' })).toBeVisible();
-    await expect(result.getByRole('button', { name: 'Download' })).toBeVisible();
-    await result.getByRole('button', { name: 'Show complete output' }).click();
+    const copy = result.getByRole('button', { name: 'Copy', exact: true });
+    await copy.focus(); await page.keyboard.press('Enter');
+    await expect(result.getByRole('status')).toHaveText('Could not copy the output.');
+    expect(await page.evaluate(() => Reflect.get(window, '__processCopy'))).toBeUndefined();
+    await page.keyboard.press('Enter'); await expect(result.getByRole('status')).toHaveText('Output copied.');
+    expect(await page.evaluate(() => Reflect.get(window, '__processCopy'))).toBe(complete);
+    expect(errors).toEqual([]);
+    const downloading = page.waitForEvent('download');
+    await result.getByRole('button', { name: 'Download', exact: true }).click();
+    const stream = await (await downloading).createReadStream();
+    const chunks: Buffer[] = []; for await (const chunk of stream) chunks.push(chunk);
+    expect(Buffer.concat(chunks).toString('utf8')).toBe(complete);
+    const expand = result.getByRole('button', { name: 'Show complete output', exact: true });
+    await expect(expand).toHaveAttribute('aria-expanded', 'false'); await expand.click();
     await expect(result).toContainText('complete output');
+    const collapse = result.getByRole('button', { name: 'Collapse output', exact: true });
+    await expect(collapse).toHaveAttribute('aria-expanded', 'true'); await collapse.click();
+    await expect(result).not.toContainText('complete output');
   });
 
   test('identifie les appels MCP par serveur et outil dans le transcript', async ({ page }) => {
