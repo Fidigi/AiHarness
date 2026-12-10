@@ -454,11 +454,11 @@ for (const scenario of [
         const target = (await summary.boundingBox())!;
         expect(Math.min(target.width, target.height)).toBeGreaterThanOrEqual(44);
         await summary.click({ trial: true });
+        await summary.press('Space');
+        await expect(details).toHaveJSProperty('open', false);
         await summary.press('Enter');
         await expect(details).toHaveJSProperty('open', true);
         await expect(details).toContainText('utilisation, coût et permissions non vérifiés');
-        await summary.press('Space');
-        await expect(details).toHaveJSProperty('open', false);
         await expect(summary).toBeFocused();
       } finally {
         await touch.send('Emulation.setTouchEmulationEnabled', { enabled: false }); await touch.detach();
