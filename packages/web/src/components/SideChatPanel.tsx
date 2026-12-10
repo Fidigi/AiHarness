@@ -173,11 +173,14 @@ export default function SideChatPanel({ cwd, viewKey, parentId, targetId, target
     if (restoreFocus) (next ? tabButtons.current.get(next) : newTab.current)?.focus();
     select(next, restoreFocus);
   };
+  const hostFamily = coversMain && listed && !missing && rows.length > 0;
   return <aside ref={pane} className="side-chat-panel" aria-label={t('side.title')} data-mobile-keyboard={keyboardViewport.keyboardOpen}
     style={keyboardViewport.keyboardOpen ? {
       '--mobile-keyboard-height': `${keyboardViewport.viewportHeight}px`, '--mobile-keyboard-top': `${keyboardViewport.viewportOffsetTop}px`,
     } as CSSProperties : undefined}>
-    <header><strong>{t('side.title')}</strong><button ref={closeButton} className="side-chat-close" type="button"
+    <header><strong>{t('side.title')}</strong>
+      {hostFamily && selected && <div className="side-family-host" ref={familyHostRef} />}
+      <button ref={closeButton} className="side-chat-close" type="button"
       onClick={event => close(event.detail === 0 && document.activeElement === event.currentTarget)}
       aria-label={t('side.close')} title={t('side.close')}><Icon name="close" /></button></header>
     <div className="side-chat-tabs">
@@ -200,7 +203,7 @@ export default function SideChatPanel({ cwd, viewKey, parentId, targetId, target
       onTitle={(id, title) => setRows(rows => rows.map(row => row.id === id ? { ...row, title } : row))}
       onDelete={(id, restoreFocus) => { setRows(rows => rows.filter(row => row.id !== id)); selectAfterTabRemoval(id, restoreFocus); }} />
       : (listed || !error) && <p role="status">{t(missing ? 'side.missing' : !listed ? 'common.loading' : rows.length ? 'side.closedTabs' : 'side.empty')}</p>}
-    {coversMain && listed && !missing && rows.length > 0 && !selected && <div className="side-family-host" ref={familyHostRef} />}
+    {hostFamily && !selected && <div className="side-family-host" ref={familyHostRef} />}
   </aside>;
 }
 

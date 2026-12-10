@@ -890,6 +890,18 @@ test('native /side stays beside a live parent, resumes after reconnect and opens
     const touch = await page.context().newCDPSession(page);
     await touch.send('Emulation.setTouchEmulationEnabled', { enabled: true });
     try {
+      const sideFamily = panel.getByRole('button', { name: 'Conversation family · Child agents: 0', exact: true });
+      await expect(sideFamily).toBeVisible();
+      await expect(page.locator('.subagent-toggle')).toHaveCount(1);
+      await sideFamily.tap();
+      await expect(parentLink.getByRole('img', { name: 'Agent running' })).toBeVisible();
+      await expect(sideLink).toHaveAttribute('aria-current', 'true');
+      await expect(sideLink.getByRole('img', { name: 'Agent running' })).toBeVisible();
+      await sideFamily.focus(); await page.keyboard.press('Escape');
+      await expect(sideFamily).toBeFocused(); await expect(family).toHaveCount(0);
+      await expect(sideComposer).toHaveValue('Parked side draft');
+      expect((await state(page, side.id)).run.phase).toBe('streaming');
+      expect((await state(page, id)).run.phase).toBe('streaming');
       const stop = panel.getByRole('button', { name: 'Stop side chat', exact: true });
       await expect(stop).toBeInViewport({ ratio: 1 });
       const bounds = await stop.boundingBox();
