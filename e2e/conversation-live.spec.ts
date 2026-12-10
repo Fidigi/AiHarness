@@ -893,7 +893,7 @@ test('native /side stays beside a live parent, resumes after reconnect and opens
       const sideFamily = panel.getByRole('button', { name: 'Conversation family · Child agents: 0', exact: true });
       await expect(sideFamily).toBeVisible();
       await expect(page.locator('.subagent-toggle')).toHaveCount(1);
-      await sideFamily.tap();
+      await sideFamily.click();
       await expect(parentLink.getByRole('img', { name: 'Agent running' })).toBeVisible();
       await expect(sideLink).toHaveAttribute('aria-current', 'true');
       await expect(sideLink.getByRole('img', { name: 'Agent running' })).toBeVisible();
