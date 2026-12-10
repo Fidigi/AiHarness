@@ -862,6 +862,40 @@ test('native side output limit remains visible after reload without compaction o
   } finally { await Promise.all([key, sideKey].map(value => gate(value + '-finish'))); }
 });
 
+test('native side partial error stays with its saved reply after a later turn', async ({ page }) => {
+  const { id, key } = await begin(page, 'sideparent');
+  const address = page.url(), failure = `error-${key}`, success = `after-error-${key}`;
+  try {
+    await expect(page.getByRole('log')).toContainText('Live reading prefix.');
+    const created = await page.request.post(`${base}/api/sessions/${id}/side-chats`, { data: {} });
+    expect(created.status()).toBe(201); const side = await created.json();
+    await page.goto(`${address}&side=${encodeURIComponent(side.id)}`);
+    const pane = page.getByRole('complementary', { name: 'Side chats', exact: true });
+    const draft = pane.getByRole('textbox', { name: 'Side chat message' });
+    const send = async (input: string) => {
+      await draft.fill(input); await pane.getByRole('button', { name: 'Send', exact: true }).click();
+    };
+    await send(`error:${failure}`);
+    await expect(pane.getByRole('log')).toContainText('Durable partial answer.');
+    await gate(`${failure}-finish`);
+    await expect.poll(async () => (await state(page, side.id)).run.phase).toBe('failed');
+    const saved = (await state(page, side.id)).session.messages.filter(message => typeof message.metadata?.outputError === 'string');
+    expect(saved).toHaveLength(1);
+    const diagnostic = saved[0]!.metadata!.outputError as string;
+    expect(diagnostic).not.toBe('');
+    const reply = pane.getByRole('article').filter({ hasText: 'Durable partial answer.' });
+    const note = reply.getByRole('note');
+    await expect(note).toHaveText(diagnostic);
+    await expect(pane.getByText(diagnostic, { exact: true })).toHaveCount(1);
+    await send(`side:${success}`); await gate(`${success}-finish`);
+    await expect(pane.getByRole('log')).toContainText('Canonical side reply.');
+    await draft.fill('Unsent after side error');
+    await page.reload(); await expect(note).toHaveText(diagnostic); await expect(draft).toHaveValue('Unsent after side error');
+    expect(calls.get(failure)).toBe(1); expect(calls.get(success)).toBe(1);
+    expect((await state(page, id)).run.phase).toBe('streaming');
+  } finally { await Promise.all([key, failure, success].map(value => gate(value + '-finish'))); }
+});
+
 for (const phase of ['model', 'tool', 'dialog', 'retry']) test(`native offline/reconnect during ${phase} preserves draft, focus and exactly-once history`, async ({ page }) => {
   const { id, key, connections } = await begin(page, phase);
   const composer = page.getByRole('textbox', { name: 'Message composer', exact: true });

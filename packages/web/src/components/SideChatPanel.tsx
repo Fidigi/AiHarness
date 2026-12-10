@@ -302,6 +302,9 @@ function SideConversation({ cwd, id, parentId, seed, consumeSeed, anchor, onDele
     } else setError(result.error);
   };
   const boundary = session?.sideChat?.boundaryEntryId;
+  const failure = run?.phase === 'failed' ? run.error : undefined;
+  const lastReply = historyKey ? undefined : messages?.at(-1);
+  const failureInTranscript = lastReply?.role === 'assistant' && lastReply.metadata?.outputError === failure;
   const divider = <p className="side-chat-boundary">{t('side.boundary')}</p>;
   return <>
     {(nextBefore || before || selectedAnchor) && <div className="side-history-controls">
@@ -332,6 +335,9 @@ function SideConversation({ cwd, id, parentId, seed, consumeSeed, anchor, onDele
             {message.role === 'assistant' && message.metadata?.stopReason === 'length' && <p role="note" className="side-reply-note">
               {replyMessages(locale).truncated}
             </p>}
+            {message.role === 'assistant' && typeof message.metadata?.outputError === 'string' && <p role="note" className="side-reply-note error">
+              {message.metadata.outputError}
+            </p>}
             {!output && message.content && <SideMessageCopy text={message.content} />}
           </article>}
         </div>;
@@ -342,7 +348,7 @@ function SideConversation({ cwd, id, parentId, seed, consumeSeed, anchor, onDele
     </div>
     {error && <p role="alert">{error}</p>}
     {offline && <p role="status">{t('side.disconnected')}</p>}
-    {run?.phase === 'failed' && run.error && <p role="alert">{run.error}</p>}
+    {failure && !failureInTranscript && <p role="alert">{failure}</p>}
     <form className="side-chat-composer" onSubmit={event => { event.preventDefault(); void send(); }}>
       <textarea aria-label={t('side.prompt')} value={draft} maxLength={100_000} onChange={event => setDraft(event.currentTarget.value)} />
       <div>

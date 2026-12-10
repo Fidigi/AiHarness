@@ -43,6 +43,7 @@
 }
 .side-chat-history { flex: 1; min-height: 0; overflow-y: auto; overflow-wrap: anywhere; padding: .65rem; }
 .side-reply-note { margin-block: .35rem; padding: .4rem .55rem; border-inline-start: 2px solid currentColor; border-radius: 4px; background: var(--surface-warning); color: var(--status-warning); }
+.side-reply-note.error { background: var(--surface-danger); color: var(--status-danger); }
 .side-message-copy { display: flex; align-items: center; gap: .35rem; color: var(--text-secondary); }
 .side-message-copy button { display: inline-grid; place-items: center; min-width: 32px; min-height: 32px; padding: 0; border: 0; border-radius: 4px; background: transparent; color: inherit; cursor: pointer; }
 .side-message-copy button:is(:hover, :focus-visible) { color: var(--text-primary); background: var(--surface-hover); }
