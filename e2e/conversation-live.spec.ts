@@ -575,6 +575,15 @@ test('side draft survives visiting another conversation and returning to the par
     await expect(peerToggle).toHaveAttribute('aria-expanded', 'false'); await peerToggle.click();
     await peer.getByRole('button', { name: 'Second detour', exact: true }).click();
     await expect(peer.getByRole('textbox', { name: 'Side chat message' })).toHaveValue('');
+    const close = peer.getByRole('button', { name: 'Close this side tab', exact: true });
+    const remaining = peer.getByRole('button', { name: 'First detour', exact: true });
+    const mutations: string[] = [];
+    peer.on('request', request => { if (!['GET', 'HEAD', 'OPTIONS'].includes(request.method())) mutations.push(request.method()); });
+    await close.focus(); await peer.keyboard.press('Enter');
+    await expect(remaining).toHaveAttribute('aria-pressed', 'true'); await expect(remaining).toBeFocused();
+    await expect(peer.getByRole('button', { name: 'Second detour', exact: true })).toHaveCount(0);
+    expect(new URL(peer.url()).searchParams.get('side')).toBe(first.id); expect(mutations).toEqual([]);
+    await expect(side).toHaveValue('Unsent side note');
   } finally { await peer.close(); }
   await page.goto(`${base}/chat/${other.id}?cwd=${encodeURIComponent(otherCwd)}`);
   await expect(page.getByRole('textbox', { name: 'Message composer' })).toHaveValue('');

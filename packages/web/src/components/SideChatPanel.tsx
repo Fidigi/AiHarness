@@ -59,6 +59,7 @@ export default function SideChatPanel({ cwd, viewKey, parentId, targetId, target
   const lifetime = useRef<AbortController | undefined>(undefined);
   const consumedSeed = useRef<string | undefined>(undefined);
   const newTab = useRef<HTMLButtonElement>(null);
+  const tabButtons = useRef(new Map<string, HTMLButtonElement>());
   const [listed, setListed] = useState(false);
   const [closed, setClosed] = useState(() => readClosedTabs(viewKey));
   const closedRef = useRef(closed);
@@ -115,10 +116,11 @@ export default function SideChatPanel({ cwd, viewKey, parentId, targetId, target
       aria-label={t('side.close')} title={t('side.close')}><Icon name="close" /></button></header>
     <div className="side-chat-tabs">
       {tabs.map(row => <button type="button" key={row.id} aria-pressed={row.id === selected}
+        ref={button => { if (button) tabButtons.current.set(row.id, button); else tabButtons.current.delete(row.id); }}
         onClick={() => select(row.id)}>{row.title || t('side.title')}</button>)}
       {selected && <button type="button" aria-label={t('side.closeTab')} onClick={() => {
         const next = tabs.find(row => row.id !== selected)?.id;
-        if (!next) newTab.current?.focus();
+        (next ? tabButtons.current.get(next) : newTab.current)?.focus();
         rememberClosed([...closed, selected]); select(next);
       }}><Icon name="close" /></button>}
       <button ref={newTab} type="button" disabled={creating} onClick={() => void create()}>{t('side.new')}</button>
