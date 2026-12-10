@@ -6,14 +6,15 @@ import { SessionLink } from './session-links';
 import { Icon } from './Icon';
 import TranscriptOutput from './TranscriptOutput';
 import PaneMessageCopy from './PaneMessageCopy';
+import PaneReasoning from './PaneReasoning';
 import ProcessBlock from './ProcessBlockBoundary';
 import ToolProgressBoundary from './ToolProgressBoundary';
 import { paneToolResult } from './pane-tool-result';
 import './side-chat.css';
 
 // Snapshot only: selecting a family member must never mount a second run owner.
-export default function ChildHistoryPanel({ childId, parentId, cwd, close }: {
-  childId: string; parentId: string; cwd: string; close: () => void;
+export default function ChildHistoryPanel({ childId, parentId, cwd, reasoningOpen, close }: {
+  childId: string; parentId: string; cwd: string; reasoningOpen: boolean; close: () => void;
 }) {
   const { t, locale } = useI18n();
   const title = locale.startsWith('fr') ? 'Historique de l’agent enfant' : 'Child agent history';
@@ -54,6 +55,7 @@ export default function ChildHistoryPanel({ childId, parentId, cwd, close }: {
           <strong>{message.role === 'tool' && message.name || t(`chat.role.${message.role}`)}</strong>
           {message.role === 'tool' && message.name && message.name !== 'codemode' && message.toolCallId && <ToolProgressBoundary
             terminal value={message.metadata?.toolProgress} toolCallId={message.toolCallId} toolName={message.name} />}
+          <PaneReasoning message={message} open={reasoningOpen} t={t} />
           {output && <ProcessBlock {...output} />}
           <TranscriptOutput message={message} text={output ? undefined : message.content} t={t} diagramScope={childId} />
           {(message.role === 'user' || message.role === 'assistant') && message.content && <PaneMessageCopy text={message.content} />}

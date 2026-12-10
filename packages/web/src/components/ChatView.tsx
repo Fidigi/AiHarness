@@ -2533,7 +2533,7 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout }: C
       </form>
     </div>
     {childPreview && <Suspense fallback={null}><ChildHistoryPanel key={`${interactionView}:${childPreview}`}
-      childId={childPreview} parentId={currentSession.id} cwd={workspace!.cwd} close={() => {
+      childId={childPreview} parentId={currentSession.id} cwd={workspace!.cwd} reasoningOpen={preferences.reasoningOpen} close={() => {
         setPreview(undefined); toolbar.current?.querySelector<HTMLButtonElement>('.subagent-toggle')?.focus();
       }} /></Suspense>}
     {!childPreview && canOpenSide && sideKey && openedSide?.open && <Suspense fallback={null}><SideChatPanel key={interactionView} viewKey={sideKey} cwd={workspace!.cwd} parentId={currentSession.id}

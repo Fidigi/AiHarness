@@ -96,7 +96,10 @@ test('child history expands and copies the exact saved tool output without redis
     const scope = new URLSearchParams({ expectedCwd: f.cwd, expectedParentId: parent.id });
     const history = await f.request(`/api/sessions/${child.childSessionId}/messages?${scope}`);
     expect(history.status).toBe(200);
-    const result = (await history.json()).messages.find((message: { role: string }) => message.role === 'tool');
+    const journal = (await history.json()).messages;
+    const result = journal.find((message: { role: string }) => message.role === 'tool');
+    const reasoningText = 'Saved child reasoning — notes.md:14';
+    expect(journal.at(-1).blocks).toContainEqual(expect.objectContaining({ type: 'reasoning', text: reasoningText }));
     const complete: string = result.blocks.find((block: { type: string }) => block.type === 'tool_result').fullContent;
     expect(complete).toContain('[Structured result]\n{"verified":true}\n\u001b[32mChild output');
     expect(complete.endsWith('CHILD_OUTPUT_END')).toBe(true);
@@ -130,6 +133,15 @@ test('child history expands and copies the exact saved tool output without redis
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(complete);
     const [download] = await Promise.all([page.waitForEvent('download'), block.getByRole('button', { name: 'Download', exact: true }).click()]);
     expect(await readFile(await download.path(), 'utf8')).toBe(complete);
+    const reasoning = pane.locator('.reasoning-block');
+    await expect(reasoning).toHaveCount(1);
+    await expect(reasoning.locator('pre')).toBeHidden();
+    await reasoning.locator('summary').press('Enter');
+    await expect(reasoning.locator('pre')).toHaveText(reasoningText);
+    await expect(reasoning.getByRole('link')).toHaveCount(0);
+    await reasoning.getByRole('button', { name: 'Copy', exact: true }).press('Enter');
+    await expect(reasoning.getByRole('status')).toHaveText('Output copied.');
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(reasoningText);
     await expect(pane.getByRole('textbox')).toHaveCount(0);
     await expect(draft).toHaveValue('Unsent parent draft');
     expect(f.frames).toHaveLength(frames);

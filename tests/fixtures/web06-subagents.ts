@@ -66,7 +66,8 @@ export async function subagentServer() {
         complete?.({ content: '', toolCalls: [{ id: crypto.randomUUID(), name, input: name === 'write'
           ? { path: path.join(cwd, 'forbidden.txt'), content: 'must not be written' } : input === 'child:long' ? { long: true } : {} }] }); return;
       }
-      complete?.({ content: `${child ? 'CHILD_RESULT_é😀' : 'PARENT_RESULT'}${result ? ':' + result.content : ''}` });
+      complete?.({ content: `${child ? 'CHILD_RESULT_é😀' : 'PARENT_RESULT'}${result ? ':' + result.content : ''}`,
+        ...(input === 'child:long' ? { reasoning: 'Saved child reasoning — notes.md:14' } : {}) });
     };
   };
   const request = (url: string, method = 'GET', body?: unknown, token = admin, origin = base) => fetch(base + url, {

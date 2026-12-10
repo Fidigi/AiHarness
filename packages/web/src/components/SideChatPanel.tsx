@@ -4,6 +4,7 @@ import type { AgentRunSnapshot } from '@ai-harness/core';
 import { useI18n } from '../hooks/useI18n';
 import { useEscapeLayer } from '../hooks/useEscapeLayer';
 import PaneMessageCopy from './PaneMessageCopy';
+import PaneReasoning from './PaneReasoning';
 import type { MobileKeyboardState } from '../hooks/useMobileKeyboard';
 import { registerFeatureLocaleMessages } from '../i18n/registry';
 import { deleteSession, getAgentState, getSessionMessages, startAgentRun, stopAgentRun, streamAgentEvents, type ApiSession, type SessionMessagePage } from '../services/api';
@@ -347,9 +348,7 @@ function SideConversation({ cwd, id, parentId, seed, consumeSeed, anchor, onDele
             <strong>{message.role === 'tool' ? message.name || t('chat.role.tool') : t(`chat.role.${message.role}`)}</strong>
             {message.role === 'tool' && message.name && message.name !== 'codemode' && message.toolCallId && <ToolProgressBoundary
               terminal value={message.metadata?.toolProgress} toolCallId={message.toolCallId} toolName={message.name} />}
-            {message.role === 'assistant' && message.blocks?.map((block, index) => block.type === 'reasoning' && block.text.trim()
-              ? <ProcessBlock className="reasoning-block" key={`reasoning-${index}`} summary={t('chat.reasoning')}
-                content={block.text} defaultOpen={reasoningOpen} filename={`reasoning-${message.id}.txt`} t={t} /> : null)}
+            <PaneReasoning message={message} open={reasoningOpen} t={t} />
             {output && <ProcessBlock {...output} />}
             <TranscriptOutput message={message} text={output ? undefined : message.content} t={t} />
             {message.role === 'assistant' && message.metadata?.stopReason === 'length' && <p role="note" className="side-reply-note">
