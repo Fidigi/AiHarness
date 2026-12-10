@@ -20,7 +20,14 @@ for (const viewport of [{ name: 'desktop', width: 1280, height: 800 }, { name: '
       await expect(page.getByRole('button', { name: 'Queue', exact: true })).toBeVisible();
       const mutationsBefore = api.requests.filter(request => request.method === 'PATCH' && request.path.startsWith('/api/sessions/')).length;
       if (viewport.name === 'mobile') await page.getByRole('button', { name: 'More controls', exact: true }).click();
-      await page.getByLabel('New-session reasoning defaults').click();
+      const sources = page.getByText('Sources and defaults', { exact: true });
+      const reasoningDefaults = page.getByLabel('New-session reasoning defaults');
+      await expect(sources).toBeVisible();
+      await expect(reasoningDefaults).toBeHidden();
+      await sources.press('Enter');
+      await expect(reasoningDefaults).toBeVisible();
+      expect(api.requests.some(request => request.path === '/api/configuration/defaults' && request.method !== 'GET')).toBe(false);
+      await reasoningDefaults.click();
       await page.getByRole('button', { name: 'Save current reasoning as global default' }).click();
       await expect.poll(() => api.requests.filter(request => request.path === '/api/configuration/defaults').at(-1)?.body)
         .toEqual({ kind: 'thinking', thinking: 'high', projectId: 'workspace-e2e' });
@@ -41,13 +48,18 @@ for (const viewport of [{ name: 'desktop', width: 1280, height: 800 }, { name: '
       expect(api.requests.filter(request => request.method === 'POST' && (request.path.endsWith('/stop') || request.path.endsWith('/messages')))).toHaveLength(0);
       expect(api.requests.filter(request => request.path === '/api/agent/runs' && request.method === 'POST')).toHaveLength(1);
       await page.evaluate(() => document.fonts.ready);
+      await sources.press('Enter');
+      await expect(reasoningDefaults).toBeHidden();
+      await expect(warning).toBeVisible();
       if (viewport.name === 'mobile') {
         // Dismiss actual global notices; the inline precedence warning must remain readable.
         const closeNotice = page.locator('.status-center').getByRole('button', { name: 'Close', exact: true });
         for (let count = await closeNotice.count(); count > 0; count--) await closeNotice.first().click();
         const more = page.getByRole('button', { name: 'More controls', exact: true });
         if (await more.getAttribute('aria-expanded') !== 'true') await more.click();
-        await expect(warning).toBeVisible(); await page.mouse.move(0, 0);
+        await expect(warning).toBeVisible();
+        await sources.press('Enter');
+        await expect(reasoningDefaults).toBeVisible(); await page.mouse.move(0, 0);
         // The narrow disclosure is outside the form's screenshot box, above the controls.
         await expect(page.locator('.composer-options-panel')).toHaveScreenshot(`composer-defaults-panel-${viewport.name}-${theme}.png`);
         await page.keyboard.press('Escape'); await expect(more).toBeFocused();

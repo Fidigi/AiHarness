@@ -142,11 +142,15 @@ test.describe('Conversation detached agent', () => {
     const tools = page.getByLabel('Tool preset');
     const autoCompaction = page.getByLabel('Auto-compaction');
     const scopes = page.getByLabel('Effective conversation setting scopes');
+    const sources = scopes.getByText('Sources and defaults', { exact: true });
     await expect(model).toHaveValue('');
     await expect(model).toHaveAttribute('placeholder', /project-model/);
     await expect(thinking).toHaveValue('auto');
     await expect(tools).toHaveValue('auto');
     await expect(autoCompaction).toHaveValue('auto');
+    const modelSource = scopes.getByText('Model: workspace', { exact: true });
+    await expect(modelSource).toBeHidden(); await sources.press('Enter');
+    await expect(modelSource).toBeVisible();
     await expect(scopes).toContainText('Model: workspace');
     await expect(scopes).toContainText('Auto-compaction: workspace');
 
@@ -163,7 +167,8 @@ test.describe('Conversation detached agent', () => {
     await expect(thinking).toHaveValue('max');
     await expect(tools).toHaveValue('full');
     await expect(autoCompaction).toHaveValue('true');
-    await expect(scopes).toContainText('Model: this conversation');
+    await sources.press('Enter');
+    await expect(scopes.getByText('Model: this conversation', { exact: true })).toBeVisible();
 
     await model.fill('');
     await thinking.selectOption('auto');
@@ -205,8 +210,9 @@ test.describe('Conversation detached agent', () => {
     await page.goto('/chat/locked-session');
     await expect(page.locator('input[list="model-suggestions"]')).toBeDisabled();
     await expect(page.getByLabel('Thinking level')).toBeDisabled();
-    await expect(page.getByLabel('Effective conversation setting scopes'))
-      .toContainText('server environment (locked)');
+    const sources = page.getByLabel('Effective conversation setting scopes');
+    await sources.getByText('Sources and defaults', { exact: true }).press('Enter');
+    await expect(sources.getByText('Model: server environment (locked)', { exact: true })).toBeVisible();
     expect(api.requests.filter(request => request.method === 'PATCH')).toHaveLength(0);
   });
 

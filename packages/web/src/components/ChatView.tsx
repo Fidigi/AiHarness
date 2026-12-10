@@ -2504,19 +2504,24 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout }: C
             <option value="false">{t('common.off')}</option>
           </select></label>
           <div className="composer-setting-scopes" aria-label={t('chat.settingScopes')}>
-          <details>
-            <summary aria-label={t('chat.defaults.modelActions')}>{t('settings.model')}: {t(`chat.scope.${modelScope}`)}</summary>
-            <button type="button" disabled={savingDefault || !model || modelLocked}
-              onClick={event => void saveDefault('model', event.currentTarget)}>{t('chat.defaults.saveModel')}</button>
-          </details>
-          <details>
-            <summary aria-label={t('chat.defaults.thinkingActions')}>{t('chat.thinking')}: {t(`chat.scope.${thinkingScope}`)}</summary>
-            <button type="button" disabled={savingDefault || thinkingLocked}
-              onClick={event => void saveDefault('thinking', event.currentTarget)}>{t('chat.defaults.saveThinking')}</button>
-          </details>
-          <span>{t('chat.tools')}: {t(`chat.scope.${toolPresetScope}`)}</span>
-          <span>{t('chat.autoCompaction')}: {t(`chat.scope.${autoCompactionScope}`)}</span>
-          {defaultWarning && <p role="status">{t('settings.defaults.overrideWarning')}</p>}
+            <details>
+              <summary>{locale.startsWith('fr') ? 'Sources et valeurs par défaut' : 'Sources and defaults'}</summary>
+              <div className="composer-setting-sources">
+                <details>
+                  <summary aria-label={t('chat.defaults.modelActions')}>{t('settings.model')}: {t(`chat.scope.${modelScope}`)}</summary>
+                  <button type="button" disabled={savingDefault || !model || modelLocked}
+                    onClick={event => void saveDefault('model', event.currentTarget)}>{t('chat.defaults.saveModel')}</button>
+                </details>
+                <details>
+                  <summary aria-label={t('chat.defaults.thinkingActions')}>{t('chat.thinking')}: {t(`chat.scope.${thinkingScope}`)}</summary>
+                  <button type="button" disabled={savingDefault || thinkingLocked}
+                    onClick={event => void saveDefault('thinking', event.currentTarget)}>{t('chat.defaults.saveThinking')}</button>
+                </details>
+                <span>{t('chat.tools')}: {t(`chat.scope.${toolPresetScope}`)}</span>
+                <span>{t('chat.autoCompaction')}: {t(`chat.scope.${autoCompactionScope}`)}</span>
+              </div>
+            </details>
+            {defaultWarning && <p role="status">{t('settings.defaults.overrideWarning')}</p>}
           </div>
           </ComposerOptions>
           {active && (
