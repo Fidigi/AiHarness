@@ -4,9 +4,9 @@
 .pwa-status span { min-width: 0; }
 .pwa-status button { min-height: 44px; flex: 0 0 auto; padding: .4rem .6rem; border: 1px solid var(--border-control); border-radius: 5px; color: var(--text-primary); background: var(--surface-raised); cursor: pointer; }
 
-/* Reserve a status row below narrow chat and its standard Files overlay. */
+/* Keep the narrow status row outside chat, its secondary pane and standard Files. */
 @media (max-width: 760px) and (min-height: 360px) {
-  .app:has(> .pwa-status):has(.chat-view):not(:has(.workspace-panel-loading, .viewer-expanded, .terminal-panel, .side-chat-panel, [data-mobile-keyboard='true'])) {
+  .app:has(> .pwa-status):has(.chat-view):not(:has(.workspace-panel-loading, .viewer-expanded, .terminal-panel, [data-mobile-keyboard='true'])) {
     --files-position: absolute;
     position: relative;
     display: grid;

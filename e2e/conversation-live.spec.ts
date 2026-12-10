@@ -841,9 +841,23 @@ test('native /side stays beside a live parent, resumes after reconnect and opens
     await expect(panel.getByText('Side chat starts here')).toBeVisible();
     expect(promptBodies.get(sideKey)).toContain('This side chat starts here.');
     expect(promptBodies.get(sideKey)).toContain(`sideparent:${key}`);
+    const initialViewport = page.viewportSize()!;
+    await page.setViewportSize({ width: 390, height: 640 });
+    await sideComposer.fill('Unsent through reconnect');
     await page.context().setOffline(true);
-    try { await gate(sideKey + '-finish'); } finally { await page.context().setOffline(false); }
+    try {
+      const notice = page.locator('.pwa-status');
+      await expect(notice).toContainText('Offline');
+      const box = (await panel.boundingBox())!;
+      expect(box.y + box.height).toBeLessThanOrEqual((await notice.boundingBox())!.y);
+      await panel.getByRole('button', { name: 'Stop side chat', exact: true }).click({ trial: true });
+      await expect(sideComposer).toBeFocused();
+      await gate(sideKey + '-finish');
+    } finally { await page.context().setOffline(false); }
     await expect(panel.getByRole('log')).toContainText('Canonical side reply.');
+    await expect(sideComposer).toHaveValue('Unsent through reconnect');
+    await expect(sideComposer).toBeFocused();
+    await page.setViewportSize(initialViewport);
     await expect(composer).toHaveValue('A separate main draft');
     expect((await state(page, id)).run.phase).toBe('streaming');
     await sideComposer.fill(`side:${stopKey}`); await panel.getByRole('button', { name: 'Send', exact: true }).click();

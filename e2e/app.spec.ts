@@ -87,6 +87,55 @@ for (const [locale, width, theme] of [
     await expect(files.getByRole('tab', { name: file, selected: true })).toBeVisible();
     expect(contentReads()).toBe(before);
   });
+
+  if (narrow) test('keeps the side draft and Stop above the offline notice', async ({ context, page }, testInfo) => {
+    const fr = locale === 'fr', draft = fr ? 'Brouillon latéral' : 'Side draft';
+    const parent = mockSession('notice-parent', 'Checkout review');
+    const side = mockSession('notice-side', fr ? 'Lecture latérale' : 'Side reading', [
+      { role: 'assistant', content: fr ? 'Réponse enregistrée.' : 'Saved answer.' },
+    ]);
+    const api = await installMockApi(page, { sessions: [parent] });
+    await page.route('**/api/sessions/notice-parent/side-chats', route => route.fulfill({ json: [
+      { id: side.id, title: side.title, updatedAt: side.updatedAt },
+    ] }));
+    await page.route('**/api/agent/sessions/notice-side/state?*', route => route.fulfill({ json: {
+      sessionId: side.id, lastSequence: 0, session: { ...side, sideChat: { parentSessionId: parent.id, boundaryEntryId: 'side-boundary' } },
+      run: { id: 'notice-side-run', sessionId: side.id, cwd: parent.cwd, provider: 'mock', phase: 'streaming', steerQueue: [], followUpQueue: [], lastSequence: 0 },
+    } }));
+    await page.route('**/api/agent/sessions/notice-side/events?*', route => route.fulfill({ contentType: 'text/event-stream',
+      body: `event: connection.ready\ndata: {"snapshot":{"sessionId":"${side.id}","lastSequence":0},"reset":false}\n\n`,
+    }));
+    await page.addInitScript(({ locale, theme }) => {
+      localStorage.setItem('ai-harness-locale', locale);
+      localStorage.setItem('ai-harness-preferences-v4', JSON.stringify({ version: 4, filesOpen: false, theme }));
+    }, { locale, theme });
+    await page.goto('/chat/notice-parent?cwd=%2Fworkspace&side=notice-side');
+    const address = page.url();
+    const pane = page.getByRole('complementary', { name: fr ? 'Chats latéraux' : 'Side chats', exact: true });
+    const composer = pane.getByRole('textbox', { name: fr ? 'Message du chat latéral' : 'Side chat message' });
+    const stop = pane.getByRole('button', { name: fr ? 'Arrêter le chat latéral' : 'Stop side chat', exact: true });
+    const reply = pane.getByText(side.messages[0]!.content, { exact: true });
+    await composer.fill(draft);
+    await expect(stop).toBeVisible();
+    await expect(reply).toBeInViewport({ ratio: 1 });
+    await context.setOffline(true);
+    const notice = page.locator('.pwa-status');
+    try {
+      await expect(notice).toContainText(fr ? 'Hors ligne' : 'Offline');
+      await expect(notice).toBeInViewport({ ratio: 1 });
+      await page.screenshot({ path: testInfo.outputPath('side-offline.png'), animations: 'disabled', caret: 'hide' });
+      const panel = (await pane.boundingBox())!;
+      expect(panel.y + panel.height).toBeLessThanOrEqual((await notice.boundingBox())!.y);
+      await expect(reply).toBeInViewport({ ratio: 1 });
+      await expect(composer).toBeFocused();
+      await stop.click({ trial: true });
+    } finally { await context.setOffline(false); }
+    await expect(notice).toHaveCount(0);
+    await expect(composer).toHaveValue(draft);
+    await expect(composer).toBeFocused();
+    await expect(page).toHaveURL(address);
+    expect(api.requests.some(request => request.method === 'POST' && /\/api\/agent\/runs(?:\/.*)?$/.test(request.path))).toBe(false);
+  });
 });
 
 test.describe('Application shell', () => {
