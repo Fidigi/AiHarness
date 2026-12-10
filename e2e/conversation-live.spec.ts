@@ -220,7 +220,8 @@ test('a thousand saved conversations reveal the selected checkout row without fe
 test('project library follows exact checkout links and creates only a local project draft', async ({ page }) => {
   const other = await mkdtemp(path.join(root, 'other-library-project-'));
   const first = await create(page, 'Library source');
-  const response = await page.request.post(`${base}/api/sessions`, { data: { cwd: other, title: 'Library destination' } });
+  const title = 'Library destination — follow up on the independent checkout before merging';
+  const response = await page.request.post(`${base}/api/sessions`, { data: { cwd: other, title } });
   expect(response.status()).toBe(201); const target = await response.json();
   await create(page, 'Later unpinned conversation', other);
   const state = await (await page.request.get(`${base}/api/sessions/ui-state`)).json();
@@ -266,15 +267,43 @@ test('project library follows exact checkout links and creates only a local proj
   await expect(found).toHaveAttribute('target', '_blank'); await expect(found.locator('mark')).toHaveText('destination');
   await search.fill('');
   await expect(link).toHaveAttribute('target', '_blank');
-  const newTab = page.context().waitForEvent('page'); await link.click();
+  const targetReadsOrWrites: string[] = [];
+  page.on('request', request => {
+    const path = new URL(request.url()).pathname;
+    if (path === `/api/sessions/${target.id}` || path.startsWith(`/api/sessions/${target.id}/`)) targetReadsOrWrites.push(path);
+  });
+  await link.focus(); await page.keyboard.press('Tab');
+  const actions = link.locator('..').getByRole('button', { name: 'Conversation actions' });
+  await expect(actions).toBeFocused(); await page.keyboard.press('Enter');
+  const menu = page.getByRole('menu', { name: 'Conversation actions' });
+  await expect(menu.getByText(title, { exact: true })).toBeVisible();
+  const openTab = menu.getByRole('menuitem', { name: 'Open conversation in a new tab' });
+  await expect(openTab).toBeFocused(); await expect(openTab).toHaveAttribute('href', `/chat/${target.id}?cwd=${encodeURIComponent(other)}`);
+  await expect(openTab).toHaveAttribute('rel', /noopener/);
+  await expect(menu.getByRole('menuitem')).toHaveCount(1);
+  await page.keyboard.press('Escape'); await expect(actions).toBeFocused();
+  await page.keyboard.press('Enter');
+  expect(targetReadsOrWrites).toEqual([]);
+  const newTab = page.context().waitForEvent('page'); await openTab.click();
   const popup = await newTab;
-  try { await expect(popup.locator('.chat-toolbar small').first()).toHaveText(other); }
+  try {
+    await expect(popup).toHaveURL(`${base}/chat/${target.id}?cwd=${encodeURIComponent(other)}`);
+    await expect(popup.locator('.chat-toolbar small').first()).toHaveText(other);
+    expect(await popup.evaluate(() => window.opener === null)).toBe(true);
+  }
   finally { await popup.close(); }
   await expect(composer).toHaveValue('Draft stays in the source checkout');
-  await composer.fill(''); await link.click();
+  await composer.fill(''); await link.hover(); await actions.click();
+  const openHere = menu.getByRole('menuitem', { name: 'Open conversation', exact: true });
+  await expect(openHere).not.toHaveAttribute('target', '_blank');
+  await expect(openHere).toHaveAttribute('href', `/chat/${target.id}?cwd=${encodeURIComponent(other)}`);
+  await page.keyboard.press('Escape'); await link.click();
   await expect(page).toHaveURL(`${base}/chat/${target.id}?cwd=${encodeURIComponent(other)}`);
   await expect(page.locator('.chat-toolbar small').first()).toHaveText(other);
   await openNavigation(page);
+  const current = library.locator('[aria-current="page"]'); await current.focus(); await page.keyboard.press('Tab');
+  await page.keyboard.press('Enter'); await expect(menu.getByText(title, { exact: true })).toBeVisible();
+  await expect(menu.getByRole('menuitem', { name: 'Rename conversation' })).toBeVisible(); await page.keyboard.press('Escape');
   const writes: string[] = [];
   page.on('request', request => { if (request.method() === 'POST' && ['/api/sessions', '/api/agent/runs'].includes(new URL(request.url()).pathname)) writes.push(request.url()); });
   await library.getByRole('link', { name: `Start a conversation in ${cwd}`, exact: true }).click();

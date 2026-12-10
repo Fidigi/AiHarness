@@ -7,6 +7,8 @@ import { SessionLink } from './session-links';
 import { Icon } from './Icon';
 import CheckoutRows from './CheckoutRows';
 import SessionRowStatus from './SessionRowStatus';
+import SessionRowMenu from './SessionRowMenu';
+import { sessionLinkMessages } from './session-link-messages';
 
 /** A catalogue is not the active session store. Follow foreign links through normal cwd bootstrap. */
 export default function ProjectLibrary({ workspace, selected, inactive, refresh, organisation, archived, dirty, create, children }: {
@@ -87,11 +89,18 @@ export default function ProjectLibrary({ workspace, selected, inactive, refresh,
           {checkout.cwd === workspace?.cwd ? children : <CheckoutRows inactive={inactive} cwd={checkout.cwd} incomplete={more !== undefined}
             rows={checkout.sessions.filter(row => archived || row.running || !families.get(row.familyId)?.archived)
               .sort((a, b) => Number(!!families.get(b.familyId)?.pinned) - Number(!!families.get(a.familyId)?.pinned))}>{row =>
-              <li key={row.id}><SessionLink className="session-main" sessionId={row.id} cwd={checkout.cwd} reloadDocument
+              <li key={row.id}><div className="session-row"><SessionLink className="session-main" sessionId={row.id} cwd={checkout.cwd} reloadDocument
                 target={dirty ? '_blank' : undefined} rel={dirty ? 'noopener noreferrer' : undefined}>
                 <span className="session-title">{families.get(row.familyId)?.pinned && <span role="img" aria-label={fr ? 'Épinglée' : 'Pinned'}><Icon name="star" /></span>}<span className="session-title-text">{row.title || t('sidebar.untitled')}</span></span>
                 {row.running ? <SessionRowStatus state="running" /> : dirty && <Icon name="external-link" />}
-              </SessionLink></li>}</CheckoutRows>}
+              </SessionLink><div className="session-actions">
+                <SessionRowMenu inactive={inactive} resetKey={dirty} title={row.title || t('sidebar.untitled')}>{dismiss => <>
+                  {!dirty && <SessionLink reloadDocument role="menuitem" sessionId={row.id} cwd={checkout.cwd} onClick={dismiss}>
+                    <Icon name="conversation" /> {fr ? 'Ouvrir la conversation' : 'Open conversation'}</SessionLink>}
+                  <SessionLink reloadDocument role="menuitem" sessionId={row.id} cwd={checkout.cwd} target="_blank" rel="noopener noreferrer" onClick={dismiss}>
+                    <Icon name="external-link" /> {sessionLinkMessages(locale).sessionTab}</SessionLink>
+                </>}</SessionRowMenu>
+              </div></div></li>}</CheckoutRows>}
         </div>)}
       </section>;
     })}
