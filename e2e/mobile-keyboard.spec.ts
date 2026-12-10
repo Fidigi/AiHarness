@@ -63,7 +63,8 @@ async function openNewChatFromRoot(page: Page): Promise<void> {
   const sessions: unknown = await (await listing).json();
   expect(Array.isArray(sessions)).toBe(true);
   if (Array.isArray(sessions) && sessions.length) await expect(page).toHaveURL(/\/chat\/[^/?]+/);
-  await page.getByRole('button', { name: 'Toggle navigation', exact: true }).click();
+  const navigation = page.getByRole('button', { name: 'Toggle navigation', exact: true });
+  await navigation.click();
   await expect(page.locator('.workspace-button small')).not.toBeEmpty();
   const warning = page.getByRole('button', { name: /Project not trusted/i });
   if (await warning.isVisible()) {
@@ -71,6 +72,8 @@ async function openNewChatFromRoot(page: Page): Promise<void> {
     const dialog = page.getByRole('alertdialog', { name: 'Trust this project?' });
     await dialog.getByRole('button', { name: 'Trust project', exact: true }).click();
     await expect(dialog).toHaveCount(0);
+    // Confirmation can return to chat; New remains an action of the open drawer.
+    if (await navigation.getAttribute('aria-expanded') === 'false') await navigation.click();
   }
   await page.getByRole('button', { name: 'New chat', exact: true }).click();
 }
@@ -403,14 +406,23 @@ test.describe('real product and disposable server', () => {
       version: 4, theme: 'light',
     })));
     await installViewportSignals(page);
+    const messagesPosted: string[] = [];
+    page.on('request', request => {
+      const path = new URL(request.url()).pathname;
+      if (request.method() === 'POST' && (path === '/api/sessions' || path === '/api/agent/runs')) messagesPosted.push(path);
+    });
     await openNewChatFromRoot(page);
+    const draftAddress = new URL(page.url());
+    expect(decodeURIComponent(draftAddress.pathname)).toMatch(/^\/chat\/draft:/);
+    expect(draftAddress.searchParams.get('cwd')).toBe(workspace.cwd);
     const composer = page.getByRole('textbox', { name: 'Message composer', exact: true });
     await composer.fill('Native keyboard signals are simulated, not an OS keyboard.');
     await signals(page, { height: 470 });
     await expect(page.locator('.chat-view')).toHaveAttribute('data-mobile-keyboard', 'true');
     await expect(composer).toBeFocused();
-    await expect(page.getByRole('button', { name: 'Send', exact: true })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Send', exact: true })).toBeEnabled();
+    const send = page.getByRole('button', { name: 'Send', exact: true });
+    await expect(send).toBeInViewport({ ratio: 1 });
+    await send.click({ trial: true });
     await expect(page.locator('button').and(page.getByRole('button', { name: 'Add images', exact: true }))).toBeVisible();
     const form = await page.locator('.input-container').boundingBox();
     expect(form).not.toBeNull();
@@ -418,6 +430,7 @@ test.describe('real product and disposable server', () => {
     await capture(page, 'keyboard-live-root-mobile-light.png');
     await signals(page, { height: 844 });
     await expect(page.locator('.chat-view')).toHaveAttribute('data-mobile-keyboard', 'false');
+    await expect(composer).toHaveValue('Native keyboard signals are simulated, not an OS keyboard.');
     await composer.fill('/mcp'); await page.getByRole('button', { name: 'Send', exact: true }).click();
     await expect(page).toHaveURL(/\/settings#mcp$/);
     await expect.poll(() => page.evaluate(() => window.__mobileKeyboard.listeners)).toBe(0);
@@ -429,6 +442,7 @@ test.describe('real product and disposable server', () => {
     await expect(paste).toBeFocused();
     await captureMcp(page, 'keyboard-live-mcp-mobile-light.png');
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+    expect(messagesPosted).toEqual([]);
   });
 });
 
