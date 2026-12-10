@@ -29,6 +29,12 @@
 .retry-status { display: flex; gap: .55rem; align-items: baseline; padding: .45rem 1.25rem; border-bottom: 1px solid var(--status-warning); color: var(--status-warning); background: var(--surface-warning); font-size: .78rem; }
 .retry-status span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .stop-button { padding: .4rem .7rem; border: 1px solid var(--status-danger); border-radius: 5px; color: var(--status-danger); background: transparent; cursor: pointer; }
+.stop-compact { display: none; }
+@media (max-width: 380px) {
+  .stop-button { min-height: 44px; min-width: 44px; }
+  .stop-button span:first-child { display: none; }
+  .stop-compact { display: inline; }
+}
 .toolbar-button { padding: .4rem .7rem; border: 1px solid var(--border-control); border-radius: 5px; color: var(--text-primary); background: transparent; cursor: pointer; }
 .branch-panel { display: flex; flex-direction: column; max-height: 180px; overflow: auto; padding: .35rem; border-bottom: 1px solid var(--border-subtle); background: var(--surface-panel); }
 .branch-panel button { padding: .45rem; border: 0; border-radius: 3px; color: var(--text-primary); background: transparent; text-align: left; cursor: pointer; }

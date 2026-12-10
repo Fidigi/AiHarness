@@ -192,6 +192,32 @@ for (const [locale, width, colorScheme] of [['en', 390, 'light'], ['fr', 320, 'd
   });
 }
 
+test('keeps the complete Stop target clear of the explorer at 320px in French', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 844 });
+  await page.addInitScript(() => localStorage.setItem('ai-harness-locale', 'fr'));
+  const api = await installMockApi(page, { sessions: [mockSession('phone-stop', 'Revue du projet')], holdAgentRun: true });
+  await page.goto('/chat/phone-stop');
+  const draft = page.getByRole('textbox', { name: 'Zone de rédaction', exact: true });
+  await draft.fill('Démarrer la revue');
+  await page.getByRole('button', { name: 'Envoyer', exact: true }).click();
+  await draft.fill('Garder ce brouillon');
+  const explorer = page.locator('.mobile-files');
+  const stop = page.getByRole('button', { name: 'Arrêter le modèle', exact: true });
+  await expect(stop).toBeInViewport({ ratio: 1 });
+  const [stopBox, explorerBox] = await Promise.all([stop.boundingBox(), explorer.boundingBox()]);
+  expect(stopBox!.x + stopBox!.width).toBeLessThanOrEqual(explorerBox!.x);
+  expect(stopBox!.width).toBeGreaterThanOrEqual(44); expect(stopBox!.height).toBeGreaterThanOrEqual(44);
+  await stop.click({ trial: true });
+  await explorer.click({ trial: true });
+  await expect(stop).toHaveText('Arrêter', { useInnerText: true });
+  await page.setViewportSize({ width: 420, height: 844 });
+  await expect(stop).toHaveText('Arrêter le modèle', { useInnerText: true });
+  await page.setViewportSize({ width: 320, height: 844 });
+  await stop.click();
+  await expect.poll(() => api.requests.filter(request => request.method === 'POST' && request.path.endsWith('/stop')).length).toBe(1);
+  await expect(stop).toBeHidden(); await expect(draft).toHaveValue('Garder ce brouillon');
+});
+
 test.describe('Short landscape workspace', () => {
   test.use({ viewport: { width: 667, height: 320 }, hasTouch: true, isMobile: true });
   test('keeps Stop, reading and the attached multiline draft usable in a short landscape run', async ({ page }) => {

@@ -2143,7 +2143,9 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout }: C
             previous={previousSession && (() => navigateToSession(previousSession.id))} next={nextSession && (() => navigateToSession(nextSession.id))}
             side={canOpenSide ? () => showSide(!!childPreview || !openedSide?.open) : undefined}
             sideOpen={!childPreview && !!openedSide?.open} map={(historyPage?.total ?? currentSession.messages.length) > 8} /></Suspense>}
-          {(active || compacting) && <button className="stop-button" onClick={() => void stop()}>{stopLabel}</button>}
+          {(active || compacting) && <button className="stop-button" aria-label={stopLabel} onClick={() => void stop()}>
+            <span>{stopLabel}</span><span className="stop-compact">{t(busyCompacting ? 'common.cancel' : 'chat.stop')}</span>
+          </button>}
         </div>
       </header>
 
