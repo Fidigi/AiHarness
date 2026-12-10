@@ -222,6 +222,7 @@ test('project library follows exact checkout links and creates only a local proj
   const first = await create(page, 'Library source');
   const response = await page.request.post(`${base}/api/sessions`, { data: { cwd: other, title: 'Library destination' } });
   expect(response.status()).toBe(201); const target = await response.json();
+  await create(page, 'Later unpinned conversation', other);
   const state = await (await page.request.get(`${base}/api/sessions/ui-state`)).json();
   expect((await page.request.post(`${base}/api/sessions/ui-state`, { data: { revision: state.revision,
     change: { kind: 'project', cwd: other, name: path.basename(other) } } })).ok()).toBe(true);
@@ -229,6 +230,9 @@ test('project library follows exact checkout links and creates only a local proj
   const revision = (await (await page.request.get(`${base}/api/sessions/ui-state`)).json()).revision;
   expect((await page.request.post(`${base}/api/sessions/ui-state`, { data: { revision,
     change: { kind: 'project', cwd: empty, name: 'Saved empty checkout' } } })).ok()).toBe(true);
+  const afterEmpty = (await (await page.request.get(`${base}/api/sessions/ui-state`)).json()).revision;
+  expect((await page.request.post(`${base}/api/sessions/ui-state`, { data: { revision: afterEmpty,
+    change: { kind: 'families', ids: [target.id], pinned: true } } })).ok()).toBe(true);
   await page.goto(`${base}/chat/${first.id}?cwd=${encodeURIComponent(cwd)}`);
   await openNavigation(page);
   const library = page.getByRole('navigation', { name: 'Conversations' });
@@ -237,7 +241,9 @@ test('project library follows exact checkout links and creates only a local proj
   await expect(emptyGroup).toContainText('No visible conversations in this checkout.');
   await expect(emptyGroup.getByRole('link', { name: `Start a conversation in ${empty}`, exact: true })).toHaveAttribute('href', `/new?cwd=${encodeURIComponent(empty)}`);
   await library.getByRole('button', { name: path.basename(other), exact: true }).click();
-  const link = library.getByRole('link', { name: 'Library destination' });
+  const group = library.locator('.library-project').filter({ has: page.getByRole('button', { name: path.basename(other), exact: true }) });
+  const link = group.locator('a.session-main').first();
+  await expect(link).toHaveAccessibleName(/Pinned.*Library destination/);
   await expect(link).toHaveAttribute('href', `/chat/${target.id}?cwd=${encodeURIComponent(other)}`);
   const composer = page.getByRole('textbox', { name: 'Message composer', exact: true });
   await composer.fill('Draft stays in the source checkout');

@@ -88,7 +88,7 @@ export default function ProjectLibrary({ workspace, selected, inactive, refresh,
               .sort((a, b) => Number(!!families.get(b.familyId)?.pinned) - Number(!!families.get(a.familyId)?.pinned))}>{row =>
               <li key={row.id}><SessionLink className="session-main" sessionId={row.id} cwd={checkout.cwd} reloadDocument
                 target={dirty ? '_blank' : undefined} rel={dirty ? 'noopener noreferrer' : undefined}>
-                <span className="session-title">{families.get(row.familyId)?.pinned && <Icon name="star" />}<span className="session-title-text">{row.title || t('sidebar.untitled')}</span></span>
+                <span className="session-title">{families.get(row.familyId)?.pinned && <span role="img" aria-label={fr ? 'Épinglée' : 'Pinned'}><Icon name="star" /></span>}<span className="session-title-text">{row.title || t('sidebar.untitled')}</span></span>
                 {row.running ? <small>{t('session.running')}</small> : dirty && <Icon name="external-link" />}
               </SessionLink></li>}</CheckoutRows>}
         </div>)}
