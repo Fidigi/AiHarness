@@ -637,6 +637,9 @@ test.describe('Conversation detached agent', () => {
   });
 
   test('regroupe raisonnement et outils avec métriques, ANSI et sortie complète', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 844 });
+    const touch = await page.context().newCDPSession(page);
+    await touch.send('Emulation.setTouchEmulationEnabled', { enabled: true });
     const complete = `\u001b[32m${'complete output '.repeat(700)}\u001b[0m`;
     await page.addInitScript(() => {
       let first = true;
@@ -672,8 +675,18 @@ test.describe('Conversation detached agent', () => {
     await expect(process).toContainText('1.25s');
     await expect(process).toContainText('125 tokens');
     await expect(process).toContainText('$0.001250');
+    const summaries = process.locator('details > summary');
+    await expect(summaries).toHaveCount(3);
+    for (const summary of await summaries.all()) {
+      const target = (await summary.boundingBox())!;
+      expect(Math.min(target.width, target.height)).toBeGreaterThanOrEqual(44);
+      await summary.click({ trial: true });
+    }
     const result = process.locator('details').filter({ hasText: 'Tool result: inspect' });
-    await result.locator('summary').click();
+    const summary = result.locator('summary');
+    await summary.press('Enter');
+    await expect(result).toHaveJSProperty('open', true);
+    await expect(summary).toBeFocused();
     await expect(result.getByText('truncated')).toBeVisible();
     const copy = result.getByRole('button', { name: 'Copy', exact: true });
     await copy.focus(); await page.keyboard.press('Enter');

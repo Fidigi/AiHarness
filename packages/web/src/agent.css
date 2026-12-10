@@ -78,6 +78,9 @@
 .reasoning-block, .tool-block { margin-bottom: .45rem; border: 1px solid var(--border-subtle); border-radius: 5px; background: var(--surface-input); text-align: left; }
 .reasoning-block:last-child, .tool-block:last-child { margin-bottom: 0; }
 .reasoning-block summary, .tool-block summary { padding: .45rem .6rem; color: var(--text-secondary); cursor: pointer; }
+@media (pointer: coarse) {
+  .agent-process :is(.reasoning-block, .tool-block) > summary { min-height: 44px; align-content: center; overflow-wrap: anywhere; }
+}
 .tool-block.error { border-color: var(--status-danger); }
 .truncated-badge { margin-left: .5rem; padding: .1rem .3rem; border-radius: 999px; background: var(--surface-warning); color: var(--status-warning); font-size: .68rem; }
 .reasoning-block pre, .tool-block pre { overflow-x: auto; max-height: min(65vh, 50rem); margin: 0; padding: .7rem; white-space: pre-wrap; overflow-wrap: anywhere; }
