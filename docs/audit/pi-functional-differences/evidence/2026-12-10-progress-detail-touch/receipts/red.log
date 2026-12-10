@@ -1,0 +1,72 @@
+[WebServer] npm notice run @ai-harness/core@0.1.0 build
+[WebServer] npm notice run node ../../scripts/run-typescript.mjs
+[WebServer] npm notice run @ai-harness/server@0.1.0 start
+[WebServer] npm notice run tsx src/index.ts --port 3099
+[WebServer] npm notice run @ai-harness/web@0.1.0 preview
+[WebServer] npm notice run vite preview --port 3080 --host 0.0.0.0
+
+Running 2 tests using 1 worker
+
+  ✘  1 [chromium] › e2e/tool-progress.spec.ts:419:3 › mobile-light: French leaf copy and genuine failed terminal persist after reload (1.8s)
+  ✘  2 [chromium] › e2e/tool-progress.spec.ts:419:3 › mobile-dark: French leaf copy and genuine failed terminal persist after reload (1.8s)
+
+
+  1) [chromium] › e2e/tool-progress.spec.ts:419:3 › mobile-light: French leaf copy and genuine failed terminal persist after reload 
+
+    Error: expect(received).toBeGreaterThanOrEqual(expected)
+
+    Expected: >= 44
+    Received:    40
+
+      453 |         await summary.scrollIntoViewIfNeeded();
+      454 |         const target = (await summary.boundingBox())!;
+    > 455 |         expect(Math.min(target.width, target.height)).toBeGreaterThanOrEqual(44);
+          |                                                       ^
+      456 |         await summary.click({ trial: true });
+      457 |         await summary.press('Enter');
+      458 |         await expect(details).toHaveJSProperty('open', true);
+        at /app/e2e/tool-progress.spec.ts:455:55
+
+    Error Context: test-results/tool-progress-mobile-light-2ad3d-rminal-persist-after-reload-chromium/error-context.md
+
+    Error Context: test-results/tool-progress-mobile-light-2ad3d-rminal-persist-after-reload-chromium/error-context.md
+
+    attachment #5: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/tool-progress-mobile-light-2ad3d-rminal-persist-after-reload-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/tool-progress-mobile-light-2ad3d-rminal-persist-after-reload-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/tool-progress.spec.ts:419:3 › mobile-dark: French leaf copy and genuine failed terminal persist after reload 
+
+    Error: expect(received).toBeGreaterThanOrEqual(expected)
+
+    Expected: >= 44
+    Received:    20
+
+      453 |         await summary.scrollIntoViewIfNeeded();
+      454 |         const target = (await summary.boundingBox())!;
+    > 455 |         expect(Math.min(target.width, target.height)).toBeGreaterThanOrEqual(44);
+          |                                                       ^
+      456 |         await summary.click({ trial: true });
+      457 |         await summary.press('Enter');
+      458 |         await expect(details).toHaveJSProperty('open', true);
+        at /app/e2e/tool-progress.spec.ts:455:55
+
+    Error Context: test-results/tool-progress-mobile-dark--4d4fc-rminal-persist-after-reload-chromium/error-context.md
+
+    Error Context: test-results/tool-progress-mobile-dark--4d4fc-rminal-persist-after-reload-chromium/error-context.md
+
+    attachment #5: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/tool-progress-mobile-dark--4d4fc-rminal-persist-after-reload-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/tool-progress-mobile-dark--4d4fc-rminal-persist-after-reload-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [chromium] › e2e/tool-progress.spec.ts:419:3 › mobile-light: French leaf copy and genuine failed terminal persist after reload 
+    [chromium] › e2e/tool-progress.spec.ts:419:3 › mobile-dark: French leaf copy and genuine failed terminal persist after reload 

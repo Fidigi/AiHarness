@@ -1,0 +1,17 @@
+[WebServer] npm notice run @ai-harness/core@0.1.0 build
+[WebServer] npm notice run node ../../scripts/run-typescript.mjs
+[WebServer] npm notice run @ai-harness/server@0.1.0 start
+[WebServer] npm notice run tsx src/index.ts --port 3099
+[WebServer] npm notice run @ai-harness/web@0.1.0 preview
+[WebServer] npm notice run vite preview --port 3080 --host 0.0.0.0
+
+Running 6 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/tool-progress.spec.ts:419:3 › desktop-light: French leaf copy and genuine failed terminal persist after reload (2.0s)
+  ✓  2 [chromium] › e2e/tool-progress.spec.ts:419:3 › desktop-dark: French leaf copy and genuine failed terminal persist after reload (1.8s)
+  ✓  3 [chromium] › e2e/tool-progress.spec.ts:419:3 › mobile-light: French leaf copy and genuine failed terminal persist after reload (2.0s)
+  ✓  4 [chromium] › e2e/tool-progress.spec.ts:419:3 › mobile-dark: French leaf copy and genuine failed terminal persist after reload (2.1s)
+  ✓  5 [chromium] › e2e/tool-progress.spec.ts:478:1 › legacy tools leave progress JS/CSS unloaded; a genuine delayed leaf has nonblank loading and never steals focus (1.2s)
+  ✓  6 [chromium] › e2e/tool-progress.spec.ts:776:1 › real loaded turns share process ownership and one live/terminal tool presentation (751ms)
+
+  6 passed (2.4m)

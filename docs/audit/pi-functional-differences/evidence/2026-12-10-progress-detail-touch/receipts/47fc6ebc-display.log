@@ -1,0 +1,65 @@
+
+Running 4 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/progress-target.spec.ts:9:3 › en-1440-light › keeps self-reported details reachable without turning them into host measurements (649ms)
+  ✓  2 [chromium] › e2e/progress-target.spec.ts:9:3 › fr-1440-dark › keeps self-reported details reachable without turning them into host measurements (529ms)
+  ✘  3 [chromium] › e2e/progress-target.spec.ts:9:3 › fr-320-light › keeps self-reported details reachable without turning them into host measurements (696ms)
+  ✘  4 [chromium] › e2e/progress-target.spec.ts:9:3 › en-390-dark › keeps self-reported details reachable without turning them into host measurements (780ms)
+
+
+  1) [chromium] › e2e/progress-target.spec.ts:9:3 › fr-320-light › keeps self-reported details reachable without turning them into host measurements 
+
+    Error: expect(received).toBeGreaterThanOrEqual(expected)
+
+    Expected: >= 44
+    Received:    40
+
+      39 |     if (mobile) {
+      40 |       const target = (await summary.boundingBox())!;
+    > 41 |       expect(Math.min(target.width, target.height)).toBeGreaterThanOrEqual(44);
+         |                                                     ^
+      42 |     }
+      43 |     await summary.press('Space');
+      44 |     await expect(summary).toBeFocused(); await expect(details).toHaveJSProperty('open', false);
+        at /app/e2e/progress-target.spec.ts:41:53
+
+    Error Context: test-results/progress-target-fr-320-lig-48e4e-them-into-host-measurements-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/progress-target-fr-320-lig-48e4e-them-into-host-measurements-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/progress-target-fr-320-lig-48e4e-them-into-host-measurements-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/progress-target.spec.ts:9:3 › en-390-dark › keeps self-reported details reachable without turning them into host measurements 
+
+    Error: expect(received).toBeGreaterThanOrEqual(expected)
+
+    Expected: >= 44
+    Received:    20
+
+      39 |     if (mobile) {
+      40 |       const target = (await summary.boundingBox())!;
+    > 41 |       expect(Math.min(target.width, target.height)).toBeGreaterThanOrEqual(44);
+         |                                                     ^
+      42 |     }
+      43 |     await summary.press('Space');
+      44 |     await expect(summary).toBeFocused(); await expect(details).toHaveJSProperty('open', false);
+        at /app/e2e/progress-target.spec.ts:41:53
+
+    Error Context: test-results/progress-target-en-390-dar-89374-them-into-host-measurements-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/progress-target-en-390-dar-89374-them-into-host-measurements-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/progress-target-en-390-dar-89374-them-into-host-measurements-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [chromium] › e2e/progress-target.spec.ts:9:3 › fr-320-light › keeps self-reported details reachable without turning them into host measurements 
+    [chromium] › e2e/progress-target.spec.ts:9:3 › en-390-dark › keeps self-reported details reachable without turning them into host measurements 
+  2 passed (4.9s)
