@@ -1358,6 +1358,12 @@ test('native history search, branch and cold anchor restoration preserve the sou
       expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
       await control.click({ trial: true });
     }
+    await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin: base });
+    const copy = row.getByRole('button', { name: 'Copy', exact: true });
+    await copy.press('Enter');
+    await expect(row.locator('.message-meta').getByRole('status')).toHaveText('Message copied.');
+    await expect(copy).toBeFocused();
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(target.content);
     await edit.click();
     const composer = page.getByRole('textbox', { name: 'Message composer', exact: true });
     await expect(composer).toHaveValue(target.content);
