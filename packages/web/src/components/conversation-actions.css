@@ -12,7 +12,7 @@
   .conversation-actions-list { display: none; }
   .conversation-actions-list[data-open="true"] { display: grid; position: absolute; z-index: 36; top: 100%; inset-inline: .5rem; max-height: min(60dvh, 24rem); overflow: auto; gap: .15rem; padding: .5rem; border: 1px solid var(--border-control); border-radius: 8px; background: var(--surface-panel); box-shadow: 0 8px 24px #0004; }
   .conversation-actions .session-navigation { display: contents; }
-  .conversation-actions .toolbar-button { display: flex; gap: .5rem; align-items: center; min-height: 44px; justify-content: flex-start; }
+  .conversation-actions .toolbar-button { --icon-label-visible: 1; display: flex; gap: .5rem; align-items: center; min-height: 44px; justify-content: flex-start; }
   .conversation-actions .toolbar-button::after { content: attr(aria-label); }
 }
 @media (max-width: 959px) {
@@ -20,6 +20,6 @@
   .conversation-actions-list { display: none; }
   .conversation-actions-list[data-open="true"] { display: grid; position: fixed; z-index: 36; top: 3.75rem; right: .6rem; width: min(18rem, calc(100vw - 1.2rem)); max-height: calc(100dvh - 5rem); overflow: auto; gap: .15rem; padding: .5rem; border: 1px solid var(--border-control); border-radius: 8px; background: var(--surface-panel); box-shadow: 0 8px 24px #0004; }
   .conversation-actions .session-navigation { display: contents; }
-  .conversation-actions .toolbar-button { display: flex; gap: .5rem; align-items: center; min-height: 44px; justify-content: flex-start; }
+  .conversation-actions .toolbar-button { --icon-label-visible: 1; display: flex; gap: .5rem; align-items: center; min-height: 44px; justify-content: flex-start; }
   .conversation-actions .toolbar-button::after { content: attr(aria-label); }
 }

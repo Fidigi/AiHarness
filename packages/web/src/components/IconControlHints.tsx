@@ -5,7 +5,8 @@ const name = (element: HTMLElement) => element.getAttribute('aria-label') || ele
 function iconControl(target: EventTarget | null): HTMLElement | null {
   const control = target instanceof Element ? target.closest<HTMLElement>('button, a') : null;
   return control && !control.textContent?.trim() && control.querySelector(':scope > .ui-icon') && name(control)
-    && !control.closest('[hidden], [inert], [aria-hidden="true"]') ? control : null;
+    && !control.closest('[hidden], [inert], [aria-hidden="true"]')
+    && !getComputedStyle(control).getPropertyValue('--icon-label-visible') ? control : null;
 }
 
 /** Visual copies of existing names; never a focus target or an Escape owner. */
