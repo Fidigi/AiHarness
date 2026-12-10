@@ -13,6 +13,7 @@ async function open(page: Page, locale = 'en') {
 test.describe('native terminal touch controls', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
   test('sends actual touch modifiers and application cursors through the native HTTP owner to a real PTY', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 844 });
     const workspaceResponse = await page.request.get('/api/workspaces/default'); expect(workspaceResponse.status()).toBe(200);
     const workspace = await workspaceResponse.json() as { cwd: string };
     // Explicit fixture consent through the unchanged administrator/trust route, not a browser permission grant.
@@ -38,6 +39,13 @@ test.describe('native terminal touch controls', () => {
       expect(setup.status()).toBe(200);
       await expect(panel.locator('.xterm-rows')).toContainText('KEY_PROBE_READY');
       const keys = panel.getByRole('group', { name: 'Terminal extra keys' });
+      const targets = keys.getByRole('button');
+      await expect(targets).toHaveCount(14);
+      for (const target of await targets.all()) {
+        await expect(target).toBeInViewport({ ratio: 1 });
+        const box = (await target.boundingBox())!;
+        expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
+      }
       await panel.locator('.xterm-helper-textarea').focus();
       await keys.getByRole('button', { name: 'CTRL', exact: true }).tap(); await page.keyboard.type('c');
       await expect(panel.locator('.xterm-rows')).toContainText('KEY_HEX=03');
