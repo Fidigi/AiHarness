@@ -211,7 +211,7 @@
   .input-container .composer-layout textarea { padding-block: .4rem; }
 }
 
-@media (max-width: 380px) {
+@media (max-width: 420px) {
   .composer-model { min-width: min(6rem, 100%); }
 }
 @media (max-width: 340px) {
