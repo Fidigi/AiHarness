@@ -132,6 +132,19 @@ for (const viewport of [
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(viewport.width);
 
     if (viewport.width <= 360) {
+      const nav = page.getByRole('button', { name: 'Toggle navigation', exact: true });
+      await nav.click();
+      const header = page.locator('.sidebar-header');
+      const add = header.getByRole('button', { name: 'New chat', exact: true });
+      const language = header.getByRole('combobox', { name: 'Language', exact: true });
+      await expect(add).toBeInViewport({ ratio: 1 }); await expect(language).toBeInViewport({ ratio: 1 });
+      await expect.poll(() => header.evaluate(el => {
+        const box = el.getBoundingClientRect();
+        return [...el.querySelectorAll('h1,select,button')].every(item => {
+          const rect = item.getBoundingClientRect(); return rect.left >= box.left && rect.right <= box.right;
+        });
+      })).toBe(true);
+      await language.focus(); await page.keyboard.press('Escape'); await expect(nav).toBeFocused();
       const form = page.locator('.input-container');
       await expect.poll(async () => (await form.boundingBox())!.height).toBeLessThanOrEqual(136);
       const more = form.getByRole('button', { name: 'More controls' });
