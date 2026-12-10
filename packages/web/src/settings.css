@@ -1,4 +1,13 @@
 /* Settings route styles are loaded with the lazy SettingsView chunk. */
+.version-status { display: grid; gap: .65rem; margin: 1rem 0; padding: .8rem; border: 1px solid var(--border-subtle); border-radius: 6px; background: var(--surface-raised); }
+.version-status dl { display: grid; grid-template-columns: 1fr auto; gap: .35rem 1rem; }
+.version-status dt { color: var(--text-secondary); }
+.version-status dd { font-family: ui-monospace, monospace; }
+.version-status p { margin: 0; }
+.version-status details pre { max-height: 220px; overflow: auto; margin-top: .5rem; padding: .6rem; border-radius: 4px; white-space: pre-wrap; background: var(--surface-input); }
+.version-status .update-available > a { color: var(--text-link); font-weight: 600; }
+.version-status .update-diagnostic { color: var(--text-secondary); font-size: .8rem; }
+.version-status > button { justify-self: start; }
 .settings-discard-dialog { box-sizing: border-box; width: min(30rem, 100%); max-height: 100%; overflow: auto; padding: 1rem; border: 1px solid var(--border-control); border-radius: 8px; color: var(--text-primary); background: var(--surface-panel); }
 .settings-discard-dialog h3 { margin-top: 0; }
 .settings-discard-dialog p { margin: .75rem 0; }

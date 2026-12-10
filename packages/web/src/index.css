@@ -321,15 +321,6 @@ a:has(> .ui-icon) { display: inline-flex; align-items: center; gap: .35rem; }
 .model-capabilities { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .25rem; }
 .model-capabilities small { padding: .12rem .3rem; border: 1px solid var(--border-subtle); border-radius: 999px; color: var(--text-link); font-size: .62rem; }
 .model-capabilities small.unavailable { color: var(--status-warning); border-color: var(--status-warning); }
-.version-status { display: grid; gap: .65rem; margin: 1rem 0; padding: .8rem; border: 1px solid var(--border-subtle); border-radius: 6px; background: var(--surface-raised); }
-.version-status dl { display: grid; grid-template-columns: 1fr auto; gap: .35rem 1rem; }
-.version-status dt { color: var(--text-secondary); }
-.version-status dd { font-family: ui-monospace, monospace; }
-.version-status p { margin: 0; }
-.version-status details pre { max-height: 220px; overflow: auto; margin-top: .5rem; padding: .6rem; border-radius: 4px; white-space: pre-wrap; background: var(--surface-input); }
-.version-status .update-available > a { color: var(--text-link); font-weight: 600; }
-.version-status .update-diagnostic { color: var(--text-secondary); font-size: .8rem; }
-.version-status > button { justify-self: start; }
 .about-links { display: flex; flex-wrap: wrap; gap: .5rem; }
 .about-links a { color: var(--text-link); }
 .tool-output button { padding: 0; border: 0; color: var(--text-link); background: none; font: inherit; text-decoration: underline; cursor: pointer; }
