@@ -156,11 +156,14 @@ function Sidebar({ isOpen, modal = false, inactive = false, takeCheckoutFocus, o
   const reads = useMemo(() => new Map(organisation.state?.reads?.map(receipt => [receipt.sessionId, receipt])), [organisation.state?.reads]);
   useEffect(() => { if (reads.size) useSessionStore.getState().acceptSidebarReads(reads); }, [reads, sessions]);
   const organisationCopy = organisationMessages(locale);
+  const organisationPanel = useRef<HTMLDetailsElement>(null);
   const [manageFamilies, setManageFamilies] = useState(false);
   const [includeArchived, setIncludeArchived] = useState(false);
   const [libraryRefresh, setLibraryRefresh] = useState(0);
   const [selectedFamilies, setSelectedFamilies] = useState<string[]>([]);
   useEffect(() => { setSelectedFamilies([]); }, [workspace?.cwd, organisation.state?.revision]);
+  const singleFamily = selectedFamilies.length === 1 && (sessions.find(row => row.id === selectedFamilies[0])
+    ?? sessions.find(row => sidebarFamilyId(row) === selectedFamilies[0]));
   const visibleSessions = organisedSessions(sessions, runs, organisation.state, includeArchived, selectedSessionId ?? undefined);
   const familyState = new Map(organisation.state?.families.map(item => [item.id, item]));
   const projects = [...new Set([
@@ -538,7 +541,7 @@ function Sidebar({ isOpen, modal = false, inactive = false, takeCheckoutFocus, o
         </div>
       )}
 
-      <details className="sidebar-organisation">
+      <details className="sidebar-organisation" ref={organisationPanel}>
         <summary>{organisationCopy.title}</summary>
         <label><input type="checkbox" checked={manageFamilies} onChange={event => { setManageFamilies(event.target.checked); setSelectedFamilies([]); }} />{organisationCopy.manage}</label>
         <label><input type="checkbox" checked={includeArchived} onChange={event => setIncludeArchived(event.target.checked)} />{organisationCopy.show}</label>
@@ -549,7 +552,8 @@ function Sidebar({ isOpen, modal = false, inactive = false, takeCheckoutFocus, o
               ...(['pin', 'unpin'].includes(action) ? { pinned: action === 'pin' } : { archived: action === 'archive' }) })}>
             {organisationCopy[action]}</button>)}
         </div>
-        <small aria-live="polite">{selectedFamilies.length} {organisationCopy.selected}</small>
+        <small aria-live="polite">{singleFamily ? `${organisationCopy.selectedFamily}: ${singleFamily.title || t('sidebar.untitled')}`
+          : `${selectedFamilies.length} ${organisationCopy.selected}`}</small>
         <button disabled={organisation.busy} onClick={() => void organisation.refresh()}>{organisationCopy.reload}</button>
         {organisation.undoToken && <button disabled={organisation.busy} onClick={() => void organisation.mutate()}>{organisationCopy.undo}</button>}
         {organisation.error && <p role="alert">{organisationCopy[organisation.error]}</p>}
@@ -610,7 +614,10 @@ function Sidebar({ isOpen, modal = false, inactive = false, takeCheckoutFocus, o
                     <div className="session-actions">
                       <SessionRowCopyMenu session={session} inactive={inactive} onRequestClose={onRequestClose}
                         rename={() => { setRenaming(session.id); setRenameValue(session.title || ''); }}
-                        generating={Boolean(autoNaming)} autoName={() => void generateTitle(session.id)}
+                        organiseFamily={!organisation.state || organisation.error || organisation.busy ? undefined : () => {
+                          setSelectedFamilies([sidebarFamilyId(session)]); setManageFamilies(true);
+                          const panel = organisationPanel.current!; panel.open = true; panel.querySelector('summary')?.focus();
+                        }} generating={Boolean(autoNaming)} autoName={() => void generateTitle(session.id)}
                         remove={() => void remove(session.id, session.title || t('sidebar.untitled'))} />
                     </div>
                   </div>

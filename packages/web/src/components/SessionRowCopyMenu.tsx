@@ -9,9 +9,9 @@ import { sessionLinkMessages } from './session-link-messages';
 import SessionRowMenu from './SessionRowMenu';
 import { Icon } from './Icon';
 
-export default function SessionRowCopyMenu({ session, inactive, onRequestClose, rename, autoName, generating, remove }: {
+export default function SessionRowCopyMenu({ session, inactive, onRequestClose, rename, autoName, generating, remove, organiseFamily }: {
   session: StoredSession; inactive: boolean; onRequestClose?: () => void;
-  rename: () => void; autoName: () => void; generating: boolean; remove: () => void;
+  rename: () => void; autoName: () => void; generating: boolean; remove: () => void; organiseFamily?: () => void;
 }) {
   const { t, locale } = useI18n(), navigate = useNavigate(), location = useLocation();
   const copy = locale.startsWith('fr') ? {
@@ -82,6 +82,8 @@ export default function SessionRowCopyMenu({ session, inactive, onRequestClose, 
         <Icon name="external-link" /> {sessionLinkMessages(locale).sessionTab}</SessionLink>}
       <button role="menuitem" aria-label={t('session.rename')} onClick={() => { dismiss(); rename(); }}><Icon name="edit" /> {t('session.rename')}</button>
       {!session.draft && <button role="menuitem" disabled={generating} onClick={() => { dismiss(); autoName(); }}><Icon name="bot" /> {t('session.autoName')}</button>}
+      {!session.draft && <button role="menuitem" disabled={!organiseFamily} onClick={() => { dismiss(); organiseFamily?.(); }}>
+        <Icon name="branch" /> {locale.startsWith('fr') ? 'Organiser cette famille' : 'Organise this family'}</button>}
       <button role="menuitem" aria-label={t('session.delete')} onClick={() => { dismiss(); remove(); }}><Icon name="trash" /> {t('session.delete')}</button>
       {error && <p role="alert">{error}</p>}
     </>}</SessionRowMenu>;

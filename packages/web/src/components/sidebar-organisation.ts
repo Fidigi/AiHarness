@@ -15,14 +15,14 @@ export function organisedSessions(sessions: StoredSession[], runs: Record<string
 }
 
 export const organisationMessages = (locale: string) => locale.startsWith('fr') ? {
-  title: 'Organiser la navigation', manage: 'Sélectionner les familles', selected: 'familles sélectionnées', select: 'Sélectionner la famille',
+  title: 'Organiser la navigation', manage: 'Sélectionner les familles', selected: 'familles sélectionnées', select: 'Sélectionner la famille', selectedFamily: 'Famille sélectionnée',
   pin: 'Épingler', unpin: 'Désépingler', archive: 'Archiver', restore: 'Désarchiver', show: 'Inclure les archives',
   undo: 'Annuler l’organisation', reload: 'Actualiser l’organisation', error: 'Organisation indisponible. Actualisez avant de réessayer.',
   conflict: 'L’organisation a changé ou l’annulation a expiré. État rechargé ; sélectionnez à nouveau.',
   projects: 'Organiser les projets', name: 'Nom du projet', save: 'Enregistrer le nom', reset: 'Nom d’origine', up: 'Monter le projet', down: 'Descendre le projet',
   pinned: 'Épinglée', archived: 'Archivée',
 } : {
-  title: 'Organise navigation', manage: 'Select families', selected: 'families selected', select: 'Select family',
+  title: 'Organise navigation', manage: 'Select families', selected: 'families selected', select: 'Select family', selectedFamily: 'Selected family',
   pin: 'Pin', unpin: 'Unpin', archive: 'Archive', restore: 'Unarchive', show: 'Include archived',
   undo: 'Undo organisation', reload: 'Refresh organisation', error: 'Organisation unavailable. Refresh before trying again.',
   conflict: 'Organisation changed or undo expired. State reloaded; select again.',

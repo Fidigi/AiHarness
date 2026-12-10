@@ -52,8 +52,22 @@ for (const mobile of [false, true]) for (const theme of ['light', 'dark'] as con
       await expect(sidebar.getByRole('link', { name: /Root conversation/ }).first()).toBeVisible();
       await sidebar.getByLabel('Select families', { exact: true }).check();
       const rootSelector = sidebar.getByLabel('Select family: Root conversation', { exact: true });
-      await rootSelector.check();
-      await expect(sidebar.getByLabel('Select family: Related fork', { exact: true })).toBeChecked();
+      const cloneSelector = sidebar.getByLabel('Select family: Independent clone', { exact: true });
+      await cloneSelector.check();
+      const summary = sidebar.locator('.sidebar-organisation > summary'); await summary.click();
+      const orgWrites: unknown[] = [];
+      page.on('request', request => { if (request.method() === 'POST' && new URL(request.url()).pathname === '/api/sessions/ui-state') orgWrites.push(request.postDataJSON()); });
+      const organiseFork = async () => {
+        const fork = sidebar.getByRole('link', { name: /Related fork/ }).first();
+        await fork.focus(); await page.keyboard.press('Tab'); await page.keyboard.press('Enter');
+        const organise = sidebar.getByRole('menuitem', { name: 'Organise this family', exact: true });
+        await expect(organise).toBeVisible(); await organise.click();
+        await expect(summary).toBeFocused(); await expect(rootSelector).toBeChecked();
+        await expect(sidebar.getByLabel('Select family: Related fork', { exact: true })).toBeChecked();
+        await expect(cloneSelector).not.toBeChecked();
+        await expect(sidebar.locator('.sidebar-organisation [aria-live]')).toContainText('Root conversation');
+      };
+      await organiseFork(); expect(orgWrites).toEqual([]);
       const pin = sidebar.getByRole('button', { name: 'Pin', exact: true });
       await expect(pin).toBeEnabled();
       // Native keyboard activation, including on the narrow modal sidebar.
@@ -77,6 +91,12 @@ for (const mobile of [false, true]) for (const theme of ['light', 'dark'] as con
       await rootSelector.check(); await sidebar.getByRole('button', { name: 'Archive', exact: true }).click();
       await expect(sidebar.locator('.sidebar-nav li')).toHaveCount(1);
       await sidebar.getByLabel('Include archived', { exact: true }).check();
+      await expect(sidebar.getByLabel('Archived', { exact: true })).toHaveCount(2);
+      await organiseFork(); await sidebar.getByRole('button', { name: 'Unarchive', exact: true }).click();
+      await expect(sidebar.getByLabel('Archived', { exact: true })).toHaveCount(0);
+      expect(orgWrites.at(-1)).toMatchObject({ change: { kind: 'families', ids: [source.id], archived: false } });
+      expect((await (await peer.request.get(`${base}/api/sessions/ui-state`)).json()).families).toEqual([{ id: source.id, pinned: true, archived: false }]);
+      await sidebar.getByRole('button', { name: 'Undo organisation', exact: true }).click();
       await expect(sidebar.getByLabel('Archived', { exact: true })).toHaveCount(2);
       await sidebar.getByText('Organise projects', { exact: true }).click();
       await sidebar.getByRole('button', { name: 'Project display name: Shared project', exact: true }).click();
