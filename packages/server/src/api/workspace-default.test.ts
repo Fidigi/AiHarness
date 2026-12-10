@@ -12,7 +12,7 @@ import type { RuntimeServices } from '../runtime/services.js';
 
 const roots: string[] = [];
 afterEach(async () => { vi.unstubAllEnvs(); await Promise.all(roots.splice(0).map(root => rm(root, { recursive: true, force: true }))); });
-async function fixture(kind: 'relative' | 'missing' | 'file' | 'escape' = 'relative') {
+async function fixture(kind: 'relative' | 'missing' | 'file' | 'escape' = 'relative', projectPaths?: () => Promise<string[]>) {
   vi.stubEnv('AI_HARNESS_AUTH_TOKEN', 'user'); vi.stubEnv('AI_HARNESS_ADMIN_TOKEN', 'admin');
   const root = await mkdtemp(path.join(os.tmpdir(), 'aih-default-http-'));
   roots.push(root);
@@ -27,7 +27,7 @@ async function fixture(kind: 'relative' | 'missing' | 'file' | 'escape' = 'relat
   const sessions: Session[] = [];
   const services = Object.assign({ workspaceManager, trustManager } as RuntimeServices,
     { sessionManager: { list: () => sessions }, agentRuntime: { listRunning: () => [] } });
-  app.use('/api/workspaces', requireCapability('workspace:read'), createWorkspaceRouter(Promise.resolve(services)));
+  app.use('/api/workspaces', requireCapability('workspace:read'), createWorkspaceRouter(Promise.resolve(services), {}, projectPaths));
   return { app, cwd, home, root, trustManager, sessions };
 }
 const get = (app: express.Express) => request(app).get('/api/workspaces/default').set('Authorization', 'Bearer user');
@@ -71,6 +71,19 @@ describe('default workspace HTTP contract', () => {
     await approve('admin').expect(200);
     const allowed = (await list('0').expect(200)).body.checkouts[0];
     expect(allowed).toMatchObject({ cwd: f.cwd, projectId: expect.stringMatching(/^[a-f0-9]{24}$/), branch: 'main' });
+  });
+
+  it('rechecks saved empty checkout paths and preserves session groups when organisation is unreadable', async () => {
+    const saved: string[] = []; let unavailable = false;
+    const f = await fixture('relative', async () => { if (unavailable) throw Error('unreadable'); return saved; });
+    saved.push(f.cwd, f.home, path.join(f.root, 'outside'), path.join(f.home, 'escape'), path.join(f.home, 'missing'));
+    f.sessions.push({ id: 'existing', cwd: f.home, messages: [], createdAt: new Date(0), updatedAt: new Date(0) });
+    const list = () => request(f.app).get('/api/workspaces/session-library').set('Authorization', 'Bearer user').expect(200);
+    expect((await list()).body).toMatchObject({ checkouts: [{ cwd: f.cwd, missing: false, sessions: [] },
+      { cwd: f.home, sessions: [{ id: 'existing' }] }] });
+    expect(await f.trustManager.isTrusted(f.cwd)).toBe(false);
+    unavailable = true;
+    expect((await list()).body).toMatchObject({ savedProjectsUnavailable: true, checkouts: [{ cwd: f.home, sessions: [{ id: 'existing' }] }] });
   });
 
   it.each([

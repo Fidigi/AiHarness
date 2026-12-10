@@ -26,6 +26,7 @@ export default function CheckoutRows<T extends { id: string }>({ rows, selected,
     else if (item.bottom > box.bottom) nav.scrollTop += item.bottom - box.bottom;
   }, [inactive, last, page, home, index, selected]);
   const start = page * size;
+  if (!rows.length) return <small className="library-note">{fr ? 'Aucune conversation visible dans ce répertoire.' : 'No visible conversations in this checkout.'}</small>;
   return <>
     {last > 0 && <div className="checkout-pager" role="group" aria-label={`${fr ? 'Pages de conversations' : 'Conversation pages'} · ${cwd}`}>
       <button type="button" disabled={!page} aria-label={fr ? 'Conversations précédentes' : 'Previous conversations'} onClick={() => browse(page - 1)}><Icon name="chevron-left" /></button>

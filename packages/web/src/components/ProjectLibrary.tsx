@@ -28,12 +28,13 @@ export default function ProjectLibrary({ workspace, selected, inactive, refresh,
     } catch { if (!signal.aborted) setFailedOffset(offset); }
     finally { if (!signal.aborted) setBusy(false); }
   };
+  const savedMembership = JSON.stringify((organisation?.projects ?? []).map(project => project.cwd).sort());
   useEffect(() => {
     if (inactive) return;
     const controller = new AbortController(); owner.current = controller;
     void load(0, controller.signal);
     return () => { controller.abort(); owner.current = undefined; };
-  }, [inactive, refresh]);
+  }, [inactive, refresh, savedMembership]);
 
   const byCwd = new Map<string, SessionLibraryCheckout>();
   const idsByCwd = new Map<string, Set<string>>();
@@ -94,6 +95,7 @@ export default function ProjectLibrary({ workspace, selected, inactive, refresh,
       </section>;
     })}
     {!groups.size && children}
+    {pages.some(page => page.savedProjectsUnavailable) && <small role="status" className="library-note">{fr ? 'Projets enregistrés indisponibles.' : 'Saved projects unavailable.'}</small>}
     {failedOffset !== undefined && <p role="status">{fr ? 'Bibliothèque indisponible.' : 'Library unavailable.'}</p>}
     {(failedOffset !== undefined || more !== undefined) && <button type="button" disabled={busy} onClick={() => owner.current && void load(failedOffset ?? more ?? 0, owner.current.signal)}>
       {failedOffset !== undefined ? (fr ? 'Réessayer cette page' : 'Retry library page') : fr ? 'Plus de conversations' : 'More conversations'}</button>}

@@ -52,6 +52,7 @@ async function describeWorkspace(services: RuntimeServices, cwd: string) {
 export function createWorkspaceRouter(
   servicesPromise: Promise<RuntimeServices>,
   fileManagerOptions: WorkspaceFileManagerOptions = {},
+  projectPaths?: () => Promise<string[]>,
 ): Router {
   const router = Router();
   // Delay new runtime exports until explicit service composition. Existing workspaces
@@ -81,8 +82,9 @@ export function createWorkspaceRouter(
       response.status(400).json({ error: 'Invalid catalogue offset.' }); return;
     }
     try {
-      const page = await sessionLibraryPage(await servicesPromise, Number(offset), () => response.destroyed);
-      if (!response.destroyed) response.json(page);
+      const saved = projectPaths ? await projectPaths().catch(() => undefined) : [];
+      const page = await sessionLibraryPage(await servicesPromise, Number(offset), () => response.destroyed, saved ?? []);
+      if (!response.destroyed) response.json(saved ? page : { ...page, savedProjectsUnavailable: true });
     } catch (error) { next(error); }
   });
 

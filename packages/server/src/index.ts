@@ -724,7 +724,9 @@ export function createApp(config?: ServerConfig): express.Application {
   // Detached agent, workspace and scoped non-secret configuration routes.
   const readEpoch = crypto.randomUUID();
   app.use('/api/agent', requireCapability('chat'), createAgentRouter(servicesPromise, readEpoch));
-  app.use('/api/workspaces', requireCapability('workspace:read'), createWorkspaceRouter(servicesPromise, config?.fileManager));
+  const sidebar = createSidebarRouter(servicesPromise, path.join(dataDir, 'sidebar-state.json'), readEpoch);
+  activeSidebar = sidebar;
+  app.use('/api/workspaces', requireCapability('workspace:read'), createWorkspaceRouter(servicesPromise, config?.fileManager, sidebar.projectPaths));
   app.use('/api/files', requireCapability('files:read'), createFileRouter(servicesPromise));
   app.use('/api/mcp', requireCapability('workspace:read'), createMcpRouter(servicesPromise, {
     getOAuthRuntime: async () => {
@@ -764,8 +766,7 @@ export function createApp(config?: ServerConfig): express.Application {
   // Session Management Routes
   // ===================================================================
 
-  activeSidebar = createSidebarRouter(servicesPromise, path.join(dataDir, 'sidebar-state.json'), readEpoch);
-  app.use('/api/sessions/ui-state', activeSidebar.router);
+  app.use('/api/sessions/ui-state', sidebar.router);
   const sideMutations = new Set<string>();
 
   /** GET /api/sessions - List sessions, optionally as metadata-only summaries. */

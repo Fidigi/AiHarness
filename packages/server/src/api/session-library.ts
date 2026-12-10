@@ -21,20 +21,27 @@ export async function libraryCheckout(services: RuntimeServices, cwd: string, gr
   }
 }
 
-export async function sessionLibraryPage(services: RuntimeServices, start: number, cancelled: () => boolean): Promise<SessionLibraryPage> {
+export async function sessionLibraryPage(services: RuntimeServices, start: number, cancelled: () => boolean,
+  savedProjects: readonly string[] = []): Promise<SessionLibraryPage> {
   const all = services.sessionManager.list(), running = new Set(services.agentRuntime.listRunning().map(run => run.sessionId));
+  const candidates = new Set(savedProjects);
+  for (const session of all) { if (!candidates.size) break; if (session.cwd) candidates.delete(session.cwd); }
+  const empty = [...candidates], total = empty.length + all.length;
   const checkouts = new Map<string, SessionLibraryCheckout | undefined>();
   let offset = start;
-  for (; offset < Math.min(start + 64, all.length) && !cancelled(); offset++) {
-    const session = all[offset]!;
-    if (!session.cwd || readSideChat(session) !== undefined) continue;
-    if (!checkouts.has(session.cwd)) {
+  for (; offset < Math.min(start + 64, total) && !cancelled(); offset++) {
+    const session = offset < empty.length ? undefined : all[offset - empty.length];
+    const cwd = session?.cwd ?? empty[offset];
+    if (!cwd || session && readSideChat(session) !== undefined) continue;
+    if (!checkouts.has(cwd)) {
       if (checkouts.size >= 12) break;
-      checkouts.set(session.cwd, await libraryCheckout(services, session.cwd));
+      const row = await libraryCheckout(services, cwd);
+      // A saved name isn't authority, and a missing empty directory has no history to recover.
+      checkouts.set(cwd, !session && row?.missing ? undefined : row);
     }
-    checkouts.get(session.cwd)?.sessions.push({ id: session.id, familyId: session.branchId || session.id,
+    if (session) checkouts.get(cwd)?.sessions.push({ id: session.id, familyId: session.branchId || session.id,
       title: session.title?.slice(0, 500), running: running.has(session.id) });
   }
   return { checkouts: [...checkouts.values()].filter((row): row is SessionLibraryCheckout => !!row),
-    ...(offset < all.length ? { next: offset } : {}) };
+    ...(offset < total ? { next: offset } : {}) };
 }

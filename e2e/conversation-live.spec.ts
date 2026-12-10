@@ -225,9 +225,17 @@ test('project library follows exact checkout links and creates only a local proj
   const state = await (await page.request.get(`${base}/api/sessions/ui-state`)).json();
   expect((await page.request.post(`${base}/api/sessions/ui-state`, { data: { revision: state.revision,
     change: { kind: 'project', cwd: other, name: path.basename(other) } } })).ok()).toBe(true);
+  const empty = await mkdtemp(path.join(root, 'saved-empty-'));
+  const revision = (await (await page.request.get(`${base}/api/sessions/ui-state`)).json()).revision;
+  expect((await page.request.post(`${base}/api/sessions/ui-state`, { data: { revision,
+    change: { kind: 'project', cwd: empty, name: 'Saved empty checkout' } } })).ok()).toBe(true);
   await page.goto(`${base}/chat/${first.id}?cwd=${encodeURIComponent(cwd)}`);
   await openNavigation(page);
   const library = page.getByRole('navigation', { name: 'Conversations' });
+  const emptyGroup = library.locator('.library-project').filter({ has: page.getByRole('button', { name: 'Saved empty checkout', exact: true }) });
+  await emptyGroup.getByRole('button', { name: 'Saved empty checkout', exact: true }).click();
+  await expect(emptyGroup).toContainText('No visible conversations in this checkout.');
+  await expect(emptyGroup.getByRole('link', { name: `Start a conversation in ${empty}`, exact: true })).toHaveAttribute('href', `/new?cwd=${encodeURIComponent(empty)}`);
   await library.getByRole('button', { name: path.basename(other), exact: true }).click();
   const link = library.getByRole('link', { name: 'Library destination' });
   await expect(link).toHaveAttribute('href', `/chat/${target.id}?cwd=${encodeURIComponent(other)}`);

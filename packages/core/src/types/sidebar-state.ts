@@ -19,7 +19,7 @@ export interface SessionLibraryCheckout {
   sessions: Array<{ id: string; title?: string; familyId: string; running: boolean }>;
 }
 
-export interface SessionLibraryPage { checkouts: SessionLibraryCheckout[]; next?: number }
+export interface SessionLibraryPage { checkouts: SessionLibraryCheckout[]; next?: number; savedProjectsUnavailable?: boolean }
 
 export interface SidebarReadReceipt {
   sessionId: string;

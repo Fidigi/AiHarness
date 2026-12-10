@@ -9,7 +9,7 @@ function readId(value: unknown): value is string {
     && !/[\u0000-\u001f\u007f-\u009f]/u.test(value);
 }
 
-export function createSidebarRouter(services: Promise<RuntimeServices>, file: string, readEpoch: string): { router: Router; close(): Promise<void> } {
+export function createSidebarRouter(services: Promise<RuntimeServices>, file: string, readEpoch: string): { router: Router; projectPaths(): Promise<string[]>; close(): Promise<void> } {
   const router = Router();
   const store = new SidebarStateStore(file);
   const pending = new Set<Promise<unknown>>();
@@ -82,6 +82,7 @@ export function createSidebarRouter(services: Promise<RuntimeServices>, file: st
   });
   return {
     router,
+    projectPaths: async () => (await store.read()).projects.map(item => item.cwd),
     close() {
       closed = true;
       return Promise.allSettled([...pending]).then(() => undefined);
