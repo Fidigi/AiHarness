@@ -1037,6 +1037,9 @@ test('native side reasoning resumes from the active snapshot without duplicating
     await expect(active).toHaveCount(0);
     await expect(pane.getByRole('log')).toContainText('Canonical reading complete.');
     await expect(pane.locator('details.reasoning-block pre')).toHaveText(both);
+    const userOutput = pane.getByRole('article').filter({ hasText: `thinkside:${sideKey}` }).locator('.message-output');
+    await expect(userOutput).toHaveCSS('border-top-style', 'solid');
+    await expect(pane.getByRole('article').filter({ hasText: 'Canonical reading complete.' }).locator('.message-output')).toHaveCSS('border-top-style', 'none');
     await expect(draft).toHaveValue('Parked while reading');
     expect(calls.get(sideKey)).toBe(1); expect((await state(page, id)).run.phase).toBe('streaming');
   } finally { await Promise.all([`${key}-finish`, `${sideKey}-advance`, `${sideKey}-finish`].map(gate)); }

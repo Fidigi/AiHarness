@@ -361,7 +361,8 @@ function SideConversation({ cwd, id, parentId, seed, consumeSeed, anchor, onDele
         const output = paneToolResult(message, t);
         return <div key={message.id}>
           {message.parentMessageId === boundary && divider}
-          {(message.role === 'user' || message.role === 'assistant' || message.role === 'tool') && <article ref={message.id === selectedAnchor ? hit : undefined} aria-current={message.id === selectedAnchor ? 'location' : undefined}>
+          {(message.role === 'user' || message.role === 'assistant' || message.role === 'tool') && <article data-message-role={message.role}
+            ref={message.id === selectedAnchor ? hit : undefined} aria-current={message.id === selectedAnchor ? 'location' : undefined}>
             <strong>{message.role === 'tool' ? message.name || t('chat.role.tool') : t(`chat.role.${message.role}`)}</strong>
             {message.role === 'tool' && message.name && message.name !== 'codemode' && message.toolCallId && <ToolProgressBoundary
               terminal value={message.metadata?.toolProgress} toolCallId={message.toolCallId} toolName={message.name} />}

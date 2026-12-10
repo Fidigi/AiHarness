@@ -51,7 +51,7 @@ export default function ChildHistoryPanel({ childId, parentId, cwd, reasoningOpe
       : !page ? <p role="alert">{t(before ? 'chat.historyLoadFailed' : 'chat.sessionUnavailable')}</p>
       : <div role="log" aria-label={title} aria-live="off" className="side-chat-history">{page.messages.map(message => {
         const output = paneToolResult(message, t);
-        return <article key={message.id}>
+        return <article key={message.id} data-message-role={message.role}>
           <strong>{message.role === 'tool' && message.name || t(`chat.role.${message.role}`)}</strong>
           {message.role === 'tool' && message.name && message.name !== 'codemode' && message.toolCallId && <ToolProgressBoundary
             terminal value={message.metadata?.toolProgress} toolCallId={message.toolCallId} toolName={message.name} />}
