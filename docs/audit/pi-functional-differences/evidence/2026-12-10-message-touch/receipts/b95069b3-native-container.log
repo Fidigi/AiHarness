@@ -1,0 +1,14 @@
+
+Running 6 tests using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✓  1 [chromium] › e2e/conversation-live.spec.ts:1245:76 › native rich reading desktop light (2.5s)
+  ✓  2 [chromium] › e2e/conversation-live.spec.ts:1245:76 › native rich reading desktop dark (2.4s)
+  ✓  3 [chromium] › e2e/conversation-live.spec.ts:1245:76 › native rich reading mobile light (2.3s)
+  ✓  4 [chromium] › e2e/conversation-live.spec.ts:1245:76 › native rich reading mobile dark (2.3s)
+  ✓  5 [chromium] › e2e/conversation-live.spec.ts:1337:1 › native history search, branch and cold anchor restoration preserve the source journal (2.6s)
+[Server] Request failed.
+  ✓  6 [chromium] › e2e/conversation-live.spec.ts:1484:1 › native history edit preserves staging when busy and preserves navigation when resend is refused (978ms)
+
+  6 passed (2.4m)
