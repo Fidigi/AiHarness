@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import type { AgentRunSnapshot } from '@ai-harness/core';
 import { useI18n } from '../hooks/useI18n';
 import { useEscapeLayer } from '../hooks/useEscapeLayer';
@@ -11,6 +12,7 @@ import TranscriptOutput from './TranscriptOutput';
 import { Icon } from './Icon';
 import ToolProgressBoundary from './ToolProgressBoundary';
 import { readSidePreference, writeSidePreference } from './side-view';
+import { sessionLinkTo } from './session-address';
 import './side-chat.css';
 
 registerFeatureLocaleMessages({
@@ -44,12 +46,14 @@ function readClosedTabs(viewKey: string): string[] {
   } catch { return []; }
 }
 
-export default function SideChatPanel({ cwd, viewKey, parentId, targetId, targetMessageId, seed, close, changeAddress, onSelection, restoreTabFocus }: {
+/** One close action may restore focus in the exact replacement of its source route. */
+export type SideTabFocus = { from: string; to: string };
+
+export default function SideChatPanel({ cwd, viewKey, parentId, targetId, targetMessageId, seed, close, focusIntent, onSelection }: {
   cwd: string; viewKey: string; parentId: string; targetId?: string; targetMessageId?: string; seed?: string; close: (keyboard?: boolean) => void;
-  changeAddress: (id?: string, afterClose?: boolean) => void; onSelection: (id?: string) => void;
-  restoreTabFocus?: (button?: HTMLButtonElement) => void;
+  focusIntent: RefObject<SideTabFocus | undefined>; onSelection: (id?: string) => void;
 }) {
-  const { t } = useI18n();
+  const { t } = useI18n(), location = useLocation(), navigate = useNavigate();
   const pane = useRef<HTMLElement>(null);
   useEscapeLayer(true, 'navigation', () => {
     if (!pane.current?.contains(document.activeElement)) return false;
@@ -112,8 +116,21 @@ export default function SideChatPanel({ cwd, viewKey, parentId, targetId, target
   };
   const tabs = rows.filter(row => !closed.includes(row.id));
   useEffect(() => {
-    if (listed && restoreTabFocus) restoreTabFocus(!missing && selected && selected === targetId ? tabButtons.current.get(selected) : undefined);
-  }, [listed, missing, selected, targetId, restoreTabFocus]);
+    const intent = focusIntent.current;
+    if (!listed || !intent || location.key === intent.from || location.state?.sideTabFocusFrom !== intent.from
+      || `${location.pathname}${location.search}${location.hash}` !== intent.to) return;
+    focusIntent.current = undefined;
+    if (!missing && selected && selected === targetId && document.activeElement === document.body) {
+      tabButtons.current.get(selected)?.focus({ preventScroll: true });
+    }
+  }, [listed, missing, selected, targetId, focusIntent, location]);
+  const changeAddress = (next?: string, afterClose?: boolean) => {
+    const sideTarget = new URLSearchParams(location.search).get('side');
+    if (!sideTarget || next === sideTarget) return;
+    const to = sessionLinkTo(parentId, cwd, undefined, next);
+    focusIntent.current = next && afterClose ? { from: location.key, to } : undefined;
+    navigate(to, { replace: true, state: focusIntent.current ? { sideTabFocusFrom: location.key } : undefined });
+  };
   const select = (id?: string, afterClose?: boolean) => { setError(undefined); setMissing(false); setSelected(id); changeAddress(id, afterClose); };
   return <aside ref={pane} className="side-chat-panel" aria-label={t('side.title')}>
     <header><strong>{t('side.title')}</strong><button className="side-chat-close" type="button" onClick={() => close()}
