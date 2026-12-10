@@ -766,8 +766,23 @@ test('native /side stays beside a live parent, resumes after reconnect and opens
     expect((await state(page, id)).run.phase).toBe('streaming');
     await page.getByRole('button', { name: 'Side chats', exact: true }).click();
     await expect(sideComposer).toHaveValue('Parked side draft');
-    await panel.getByRole('button', { name: 'Stop side chat', exact: true }).click();
-    await expect(panel.getByRole('button', { name: 'Stop side chat', exact: true })).not.toBeVisible();
+    const viewport = page.viewportSize()!;
+    await page.setViewportSize({ width: 390, height: 640 });
+    const touch = await page.context().newCDPSession(page);
+    await touch.send('Emulation.setTouchEmulationEnabled', { enabled: true });
+    try {
+      const stop = panel.getByRole('button', { name: 'Stop side chat', exact: true });
+      await expect(stop).toBeInViewport({ ratio: 1 });
+      const bounds = await stop.boundingBox();
+      expect(bounds!.width).toBeGreaterThanOrEqual(44); expect(bounds!.height).toBeGreaterThanOrEqual(44);
+      await stop.click({ trial: true });
+      await stop.focus(); await page.keyboard.press('Enter');
+      await expect(stop).not.toBeVisible();
+      await expect(sideComposer).toHaveValue('Parked side draft');
+    } finally {
+      await touch.send('Emulation.setTouchEmulationEnabled', { enabled: false }); await touch.detach();
+      await page.setViewportSize(viewport);
+    }
     expect((await state(page, side.id)).run.phase).toBe('stopped');
     expect((await state(page, id)).run.phase).toBe('streaming');
     await gate(key + '-finish'); await expect(parent.getByRole('log')).toContainText('Canonical reading complete.');
