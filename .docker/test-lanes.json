@@ -932,6 +932,7 @@
     "orca": {
       "config": "tests/desktop-accessibility/playwright.config.ts",
       "files": [
+        "tests/desktop-accessibility/conversation-zoom.spec.ts",
         "tests/desktop-accessibility/settings.spec.ts"
       ]
     }
