@@ -51,7 +51,7 @@ export default function SideChatPanel({ cwd, viewKey, parentId, targetId, target
   const pane = useRef<HTMLElement>(null);
   useEscapeLayer(true, 'navigation', () => {
     if (!pane.current?.contains(document.activeElement)) return false;
-    close(true);
+    close(true); return true;
   }, pane);
   const [rows, setRows] = useState<SideChatRow[]>([]), [selected, setSelected] = useState<string>();
   const [error, setError] = useState<string>(), [creating, setCreating] = useState(false);
