@@ -32,6 +32,7 @@
 .subagent-run-list { display: grid; gap: .55rem; margin-top: .6rem; }
 .subagent-run { padding: .65rem; border: 1px solid var(--border-subtle); border-radius: 6px; background: var(--surface-raised); }
 .subagent-run.attention { border-color: var(--status-warning); }
+.subagent-run header .session-row-status { width: 1em; height: 1em; margin-inline-start: .35rem; vertical-align: -.1em; color: var(--status-warning); }
 .subagent-run.completed > header span { color: var(--status-success); }
 .subagent-run.failed > header span, .subagent-run.stopped > header span { color: var(--status-danger); }
 .subagent-run > p { max-height: 4em; overflow: hidden; margin: .4rem 0; color: var(--text-secondary); font-size: .78rem; }

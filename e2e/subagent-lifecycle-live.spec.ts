@@ -126,6 +126,13 @@ for (const scene of [
         await expect.poll(async () => (await json(`/api/subagents/runs/${failed.id}`)).status, { timeout: 10_000 }).toBe('failed');
         await expect(panel.locator('.subagent-run.failed')).toHaveCount(1, { timeout: 10_000 });
         await expect(page.locator('.status-center')).toContainText(fr ? 'requiert votre attention' : 'needs attention', { timeout: 10_000 });
+        const attention = fr ? 'Attention requise' : 'Needs attention';
+        const marker = panel.getByRole('img', { name: attention, exact: true });
+        await expect(marker).toHaveCount(2);
+        await expect(panel.locator('.subagent-run.failed').getByRole('img', { name: attention, exact: true })).toBeVisible();
+        await expect(panel.locator('.subagent-run.stopped').getByRole('img', { name: attention, exact: true })).toBeVisible();
+        await expect(toggle).toHaveAccessibleDescription(`${attention}: 2`);
+        await test.info().attach('child-attention', { body: await page.screenshot(), contentType: 'image/png' });
         await toggle.click(); await toggle.click();
         await expect.poll(async () => (await json(`/api/subagents/runs?parentSessionId=${id}`)).every((run: { attention: boolean }) => !run.attention)).toBe(true);
         await expect(panel.locator('.subagent-run')).toHaveCount(3);
@@ -136,6 +143,8 @@ for (const scene of [
         }
         await expect(panel.locator('.subagent-run > p:first-of-type')).toHaveText(['child:fail', 'child:hold', 'child:done']);
         await expect(toggle).not.toHaveClass(/attention/);
+        await expect(toggle).not.toHaveAttribute('aria-description');
+        await expect(marker).toHaveCount(0);
         const dismiss = page.locator('.status-center .status-notice button');
         const notices = await dismiss.count();
         for (let index = 0; index < notices; index++) await dismiss.first().click();

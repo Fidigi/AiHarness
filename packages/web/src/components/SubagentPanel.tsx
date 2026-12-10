@@ -147,7 +147,8 @@ function ScopedSubagentPanel(props: SubagentPanelProps) {
         <button className="subagent-parent-link" onClick={() => go(props.parentLinkId!)}>{t('subagents.backToParent')}</button>
       )}
       <button className={`subagent-toggle ${attention ? 'attention' : ''}`} aria-expanded={props.open}
-        aria-label={`${family} · ${t('subagents.panel')}: ${runs.length}`} onClick={() => void openPanel()}>
+        aria-label={`${family} · ${t('subagents.panel')}: ${runs.length}`}
+        aria-description={attention ? `${t('session.attention')}: ${attention}` : undefined} onClick={() => void openPanel()}>
         <span className="subagent-toggle-label">{family}</span>
         <span className="subagent-toggle-mobile"><Icon name="bot" /></span>
         <span className="subagent-toggle-count">{runs.length}</span>{attention > 0 && <b>{attention}</b>}
@@ -163,7 +164,8 @@ function ScopedSubagentPanel(props: SubagentPanelProps) {
           <div className="subagent-run-list">
             {runs.map(run => (
               <article key={run.id} className={`subagent-run ${run.status} ${run.attention ? 'attention' : ''}`}>
-                <header><strong>{run.profileName}</strong><span>{t(`subagents.status.${run.status}`)}</span></header>
+                <header><strong>{run.profileName}{run.attention && <SessionRowStatus state="attention" />}</strong>
+                  <span>{t(`subagents.status.${run.status}`)}</span></header>
                 <p>{run.task}</p>
                 <div className="subagent-progress">
                   <progress max={run.maxTurns} value={run.turn} />
