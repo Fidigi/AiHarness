@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, symlink } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { JsonlSessionStore, MockProvider, SessionManager } from '@ai-harness/core';
@@ -60,6 +60,43 @@ describe('real HTTP exact saved-entry copies, not generic clone tightening', () 
       expect(startRun).not.toHaveBeenCalled(); expect(chat).not.toHaveBeenCalled(); expect(stream).not.toHaveBeenCalled();
       expect(await readFile(f.file)).toEqual(bytes);
     } finally { load.mockRestore(); startRun.mockRestore(); chat.mockRestore(); stream.mockRestore(); }
+  });
+
+  it('recovers all durable branches into an explicitly admitted checkout without inheriting execution configuration', async () => {
+    const expectedCwd = path.join(root, 'gone'), destinationCwd = await mkdtemp(path.join(root, 'destination-'));
+    const manager = services.sessionManager;
+    const source = await manager.create({ cwd: expectedCwd, toolPreset: 'full', model: 'unavailable-model', thinking: 'max',
+      providerConfig: { type: 'mock', baseUrl: 'https://source.invalid' }, metadata: { systemPrompt: 'SOURCE_ONLY', privateMarker: true } });
+    const first = (await manager.addMessageWithId(source.id, { role: 'user', content: 'Shared root' }))!;
+    await manager.appendCustomEntry(source.id, 'private-extension', { value: 'SOURCE_ONLY' });
+    await manager.recordSessionLoadout(source.id, { provider: 'mock', model: 'unavailable-model', thinking: null, systemPrompt: 'SOURCE_ONLY', tools: [] });
+    const discarded = (await manager.addMessageWithId(source.id, { role: 'assistant', content: 'Other branch' }))!;
+    await manager.navigateTree(source.id, first);
+    const leaf = await manager.addMessageWithId(source.id, { role: 'assistant', content: 'Selected branch' });
+    const file = services.sessionStore.getSessionFilePath(source.id)!, bytes = await readFile(file);
+    const recover = (patch: Record<string, unknown> = {}) => fetch(`${base}/api/sessions/${source.id}/recover`, { method: 'POST',
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ expectedCwd, destinationCwd, confirm: true, ...patch }) });
+    const before = manager.list().length;
+    expect((await recover({ confirm: false })).status).toBe(400);
+    expect((await recover({ expectedCwd: path.join(root, 'wrong') })).status).toBe(409);
+    expect((await recover({ destinationCwd: path.dirname(root) })).status).toBe(403);
+    const alias = path.join(root, 'alias'); await symlink(path.dirname(root), alias);
+    expect((await recover({ destinationCwd: alias })).status).toBe(403);
+    const restore = manager.onBeforeBranch(async event => { if (event.sourceSessionId === source.id) await mkdir(expectedCwd); });
+    try { expect((await recover()).status).toBe(409); } finally { restore(); }
+    expect((await recover()).status).toBe(409); await rm(expectedCwd, { recursive: true });
+    expect(manager.list()).toHaveLength(before);
+    const result = await recover(); expect(result.status).toBe(201);
+    const { id } = await result.json(); expect(id).not.toBe(source.id);
+    const copy = manager.get(id)!; expect(copy.cwd).toBe(destinationCwd); expect(copy.activeLeafId).toBe(leaf);
+    expect(copy.messages.map(m => m.content)).toEqual(['Shared root', 'Selected branch']);
+    expect(copy.model).toBeUndefined(); expect(copy.providerConfig).toBeUndefined(); expect(copy.thinking).toBeUndefined(); expect(copy.toolPreset).toBeUndefined();
+    expect(await services.trustManager.isTrusted(destinationCwd)).toBe(false);
+    const copied = await readFile(services.sessionStore.getSessionFilePath(id)!, 'utf8'); expect(copied).toContain('Other branch');
+    expect(copied).not.toMatch(/SOURCE_ONLY|source\.invalid|private-extension|unavailable-model/);
+    const cold = new SessionManager({ store: services.sessionStore }); expect((await cold.loadFromStore(id))?.activeLeafId).toBe(leaf);
+    await cold.navigateTree(id, discarded); expect(cold.get(id)?.messages.at(-1)?.content).toBe('Other branch');
+    expect(await readFile(file)).toEqual(bytes);
   });
 
   it('keeps edited model input and private historical checkpoints across actual HTTP runs, compaction, copies and DTOs', async () => {

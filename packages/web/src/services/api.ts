@@ -142,7 +142,7 @@ export type ApiSession = SerializedSession & CacheNoticeProjection & { messagePa
   sideChat?: { parentSessionId: string; boundaryEntryId: string } };
 
 export interface SessionMessagePage extends SessionMessagePageInfo, CacheNoticeProjection {
-  source?: Pick<ApiSession, 'id' | 'cwd' | 'title'>;
+  source?: Pick<ApiSession, 'id' | 'cwd' | 'title'> & { recoveryRoot?: true };
   messages: SerializedSession['messages'];
   /** Compatibility with the first server-side pagination response. */
   hasMore?: boolean;
@@ -939,6 +939,12 @@ export async function forkSession(
 }
 
 /** Clone a session */
+export function recoverCheckoutSession(sessionId: string, expectedCwd: string, destinationCwd: string, signal?: AbortSignal) {
+  return jsonApi<{ id: string; cwd: string }>(`/sessions/${encodeURIComponent(sessionId)}/recover`, {
+    method: 'POST', signal, body: JSON.stringify({ expectedCwd, destinationCwd, confirm: true }),
+  });
+}
+
 export async function cloneSession(
   sessionId: string,
   title?: string,

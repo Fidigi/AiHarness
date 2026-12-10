@@ -31,6 +31,7 @@ import {
 } from './branch-summarization.js';
 import type { BranchNavigationOptions, BranchNavigationResult, BranchSummaryEvent, BranchSummaryHook, BranchSummaryInstructions, BranchSummaryOutput } from './branch-summarization.js';
 import { copyBranchSummaryAccounting, copyBranchSummaryEvent, copyBranchSummaryOutput, copyBranchSummaryOverride } from './session-branch-summary.js';
+import { completeRecoveryGraph } from './session-recovery.js';
 import { copySessionCustomValue } from './session-custom-data.js';
 import { ownMessageBlocks, type InputMessageBlock } from './message-blocks.js';
 import { collectFileOperations, copyContextEdit, copyLoadout, loadoutChanges, reconstructLoadout, validContextStateEntry } from './session-context-state.js';
@@ -882,7 +883,7 @@ export class JsonlSessionStore {
   }
 
   /** Read one bounded stable file into an owned session and journal, without writing it. */
-  async getSessionSnapshot(sessionId: string): Promise<SessionStoreSnapshot | null> {
+  async getSessionSnapshot(sessionId: string, strict = false): Promise<SessionStoreSnapshot | null> {
     if (!this.enabled) return null;
     const filePath = this.getFilePath(sessionId);
 
@@ -894,7 +895,7 @@ export class JsonlSessionStore {
     } catch {
       return null;
     }
-    return this.parseSessionSnapshot(sessionId, content);
+    return this.parseSessionSnapshot(sessionId, content, strict);
   }
 
   /** Only for explicit native import. Normal journal reads keep their recovery policy. */
@@ -1458,6 +1459,7 @@ function captureCreationHost(host?: SessionCreationHost): SessionCreationHost | 
 interface SessionPublicationAdmission {
   check(): void;
   admit(): void;
+  projectSavedHistory?(session: Session): void;
 }
 
 export type CreateSessionOptions = Partial<Pick<Session,
@@ -2207,6 +2209,7 @@ export class SessionManager {
       admission?.check();
       admission?.admit();
     });
+    admission?.projectSavedHistory?.(session);
     this.sessions.set(session.id, session);
     this.volatileEntries.set(session.id, initialEntries);
     this.onSessionUpdate?.(session.id);
@@ -3790,6 +3793,54 @@ export class SessionManager {
       const source = { ...snapshot, original: { ...snapshot.original,
         metadata: { ...snapshot.original.metadata, clonedFromEntryId: entryId } } };
       return this.copySessionAtLeaf(source, entryId, false, title, store, ticket, 'clone', Boolean(sourceStore));
+    });
+  }
+
+  /** Missing-checkout recovery copies every durable branch. Entry IDs remain local to the new journal. */
+  async recoverCheckoutSession(id: string, expectedCwd: string, destination: { cwd: string; workspaceId: string },
+    select: (source: Session) => { provider?: string; model?: string; thinking?: Session['thinking'] }, host: SessionCreationHost): Promise<Session | null> {
+    const store = this.store, { cwd, workspaceId } = destination, owner = captureCreationHost(host)!;
+    if (!store || !isValidSessionId(id) || cwd === expectedCwd) return null;
+    return this.withBranchTicket(id, owner.signal, async ticket => {
+      let saved: SessionStoreSnapshot | null;
+      try { saved = await ticket.waitFor(store.getSessionSnapshot(id, true)); } catch { ticket.check(); return null; }
+      if (!saved) return null;
+      const source = saved.session;
+      if (source.cwd !== expectedCwd || readSideChat(source) !== undefined || source.metadata?.subagent === true || source.parentAgentId) return null;
+      const boundary = typeof source.metadata?.legacyRootBoundaryId === 'string' ? source.metadata.legacyRootBoundaryId
+        : source.metadata?.hasBranchedHistory !== true ? legacyRootBoundary(saved.entries) : undefined;
+      const graph = legacyContextEntries(saved.entries, boundary).filter(entry => entry.type !== 'metadata');
+      if (!completeRecoveryGraph(graph, source.activeLeafId)) return null;
+      const messages: Message[] = [], commands: ShellCommandRecord[] = [], extra: RestorableSessionEntry[] = [];
+      for (const entry of graph) {
+        if (entry.type === 'message') {
+          const message = messageFromEntry(entry); if (!message) return null;
+          delete message.metadata; delete message.agentId; messages.push(message);
+        } else if (entry.type === 'command') {
+          const { type: _type, downloadPath: _sourceFile, ...record } = entry;
+          commands.push({ ...record, timestamp: new Date(entry.timestamp) });
+        } else if (entry.type === 'loadout' || entry.type === 'custom') {
+          // Preserve the graph position, not source-private extension state or request configuration.
+          extra.push({ type: 'custom', id: entry.id, version: entry.version, timestamp: entry.timestamp,
+            parentEntryId: entry.parentEntryId, customType: 'aih.recovered-history' });
+        } else if (entry.type === 'custom_message') extra.push({ ...entry, customType: 'aih.recovered-history', details: undefined });
+        else if (entry.type === 'compaction') extra.push({ ...entry, checkpoint: undefined });
+        else extra.push(entry);
+      }
+      const labels = readNavigationLabels(source), prefix = captureLegacyCompactionPrefix(source, saved.entries);
+      await this.branchAdmissions.run(ticket, { operation: 'clone', entryId: source.activeLeafId, position: 'at', externalSource: !this.sessions.has(id) });
+      const selection = select(source);
+      const current = () => { ticket.check(); if (this.store !== store || !owner.current()) throw new SessionBranchCancelledError(); };
+      const order = new Map(source.messages.map((m, i) => [m.id, i])), activeCommands = new Set(source.commands?.map(c => c.id));
+      return ticket.waitFor(this.createWithEntries({ cwd, workspaceId, title: source.title, messages, commands,
+        model: selection.model, thinking: selection.thinking, providerConfig: selection.provider ? { type: selection.provider } : undefined,
+        activeLeafId: source.activeLeafId, metadata: { recoveredFromSessionId: id, hasBranchedHistory: true,
+          ...(source.metadata?.activeLeafReset === true && !source.activeLeafId ? { activeLeafReset: true } : {}),
+          ...(prefix ? { aiHarnessLegacyCompactionPrefix: prefix } : {}), ...(labels.length ? { aiHarnessNavigationLabels: labels } : {}) },
+      }, extra, { store }, { check: current, admit: () => ticket.admit(), projectSavedHistory: copy => {
+        copy.messages = copy.messages.filter(m => order.has(m.id)).sort((a, b) => order.get(a.id)! - order.get(b.id)!);
+        copy.commands = copy.commands?.filter(c => activeCommands.has(c.id));
+      } }, owner));
     });
   }
 

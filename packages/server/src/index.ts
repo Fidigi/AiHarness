@@ -31,6 +31,7 @@ import {
 } from '@ai-harness/core';
 import type { AgentSettings, Session, SessionManager } from '@ai-harness/core';
 import { createAgentRouter, userBlocks } from './api/agent-routes.js';
+import { recoverCheckout } from './api/session-recovery.js';
 import { sessionCopyRequest } from './api/session-copy-request.js';
 import { sessionSearchTerms } from './api/session-search-terms.js';
 import { libraryCheckout } from './api/session-library.js';
@@ -678,7 +679,7 @@ export function createApp(config?: ServerConfig): express.Application {
     const unsafeRead = ['/files', '/workspaces'].some(prefix => route === prefix || route.startsWith(`${prefix}/`));
     const unsupportedCommand = !['GET', 'HEAD', 'OPTIONS'].includes(request.method)
       && /^\/agent\/sessions\/[^/]+\/commands(?:\/|$)/.test(route);
-    if (unsupportedMutation || unsafeRead || unsupportedCommand) {
+    if (unsupportedMutation || unsafeRead || unsupportedCommand || /^\/sessions\/[^/]+\/recover\/?$/.test(route)) {
       response.status(409).json({ error: 'This operation is unavailable in exclusive provider-administration mode.', code: 'PROVIDER_REFERENCE_OWNER_UNAVAILABLE' });
       return;
     }
@@ -699,7 +700,7 @@ export function createApp(config?: ServerConfig): express.Application {
       || (['GET','HEAD'].includes(request.method) && /^\/provider-registry\/extension-oauth\/?$/i.test(request.path))
       || (request.method === 'GET' && /^\/plugins\/release-notes\/?$/i.test(request.path))
       || (request.method === 'POST' && (/^\/plugins\/release-notes\/(initialize|acknowledge)\/?$/i.test(request.path)
-        || /^\/agent\/sessions\/[^/]+\/lease\/?$/i.test(request.path)))
+        || /^\/agent\/sessions\/[^/]+\/lease\/?$/i.test(request.path) || /^\/sessions\/[^/]+\/recover\/?$/i.test(request.path)))
       || /^\/sessions\/ui-state(?:\/read)?\/?$/i.test(request.path)) {
       next();
       return;
@@ -996,6 +997,8 @@ export function createApp(config?: ServerConfig): express.Application {
     next();
   });
 
+  app.post('/api/sessions/:id/recover', requireCapability('sessions'), requireCapability('workspace:read'),
+    providerOperation(servicesPromise, async (req, res) => recoverCheckout(await servicesPromise, req, res)));
   app.use('/api/sessions/:id/side-chats', createSideChatRouter(servicesPromise, sideMutations));
 
   /** GET /api/sessions/:id/messages - Load a bounded history page by stable message cursor. */
@@ -1040,7 +1043,8 @@ export function createApp(config?: ServerConfig): express.Application {
       });
       sendBoundedJson(res, {
         messages: serialized.messages,
-        ...(expectedCwd !== undefined ? { source: { id: session.id, cwd: session.cwd, title: session.title } } : {}),
+        ...(expectedCwd !== undefined ? { source: { id: session.id, cwd: session.cwd, title: session.title,
+          ...(readSideChat(session) === undefined && session.metadata?.subagent !== true && !session.parentAgentId ? { recoveryRoot: true } : {}) } } : {}),
         ...serialized.messagePage,
         ...await sessionCacheNotices(sm, session.id, serialized.messages.map(message => message.id),
           configurationStore.get('global').showCacheMissNotices !== false),

@@ -392,7 +392,8 @@ test('removed checkout retains read-only history without rebinding the session',
   expect((await page.request.post(`${base}/api/workspaces/trust`, { data: { cwd: removed, confirm: true } })).ok()).toBe(true);
   // Seed the durable graph before this Server opens it; do not make a network write for each history row.
   const manager = new SessionManager({ store: new JsonlSessionStore(path.join(root, 'data', 'sessions')) });
-  const { id } = await manager.create({ cwd: removed, title: 'Removed checkout', messages: Array.from({ length: 85 }, (_, i) => ({
+  const { id } = await manager.create({ cwd: removed, title: 'Removed checkout', model: 'reading-model', thinking: 'off',
+    providerConfig: { type: 'reading-upstream' }, toolPreset: 'full', messages: Array.from({ length: 85 }, (_, i) => ({
     id: `removed-entry-${i}`, role: i % 2 ? 'assistant' : 'user', content: `Removed history entry #${i}.`, timestamp: new Date(1_730_000_000_000 + i),
   })) });
   await gate(`${id}-finish`);
@@ -426,6 +427,22 @@ test('removed checkout retains read-only history without rebinding the session',
   expect(refused.ok()).toBe(false); expect(calls.get(id)).toBe(1);
   expect(await (await page.request.get(`${base}/api/sessions/${id}`)).json()).toMatchObject({ cwd: removed });
   await expect(access(removed)).rejects.toMatchObject({ code: 'ENOENT' });
+  const sourceBytes = await readFile(path.join(root, 'data', 'sessions', `${id}.jsonl`));
+  const destination = await mkdtemp(path.join(root, 'recovery-target-'));
+  expect((await page.request.get(`${base}/api/models`)).ok()).toBe(true);
+  await page.getByRole('button', { name: 'Copy into another checkout' }).click();
+  const field = page.getByLabel('Destination checkout'); await expect(field).toBeFocused();
+  await field.fill(removed); await page.getByRole('button', { name: 'Create independent copy' }).click();
+  await expect(page.getByRole('alert')).toBeVisible(); await expect(page).toHaveURL(address);
+  await field.fill(destination); await page.getByRole('button', { name: 'Create independent copy' }).click();
+  const copy = page.getByRole('link', { name: 'Open recovered conversation' }); await expect(copy).toBeVisible();
+  const href = new URL((await copy.getAttribute('href'))!, base); expect(href.searchParams.get('cwd')).toBe(destination);
+  const copyId = href.pathname.split('/').pop(); expect(copyId).not.toBe(id);
+  const saved = await (await page.request.get(`${base}/api/sessions/${copyId}`)).json();
+  expect(saved).toMatchObject({ cwd: destination, model: 'reading-model', thinking: 'off', metadata: { recoveredFromSessionId: id } });
+  expect(saved.toolPreset).toBeUndefined(); expect(saved.parentId).toBeUndefined();
+  expect(await readFile(path.join(root, 'data', 'sessions', `${id}.jsonl`))).toEqual(sourceBytes);
+  expect(calls.get(id)).toBe(1); await expect(access(removed)).rejects.toMatchObject({ code: 'ENOENT' });
 });
 
 test('side draft survives visiting another conversation and returning to the parent', async ({ page }) => {

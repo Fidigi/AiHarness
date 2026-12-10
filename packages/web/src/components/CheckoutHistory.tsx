@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useI18n } from '../hooks/useI18n';
 import { getSessionMessages, type SessionMessagePage } from '../services/api';
+import CheckoutRecovery from './CheckoutRecovery';
 import { registerFeatureLocaleMessages } from '../i18n/registry';
 
 registerFeatureLocaleMessages({
@@ -40,6 +41,7 @@ export default function CheckoutHistory({ cwd }: { cwd: string }) {
   return <section className="chat-view">
     <header><h2>{page.source?.title || t('sidebar.untitled')}</h2>
       <p role="status">{t('chat.missingCheckout')} <code>{cwd}</code></p>
+      {page.source?.recoveryRoot && id && <CheckoutRecovery key={JSON.stringify([id, cwd])} id={id} cwd={cwd} />}
       {page.nextBefore && <button type="button" onClick={() => setCursor({ before: page.nextBefore })}>{t('chat.loadEarlier')}</button>}
       {(cursor.before || cursor.around) && <button type="button" onClick={latest}>{t('chat.latestMessages')}</button>}</header>
     <div className="messages-container">{page.messages.map(message =>

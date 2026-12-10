@@ -84,6 +84,17 @@ for (const representation of ['calls', 'blocks'] as const) for (const kind of ['
   });
 }
 
+it('rejects an unfinished tool group on an inactive recovery branch rather than repairing or discarding it', async () => {
+  const f = await fixture(true), manager = f.manager;
+  await manager.addMessage(f.source.id, { role: 'assistant', content: '', toolCalls: [{ id: 'pending', name: 'read', input: {} }] });
+  await manager.navigateTree(f.source.id, f.targets[0]!);
+  await manager.addMessage(f.source.id, { role: 'user', content: 'Independent finished branch' });
+  const before = await f.bytes();
+  expect(await manager.recoverCheckoutSession(f.source.id, '/workspace', { cwd: '/elsewhere', workspaceId: 'target' }, () => ({}),
+    { signal: new AbortController().signal, current: () => true, authorize: async () => true })).toBeNull();
+  expect(manager.list()).toHaveLength(1); expect(await f.bytes()).toEqual(before);
+});
+
 it('conserves policy veto and abort before publication, without replacing native branch admission', async () => {
   const f = await fixture(false), ids = f.manager.list().map(item => item.id);
   const remove = f.manager.onBeforeBranch(event => { expect(event.operation).toBe('clone'); expect(event.entryId).toBe(f.targets[0]); return false; });
