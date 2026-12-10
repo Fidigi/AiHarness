@@ -67,6 +67,39 @@ test('reflows the French composer placeholder and an unchanged draft at the actu
   await expect(input).toHaveValue(text); await expect.poll(clipped).toBeLessThanOrEqual(2);
 });
 
+test('keeps chat controls reachable when the desktop file reader narrows the conversation', async ({ page }) => {
+  await page.setViewportSize({ width: 1060, height: 720 });
+  const api = await installMockApi(page, { holdAgentRun: true, sessions: [mockSession('reader-narrow', 'Reader width', [
+    { role: 'assistant', content: '[Read fixture](file:notes.md)' },
+  ])], workspaceFiles: [{ path: 'notes.md', content: '# Reader fixture', language: 'markdown' }] });
+  await page.goto('/chat/reader-narrow?cwd=%2Fworkspace');
+  const composer = page.getByRole('textbox', { name: 'Message composer', exact: true });
+  await page.getByRole('link', { name: 'Read fixture', exact: true }).click();
+  const reader = page.getByRole('complementary', { name: 'File reader', exact: true });
+  const width = reader.getByRole('separator', { name: 'Resize file panel' });
+  await width.focus(); await width.press('End');
+  await expect(width).toBeFocused();
+  expect(Number(await width.getAttribute('aria-valuenow'))).toBe(Number(await width.getAttribute('aria-valuemax')));
+  expect((await page.locator('.chat-view').boundingBox())!.width).toBeLessThanOrEqual(360);
+  await composer.fill('Keep this response running'); await page.getByRole('button', { name: 'Send', exact: true }).click();
+  const stop = page.getByRole('button', { name: 'Stop model', exact: true });
+  await expect(stop).toBeVisible(); await composer.fill('Unsent beside the reader');
+  const terminal = page.getByRole('button', { name: 'Open workspace terminal', exact: true });
+  for (const control of [stop, composer, terminal, page.locator('.composer-submit')]) {
+    await expect(control).toBeInViewport({ ratio: 1 }); await control.click({ trial: true });
+  }
+  await expect(page.locator('.chat-toolbar small')).toHaveText('/workspace');
+  await expect(reader).toContainText('Reader fixture');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  expect(api.requests.filter(request => request.method === 'POST' && request.path === '/api/agent/runs')).toHaveLength(1);
+  expect(api.requests.some(request => /\/(queue|stop)$/.test(request.path))).toBe(false);
+  await stop.focus(); await page.keyboard.press('Enter');
+  await expect.poll(() => api.requests.filter(request => request.method === 'POST' && request.path.endsWith('/stop')).length).toBe(1);
+  await expect(stop).toBeHidden(); await expect(composer).toHaveValue('Unsent beside the reader');
+  await reader.getByRole('button', { name: 'Close notes.md', exact: true }).press('Enter');
+  await expect(reader).toBeHidden(); await expect(composer).toHaveValue('Unsent beside the reader');
+});
+
 test.describe('Short landscape workspace', () => {
   test.use({ viewport: { width: 667, height: 320 }, hasTouch: true, isMobile: true });
   test('keeps Stop, reading and the attached multiline draft usable in a short landscape run', async ({ page }) => {
