@@ -6,6 +6,8 @@ import { SessionLink } from './session-links';
 import { Icon } from './Icon';
 import TranscriptOutput from './TranscriptOutput';
 import PaneMessageCopy from './PaneMessageCopy';
+import ProcessBlock from './ProcessBlockBoundary';
+import { paneToolResult } from './pane-tool-result';
 import './side-chat.css';
 
 // Snapshot only: selecting a family member must never mount a second run owner.
@@ -45,10 +47,14 @@ export default function ChildHistoryPanel({ childId, parentId, cwd, close }: {
     </div>}
     {frame?.position !== position ? <p role="status">{t('common.loading')}…</p>
       : !page ? <p role="alert">{t(before ? 'chat.historyLoadFailed' : 'chat.sessionUnavailable')}</p>
-      : <div role="log" aria-label={title} aria-live="off" className="side-chat-history">{page.messages.map(message => <article key={message.id}>
-        <strong>{message.role === 'tool' && message.name || t(`chat.role.${message.role}`)}</strong>
-        <TranscriptOutput message={message} text={message.content} t={t} diagramScope={childId} />
-        {(message.role === 'user' || message.role === 'assistant') && message.content && <PaneMessageCopy text={message.content} />}
-      </article>)}</div>}
+      : <div role="log" aria-label={title} aria-live="off" className="side-chat-history">{page.messages.map(message => {
+        const output = paneToolResult(message, t);
+        return <article key={message.id}>
+          <strong>{message.role === 'tool' && message.name || t(`chat.role.${message.role}`)}</strong>
+          {output && <ProcessBlock {...output} />}
+          <TranscriptOutput message={message} text={output ? undefined : message.content} t={t} diagramScope={childId} />
+          {(message.role === 'user' || message.role === 'assistant') && message.content && <PaneMessageCopy text={message.content} />}
+        </article>;
+      })}</div>}
   </aside>;
 }

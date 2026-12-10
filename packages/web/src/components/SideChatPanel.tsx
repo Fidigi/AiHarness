@@ -11,6 +11,7 @@ import { createSideChat, listSideChats, type SideChatRow } from '../services/sid
 import MarkdownContent from './MarkdownContent';
 import TranscriptOutput from './TranscriptOutput';
 import ProcessBlock from './ProcessBlockBoundary';
+import { paneToolResult } from './pane-tool-result';
 import { replyMessages } from './reply-messages';
 import { Icon } from './Icon';
 import ToolProgressBoundary from './ToolProgressBoundary';
@@ -339,8 +340,7 @@ function SideConversation({ cwd, id, parentId, seed, consumeSeed, anchor, onDele
       {historyKey && !frame && <p role="status">{t('common.loading')}…</p>}
       {frame && !frame.page && <p role="alert">{t('chat.historyLoadFailed')}</p>}
       {messages?.map(message => {
-        const output = message.role === 'tool' ? message.blocks?.find(block => block.type === 'tool_result'
-          && block.truncated === true && typeof block.fullContent === 'string' && block.content === message.content) : undefined;
+        const output = paneToolResult(message, t);
         return <div key={message.id}>
           {message.parentMessageId === boundary && divider}
           {(message.role === 'user' || message.role === 'assistant' || message.role === 'tool') && <article ref={message.id === selectedAnchor ? hit : undefined} aria-current={message.id === selectedAnchor ? 'location' : undefined}>
@@ -350,9 +350,7 @@ function SideConversation({ cwd, id, parentId, seed, consumeSeed, anchor, onDele
             {message.role === 'assistant' && message.blocks?.map((block, index) => block.type === 'reasoning' && block.text.trim()
               ? <ProcessBlock className="reasoning-block" key={`reasoning-${index}`} summary={t('chat.reasoning')}
                 content={block.text} defaultOpen={reasoningOpen} filename={`reasoning-${message.id}.txt`} t={t} /> : null)}
-            {output?.type === 'tool_result' && <ProcessBlock className="tool-block" summary={t(output.isError ? 'chat.toolError' : 'chat.toolResult')}
-              content={output.content} fullContent={output.fullContent} truncated error={output.isError}
-              defaultOpen filename={`tool-result-${message.id}.txt`} t={t} />}
+            {output && <ProcessBlock {...output} />}
             <TranscriptOutput message={message} text={output ? undefined : message.content} t={t} />
             {message.role === 'assistant' && message.metadata?.stopReason === 'length' && <p role="note" className="side-reply-note">
               {replyMessages(locale).truncated}

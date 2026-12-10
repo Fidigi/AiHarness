@@ -1,5 +1,6 @@
 import { expect, test, reserveReadBudget } from './fixtures/test-budget';
 import AxeBuilder from '@axe-core/playwright';
+import { readFile } from 'node:fs/promises';
 import { subagentServer } from '../tests/fixtures/web06-subagents';
 import { selectSubagentProfile } from './fixtures/settings-navigation';
 
@@ -76,6 +77,57 @@ test('saved child preview shares the side pane without navigating or dispatching
     await expect(page).toHaveURL(coldAddress);
     await expect(composer).toHaveValue('Draft after restart');
     expect(f.frames).toHaveLength(calls);
+  } finally { await f.close(); }
+});
+
+test('child history expands and copies the exact saved tool output without redispatch', async ({ page }) => {
+  const f = await subagentServer();
+  try {
+    await f.trustAndLoad();
+    const parentResponse = await f.request('/api/sessions', 'POST', { cwd: f.cwd, title: 'Child output review' });
+    expect(parentResponse.status).toBe(201);
+    const parent = await parentResponse.json();
+    const started = await f.request('/api/subagents/runs', 'POST', {
+      parentSessionId: parent.id, profileId: 'general', task: 'child:long', provider: 'mock', background: true,
+    });
+    expect(started.status).toBe(202);
+    const child = await started.json();
+    await expect.poll(async () => (await (await f.request(`/api/subagents/runs/${child.id}`)).json()).status).toBe('completed');
+    const scope = new URLSearchParams({ expectedCwd: f.cwd, expectedParentId: parent.id });
+    const history = await f.request(`/api/sessions/${child.childSessionId}/messages?${scope}`);
+    expect(history.status).toBe(200);
+    const result = (await history.json()).messages.find((message: { role: string }) => message.role === 'tool');
+    const complete: string = result.blocks.find((block: { type: string }) => block.type === 'tool_result').fullContent;
+    expect(complete).toContain('[Structured result]\n{"verified":true}\n\u001b[32mChild output');
+    expect(complete.endsWith('CHILD_OUTPUT_END')).toBe(true);
+    expect(result.content).not.toContain('CHILD_OUTPUT_END');
+    const frames = f.frames.length;
+    expect((await page.request.post(f.base() + '/api/auth/login', { data: { token: f.admin } })).ok()).toBe(true);
+    await reserveReadBudget(page.request, f.base());
+    await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin: f.base() });
+    await page.goto(`${f.base()}/chat/${parent.id}?cwd=${encodeURIComponent(f.cwd)}`);
+    const draft = page.getByRole('textbox', { name: 'Message composer', exact: true });
+    await draft.fill('Unsent parent draft');
+    await page.locator('.subagent-toggle').click();
+    await page.getByRole('button', { name: 'View in panel', exact: true }).click();
+    const pane = page.getByRole('complementary', { name: 'Child agent history', exact: true });
+    const block = pane.locator('.tool-block');
+    await expect(block).toHaveCount(1);
+    await expect(block.locator('pre')).not.toContainText('CHILD_OUTPUT_END');
+    const expand = block.getByRole('button', { name: 'Show complete output', exact: true });
+    await expand.press('Enter');
+    await expect(block.locator('pre')).toContainText('CHILD_OUTPUT_END');
+    await expect(block.getByRole('link')).toHaveCount(0);
+    await expect(block.getByRole('button', { name: /workspace-note/ })).toHaveCount(0);
+    const copy = block.getByRole('button', { name: 'Copy', exact: true });
+    await copy.press('Enter');
+    await expect(block.getByRole('status')).toHaveText('Output copied.');
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(complete);
+    const [download] = await Promise.all([page.waitForEvent('download'), block.getByRole('button', { name: 'Download', exact: true }).click()]);
+    expect(await readFile(await download.path(), 'utf8')).toBe(complete);
+    await expect(pane.getByRole('textbox')).toHaveCount(0);
+    await expect(draft).toHaveValue('Unsent parent draft');
+    expect(f.frames).toHaveLength(frames);
   } finally { await f.close(); }
 });
 

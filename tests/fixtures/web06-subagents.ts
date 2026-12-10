@@ -21,7 +21,10 @@ export async function subagentServer() {
   await writeFile(path.join(cwd, '.ai-harness/extensions/web06.mjs'), `export default api => {
     const waiting = new Map();
     api.registerTool({name:'wait_child',description:'Hold a disposable child until release or stop',parameters:{type:'object'},
-      execute:async (_input,ctx,signal) => new Promise(resolve => {
+      execute:async (input,ctx,signal) => input.long ? {
+        content:'\\u001b[32mChild output\\u001b[0m workspace-note.txt\\n' + 'bounded fixture output '.repeat(3_000) + '\\nCHILD_OUTPUT_END',
+        structuredContent:{verified:true},
+      } : new Promise(resolve => {
         const done=()=>{signal?.removeEventListener('abort',done);waiting.delete(ctx.currentSessionId);resolve({content:'CHILD_RELEASED'});};
         waiting.set(ctx.currentSessionId,done);signal?.addEventListener('abort',done,{once:true});if(signal?.aborted)done();
       })});
@@ -53,11 +56,11 @@ export async function subagentServer() {
           profile: 'general', task: background || input === 'delegate:sync-held' ? 'child:hold' : 'child:done', background,
         } }] }); return;
       }
-      const name = input === 'child:hold' ? 'wait_child' : input === 'child:lookup'
+      const name = input === 'child:hold' || input === 'child:long' ? 'wait_child' : input === 'child:lookup'
         ? tools.find(tool => tool.includes('lookup')) : input === 'child:attack' ? 'write' : undefined;
       if (!result && name) {
         complete?.({ content: '', toolCalls: [{ id: crypto.randomUUID(), name, input: name === 'write'
-          ? { path: path.join(cwd, 'forbidden.txt'), content: 'must not be written' } : {} }] }); return;
+          ? { path: path.join(cwd, 'forbidden.txt'), content: 'must not be written' } : input === 'child:long' ? { long: true } : {} }] }); return;
       }
       complete?.({ content: `${child ? 'CHILD_RESULT_é😀' : 'PARENT_RESULT'}${result ? ':' + result.content : ''}` });
     };
