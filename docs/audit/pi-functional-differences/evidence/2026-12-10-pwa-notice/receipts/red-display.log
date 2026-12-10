@@ -1,0 +1,65 @@
+
+Running 4 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/app.spec.ts:9:3 › PWA notice en 1440 light › keeps the offline notice, install action and phone draft reachable (494ms)
+  ✓  2 [chromium] › e2e/app.spec.ts:9:3 › PWA notice fr 1440 dark › keeps the offline notice, install action and phone draft reachable (411ms)
+  ✘  3 [chromium] › e2e/app.spec.ts:9:3 › PWA notice fr 320 light › keeps the offline notice, install action and phone draft reachable (438ms)
+  ✘  4 [chromium] › e2e/app.spec.ts:9:3 › PWA notice en 390 dark › keeps the offline notice, install action and phone draft reachable (517ms)
+
+
+  1) [chromium] › e2e/app.spec.ts:9:3 › PWA notice fr 320 light › keeps the offline notice, install action and phone draft reachable 
+
+    Error: expect(received).toBeLessThanOrEqual(expected)
+
+    Expected: <= 713.625
+    Received:    844
+
+      35 |       if (narrow) {
+      36 |         const footer = (await page.locator('.input-container').boundingBox())!;
+    > 37 |         expect(footer.y + footer.height).toBeLessThanOrEqual((await notice.boundingBox())!.y);
+         |                                          ^
+      38 |         await composer.click({ trial: true });
+      39 |         await install.tap();
+      40 |       } else {
+        at /app/e2e/app.spec.ts:37:42
+
+    Error Context: test-results/app-PWA-notice-fr-320-ligh-75c30-n-and-phone-draft-reachable-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/app-PWA-notice-fr-320-ligh-75c30-n-and-phone-draft-reachable-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/app-PWA-notice-fr-320-ligh-75c30-n-and-phone-draft-reachable-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/app.spec.ts:9:3 › PWA notice en 390 dark › keeps the offline notice, install action and phone draft reachable 
+
+    Error: expect(received).toBeLessThanOrEqual(expected)
+
+    Expected: <= 759.625
+    Received:    844
+
+      35 |       if (narrow) {
+      36 |         const footer = (await page.locator('.input-container').boundingBox())!;
+    > 37 |         expect(footer.y + footer.height).toBeLessThanOrEqual((await notice.boundingBox())!.y);
+         |                                          ^
+      38 |         await composer.click({ trial: true });
+      39 |         await install.tap();
+      40 |       } else {
+        at /app/e2e/app.spec.ts:37:42
+
+    Error Context: test-results/app-PWA-notice-en-390-dark-2bb14-n-and-phone-draft-reachable-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/app-PWA-notice-en-390-dark-2bb14-n-and-phone-draft-reachable-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/app-PWA-notice-en-390-dark-2bb14-n-and-phone-draft-reachable-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [chromium] › e2e/app.spec.ts:9:3 › PWA notice fr 320 light › keeps the offline notice, install action and phone draft reachable 
+    [chromium] › e2e/app.spec.ts:9:3 › PWA notice en 390 dark › keeps the offline notice, install action and phone draft reachable 
+  2 passed (4.1s)
