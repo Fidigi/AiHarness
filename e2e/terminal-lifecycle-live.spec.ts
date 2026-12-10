@@ -89,6 +89,18 @@ for (const scene of [{ locale: 'en', width: 1280 }, { locale: 'fr', width: 390 }
           expect((await panel.boundingBox())!.height).toBeLessThan(dockHeight);
           await expect(panel.locator('.xterm[data-resize-witness="same-terminal"]')).toHaveCount(1);
           await expect(panel.locator('.xterm-rows')).toContainText('TAIL_OFFLINE');
+          await page.setViewportSize({ width: 844, height: 390 });
+          const reader = (await files.boundingBox())!, dock = (await panel.boundingBox())!;
+          expect(dock.x + dock.width).toBeLessThanOrEqual(reader.x);
+          await expect(files.getByRole('tab', { name: 'review.txt', selected: true })).toBeVisible();
+          await expect(files.getByText('Review note', { exact: true })).toBeInViewport({ ratio: 1 });
+          const lastLine = files.getByText('Keep this line visible', { exact: true });
+          await lastLine.scrollIntoViewIfNeeded();
+          await expect(lastLine).toBeInViewport({ ratio: 1 });
+          await hide.click({ trial: true });
+          await expect(panel.locator('.xterm[data-resize-witness="same-terminal"]')).toHaveCount(1);
+          await expect(panel.locator('.xterm-rows')).toContainText('TAIL_OFFLINE');
+          await page.setViewportSize({ width: 390, height: 900 });
           await files.getByRole('button', { name: /Fermer.*review\.txt/ }).click();
           await expect.poll(async () => (await panel.boundingBox())!.height).toBe(dockHeight);
           await expect(panel.locator('.xterm[data-resize-witness="same-terminal"]')).toHaveCount(1);
