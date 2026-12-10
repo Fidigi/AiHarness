@@ -49,6 +49,44 @@ for (const [locale, width, theme] of [
     expect(api.requests.some(request => request.method === 'POST' && request.path === '/api/agent/runs')).toBe(false);
     await expect(page).toHaveURL(/\/chat\/notice\?cwd=%2Fworkspace$/);
   });
+
+  if (narrow) test('keeps the loaded file actions above the offline notice', async ({ context, page }, testInfo) => {
+    const fr = locale === 'fr', file = 'notes.txt';
+    const api = await installMockApi(page, { sessions: [mockSession('notice-files', 'Checkout review')],
+      workspaceFiles: [{ path: file, content: 'Keep the loaded source readable.\n' }] });
+    await page.addInitScript(({ locale, theme }) => {
+      localStorage.setItem('ai-harness-locale', locale);
+      localStorage.setItem('ai-harness-preferences-v4', JSON.stringify({ version: 4, filesOpen: false, theme }));
+    }, { locale, theme });
+    await page.goto('/chat/notice-files?cwd=%2Fworkspace');
+    const explorer = page.getByRole('button', { name: fr ? 'Explorateur du workspace' : 'Workspace explorer', exact: true });
+    await explorer.tap();
+    const files = page.locator('.workspace-panel.panel-open');
+    await files.getByRole('button', { name: file, exact: true }).tap();
+    const source = files.getByText('Keep the loaded source readable.', { exact: true });
+    const download = files.locator('.file-viewer footer a[download]');
+    await expect(source).toBeInViewport({ ratio: 1 });
+    const contentReads = () => api.requests.filter(request => request.path === '/api/files/content').length;
+    const before = contentReads();
+    expect(before).toBeGreaterThan(0);
+    await download.focus();
+    await context.setOffline(true);
+    const notice = page.locator('.pwa-status');
+    try {
+      await expect(notice).toContainText(fr ? 'Hors ligne' : 'Offline');
+      await expect(notice).toBeInViewport({ ratio: 1 });
+      await page.screenshot({ path: testInfo.outputPath('files-offline.png'), animations: 'disabled' });
+      const panel = (await files.boundingBox())!;
+      expect(panel.y + panel.height).toBeLessThanOrEqual((await notice.boundingBox())!.y);
+      await expect(source).toBeInViewport({ ratio: 1 });
+      await expect(download).toBeFocused();
+      await download.click({ trial: true });
+    } finally { await context.setOffline(false); }
+    await expect(notice).toHaveCount(0);
+    await expect(download).toBeFocused();
+    await expect(files.getByRole('tab', { name: file, selected: true })).toBeVisible();
+    expect(contentReads()).toBe(before);
+  });
 });
 
 test.describe('Application shell', () => {

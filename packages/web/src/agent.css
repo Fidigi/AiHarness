@@ -4,13 +4,19 @@
 .pwa-status span { min-width: 0; }
 .pwa-status button { min-height: 44px; flex: 0 0 auto; padding: .4rem .6rem; border: 1px solid var(--border-control); border-radius: 5px; color: var(--text-primary); background: var(--surface-raised); cursor: pointer; }
 
-/* A narrow standalone chat gives its status a row instead of covering the composer. */
+/* Reserve a status row below narrow chat and its standard Files overlay. */
 @media (max-width: 760px) and (min-height: 360px) {
-  .app:has(> .pwa-status):has(> .main-content > .chat-view):not(:has(> :is(.workspace-panel, .workspace-panel-loading, .terminal-panel), > .main-content > :is(.side-chat-panel, .chat-view[data-mobile-keyboard='true']))) {
-    flex-direction: column;
+  .app:has(> .pwa-status):has(> .main-content > .chat-view):not(:has(> :is(.workspace-panel-loading, .workspace-panel:is(.viewer-expanded, .collapsed), .terminal-panel), > .main-content > :is(.side-chat-panel, .chat-view[data-mobile-keyboard='true']))) {
+    position: relative;
+    display: grid;
+    grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
+    & > .workspace-panel.panel-open {
+      position: absolute;
+      grid-area: 1 / 1;
+    }
     & > .pwa-status {
       position: static;
-      flex: 0 0 auto;
+      grid-row: 2;
       flex-wrap: wrap;
       justify-content: space-between;
       max-width: none;

@@ -54,6 +54,13 @@ for (const [locale, theme] of [['en', 'dark'], ['fr', 'light']] as const) {
     await desktop.clickContent(tab);
     await expect(tab).toBeFocused();
     await desktop.capture('files-before-escape-200');
+    const notice = page.locator('.pwa-status');
+    await expect(notice).toContainText(fr ? 'Hors ligne' : 'Offline');
+    const reader = (await files.boundingBox())!;
+    expect(reader.y + reader.height).toBeLessThanOrEqual((await notice.boundingBox())!.y);
+    const download = files.locator('.file-viewer footer a[download]');
+    await expect(download).toBeInViewport({ ratio: 1 });
+    await download.click({ trial: true });
     const closeMark = desktop.mark();
     await desktop.key('Escape');
     await expect(files).toHaveCount(0);
@@ -71,8 +78,6 @@ for (const [locale, theme] of [['en', 'dark'], ['fr', 'light']] as const) {
       await expect(navigation).toBeFocused();
     }
     await expect(composer).toHaveValue(parked);
-    const notice = page.locator('.pwa-status');
-    await expect(notice).toContainText(fr ? 'Hors ligne' : 'Offline');
     await expect(notice).toBeInViewport({ ratio: 1 });
     await desktop.capture('conversation-with-notice-200');
     const input = (await page.locator('.input-container').boundingBox())!;
