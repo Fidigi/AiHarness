@@ -1,0 +1,28 @@
+--- e2e/history-display.spec.ts
++++ e2e/history-display.spec.ts
+@@ -21,9 +21,15 @@
+       ],
+     } }));
+     await page.goto('/chat/branch-review?cwd=%2Fworkspace');
+-    if (mobile) await page.getByRole('button', { name: fr ? 'Autres actions de conversation' : 'More conversation actions' }).click();
++    const more = page.getByRole('button', { name: fr ? 'Autres actions de conversation' : 'More conversation actions' });
++    if (mobile) await more.tap();
+     const branches = page.getByRole('button', { name: 'Branches', exact: true });
+-    await branches.click();
++    if (mobile) await branches.tap(); else await branches.click();
++    if (mobile) {
++      await expect(more).toHaveAccessibleDescription(fr ? 'Panneau ouvert : Branches' : 'Open panel: Branches');
++      await expect(more).toHaveAttribute('aria-expanded', 'false');
++      await expect(more.locator('.conversation-panel-mark')).toBeVisible();
++    } else await expect(branches).toHaveAttribute('aria-expanded', 'true');
+     const history = page.locator('.session-history');
+     const summary = history.locator('summary'); await summary.focus(); await page.keyboard.press('Enter');
+     await expect(history.getByText(fr ? 'La position actuelle n’est pas un message.' : 'Current position is not a message.', { exact: true })).toBeVisible();
+@@ -36,5 +42,7 @@
+     const search = history.getByRole('searchbox'); await search.fill('no matching branch');
+     await expect(history.getByRole('status')).toHaveText(fr ? 'Aucun message correspondant.' : 'No matching messages.');
+     await page.keyboard.press('Escape'); await expect(history).toHaveCount(0);
++    if (mobile) { await expect(more).toBeFocused(); await expect(more).not.toHaveAttribute('aria-description'); }
++    else await expect(branches).toBeFocused();
+   });
+ });
