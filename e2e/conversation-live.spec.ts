@@ -733,10 +733,12 @@ test('a side pane reads inherited tool output and images without dispatching too
   await expect(result.getByRole('button', { name: /notes\.md/ })).toHaveCount(0);
   await result.getByRole('button', { name: 'Copy', exact: true }).click();
   await expect(result.getByRole('status')).toHaveText('Output copied.');
-  expect(await page.evaluate(() => Reflect.get(window, '__aihSideCopy'))).toBe(longToolResult);
+  const complete = `[Structured result]\n{"verified":true,"count":2}\n${longToolResult}`;
+  expect(tool!.blocks?.find(block => block.type === 'tool_result')).toMatchObject({ truncated: true, fullContent: complete });
+  expect(await page.evaluate(() => Reflect.get(window, '__aihSideCopy'))).toBe(complete);
   const downloaded = page.waitForEvent('download');
   await result.getByRole('button', { name: 'Download', exact: true }).click();
-  expect(await readFile((await (await downloaded).path())!, 'utf8')).toBe(longToolResult);
+  expect(await readFile((await (await downloaded).path())!, 'utf8')).toBe(complete);
   await expect(composer).toHaveValue('Draft stays in this side chat while reading');
   await expect(pane.getByRole('button', { name: 'Latest messages', exact: true })).toBeVisible();
   await pane.getByRole('button', { name: 'Latest messages', exact: true }).click();
