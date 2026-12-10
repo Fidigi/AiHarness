@@ -1,0 +1,38 @@
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.0.3 [39m[90m/app[39m
+
+[90mstdout[2m | packages/server/src/api/sidebar-http.test.ts
+[22m[39m[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+
+[90mstdout[2m | packages/server/src/api/sidebar-http.test.ts[2m > [22m[2mreal HTTP sidebar state, distinct from session journals[2m > [22m[2msupports user-role bulk families, two-client conflicts, undo, readback and restart without advancing a leaf
+[22m[39m[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+
+[90mstdout[2m | packages/server/src/api/sidebar-http.test.ts[2m > [22m[2mreal HTTP sidebar state, distinct from session journals[2m > [22m[2mpersists only the exact active tail as read, independently of organisation undo and the session journal
+[22m[39m[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+
+[90mstdout[2m | packages/server/src/api/sidebar-http.test.ts[2m > [22m[2mreal HTTP sidebar state, distinct from session journals[2m > [22m[2mjoins an admitted read publication after client disconnect before concurrent stops resolve
+[22m[39m[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+
+[90mstdout[2m | packages/server/src/api/sidebar-http.test.ts[2m > [22m[2mreal HTTP sidebar state, distinct from session journals[2m > [22m[2mrejects a shutdown that exhausts its sidebar join bound without cancelling the admitted publication
+[22m[39m[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+
+ [32m✓[39m packages/server/src/api/sidebar-http.test.ts [2m([22m[2m6 tests[22m[2m)[22m[33m 1102[2mms[22m[39m
+   [32m✓[39m real HTTP sidebar state, distinct from session journals [2m(6)[22m
+     [33m[2m✓[22m[39m recovers only after a separate kernel lock owner exits and serializes competing writers[33m 497[2mms[22m[39m
+ [32m✓[39m packages/web/src/components/sidebar-native-links.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 51[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m2 passed[39m[22m[90m (2)[39m
+[2m      Tests [22m [1m[32m11 passed[39m[22m[90m (11)[39m
+[2m   Start at [22m 23:52:13
+[2m   Duration [22m 6.51s[2m (transform 73%, tests 18%, import 9%)[22m
+
+[2m  Transform [22m [33mtransforming modules took 4.67s[39m[2m · 73% of tracked time, re-done on every run[22m
+[2m            [22m [2mpersist transforms across runs with [22m[33mfsModuleCache: true[39m
+[2m            [22m [2mon CI this only helps when the cache directory is persisted between runs[22m
+[2m            [22m [2mlearn more: https://vitest.dev/guide/improving-performance#caching-between-reruns[22m
+

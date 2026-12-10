@@ -1,0 +1,65 @@
+
+Running 4 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/sessions.spec.ts:10:3 › Sidebar search targets en 1440 light › keeps search and refresh separate without leaving the conversation (507ms)
+  ✓  2 [chromium] › e2e/sessions.spec.ts:10:3 › Sidebar search targets fr 1440 dark › keeps search and refresh separate without leaving the conversation (365ms)
+  ✘  3 [chromium] › e2e/sessions.spec.ts:10:3 › Sidebar search targets fr 320 light › keeps search and refresh separate without leaving the conversation (445ms)
+  ✘  4 [chromium] › e2e/sessions.spec.ts:10:3 › Sidebar search targets en 390 dark › keeps search and refresh separate without leaving the conversation (534ms)
+
+
+  1) [chromium] › e2e/sessions.spec.ts:10:3 › Sidebar search targets fr 320 light › keeps search and refresh separate without leaving the conversation 
+
+    Error: expect(received).toBeGreaterThanOrEqual(expected)
+
+    Expected: >= 44
+    Received:    33
+
+      30 |     if (touch) for (const box of [input, button]) {
+      31 |       expect(box.width).toBeGreaterThanOrEqual(44);
+    > 32 |       expect(box.height).toBeGreaterThanOrEqual(44);
+         |                          ^
+      33 |     }
+      34 |     const refreshed = page.waitForResponse(response => new URL(response.url()).pathname === '/api/sessions'
+      35 |       && response.request().method() === 'GET' && response.ok());
+        at /app/e2e/sessions.spec.ts:32:26
+
+    Error Context: test-results/sessions-Sidebar-search-ta-073d4-ut-leaving-the-conversation-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/sessions-Sidebar-search-ta-073d4-ut-leaving-the-conversation-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/sessions-Sidebar-search-ta-073d4-ut-leaving-the-conversation-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/sessions.spec.ts:10:3 › Sidebar search targets en 390 dark › keeps search and refresh separate without leaving the conversation 
+
+    Error: expect(received).toBeGreaterThanOrEqual(expected)
+
+    Expected: >= 44
+    Received:    33
+
+      30 |     if (touch) for (const box of [input, button]) {
+      31 |       expect(box.width).toBeGreaterThanOrEqual(44);
+    > 32 |       expect(box.height).toBeGreaterThanOrEqual(44);
+         |                          ^
+      33 |     }
+      34 |     const refreshed = page.waitForResponse(response => new URL(response.url()).pathname === '/api/sessions'
+      35 |       && response.request().method() === 'GET' && response.ok());
+        at /app/e2e/sessions.spec.ts:32:26
+
+    Error Context: test-results/sessions-Sidebar-search-ta-39dd0-ut-leaving-the-conversation-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/sessions-Sidebar-search-ta-39dd0-ut-leaving-the-conversation-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/sessions-Sidebar-search-ta-39dd0-ut-leaving-the-conversation-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [chromium] › e2e/sessions.spec.ts:10:3 › Sidebar search targets fr 320 light › keeps search and refresh separate without leaving the conversation 
+    [chromium] › e2e/sessions.spec.ts:10:3 › Sidebar search targets en 390 dark › keeps search and refresh separate without leaving the conversation 
+  2 passed (4.3s)
