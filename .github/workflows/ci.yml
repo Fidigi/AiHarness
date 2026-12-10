@@ -12,7 +12,7 @@ on:
         type: boolean
         default: false
       coverage:
-        description: 'Instrument unit partitions; publish diagnostic coverage on complete test failures (single pass)'
+        description: 'Enable unit coverage for this manual run (automatic on push and pull request)'
         type: boolean
         default: false
 
@@ -38,6 +38,8 @@ jobs:
     name: Prepare pinned PlantUML input
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    outputs:
+      coverage: ${{ (github.event_name == 'push' || github.event_name == 'pull_request' || inputs.coverage) && 'true' || 'false' }}
     steps:
       - name: Reject combined optional campaigns
         if: ${{ (inputs.coverage && inputs.reproducibility) || (inputs.performance && (inputs.coverage || inputs.reproducibility)) }}
@@ -123,7 +125,7 @@ jobs:
         run: |
           SECONDS=0
           args='--shard=${{ matrix.partition }}/4'
-          if [[ '${{ inputs.coverage }}' == 'true' ]]; then
+          if [[ '${{ needs.plantuml.outputs.coverage }}' == 'true' ]]; then
             args="$args --coverage --config=vitest.coverage-ci.config.ts"
           fi
           if [[ '${{ inputs.performance }}' == 'true' && '${{ matrix.partition }}' == '1' ]]; then
@@ -213,9 +215,9 @@ jobs:
         run: make build-prod
 
   coverage:
-    name: Merge opt-in unit coverage
+    name: Merge unit coverage
     needs: [plantuml, test]
-    if: ${{ always() && inputs.coverage && !inputs.reproducibility && needs.plantuml.result == 'success' }}
+    if: ${{ always() && needs.plantuml.outputs.coverage == 'true' && !inputs.reproducibility && needs.plantuml.result == 'success' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -255,7 +257,7 @@ jobs:
     steps:
       - name: Check required jobs
         run: |
-          if [[ "${{ needs.plantuml.result == 'success' && needs.typecheck.result == 'success' && needs.test.result == 'success' && needs.test-e2e.result == 'success' && needs.build-prod.result == 'success' && (!inputs.coverage || needs.coverage.result == 'success') }}" != "true" ]]; then
+          if [[ "${{ needs.plantuml.result == 'success' && needs.typecheck.result == 'success' && needs.test.result == 'success' && needs.test-e2e.result == 'success' && needs.build-prod.result == 'success' && (needs.plantuml.outputs.coverage == 'false' || needs.coverage.result == 'success') }}" != "true" ]]; then
             echo "One or more required jobs did not succeed."
             exit 1
           fi

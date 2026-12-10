@@ -40,12 +40,21 @@ async function change(directory, file, mutate) {
   mutate(value); await writeFile(target, JSON.stringify(value));
 }
 
-test('coverage mode is default-off, mutually exclusive and required only when selected', async () => {
+test('push and PR require coverage; manual coverage remains opt-in and mutually exclusive', async () => {
   const workflow = await readFile('.github/workflows/ci.yml', 'utf8');
   assert.match(workflow, /coverage:\n        description:[^\n]*\n        type: boolean\n        default: false/);
   assert.match(workflow, /inputs.coverage && inputs.reproducibility/);
-  assert.match(workflow, /!inputs.coverage \|\| needs.coverage.result == 'success'/);
-  assert.match(workflow, /always\(\) && inputs.coverage && !inputs.reproducibility/);
+  const inputJob = workflow.split('\n  plantuml:\n')[1].split('\n  typecheck:\n')[0];
+  assert.match(inputJob, /outputs:\n      coverage: \$\{\{ \(github\.event_name == 'push' \|\| github\.event_name == 'pull_request' \|\| inputs\.coverage\) && 'true' \|\| 'false' \}\}/);
+  const unitJob = workflow.split('\n  test:\n')[1].split('\n  test-e2e:\n')[0];
+  assert.match(unitJob, /needs: plantuml/);
+  assert.match(unitJob, /if \[\[ '\$\{\{ needs\.plantuml\.outputs\.coverage \}\}' == 'true' \]\]; then\n\s+args="\$args --coverage --config=vitest\.coverage-ci\.config\.ts"/);
+  const mergeJob = workflow.split('\n  coverage:\n')[1].split('\n  ci-success:\n')[0];
+  assert.match(mergeJob, /needs: \[plantuml, test\]/);
+  assert.match(mergeJob, /always\(\) && needs\.plantuml\.outputs\.coverage == 'true' && !inputs\.reproducibility && needs\.plantuml\.result == 'success'/);
+  const gate = workflow.split('\n  ci-success:\n')[1].split('\n  repro-build:\n')[0];
+  assert.match(gate, /needs: \[plantuml, typecheck, test, test-e2e, build-prod, coverage\]/);
+  assert.match(gate, /\(needs\.plantuml\.outputs\.coverage == 'false' \|\| needs\.coverage\.result == 'success'\)/);
   assert.match(workflow, /pattern: unit-results-partition-\*-attempt-\$\{\{ github.run_attempt \}\}/);
   assert.match(workflow, /GITHUB_STEP_SUMMARY/); assert.match(workflow, /contents: read/);
   assert.match(workflow, /needs\.test\.result == 'success'/);

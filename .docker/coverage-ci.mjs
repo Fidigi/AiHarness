@@ -135,7 +135,7 @@ export function summary(data, sources, root) {
     assert.equal(Object.values(packages).reduce((n, p) => n + p[metric].covered, 0), data.total[metric].covered);
   }
   const percent = v => v.total ? `${(100 * v.covered / v.total).toFixed(2)}% (${v.covered}/${v.total})` : 'n/a (0/0)';
-  return ['# Opt-in unit coverage', '', 'In-process TS/TSX only; not browser/installed-child instrumentation.', '',
+  return ['# Unit coverage', '', 'In-process TS/TSX only; not browser/installed-child instrumentation.', '',
     '| Scope | Statements | Branches | Functions | Lines |', '|---|---|---|---|---|',
     ...Object.entries({ total: data.total, ...packages }).map(([name, values]) => `| ${name} | ${metrics.map(m => percent(values[m])).join(' | ')} |`)].join('\n') + '\n';
 }
