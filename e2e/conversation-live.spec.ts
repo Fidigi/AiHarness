@@ -1242,7 +1242,7 @@ test('native expired SSE cursor restores one partial, closes the old dialog and 
   }
 });
 
-for (const mobile of [false, true]) for (const theme of ['light', 'dark']) test(`native rich reading ${mobile ? 'mobile' : 'desktop'} ${theme}`, async ({ page }) => {
+for (const mobile of [false, true]) for (const theme of ['light', 'dark']) test(`native rich reading ${mobile ? 'mobile' : 'desktop'} ${theme}`, async ({ page }, testInfo) => {
   await page.setViewportSize(mobile ? { width: 390, height: 844 } : { width: 1280, height: 900 });
   const { id, key } = await begin(page, 'rich'); await gate(key + '-tool'); await gate(key + '-finish');
   await expect(page.getByRole('heading', { name: 'Durable answer', exact: true })).toBeVisible();
@@ -1259,9 +1259,13 @@ for (const mobile of [false, true]) for (const theme of ['light', 'dark']) test(
   await expect(page.locator('.message.tool')).toContainText('"verified":true');
   await expect(page.locator('.generic-tool-progress[data-status="completed"]')).toBeVisible();
   expect(await page.evaluate(() => Reflect.get(window, '__executed'))).toBeUndefined();
-  // Capture a defined cold-reader position, not a relative selection/composer scroll.
+  // A shorter tail crop must not hide the earlier request or tool history.
   const reading = page.locator('.messages-container');
   await reading.hover({ position: { x: 5, y: 5 } });
+  await page.mouse.wheel(0, -10_000);
+  await expect.poll(() => reading.evaluate(element => element.scrollTop)).toBe(0);
+  await expect(reading.locator('.message.user .message-content').first()).toBeInViewport({ ratio: 1 });
+  await testInfo.attach('reader-start', { body: await reading.screenshot({ animations: 'disabled', caret: 'hide' }), contentType: 'image/png' });
   await page.mouse.wheel(0, 10_000);
   await expect.poll(() => reading.evaluate(element => Math.abs(element.scrollHeight - element.scrollTop - element.clientHeight))).toBeLessThan(1);
   await expect(reading).toHaveScreenshot(`reading-${mobile ? 'mobile' : 'desktop'}-${theme}.png`, { animations: 'disabled', caret: 'hide',
