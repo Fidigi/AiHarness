@@ -17,12 +17,12 @@ registerFeatureLocaleMessages({
   en: { 'side.new': 'New side chat', 'side.empty': 'No side chats yet.', 'side.boundary': 'Side chat starts here',
     'side.closeTab': 'Close this side tab', 'side.closedTabs': 'No open side tabs. Select a side chat in Conversation family.',
     'side.missing': 'This side conversation is no longer available.', 'side.prompt': 'Side chat message', 'side.stop': 'Stop side chat', 'side.close': 'Close side chat panel',
-    'side.remove': 'Delete side chat', 'side.confirm': 'Delete this side conversation?', 'side.messageCopied': 'Message copied.',
+    'side.remove': 'Delete side chat', 'side.confirm': 'Delete this side conversation?', 'side.copyMessage': 'Copy message', 'side.messageCopied': 'Message copied.',
     'side.disconnected': 'Side chat disconnected. Reconnecting…', 'side.running': 'Side chat running' },
   fr: { 'side.new': 'Nouveau chat latéral', 'side.empty': 'Aucun chat latéral.', 'side.boundary': 'Le chat latéral commence ici',
     'side.closeTab': 'Fermer cet onglet latéral', 'side.closedTabs': 'Aucun onglet latéral ouvert. Choisissez un chat dans Famille de conversations.',
     'side.missing': 'Cette conversation latérale n’est plus disponible.', 'side.prompt': 'Message du chat latéral', 'side.stop': 'Arrêter le chat latéral', 'side.close': 'Fermer le panneau latéral',
-    'side.remove': 'Supprimer le chat latéral', 'side.confirm': 'Supprimer cette conversation latérale ?', 'side.messageCopied': 'Message copié.',
+    'side.remove': 'Supprimer le chat latéral', 'side.confirm': 'Supprimer cette conversation latérale ?', 'side.copyMessage': 'Copier le message', 'side.messageCopied': 'Message copié.',
     'side.disconnected': 'Chat latéral déconnecté. Reconnexion…', 'side.running': 'Chat latéral en cours' },
 });
 
@@ -136,7 +136,7 @@ export default function SideChatPanel({ cwd, viewKey, parentId, targetId, target
 function SideMessageCopy({ text }: { text: string }) {
   const { t } = useI18n(), { copy, copyStatus } = useTranscriptCopy();
   return <footer className="side-message-copy">
-    <button type="button" title={t('chat.copy')} aria-label={t('chat.copy')} onClick={() => void copy(text)}>
+    <button type="button" title={t('side.copyMessage')} aria-label={t('side.copyMessage')} onClick={() => void copy(text)}>
       <Icon name={copyStatus === 'copied' ? 'check' : 'copy'} />
     </button>
     <small role="status">{copyStatus && t(copyStatus === 'copied' ? 'side.messageCopied' : 'chat.copyFailed')}</small>

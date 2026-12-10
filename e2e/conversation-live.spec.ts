@@ -694,7 +694,7 @@ test('a side pane reads inherited tool output and images without dispatching too
   await expect(pane.getByRole('table')).toContainText('Ready');
   const answer = log.locator('article').filter({ has: page.getByRole('heading', { name: 'Durable answer' }) });
   await expect(answer).toHaveCount(1);
-  const copy = answer.getByRole('button', { name: 'Copy', exact: true });
+  const copy = answer.getByRole('button', { name: 'Copy message', exact: true });
   await expect(copy).toBeVisible(); await copy.focus(); await page.keyboard.press('Enter');
   await expect(answer.getByRole('status')).toHaveText('Could not copy this message.');
   expect(await page.evaluate(() => Reflect.get(window, '__aihSideCopy'))).toBeUndefined();
