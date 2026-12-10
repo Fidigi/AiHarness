@@ -367,7 +367,7 @@ function SideConversation({ cwd, id, parentId, seed, consumeSeed, anchor, onDele
         {running(run) && <button type="button" onClick={() => void stop()}>{t('side.stop')}</button>}
         <button type="button" disabled={busy} onClick={event => void remove(event.currentTarget)}>{t('side.remove')}</button>
       </div>
-      {busy && <span role="status">{run?.retry ? t('chat.status.retrying', {
+      {busy && <span role="status" className={run?.retry ? 'side-retry-status' : undefined}>{run?.retry ? t('chat.status.retrying', {
         attempt: run.retry.attempt, max: run.retry.max, message: run.retry.message,
       }) : t('side.running')}</span>}
     </form>
