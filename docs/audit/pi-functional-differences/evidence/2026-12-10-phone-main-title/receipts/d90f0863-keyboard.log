@@ -1,0 +1,19 @@
+
+Running 14 tests using 1 worker
+
+  ✓   1 [chromium] › e2e/keyboard-responsive.spec.ts:5:3 › Palette globale et raccourcis › ouvre la palette au clavier et pilote les panneaux sans intercepter le texte (737ms)
+  ✓   2 [chromium] › e2e/keyboard-responsive.spec.ts:37:3 › Palette globale et raccourcis › persiste un raccourci reconfiguré et signale les conflits (1.0s)
+  ✓   3 [chromium] › e2e/keyboard-responsive.spec.ts:51:1 › reflows the French composer placeholder and an unchanged draft at the actual column width (480ms)
+  ✓   4 [chromium] › e2e/keyboard-responsive.spec.ts:70:1 › aligns the desktop composer with the reading column without stretching the model selector (454ms)
+  ✓   5 [chromium] › e2e/keyboard-responsive.spec.ts:89:1 › keeps chat controls reachable when the desktop file reader narrows the conversation (1.5s)
+  ✓   6 [chromium] › e2e/keyboard-responsive.spec.ts:158:3 › composer options leave the queue button clickable: en (711ms)
+  ✓   7 [chromium] › e2e/keyboard-responsive.spec.ts:158:3 › composer options leave the queue button clickable: fr (663ms)
+  ✓   8 [chromium] › e2e/keyboard-responsive.spec.ts:195:1 › keeps the complete Stop target clear of the explorer at 320px in French (941ms)
+  ✓   9 [chromium] › e2e/keyboard-responsive.spec.ts:241:3 › Narrow child toolbar › keeps the active child title, Stop and parent return reachable (987ms)
+  ✓  10 [chromium] › e2e/keyboard-responsive.spec.ts:283:3 › Short landscape workspace › keeps Stop, reading and the attached multiline draft usable in a short landscape run (623ms)
+  ✓  11 [chromium] › e2e/keyboard-responsive.spec.ts:323:3 › layout mobile-narrow sans débordement (1.4s)
+  ✓  12 [chromium] › e2e/keyboard-responsive.spec.ts:323:3 › layout mobile sans débordement (1.3s)
+  ✓  13 [chromium] › e2e/keyboard-responsive.spec.ts:323:3 › layout tablet sans débordement (841ms)
+  ✓  14 [chromium] › e2e/keyboard-responsive.spec.ts:323:3 › layout desktop sans débordement (796ms)
+
+  14 passed (14.6s)
