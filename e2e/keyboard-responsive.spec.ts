@@ -94,6 +94,10 @@ test('keeps chat controls reachable when the desktop file reader narrows the con
   await composer.fill('Keep this response running'); await page.getByRole('button', { name: 'Send', exact: true }).click();
   const stop = page.getByRole('button', { name: 'Stop model', exact: true });
   await expect(stop).toBeVisible(); await composer.fill('Unsent beside the reader');
+  await family.press('Enter');
+  await expect(page.getByRole('complementary', { name: 'Conversation family', exact: true })).toBeInViewport({ ratio: 1 });
+  await stop.click({ trial: true });
+  await page.keyboard.press('Escape'); await expect(family).toBeFocused();
   const terminal = page.getByRole('button', { name: 'Open workspace terminal', exact: true });
   for (const control of [stop, composer, terminal, page.locator('.composer-submit')]) {
     await expect(control).toBeInViewport({ ratio: 1 }); await control.click({ trial: true });
