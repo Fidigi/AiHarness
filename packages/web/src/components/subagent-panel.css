@@ -1,4 +1,12 @@
 .subagent-switcher { position: relative; display: flex; align-items: center; gap: .35rem; }
+@media (min-width: 960px) {
+  .chat-toolbar { container: conversation-toolbar / inline-size; }
+  @container conversation-toolbar (max-width: 21rem) {
+    .subagent-toggle .subagent-toggle-label { display: none; }
+    .subagent-toggle .subagent-toggle-mobile { display: inline; }
+    .subagent-switcher > .subagent-panel { inset-inline: 0 auto; }
+  }
+}
 .subagent-toggle, .subagent-parent-link { position: relative; min-height: 2rem; padding: .42rem .55rem; border: 1px solid var(--border-control); border-radius: 5px; color: var(--text-primary); background: var(--surface-input); cursor: pointer; }
 .subagent-toggle { display: inline-flex; align-items: center; gap: .35rem; }
 .subagent-toggle-mobile { display: none; font-weight: 700; }

@@ -74,6 +74,8 @@ test('keeps chat controls reachable when the desktop file reader narrows the con
   ])], workspaceFiles: [{ path: 'notes.md', content: '# Reader fixture', language: 'markdown' }] });
   await page.goto('/chat/reader-narrow?cwd=%2Fworkspace');
   const composer = page.getByRole('textbox', { name: 'Message composer', exact: true });
+  const family = page.getByRole('button', { name: /^Conversation family/ });
+  await expect(family.locator('.subagent-toggle-label')).toBeVisible();
   await page.getByRole('link', { name: 'Read fixture', exact: true }).click();
   const reader = page.getByRole('complementary', { name: 'File reader', exact: true });
   const width = reader.getByRole('separator', { name: 'Resize file panel' });
@@ -81,6 +83,14 @@ test('keeps chat controls reachable when the desktop file reader narrows the con
   await expect(width).toBeFocused();
   expect(Number(await width.getAttribute('aria-valuenow'))).toBe(Number(await width.getAttribute('aria-valuemax')));
   expect((await page.locator('.chat-view').boundingBox())!.width).toBeLessThanOrEqual(360);
+  await expect(family.locator('.subagent-toggle-label')).toBeHidden();
+  await expect(family.locator('.subagent-toggle-mobile')).toBeVisible();
+  await expect(family.locator('.subagent-toggle-count')).toBeVisible();
+  await family.focus(); await page.keyboard.press('Enter');
+  await expect(family).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.getByRole('complementary', { name: 'Conversation family', exact: true })).toBeInViewport({ ratio: 1 });
+  await page.keyboard.press('Escape'); await expect(family).toBeFocused();
+  await expect(family).toHaveAttribute('aria-expanded', 'false');
   await composer.fill('Keep this response running'); await page.getByRole('button', { name: 'Send', exact: true }).click();
   const stop = page.getByRole('button', { name: 'Stop model', exact: true });
   await expect(stop).toBeVisible(); await composer.fill('Unsent beside the reader');
@@ -98,6 +108,7 @@ test('keeps chat controls reachable when the desktop file reader narrows the con
   await expect(stop).toBeHidden(); await expect(composer).toHaveValue('Unsent beside the reader');
   await reader.getByRole('button', { name: 'Close file notes.md', exact: true }).press('Enter');
   await expect(reader).toBeHidden(); await expect(composer).toHaveValue('Unsent beside the reader');
+  await expect(family.locator('.subagent-toggle-label')).toBeVisible();
 });
 
 test.describe('Short landscape workspace', () => {
