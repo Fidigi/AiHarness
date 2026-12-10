@@ -649,6 +649,15 @@ async function begin(page: Page, mode: string) {
 }
 
 test('a side pane reads inherited tool output and images without dispatching tools or changing the parent', async ({ page }) => {
+  await page.addInitScript(() => {
+    let attempt = 0;
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: {
+      writeText: async (text: string) => {
+        if (++attempt === 1) throw new Error('Fixture denies the first copy');
+        Reflect.set(window, '__aihSideCopy', text);
+      },
+    } });
+  });
   const { id } = await begin(page, 'rich');
   await gate(`${id}-tool`); await gate(`${id}-finish`);
   await expect(page.getByRole('heading', { name: 'Durable answer' })).toBeVisible();
@@ -683,6 +692,16 @@ test('a side pane reads inherited tool output and images without dispatching too
   expect(tool).toBeDefined(); expect(tool).not.toHaveProperty('metadata.toolProgress');
   await expect(pane.locator('.generic-tool-progress')).toHaveCount(0);
   await expect(pane.getByRole('table')).toContainText('Ready');
+  const answer = log.locator('article').filter({ has: page.getByRole('heading', { name: 'Durable answer' }) });
+  await expect(answer).toHaveCount(1);
+  const copy = answer.getByRole('button', { name: 'Copy', exact: true });
+  await expect(copy).toBeVisible(); await copy.focus(); await page.keyboard.press('Enter');
+  await expect(answer.getByRole('status')).toHaveText('Could not copy this message.');
+  expect(await page.evaluate(() => Reflect.get(window, '__aihSideCopy'))).toBeUndefined();
+  await page.keyboard.press('Enter'); await expect(answer.getByRole('status')).toHaveText('Message copied.');
+  const raw = history.messages.find(message => message.content.includes('## Durable answer'))?.content;
+  expect(raw).toContain('```json'); expect(await page.evaluate(() => Reflect.get(window, '__aihSideCopy'))).toBe(raw);
+  await expect(copy).toBeFocused();
   await expect(pane.getByRole('button', { name: 'Latest messages', exact: true })).toBeVisible();
   await pane.getByRole('button', { name: 'Latest messages', exact: true }).click();
   await expect(log).toContainText('Side page row 082'); await expect(log).not.toContainText('Native structured result');

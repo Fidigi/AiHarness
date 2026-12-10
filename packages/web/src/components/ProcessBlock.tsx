@@ -1,4 +1,5 @@
-import { Fragment, useEffect, useState } from 'react';
+import { Fragment, useState } from 'react';
+import { useTranscriptCopy } from '../hooks/useTranscriptCopy';
 import type { Message } from '@ai-harness/core';
 import type { ProcessBlockProps } from './ProcessBlockBoundary';
 import AnsiOutput from './AnsiOutput';
@@ -14,25 +15,16 @@ registerFeatureLocaleMessages({
 const PROCESS_PREVIEW_LENGTH = 8_000;
 export default function ProcessBlock({ content, fullContent, truncated, filename, t, openFile }: ProcessBlockProps) {
   const [expanded, setExpanded] = useState(false);
-  const [copyStatus, setCopyStatus] = useState<'copied' | 'failed'>();
-  useEffect(() => {
-    if (copyStatus !== 'copied') return;
-    const timer = window.setTimeout(() => setCopyStatus(undefined), 1_500);
-    return () => clearTimeout(timer);
-  }, [copyStatus]);
+  const { copy, copyStatus } = useTranscriptCopy();
   const complete = fullContent ?? content;
   const long = truncated === true || complete.length > PROCESS_PREVIEW_LENGTH;
   const visible = expanded
     ? complete
     : content.length > PROCESS_PREVIEW_LENGTH ? `${content.slice(0, PROCESS_PREVIEW_LENGTH)}\n…` : content;
-  const copy = async () => {
-    try { await navigator.clipboard.writeText(complete); setCopyStatus('copied'); }
-    catch { setCopyStatus('failed'); }
-  };
   const expandLabel = t(expanded ? 'chat.collapseOutput' : 'chat.expandOutput');
   return <>
     <div className="process-block-actions" role="toolbar" aria-label={t('chat.blockActions')}>
-      <button type="button" aria-label={t('common.copy')} title={t('common.copy')} onClick={() => void copy()}>
+      <button type="button" aria-label={t('common.copy')} title={t('common.copy')} onClick={() => void copy(complete)}>
         <Icon name={copyStatus === 'copied' ? 'check' : 'copy'} />
       </button>
       {long && <button type="button" aria-label={expandLabel} title={expandLabel} aria-expanded={expanded} onClick={() => setExpanded(value => !value)}>

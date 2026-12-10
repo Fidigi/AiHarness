@@ -38,6 +38,10 @@
 .side-history-controls button:is(:disabled, [aria-disabled='true']) { color: var(--text-secondary); opacity: .65; cursor: default; }
 @media (pointer: coarse) { .side-chat-close, .side-history-controls button { min-height: 44px; } .side-chat-close { min-width: 44px; } }
 .side-chat-history { flex: 1; min-height: 0; overflow-y: auto; overflow-wrap: anywhere; padding: .65rem; }
+.side-message-copy { display: flex; align-items: center; gap: .35rem; color: var(--text-secondary); }
+.side-message-copy button { display: inline-grid; place-items: center; min-width: 32px; min-height: 32px; padding: 0; border: 0; border-radius: 4px; background: transparent; color: inherit; cursor: pointer; }
+.side-message-copy button:is(:hover, :focus-visible) { color: var(--text-primary); background: var(--surface-hover); }
+@media (pointer: coarse) { .side-message-copy button { min-width: 44px; min-height: 44px; } }
 .side-chat-boundary { border-block-start: 1px solid var(--border-color, currentColor); padding: .5rem 0; }
 .side-chat-composer textarea { width: 100%; resize: vertical; min-height: 4rem; }
 @media (max-width: 760px) {
