@@ -1,0 +1,17 @@
+# Family control in a reader-narrowed desktop chat — 2026-12-10
+
+**Candidate:** `59277c5241cfec4d3c24dda739aba3b38540ec2a`, archive-built image manifest `sha256:ba75a43599a0bac886c7f392d252f9d9e377986cdd127fee58702e978fe5ca31`. VIS-02 and VIS-09 stay PARTIAL. This builds on the [constrained-reader qualification](../2026-12-10-reader-width/README.md).
+
+- When the desktop toolbar's content width is at most 21rem, the existing compact family icon and count replace its permanent text label. The localized accessible name, count, owner and expanded state do not change. The same popover docks below the full toolbar and inside the chat column, not under only the trigger; title wraps and Stop stays hit-testable while the family popover is open. The wide desktop label returns after the reader closes; the existing mobile rule is unchanged.
+- Frozen archive with pinned `build-inputs/plantuml.jar`: `make build-test IMAGE_TEST=ai-harness:v013-59277c52 PLANTUML_OFFLINE=1` and repository `make typecheck` passed with unchanged bundle budgets. With the [reader owner config](../2026-12-10-reader-width/reader-width-owner.config.ts), `e2e/keyboard-responsive.spec.ts e2e/files.spec.ts -g 'desktop file reader|layout |compact file layout|short landscape'` passed eight cases, including keyboard opening/Escape with focus retained and Stop reachability before and during the popover. Existing mobile file and short landscape cases ran separately.
+- On the final frozen image, the [settled config](../2026-12-09/settled.config.ts) and `e2e/conversation-live.spec.ts -g 'native /side stays'` passed one loopback-provider family/side journey on identical replay; it is a separate native navigation/lifecycle regression, not evidence that the file display fixture uses real files or runs.
+- Desktop-only intercepted display: place the [fixture](./narrow-family-display.spec.ts) and [config](./narrow-family-display.config.ts) into `e2e/` and select that config. Four passed. Reviewed [light EN](./59277c52/narrow-family-en-light.png), [dark EN](./59277c52/narrow-family-en-dark.png), [light FR](./59277c52/narrow-family-fr-light.png) and [dark FR](./59277c52/narrow-family-fr-dark.png): button focus and count remain visible; the heading wraps without an ellipsis, the panel and reader are adjacent, and Stop is separate above it. No golden replacement or fresh native AT claim.
+- Browser commands used `node --no-maglev --no-turbofan node_modules/@playwright/test/cli.js test … --workers=1 --retries=0 --reporter=list` on an isolated Docker bridge. [Checksums](./SHA256SUMS) cover fixtures, screenshots and unmodified commands.
+
+## Retained outcomes
+
+- First baseline probe used an exact name without the subagent count suffix and did not locate the button. The corrected probe on `dc741fef` exited 1 because the label remained visible in the narrow column.
+- `e6fd7d1f` built; seven other cases passed, but the narrow reader case failed because the 28rem popover had only approximately 48% visible area. `cb518a34` passed eight responsive cases, typecheck and four displays; [review](./intermediate/cb518a34-review.png) still showed a truncated French heading. The final placement and wrap passed without reducing the viewport-visibility assertions.
+- First final native-browser container exited 139 with no runner log. Retained separately from the identical image replay; no cause inferred.
+
+Open: complete toolbar control/focus matrix under native AT, actual 200% zoom and physical keyboard/OS coverage.
