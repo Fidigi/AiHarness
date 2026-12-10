@@ -80,7 +80,7 @@ test.describe('Sessions', () => {
     await expect(others).toHaveCount(24);
     await nav.getByRole('button', { name: 'More conversations', exact: true }).click();
     await expect(nav.getByRole('status')).toContainText('Library unavailable'); await expect(others).toHaveCount(24);
-    await nav.getByRole('button', { name: 'Refresh', exact: true }).click();
+    await nav.getByRole('button', { name: 'Retry library page', exact: true }).click();
     await expect(others).toHaveCount(40); await group.getByRole('button', { name: 'Next conversations' }).click();
     await expect(others).toHaveCount(3);
     await expect(others.last()).toHaveAttribute('href', '/chat/other-82?cwd=%2Fother'); expect(offsets).toEqual([0, 64, 64]);
@@ -265,9 +265,25 @@ test.describe('Sessions', () => {
         { role: 'user', content: 'Une aiguille très précise' },
       ])],
     });
+    let release!: () => void;
+    const gate = new Promise<void>(resolve => { release = resolve; });
+    await page.route('**/api/sessions/search?*', async route => {
+      const query = new URL(route.request().url()).searchParams.get('q');
+      if (query === 'refused-query') return route.fulfill({ status: 503, json: { error: 'Search unavailable' } });
+      if (query !== 'retired-query') return route.fallback();
+      await gate;
+      await route.fulfill({ json: { truncated: false, results: [{ sessionId: 'stale', title: 'Retired result', cwd: '/old', updatedAt: '2025-01-01T00:00:00Z' }] } });
+    });
     await page.goto('/');
-    await page.getByRole('searchbox', { name: 'Search conversations' }).fill('aiguille');
-    const results = page.locator('.search-results');
+    const search = page.getByRole('searchbox', { name: 'Search conversations' }), results = page.locator('.search-results');
+    const started = page.waitForRequest(r => new URL(r.url()).searchParams.get('q') === 'retired-query');
+    const retired = page.waitForEvent('requestfailed', { predicate: r => new URL(r.url()).searchParams.get('q') === 'retired-query' });
+    await search.fill('retired-query'); await started; await expect(results).toContainText('Loading');
+    try { await search.fill('refused-query'); await expect(results).toContainText('Search failed.'); } finally { release(); }
+    await retired;
+    await search.fill('no-matching-conversation'); await expect(results).toContainText('0 results');
+    await expect(results.getByRole('link')).toHaveCount(0);
+    await search.fill('aiguille');
     await expect(results).toContainText('Une aiguille très précise');
     await expect(results).toContainText('/workspace');
     await expect(results.locator('time')).toHaveAttribute('datetime', '2025-01-01T12:00:00.000Z');

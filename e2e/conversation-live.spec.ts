@@ -5,7 +5,7 @@ import { access, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promise
 import os from 'node:os';
 import path from 'node:path';
 import { JsonlSessionStore, SessionManager, type AgentRunSnapshot, type Message } from '@ai-harness/core';
-import { start, stop } from '../packages/server/dist/index.js';
+import { getSessionManager, start, stop } from '../packages/server/dist/index.js';
 import { expect, test as budgetTest, type Page } from './fixtures/test-budget';
 import { reserveQuota } from './fixtures/api-budget';
 
@@ -184,6 +184,39 @@ async function create(page: Page, title = 'Native conversation', checkout = cwd)
   const response = await page.request.post(`${base}/api/sessions`, { data: { cwd: checkout, title } }); expect(response.status()).toBe(201);
   return await response.json() as { id: string };
 }
+test('a thousand saved conversations reveal the selected checkout row without fetching neighboring histories', async ({ page }) => {
+  const checkout = await mkdtemp(path.join(root, 'large-library-')), manager = await getSessionManager();
+  const ids: string[] = [];
+  try {
+    for (let i = 0; i < 1001; i++) ids.push((await manager.create({ cwd: checkout, title: `Large library ${i}` })).id);
+    const selected = ids[137]!, marker = 'Selective catalogue needle';
+    const entry = await manager.addMessageWithId(selected, { role: 'user', content: marker }); expect(entry).toBeTruthy();
+    // Put the selected journal outside the first window without changing its identity.
+    for (const id of ids.slice(-54)) await manager.addMessage(id, { role: 'user', content: 'Unrelated journal body' });
+    const reads: string[] = [];
+    page.on('request', r => {
+      const match = /^\/api\/sessions\/([^/]+)(?:\/messages)?$/.exec(new URL(r.url()).pathname);
+      if (match && ids.includes(match[1]!)) reads.push(match[1]!);
+    });
+    const list = page.waitForResponse(r => { const url = new URL(r.url()); return url.pathname === '/api/sessions'
+      && url.searchParams.get('cwd') === checkout && url.searchParams.get('messageLimit') === '0'; });
+    await page.goto(`${base}/chat/${selected}?cwd=${encodeURIComponent(checkout)}`);
+    const summaries = await (await list).json(); expect(summaries).toHaveLength(1001);
+    expect(summaries.every((row: { messages: unknown[] }) => !row.messages.length)).toBe(true);
+    await openNavigation(page);
+    const nav = page.locator('.sidebar-nav'), active = nav.locator('[aria-current="page"]');
+    await expect(nav.locator('a.session-main')).toHaveCount(40); await expect(active).toContainText('Large library 137');
+    await expect(active).toBeInViewport();
+    const search = page.getByRole('searchbox', { name: 'Search conversations' }); await search.fill('needle "Selective catalogue"');
+    const hit = page.locator('.search-results').getByRole('link', { name: /Large library 137/ });
+    await expect(hit).toHaveAttribute('href', `/chat/${selected}?cwd=${encodeURIComponent(checkout)}#${entry}`);
+    expect(reads.every(id => id === selected)).toBe(true);
+  } finally {
+    await page.goto('about:blank');
+    for (const id of ids) await manager.delete(id);
+  }
+});
+
 test('project library follows exact checkout links and creates only a local project draft', async ({ page }) => {
   const other = await mkdtemp(path.join(root, 'other-library-project-'));
   const first = await create(page, 'Library source');

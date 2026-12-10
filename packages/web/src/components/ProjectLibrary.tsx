@@ -89,6 +89,6 @@ export default function ProjectLibrary({ workspace, inactive, refresh, organisat
     {!groups.size && children}
     {failedOffset !== undefined && <p role="status">{fr ? 'Bibliothèque indisponible.' : 'Library unavailable.'}</p>}
     {(failedOffset !== undefined || more !== undefined) && <button type="button" disabled={busy} onClick={() => owner.current && void load(failedOffset ?? more ?? 0, owner.current.signal)}>
-      {failedOffset !== undefined ? t('files.refresh') : fr ? 'Plus de conversations' : 'More conversations'}</button>}
+      {failedOffset !== undefined ? (fr ? 'Réessayer cette page' : 'Retry library page') : fr ? 'Plus de conversations' : 'More conversations'}</button>}
   </>;
 }
