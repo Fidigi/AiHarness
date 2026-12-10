@@ -307,7 +307,8 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout }: C
   }, [currentRun?.id, currentRun?.sessionId, currentRun?.phase, currentRun?.error, t]);
   const [history, setHistory] = useState<string[]>([]);
   const [historyIndex, setHistoryIndex] = useState(-1);
-  const [top, setTop] = useState<{ owner: string; kind: TopPanel }>();
+  const [top, setTop] = useState<{ owner: string; kind: TopPanel; familyHost?: HTMLDivElement }>();
+  const [sideFamilyHost, setSideFamilyHost] = useState<HTMLDivElement | null>(null);
   const topRequest = useRef(0), toolbar = useRef<HTMLElement>(null), topInvoker = useRef<HTMLElement | null>(null);
   const closeTop = () => { ++topRequest.current; setTop(undefined); };
   const dismissTop = () => { closeTop(); if (topInvoker.current?.isConnected) topInvoker.current.focus(); };
@@ -344,7 +345,8 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout }: C
   const interactionView = interactionLifetime.current.enter(queueInteractionViewKey(workspace?.id, workspace?.cwd, id, location.key,
     { pathname: location.pathname, search: location.search, hash: location.hash }));
   // Map selection navigates within this journal; other popovers belong to the exact address.
-  const activeTop = top && top.owner === (top.kind === 'map' ? configurationKey : interactionView) ? top.kind : undefined;
+  const activeTop = top && top.owner === (top.kind === 'map' ? configurationKey : interactionView)
+    && (top.kind !== 'agents' || top.familyHost === (sideFamilyHost ?? undefined)) ? top.kind : undefined;
   useEscapeLayer(!!activeTop, 'menu', dismissTop, toolbar);
   const interactionMount = useRef<symbol | undefined>(Symbol('interaction owner'));
   useLayoutEffect(() => {
@@ -1906,7 +1908,8 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout }: C
     const ticket = ++topRequest.current;
     const owns = () => ticket === topRequest.current && interactionAddressRef.current === interactionView;
     topInvoker.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    setTop({ owner: kind === 'map' ? configurationKey : interactionView, kind });
+    setTop({ owner: kind === 'map' ? configurationKey : interactionView, kind,
+      familyHost: kind === 'agents' ? sideFamilyHost ?? undefined : undefined });
     if (kind === 'branches') {
       setBranches([]);
       const result = await getSessionTree(currentSession.branchId || currentSession.id);
@@ -2136,7 +2139,7 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout }: C
               ? currentSession.parentId
               : currentSession.id}
             parentLinkId={currentSession.metadata?.subagent === true ? currentSession.parentId : undefined}
-            activeSide={activeSideMember} activePreview={childPreview}
+            activeSide={activeSideMember} activePreview={childPreview} host={sideFamilyHost}
             openSide={canOpenSide && !childPreview && !openedSide?.open ? focus => { closeTop(); showSide(true, undefined, undefined, focus); } : undefined}
             preview={canOpenSide ? child => { closeTop(); setPreview({ view: interactionView, child }); } : undefined} /></Suspense>}
           {!currentSession.draft && <Suspense fallback={null}><ConversationActions key={configurationKey} active={activeTop}
@@ -2543,7 +2546,7 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout }: C
         setPreview(undefined); toolbar.current?.querySelector<HTMLButtonElement>('.subagent-toggle')?.focus();
       }} /></Suspense>}
     {!childPreview && canOpenSide && sideKey && openedSide?.open && <Suspense fallback={null}><SideChatPanel key={interactionView} viewKey={sideKey} cwd={workspace!.cwd} parentId={currentSession.id}
-      onSelection={showSideMember} targetId={openedSide.id} targetMessageId={openedSide.id === sideTarget ? sideQuery.get('sideMessage') ?? undefined : undefined}
+      onSelection={showSideMember} familyHostRef={setSideFamilyHost} targetId={openedSide.id} targetMessageId={openedSide.id === sideTarget ? sideQuery.get('sideMessage') ?? undefined : undefined}
       seed={sidePanel?.view === interactionView ? sidePanel.seed : undefined}
       focusOnOpen={sidePanel?.view === interactionView && sidePanel.focusOnOpen}
       focusIntent={sideTabFocus} keyboardViewport={mobileKeyboard} reasoningOpen={preferences.reasoningOpen} close={keyboard => {

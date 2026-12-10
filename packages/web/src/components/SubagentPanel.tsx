@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import type { SubagentRunSnapshot } from '@ai-harness/core';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useI18n } from '../hooks/useI18n';
@@ -82,7 +83,7 @@ function terminal(status: SubagentRunSnapshot['status']): boolean {
   return ['completed', 'failed', 'stopped'].includes(status);
 }
 
-interface SubagentPanelProps { parentSessionId: string; parentLinkId?: string; open: boolean; toggle: () => void; close: () => void; preview?: (childId: string) => void; activeSide?: string; activePreview?: string; openSide?: (focus: boolean) => void }
+interface SubagentPanelProps { parentSessionId: string; parentLinkId?: string; open: boolean; toggle: () => void; close: () => void; preview?: (childId: string) => void; activeSide?: string; activePreview?: string; openSide?: (focus: boolean) => void; host?: HTMLElement | null }
 
 export function SubagentPanel(props: SubagentPanelProps) {
   const workspace = useSessionStore(state => state.workspace);
@@ -145,7 +146,7 @@ function ScopedSubagentPanel(props: SubagentPanelProps) {
   const attention = runs.filter(run => run.attention).length;
   const go = (sessionId: string) => navigate(`/chat/${encodeURIComponent(sessionId)}${workspace?.cwd ? `?cwd=${encodeURIComponent(workspace.cwd)}` : ''}`);
 
-  return (
+  const switcher = (
     <div className="subagent-switcher">
       {props.parentLinkId && (
         <button className="subagent-parent-link" aria-label={t('subagents.backToParent')} onClick={() => go(props.parentLinkId!)}>
@@ -205,4 +206,5 @@ function ScopedSubagentPanel(props: SubagentPanelProps) {
       )}
     </div>
   );
+  return props.host ? createPortal(switcher, props.host) : switcher;
 }

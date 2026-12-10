@@ -59,13 +59,21 @@ function readClosedTabs(viewKey: string): string[] {
 /** Removing the selected tab may restore focus in the exact replacement of its source route. */
 export type SideTabFocus = { from: string; to: string };
 
-export default function SideChatPanel({ cwd, viewKey, parentId, targetId, targetMessageId, seed, close, focusIntent, focusOnOpen, onSelection, keyboardViewport, reasoningOpen }: {
+export default function SideChatPanel({ cwd, viewKey, parentId, targetId, targetMessageId, seed, close, focusIntent, focusOnOpen, onSelection, familyHostRef, keyboardViewport, reasoningOpen }: {
   cwd: string; viewKey: string; parentId: string; targetId?: string; targetMessageId?: string; seed?: string; close: (keyboard?: boolean) => void;
-  focusIntent: RefObject<SideTabFocus | undefined>; focusOnOpen?: boolean; onSelection: (id?: string) => void; keyboardViewport: MobileKeyboardState; reasoningOpen: boolean;
+  focusIntent: RefObject<SideTabFocus | undefined>; focusOnOpen?: boolean; onSelection: (id?: string) => void;
+  familyHostRef: (host: HTMLDivElement | null) => void; keyboardViewport: MobileKeyboardState; reasoningOpen: boolean;
 }) {
   const { t } = useI18n(), location = useLocation(), navigate = useNavigate();
   const pane = useRef<HTMLElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
+  const [coversMain, setCoversMain] = useState(() => matchMedia('(max-width: 760px)').matches);
+  useEffect(() => {
+    const media = matchMedia('(max-width: 760px)');
+    const sync = () => setCoversMain(media.matches);
+    media.addEventListener('change', sync); sync();
+    return () => media.removeEventListener('change', sync);
+  }, []);
   useLayoutEffect(() => {
     if (focusOnOpen && document.activeElement === document.body) closeButton.current?.focus({ preventScroll: true });
   }, [focusOnOpen]);
@@ -192,6 +200,7 @@ export default function SideChatPanel({ cwd, viewKey, parentId, targetId, target
       onTitle={(id, title) => setRows(rows => rows.map(row => row.id === id ? { ...row, title } : row))}
       onDelete={(id, restoreFocus) => { setRows(rows => rows.filter(row => row.id !== id)); selectAfterTabRemoval(id, restoreFocus); }} />
       : (listed || !error) && <p role="status">{t(missing ? 'side.missing' : !listed ? 'common.loading' : rows.length ? 'side.closedTabs' : 'side.empty')}</p>}
+    {coversMain && listed && !missing && rows.length > 0 && !selected && <div className="side-family-host" ref={familyHostRef} />}
   </aside>;
 }
 
