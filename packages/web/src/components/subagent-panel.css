@@ -66,3 +66,16 @@
   .subagent-switcher:has(.subagent-parent-link) > .subagent-panel,
   .chat-toolbar:has(.subagent-parent-link) .conversation-actions-list[data-open='true'] { position: absolute; top: 100%; max-height: calc(100dvh - 8rem); }
 }
+@media (max-width: 400px) and (orientation: portrait) {
+  .chat-view:not([data-mobile-keyboard='true']) .chat-toolbar:has(.subagent-toggle):not(:has(.subagent-parent-link)) {
+    position: relative; flex-direction: column-reverse; align-items: stretch; gap: .2rem; padding: .2rem .55rem;
+    & .chat-toolbar-actions { min-height: 48px; margin-inline: 2.85rem; }
+    & .stop-button { margin-inline-start: auto; }
+    & small { max-width: 100%; }
+    & :is(.subagent-switcher, .conversation-actions) { position: static; }
+    & :is(.subagent-panel, .conversation-actions-list[data-open='true']) { position: absolute; top: 100%; max-height: calc(100dvh - 8rem); }
+  }
+  @media (pointer: coarse) {
+    .chat-toolbar:has(.subagent-toggle) .stop-button { min-width: 44px; min-height: 44px; }
+  }
+}

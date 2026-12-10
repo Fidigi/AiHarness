@@ -204,6 +204,24 @@ test('keeps the complete Stop target clear of the explorer at 320px in French', 
   const explorer = page.locator('.mobile-files');
   const stop = page.getByRole('button', { name: 'Arrêter le modèle', exact: true });
   await expect(stop).toBeInViewport({ ratio: 1 });
+  const toolbar = page.locator('.chat-toolbar');
+  const title = toolbar.getByText('Revue du projet', { exact: true });
+  const checkout = toolbar.getByText('/workspace', { exact: true });
+  for (const identity of [title, checkout]) expect(await identity.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+  for (const [trigger, popup] of [['.conversation-more', '.conversation-actions-list'], ['.subagent-toggle', '.subagent-panel']]) {
+    const control = toolbar.locator(trigger);
+    await control.press('Enter');
+    const menu = toolbar.locator(popup);
+    await expect(menu).toBeVisible();
+    expect((await menu.boundingBox())!.y).toBeGreaterThanOrEqual((await toolbar.boundingBox())!.y + (await toolbar.boundingBox())!.height);
+    await stop.click({ trial: true });
+    await page.keyboard.press('Escape');
+    await expect(control).toBeFocused();
+  }
+  await explorer.click();
+  await expect(page.getByRole('region', { name: 'Explorateur du workspace', exact: true })).toBeVisible();
+  await stop.click({ trial: true });
+  await explorer.click();
   const [stopBox, explorerBox] = await Promise.all([stop.boundingBox(), explorer.boundingBox()]);
   expect(stopBox!.x + stopBox!.width).toBeLessThanOrEqual(explorerBox!.x);
   expect(stopBox!.width).toBeGreaterThanOrEqual(44); expect(stopBox!.height).toBeGreaterThanOrEqual(44);
