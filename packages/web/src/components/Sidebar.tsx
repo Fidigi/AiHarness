@@ -558,7 +558,7 @@ function Sidebar({ isOpen, modal = false, inactive = false, takeCheckoutFocus, o
         <ProjectLibrary key={JSON.stringify([workspace?.id, workspace?.cwd, workspace?.operationTrusted])} workspace={workspace}
           inactive={inactive || (!workspace && !workspaceUnavailable)} refresh={libraryRefresh} organisation={organisation.state}
           archived={includeArchived} dirty={dirty} create={handleCreate}>
-        <CheckoutRows rows={visibleSessions} selected={selectedSessionId} inactive={inactive}>
+        <CheckoutRows rows={visibleSessions} cwd={workspace?.cwd ?? ''} selected={selectedSessionId} inactive={inactive}>
           {session => {
             const run = runs[session.id];
             const active = session.id === selectedSessionId;

@@ -1,13 +1,12 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import type { StoredSession } from '../store/session-store';
 import { useI18n } from '../hooks/useI18n';
 import { Icon } from './Icon';
 
 const size = 40;
 
-/** Page the active checkout's row controls, not its session store or its transcripts. */
-export default function CheckoutRows({ rows, selected, inactive, children }: {
-  rows: StoredSession[]; selected?: string | null; inactive: boolean; children: (row: StoredSession) => ReactNode;
+/** Page one checkout's row controls, not its session store or its transcripts. */
+export default function CheckoutRows<T extends { id: string }>({ rows, selected, inactive, cwd, children }: {
+  rows: T[]; selected?: string | null; inactive: boolean; cwd: string; children: (row: T) => ReactNode;
 }) {
   const { locale } = useI18n(), fr = locale.startsWith('fr');
   const [browsing, setBrowsing] = useState<{ selected?: string | null; page: number }>();
@@ -27,7 +26,7 @@ export default function CheckoutRows({ rows, selected, inactive, children }: {
   }, [inactive, last, page, home, index, selected]);
   const start = page * size;
   return <>
-    {last > 0 && <div className="checkout-pager">
+    {last > 0 && <div className="checkout-pager" role="group" aria-label={`${fr ? 'Pages de conversations' : 'Conversation pages'} · ${cwd}`}>
       <button type="button" disabled={!page} aria-label={fr ? 'Conversations précédentes' : 'Previous conversations'} onClick={() => browse(page - 1)}><Icon name="chevron-left" /></button>
       <small aria-live="polite">{start + 1}–{Math.min(start + size, rows.length)} / {rows.length}</small>
       <button type="button" disabled={page >= last} aria-label={fr ? 'Conversations suivantes' : 'Next conversations'} onClick={() => browse(page + 1)}><Icon name="chevron-right" /></button>

@@ -49,6 +49,15 @@ test.describe('Sessions', () => {
     const rows = Array.from({ length: 243 }, (_, index) => mockSession(`library-${index}`, `Conversation ${index}`));
     const api = await installMockApi(page, { sessions: rows });
     const selected = rows[178]!;
+    const foreign = Array.from({ length: 83 }, (_, i) => ({ id: `other-${i}`, familyId: `other-${i}`, title: `Other ${i}` }));
+    const offsets: number[] = [];
+    await page.route('**/api/workspaces/session-library?*', route => {
+      const offset = Number(new URL(route.request().url()).searchParams.get('offset'));
+      offsets.push(offset);
+      if (offset === 64 && offsets.filter(i => i === 64).length === 1) return route.fulfill({ status: 503, json: { error: 'Temporary catalogue failure' } });
+      return route.fulfill({ json: { checkouts: [{ cwd: '/other', projectId: 'other', projectName: 'Another project', missing: false,
+        sessions: offset ? foreign.slice(63) : foreign.slice(0, 64) }], ...(offset ? {} : { next: 64 }) } });
+    });
     await page.goto(`/chat/${selected.id}?cwd=%2Fworkspace`);
     const nav = page.locator('.sidebar-nav');
     const links = nav.locator('.library-checkout a.session-main');
@@ -64,6 +73,18 @@ test.describe('Sessions', () => {
     expect(new URL(page.url()).pathname).toBe(`/chat/${selected.id}`);
     const neighborReads = api.requests.filter(r => /^\/api\/sessions\/library-\d+(?:\/messages)?$/.test(r.path) && !r.path.startsWith(`/api/sessions/${selected.id}`));
     expect(neighborReads).toEqual([]);
+    await nav.getByRole('button', { name: 'Another project', exact: true }).click();
+    const group = nav.locator('.library-project').filter({ has: page.getByRole('button', { name: 'Another project', exact: true }) });
+    const others = group.locator('a.session-main'); await expect(others).toHaveCount(40);
+    await group.getByRole('button', { name: 'Next conversations' }).click();
+    await expect(others).toHaveCount(24);
+    await nav.getByRole('button', { name: 'More conversations', exact: true }).click();
+    await expect(nav.getByRole('status')).toContainText('Library unavailable'); await expect(others).toHaveCount(24);
+    await nav.getByRole('button', { name: 'Refresh', exact: true }).click();
+    await expect(others).toHaveCount(40); await group.getByRole('button', { name: 'Next conversations' }).click();
+    await expect(others).toHaveCount(3);
+    await expect(others.last()).toHaveAttribute('href', '/chat/other-82?cwd=%2Fother'); expect(offsets).toEqual([0, 64, 64]);
+    expect(new URL(page.url()).pathname).toBe(`/chat/${selected.id}`);
   });
 
   test('hydrate la liste et ouvre une conversation existante', async ({ page }) => {

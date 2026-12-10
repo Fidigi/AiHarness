@@ -5,6 +5,7 @@ import { apiFetch } from '../services/api-transport';
 import { useI18n } from '../hooks/useI18n';
 import { SessionLink } from './session-links';
 import { Icon } from './Icon';
+import CheckoutRows from './CheckoutRows';
 
 /** A catalogue is not the active session store. Follow foreign links through normal cwd bootstrap. */
 export default function ProjectLibrary({ workspace, inactive, refresh, organisation, archived, dirty, create, children }: {
@@ -35,10 +36,12 @@ export default function ProjectLibrary({ workspace, inactive, refresh, organisat
   }, [inactive, refresh]);
 
   const byCwd = new Map<string, SessionLibraryCheckout>();
+  const idsByCwd = new Map<string, Set<string>>();
   for (const page of pages) for (const checkout of page.checkouts) {
-    const prior = byCwd.get(checkout.cwd);
-    if (!prior) byCwd.set(checkout.cwd, { ...checkout, sessions: [...checkout.sessions] });
-    else for (const row of checkout.sessions) if (!prior.sessions.some(item => item.id === row.id)) prior.sessions.push(row);
+    let prior = byCwd.get(checkout.cwd);
+    if (!prior) { prior = { ...checkout, sessions: [] }; byCwd.set(checkout.cwd, prior); idsByCwd.set(checkout.cwd, new Set()); }
+    const ids = idsByCwd.get(checkout.cwd)!;
+    for (const row of checkout.sessions) if (!ids.has(row.id)) { ids.add(row.id); prior.sessions.push(row); }
   }
   if (workspace && !byCwd.has(workspace.cwd)) byCwd.set(workspace.cwd, { cwd: workspace.cwd, sessions: [], missing: false,
     branch: workspace.git?.branch, projectId: ((workspace.operationTrusted ?? workspace.trusted) && workspace.git?.projectId) || `cwd:${workspace.cwd}`,
@@ -72,13 +75,14 @@ export default function ProjectLibrary({ workspace, inactive, refresh, organisat
         {open && members.map(checkout => <div key={checkout.cwd} className="library-checkout">
           <header><small title={checkout.cwd}>{checkout.branch || checkout.cwd}{checkout.missing && ` · ${fr ? 'Introuvable' : 'Unavailable'}`}</small>
             {members.length > 1 && plus(checkout)}</header>
-          {checkout.cwd === workspace?.cwd ? children : <ul>{checkout.sessions.filter(row => archived || row.running || !families.get(row.familyId)?.archived)
-            .sort((a, b) => Number(!!families.get(b.familyId)?.pinned) - Number(!!families.get(a.familyId)?.pinned)).map(row =>
+          {checkout.cwd === workspace?.cwd ? children : <CheckoutRows inactive={inactive} cwd={checkout.cwd}
+            rows={checkout.sessions.filter(row => archived || row.running || !families.get(row.familyId)?.archived)
+              .sort((a, b) => Number(!!families.get(b.familyId)?.pinned) - Number(!!families.get(a.familyId)?.pinned))}>{row =>
               <li key={row.id}><SessionLink className="session-main" sessionId={row.id} cwd={checkout.cwd} reloadDocument
                 target={dirty ? '_blank' : undefined} rel={dirty ? 'noopener noreferrer' : undefined}>
                 <span className="session-title">{families.get(row.familyId)?.pinned && <Icon name="star" />}<span className="session-title-text">{row.title || t('sidebar.untitled')}</span></span>
                 {row.running ? <small>{t('session.running')}</small> : dirty && <Icon name="external-link" />}
-              </SessionLink></li>)}</ul>}
+              </SessionLink></li>}</CheckoutRows>}
         </div>)}
       </section>;
     })}
