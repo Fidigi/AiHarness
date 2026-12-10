@@ -50,7 +50,7 @@ test.describe('Sessions', () => {
       index === 70 ? [{ role: 'user', content: 'Conversation 70' }] : []));
     const api = await installMockApi(page, { sessions: rows });
     const selected = rows[178]!;
-    const foreign = Array.from({ length: 83 }, (_, i) => ({ id: `other-${i}`, familyId: `other-${i}`, title: `Other ${i}` }));
+    const foreign = Array.from({ length: 83 }, (_, i) => ({ id: `other-${i}`, familyId: `other-${i}`, title: `Other ${i}`, running: i === 0 }));
     const offsets: number[] = [];
     await page.route('**/api/workspaces/session-library?*', route => {
       const offset = Number(new URL(route.request().url()).searchParams.get('offset'));
@@ -77,6 +77,10 @@ test.describe('Sessions', () => {
     await nav.getByRole('button', { name: 'Another project', exact: true }).click();
     const group = nav.locator('.library-project').filter({ has: page.getByRole('button', { name: 'Another project', exact: true }) });
     const others = group.locator('a.session-main'); await expect(others).toHaveCount(40);
+    const running = others.first().getByRole('img', { name: 'Agent running' });
+    await expect(running).toBeVisible();
+    await expect(others.first()).toHaveAccessibleName(/Other 0.*Agent running/);
+    expect(await running.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
     await group.getByRole('button', { name: 'Next conversations' }).click();
     await expect(others).toHaveCount(24);
     await nav.getByRole('button', { name: 'More conversations', exact: true }).click();
@@ -196,10 +200,11 @@ test.describe('Sessions', () => {
     await expect(foreground).toHaveAttribute('href', '/chat/foreground?cwd=%2Fworkspace');
     await foreground.click();
     const backgroundRow = page.locator('.session-row').filter({ hasText: 'Background run' });
-    await expect(backgroundRow.getByLabel('Agent running')).toBeVisible();
+    await expect(backgroundRow.getByRole('img', { name: 'Agent running' })).toBeVisible();
     api.setRunPhase('background', 'failed');
-    await expect(backgroundRow.getByLabel('Needs attention')).toBeVisible({ timeout: 7_000 });
-    await expect(backgroundRow.getByLabel('Unread activity')).toBeVisible();
+    await expect(backgroundRow.getByRole('img', { name: 'Needs attention' })).toBeVisible({ timeout: 7_000 });
+    await expect(backgroundRow.getByRole('img', { name: 'Unread activity' })).toBeVisible();
+    await expect(backgroundRow.getByRole('img', { name: 'Agent running' })).toHaveCount(0);
 
     await backgroundRow.locator('.session-main').click();
     await expect(backgroundRow.getByLabel('Needs attention')).toHaveCount(0);

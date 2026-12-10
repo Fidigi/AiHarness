@@ -35,6 +35,7 @@ import { isPlainLinkActivation, projectLinkTo, SessionLink, sessionLinkTo, type 
 import { sessionLinkMessages } from './session-link-messages';
 
 import SessionRowCopyMenu from './SessionRowCopyMenu';
+import SessionRowStatus from './SessionRowStatus';
 import ProjectLibrary from './ProjectLibrary';
 import CheckoutRows from './CheckoutRows';
 import WorktreeForm from './WorktreeForm';
@@ -568,9 +569,9 @@ function Sidebar({ isOpen, modal = false, inactive = false, takeCheckoutFocus, o
               <span className="session-title">
                 {familyState.get(sidebarFamilyId(session))?.pinned && <span aria-label={organisationCopy.pinned}>★</span>}
                 {familyState.get(sidebarFamilyId(session))?.archived && <span aria-label={organisationCopy.archived}>▤</span>}
-                {run && !['completed', 'failed', 'stopped'].includes(run.phase) && <span aria-label={t('session.running')}>●</span>}
-                {session.attention && <span aria-label={t('session.attention')}>!</span>}
-                {session.unread && !sidebarReadCovers(session.unreadCheckpoint, reads.get(session.id)) && <span className="session-unread" aria-label={t('session.unread')}>●</span>}
+                {run && !['completed', 'failed', 'stopped'].includes(run.phase) && <SessionRowStatus state="running" />}
+                {session.attention && <SessionRowStatus state="attention" />}
+                {session.unread && !sidebarReadCovers(session.unreadCheckpoint, reads.get(session.id)) && <SessionRowStatus state="unread" />}
                 <span className="session-title-text">{session.title || t('sidebar.untitled')}</span>
               </span>
               <small>{session.messagePage?.total ?? session.messages.length} · {relativeDate(session.updatedAt, locale)}</small>

@@ -77,7 +77,7 @@
 .sidebar-nav li .session-main { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .3rem; min-width: 0; min-height: 32px; flex: 1; padding: .3rem .5rem; }
 .session-main span, .session-main small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .session-main .session-title { display: flex; align-items: center; gap: .2rem; }
-.session-unread { color: var(--text-link); font-size: .65rem; }
+.session-row-status { flex: none; width: 1em; height: 1em; color: var(--text-link); }
 .session-main small { max-width: 6em; color: var(--text-secondary); }
 .session-actions { display: flex; align-items: center; visibility: hidden; }
 .session-row:hover .session-actions, .session-row:focus-within .session-actions, li.active .session-actions { visibility: visible; }
