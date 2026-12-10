@@ -333,7 +333,9 @@ function Sidebar({ isOpen, modal = false, inactive = false, takeCheckoutFocus, o
       if (!current()) return;
     }
     if (!result.success) setCheckoutError(result.code === 'locked-worktree'
-      ? (locale.startsWith('fr') ? 'Ce worktree est verrouillé.' : 'The worktree is locked.') : result.error || t('workspace.worktreeDeleteFailed'));
+      ? (locale.startsWith('fr') ? 'Ce worktree est verrouillé.' : 'The worktree is locked.') : result.code === 'worktree-occupied'
+        ? (locale.startsWith('fr') ? 'Arrêtez le travail actif dans ce répertoire avant de le retirer.' : 'Stop the active work in this checkout before removing it.')
+        : result.error || t('workspace.worktreeDeleteFailed'));
     else setWorktrees(items => items.filter(item => item.path !== tree.path));
   };
 

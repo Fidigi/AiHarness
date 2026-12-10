@@ -353,7 +353,9 @@ export async function createRuntimeServices(
       if (next.level !== previous.level && current()) await emit('selection:thinking',{sessionId:id,level:next.level,previousLevel:previous.level});
     };
   }
+  const retainCheckoutUse = (cwd: string) => workspaceManager.retainCheckoutUse(cwd);
   const agentRuntime:AgentRuntime = new AgentRuntime({
+    retainCheckoutUse,
     ...(exclusiveHost ? {} : {
       enableMarkdownDisplay:true,
       authorizeSideChat: async (cwd: string) => await workspaceManager.resolve(cwd, { kind: 'directory' }) === cwd
@@ -434,6 +436,7 @@ export async function createRuntimeServices(
     })).systemPrompt,
     value => proxy.redactText(value),
     value => proxy.redactJson(value),
+    retainCheckoutUse,
   );
   const providerAdministration = new ProviderAdministration(configurationStore, oldId => assertProviderReferenceOwners({
     oldId,
@@ -721,6 +724,7 @@ export async function createRuntimeServices(
   });
 
   const commandRuntime = new CommandRuntime(sessionManager, {
+    retainCheckoutUse,
     intercept: operation => {
       const session = sessionManager.get(operation.sessionId), hostControl = agentRuntime.captureHostControl(operation.signal,session)(operation.sessionId);
       const registry=agentRuntime.getSessionExtensionRegistry(operation.sessionId);
@@ -743,6 +747,7 @@ export async function createRuntimeServices(
     createTextRedactor: () => proxy.getCredentialRedactor().createStream(),
   });
   const terminalRuntime = new TerminalRuntime({
+    retainCheckoutUse,
     createRedactionStream: () => proxy.getCredentialRedactor().createStream(),
   });
   const disposeSessionRegistry=(registry:ExtensionRegistry)=>{

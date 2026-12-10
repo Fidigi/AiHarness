@@ -19,11 +19,12 @@ function sendWorkspacePathError(response: Response, error: unknown): boolean {
   if (!(error instanceof WorkspacePathError)) return false;
   const status = error.code === 'OUTSIDE_ALLOWED_ROOTS' ? 403
     : error.code === 'NOT_FOUND' ? 404
-      : ['ALREADY_EXISTS', 'FORCE_REQUIRED', 'MAIN_WORKTREE', 'LOCKED_WORKTREE', 'GIT_ERROR'].includes(error.code) ? 409 : 400;
+      : ['ALREADY_EXISTS', 'FORCE_REQUIRED', 'MAIN_WORKTREE', 'LOCKED_WORKTREE', 'WORKTREE_OCCUPIED', 'GIT_ERROR'].includes(error.code) ? 409 : 400;
   const code = error.code.toLowerCase().replaceAll('_', '-');
   const message = error.code === 'ALREADY_EXISTS' ? 'A file or directory already has this name.'
     : error.code === 'MAIN_WORKTREE' ? 'The main worktree cannot be removed.'
     : error.code === 'LOCKED_WORKTREE' ? 'The worktree is locked.'
+    : error.code === 'WORKTREE_OCCUPIED' ? 'Stop the active work in this checkout before removing it.'
     : error.code === 'FORCE_REQUIRED' ? 'Worktree removal requires force confirmation.'
       : error.code === 'OUTSIDE_ALLOWED_ROOTS' ? 'The path is outside the allowed workspace roots.'
         : error.code === 'NOT_FOUND' ? 'The workspace path was not found.'
@@ -249,7 +250,15 @@ export function createWorkspaceRouter(
         response.status(409).json({ error: 'Workspace non approuvé.', code: 'PROJECT_TRUST_REQUIRED' });
         return;
       }
-      await services.workspaceManager.removeWorktree(canonical, path, Boolean(force));
+      const revoked = new Error('Workspace non approuvé.');
+      try {
+        await services.workspaceManager.removeWorktree(canonical, path, Boolean(force), async () => {
+          if (await services.workspaceManager.resolve(canonical, { kind: 'directory' }) !== canonical || !await services.trustManager.isTrusted(canonical)) throw revoked;
+        });
+      } catch (error) {
+        if (error !== revoked) throw error;
+        response.status(409).json({ error: revoked.message, code: 'PROJECT_TRUST_REQUIRED' }); return;
+      }
       response.json({ success: true });
     } catch (error) {
       if (!sendWorkspacePathError(response, error)) next(error);

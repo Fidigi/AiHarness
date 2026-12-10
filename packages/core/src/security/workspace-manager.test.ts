@@ -146,7 +146,14 @@ describe('WorkspaceManager', () => {
     await expect(manager.removeWorktree(repository, worktreeLink)).rejects
       .toMatchObject<Partial<WorkspacePathError>>({ code: 'FORCE_REQUIRED' });
     const branchHead = (await execFileAsync('git', ['-C', worktree, 'rev-parse', 'HEAD'])).stdout.trim();
-    await manager.removeWorktree(repository, worktreeLink, true);
+    const nested = path.join(worktree, 'nested'); await mkdir(nested);
+    const stop = manager.retainCheckoutUse(nested), otherUser = manager.retainCheckoutUse(repository);
+    await expect(manager.removeWorktree(repository, worktreeLink, true)).rejects.toMatchObject({ code: 'WORKTREE_OCCUPIED' });
+    stop();
+    await manager.removeWorktree(repository, worktreeLink, true, async () => {
+      expect(() => manager.retainCheckoutUse(nested)).toThrow('Le worktree est utilisé.');
+    });
+    otherUser();
     expect((await manager.listWorktrees(repository)).some(item => item.path === worktree)).toBe(false);
     expect((await execFileAsync('git', ['-C', repository, 'rev-parse', '--verify', 'refs/heads/feature/test'])).stdout.trim()).toBe(branchHead);
 

@@ -344,6 +344,8 @@ test('parallel worktrees: reopening B and stopping its run keeps A streaming and
       expect(run.status(), await run.text()).toBe(202);
       await expect.poll(() => calls.get(session.id)).toBe(1);
     }
+    const busy = await page.request.delete(`${base}/api/workspaces/worktrees`, { data: { cwd: main, path: linked, confirm: true, force: true } });
+    expect(busy.status()).toBe(409); expect(await busy.json()).toMatchObject({ code: 'worktree-occupied' });
     await page.goto(`${base}/chat/${a.id}?cwd=${encodeURIComponent(main)}`);
     await expect(page.getByRole('log')).toContainText('Live reading prefix.');
     const draft = page.getByRole('textbox', { name: 'Message composer', exact: true });
@@ -366,6 +368,9 @@ test('parallel worktrees: reopening B and stopping its run keeps A streaming and
       await expect.poll(async () => (await state(page, b.id)).run.phase).toBe('stopped');
     } finally { await tab.close(); }
     await expect(draft).toHaveValue('Follow up in A only');
+    expect((await state(page, a.id)).run.phase).toBe('streaming');
+    const idle = await page.request.delete(`${base}/api/workspaces/worktrees`, { data: { cwd: main, path: linked, confirm: true } });
+    expect(idle.status()).toBe(200); await expect(access(linked)).rejects.toMatchObject({ code: 'ENOENT' });
     expect((await state(page, a.id)).run.phase).toBe('streaming');
     await gate(`${a.id}-finish`); await expect(page.getByRole('log')).toContainText('Canonical reading complete.');
     expect(calls.get(a.id)).toBe(1); expect(calls.get(b.id)).toBe(1);

@@ -97,6 +97,7 @@ export interface StartAgentRunRequest {
 }
 
 export interface AgentRuntimeOptions {
+  retainCheckoutUse?: (cwd: string) => () => void;
   /** Explicit host composition; no automatic SDK/provider/default discovery. */
   resolveHostControlRequest?(session: Session, signal: AbortSignal): Promise<Omit<StartAgentRunRequest, 'sessionId' | 'cwd' | 'input' | 'trigger' | 'signal' | 'admissionOnly'>>;
   resolveHostControlCwd?(cwd: string): Promise<string>;
@@ -318,7 +319,10 @@ export class AgentRuntime {
   private readonly mcpHost?: McpSessionHost;
   private readonly authorizeSideChat?: AgentRuntimeOptions['authorizeSideChat'];
 
+  private readonly retainCheckoutUse?: AgentRuntimeOptions['retainCheckoutUse'];
+
   constructor(options: AgentRuntimeOptions) {
+    this.retainCheckoutUse = options.retainCheckoutUse;
     this.sessionManager = options.sessionManager;
     this.hostControlOptions = {readHostCatalogue:options.readHostCatalogue, readHostSettings:options.readHostSettings, resolveHostControlRequest: options.resolveHostControlRequest, resolveHostControlCwd: options.resolveHostControlCwd, resolveHostSelection: options.resolveHostSelection, applyHostSelection: options.applyHostSelection };
     this.extensionRegistry = options.extensionRegistry;
@@ -438,6 +442,7 @@ export class AgentRuntime {
       }
       if (!sideCurrent()) throw sideUnavailable();
     };
+    const releaseCheckout = this.retainCheckoutUse?.(effectiveRequest.cwd);
     let settleAdmission!:(completion?:Promise<void>)=>void;
     this.starting.set(session.id,new Promise<void>(resolve=>{settleAdmission=resolve;}));
     const widgetRevision=registry.getUIRevision(),widgetEpoch=this.captureSessionExtensionSignal(session);
@@ -551,13 +556,14 @@ export class AgentRuntime {
         detach();
         active.settled = true;
         active.resolveCompletion();
+        releaseCheckout?.();
         releaseWork();
       });
       return this.redactJson(cloneSnapshot(snapshot));
     } finally {
       releaseAdmission();
       this.starting.delete(session.id);
-      if (!admitted) { settleAdmission();detach(); }
+      if (!admitted) { releaseCheckout?.();settleAdmission();detach(); }
     }
   }
 

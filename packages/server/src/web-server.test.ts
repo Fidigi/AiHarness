@@ -2006,6 +2006,21 @@ describe('combined Web server', () => {
     expect((await stat(checkout)).isDirectory()).toBe(true);
     await execFileAsync('git', ['-C', repository, 'worktree', 'unlock', checkout]);
     await writeFile(path.join(checkout, 'local-change.txt'), 'uncommitted');
+    const post = (route: string, body: unknown) => fetch(`${baseUrl}${route}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const remove = (force: boolean) => fetch(`${baseUrl}/api/workspaces/worktrees`, { method: 'DELETE', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ cwd: repository, path: checkout, confirm: true, force }) });
+    const pty = await post('/api/terminals', { cwd: checkout }); expect(pty.status).toBe(201);
+    const terminalId = (await pty.json()).id;
+    try {
+      const occupied = await remove(true); expect(occupied.status).toBe(409); expect(await occupied.json()).toMatchObject({ code: 'worktree-occupied' });
+    } finally { await fetch(`${baseUrl}/api/terminals/${terminalId}`, { method: 'DELETE' }); }
+    await expect.poll(async () => (await (await remove(false)).json()).code).toBe('force-required');
+    const shell = await post('/api/agent/commands', { cwd: checkout, sessionId: linkedChat, command: 'while [ ! -f release-shell ]; do sleep 0.1; done' });
+    expect(shell.status).toBe(202); const commandId = (await shell.json()).id;
+    try {
+      for (const force of [false, true]) { const occupied = await remove(force); expect(occupied.status).toBe(409); expect(await occupied.json()).toMatchObject({ code: 'worktree-occupied' }); }
+    } finally { await writeFile(path.join(checkout, 'release-shell'), 'done'); }
+    await expect.poll(async () => (await (await fetch(`${baseUrl}/api/agent/commands/${commandId}`)).json()).status).toBe('completed');
     const refused = await fetch(`${baseUrl}/api/workspaces/worktrees`, {
       method: 'DELETE', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ cwd: repository, path: checkout, confirm: true }),
