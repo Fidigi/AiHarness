@@ -61,10 +61,14 @@ for (const [locale, theme] of [['en', 'dark'], ['fr', 'light']] as const) {
     const download = files.locator('.file-viewer footer a[download]');
     await expect(download).toBeInViewport({ ratio: 1 });
     await download.click({ trial: true });
+    await explorer.evaluate(button => button.addEventListener('focus', () => {
+      button.dataset.expandedOnFocus = button.getAttribute('aria-expanded') ?? '';
+    }, { once: true }));
     const closeMark = desktop.mark();
     await desktop.key('Escape');
     await expect(files).toHaveCount(0);
     await expect(explorer).toBeFocused();
+    await expect(explorer).toHaveAttribute('data-expanded-on-focus', 'false');
     await desktop.capture('files-closed-focus-200');
     if (!fr) {
       await desktop.spoken(closeMark, 'Workspace explorer collapsed push button');

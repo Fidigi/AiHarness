@@ -3,6 +3,7 @@
 // ============================================================
 
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { Routes, Route, useLocation, useNavigate } from 'react-router-dom';
 import ChatView from './components/ChatView';
 import { Icon } from './components/Icon';
@@ -264,8 +265,11 @@ function App() {
     if (paletteOpen) setPaletteOpen(false);
     else if (sidebarOpen) setSidebarOpen(false);
     else if (filesOpen && isNarrow) {
-      if (document.activeElement?.closest('.workspace-panel, .workspace-panel-loading')) mobileFiles.current?.focus();
-      setFilesOpen(false);
+      if (document.activeElement?.closest('.workspace-panel, .workspace-panel-loading')) {
+        // Publish the collapsed state before AT observes focus on the trigger.
+        flushSync(() => setFilesOpen(false));
+        mobileFiles.current?.focus();
+      } else setFilesOpen(false);
     }
     else if (location.pathname.startsWith('/settings')) navigate(lastChatAddress.current);
     else return false;
