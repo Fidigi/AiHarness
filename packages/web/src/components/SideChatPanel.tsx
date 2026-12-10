@@ -44,9 +44,10 @@ function readClosedTabs(viewKey: string): string[] {
   } catch { return []; }
 }
 
-export default function SideChatPanel({ cwd, viewKey, parentId, targetId, targetMessageId, seed, close, changeAddress, onSelection }: {
+export default function SideChatPanel({ cwd, viewKey, parentId, targetId, targetMessageId, seed, close, changeAddress, onSelection, restoreTabFocus }: {
   cwd: string; viewKey: string; parentId: string; targetId?: string; targetMessageId?: string; seed?: string; close: (keyboard?: boolean) => void;
-  changeAddress: (id?: string) => void; onSelection: (id?: string) => void;
+  changeAddress: (id?: string, afterClose?: boolean) => void; onSelection: (id?: string) => void;
+  restoreTabFocus?: (button?: HTMLButtonElement) => void;
 }) {
   const { t } = useI18n();
   const pane = useRef<HTMLElement>(null);
@@ -110,7 +111,10 @@ export default function SideChatPanel({ cwd, viewKey, parentId, targetId, target
     finally { if (!signal.aborted) setCreating(false); }
   };
   const tabs = rows.filter(row => !closed.includes(row.id));
-  const select = (id?: string) => { setError(undefined); setMissing(false); setSelected(id); changeAddress(id); };
+  useEffect(() => {
+    if (listed && restoreTabFocus) restoreTabFocus(!missing && selected && selected === targetId ? tabButtons.current.get(selected) : undefined);
+  }, [listed, missing, selected, targetId, restoreTabFocus]);
+  const select = (id?: string, afterClose?: boolean) => { setError(undefined); setMissing(false); setSelected(id); changeAddress(id, afterClose); };
   return <aside ref={pane} className="side-chat-panel" aria-label={t('side.title')}>
     <header><strong>{t('side.title')}</strong><button className="side-chat-close" type="button" onClick={() => close()}
       aria-label={t('side.close')} title={t('side.close')}><Icon name="close" /></button></header>
@@ -121,7 +125,7 @@ export default function SideChatPanel({ cwd, viewKey, parentId, targetId, target
       {selected && <button type="button" aria-label={t('side.closeTab')} onClick={() => {
         const next = tabs.find(row => row.id !== selected)?.id;
         (next ? tabButtons.current.get(next) : newTab.current)?.focus();
-        rememberClosed([...closed, selected]); select(next);
+        rememberClosed([...closed, selected]); select(next, true);
       }}><Icon name="close" /></button>}
       <button ref={newTab} type="button" disabled={creating} onClick={() => void create()}>{t('side.new')}</button>
     </div>

@@ -316,6 +316,7 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout }: C
   const [preview, setPreview] = useState<{ view: string; child: string }>();
   const [sideMember, setSideMember] = useState<{ view: string; id: string }>();
   const openingSide = useRef<AbortController | undefined>(undefined);
+  const sideTabFocus = useRef<{ from: string; to: string } | undefined>(undefined);
   const [commandRun, setCommandRun] = useState<CommandSnapshot>();
   const [paletteFrame, setPaletteFrame] = useState<{view:string;items:PaletteItem[]}>();
   const paletteRequest=useRef(0);
@@ -1226,6 +1227,13 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout }: C
     && (workspace.operationTrusted ?? workspace.trusted));
   const sideQuery = new URLSearchParams(location.search);
   const sideTarget = sideQuery.get('side') ?? undefined;
+  const focusIntent = sideTabFocus.current;
+  const arrivingSideFocus = focusIntent && location.key !== focusIntent.from
+    && location.state?.sideTabFocusFrom === focusIntent.from
+    && `${location.pathname}${location.search}${location.hash}` === focusIntent.to;
+  useEffect(() => {
+    if (focusIntent && location.key !== focusIntent.from && !arrivingSideFocus) sideTabFocus.current = undefined;
+  }, [focusIntent, location.key, arrivingSideFocus]);
   const canOpenSide = !!currentSession && !currentSession.draft && !currentSession.sideChat && currentSession.metadata?.subagent !== true && workspaceOperationTrusted;
   const sideKey = canOpenSide ? `aih-side-view:${JSON.stringify([workspace!.cwd, currentSession.id])}` : undefined;
   const savedSide = useMemo(() => sideKey && readSidePreference(sideKey) === 'open' ? { open: true, id: undefined } : undefined, [sideKey, interactionView]);
@@ -2532,9 +2540,18 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout }: C
     {!childPreview && canOpenSide && sideKey && openedSide?.open && <Suspense fallback={null}><SideChatPanel key={interactionView} viewKey={sideKey} cwd={workspace!.cwd} parentId={currentSession.id}
       onSelection={showSideMember} targetId={openedSide.id} targetMessageId={openedSide.id === sideTarget ? sideQuery.get('sideMessage') ?? undefined : undefined}
       seed={sidePanel?.view === interactionView ? sidePanel.seed : undefined}
-      changeAddress={next => {
-        if (sideTarget && next !== sideTarget) navigate(sessionLinkTo(currentSession.id, workspace!.cwd, undefined, next), { replace: true });
+      restoreTabFocus={arrivingSideFocus ? button => {
+        if (sideTabFocus.current !== focusIntent) return;
+        sideTabFocus.current = undefined;
+        if (document.activeElement === document.body) button?.focus({ preventScroll: true });
+      } : undefined}
+      changeAddress={(next, afterClose) => {
+        if (!sideTarget || next === sideTarget) return;
+        const to = sessionLinkTo(currentSession.id, workspace!.cwd, undefined, next);
+        sideTabFocus.current = next && afterClose ? { from: location.key, to } : undefined;
+        navigate(to, { replace: true, state: sideTabFocus.current ? { sideTabFocusFrom: location.key } : undefined });
       }} close={keyboard => {
+        sideTabFocus.current = undefined;
         showSide(false);
         if (keyboard) textareaRef.current?.focus({ preventScroll: true });
       }} /></Suspense>}
