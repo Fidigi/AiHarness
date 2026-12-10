@@ -168,11 +168,19 @@ test.describe('Sessions', () => {
     const api = await installMockApi(page, { sessions: [...sessions, outside] });
     await page.goto('/');
 
-    await expect(page.locator('.session-row')).toHaveCount(140);
-    await expect(page.getByRole('link', { name: 'Other workspace' })).toHaveCount(0);
     const navigation = page.getByRole('navigation', { name: 'Conversations' });
+    const links = navigation.locator('.session-row a.session-main');
+    const next = navigation.getByRole('button', { name: 'Next conversations', exact: true });
     await expect.poll(() => navigation.evaluate(element => element.scrollHeight > element.clientHeight)).toBe(true);
-    const last = page.getByRole('link', { name: 'Conversation 140' });
+    for (let start = 0; start < sessions.length; start += 40) {
+      if (start) await next.click();
+      const expected = sessions.slice(start, start + 40).map(row => `/chat/${row.id}?cwd=%2Fworkspace`);
+      await expect(links).toHaveCount(expected.length);
+      expect(await links.evaluateAll(rows => rows.map(row => row.getAttribute('href')))).toEqual(expected);
+      await expect(navigation.getByRole('link', { name: 'Other workspace' })).toHaveCount(0);
+    }
+    await expect(next).toBeDisabled();
+    const last = navigation.getByRole('link', { name: 'Conversation 140' });
     await expect(last).toHaveAttribute('href', '/chat/listed-139?cwd=%2Fworkspace');
     await last.scrollIntoViewIfNeeded();
     await last.click();
@@ -182,8 +190,9 @@ test.describe('Sessions', () => {
     await expect(activeSession.locator('small')).toContainText('0 ·');
 
     const before = api.requests.filter(request => request.method === 'GET' && request.path === '/api/sessions').length;
-    await page.locator('.session-search').getByRole('button', { name: 'Refresh' }).click();
+    await page.locator('.session-search').getByRole('button', { name: 'Refresh conversations', exact: true }).click();
     await expect.poll(() => api.requests.filter(request => request.method === 'GET' && request.path === '/api/sessions').length).toBeGreaterThan(before);
+    await expect(activeSession).toContainText('Conversation 140');
   });
 
   test('signale les agents de fond, les échecs et l’activité non lue', async ({ page }) => {

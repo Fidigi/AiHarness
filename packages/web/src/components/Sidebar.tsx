@@ -503,7 +503,7 @@ function Sidebar({ isOpen, modal = false, inactive = false, takeCheckoutFocus, o
       <div className="session-search">
         <input type="search" value={search} onChange={event => setSearch(event.target.value)}
           placeholder={t('session.search')} aria-label={t('session.search')} title={searchHint} />
-        <button onClick={() => { void hydrateSessions(); setLibraryRefresh(n => n + 1); }} aria-label={t('files.refresh')}><Icon name="refresh" /></button>
+        <button onClick={() => { void hydrateSessions(); setLibraryRefresh(n => n + 1); }} aria-label={locale.startsWith('fr') ? 'Actualiser les conversations' : 'Refresh conversations'}><Icon name="refresh" /></button>
       </div>
       {search.trim().length >= 2 && (
         <div className="search-results" aria-live="polite">
