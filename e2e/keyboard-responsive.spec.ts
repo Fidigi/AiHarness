@@ -154,6 +154,44 @@ test('keeps chat controls reachable when the desktop file reader narrows the con
   await expect(toolbar.getByRole('button', { name: 'Information', exact: true })).toBeVisible();
 });
 
+for (const [locale, width, colorScheme] of [['en', 390, 'light'], ['fr', 320, 'dark']] as const) {
+  test(`composer options leave the queue button clickable: ${locale}`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await page.emulateMedia({ colorScheme });
+    await page.addInitScript(value => localStorage.setItem('ai-harness-locale', value), locale);
+    const api = await installMockApi(page, { sessions: [mockSession('queue-hint', 'Worktree review')], holdAgentRun: true });
+    await page.goto('/chat/queue-hint');
+    const fr = locale === 'fr';
+    const form = page.locator('.input-container');
+    const draft = form.getByRole('textbox', { name: fr ? 'Zone de rédaction' : 'Message composer', exact: true });
+    const more = form.getByRole('button', { name: fr ? 'Plus de réglages' : 'More controls', exact: true });
+    const queue = form.getByRole('button', { name: fr ? 'Ajouter' : 'Queue', exact: true });
+    await draft.fill('Start the review');
+    await form.getByRole('button', { name: fr ? 'Envoyer' : 'Send', exact: true }).click();
+    await draft.fill('Keep the review focused');
+    await more.hover();
+    await expect(queue).toBeEnabled();
+    expect(await queue.evaluate(button => {
+      const { x, y, width, height } = button.getBoundingClientRect();
+      return button.contains(document.elementFromPoint(x + width / 2, y + height / 2));
+    })).toBe(true);
+    await expect(more).toHaveText(fr ? 'Plus de réglages' : 'More controls');
+    await expect(more).toBeInViewport({ ratio: 1 });
+    const target = await more.boundingBox();
+    expect(target!.width).toBeGreaterThanOrEqual(44); expect(target!.height).toBeGreaterThanOrEqual(44);
+    await test.info().attach(`queue-more-${locale}`, { body: await page.screenshot(), contentType: 'image/png' });
+    await queue.click();
+    await expect.poll(() => api.requests.filter(request => request.method === 'POST' && request.path.endsWith('/queue'))
+      .map(request => request.body)).toEqual([expect.objectContaining({ kind: 'steer', content: 'Keep the review focused' })]);
+    const preset = form.getByRole('combobox', { name: fr ? 'Préréglage des outils' : 'Tool preset', exact: true });
+    await more.focus(); await more.press('Enter');
+    await expect(more).toHaveAttribute('aria-expanded', 'true'); await expect(preset).toBeInViewport({ ratio: 1 });
+    await preset.press('Escape');
+    await expect(more).toBeFocused(); await expect(preset).toBeHidden();
+    expect(api.requests.filter(request => request.method === 'PATCH')).toHaveLength(0);
+  });
+}
+
 test.describe('Short landscape workspace', () => {
   test.use({ viewport: { width: 667, height: 320 }, hasTouch: true, isMobile: true });
   test('keeps Stop, reading and the attached multiline draft usable in a short landscape run', async ({ page }) => {

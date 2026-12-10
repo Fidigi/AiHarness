@@ -12,9 +12,9 @@ export default function ComposerOptions({ children, chooseCheckout }: { children
   return <div className="composer-options" onBlur={event => {
     if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
   }}>
-    <button className="composer-more" type="button" aria-label={t('chat.moreControls')} aria-expanded={open}
+    <button className="composer-more" type="button" aria-expanded={open}
       aria-controls="composer-options-panel" ref={button} onClick={() => setOpen(value => !value)}>
-      <Icon name="more" />
+      {t('chat.moreControls')}
     </button>
     <div className="composer-options-panel" id="composer-options-panel" data-open={open}>
       {chooseCheckout && <button type="button" aria-label={locale.startsWith('fr') ? 'Choisir le répertoire de travail de ce brouillon' : 'Choose checkout for this draft'}

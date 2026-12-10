@@ -196,7 +196,9 @@
   .input-container .composer-layout textarea { padding-inline-end: 3.5rem; }
   .input-container .composer-submit, .composer-controls .composer-more, .composer-controls .attach-button { min-width: 44px; min-height: 44px; padding: .4rem; }
   .composer-submit > span { display: none; }
-  .composer-controls .composer-more { display: inline-grid; place-items: center; color: var(--text-secondary); background: transparent; }
+  .composer-model { min-width: min(6rem, 100%); }
+  .composer-controls .composer-more { display: inline-grid; place-items: center; font-size: .8rem; color: var(--text-secondary); background: transparent; }
+  .composer-controls .composer-more:hover { background: var(--surface-hover); }
   .composer-options-panel { display: none; }
   .composer-options-panel[data-open="true"] { position: absolute; z-index: 12; inset-inline: .5rem; bottom: calc(100% - .25rem); display: grid; gap: .35rem; max-height: 52dvh; overflow-y: auto; padding: .75rem; border: 1px solid var(--border-control); border-radius: 10px; background: var(--surface-panel); box-shadow: 0 4px 16px #0003; }
   .composer-choice { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: .5rem; }
