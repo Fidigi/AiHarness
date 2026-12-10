@@ -794,7 +794,11 @@ test('native /side stays beside a live parent, resumes after reconnect and opens
     expect((await state(page, side.id)).run.phase).toBe('streaming');
     await page.reload(); await expect(panel).toContainText('No open side tabs'); await expect(sideComposer).toHaveCount(0);
     await page.locator('.subagent-toggle').click();
-    const sideLink = page.locator('.family-members a').filter({ hasNotText: 'Main conversation' });
+    const family = page.getByRole('navigation', { name: 'Family conversations' });
+    const parentLink = family.getByRole('link', { name: /^Main conversation/ });
+    const sideLink = family.getByRole('link').filter({ hasNotText: 'Main conversation' });
+    await expect(parentLink.getByRole('img', { name: 'Agent running' })).toBeVisible();
+    await expect(sideLink.getByRole('img', { name: 'Agent running' })).toBeVisible();
     await expect(sideLink).toHaveAttribute('href', `/chat/${id}?cwd=${encodeURIComponent(cwd)}&side=${side.id}`);
     await sideLink.click(); await expect(sideComposer).toHaveValue('Parked side draft');
     expect(calls.get(stopKey)).toBe(1);
@@ -823,6 +827,11 @@ test('native /side stays beside a live parent, resumes after reconnect and opens
     }
     expect((await state(page, side.id)).run.phase).toBe('stopped');
     expect((await state(page, id)).run.phase).toBe('streaming');
+    await page.locator('.subagent-toggle').click();
+    await expect(parentLink.getByRole('img', { name: 'Agent running' })).toBeVisible();
+    await expect(sideLink).toBeVisible();
+    await expect(sideLink.getByRole('img', { name: 'Agent running' })).toHaveCount(0);
+    await page.keyboard.press('Escape');
     await gate(key + '-finish'); await expect(parent.getByRole('log')).toContainText('Canonical reading complete.');
     await page.reload();
     await expect(parent.getByRole('button', { name: 'Side chats', exact: true })).toHaveAttribute('aria-expanded', 'true');

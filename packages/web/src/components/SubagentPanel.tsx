@@ -6,13 +6,25 @@ import { Icon } from './Icon';
 import './subagent-panel.css';
 export { default as ChildHistoryPanel } from './ChildHistoryPanel';
 import { acknowledgeSubagentRun, listSubagentRuns, stopSubagentRun } from '../services/api';
-import { useSessionStore } from '../store/session-store';
+import { getStoredRun, useSessionStore } from '../store/session-store';
+import SessionRowStatus from './SessionRowStatus';
 import { listSideChats, type SideChatRow } from '../services/side-chat';
 import { isPlainLinkActivation, SessionLink } from './session-links';
 
+function FamilyRunStatus({ id, cwd, workspaceId }: { id: string; cwd: string; workspaceId: string }) {
+  const running = useSessionStore(state => {
+    const run = getStoredRun(state.runs, id);
+    return !!run && run.sessionId === id && run.cwd === cwd && (run.workspaceId === undefined || run.workspaceId === workspaceId)
+      && !['completed', 'failed', 'stopped'].includes(run.phase);
+  });
+  return running ? <SessionRowStatus state="running" /> : null;
+}
+
 // Only the open, trusted family view reads membership. Following a side link
 // selects its existing pane; it never creates, dispatches or stops a member.
-function FamilyMembers({ parent, cwd, current, activeSide, close }: { parent: string; cwd: string; current: boolean; activeSide?: string; close: () => void }) {
+function FamilyMembers({ parent, cwd, workspaceId, current, activeSide, close }: {
+  parent: string; cwd: string; workspaceId: string; current: boolean; activeSide?: string; close: () => void;
+}) {
   const { t, locale } = useI18n(), fr = locale.startsWith('fr');
   const [sides, setSides] = useState<SideChatRow[]>(), [failed, setFailed] = useState(false);
   useEffect(() => {
@@ -23,13 +35,17 @@ function FamilyMembers({ parent, cwd, current, activeSide, close }: { parent: st
   }, [parent]);
   return <nav className="family-members" aria-label={fr ? 'Conversations de la famille' : 'Family conversations'}>
     <SessionLink sessionId={parent} cwd={cwd} aria-current={current ? 'page' : undefined}
-      onClick={e => { if (isPlainLinkActivation(e)) close(); }}>{fr ? 'Conversation principale' : 'Main conversation'}</SessionLink>
+      onClick={e => { if (isPlainLinkActivation(e)) close(); }}>
+      {fr ? 'Conversation principale' : 'Main conversation'}<FamilyRunStatus id={parent} cwd={cwd} workspaceId={workspaceId} />
+    </SessionLink>
     <strong>{t('side.title')}</strong>
     {failed ? <small role="status">{fr ? 'Conversations latérales indisponibles.' : 'Side chats unavailable.'}</small>
       : !sides ? <small role="status">{t('common.loading')}…</small> : !sides.length ? <small>{fr ? 'Aucune.' : 'None.'}</small>
       : sides.map(row => <SessionLink key={row.id} sessionId={parent} sideChatId={row.id} cwd={cwd}
         aria-current={row.id === activeSide || undefined} onClick={e => { if (isPlainLinkActivation(e)) close(); }}>
-        {row.title || t('side.title')}{row.id === activeSide && <small>{panelLabel(fr)}</small>}</SessionLink>)}
+        {row.title || t('side.title')}{row.id === activeSide && <small>{panelLabel(fr)}</small>}
+        <FamilyRunStatus id={row.id} cwd={cwd} workspaceId={workspaceId} />
+      </SessionLink>)}
   </nav>;
 }
 
@@ -115,7 +131,7 @@ function ScopedSubagentPanel(props: SubagentPanelProps) {
         <aside className="subagent-panel" aria-label={family}>
           <header><strong>{family}</strong><button onClick={props.close} aria-label={t('common.close')}><Icon name="close" /></button></header>
           {workspace && (workspace.operationTrusted ?? workspace.trusted) && <FamilyMembers parent={props.parentSessionId}
-            cwd={workspace.cwd} current={!props.parentLinkId} activeSide={props.activeSide} close={props.close} />}
+            cwd={workspace.cwd} workspaceId={workspace.id} current={!props.parentLinkId} activeSide={props.activeSide} close={props.close} />}
           <strong>{t('subagents.panel')}</strong>
           {error && <p role="alert" className="status-warning">{error}</p>}
           {!runs.length && <p>{t('subagents.none')}</p>}
