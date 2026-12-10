@@ -1,0 +1,65 @@
+
+Running 4 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/process-touch.spec.ts:8:3 › desktop-light › review named output actions with an unavailable clipboard (761ms)
+  ✓  2 [chromium] › e2e/process-touch.spec.ts:8:3 › desktop-dark › review named output actions with an unavailable clipboard (579ms)
+  ✘  3 [chromium] › e2e/process-touch.spec.ts:8:3 › mobile-light › review named output actions with an unavailable clipboard (932ms)
+  ✘  4 [chromium] › e2e/process-touch.spec.ts:8:3 › mobile-dark › review named output actions with an unavailable clipboard (839ms)
+
+
+  1) [chromium] › e2e/process-touch.spec.ts:8:3 › mobile-light › review named output actions with an unavailable clipboard 
+
+    Error: expect(received).toBeGreaterThanOrEqual(expected)
+
+    Expected: >= 44
+    Received:    38.375
+
+      44 |     if (mobile) for (const control of await summaries.all()) {
+      45 |       const box = (await control.boundingBox())!;
+    > 46 |       expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
+         |                                               ^
+      47 |     }
+      48 |     await summary.press('Space'); await expect(summary).toBeFocused();
+      49 |     await expect(result).toHaveJSProperty('open', false);
+        at /app/e2e/process-touch.spec.ts:46:47
+
+    Error Context: test-results/process-touch-mobile-light-0e370-th-an-unavailable-clipboard-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/process-touch-mobile-light-0e370-th-an-unavailable-clipboard-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/process-touch-mobile-light-0e370-th-an-unavailable-clipboard-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/process-touch.spec.ts:8:3 › mobile-dark › review named output actions with an unavailable clipboard 
+
+    Error: expect(received).toBeGreaterThanOrEqual(expected)
+
+    Expected: >= 44
+    Received:    38.375
+
+      44 |     if (mobile) for (const control of await summaries.all()) {
+      45 |       const box = (await control.boundingBox())!;
+    > 46 |       expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
+         |                                               ^
+      47 |     }
+      48 |     await summary.press('Space'); await expect(summary).toBeFocused();
+      49 |     await expect(result).toHaveJSProperty('open', false);
+        at /app/e2e/process-touch.spec.ts:46:47
+
+    Error Context: test-results/process-touch-mobile-dark--3df65-th-an-unavailable-clipboard-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/process-touch-mobile-dark--3df65-th-an-unavailable-clipboard-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/process-touch-mobile-dark--3df65-th-an-unavailable-clipboard-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [chromium] › e2e/process-touch.spec.ts:8:3 › mobile-light › review named output actions with an unavailable clipboard 
+    [chromium] › e2e/process-touch.spec.ts:8:3 › mobile-dark › review named output actions with an unavailable clipboard 
+  2 passed (5.6s)

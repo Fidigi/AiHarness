@@ -1,0 +1,9 @@
+
+Running 4 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/process-touch.spec.ts:8:3 › desktop-light › review named output actions with an unavailable clipboard (721ms)
+  ✓  2 [chromium] › e2e/process-touch.spec.ts:8:3 › desktop-dark › review named output actions with an unavailable clipboard (588ms)
+  ✓  3 [chromium] › e2e/process-touch.spec.ts:8:3 › mobile-light › review named output actions with an unavailable clipboard (878ms)
+  ✓  4 [chromium] › e2e/process-touch.spec.ts:8:3 › mobile-dark › review named output actions with an unavailable clipboard (822ms)
+
+  4 passed (4.9s)
