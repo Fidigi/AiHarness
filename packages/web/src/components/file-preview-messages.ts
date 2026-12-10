@@ -10,6 +10,7 @@ const messages = {
     docxRich: 'DOCX preview (no macros or external resources)', docxImage: 'Embedded document image', html: 'Inert HTML preview',
     previous: 'Previous page', next: 'Next page', page: 'Page', pageText: 'Page text',
     readFailed: 'The file could not be read. Select it again to retry.',
+    sourceCopied: 'File source copied.', sourceCopyFailed: 'Could not copy the file source.',
   },
   fr: {
     reader: 'Lecteur de fichiers', options: 'Options des fichiers', destination: 'Destination (racine du projet)', chooseFiles: 'Choisir des fichiers',
@@ -22,6 +23,7 @@ const messages = {
     docxRich: 'Aperçu DOCX (sans macros ni ressources externes)', docxImage: 'Image intégrée au document', html: 'Aperçu HTML inerte',
     previous: 'Page précédente', next: 'Page suivante', page: 'Page', pageText: 'Texte de la page',
     readFailed: 'Le fichier n’a pas pu être lu. Sélectionnez-le à nouveau pour réessayer.',
+    sourceCopied: 'Source du fichier copiée.', sourceCopyFailed: 'Impossible de copier la source du fichier.',
   },
 };
 export const filePreviewMessages = (locale: string) => messages[locale === 'fr' ? 'fr' : 'en'];

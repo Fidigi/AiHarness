@@ -113,7 +113,8 @@
 .diff-view .added { color: var(--status-success); background: var(--surface-success); }
 .diff-view .removed { color: var(--status-danger); background: var(--surface-danger); }
 .diff-view .hunk { color: var(--text-link); }
-.file-viewer footer { display: flex; gap: .4rem; padding: .5rem; border-top: 1px solid var(--border-subtle); }
+.file-viewer footer { display: flex; flex-wrap: wrap; gap: .4rem; padding: .5rem; border-top: 1px solid var(--border-subtle); }
+.file-copy-status { align-self: center; color: var(--text-secondary); font-size: .75rem; overflow-wrap: anywhere; }
 .file-viewer footer button, .file-viewer footer a { min-height: 32px; padding: .4rem; border: 1px solid var(--border-control); border-radius: 4px; color: var(--text-primary); background: var(--surface-raised); text-decoration: none; cursor: pointer; }
 .file-viewer footer button:not(:disabled):hover, .file-viewer footer a:hover { background: var(--surface-hover); }
 .file-viewer footer button:not(:disabled):active, .file-viewer footer a:active { background: var(--surface-selected); }

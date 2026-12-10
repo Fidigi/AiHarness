@@ -195,7 +195,10 @@ for (const scenario of [
         await expect(panel.locator('#source-line-1 code')).toHaveText('Journal Windows 😀');
       } finally { releasePreview.resolve(); await page.unroute(delayedPreview); }
       await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin: base });
-      await panel.getByRole('button', { name: 'Copy', exact: true }).click();
+      const copySource = panel.getByRole('button', { name: 'Copy', exact: true });
+      await copySource.press('Enter');
+      await expect(panel.getByRole('status')).toHaveText('File source copied.');
+      await expect(copySource).toBeFocused();
       expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(unicodeText);
       const unicodeDownload = page.waitForEvent('download');
       await panel.getByRole('link', { name: copy.download, exact: true }).click();

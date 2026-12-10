@@ -3,6 +3,7 @@ import type { PointerEvent as ReactPointerEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { useEscapeLayer } from '../hooks/useEscapeLayer';
 import { useFocusTrap } from '../hooks/useFocusTrap';
+import { useTranscriptCopy } from '../hooks/useTranscriptCopy';
 import type { FileUploadProgress, WorkspaceFileContent, WorkspaceFileEntry, GitStatusFile } from '../services/api';
 import {
   getFileContent,
@@ -693,14 +694,27 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost }: { isOpe
           </div>
           <footer>
             <button onClick={() => mention(selected.path)}>@ {t('files.mention')}</button>
-            <button disabled={selected.binary || selected.tooLarge} aria-label={t('chat.copy')} onClick={() => void navigator.clipboard?.writeText(selected.content ?? '')}><Icon name="copy" /></button>
-            <a href={downloadUrl} download aria-label={t('files.download')}><Icon name="download" /></a>
+            <FileSourceActions key={selected.path} file={selected} downloadUrl={downloadUrl} />
           </footer>
         </section>
       )}
       </div>
       </aside>
     </div>
+  </>;
+}
+
+function FileSourceActions({ file, downloadUrl }: { file: WorkspaceFileContent; downloadUrl: string }) {
+  const { t, locale } = useI18n();
+  const { copy, copyStatus } = useTranscriptCopy();
+  const messages = filePreviewMessages(locale);
+  return <>
+    <button type="button" disabled={file.binary || file.tooLarge} aria-label={t('chat.copy')} onClick={() => void copy(file.content ?? '')}>
+      <Icon name={copyStatus === 'copied' ? 'check' : 'copy'} />
+    </button>
+    <a href={downloadUrl} download aria-label={t('files.download')}><Icon name="download" /></a>
+    <small role="status" className="file-copy-status">{copyStatus === 'copied' ? messages.sourceCopied
+      : copyStatus === 'failed' ? messages.sourceCopyFailed : null}</small>
   </>;
 }
 
