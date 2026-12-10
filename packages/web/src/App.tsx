@@ -263,7 +263,10 @@ function App() {
     // The real modal owns Escape once loaded; pending imports still cancel here.
     if (paletteOpen) setPaletteOpen(false);
     else if (sidebarOpen) setSidebarOpen(false);
-    else if (filesOpen && isNarrow) setFilesOpen(false);
+    else if (filesOpen && isNarrow) {
+      if (document.activeElement?.closest('.workspace-panel, .workspace-panel-loading')) mobileFiles.current?.focus();
+      setFilesOpen(false);
+    }
     else if (location.pathname.startsWith('/settings')) navigate(lastChatAddress.current);
     else return false;
     return true;
