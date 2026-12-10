@@ -29,6 +29,7 @@ const promptBodies = new Map<string, string>();
 const envNames = ['AI_HARNESS_AUTH_TOKEN', 'AI_HARNESS_ADMIN_TOKEN', 'AI_HARNESS_MASTER_KEY', 'AI_HARNESS_AGENT_DIR'] as const;
 const previous = envNames.map(name => process.env[name]);
 const png = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j1ioAAAAASUVORK5CYII=';
+const savedReasoning = 'Recorded reasoning notes.md:14';
 const longToolResult = `Native structured result\n\u001b[36m${'sample '.repeat(7_500)}\u001b[0m\nComplete marker notes.md:14`;
 const rich = '## Durable answer\n\nOwned selection survives live updates.\n\n| Item | Result |\n| --- | --- |\n| Native | **Ready** |\n\n```json\n{"verified": true}\n```\n\n<img src=x onerror="window.__executed=1">';
 const gate = (key: string) => writeFile(path.join(cwd, key), 'go');
@@ -106,6 +107,7 @@ api.registerTool({ name: 'reading_probe', description: 'Native reading probe',
     if (response.destroyed) return;
     if (mode === 'error') { response.end('data: INVALID_PROVIDER_JSON\n\n'); return; }
     if (mode === 'large') for (let index = 0; index < 2_000; index++) delta(response, `Stream ${index}: ` + 'bounded '.repeat(20) + '\n');
+    if (mode === 'richside') response.write(`data: ${JSON.stringify({ choices: [{ index: 0, delta: { reasoning_content: savedReasoning }, finish_reason: null }] })}\n\n`);
     delta(response, mode === 'rich' || mode === 'richside' ? '\n\n' + rich : mode === 'side' ? 'Canonical side reply.' : 'Canonical reading complete.', mode === 'lengthside' ? 'length' : 'stop');
     if (mode === 'retrydefault' || mode === 'history') response.write(`data: ${JSON.stringify({ choices: [], usage: { prompt_tokens: 4, completion_tokens: 2, total_tokens: 6 } })}\n\n`);
     response.end('data: [DONE]\n\n');
@@ -731,6 +733,15 @@ test('a side pane reads inherited tool output and images without dispatching too
   const raw = history.messages.find(message => message.content.includes('## Durable answer'))?.content;
   expect(raw).toContain('```json'); expect(await page.evaluate(() => Reflect.get(window, '__aihSideCopy'))).toBe(raw);
   await expect(copy).toBeFocused();
+  const reasoning = answer.locator('details.reasoning-block');
+  expect(history.messages.find(message => message.content === raw)?.blocks?.find(block => block.type === 'reasoning')).toMatchObject({ text: savedReasoning });
+  await expect(reasoning).toHaveCount(1);
+  await expect(reasoning.getByText(savedReasoning, { exact: true })).toBeHidden();
+  const summary = reasoning.locator('summary'); await summary.focus(); await page.keyboard.press('Enter');
+  await expect(reasoning.getByText(savedReasoning, { exact: true })).toBeVisible();
+  await expect(reasoning.getByRole('button', { name: /notes\.md/ })).toHaveCount(0);
+  await reasoning.getByRole('button', { name: 'Copy', exact: true }).click();
+  expect(await page.evaluate(() => Reflect.get(window, '__aihSideCopy'))).toBe(savedReasoning);
   const result = log.locator('details.tool-block');
   await expect(result).toHaveCount(1);
   const expand = result.getByRole('button', { name: 'Show complete output' });

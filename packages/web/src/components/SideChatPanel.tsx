@@ -5,6 +5,7 @@ import { useI18n } from '../hooks/useI18n';
 import { useEscapeLayer } from '../hooks/useEscapeLayer';
 import { useTranscriptCopy } from '../hooks/useTranscriptCopy';
 import type { MobileKeyboardState } from '../hooks/useMobileKeyboard';
+import { usePreferences } from '../store/preferences';
 import { registerFeatureLocaleMessages } from '../i18n/registry';
 import { deleteSession, getAgentState, getSessionMessages, startAgentRun, stopAgentRun, streamAgentEvents, type ApiSession, type SessionMessagePage } from '../services/api';
 import { createSideChat, listSideChats, type SideChatRow } from '../services/side-chat';
@@ -182,6 +183,7 @@ function SideConversation({ cwd, id, parentId, seed, consumeSeed, anchor, onDele
   onDelete: (id: string, restoreFocus: boolean) => void; onTitle: (id: string, title?: string) => void;
 }) {
   const { t, locale } = useI18n();
+  const [preferences] = usePreferences();
   const storageKey = sideDraftKey(cwd, parentId, id);
   const [draft, setDraft] = useState(() => {
     try { return sessionStorage.getItem(storageKey)?.slice(0, 100_000) ?? seed ?? ''; }
@@ -343,6 +345,9 @@ function SideConversation({ cwd, id, parentId, seed, consumeSeed, anchor, onDele
             <strong>{message.role === 'tool' ? message.name || t('chat.role.tool') : t(`chat.role.${message.role}`)}</strong>
             {message.role === 'tool' && message.name && message.name !== 'codemode' && message.toolCallId && <ToolProgressBoundary
               terminal value={message.metadata?.toolProgress} toolCallId={message.toolCallId} toolName={message.name} />}
+            {message.role === 'assistant' && message.blocks?.map((block, index) => block.type === 'reasoning' && block.text.trim()
+              ? <ProcessBlock className="reasoning-block" key={`reasoning-${index}`} summary={t('chat.reasoning')}
+                content={block.text} defaultOpen={preferences.reasoningOpen} filename={`reasoning-${message.id}.txt`} t={t} /> : null)}
             {output?.type === 'tool_result' && <ProcessBlock className="tool-block" summary={t(output.isError ? 'chat.toolError' : 'chat.toolResult')}
               content={output.content} fullContent={output.fullContent} truncated error={output.isError}
               defaultOpen filename={`tool-result-${message.id}.txt`} t={t} />}
