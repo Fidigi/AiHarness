@@ -10,11 +10,10 @@
     --files-position: absolute;
     position: relative;
     display: grid;
-    grid-template: 1fr auto / 100%;
+    grid-template-rows: 1fr auto;
     & > .pwa-status {
       position: static;
       flex-wrap: wrap;
-      justify-content: space-between;
       max-width: none;
       padding: .35rem .7rem max(.35rem, env(safe-area-inset-bottom));
       border-width: 1px 0 0;
