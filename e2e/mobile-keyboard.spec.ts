@@ -315,7 +315,10 @@ for (const [locale, theme, width] of [['fr', 'light', 320], ['en', 'dark', 390]]
       { role: 'assistant', content: fr ? 'Réponse enregistrée.' : 'Saved answer.' },
     ]);
     const api = await installMockApi(page, { sessions: [parent] });
-    await page.route('**/api/sessions/keyboard-parent/side-chats', route => route.fulfill({ json: [{ id: side.id, title: side.title, updatedAt: side.updatedAt }] }));
+    const member = { id: side.id, title: side.title, updatedAt: side.updatedAt };
+    await page.route('**/api/sessions/keyboard-parent/side-chats', route => route.fulfill({ json: [
+      ...Array.from({ length: 5 }, (_, i) => ({ ...member, id: `other-${i}`, title: `Another long review title ${i + 1}` })), member,
+    ] }));
     await page.route('**/api/agent/sessions/keyboard-side/state?*', route => route.fulfill({ json: {
       sessionId: side.id, lastSequence: 0, session: { ...side, sideChat: { parentSessionId: parent.id, boundaryEntryId: 'side-boundary' } },
       run: { id: 'held-side-run', sessionId: side.id, cwd: parent.cwd, provider: 'mock', phase: 'streaming', steerQueue: [], followUpQueue: [], lastSequence: 0 },
@@ -329,6 +332,11 @@ for (const [locale, theme, width] of [['fr', 'light', 320], ['en', 'dark', 390]]
     const stop = pane.getByRole('button', { name: fr ? 'Arrêter le chat latéral' : 'Stop side chat', exact: true });
     const value = (fr ? 'Brouillon latéral non envoyé.\n' : 'Unsent side draft.\n').repeat(5);
     await draft.fill(value); await expect(stop).toBeVisible();
+    const selected = pane.getByRole('button', { name: side.title, pressed: true, exact: true });
+    const closeTab = pane.getByRole('button', { name: fr ? 'Fermer cet onglet latéral' : 'Close this side tab', exact: true });
+    const newTab = pane.getByRole('button', { name: fr ? 'Nouveau chat latéral' : 'New side chat', exact: true });
+    for (const action of [selected, closeTab, newTab]) await expect(action).toBeInViewport({ ratio: 1 });
+    expect((await selected.boundingBox())!.y).toBe((await newTab.boundingBox())!.y);
     await signals(page, { height: 370, offsetTop: 16 });
     await expect(page.locator('.chat-view')).toHaveAttribute('data-mobile-keyboard', 'true');
     const inside = (control: typeof draft) => control.evaluate(element => {
@@ -337,6 +345,7 @@ for (const [locale, theme, width] of [['fr', 'light', 320], ['en', 'dark', 390]]
         && element.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
     });
     await expect.poll(() => inside(draft)).toBe(true); await expect.poll(() => inside(stop)).toBe(true);
+    for (const action of [selected, closeTab, newTab]) await expect.poll(() => inside(action)).toBe(true);
     await expect(draft).toBeFocused(); await expect(draft).toHaveValue(value);
     const log = pane.getByRole('log');
     const [reading, reply] = await Promise.all([log.boundingBox(), log.getByText(side.messages[0]!.content, { exact: true }).boundingBox()]);

@@ -78,7 +78,21 @@ export default function SideChatPanel({ cwd, viewKey, parentId, targetId, target
   const lifetime = useRef<AbortController | undefined>(undefined);
   const consumedSeed = useRef<string | undefined>(undefined);
   const newTab = useRef<HTMLButtonElement>(null);
+  const tabStrip = useRef<HTMLDivElement>(null);
   const tabButtons = useRef(new Map<string, HTMLButtonElement>());
+  useLayoutEffect(() => {
+    const strip = tabStrip.current, tab = selected ? tabButtons.current.get(selected) : undefined;
+    if (!strip || !tab) return;
+    const reveal = () => {
+      const rail = strip.getBoundingClientRect(), item = tab.getBoundingClientRect();
+      const delta = item.left < rail.left ? Math.floor(item.left - rail.left) : Math.max(0, Math.ceil(item.right - rail.right));
+      if (delta) strip.scrollBy({ left: delta, behavior: 'instant' });
+    };
+    reveal();
+    const observer = new ResizeObserver(reveal);
+    observer.observe(strip); observer.observe(tab);
+    return () => observer.disconnect();
+  }, [selected]);
   const [listed, setListed] = useState(false);
   const [closed, setClosed] = useState(() => readClosedTabs(viewKey));
   const closedRef = useRef(closed);
@@ -159,13 +173,17 @@ export default function SideChatPanel({ cwd, viewKey, parentId, targetId, target
       onClick={event => close(event.detail === 0 && document.activeElement === event.currentTarget)}
       aria-label={t('side.close')} title={t('side.close')}><Icon name="close" /></button></header>
     <div className="side-chat-tabs">
-      {tabs.map(row => <button type="button" key={row.id} aria-pressed={row.id === selected}
-        ref={button => { if (button) tabButtons.current.set(row.id, button); else tabButtons.current.delete(row.id); }}
-        onClick={() => select(row.id)}>{row.title || t('side.title')}</button>)}
+      {!!tabs.length && <div ref={tabStrip} className="side-tab-strip" role="group" aria-label={t('side.title')}>
+        {tabs.map(row => <button type="button" key={row.id} aria-pressed={row.id === selected} title={row.title || t('side.title')}
+          ref={button => { if (button) tabButtons.current.set(row.id, button); else tabButtons.current.delete(row.id); }}
+          onClick={() => select(row.id)}>{row.title || t('side.title')}</button>)}
+      </div>}
       {selected && <button type="button" aria-label={t('side.closeTab')} onClick={() => {
         rememberClosed([...closed, selected]); selectAfterTabRemoval(selected, true);
       }}><Icon name="close" /></button>}
-      <button ref={newTab} type="button" disabled={creating} onClick={() => void create()}>{t('side.new')}</button>
+      <button ref={newTab} type="button" disabled={creating} aria-label={t('side.new')} onClick={() => void create()}>
+        {tabs.length ? <Icon name="plus" /> : t('side.new')}
+      </button>
     </div>
     {error && <p role="alert" tabIndex={0}>{error}</p>}
     {selected ? <SideConversation key={selected} id={selected} parentId={parentId} cwd={cwd} reasoningOpen={reasoningOpen}

@@ -33,8 +33,11 @@
 @media (pointer: coarse) {
   .child-history-panel > header a, .child-history-panel button { min-width: 44px; min-height: 44px; }
 }
-.side-chat-tabs { max-height: 7rem; overflow-y: auto; }
-.side-chat-tabs button { max-width: 100%; overflow-wrap: anywhere; }
+.side-chat-tabs { flex: 0 0 auto; flex-wrap: nowrap; }
+.side-chat-tabs > button { flex: none; }
+.side-tab-strip { display: flex; flex: 1; min-width: 0; gap: .35rem; padding-inline-end: 1px; overflow-x: auto; }
+.side-tab-strip button { flex: 0 0 auto; max-width: min(18rem, 100%); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.side-tab-strip button:focus-visible { outline-offset: -3px; }
 .side-chat-tabs button[aria-pressed='true'] { font-weight: bold; text-decoration: underline; background: var(--surface-hover); }
 .side-history-controls { display: flex; flex-wrap: wrap; gap: .35rem; padding: .35rem .65rem; border-block-end: 1px solid var(--border-subtle); }
 .side-chat-close, .side-history-controls button, .side-chat-tabs button, .side-chat-composer button { min-height: 32px; padding: .3rem .5rem; border: 1px solid var(--border-control); border-radius: 6px; color: var(--text-primary); background: var(--surface-panel); cursor: pointer; }
@@ -72,8 +75,7 @@
     padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px);
     padding-block: env(safe-area-inset-top, 0px) env(safe-area-inset-bottom, 0px);
   }
-  .side-chat-panel[data-mobile-keyboard='true'] .side-chat-tabs { flex-wrap: nowrap; overflow-x: auto; padding-block: .35rem; }
-  .side-chat-panel[data-mobile-keyboard='true'] .side-chat-tabs button { flex-shrink: 0; }
+  .side-chat-panel[data-mobile-keyboard='true'] .side-chat-tabs { padding-block: .35rem; }
   .side-chat-panel[data-mobile-keyboard='true'] .side-chat-composer textarea { max-height: min(28dvh, calc(var(--mobile-keyboard-height) * .28)); }
   .main-content:has(> .child-history-panel) { flex-direction: column; }
   .child-history-panel { position: static; flex: 0 1 44%; border-block-start: 1px solid var(--border-color); }
