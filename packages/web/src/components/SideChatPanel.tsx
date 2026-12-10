@@ -200,6 +200,7 @@ function SideConversation({ cwd, id, parentId, seed, consumeSeed, anchor, onDele
   const [navigation, setNavigation] = useState<{ anchor?: string; before?: string }>();
   const [history, setHistory] = useState<{ key: string; page?: SessionMessagePage }>();
   const [run, setRun] = useState<AgentRunSnapshot>();
+  const [activeTools, setActiveTools] = useState<Array<{ id: string; name: string }>>([]);
   const [partial, setPartial] = useState<{ content?: string; reasoning?: string }>();
   const [pending, setPending] = useState(false), [error, setError] = useState<string>(), [offline, setOffline] = useState(false);
   const lifetime = useRef<AbortController | undefined>(undefined), end = useRef<HTMLDivElement>(null), hit = useRef<HTMLElement>(null);
@@ -224,6 +225,7 @@ function SideConversation({ cwd, id, parentId, seed, consumeSeed, anchor, onDele
         observed = state.run;
         setSession(state.session); titles.current(id, state.session.title);
         setRun(observed); setPartial(observed?.partialMessage); setPending(false);
+        setActiveTools(observed?.activeTools ?? (observed?.activeTool ? [observed.activeTool] : []));
       };
       while (!signal.aborted) {
         connection = new AbortController();
@@ -247,6 +249,16 @@ function SideConversation({ cwd, id, parentId, seed, consumeSeed, anchor, onDele
               await refresh(transport); continue;
             }
             if (!observed || event.runId !== observed.id) continue;
+            if (event.type === 'tool.started') {
+              const { id, name, parentId } = event.data as { id?: unknown; name?: unknown; parentId?: unknown };
+              if (parentId === undefined && typeof id === 'string' && typeof name === 'string') {
+                setActiveTools(tools => tools.some(tool => tool.id === id) || tools.length >= 4 ? tools : [...tools, { id, name }]);
+              }
+            }
+            if (event.type === 'tool.completed' || event.type === 'tool.failed') {
+              const data = event.data as { call?: { id?: unknown }; id?: unknown; parentId?: unknown };
+              if (data.parentId === undefined) setActiveTools(tools => tools.filter(tool => tool.id !== (data.call?.id ?? data.id)));
+            }
             if (event.type === 'retry.scheduled') {
               const retry = event.data as AgentRunSnapshot['retry'];
               if (retry && typeof retry.attempt === 'number' && typeof retry.max === 'number'
@@ -381,9 +393,9 @@ function SideConversation({ cwd, id, parentId, seed, consumeSeed, anchor, onDele
         {running(run) && <button type="button" onClick={() => void stop()}>{t('side.stop')}</button>}
         <button type="button" disabled={busy} onClick={event => void remove(event.currentTarget)}>{t('side.remove')}</button>
       </div>
-      {busy && <span role="status" className={run?.retry ? 'side-retry-status' : undefined}>{run?.retry ? t('chat.status.retrying', {
+      {busy && <span role="status" className={run?.retry || activeTools.length ? 'side-retry-status' : undefined}>{run?.retry ? t('chat.status.retrying', {
         attempt: run.retry.attempt, max: run.retry.max, message: run.retry.message,
-      }) : t('side.running')}</span>}
+      }) : activeTools.length ? t('chat.status.toolNamed', { tool: activeTools.map(tool => tool.name).join(', ') }) : t('side.running')}</span>}
     </form>
   </>;
 }

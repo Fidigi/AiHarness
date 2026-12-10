@@ -46,6 +46,7 @@ function delta(response: ServerResponse, content: string, finish: string | null 
 test.beforeAll(async ({ request }) => {
   root = await mkdtemp(path.join(os.tmpdir(), 'aih-web02-')); cwd = path.join(root, 'work');
   await mkdir(path.join(cwd, '.ai-harness', 'extensions'), { recursive: true });
+  await writeFile(path.join(cwd, 'side-read-fixture.txt'), 'Disposable side read marker.\n');
   await writeFile(path.join(cwd, '.ai-harness', 'extensions', 'reading.js'), `import { access } from 'node:fs/promises';
 import path from 'node:path';
 export default api => { let priorNotice;
@@ -59,6 +60,10 @@ api.before('before:session:branch', async event => {
   if (event.operation !== 'branch-before') return;
   try { await access(path.join(${JSON.stringify(cwd)}, event.sourceSessionId + '-veto')); } catch { return; }
   return false;
+});
+api.before('before:tool:result', async event => {
+  if (event.tool !== 'read' || !event.result.content?.includes('Disposable side read marker.')) return;
+  while (!event.signal.aborted) { try { await access(path.join(${JSON.stringify(cwd)}, 'side-read-release')); break; } catch {} await new Promise(r => setTimeout(r, 15)); }
 });
 api.before('before:provider', event => event.messages.some(message => message.content === 'plain:prompt-provenance')
   ? { options: { ...event.options, systemPrompt: 'BROWSER_POST_HOOK web02-model-disposable' } } : undefined);
@@ -90,6 +95,10 @@ api.registerTool({ name: 'reading_probe', description: 'Native reading probe',
       response.writeHead(503, { 'Content-Type': 'application/json' }); response.end(JSON.stringify({ error: { message: 'Temporary reading outage' } })); return;
     }
     response.writeHead(200, { 'Content-Type': 'text/event-stream' });
+    if (mode === 'readside' && attempt === 1) {
+      response.end(`data: ${JSON.stringify({ choices: [{ index: 0, delta: { tool_calls: [{ index: 0, id: 'side-read-call', type: 'function',
+        function: { name: 'read', arguments: JSON.stringify({ path: 'side-read-fixture.txt' }) } }] }, finish_reason: 'tool_calls' }] })}\n\ndata: [DONE]\n\n`); return;
+    }
     if (['tool', 'dialog', 'rich', 'richside', 'reconnect'].includes(mode) && !body.messages.some(message => message.role === 'tool')) {
       response.end(`data: ${JSON.stringify({ choices: [{ index: 0, delta: { tool_calls: [{ index: 0, id: 'reading-call', type: 'function',
         function: { name: 'reading_probe', arguments: JSON.stringify({ key, dialog: mode === 'dialog' || mode === 'reconnect', capture: mode === 'reconnect', ...(mode === 'richside' ? { long: true } : {}) }) } }] }, finish_reason: 'tool_calls' }] })}\n\ndata: [DONE]\n\n`); return;
@@ -928,6 +937,35 @@ test('native side partial error stays with its saved reply after a later turn', 
     expect(calls.get(failure)).toBe(1); expect(calls.get(success)).toBe(1);
     expect((await state(page, id)).run.phase).toBe('streaming');
   } finally { await Promise.all([key, failure, success].map(value => gate(value + '-finish'))); }
+});
+
+test('native side tool status follows the exact active call through reload and settlement', async ({ page }) => {
+  const { id, key } = await begin(page, 'sideparent');
+  const sideKey = `reading-${key}`;
+  try {
+    await expect(page.getByRole('log')).toContainText('Live reading prefix.');
+    const created = await page.request.post(`${base}/api/sessions/${id}/side-chats`, { data: {} });
+    expect(created.status()).toBe(201); const side = await created.json();
+    await page.goto(`${page.url()}&side=${encodeURIComponent(side.id)}`);
+    const pane = page.getByRole('complementary', { name: 'Side chats', exact: true });
+    const draft = pane.getByRole('textbox', { name: 'Side chat message' });
+    await draft.fill(`readside:${sideKey}`);
+    await pane.getByRole('button', { name: 'Send', exact: true }).click();
+    await expect.poll(async () => (await state(page, side.id)).run?.activeTool?.name).toBe('read');
+    const call = (await state(page, side.id)).run;
+    const activity = pane.getByRole('status').filter({ hasText: 'Running tool: read' });
+    await expect(activity).toBeVisible();
+    await draft.fill('Parked during the read'); await page.reload();
+    await expect(activity).toBeVisible(); await expect(draft).toHaveValue('Parked during the read');
+    expect((await state(page, side.id)).run.id).toBe(call.id);
+    await expect(pane.getByRole('button', { name: 'Stop side chat', exact: true })).toBeVisible();
+    await gate('side-read-release');
+    await expect.poll(() => calls.get(sideKey)).toBe(2); await expect(activity).toHaveCount(0);
+    await gate(`${sideKey}-finish`);
+    await expect(pane.getByRole('log')).toContainText('Canonical reading complete.');
+    expect((await state(page, side.id)).session.messages.filter(message => message.role === 'tool' && message.content.includes('Disposable side read marker.'))).toHaveLength(1);
+    expect((await state(page, id)).run.phase).toBe('streaming');
+  } finally { await Promise.all(['side-read-release', `${sideKey}-finish`, `${key}-finish`].map(gate)); }
 });
 
 test('native side reasoning resumes from the active snapshot without duplicating text', async ({ page }) => {
