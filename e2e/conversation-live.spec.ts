@@ -570,21 +570,6 @@ test('side draft survives visiting another conversation and returning to the par
   expect((await page.request.post(`${base}/api/agent/runs`, { data: { sessionId: parent.id, cwd,
     provider: 'reading-upstream', model: 'reading-model', input: `history:${parent.id}` } })).status()).toBe(202);
   await expect.poll(async () => (await state(page, parent.id)).run.phase).toBe('completed');
-  const address = `${base}/chat/${parent.id}?cwd=${encodeURIComponent(cwd)}`;
-  await page.goto(address);
-  const emptyFamily = page.getByRole('button', { name: 'Conversation family · Child agents: 0', exact: true });
-  const mainDraft = page.getByRole('textbox', { name: 'Message composer', exact: true });
-  await mainDraft.fill('Keep the parent draft');
-  await emptyFamily.press('Enter');
-  await page.getByRole('button', { name: 'Open side chats', exact: true }).press('Enter');
-  const emptyPane = page.getByRole('complementary', { name: 'Side chats', exact: true });
-  await expect(emptyPane).toBeFocused();
-  await expect(emptyPane).toContainText('No side chats yet.');
-  await expect(page).toHaveURL(address);
-  expect(await (await page.request.get(`${base}/api/sessions/${parent.id}/side-chats`)).json()).toEqual([]);
-  await page.keyboard.press('Escape');
-  await expect(emptyPane).toHaveCount(0);
-  await expect(mainDraft).toBeFocused(); await expect(mainDraft).toHaveValue('Keep the parent draft');
   const created = await page.request.post(`${base}/api/sessions/${parent.id}/side-chats`, { data: {} });
   expect(created.status(), await created.text()).toBe(201);
   const first = await created.json();
@@ -593,6 +578,7 @@ test('side draft survives visiting another conversation and returning to the par
   for (const [id, title] of [[first.id, 'First detour'], [second.id, 'Second detour']]) {
     expect((await page.request.patch(`${base}/api/sessions/${id}`, { data: { title } })).ok()).toBe(true);
   }
+  const address = `${base}/chat/${parent.id}?cwd=${encodeURIComponent(cwd)}`;
   await page.goto(address);
   const toggle = page.getByRole('button', { name: 'Side chats', exact: true });
   await toggle.click();
@@ -710,6 +696,32 @@ async function begin(page: Page, mode: string) {
   expect(response.status(), await response.text()).toBe(202);
   return { id: session.id, key, connections };
 }
+
+test('family opens the empty native side pane without creating a conversation or stopping the parent', async ({ page }) => {
+  const { id, key } = await begin(page, 'sideparent');
+  try {
+    await expect(page.getByRole('log')).toContainText('Live reading prefix.');
+    const address = page.url();
+    const family = page.getByRole('button', { name: 'Conversation family · Child agents: 0', exact: true });
+    const mainDraft = page.getByRole('textbox', { name: 'Message composer', exact: true });
+    await mainDraft.fill('Keep the parent draft');
+    const writes: string[] = [];
+    page.on('request', request => { if (!['GET', 'HEAD', 'OPTIONS'].includes(request.method())) writes.push(request.url()); });
+    await family.press('Enter');
+    const shortcut = page.getByRole('button', { name: 'Open side chats', exact: true });
+    await expect(shortcut).toBeVisible(); await shortcut.press('Enter');
+    const pane = page.getByRole('complementary', { name: 'Side chats', exact: true });
+    await expect(pane.getByRole('button', { name: 'Close side chat panel', exact: true })).toBeFocused();
+    await expect(pane).toContainText('No side chats yet.');
+    await expect(page).toHaveURL(address);
+    expect(await (await page.request.get(`${base}/api/sessions/${id}/side-chats`)).json()).toEqual([]);
+    await page.keyboard.press('Escape');
+    await expect(pane).toHaveCount(0);
+    await expect(mainDraft).toBeFocused(); await expect(mainDraft).toHaveValue('Keep the parent draft');
+    expect(writes).toEqual([]);
+    expect((await state(page, id)).run.phase).toBe('streaming'); expect(calls.get(key)).toBe(1);
+  } finally { await gate(`${key}-finish`); }
+});
 
 test('a side pane reads inherited tool output and images without dispatching tools or changing the parent', async ({ page }) => {
   await page.addInitScript(() => {

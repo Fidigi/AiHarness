@@ -65,8 +65,9 @@ export default function SideChatPanel({ cwd, viewKey, parentId, targetId, target
 }) {
   const { t } = useI18n(), location = useLocation(), navigate = useNavigate();
   const pane = useRef<HTMLElement>(null);
+  const closeButton = useRef<HTMLButtonElement>(null);
   useLayoutEffect(() => {
-    if (focusOnOpen && document.activeElement === document.body) pane.current?.focus({ preventScroll: true });
+    if (focusOnOpen && document.activeElement === document.body) closeButton.current?.focus({ preventScroll: true });
   }, [focusOnOpen]);
   useEscapeLayer(true, 'navigation', () => {
     if (!pane.current?.contains(document.activeElement)) return false;
@@ -150,11 +151,11 @@ export default function SideChatPanel({ cwd, viewKey, parentId, targetId, target
     if (restoreFocus) (next ? tabButtons.current.get(next) : newTab.current)?.focus();
     select(next, restoreFocus);
   };
-  return <aside ref={pane} tabIndex={focusOnOpen ? -1 : undefined} className="side-chat-panel" aria-label={t('side.title')} data-mobile-keyboard={keyboardViewport.keyboardOpen}
+  return <aside ref={pane} className="side-chat-panel" aria-label={t('side.title')} data-mobile-keyboard={keyboardViewport.keyboardOpen}
     style={keyboardViewport.keyboardOpen ? {
       '--mobile-keyboard-height': `${keyboardViewport.viewportHeight}px`, '--mobile-keyboard-top': `${keyboardViewport.viewportOffsetTop}px`,
     } as CSSProperties : undefined}>
-    <header><strong>{t('side.title')}</strong><button className="side-chat-close" type="button" onClick={() => close()}
+    <header><strong>{t('side.title')}</strong><button ref={closeButton} className="side-chat-close" type="button" onClick={() => close()}
       aria-label={t('side.close')} title={t('side.close')}><Icon name="close" /></button></header>
     <div className="side-chat-tabs">
       {tabs.map(row => <button type="button" key={row.id} aria-pressed={row.id === selected}
