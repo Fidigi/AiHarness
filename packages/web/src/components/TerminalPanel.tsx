@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Terminal as XtermTerminal } from '@xterm/xterm';
 import '@xterm/xterm/css/xterm.css';
 import {
@@ -303,7 +303,15 @@ export default function TerminalPanel({ initialOpen = false }: { initialOpen?: b
   const [creating, setCreating] = useState(false);
   const scope = useRef<AbortController | undefined>(undefined);
   const hydrated = useRef(false);
+  const launcher = useRef<HTMLButtonElement>(null);
+  const returnToLauncher = useRef(false);
   const active = terminals.find(terminal => terminal.id === activeId) ?? terminals[0];
+
+  useLayoutEffect(() => {
+    if (!returnToLauncher.current) return;
+    returnToLauncher.current = false;
+    if (!open && document.activeElement === document.body) launcher.current?.focus();
+  }, [open]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -401,7 +409,7 @@ export default function TerminalPanel({ initialOpen = false }: { initialOpen?: b
 
   if (!workspace || !workspaceOperationTrusted) return null;
   if (!open) {
-    return <button className="terminal-launcher" disabled={loading || creating} onClick={() => {
+    return <button ref={launcher} className="terminal-launcher" disabled={loading || creating} onClick={() => {
       if (terminals.length) setOpen(true);
       else void add();
     }} aria-label={t('terminal.open')}><Icon name="terminal" /></button>;
@@ -428,7 +436,10 @@ export default function TerminalPanel({ initialOpen = false }: { initialOpen?: b
             onChange={event => setTerminalTheme(event.target.value === 'light' ? 'light' : 'dark')}>
             <option value="dark">{controlMessages.dark}</option><option value="light">{controlMessages.light}</option>
           </select>
-          <button onClick={() => setOpen(false)} aria-label={t('terminal.hide')}><Icon name="chevron-down" /></button>
+          <button onClick={event => {
+            returnToLauncher.current = document.activeElement === event.currentTarget;
+            setOpen(false);
+          }} aria-label={t('terminal.hide')}><Icon name="chevron-down" /></button>
         </div>
       </header>
       {error && <p className="terminal-error" role="alert">{error}</p>}

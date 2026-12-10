@@ -146,8 +146,10 @@ test('optional denied storage and genuine peer storage events do not restart a t
   await expect(panel.locator('.xterm-rows')).toContainText('TERMINAL_CONTROLS_READY');
   await panel.getByLabel('Terminal theme', { exact: true }).selectOption('light');
   await expect(panel.locator('.terminal-surface')).toHaveAttribute('data-terminal-theme', 'light');
-  await panel.getByRole('button', { name: 'Hide terminal', exact: true }).click();
-  await page.getByRole('button', { name: 'Open workspace terminal', exact: true }).click();
+  await panel.getByRole('button', { name: 'Hide terminal', exact: true }).press('Enter');
+  const launcher = page.getByRole('button', { name: 'Open workspace terminal', exact: true });
+  await expect(launcher).toBeFocused();
+  await launcher.press('Enter');
   await expect(panel.getByLabel('Terminal theme', { exact: true })).toHaveValue('light');
   await panel.locator('.xterm').evaluate(node => node.setAttribute('data-owned-terminal', 'peer-witness'));
   const peer = await context.newPage();
@@ -159,6 +161,17 @@ test('optional denied storage and genuine peer storage events do not restart a t
     await expect(panel.locator('.xterm[data-owned-terminal="peer-witness"]')).toHaveCount(1);
     expect(f.counts().created).toBe(1); expect(f.counts().deleted).toBe(0);
   } finally { await peer.close(); }
+});
+
+test('aligns the open terminal with chat on both sides of the sidebar breakpoint', async ({ page }) => {
+  await installTerminalControls(page);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const panel = await open(page);
+  for (const width of [1440, 960, 959, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    const chat = page.locator('.main-content');
+    await expect.poll(async () => (await panel.boundingBox())!.x - (await chat.boundingBox())!.x).toBe(0);
+  }
 });
 
 for (const scene of [

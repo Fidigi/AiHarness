@@ -73,6 +73,16 @@ for (const scene of [{ locale: 'en', width: 1280 }, { locale: 'fr', width: 390 }
         await expect(panel.locator('.xterm-rows')).toContainText('TAIL_OFFLINE');
         await expect.poll(() => cursors.some(value => value > 0)).toBe(true);
         expect(await panel.locator('.xterm-rows').innerText().then(value => value.split('TAIL_OFFLINE').length - 1)).toBe(1);
+
+        await panel.getByRole('button', { name: fr ? 'Masquer le terminal' : 'Hide terminal', exact: true }).press('Enter');
+        const launcher = page.getByRole('button', { name: openName, exact: true });
+        await expect(launcher).toBeFocused();
+        const hidden = await page.request.get(`${base}/api/terminals/${id}`);
+        expect(hidden.status()).toBe(200);
+        expect(await hidden.json()).toMatchObject({ id, cwd, status: 'running' });
+        await launcher.press('Enter');
+        await expect(panel.locator('.xterm-rows')).toContainText('TAIL_OFFLINE');
+        expect(created).toEqual([id]);
         await textarea.focus();
         if (fr) {
           await panel.getByRole('button', { name: 'CTRL', exact: true }).tap(); await page.keyboard.type('d');
