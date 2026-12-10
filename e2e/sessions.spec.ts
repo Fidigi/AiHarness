@@ -2,6 +2,51 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from './fixtures/test-budget';
 import { installMockApi, mockSession } from './fixtures/mock-api';
 
+for (const [locale, width, theme] of [
+  ['en', 1440, 'light'], ['fr', 1440, 'dark'], ['fr', 320, 'light'], ['en', 390, 'dark'],
+] as const) test.describe(`Conversation map targets ${locale} ${width} ${theme}`, () => {
+  const touch = width < 400, fr = locale === 'fr';
+  test.use({ viewport: { width, height: 844 }, isMobile: touch, hasTouch: touch, colorScheme: theme });
+  test('keeps exact history navigation and footer actions independently reachable', async ({ page }, testInfo) => {
+    await page.addInitScript(({ locale, theme }) => {
+      localStorage.setItem('ai-harness-locale', locale);
+      localStorage.setItem('ai-harness-preferences-v4', JSON.stringify({ version: 4, filesOpen: false, theme }));
+    }, { locale, theme });
+    const api = await installMockApi(page, { sessions: [mockSession('map-targets', fr ? 'Revue du checkout' : 'Checkout review',
+      Array.from({ length: 16 }, (_, index) => ({ role: index % 2 ? 'assistant' as const : 'user' as const,
+        content: `${fr ? 'Note de vérification' : 'Review note'} ${index + 1}` }))) ] });
+    await page.goto('/chat/map-targets?cwd=%2Fworkspace');
+    const name = fr ? 'Carte de la conversation' : 'Conversation map';
+    const trigger = page.getByRole('button', { name, exact: true });
+    if (touch) await page.getByRole('button', { name: fr ? 'Autres actions de conversation' : 'More conversation actions' }).tap();
+    await trigger.press('Enter');
+    const map = page.getByRole('complementary', { name, exact: true });
+    const close = map.getByRole('button', { name: fr ? 'Fermer' : 'Close', exact: true });
+    const latest = map.getByRole('button', { name: fr ? 'Messages récents' : 'Latest messages', exact: true });
+    const download = map.getByRole('link', { name: fr ? 'Télécharger l’historique complet' : 'Download full history', exact: true });
+    const entry = map.locator('.minimap-entry').nth(1);
+    await expect(download).toHaveAttribute('href', '/api/sessions/map-targets/export?format=json');
+    await expect(download).toHaveAttribute('download', '');
+    await page.screenshot({ path: testInfo.outputPath('map.png'), animations: 'disabled', caret: 'hide' });
+    for (const action of [close, latest, download, entry]) {
+      await expect(action).toBeInViewport({ ratio: 1 });
+      if (touch) {
+        const box = (await action.boundingBox())!;
+        expect(box.width).toBeGreaterThanOrEqual(44);
+        expect(box.height).toBeGreaterThanOrEqual(44);
+      }
+    }
+    if (touch) await entry.tap(); else await entry.press('Enter');
+    await expect(page).toHaveURL(/#map-targets-message-2$/);
+    await expect(page.locator('#map-targets-message-2')).toBeInViewport();
+    if (touch) await latest.tap(); else await latest.press('Enter');
+    await expect(page).toHaveURL(/\/chat\/map-targets\?cwd=%2Fworkspace$/);
+    await close.press('Enter');
+    await expect(map).toHaveCount(0);
+    expect(api.requests.some(request => request.method === 'POST' && request.path === '/api/agent/runs')).toBe(false);
+  });
+});
+
 for (const scenario of [
   { name: 'desktop-dark', width: 1440, theme: 'dark' },
   { name: 'desktop-light', width: 1440, theme: 'light' },

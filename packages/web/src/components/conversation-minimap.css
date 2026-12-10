@@ -18,3 +18,7 @@
 @media (max-width: 959px) {
   .conversation-minimap { right: .4rem; width: min(280px, calc(100% - .8rem)); }
 }
+@media (pointer: coarse) {
+  .conversation-minimap :is(header button, .minimap-entry, footer button, footer a) { min-width: 44px; min-height: 44px; }
+  .conversation-minimap footer :is(button, a) { display: grid; align-content: center; }
+}
