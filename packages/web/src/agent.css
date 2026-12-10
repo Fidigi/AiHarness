@@ -7,16 +7,12 @@
 /* Reserve a status row below narrow chat and its standard Files overlay. */
 @media (max-width: 760px) and (min-height: 360px) {
   .app:has(> .pwa-status):has(> .main-content > .chat-view):not(:has(> :is(.workspace-panel-loading, .workspace-panel:is(.viewer-expanded, .collapsed), .terminal-panel), > .main-content > :is(.side-chat-panel, .chat-view[data-mobile-keyboard='true']))) {
+    --files-position: absolute;
     position: relative;
     display: grid;
     grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
-    & > .workspace-panel.panel-open {
-      position: absolute;
-      grid-area: 1 / 1;
-    }
     & > .pwa-status {
       position: static;
-      grid-row: 2;
       flex-wrap: wrap;
       justify-content: space-between;
       max-width: none;
