@@ -1,0 +1,96 @@
+
+Running 4 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/sessions.spec.ts:10:3 › Conversation map targets en 1440 light › keeps exact history navigation and footer actions independently reachable (849ms)
+  ✘  2 [chromium] › e2e/sessions.spec.ts:10:3 › Conversation map targets fr 1440 dark › keeps exact history navigation and footer actions independently reachable (30.3s)
+  ✘  3 [chromium] › e2e/sessions.spec.ts:10:3 › Conversation map targets fr 320 light › keeps exact history navigation and footer actions independently reachable (30.2s)
+  ✘  4 [chromium] › e2e/sessions.spec.ts:10:3 › Conversation map targets en 390 dark › keeps exact history navigation and footer actions independently reachable (766ms)
+
+
+  1) [chromium] › e2e/sessions.spec.ts:10:3 › Conversation map targets fr 1440 dark › keeps exact history navigation and footer actions independently reachable 
+
+    Test timeout of 30000ms exceeded.
+
+    Error: locator.press: Test timeout of 30000ms exceeded.
+    Call log:
+      - waiting for getByRole('button', { name: 'Carte de la conversation', exact: true })
+
+
+      20 |     const trigger = page.getByRole('button', { name, exact: true });
+      21 |     if (touch) await page.getByRole('button', { name: fr ? 'Autres actions de conversation' : 'More conversation actions' }).tap();
+    > 22 |     await trigger.press('Enter');
+         |                   ^
+      23 |     const map = page.getByRole('complementary', { name, exact: true });
+      24 |     const close = map.getByRole('button', { name: fr ? 'Fermer' : 'Close', exact: true });
+      25 |     const latest = map.getByRole('button', { name: fr ? 'Messages récents' : 'Latest messages', exact: true });
+        at /app/e2e/sessions.spec.ts:22:19
+
+    Error Context: test-results/sessions-Conversation-map--d3830-ons-independently-reachable-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/sessions-Conversation-map--d3830-ons-independently-reachable-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/sessions-Conversation-map--d3830-ons-independently-reachable-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/sessions.spec.ts:10:3 › Conversation map targets fr 320 light › keeps exact history navigation and footer actions independently reachable 
+
+    Test timeout of 30000ms exceeded.
+
+    Error: locator.tap: Test timeout of 30000ms exceeded.
+    Call log:
+      - waiting for getByRole('button', { name: 'Autres actions de conversation' })
+
+
+      19 |     const name = fr ? 'Carte de la conversation' : 'Conversation map';
+      20 |     const trigger = page.getByRole('button', { name, exact: true });
+    > 21 |     if (touch) await page.getByRole('button', { name: fr ? 'Autres actions de conversation' : 'More conversation actions' }).tap();
+         |                                                                                                                              ^
+      22 |     await trigger.press('Enter');
+      23 |     const map = page.getByRole('complementary', { name, exact: true });
+      24 |     const close = map.getByRole('button', { name: fr ? 'Fermer' : 'Close', exact: true });
+        at /app/e2e/sessions.spec.ts:21:126
+
+    Error Context: test-results/sessions-Conversation-map--6ec53-ons-independently-reachable-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/sessions-Conversation-map--6ec53-ons-independently-reachable-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/sessions-Conversation-map--6ec53-ons-independently-reachable-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3) [chromium] › e2e/sessions.spec.ts:10:3 › Conversation map targets en 390 dark › keeps exact history navigation and footer actions independently reachable 
+
+    Error: expect(received).toBeGreaterThanOrEqual(expected)
+
+    Expected: >= 44
+    Received:    36
+
+      33 |       if (touch) {
+      34 |         const box = (await action.boundingBox())!;
+    > 35 |         expect(box.width).toBeGreaterThanOrEqual(44);
+         |                           ^
+      36 |         expect(box.height).toBeGreaterThanOrEqual(44);
+      37 |       }
+      38 |     }
+        at /app/e2e/sessions.spec.ts:35:27
+
+    Error Context: test-results/sessions-Conversation-map--cca96-ons-independently-reachable-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/sessions-Conversation-map--cca96-ons-independently-reachable-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/sessions-Conversation-map--cca96-ons-independently-reachable-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3 failed
+    [chromium] › e2e/sessions.spec.ts:10:3 › Conversation map targets fr 1440 dark › keeps exact history navigation and footer actions independently reachable 
+    [chromium] › e2e/sessions.spec.ts:10:3 › Conversation map targets fr 320 light › keeps exact history navigation and footer actions independently reachable 
+    [chromium] › e2e/sessions.spec.ts:10:3 › Conversation map targets en 390 dark › keeps exact history navigation and footer actions independently reachable 
+  1 passed (1.1m)
