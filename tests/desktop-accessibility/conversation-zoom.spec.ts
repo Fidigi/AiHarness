@@ -54,12 +54,13 @@ for (const [locale, theme] of [['en', 'dark'], ['fr', 'light']] as const) {
     await desktop.clickContent(tab);
     await expect(tab).toBeFocused();
     await desktop.capture('files-before-escape-200');
+    const closeMark = desktop.mark();
     await desktop.key('Escape');
     await expect(files).toHaveCount(0);
     await expect(explorer).toBeFocused();
     await desktop.capture('files-closed-focus-200');
     if (!fr) {
-      await desktop.queryButton('Workspace explorer');
+      await desktop.spoken(closeMark, 'Workspace explorer collapsed push button');
       await desktop.key('Return');
       await expect(files).toBeVisible();
       await desktop.key('shift+Tab');
