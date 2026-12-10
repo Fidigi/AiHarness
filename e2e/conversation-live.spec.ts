@@ -421,6 +421,8 @@ test('parallel worktrees: reopening B and stopping its run keeps A streaming and
     await gate(`${sideKey}-finish`);
     await expect(pane.getByRole('log')).toContainText('Canonical reading complete.');
     expect(promptBodies.get(sideKey)).toContain('Previously billed answer.');
+    // Streamed text can be visible before the side turn commits its usage.
+    await expect.poll(async () => (await state(page, side.id)).run?.phase).toBe('completed');
     for (const [id, usage] of [[side.id, 6], [a.id, 77]] as const) {
       const info = await page.request.get(`${base}/api/sessions/${id}/info`);
       expect(info.status(), await info.text()).toBe(200); expect((await info.json()).usage.totalTokens).toBe(usage);
