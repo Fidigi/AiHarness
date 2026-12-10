@@ -67,6 +67,39 @@ test('reflows the French composer placeholder and an unchanged draft at the actu
   await expect(input).toHaveValue(text); await expect.poll(clipped).toBeLessThanOrEqual(2);
 });
 
+test.describe('Short landscape workspace', () => {
+  test.use({ viewport: { width: 667, height: 320 }, hasTouch: true, isMobile: true });
+  test('keeps Stop, reading and the attached multiline draft usable in a short landscape run', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('ai-harness-preferences-v4', JSON.stringify({ version: 4, filesOpen: false, sidebarVisible: false })));
+    const api = await installMockApi(page, { holdAgentRun: true, sessions: [mockSession('landscape', 'Landscape review', [
+      { role: 'user', content: 'Keep checkout context visible.' }, { role: 'assistant', content: 'Ready to review.' },
+    ])] });
+    await page.goto('/chat/landscape?cwd=%2Fworkspace');
+    const composer = page.getByRole('textbox', { name: 'Message composer', exact: true });
+    await composer.fill('Hold this review'); await page.getByRole('button', { name: 'Send', exact: true }).tap();
+    const stop = page.getByRole('button', { name: 'Stop model', exact: true }); await expect(stop).toBeVisible();
+    const text = 'Keep this second draft, without sending it.\n'.repeat(14);
+    await composer.fill(text);
+    await page.locator('input[type=file][accept="image/*"]').setInputFiles({ name: 'landscape.png', mimeType: 'image/png',
+      buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j1ioAAAAASUVORK5CYII=', 'base64') });
+    await expect(page.locator('.attachment-previews img')).toBeVisible();
+    const hit = async (control: typeof composer) => {
+      await expect(control).toBeInViewport({ ratio: 1 });
+      expect(await control.evaluate(el => {
+        const box = el.getBoundingClientRect(); return el.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+      })).toBe(true);
+    };
+    await hit(stop); expect((await stop.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await hit(composer); await hit(page.locator('.composer-submit'));
+    await hit(page.getByRole('button', { name: 'Open workspace terminal', exact: true }));
+    expect((await page.getByRole('log').boundingBox())!.height).toBeGreaterThanOrEqual(24);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await expect(composer).toHaveValue(text);
+    expect(api.requests.filter(request => request.method === 'POST' && request.path === '/api/agent/runs')).toHaveLength(1);
+    expect(api.requests.some(request => /\/(queue|stop)$/.test(request.path))).toBe(false);
+  });
+});
+
 for (const viewport of [
   { name: 'mobile-narrow', width: 320, height: 640 },
   { name: 'mobile', width: 360, height: 740 },

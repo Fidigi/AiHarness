@@ -193,6 +193,15 @@
   .session-info { top: 4rem; max-height: calc(100dvh - 5rem); }
 }
 
+/* Keep a long attached draft from shrinking the header out of a short viewport. */
+@media (max-height: 420px) {
+  .chat-toolbar { flex-shrink: 0; }
+  .input-container .composer-layout textarea { max-height: max(44px, 30dvh); }
+}
+@media (max-height: 420px) and (pointer: coarse) {
+  .stop-button { min-height: 44px; }
+}
+
 @container (max-width: 660px) {
   .input-container .composer-layout textarea { padding-inline-end: 3.5rem; }
   .input-container .composer-submit, .composer-controls .composer-more, .composer-controls .attach-button { min-width: 44px; min-height: 44px; padding: .4rem; }
