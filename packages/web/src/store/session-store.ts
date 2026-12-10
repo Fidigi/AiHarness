@@ -556,6 +556,18 @@ function normalizedCachedAttachments(
   return normalized;
 }
 
+// Local drafts and parked follow-ups share the same three-owner and byte limits.
+function composerCacheIds(workspace: WorkspaceDescriptor, owners: StoredSession[], active: string | null | undefined,
+  drafts: Record<string, unknown>, attachments: Record<string, unknown>): Set<string> {
+  const ids = owners.filter(row => {
+    const images = getSessionRecord(attachments, row.id);
+    return (row.draft ? row.workspaceId === workspace.id : row.cwd === workspace.cwd && (!row.workspaceId || row.workspaceId === workspace.id))
+      && (getSessionRecord(drafts, row.id) || Array.isArray(images) && images.length);
+  })
+    .map(row => row.id).sort((a, b) => Number(b === active) - Number(a === active));
+  return new Set(ids.slice(0, SESSION_VIEW_CACHE_MAX_DRAFTS));
+}
+
 function readSessionViewCache(workspace: WorkspaceDescriptor): SessionViewCache | undefined {
   if (typeof sessionStorage === 'undefined') return undefined;
   try {
@@ -581,7 +593,8 @@ function readSessionViewCache(workspace: WorkspaceDescriptor): SessionViewCache 
       ? parsed.localDrafts.map(toStoredSession).map(session => cacheBoundedSession(session, 0)).filter(session => session.draft === true
         && session.id.startsWith('draft:') && session.workspaceId === workspace.id).slice(0, SESSION_VIEW_CACHE_MAX_DRAFTS)
       : [];
-    const draftIds = new Set(localDrafts.map(session => session.id));
+    const sessions = parsed.sessions.slice(0, 3).map(toStoredSession).map(session => cacheBoundedSession(session)).filter(session => !session.draft);
+    const draftIds = composerCacheIds(workspace, [...localDrafts, ...sessions], parsed.activeSessionId, parsed.drafts ?? {}, parsed.attachments ?? {});
     const drafts = Object.fromEntries(Object.entries(parsed.drafts ?? {}).flatMap(([id, value]) => (
       draftIds.has(id) && typeof value === 'string'
         ? [[id, value.slice(0, SESSION_VIEW_CACHE_MAX_DRAFT_CHARS)]]
@@ -600,7 +613,7 @@ function readSessionViewCache(workspace: WorkspaceDescriptor): SessionViewCache 
       ? { active: parsed.providerSelection.active, models }
       : undefined;
     return {
-      sessions: parsed.sessions.map(toStoredSession).map(session => cacheBoundedSession(session)).filter(session => !session.draft),
+      sessions,
       localDrafts,
       drafts,
       attachments: normalizedCachedAttachments(parsed.attachments, draftIds),
@@ -623,15 +636,13 @@ function writeSessionViewCache(state: SessionCacheState): void {
     const activeDraft = eligibleDrafts.find(session => session.id === state.activeSessionId);
     let localDrafts = [...(activeDraft ? [activeDraft] : []), ...eligibleDrafts.filter(session => session !== activeDraft)]
       .slice(0, SESSION_VIEW_CACHE_MAX_DRAFTS).map(session => cacheBoundedSession(session, 0));
-    let draftIds = new Set(localDrafts.map(session => session.id));
+    let draftIds = composerCacheIds(state.workspace, [...localDrafts, ...sessions], state.activeSessionId, state.drafts, state.attachments);
     let drafts = Object.fromEntries(Object.entries(state.drafts).flatMap(([id, value]) => (
       draftIds.has(id) && typeof value === 'string'
         ? [[id, value.slice(0, SESSION_VIEW_CACHE_MAX_DRAFT_CHARS)]]
         : []
     )));
-    const orderedAttachmentCandidates = Object.fromEntries(localDrafts.map(session => (
-      [session.id, getSessionRecord(state.attachments, session.id) ?? []]
-    )));
+    const orderedAttachmentCandidates = Object.fromEntries([...draftIds].map(id => [id, getSessionRecord(state.attachments, id) ?? []]));
     let attachments = normalizedCachedAttachments(
       orderedAttachmentCandidates,
       draftIds,
@@ -669,7 +680,7 @@ function writeSessionViewCache(state: SessionCacheState): void {
     }
     while (exceedsBudget() && localDrafts.length > 1) {
       localDrafts = localDrafts.slice(0, -1);
-      draftIds = new Set(localDrafts.map(session => session.id));
+      draftIds = composerCacheIds(state.workspace, [...localDrafts, ...sessions], state.activeSessionId, drafts, attachments);
       drafts = Object.fromEntries(Object.entries(drafts).filter(([id]) => draftIds.has(id)));
       attachments = Object.fromEntries(Object.entries(attachments).filter(([id]) => draftIds.has(id)));
       payload = serialize();

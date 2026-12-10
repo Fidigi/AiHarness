@@ -191,6 +191,19 @@ describe('useSessionStore remote behavior', () => {
     expect(useSessionStore.getState().sessions[0]?.providerConfig?.apiKey).toBeUndefined();
   });
 
+  it('restores a parked follow-up only to a saved row in the same checkout', async () => {
+    const workspace = { id: 'checked-out', cwd: '/checkout', name: 'Checkout', trusted: true }, date = new Date();
+    const row = { id: 'saved', cwd: workspace.cwd, workspaceId: workspace.id, messages: [], createdAt: date, updatedAt: date };
+    const image = { id: 'preview', name: 'image.png', mediaType: 'image/png', size: 1, url: 'data:image/png;base64,AA==' };
+    sessionCache.set(`ai-harness-session-view-v2:${workspace.id}`, JSON.stringify({ version: 2, workspaceId: workspace.id, cachedAt: date.getTime(),
+      sessions: [row, { ...row, id: 'outside', cwd: '/elsewhere' }], activeSessionId: row.id,
+      drafts: { saved: 'Follow up here', outside: 'Not here', absent: 'No matching row' }, attachments: { saved: [image], outside: [image] } }));
+    useSessionStore.setState({ workspace }); vi.mocked(listSessions).mockResolvedValue({ success: true, data: [row] });
+    await useSessionStore.getState().hydrateSessions();
+    expect(useSessionStore.getState().drafts).toEqual({ saved: 'Follow up here' });
+    expect(useSessionStore.getState().attachments).toEqual({ saved: [expect.objectContaining({ name: 'image.png' })] });
+  });
+
   it('migrates a valid v1 remote snapshot and falls back safely when storage throws', async () => {
     const workspace = { id: 'workspace-legacy', cwd: '/legacy', name: 'Legacy', trusted: true };
     sessionCache.set('ai-harness-session-view-v1:workspace-legacy', JSON.stringify({
