@@ -866,8 +866,10 @@ test('native /side stays beside a live parent, resumes after reconnect and opens
     await expect(sideLink).toHaveAttribute('href', `/chat/${id}?cwd=${encodeURIComponent(cwd)}&side=${side.id}`);
     await sideLink.click(); await expect(sideComposer).toHaveValue('Parked side draft');
     expect(calls.get(stopKey)).toBe(1);
-    await sideComposer.focus(); await page.keyboard.press('Escape');
+    await panel.getByRole('button', { name: 'Close side chat panel', exact: true }).press('Enter');
     await expect(panel).toHaveCount(0); await expect(composer).toBeFocused();
+    await expect(page).toHaveURL(address);
+    await expect(composer).toHaveValue('A separate main draft');
     expect((await state(page, side.id)).run.phase).toBe('streaming');
     expect((await state(page, id)).run.phase).toBe('streaming');
     await page.getByRole('button', { name: 'Side chats', exact: true }).click();
