@@ -54,6 +54,10 @@
 .message-meta { display: flex; gap: .6rem; align-items: center; margin: .3rem; color: var(--text-secondary); font-size: .68rem; }
 .message.user .message-meta { justify-content: flex-end; }
 .message-meta button { border: 0; color: var(--text-secondary); background: none; cursor: pointer; }
+.message-meta .message-copy-status:empty { position: absolute; }
+.message-meta:has(.message-copy-status:not(:empty)) { flex-wrap: wrap; }
+.message-meta .message-copy-status { order: 1; flex-basis: 100%; font-size: inherit; }
+.message.user .message-copy-status { text-align: end; }
 @media (pointer: coarse) {
   .message-meta { flex-wrap: wrap; gap: .25rem; overflow-wrap: anywhere; }
   .message-meta button { min-width: 44px; min-height: 44px; }

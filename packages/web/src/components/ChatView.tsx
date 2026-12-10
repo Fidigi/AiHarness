@@ -22,6 +22,7 @@ import { applyToolProgress } from './tool-progress-state';
 import ToolProgressBoundary from './ToolProgressBoundary';
 import ProcessBlock from './ProcessBlockBoundary';
 import { Icon } from './Icon';
+import { MessageCopy } from './PaneMessageCopy';
 import { processTurns, type ProcessTurn } from './process-turns';
 import { composerKeySubmits } from './composer-submit';
 import ComposerOptions from './ComposerOptions';
@@ -336,7 +337,6 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout }: C
   const [savingDefault, setSavingDefault] = useState(false);
   const [defaultWarning, setDefaultWarning] = useState(false);
   const [selection, setSelection] = useState<CapturedSelection>();
-  const [copiedMessageId, setCopiedMessageId] = useState<string>();
   const [sessionUnavailable, setSessionUnavailable] = useState<string>();
   const [loadingHistory, setLoadingHistory] = useState(false);
   const [connectionEpoch, reconnect] = useState(0);
@@ -2025,17 +2025,6 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout }: C
     window.setTimeout(() => textareaRef.current?.focus(), 0);
   };
 
-  const copyMessage = async (message: Message) => {
-    try {
-      if (!navigator.clipboard) throw new Error('Clipboard unavailable');
-      await navigator.clipboard.writeText(message.content);
-      setCopiedMessageId(message.id);
-      window.setTimeout(() => setCopiedMessageId(current => current === message.id ? undefined : current), 1_500);
-    } catch {
-      setNotice(t('chat.copyFailed'));
-    }
-  };
-
   const toolInputs = useMemo(() => new Map((currentSession?.messages ?? []).flatMap(message =>
     (message.toolCalls ?? message.blocks?.flatMap(block => block.type === 'tool_call' ? [block] : []) ?? [])
       .map(call => [call.id, call.input] as const))), [currentSession?.messages]);
@@ -2094,10 +2083,7 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout }: C
     {message.role === 'assistant' && typeof message.metadata?.outputError === 'string' && <p className="notice error reply-evidence" role="note">{message.metadata.outputError}</p>}
     <footer className="message-meta">
       <Suspense fallback={null}><MessageUsage message={message} /></Suspense>
-      <button onClick={() => void copyMessage(message)} aria-live="polite"
-        aria-label={copiedMessageId === message.id ? t('chat.copied') : t('chat.copy')}>
-        <Icon name={copiedMessageId === message.id ? 'check' : 'copy'} />
-      </button>
+      <MessageCopy key={`${interactionView}:${message.id}`} text={message.content} label={t('chat.copy')} />
       {!currentSession.draft && message.role === 'user' && (
         <>
           {!active && <button aria-label={t('session.editFromHere')} onClick={() => stageHistoryEdit(message)}><Icon name="edit" /></button>}

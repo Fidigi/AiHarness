@@ -896,8 +896,10 @@ test.describe('Conversation detached agent', () => {
     await expect(message.locator('.message-meta')).toContainText('mock-rich-model');
     await expect(message.locator('.message-meta')).toContainText(/1[,.\s]500 tokens · \$0\.0123/);
     await expect(message.locator('.message-meta span[title]')).toHaveAttribute('title', /1[,.\s]000 input.*500 output.*250 cache read/);
-    await message.locator('.message-meta').getByRole('button', { name: 'Copy' }).click();
-    await expect(message.locator('.message-meta').getByRole('button', { name: 'Assistant response copied.' })).toBeVisible();
+    const copy = message.locator('.message-meta').getByRole('button', { name: 'Copy', exact: true });
+    await copy.press('Enter');
+    await expect(message.locator('.message-meta').getByRole('status')).toHaveText('Message copied.');
+    await expect(copy).toBeFocused();
 
     await message.getByRole('button', { name: 'src/generated.ts' }).click();
     await expect(page.getByRole('complementary', { name: 'File reader' })).toContainText('generated.ts');
