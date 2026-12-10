@@ -1,0 +1,146 @@
+
+Running 4 tests using 1 worker
+
+  ✘  1 [chromium] › e2e/main-copy.spec.ts:9:3 › en-1440-light › reports the exact message copy outcome without renaming or moving focus (6.0s)
+  ✘  2 [chromium] › e2e/main-copy.spec.ts:9:3 › fr-1440-dark › reports the exact message copy outcome without renaming or moving focus (5.9s)
+  ✘  3 [chromium] › e2e/main-copy.spec.ts:9:3 › fr-320-light › reports the exact message copy outcome without renaming or moving focus (5.9s)
+  ✘  4 [chromium] › e2e/main-copy.spec.ts:9:3 › en-390-dark › reports the exact message copy outcome without renaming or moving focus (5.9s)
+
+
+  1) [chromium] › e2e/main-copy.spec.ts:9:3 › en-1440-light › reports the exact message copy outcome without renaming or moving focus 
+
+    Error: expect(locator).toHaveText(expected) failed
+
+    Locator: locator('.message.user').getByRole('status')
+    Expected: "Could not copy this message."
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toHaveText" locator('.message.user').getByRole('status') with timeout 5000ms
+      - waiting for locator('.message.user').getByRole('status')
+
+
+      51 |     expect(await page.evaluate(() => Reflect.get(window, 'copiedMessage'))).toBeUndefined();
+      52 |     await page.screenshot({ path: `${shot}-refused.png`, animations: 'disabled' });
+    > 53 |     await expect(user.getByRole('status')).toHaveText(failed);
+         |                                            ^
+      54 |     await expect(copy).toBeFocused();
+      55 |     await copy.press('Enter');
+      56 |     await expect(user.getByRole('status')).toHaveText(copied); await expect(copy).toBeFocused();
+        at /app/e2e/main-copy.spec.ts:53:44
+
+    Error Context: test-results/main-copy-en-1440-light-re-58b5b-ut-renaming-or-moving-focus-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/main-copy-en-1440-light-re-58b5b-ut-renaming-or-moving-focus-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/main-copy-en-1440-light-re-58b5b-ut-renaming-or-moving-focus-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/main-copy.spec.ts:9:3 › fr-1440-dark › reports the exact message copy outcome without renaming or moving focus 
+
+    Error: expect(locator).toHaveText(expected) failed
+
+    Locator: locator('.message.user').getByRole('status')
+    Expected: "Impossible de copier ce message."
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toHaveText" locator('.message.user').getByRole('status') with timeout 5000ms
+      - waiting for locator('.message.user').getByRole('status')
+
+
+      51 |     expect(await page.evaluate(() => Reflect.get(window, 'copiedMessage'))).toBeUndefined();
+      52 |     await page.screenshot({ path: `${shot}-refused.png`, animations: 'disabled' });
+    > 53 |     await expect(user.getByRole('status')).toHaveText(failed);
+         |                                            ^
+      54 |     await expect(copy).toBeFocused();
+      55 |     await copy.press('Enter');
+      56 |     await expect(user.getByRole('status')).toHaveText(copied); await expect(copy).toBeFocused();
+        at /app/e2e/main-copy.spec.ts:53:44
+
+    Error Context: test-results/main-copy-fr-1440-dark-rep-3a755-ut-renaming-or-moving-focus-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/main-copy-fr-1440-dark-rep-3a755-ut-renaming-or-moving-focus-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/main-copy-fr-1440-dark-rep-3a755-ut-renaming-or-moving-focus-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3) [chromium] › e2e/main-copy.spec.ts:9:3 › fr-320-light › reports the exact message copy outcome without renaming or moving focus 
+
+    Error: expect(locator).toHaveText(expected) failed
+
+    Locator: locator('.message.user').getByRole('status')
+    Expected: "Impossible de copier ce message."
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toHaveText" locator('.message.user').getByRole('status') with timeout 5000ms
+      - waiting for locator('.message.user').getByRole('status')
+
+
+      51 |     expect(await page.evaluate(() => Reflect.get(window, 'copiedMessage'))).toBeUndefined();
+      52 |     await page.screenshot({ path: `${shot}-refused.png`, animations: 'disabled' });
+    > 53 |     await expect(user.getByRole('status')).toHaveText(failed);
+         |                                            ^
+      54 |     await expect(copy).toBeFocused();
+      55 |     await copy.press('Enter');
+      56 |     await expect(user.getByRole('status')).toHaveText(copied); await expect(copy).toBeFocused();
+        at /app/e2e/main-copy.spec.ts:53:44
+
+    Error Context: test-results/main-copy-fr-320-light-rep-8aa1b-ut-renaming-or-moving-focus-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/main-copy-fr-320-light-rep-8aa1b-ut-renaming-or-moving-focus-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/main-copy-fr-320-light-rep-8aa1b-ut-renaming-or-moving-focus-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4) [chromium] › e2e/main-copy.spec.ts:9:3 › en-390-dark › reports the exact message copy outcome without renaming or moving focus 
+
+    Error: expect(locator).toHaveText(expected) failed
+
+    Locator: locator('.message.user').getByRole('status')
+    Expected: "Could not copy this message."
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toHaveText" locator('.message.user').getByRole('status') with timeout 5000ms
+      - waiting for locator('.message.user').getByRole('status')
+
+
+      51 |     expect(await page.evaluate(() => Reflect.get(window, 'copiedMessage'))).toBeUndefined();
+      52 |     await page.screenshot({ path: `${shot}-refused.png`, animations: 'disabled' });
+    > 53 |     await expect(user.getByRole('status')).toHaveText(failed);
+         |                                            ^
+      54 |     await expect(copy).toBeFocused();
+      55 |     await copy.press('Enter');
+      56 |     await expect(user.getByRole('status')).toHaveText(copied); await expect(copy).toBeFocused();
+        at /app/e2e/main-copy.spec.ts:53:44
+
+    Error Context: test-results/main-copy-en-390-dark-repo-0d86d-ut-renaming-or-moving-focus-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/main-copy-en-390-dark-repo-0d86d-ut-renaming-or-moving-focus-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/main-copy-en-390-dark-repo-0d86d-ut-renaming-or-moving-focus-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4 failed
+    [chromium] › e2e/main-copy.spec.ts:9:3 › en-1440-light › reports the exact message copy outcome without renaming or moving focus 
+    [chromium] › e2e/main-copy.spec.ts:9:3 › fr-1440-dark › reports the exact message copy outcome without renaming or moving focus 
+    [chromium] › e2e/main-copy.spec.ts:9:3 › fr-320-light › reports the exact message copy outcome without renaming or moving focus 
+    [chromium] › e2e/main-copy.spec.ts:9:3 › en-390-dark › reports the exact message copy outcome without renaming or moving focus 
