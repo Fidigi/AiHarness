@@ -1,0 +1,85 @@
+import { expect, test } from './desktop';
+import { installMockApi, mockSession } from '../../e2e/fixtures/mock-api';
+
+for (const [locale, theme] of [['en', 'dark'], ['fr', 'light']] as const) {
+  const fr = locale === 'fr';
+  test(`Chat ${locale}: native 200% Files Escape, draft and targeted Stop`, async ({ desktop }) => {
+    const { page } = desktop;
+    const sessionId = `zoom-${locale}`;
+    const readName = fr ? 'Lire les notes' : 'Read the notes';
+    const api = await installMockApi(page, {
+      holdAgentRun: true,
+      sessions: [mockSession(sessionId, fr ? 'Vérification du checkout' : 'Checkout review', [
+        { role: 'assistant', content: `[${readName}](file:notes.md)` },
+      ])],
+      workspaceFiles: [{ path: 'notes.md', content: '# Checkout notes\n\nDisposable review fixture.', language: 'markdown' }],
+    });
+    await page.addInitScript(({ locale, theme }) => {
+      localStorage.setItem('ai-harness-locale', locale);
+      localStorage.setItem('ai-harness-preferences-v4', JSON.stringify({ version: 4, filesOpen: false, theme }));
+    }, { locale, theme });
+    await page.goto(`/chat/${sessionId}?cwd=%2Fworkspace`);
+    const composer = page.getByRole('textbox', { name: fr ? 'Zone de rédaction' : 'Message composer', exact: true });
+    const send = page.getByRole('button', { name: fr ? 'Envoyer' : 'Send', exact: true });
+    const stopName = fr ? 'Arrêter le modèle' : 'Stop model';
+    const stop = page.getByRole('button', { name: stopName, exact: true });
+    const submitted = 'Disposable zoom run';
+    const parked = 'Unsent at native zoom';
+    await expect(composer).toBeVisible();
+    await desktop.clickContent(composer);
+    await desktop.type(submitted);
+    await expect(send).toBeEnabled();
+    const admitted = page.waitForResponse(response => new URL(response.url()).pathname === '/api/agent/runs'
+      && response.request().method() === 'POST' && response.status() === 202);
+    await desktop.clickContent(send);
+    const { run } = await (await admitted).json();
+    await expect(stop).toBeVisible();
+    await desktop.clickContent(composer);
+    await desktop.type(parked);
+    await expect(composer).toHaveValue(parked);
+    await desktop.capture('conversation-100');
+    await desktop.zoom200();
+    await expect(composer).toHaveValue(parked);
+    await expect(stop).toBeInViewport({ ratio: 1 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await desktop.capture('conversation-200');
+
+    const explorer = page.getByRole('button', { name: fr ? 'Explorateur du workspace' : 'Workspace explorer', exact: true });
+    const notes = page.getByRole('link', { name: readName, exact: true });
+    await notes.scrollIntoViewIfNeeded();
+    await desktop.clickContent(notes);
+    const files = page.locator('.workspace-panel.panel-open');
+    const tab = files.getByRole('tab', { name: 'notes.md', exact: true, selected: true });
+    await expect(tab).toBeVisible();
+    await desktop.clickContent(tab);
+    await expect(tab).toBeFocused();
+    await desktop.capture('files-before-escape-200');
+    await desktop.key('Escape');
+    await expect(files).toHaveCount(0);
+    await desktop.capture('files-closed-focus-200');
+    await expect(explorer).toBeFocused();
+    if (!fr) {
+      await desktop.queryButton('Workspace explorer');
+      await desktop.key('Return');
+      await expect(files).toBeVisible();
+      await desktop.key('shift+Tab');
+      const navigation = page.getByRole('button', { name: 'Toggle navigation', exact: true });
+      await expect(navigation).toBeFocused();
+      await desktop.key('Escape');
+      await expect(files).toHaveCount(0);
+      await expect(navigation).toBeFocused();
+    }
+    await expect(composer).toHaveValue(parked);
+    expect(api.requests.some(request => request.path.endsWith('/stop'))).toBe(false);
+
+    await stop.focus(); // Assisted selection; the activation and optional reader query are native.
+    if (!fr) await desktop.queryButton(stopName);
+    await desktop.key('Return');
+    await expect(stop).toHaveCount(0);
+    await expect(composer).toHaveValue(parked);
+    expect(api.requests.filter(request => request.method === 'POST' && request.path.endsWith('/stop')).map(request => request.path))
+      .toEqual([`/api/agent/runs/${run.id}/stop`]);
+    expect(api.requests.filter(request => request.method === 'POST' && request.path === '/api/agent/runs')).toHaveLength(1);
+    await expect(page).toHaveURL(new RegExp(`/chat/${sessionId}\\?cwd=%2Fworkspace$`));
+  });
+}

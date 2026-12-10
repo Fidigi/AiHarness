@@ -1,0 +1,113 @@
+dbus-daemon[10]: [session uid=1201 pid=10] Activating service name='ca.desrt.dconf' requested by ':1.1' (uid=1201 pid=37 comm="/usr/bin/python3 -c from gi.repository import Gio;" label="kernel")
+dbus-daemon[10]: [session uid=1201 pid=10] Successfully activated service 'ca.desrt.dconf'
+dbus-daemon[10]: [session uid=1201 pid=10] Activating service name='org.a11y.Bus' requested by ':1.4' (uid=1201 pid=61 comm="/usr/bin/python3 /usr/bin/orca --replace --enable=" label="kernel")
+dbus-daemon[10]: [session uid=1201 pid=10] Successfully activated service 'org.a11y.Bus'
+dbus-daemon[77]: Activating service name='org.a11y.atspi.Registry' requested by ':1.0' (uid=1201 pid=61 comm="/usr/bin/python3 /usr/bin/orca --replace --enable=" label="kernel")
+dbus-daemon[77]: Successfully activated service 'org.a11y.atspi.Registry'
+SpiRegistry daemon is running with well-known name - org.a11y.atspi.Registry
+✔ reader evidence requires the actual utterance and subsequent module acceptance (0.618064ms)
+✔ a native termination is never success even if a reporter already printed passes (0.114615ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 51.551571
+
+Running 5 tests using 1 worker
+
+dbus-run-session: ignoring unknown child process 225
+dbus-run-session: ignoring unknown child process 227
+dbus-run-session: ignoring unknown child process 230
+dbus-run-session: ignoring unknown child process 231
+dbus-run-session: ignoring unknown child process 371
+  ✘  1 tests/desktop-accessibility/conversation-zoom.spec.ts:6:3 › Chat en: native 200% Files Escape, draft and targeted Stop (10.1s)
+dbus-run-session: ignoring unknown child process 676
+dbus-run-session: ignoring unknown child process 678
+dbus-run-session: ignoring unknown child process 682
+dbus-run-session: ignoring unknown child process 681
+dbus-run-session: ignoring unknown child process 821
+  ✓  2 tests/desktop-accessibility/conversation-zoom.spec.ts:6:3 › Chat fr: native 200% Files Escape, draft and targeted Stop (5.0s)
+dbus-run-session: ignoring unknown child process 1116
+dbus-run-session: ignoring unknown child process 1118
+dbus-run-session: ignoring unknown child process 1121
+dbus-run-session: ignoring unknown child process 1122
+  ✓  3 tests/desktop-accessibility/settings.spec.ts:13:1 › environment: native 200% zoom and real Orca synthesis (4.3s)
+dbus-run-session: ignoring unknown child process 1485
+dbus-run-session: ignoring unknown child process 1487
+dbus-run-session: ignoring unknown child process 1491
+dbus-run-session: ignoring unknown child process 1630
+dbus-run-session: ignoring unknown child process 1490
+  ✓  4 tests/desktop-accessibility/settings.spec.ts:39:1 › Settings desktop: native reader navigation, history, reload and clean dismissal (8.4s)
+dbus-run-session: ignoring unknown child process 1916
+dbus-run-session: ignoring unknown child process 1918
+dbus-run-session: ignoring unknown child process 1922
+dbus-run-session: ignoring unknown child process 2061
+dbus-run-session: ignoring unknown child process 1921
+  ✓  5 tests/desktop-accessibility/settings.spec.ts:89:1 › Settings: native-zoom category/context navigation, Keep/Discard and focus return (15.2s)
+dbus-run-session: ignoring unknown child process 165
+
+
+  1) tests/desktop-accessibility/conversation-zoom.spec.ts:6:3 › Chat en: native 200% Files Escape, draft and targeted Stop 
+
+    Error: Fresh actual Orca/espeak announcement: Workspace explorer push button
+
+    Fresh actual Orca/espeak announcement: Workspace explorer push button
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 2
+    + Received  + 2
+
+      Object {
+    -   "module": true,
+    -   "orca": true,
+    +   "module": false,
+    +   "orca": false,
+      }
+
+    Call Log:
+    - Timeout 5000ms exceeded while waiting on the predicate
+
+       at desktop.ts:23
+
+      21 |         .some(line => line.includes('SPEECH OUTPUT:') && line.includes(phrase)),
+      22 |       module: moduleSpoke(readFileSync(speech, 'utf8').slice(mark.speech), phrase),
+    > 23 |     }), { message: `Fresh actual Orca/espeak announcement: ${phrase}` }).toEqual({ orca: true, module: true });
+         |                                                                          ^
+      24 |   }
+      25 |   async queryButton(name: string): Promise<void> {
+      26 |     // DOM focus can precede Orca's own queued AT-SPI focus update. Query only
+        at Desktop.spoken (/app/tests/desktop-accessibility/desktop.ts:23:74)
+        at Desktop.queryButton (/app/tests/desktop-accessibility/desktop.ts:34:16)
+        at /app/tests/desktop-accessibility/conversation-zoom.spec.ts:62:7
+
+    attachment #1: conversation-100 (image/png) ────────────────────────────────────────────────────
+    ../tmp/desktop-accessibility/results/conversation-zoom-Chat-en--802db-ape-draft-and-targeted-Stop/attachments/conversation-100-47970d09382323647a7fae3cdadcaa5dee545482.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: native-zoom-menu (image/png) ────────────────────────────────────────────────────
+    ../tmp/desktop-accessibility/results/conversation-zoom-Chat-en--802db-ape-draft-and-targeted-Stop/attachments/native-zoom-menu-b63f83066189f44e588e7d1e7c3acbb8329da1fd.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #3: conversation-200 (image/png) ────────────────────────────────────────────────────
+    ../tmp/desktop-accessibility/results/conversation-zoom-Chat-en--802db-ape-draft-and-targeted-Stop/attachments/conversation-200-3c4a9f8cb2c7dc2f3c3bf4831e775ee96a625e73.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #4: files-before-escape-200 (image/png) ─────────────────────────────────────────────
+    ../tmp/desktop-accessibility/results/conversation-zoom-Chat-en--802db-ape-draft-and-targeted-Stop/attachments/files-before-escape-200-bcaf6ea2babc9c925b3b38350b94417db8455dff.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #5: files-closed-focus-200 (image/png) ──────────────────────────────────────────────
+    ../tmp/desktop-accessibility/results/conversation-zoom-Chat-en--802db-ape-draft-and-targeted-Stop/attachments/files-closed-focus-200-ce764aa45397a86c17a7c552d478ffba425952c4.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../tmp/desktop-accessibility/results/conversation-zoom-Chat-en--802db-ape-draft-and-targeted-Stop/error-context.md
+
+  1 failed
+    tests/desktop-accessibility/conversation-zoom.spec.ts:6:3 › Chat en: native 200% Files Escape, draft and targeted Stop 
+  4 passed (44.2s)
+X connection to :99 broken (explicit kill or server shutdown).
+dbus-run-session: ignoring unknown child process 79

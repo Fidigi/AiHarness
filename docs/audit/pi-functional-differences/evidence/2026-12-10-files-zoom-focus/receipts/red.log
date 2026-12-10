@@ -1,0 +1,116 @@
+dbus-daemon[9]: [session uid=1201 pid=9] Activating service name='ca.desrt.dconf' requested by ':1.1' (uid=1201 pid=36 comm="/usr/bin/python3 -c from gi.repository import Gio;" label="kernel")
+dbus-daemon[9]: [session uid=1201 pid=9] Successfully activated service 'ca.desrt.dconf'
+dbus-daemon[9]: [session uid=1201 pid=9] Activating service name='org.a11y.Bus' requested by ':1.4' (uid=1201 pid=60 comm="/usr/bin/python3 /usr/bin/orca --replace --enable=" label="kernel")
+dbus-daemon[9]: [session uid=1201 pid=9] Successfully activated service 'org.a11y.Bus'
+dbus-daemon[77]: Activating service name='org.a11y.atspi.Registry' requested by ':1.0' (uid=1201 pid=60 comm="/usr/bin/python3 /usr/bin/orca --replace --enable=" label="kernel")
+dbus-daemon[77]: Successfully activated service 'org.a11y.atspi.Registry'
+SpiRegistry daemon is running with well-known name - org.a11y.atspi.Registry
+
+Running 2 tests using 1 worker
+
+dbus-run-session: ignoring unknown child process 173
+dbus-run-session: ignoring unknown child process 175
+dbus-run-session: ignoring unknown child process 178
+dbus-run-session: ignoring unknown child process 179
+dbus-run-session: ignoring unknown child process 318
+  ✘  1 tests/desktop-accessibility/conversation-zoom.spec.ts:6:3 › Chat en: native 200% Files Escape, draft and targeted Stop (9.9s)
+dbus-run-session: ignoring unknown child process 610
+dbus-run-session: ignoring unknown child process 612
+dbus-run-session: ignoring unknown child process 615
+dbus-run-session: ignoring unknown child process 616
+dbus-run-session: ignoring unknown child process 755
+  ✘  2 tests/desktop-accessibility/conversation-zoom.spec.ts:6:3 › Chat fr: native 200% Files Escape, draft and targeted Stop (9.9s)
+dbus-run-session: ignoring unknown child process 113
+
+
+  1) tests/desktop-accessibility/conversation-zoom.spec.ts:6:3 › Chat en: native 200% Files Escape, draft and targeted Stop 
+
+    Error: expect(locator).toBeFocused() failed
+
+    Locator:  getByRole('button', { name: 'Workspace explorer', exact: true })
+    Expected: focused
+    Received: inactive
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toBeFocused" getByRole('button', { name: 'Workspace explorer', exact: true }) with timeout 5000ms
+      - waiting for getByRole('button', { name: 'Workspace explorer', exact: true })
+        14 × locator resolved to <button class="mobile-files" aria-expanded="false" aria-label="Workspace explorer">…</button>
+           - unexpected value "inactive"
+
+
+      57 |     await desktop.key('Escape');
+      58 |     await expect(files).toHaveCount(0);
+    > 59 |     await expect(explorer).toBeFocused();
+         |                            ^
+      60 |     await desktop.capture('files-closed-focus-200');
+      61 |     await expect(composer).toHaveValue(parked);
+      62 |     expect(api.requests.some(request => request.path.endsWith('/stop'))).toBe(false);
+        at /app/tests/desktop-accessibility/conversation-zoom.spec.ts:59:28
+
+    attachment #1: conversation-100 (image/png) ────────────────────────────────────────────────────
+    ../tmp/desktop-accessibility/results/conversation-zoom-Chat-en--802db-ape-draft-and-targeted-Stop/attachments/conversation-100-47970d09382323647a7fae3cdadcaa5dee545482.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: native-zoom-menu (image/png) ────────────────────────────────────────────────────
+    ../tmp/desktop-accessibility/results/conversation-zoom-Chat-en--802db-ape-draft-and-targeted-Stop/attachments/native-zoom-menu-b63f83066189f44e588e7d1e7c3acbb8329da1fd.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #3: conversation-200 (image/png) ────────────────────────────────────────────────────
+    ../tmp/desktop-accessibility/results/conversation-zoom-Chat-en--802db-ape-draft-and-targeted-Stop/attachments/conversation-200-3c4a9f8cb2c7dc2f3c3bf4831e775ee96a625e73.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #4: files-before-escape-200 (image/png) ─────────────────────────────────────────────
+    ../tmp/desktop-accessibility/results/conversation-zoom-Chat-en--802db-ape-draft-and-targeted-Stop/attachments/files-before-escape-200-bcaf6ea2babc9c925b3b38350b94417db8455dff.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../tmp/desktop-accessibility/results/conversation-zoom-Chat-en--802db-ape-draft-and-targeted-Stop/error-context.md
+
+  2) tests/desktop-accessibility/conversation-zoom.spec.ts:6:3 › Chat fr: native 200% Files Escape, draft and targeted Stop 
+
+    Error: expect(locator).toBeFocused() failed
+
+    Locator:  getByRole('button', { name: 'Explorateur du workspace', exact: true })
+    Expected: focused
+    Received: inactive
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toBeFocused" getByRole('button', { name: 'Explorateur du workspace', exact: true }) with timeout 5000ms
+      - waiting for getByRole('button', { name: 'Explorateur du workspace', exact: true })
+        14 × locator resolved to <button class="mobile-files" aria-expanded="false" aria-label="Explorateur du workspace">…</button>
+           - unexpected value "inactive"
+
+
+      57 |     await desktop.key('Escape');
+      58 |     await expect(files).toHaveCount(0);
+    > 59 |     await expect(explorer).toBeFocused();
+         |                            ^
+      60 |     await desktop.capture('files-closed-focus-200');
+      61 |     await expect(composer).toHaveValue(parked);
+      62 |     expect(api.requests.some(request => request.path.endsWith('/stop'))).toBe(false);
+        at /app/tests/desktop-accessibility/conversation-zoom.spec.ts:59:28
+
+    attachment #1: conversation-100 (image/png) ────────────────────────────────────────────────────
+    ../tmp/desktop-accessibility/results/conversation-zoom-Chat-fr--8a0e9-ape-draft-and-targeted-Stop/attachments/conversation-100-0fcc42337a085d3475798aa7ada6ec4a427e9296.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: native-zoom-menu (image/png) ────────────────────────────────────────────────────
+    ../tmp/desktop-accessibility/results/conversation-zoom-Chat-fr--8a0e9-ape-draft-and-targeted-Stop/attachments/native-zoom-menu-084fccdc6ed70137d262b58ee65914ac8a1ab86b.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #3: conversation-200 (image/png) ────────────────────────────────────────────────────
+    ../tmp/desktop-accessibility/results/conversation-zoom-Chat-fr--8a0e9-ape-draft-and-targeted-Stop/attachments/conversation-200-08870ed679059d11a630da8de8b6c1dd928716a1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #4: files-before-escape-200 (image/png) ─────────────────────────────────────────────
+    ../tmp/desktop-accessibility/results/conversation-zoom-Chat-fr--8a0e9-ape-draft-and-targeted-Stop/attachments/files-before-escape-200-ec254363b8c4da43cdf4b6704b0960fe3afd1462.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../tmp/desktop-accessibility/results/conversation-zoom-Chat-fr--8a0e9-ape-draft-and-targeted-Stop/error-context.md
+
+  2 failed
+    tests/desktop-accessibility/conversation-zoom.spec.ts:6:3 › Chat en: native 200% Files Escape, draft and targeted Stop 
+    tests/desktop-accessibility/conversation-zoom.spec.ts:6:3 › Chat fr: native 200% Files Escape, draft and targeted Stop 
+X connection to :99 broken (explicit kill or server shutdown).
+dbus-run-session: ignoring unknown child process 79

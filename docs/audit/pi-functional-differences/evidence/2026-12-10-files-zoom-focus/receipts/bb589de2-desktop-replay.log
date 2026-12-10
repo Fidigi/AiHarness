@@ -1,0 +1,62 @@
+dbus-daemon[9]: [session uid=1201 pid=9] Activating service name='ca.desrt.dconf' requested by ':1.1' (uid=1201 pid=36 comm="/usr/bin/python3 -c from gi.repository import Gio;" label="kernel")
+dbus-daemon[9]: [session uid=1201 pid=9] Successfully activated service 'ca.desrt.dconf'
+dbus-daemon[9]: [session uid=1201 pid=9] Activating service name='org.a11y.Bus' requested by ':1.4' (uid=1201 pid=60 comm="/usr/bin/python3 /usr/bin/orca --replace --enable=" label="kernel")
+dbus-daemon[9]: [session uid=1201 pid=9] Successfully activated service 'org.a11y.Bus'
+dbus-daemon[76]: Activating service name='org.a11y.atspi.Registry' requested by ':1.0' (uid=1201 pid=60 comm="/usr/bin/python3 /usr/bin/orca --replace --enable=" label="kernel")
+dbus-daemon[76]: Successfully activated service 'org.a11y.atspi.Registry'
+SpiRegistry daemon is running with well-known name - org.a11y.atspi.Registry
+✔ reader evidence requires the actual utterance and subsequent module acceptance (0.479447ms)
+✔ a native termination is never success even if a reporter already printed passes (0.082205ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 46.15868
+
+Running 5 tests using 1 worker
+
+dbus-run-session: ignoring unknown child process 224
+dbus-run-session: ignoring unknown child process 226
+dbus-run-session: ignoring unknown child process 230
+dbus-run-session: ignoring unknown child process 369
+dbus-run-session: ignoring unknown child process 229
+  ✓  1 tests/desktop-accessibility/conversation-zoom.spec.ts:6:3 › Chat en: native 200% Files Escape, draft and targeted Stop (5.8s)
+dbus-run-session: ignoring unknown child process 676
+dbus-run-session: ignoring unknown child process 678
+dbus-run-session: ignoring unknown child process 681
+dbus-run-session: ignoring unknown child process 682
+dbus-run-session: ignoring unknown child process 822
+  ✓  2 tests/desktop-accessibility/conversation-zoom.spec.ts:6:3 › Chat fr: native 200% Files Escape, draft and targeted Stop (4.7s)
+dbus-run-session: ignoring unknown child process 1111
+dbus-run-session: ignoring unknown child process 1113
+dbus-run-session: ignoring unknown child process 1117
+dbus-run-session: ignoring unknown child process 1116
+  ✓  3 tests/desktop-accessibility/settings.spec.ts:13:1 › environment: native 200% zoom and real Orca synthesis (4.2s)
+  ✘  4 tests/desktop-accessibility/settings.spec.ts:39:1 › Settings desktop: native reader navigation, history, reload and clean dismissal (0ms)
+dbus-run-session: ignoring unknown child process 1473
+dbus-run-session: ignoring unknown child process 1489
+dbus-run-session: ignoring unknown child process 1491
+dbus-run-session: ignoring unknown child process 1495
+dbus-run-session: ignoring unknown child process 1634
+dbus-run-session: ignoring unknown child process 1494
+dbus-run-session: ignoring unknown child process 1835
+dbus-run-session: ignoring unknown child process 1837
+dbus-run-session: ignoring unknown child process 1841
+dbus-run-session: ignoring unknown child process 1980
+dbus-run-session: ignoring unknown child process 1840
+  ✓  5 tests/desktop-accessibility/settings.spec.ts:89:1 › Settings: native-zoom category/context navigation, Keep/Discard and focus return (13.9s)
+dbus-run-session: ignoring unknown child process 164
+
+
+  1) tests/desktop-accessibility/settings.spec.ts:39:1 › Settings desktop: native reader navigation, history, reload and clean dismissal 
+
+    Error: worker process exited unexpectedly (code=null, signal=SIGSEGV)
+
+  1 failed
+    tests/desktop-accessibility/settings.spec.ts:39:1 › Settings desktop: native reader navigation, history, reload and clean dismissal 
+  4 passed (35.6s)
+X connection to :99 broken (explicit kill or server shutdown).
+dbus-run-session: ignoring unknown child process 78
