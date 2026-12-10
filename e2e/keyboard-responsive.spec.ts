@@ -96,7 +96,7 @@ test('keeps chat controls reachable when the desktop file reader narrows the con
   await stop.focus(); await page.keyboard.press('Enter');
   await expect.poll(() => api.requests.filter(request => request.method === 'POST' && request.path.endsWith('/stop')).length).toBe(1);
   await expect(stop).toBeHidden(); await expect(composer).toHaveValue('Unsent beside the reader');
-  await reader.getByRole('button', { name: 'Close notes.md', exact: true }).press('Enter');
+  await reader.getByRole('button', { name: 'Close file notes.md', exact: true }).press('Enter');
   await expect(reader).toBeHidden(); await expect(composer).toHaveValue('Unsent beside the reader');
 });
 
