@@ -5,7 +5,6 @@ import { useI18n } from '../hooks/useI18n';
 import { useEscapeLayer } from '../hooks/useEscapeLayer';
 import { useTranscriptCopy } from '../hooks/useTranscriptCopy';
 import type { MobileKeyboardState } from '../hooks/useMobileKeyboard';
-import { usePreferences } from '../store/preferences';
 import { registerFeatureLocaleMessages } from '../i18n/registry';
 import { deleteSession, getAgentState, getSessionMessages, startAgentRun, stopAgentRun, streamAgentEvents, type ApiSession, type SessionMessagePage } from '../services/api';
 import { createSideChat, listSideChats, type SideChatRow } from '../services/side-chat';
@@ -53,9 +52,9 @@ function readClosedTabs(viewKey: string): string[] {
 /** Removing the selected tab may restore focus in the exact replacement of its source route. */
 export type SideTabFocus = { from: string; to: string };
 
-export default function SideChatPanel({ cwd, viewKey, parentId, targetId, targetMessageId, seed, close, focusIntent, onSelection, keyboardViewport }: {
+export default function SideChatPanel({ cwd, viewKey, parentId, targetId, targetMessageId, seed, close, focusIntent, onSelection, keyboardViewport, reasoningOpen }: {
   cwd: string; viewKey: string; parentId: string; targetId?: string; targetMessageId?: string; seed?: string; close: (keyboard?: boolean) => void;
-  focusIntent: RefObject<SideTabFocus | undefined>; onSelection: (id?: string) => void; keyboardViewport: MobileKeyboardState;
+  focusIntent: RefObject<SideTabFocus | undefined>; onSelection: (id?: string) => void; keyboardViewport: MobileKeyboardState; reasoningOpen: boolean;
 }) {
   const { t } = useI18n(), location = useLocation(), navigate = useNavigate();
   const pane = useRef<HTMLElement>(null);
@@ -157,7 +156,7 @@ export default function SideChatPanel({ cwd, viewKey, parentId, targetId, target
       <button ref={newTab} type="button" disabled={creating} onClick={() => void create()}>{t('side.new')}</button>
     </div>
     {error && <p role="alert">{error}</p>}
-    {selected ? <SideConversation key={selected} id={selected} parentId={parentId} cwd={cwd}
+    {selected ? <SideConversation key={selected} id={selected} parentId={parentId} cwd={cwd} reasoningOpen={reasoningOpen}
       seed={selected === targetId && consumedSeed.current !== selected ? seed : undefined}
       consumeSeed={() => { consumedSeed.current = selected; }} anchor={selected === targetId ? targetMessageId : undefined}
       onTitle={(id, title) => setRows(rows => rows.map(row => row.id === id ? { ...row, title } : row))}
@@ -178,12 +177,11 @@ function SideMessageCopy({ text }: { text: string }) {
 
 const sideDraftKey = (cwd: string, parent: string, id: string) => `aih-side-draft:${JSON.stringify([cwd, parent, id])}`;
 
-function SideConversation({ cwd, id, parentId, seed, consumeSeed, anchor, onDelete, onTitle }: {
-  cwd: string; id: string; parentId: string; seed?: string; consumeSeed: () => void; anchor?: string;
+function SideConversation({ cwd, id, parentId, seed, consumeSeed, anchor, onDelete, onTitle, reasoningOpen }: {
+  cwd: string; id: string; parentId: string; seed?: string; consumeSeed: () => void; anchor?: string; reasoningOpen: boolean;
   onDelete: (id: string, restoreFocus: boolean) => void; onTitle: (id: string, title?: string) => void;
 }) {
   const { t, locale } = useI18n();
-  const [preferences] = usePreferences();
   const storageKey = sideDraftKey(cwd, parentId, id);
   const [draft, setDraft] = useState(() => {
     try { return sessionStorage.getItem(storageKey)?.slice(0, 100_000) ?? seed ?? ''; }
@@ -347,7 +345,7 @@ function SideConversation({ cwd, id, parentId, seed, consumeSeed, anchor, onDele
               terminal value={message.metadata?.toolProgress} toolCallId={message.toolCallId} toolName={message.name} />}
             {message.role === 'assistant' && message.blocks?.map((block, index) => block.type === 'reasoning' && block.text.trim()
               ? <ProcessBlock className="reasoning-block" key={`reasoning-${index}`} summary={t('chat.reasoning')}
-                content={block.text} defaultOpen={preferences.reasoningOpen} filename={`reasoning-${message.id}.txt`} t={t} /> : null)}
+                content={block.text} defaultOpen={reasoningOpen} filename={`reasoning-${message.id}.txt`} t={t} /> : null)}
             {output?.type === 'tool_result' && <ProcessBlock className="tool-block" summary={t(output.isError ? 'chat.toolError' : 'chat.toolResult')}
               content={output.content} fullContent={output.fullContent} truncated error={output.isError}
               defaultOpen filename={`tool-result-${message.id}.txt`} t={t} />}

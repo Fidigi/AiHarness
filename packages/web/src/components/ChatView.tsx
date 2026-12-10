@@ -2537,7 +2537,7 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout }: C
     {!childPreview && canOpenSide && sideKey && openedSide?.open && <Suspense fallback={null}><SideChatPanel key={interactionView} viewKey={sideKey} cwd={workspace!.cwd} parentId={currentSession.id}
       onSelection={showSideMember} targetId={openedSide.id} targetMessageId={openedSide.id === sideTarget ? sideQuery.get('sideMessage') ?? undefined : undefined}
       seed={sidePanel?.view === interactionView ? sidePanel.seed : undefined}
-      focusIntent={sideTabFocus} keyboardViewport={mobileKeyboard} close={keyboard => {
+      focusIntent={sideTabFocus} keyboardViewport={mobileKeyboard} reasoningOpen={preferences.reasoningOpen} close={keyboard => {
         sideTabFocus.current = undefined;
         showSide(false);
         if (keyboard) textareaRef.current?.focus({ preventScroll: true });
