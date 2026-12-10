@@ -2013,12 +2013,14 @@ describe('combined Web server', () => {
     const terminalId = (await pty.json()).id;
     try {
       const occupied = await remove(true); expect(occupied.status).toBe(409); expect(await occupied.json()).toMatchObject({ code: 'worktree-occupied' });
+      expect(await (await fetch(`${baseUrl}/api/terminals/${terminalId}`)).json()).toMatchObject({ status: 'running' });
     } finally { await fetch(`${baseUrl}/api/terminals/${terminalId}`, { method: 'DELETE' }); }
     await expect.poll(async () => (await (await remove(false)).json()).code).toBe('force-required');
     const shell = await post('/api/agent/commands', { cwd: checkout, sessionId: linkedChat, command: 'while [ ! -f release-shell ]; do sleep 0.1; done' });
     expect(shell.status).toBe(202); const commandId = (await shell.json()).id;
     try {
       for (const force of [false, true]) { const occupied = await remove(force); expect(occupied.status).toBe(409); expect(await occupied.json()).toMatchObject({ code: 'worktree-occupied' }); }
+      expect(await (await fetch(`${baseUrl}/api/agent/commands/${commandId}`)).json()).toMatchObject({ status: 'running' });
     } finally { await writeFile(path.join(checkout, 'release-shell'), 'done'); }
     await expect.poll(async () => (await (await fetch(`${baseUrl}/api/agent/commands/${commandId}`)).json()).status).toBe('completed');
     const refused = await fetch(`${baseUrl}/api/workspaces/worktrees`, {

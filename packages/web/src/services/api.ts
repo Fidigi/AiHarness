@@ -940,7 +940,7 @@ export async function forkSession(
 
 /** Clone a session */
 export function recoverCheckoutSession(sessionId: string, expectedCwd: string, destinationCwd: string, signal?: AbortSignal) {
-  return jsonApi<{ id: string; cwd: string }>(`/sessions/${encodeURIComponent(sessionId)}/recover`, {
+  return jsonApi<{ id: string; cwd: string; model?: string; thinking?: string }>(`/sessions/${encodeURIComponent(sessionId)}/recover`, {
     method: 'POST', signal, body: JSON.stringify({ expectedCwd, destinationCwd, confirm: true }),
   });
 }

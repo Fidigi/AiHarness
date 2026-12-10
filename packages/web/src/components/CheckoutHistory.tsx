@@ -38,7 +38,7 @@ export default function CheckoutHistory({ cwd }: { cwd: string }) {
   const page = frame.page;
   if (!page) return <section><p role="alert">{t('chat.sessionUnavailable')}</p>
     {(cursor.before || cursor.around) && <button type="button" onClick={latest}>{t('chat.latestMessages')}</button>}</section>;
-  return <section className="chat-view">
+  return <section className="chat-view checkout-history">
     <header><h2>{page.source?.title || t('sidebar.untitled')}</h2>
       <p role="status">{t('chat.missingCheckout')} <code>{cwd}</code></p>
       {page.source?.recoveryRoot && id && <CheckoutRecovery key={JSON.stringify([id, cwd])} id={id} cwd={cwd} />}

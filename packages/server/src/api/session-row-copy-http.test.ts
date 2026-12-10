@@ -99,6 +99,26 @@ describe('real HTTP exact saved-entry copies, not generic clone tightening', () 
     expect(await readFile(file)).toEqual(bytes);
   });
 
+  it('keeps a locally available model and reasoning level, but not a disabled destination model or source transport', async () => {
+    const expectedCwd = path.join(root, 'gone-settings'), destinationCwd = await mkdtemp(path.join(root, 'local-model-'));
+    await services.providerRegistry.upsertModel({ provider: 'mock', id: 'recovery-reasoning' });
+    const source = await services.sessionManager.create({ cwd: expectedCwd, model: 'recovery-reasoning', thinking: 'high',
+      providerConfig: { type: 'mock', baseUrl: 'https://source.invalid' }, messages: [{ id: 'turn', timestamp: new Date(), role: 'user', content: 'Saved' }] });
+    const lookup = vi.spyOn(services.modelCatalog, 'getCatalog'), start = vi.spyOn(services.agentRuntime, 'start');
+    const recover = async () => {
+      const res = await fetch(`${base}/api/sessions/${source.id}/recover`, { method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ expectedCwd, destinationCwd, confirm: true }) });
+      expect(res.status).toBe(201); return services.sessionManager.get((await res.json()).id)!;
+    };
+    try {
+      const copy = await recover(); expect(copy.model).toBe('recovery-reasoning'); expect(copy.thinking).toBe('high');
+      expect(copy.providerConfig).toEqual({ type: 'mock' });
+      await services.configurationStore.patch('project', { enabledModels: ['mock:mock-model'] }, copy.workspaceId);
+      const fallback = await recover(); expect(fallback.model).toBeUndefined(); expect(fallback.providerConfig).toBeUndefined();
+      expect(fallback.thinking).toBeUndefined(); expect(lookup).not.toHaveBeenCalled(); expect(start).not.toHaveBeenCalled();
+    } finally { lookup.mockRestore(); start.mockRestore(); }
+  });
+
   it('keeps edited model input and private historical checkpoints across actual HTTP runs, compaction, copies and DTOs', async () => {
     const manager = services.sessionManager, session = await manager.create({ cwd: root });
     await manager.addMessage(session.id, { role: 'user', content: 'Original user' });

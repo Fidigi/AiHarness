@@ -510,6 +510,7 @@ export class WorkspaceManager {
   async removeWorktree(cwd: string, worktreePath: string, force = false, beforeMutation?: () => Promise<void>): Promise<void> {
     const canonicalCwd = await this.resolve(cwd, { kind: 'directory' });
     const target = await this.resolve(worktreePath, { kind: 'directory' });
+    const identity = await stat(target);
     const known = await this.listWorktrees(canonicalCwd);
     const entry = known.find(item => item.path === target);
     if (!entry) {
@@ -520,11 +521,11 @@ export class WorkspaceManager {
     if ([...this.checkoutUsers].some(use => inside(target, use.cwd))
       || [...this.removing].some(other => inside(other, target) || inside(target, other))) throw this.occupied();
     this.removing.add(target);
-    try { await this.removeUnoccupied(canonicalCwd, target, force, beforeMutation); }
+    try { await this.removeUnoccupied(canonicalCwd, target, force, identity, beforeMutation); }
     finally { this.removing.delete(target); }
   }
 
-  private async removeUnoccupied(canonicalCwd: string, target: string, force: boolean, beforeMutation?: () => Promise<void>): Promise<void> {
+  private async removeUnoccupied(canonicalCwd: string, target: string, force: boolean, identity: { dev: number; ino: number }, beforeMutation?: () => Promise<void>): Promise<void> {
     if (!force) {
       try {
         const { stdout } = await execFileAsync('git', ['-C', target, 'status', '--porcelain', '--untracked-files=normal'], {
@@ -539,8 +540,11 @@ export class WorkspaceManager {
         throw new WorkspacePathError('GIT_ERROR', 'État du worktree indisponible.');
       }
     }
-    if (await this.resolve(target, { kind: 'directory' }) !== target) throw new WorkspacePathError('INVALID_PATH', 'Le worktree a changé.');
     await beforeMutation?.();
+    const now = await lstat(target);
+    if (!now.isDirectory() || now.dev !== identity.dev || now.ino !== identity.ino || await this.resolve(target, { kind: 'directory' }) !== target) {
+      throw new WorkspacePathError('GIT_ERROR', 'Le worktree a changé.');
+    }
     try {
       await execFileAsync('git', ['-C', canonicalCwd, 'worktree', 'remove', ...(force ? ['--force'] : []), target], {
         timeout: 30_000,

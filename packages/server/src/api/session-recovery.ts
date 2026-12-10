@@ -9,13 +9,15 @@ import { withEnabledState } from './model-routes.js';
 import { sessionCopyRequest } from './session-copy-request.js';
 
 // Read destination policy and passive catalogue only. Never copy a provider endpoint or authenticate/discover models here.
-function preferences(services: RuntimeServices, projectId: string, source: Session) {
+function preferences(services: RuntimeServices, projectId: string, source: Session, extensionScope?: AbortSignal) {
   const config = resolveEffectiveConfiguration(services, { projectId });
-  const providers = withEnabledState(services.modelCatalog.readSessionCatalog(), services, projectId).providers;
+  const providers = withEnabledState(services.modelCatalog.readLocalCatalog(), services, projectId).providers;
   const model = source.model ?? source.providerConfig?.model;
   const selection = [...source.messages].reverse().find(m => m.role === 'assistant' && !m.metadata?.outputError)?.metadata?.selection as { provider?: unknown; id?: unknown } | undefined;
   const provider = selection?.id === model && typeof selection?.provider === 'string' ? selection.provider : source.providerConfig?.type ?? config.values.provider;
-  const available = (p?: string, m?: string) => providers.find(group => group.provider === p && group.configured)?.models.find(row => row.id === m && row.available && row.enabled);
+  const extensions = new Set(services.extensionRegistry.getProviderDefinitions().map(row => row.type));
+  const available = (p?: string, m?: string) => providers.find(group => group.provider === p && group.configured)?.models.find(row => row.id === m && row.available && row.enabled
+    && (extensionScope && !extensionScope.aborted || row.source !== 'virtual' && !extensions.has(row.provider)));
   const keep = available(provider, model) && (config.provenance.provider?.scope !== 'environment' || config.values.provider === provider)
     && (config.provenance.model?.scope !== 'environment' || config.values.model === model);
   const effective = keep ? available(provider, model) : available(config.values.provider, config.values.model);
@@ -51,10 +53,11 @@ export async function recoverCheckout(services: RuntimeServices, req: Request, r
       } catch { return false; }
     };
     await services.configurationStore.load();
+    const extensionScope = await services.trustManager.isTrusted(dest.cwd) ? services.captureExtensionWorkspace(dest.cwd, dest.id) : undefined;
     const copy = await sessionManager.recoverCheckoutSession(id, expectedCwd, { cwd: dest.cwd, workspaceId: dest.id },
-      source => preferences(services, dest.id, source), { signal: lifetime.signal, current, authorize: async () => await missing() && current() });
+      source => preferences(services, dest.id, source, extensionScope), { signal: lifetime.signal, current, authorize: async () => await missing() && current() });
     if (!copy) { refused(); return; }
-    if (!res.destroyed) res.status(201).json({ id: copy.id, cwd: copy.cwd });
+    if (!res.destroyed) res.status(201).json({ id: copy.id, cwd: copy.cwd, model: copy.model, thinking: copy.thinking });
   } catch (error) {
     if (error instanceof WorkspacePathError && error.code === 'OUTSIDE_ALLOWED_ROOTS') { res.status(403).json({ error: 'Checkout outside allowed roots.' }); return; }
     if (error instanceof WorkspacePathError || error instanceof SessionBranchCancelledError || (error as Error).name === 'AbortError') { refused(); return; }

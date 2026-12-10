@@ -54,6 +54,9 @@ export class ModelCatalogService {
     const revision=this.publicationRevision,catalog=this.buildCatalog();if(revision===this.publicationRevision)this.lastCatalog=structuredClone(catalog);return catalog;
   }
 
+  /** Configured/published models and previous discovery results; never refresh or contact a provider. */
+  readLocalCatalog(): ProviderModelCatalog[] { return this.buildCatalog(); }
+
   /** Last ordinarily assembled catalogue only: no provider methods, credentials, discovery or callbacks. */
   readCached(): ProviderModelCatalog[] | undefined { return this.lastCatalog?structuredClone(this.lastCatalog):undefined; }
 

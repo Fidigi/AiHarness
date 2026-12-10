@@ -3837,10 +3837,10 @@ export class SessionManager {
         || this.committedEntries.get(id) !== revision || !owner.current()) throw new SessionBranchCancelledError(); };
       const authorize = async () => {
         const latest = await store.getSessionSnapshot(id, true);
-        return !!latest && isDeepStrictEqual(latest.entries, saved.entries) && await owner.authorize();
+        return !!latest && isDeepStrictEqual(latest.entries, saved.entries) && await owner.authorize() && isDeepStrictEqual(select(source), selection);
       };
       const order = new Map(source.messages.map((m, i) => [m.id, i])), activeCommands = new Set(source.commands?.map(c => c.id));
-      return ticket.waitFor(this.createWithEntries({ cwd, workspaceId, title: source.title, messages, commands,
+      return ticket.waitFor(this.createWithEntries({ cwd, workspaceId, title: source.title, messages, commands, usage: source.usage,
         model: selection.model, thinking: selection.thinking, providerConfig: selection.provider ? { type: selection.provider } : undefined,
         activeLeafId: source.activeLeafId, metadata: { recoveredFromSessionId: id, hasBranchedHistory: true,
           ...(source.metadata?.activeLeafReset === true && !source.activeLeafId ? { activeLeafReset: true } : {}),

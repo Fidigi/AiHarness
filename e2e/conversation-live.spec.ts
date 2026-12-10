@@ -352,6 +352,15 @@ test('parallel worktrees: reopening B and stopping its run keeps A streaming and
     await draft.fill('Follow up in A only');
     await openNavigation(page);
     const project = page.locator('.library-project').filter({ has: page.getByRole('link', { name: /Parallel A/ }) });
+    const toggleForm = page.getByRole('button', { name: 'Create a worktree' }); await toggleForm.click();
+    const confirmations: string[] = [];
+    const confirm = async (dialog: import('@playwright/test').Dialog) => { confirmations.push(dialog.message()); if (confirmations.length === 1) await dialog.accept(); else await dialog.dismiss(); };
+    page.on('dialog', confirm);
+    try {
+      await page.getByRole('button', { name: 'Delete: parallel-b', exact: true }).click();
+      await expect(page.getByRole('alert').filter({ hasText: 'Stop the active work in this checkout' })).toBeVisible(); expect(confirmations).toHaveLength(1);
+    } finally { page.off('dialog', confirm); }
+    await toggleForm.click();
     const branches = project.locator('.library-checkout > header small');
     await expect(branches).toHaveCount(2);
     await expect(branches.filter({ hasText: /^main$/ })).toHaveAttribute('title', main);
@@ -437,7 +446,11 @@ test('removed checkout retains read-only history without rebinding the session',
   const field = page.getByLabel('Destination checkout'); await expect(field).toBeFocused();
   await field.fill(removed); await page.getByRole('button', { name: 'Create independent copy' }).click();
   await expect(page.getByRole('alert')).toBeVisible(); await expect(page).toHaveURL(address);
-  await field.fill(destination); await page.getByRole('button', { name: 'Create independent copy' }).click();
+  await field.fill(root); await page.getByRole('button', { name: 'Browse', exact: true }).click();
+  await page.getByRole('button', { name: path.basename(destination), exact: true }).click();
+  await page.getByRole('button', { name: 'Use this workspace', exact: true }).click();
+  await expect(field).toBeFocused(); await expect(field).toHaveValue(destination);
+  await page.getByRole('button', { name: 'Create independent copy' }).click();
   const copy = page.getByRole('link', { name: 'Open recovered conversation' }); await expect(copy).toBeVisible();
   const href = new URL((await copy.getAttribute('href'))!, base); expect(href.searchParams.get('cwd')).toBe(destination);
   const copyId = href.pathname.split('/').pop(); expect(copyId).not.toBe(id);
@@ -445,7 +458,9 @@ test('removed checkout retains read-only history without rebinding the session',
   expect(saved).toMatchObject({ cwd: destination, model: 'reading-model', thinking: 'off', metadata: { recoveredFromSessionId: id } });
   expect(saved.toolPreset).toBeUndefined(); expect(saved.parentId).toBeUndefined();
   expect(await readFile(path.join(root, 'data', 'sessions', `${id}.jsonl`))).toEqual(sourceBytes);
-  expect(calls.get(id)).toBe(1); await expect(access(removed)).rejects.toMatchObject({ code: 'ENOENT' });
+  await copy.click(); await expect(page).toHaveURL(href.href);
+  await expect(page.locator('.chat-toolbar small').first()).toHaveText(destination);
+  expect(calls.get(id)).toBe(1); expect(calls.has(copyId!)).toBe(false); await expect(access(removed)).rejects.toMatchObject({ code: 'ENOENT' });
 });
 
 test('side draft survives visiting another conversation and returning to the parent', async ({ page }) => {
