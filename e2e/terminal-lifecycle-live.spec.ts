@@ -75,7 +75,7 @@ for (const scene of [{ locale: 'en', width: 1280 }, { locale: 'fr', width: 390 }
         expect(await panel.locator('.xterm-rows').innerText().then(value => value.split('TAIL_OFFLINE').length - 1)).toBe(1);
 
         const hide = panel.getByRole('button', { name: fr ? 'Masquer le terminal' : 'Hide terminal', exact: true });
-        const explorer = page.getByRole('button', { name: 'Explorateur de fichiers', exact: true });
+        const explorer = page.getByRole('button', { name: 'Explorateur du workspace', exact: true });
         if (fr) {
           await explorer.click();
           const files = page.locator('.workspace-panel.panel-open');
