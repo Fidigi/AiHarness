@@ -1,0 +1,9 @@
+
+Running 4 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/reader-width-display.spec.ts:7:3 › en-light › keeps Stop and the draft reachable beside the expanded file reader (1.0s)
+  ✓  2 [chromium] › e2e/reader-width-display.spec.ts:7:3 › en-dark › keeps Stop and the draft reachable beside the expanded file reader (898ms)
+  ✓  3 [chromium] › e2e/reader-width-display.spec.ts:7:3 › fr-light › keeps Stop and the draft reachable beside the expanded file reader (841ms)
+  ✓  4 [chromium] › e2e/reader-width-display.spec.ts:7:3 › fr-dark › keeps Stop and the draft reachable beside the expanded file reader (857ms)
+
+  4 passed (5.4s)

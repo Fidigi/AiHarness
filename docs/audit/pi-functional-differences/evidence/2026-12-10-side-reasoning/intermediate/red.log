@@ -1,0 +1,51 @@
+
+Running 1 test using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✘  1 [chromium] › e2e/conversation-live.spec.ts:682:1 › a side pane reads inherited tool output and images without dispatching tools or changing the parent (8.0s)
+
+
+  1) [chromium] › e2e/conversation-live.spec.ts:682:1 › a side pane reads inherited tool output and images without dispatching tools or changing the parent 
+
+    Error: expect(locator).toHaveCount(expected) failed
+
+    Locator:  getByRole('complementary', { name: 'Side chats' }).getByRole('log').locator('article').filter({ has: getByRole('heading', { name: 'Durable answer' }) }).locator('details.reasoning-block')
+    Expected: 1
+    Received: 0
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveCount" getByRole('complementary', { name: 'Side chats' }).getByRole('log').locator('article').filter({ has: getByRole('heading', { name: 'Durable answer' }) }).locator('details.reasoning-block') with timeout 5000ms
+      - waiting for getByRole('complementary', { name: 'Side chats' }).getByRole('log').locator('article').filter({ has: getByRole('heading', { name: 'Durable answer' }) }).locator('details.reasoning-block')
+        14 × locator resolved to 0 elements
+           - unexpected value "0"
+
+
+      736 |   const reasoning = answer.locator('details.reasoning-block');
+      737 |   expect(history.messages.find(message => message.content === raw)?.blocks?.find(block => block.type === 'reasoning')).toMatchObject({ text: savedReasoning });
+    > 738 |   await expect(reasoning).toHaveCount(1);
+          |                           ^
+      739 |   await expect(reasoning.getByText(savedReasoning, { exact: true })).toBeHidden();
+      740 |   const summary = reasoning.locator('summary'); await summary.focus(); await page.keyboard.press('Enter');
+      741 |   await expect(reasoning.getByText(savedReasoning, { exact: true })).toBeVisible();
+        at /app/e2e/conversation-live.spec.ts:738:27
+
+    attachment #1: canonical-failure-state (application/json) ──────────────────────────────────────
+    test-results/conversation-live-a-side-p-5b748-ools-or-changing-the-parent-chromium/attachments/canonical-failure-state-589d9cd6622215451cfd7b7840f9773a5e0929f0.json
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/conversation-live-a-side-p-5b748-ools-or-changing-the-parent-chromium/error-context.md
+
+    Error Context: test-results/conversation-live-a-side-p-5b748-ools-or-changing-the-parent-chromium/error-context.md
+
+    attachment #5: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/conversation-live-a-side-p-5b748-ools-or-changing-the-parent-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/conversation-live-a-side-p-5b748-ools-or-changing-the-parent-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/conversation-live.spec.ts:682:1 › a side pane reads inherited tool output and images without dispatching tools or changing the parent 

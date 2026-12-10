@@ -1,0 +1,55 @@
+
+Running 3 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/chat.spec.ts:599:3 › Conversation detached agent › regroupe raisonnement et outils avec métriques, ANSI et sortie complète (1.0s)
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✘  2 [chromium] › e2e/conversation-live.spec.ts:651:1 › a side pane reads inherited tool output and images without dispatching tools or changing the parent (2.4s)
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✓  3 [chromium] › e2e/conversation-live.spec.ts:720:1 › native /side stays beside a live parent, resumes after reconnect and opens a side search hit (3.3s)
+
+
+  1) [chromium] › e2e/conversation-live.spec.ts:651:1 › a side pane reads inherited tool output and images without dispatching tools or changing the parent 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByRole('complementary', { name: 'Side chats' }).getByRole('log').locator('article').filter({ has: getByRole('heading', { name: 'Durable answer' }) }).getByRole('button', { name: 'Copy', exact: true })
+    Expected: visible
+    Error: strict mode violation: getByRole('complementary', { name: 'Side chats' }).getByRole('log').locator('article').filter({ has: getByRole('heading', { name: 'Durable answer' }) }).getByRole('button', { name: 'Copy', exact: true }) resolved to 2 elements:
+        1) <button>Copy</button> aka getByRole('log', { name: 'Side chats' }).getByText('Copy')
+        2) <button title="Copy" type="button" aria-label="Copy">…</button> aka getByRole('button', { name: 'Copy', description: 'Copy' }).nth(2)
+
+    Call log:
+      - Expect "toBeVisible" getByRole('complementary', { name: 'Side chats' }).getByRole('log').locator('article').filter({ has: getByRole('heading', { name: 'Durable answer' }) }).getByRole('button', { name: 'Copy', exact: true }) with timeout 5000ms
+      - waiting for getByRole('complementary', { name: 'Side chats' }).getByRole('log').locator('article').filter({ has: getByRole('heading', { name: 'Durable answer' }) }).getByRole('button', { name: 'Copy', exact: true })
+
+
+      696 |   await expect(answer).toHaveCount(1);
+      697 |   const copy = answer.getByRole('button', { name: 'Copy', exact: true });
+    > 698 |   await expect(copy).toBeVisible(); await copy.focus(); await page.keyboard.press('Enter');
+          |                      ^
+      699 |   await expect(answer.getByRole('status')).toHaveText('Could not copy this message.');
+      700 |   expect(await page.evaluate(() => Reflect.get(window, '__aihSideCopy'))).toBeUndefined();
+      701 |   await page.keyboard.press('Enter'); await expect(answer.getByRole('status')).toHaveText('Message copied.');
+        at /app/e2e/conversation-live.spec.ts:698:22
+
+    attachment #1: canonical-failure-state (application/json) ──────────────────────────────────────
+    test-results/conversation-live-a-side-p-5b748-ools-or-changing-the-parent-chromium/attachments/canonical-failure-state-589d9cd6622215451cfd7b7840f9773a5e0929f0.json
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/conversation-live-a-side-p-5b748-ools-or-changing-the-parent-chromium/error-context.md
+
+    Error Context: test-results/conversation-live-a-side-p-5b748-ools-or-changing-the-parent-chromium/error-context.md
+
+    attachment #5: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/conversation-live-a-side-p-5b748-ools-or-changing-the-parent-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/conversation-live-a-side-p-5b748-ools-or-changing-the-parent-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/conversation-live.spec.ts:651:1 › a side pane reads inherited tool output and images without dispatching tools or changing the parent 
+  2 passed (20.2s)

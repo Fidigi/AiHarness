@@ -1,0 +1,13 @@
+
+Running 6 tests using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✓  1 [chromium] › e2e/conversation-live.spec.ts:700:1 › a side pane reads inherited tool output and images without dispatching tools or changing the parent (2.9s)
+  ✓  2 [chromium] › e2e/conversation-live.spec.ts:1178:76 › native rich reading desktop light (2.2s)
+  ✓  3 [chromium] › e2e/conversation-live.spec.ts:1178:76 › native rich reading desktop dark (2.2s)
+  ✓  4 [chromium] › e2e/conversation-live.spec.ts:1178:76 › native rich reading mobile light (2.2s)
+  ✓  5 [chromium] › e2e/conversation-live.spec.ts:1178:76 › native rich reading mobile dark (2.2s)
+  ✓  6 [chromium] › e2e/conversation-live.spec.ts:1536:1 › native failed rich-reader asset retains readable text, draft and Stop without a global crash (459ms)
+
+  6 passed (1.3m)

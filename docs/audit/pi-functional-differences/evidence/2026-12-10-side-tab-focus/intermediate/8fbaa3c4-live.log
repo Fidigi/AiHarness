@@ -1,0 +1,46 @@
+
+Running 2 tests using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✘  1 [chromium] › e2e/conversation-live.spec.ts:541:1 › side draft survives visiting another conversation and returning to the parent (3.4s)
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✓  2 [chromium] › e2e/conversation-live.spec.ts:729:1 › native /side stays beside a live parent, resumes after reconnect and opens a side search hit (3.9s)
+
+
+  1) [chromium] › e2e/conversation-live.spec.ts:541:1 › side draft survives visiting another conversation and returning to the parent 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: "657759b5-656f-4205-9ac8-84a31d6e9c6a"
+    Received: null
+
+      583 |     await expect(remaining).toHaveAttribute('aria-pressed', 'true'); await expect(remaining).toBeFocused();
+      584 |     await expect(peer.getByRole('button', { name: 'Second detour', exact: true })).toHaveCount(0);
+    > 585 |     expect(new URL(peer.url()).searchParams.get('side')).toBe(first.id); expect(mutations).toEqual([]);
+          |                                                          ^
+      586 |     await expect(side).toHaveValue('Unsent side note');
+      587 |   } finally { await peer.close(); }
+      588 |   await page.goto(`${base}/chat/${other.id}?cwd=${encodeURIComponent(otherCwd)}`);
+        at /app/e2e/conversation-live.spec.ts:585:58
+
+    attachment #1: canonical-failure-state (application/json) ──────────────────────────────────────
+    test-results/conversation-live-side-dra-30edf-and-returning-to-the-parent-chromium/attachments/canonical-failure-state-661d525870c5616adf4eb85c73e1e43f55c9c3e0.json
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/conversation-live-side-dra-30edf-and-returning-to-the-parent-chromium/error-context.md
+
+    Error Context: test-results/conversation-live-side-dra-30edf-and-returning-to-the-parent-chromium/error-context.md
+
+    attachment #5: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/conversation-live-side-dra-30edf-and-returning-to-the-parent-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/conversation-live-side-dra-30edf-and-returning-to-the-parent-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/conversation-live.spec.ts:541:1 › side draft survives visiting another conversation and returning to the parent 
+  1 passed (19.5s)

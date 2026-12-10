@@ -1,0 +1,14 @@
+
+Running 9 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/files.spec.ts:6:3 › Explorer, Git et viewer › affiche badges/diffs/aperçus, ouvre les liens file: à la ligne et importe un fichier (2.0s)
+  ✓  2 [chromium] › e2e/files.spec.ts:326:3 › compact file layout preserves reader, options and upload policy: 1440 (2.5s)
+  ✓  3 [chromium] › e2e/files.spec.ts:326:3 › compact file layout preserves reader, options and upload policy: 390 (2.0s)
+  ✓  4 [chromium] › e2e/keyboard-responsive.spec.ts:70:1 › keeps chat controls reachable when the desktop file reader narrows the conversation (1.2s)
+  ✓  5 [chromium] › e2e/keyboard-responsive.spec.ts:140:3 › Short landscape workspace › keeps Stop, reading and the attached multiline draft usable in a short landscape run (605ms)
+  ✓  6 [chromium] › e2e/keyboard-responsive.spec.ts:180:3 › layout mobile-narrow sans débordement (1.2s)
+  ✓  7 [chromium] › e2e/keyboard-responsive.spec.ts:180:3 › layout mobile sans débordement (1.7s)
+  ✓  8 [chromium] › e2e/keyboard-responsive.spec.ts:180:3 › layout tablet sans débordement (815ms)
+  ✓  9 [chromium] › e2e/keyboard-responsive.spec.ts:180:3 › layout desktop sans débordement (684ms)
+
+  9 passed (14.8s)

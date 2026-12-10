@@ -1,0 +1,34 @@
+
+Running 1 test using 1 worker
+
+  ✘  1 [chromium] › e2e/keyboard-responsive.spec.ts:263:3 › layout desktop sans débordement (497ms)
+
+
+  1) [chromium] › e2e/keyboard-responsive.spec.ts:263:3 › layout desktop sans débordement ──────────
+
+    Error: expect(received).toBeLessThanOrEqual(expected)
+
+    Expected: <= 1
+    Received:    21
+
+      328 |       const header = page.locator('.sidebar-header');
+      329 |       const [sidebar, chat] = await Promise.all([header.boundingBox(), page.locator('.chat-toolbar').boundingBox()]);
+    > 330 |       expect(Math.abs(sidebar!.y + sidebar!.height - chat!.y - chat!.height)).toBeLessThanOrEqual(1);
+          |                                                                               ^
+      331 |       const language = header.getByRole('combobox', { name: 'Language', exact: true });
+      332 |       const add = header.getByRole('button', { name: 'New chat', exact: true });
+      333 |       await expect(language).toBeInViewport({ ratio: 1 });
+        at /app/e2e/keyboard-responsive.spec.ts:330:79
+
+    Error Context: test-results/keyboard-responsive-layout-desktop-sans-débordement-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/keyboard-responsive-layout-desktop-sans-débordement-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/keyboard-responsive-layout-desktop-sans-débordement-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/keyboard-responsive.spec.ts:263:3 › layout desktop sans débordement ───────────

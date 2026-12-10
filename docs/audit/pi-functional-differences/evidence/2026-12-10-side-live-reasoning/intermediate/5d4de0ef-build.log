@@ -1,0 +1,291 @@
+bash .docker/prepare-plantuml.sh
+plantuml.jar: OK
+[1;33m[BUILD] Construction de l'image de test...[0m 
+docker build -f .docker/Dockerfile.test \
+	-t ai-harness:v013-5d4de0ef \
+	--target test-runner \
+	.
+#1 [internal] load build definition from Dockerfile.test
+#1 sha256:7b41aaef09175c69bbe0fe9baffec04db9012eafbcbdbe1a408a3e95690e1656
+#1 transferring dockerfile: 3.37kB done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/node:24.15.0-bookworm-slim
+#2 sha256:474e51bc321101a059fc1d1d1b7416f0256fa6ceaf2fc5ea158c8d4309f5ab95
+#2 DONE 0.5s
+
+#3 [internal] load .dockerignore
+#3 sha256:8b34a60f83eed83026d711b58a23b32a44e83a77025cb93bc176b0a766ad8a87
+#3 transferring context: 2.48kB done
+#3 DONE 0.0s
+
+#5 [base  1/19] FROM docker.io/library/node:24.15.0-bookworm-slim@sha256:4e6b70dd6cbfc88c8157ba19aa3d9f9cce6ba4703576d55459e45efcbc9c5f5d
+#5 sha256:d7dc2c1a700a6b001b77996e757322ee31ca4909e052bc2c66d1d0f71b81bed4
+#5 resolve docker.io/library/node:24.15.0-bookworm-slim@sha256:4e6b70dd6cbfc88c8157ba19aa3d9f9cce6ba4703576d55459e45efcbc9c5f5d 0.0s done
+#5 DONE 0.0s
+
+#6 [internal] load build context
+#6 sha256:d18d4a4829eb496e52c4143bd43780ea6a5cbec4c4361b2593dce971d0e0f7ae
+#6 transferring context: 194.70MB 0.4s done
+#6 DONE 0.4s
+
+#14 [base 14/19] COPY packages/server/package.json packages/server/
+#14 sha256:c8bf4091a66bb25661bf94be0b2afd3fd71a69fb30033513f12dc9c19347792f
+#14 CACHED
+
+#15 [base  7/19] COPY build-inputs/plantuml.jar /tmp/plantuml.jar
+#15 sha256:bbf225a1a393cb88790dad1ca326028a880345c47e4811d1809af1f99529897d
+#15 CACHED
+
+#11 [base  2/19] RUN npm install --global npm@12.1.0
+#11 sha256:a072c845a7e874e563d9d994d8a539c30590639196a9e0791aec2dc885476c22
+#11 CACHED
+
+#18 [base  8/19] RUN mkdir -p /usr/local/libexec     && cc -std=c11 -Wall -Wextra -Werror -O2 /tmp/plantuml-sandbox.c -lseccomp -o /usr/local/libexec/ai-harness-plantuml     && node /tmp/install-plantuml.mjs --staged     && rm /tmp/install-plantuml.mjs /tmp/plantuml-sandbox.c /tmp/plantuml.jar /tmp/plantuml.sha256
+#18 sha256:5ea53b2b3692cc7572c955f9e4a6ad06cb20a218e76624271e1b59126017d24b
+#18 CACHED
+
+#12 [base  9/19] WORKDIR /app
+#12 sha256:49c13bcf2b29b155d0eae62f60b6f082ddba2d25b21653e5d9d8e72dfc690cd9
+#12 CACHED
+
+#23 [base 10/19] COPY package.json package-lock.json .npmrc ./
+#23 sha256:41ed7b9085c9f2b065858c463c197ec4cc526c6fa982136b160e80a63a4d8b5a
+#23 CACHED
+
+#16 [base  5/19] COPY .docker/test-fonts.conf /etc/fonts/local.conf
+#16 sha256:ab5d33e76ede836105ed1ec2371aebb364dc712877764ceda49eb3ff79e99dca
+#16 CACHED
+
+#20 [base  3/19] RUN npm install --global pnpm@10.23.0 bun@1.3.3 --allow-scripts=bun
+#20 sha256:bc3a49734971d9ee11d94c6b1a5b917b63b4ffb29d145db4812d665929b8c437
+#20 CACHED
+
+#17 [base 13/19] COPY packages/web/package.json packages/web/
+#17 sha256:ffbef00510c072597c6c584df71b2107eff099a8b18d893851bf83f362f2d846
+#17 CACHED
+
+#8 [base 12/19] COPY packages/cli/package.json packages/cli/
+#8 sha256:3371f1883a65d8b0277ceee0b3c36e5c3d43f83c00eb0ab56068ba2ddf878fd4
+#8 CACHED
+
+#9 [base  4/19] RUN apt-get update && apt-get install -y --no-install-recommends     chromium     fonts-liberation     fonts-noto-cjk     fonts-noto-color-emoji     libasound2     libatk-bridge2.0-0     libatk1.0-0     libc6     libcairo2     libcups2     libdbus-1-3     libexpat1     libfontconfig1     libgbm1     libgcc1     libglib2.0-0     libgtk-3-0     libnspr4     libnss3     libpango-1.0-0     libpangocairo-1.0-0     libstdc++6     libx11-xcb1     libxcb1     libxcomposite1     libxdamage1     libxfixes3     libxi6     libxrandr2     libxrender1     libxss1     libxtst6     ca-certificates     g++     graphviz     libseccomp-dev     openjdk-17-jre-headless     git     make     python3     wget     && rm -rf /var/lib/apt/lists/*
+#9 sha256:5dc98fb4e3fcc65730fb1e8fb850295c6599d13f9f1739abdc49fe2ecec9071b
+#9 CACHED
+
+#4 [base  6/19] COPY .docker/install-plantuml.mjs .docker/plantuml.sha256 .docker/plantuml-sandbox.c /tmp/
+#4 sha256:6e1c16c36c67ddfd8fc817fc7288e4161c33ac262430aa6d9d32f5c54d408038
+#4 CACHED
+
+#21 [base 11/19] COPY packages/core/package.json packages/core/
+#21 sha256:478ceb0212dde0a3b93f782422fd56d27aa50e9aff480044ea4889dc59a0cf2d
+#21 CACHED
+
+#13 [base 15/19] RUN npm ci
+#13 sha256:f61e86c7e1af396f73232ef5000f66229e859bbbeba59a2077e618d5a9357c53
+#13 CACHED
+
+#7 [base 16/19] COPY . .
+#7 sha256:382fad7774b07adbc429fdb134f4500c0cf73e33c624874ac8d4287fc66d2d5c
+#7 DONE 0.6s
+
+#10 [base 17/19] RUN npm run build --workspace @ai-harness/core     && npm run build --workspace @ai-harness/cli     && npm run build --workspace @ai-harness/server     && npm run build --workspace @ai-harness/web
+#10 sha256:096021c466f07c4f0ca45d62b8ad9684c7ca312dccffceb7168826e91efe59e3
+#10 0.229 npm notice run @ai-harness/core@0.1.0 build
+#10 0.229 npm notice run node ../../scripts/run-typescript.mjs
+#10 14.64 npm notice run @ai-harness/cli@0.1.0 build
+#10 14.64 npm notice run node ../../scripts/run-typescript.mjs && node scripts/copy-assets.mjs
+#10 19.95 ✅ CLI assets copied successfully
+#10 20.02 npm notice run @ai-harness/server@0.1.0 build
+#10 20.02 npm notice run node ../../scripts/run-typescript.mjs && node scripts/copy-assets.mjs
+#10 25.36 ✅ ai-harness-web executable prepared
+#10 25.43 npm notice run @ai-harness/web@0.1.0 build
+#10 25.43 npm notice run node scripts/build.mjs
+#10 42.15 vite v8.3.1 building client environment for production...
+#10 42.16 transforming...
+#10 42.41 ✓ 535 modules transformed.
+#10 42.54 rendering chunks...
+#10 42.78 computing gzip size...
+#10 42.80 dist/index.html                                           1.07 kB │ gzip:   0.50 kB
+#10 42.80 dist/assets/KaTeX_Size3-Regular-CTq5MqoE.woff             4.42 kB
+#10 42.80 dist/assets/KaTeX_Size4-Regular-Dl5lxZxV.woff2            4.92 kB
+#10 42.80 dist/assets/KaTeX_Size2-Regular-Dy4dx90m.woff2            5.20 kB
+#10 42.80 dist/assets/KaTeX_Size1-Regular-mCD8mA8B.woff2            5.46 kB
+#10 42.80 dist/assets/KaTeX_Size4-Regular-BF-4gkZK.woff             5.98 kB
+#10 42.80 dist/assets/KaTeX_Size2-Regular-oD1tc_U0.woff             6.18 kB
+#10 42.80 dist/assets/KaTeX_Size1-Regular-C195tn64.woff             6.49 kB
+#10 42.80 dist/assets/KaTeX_Caligraphic-Regular-Di6jR-x-.woff2      6.90 kB
+#10 42.80 dist/assets/KaTeX_Caligraphic-Bold-Dq_IR9rO.woff2         6.91 kB
+#10 42.80 dist/assets/KaTeX_Size3-Regular-DgpXs0kz.ttf              7.58 kB
+#10 42.80 dist/assets/KaTeX_Caligraphic-Regular-CTRA-rTL.woff       7.65 kB
+#10 42.80 dist/assets/KaTeX_Caligraphic-Bold-BEiXGLvX.woff          7.71 kB
+#10 42.80 dist/assets/KaTeX_Script-Regular-D3wIWfF6.woff2           9.64 kB
+#10 42.80 dist/assets/KaTeX_SansSerif-Regular-DDBCnlJ7.woff2       10.34 kB
+#10 42.80 dist/assets/KaTeX_Size4-Regular-DWFBv043.ttf             10.36 kB
+#10 42.80 dist/assets/KaTeX_Script-Regular-D5yQViql.woff           10.58 kB
+#10 42.80 dist/assets/KaTeX_Fraktur-Regular-CTYiF6lA.woff2         11.31 kB
+#10 42.80 dist/assets/KaTeX_Fraktur-Bold-CL6g_b3V.woff2            11.34 kB
+#10 42.80 dist/assets/KaTeX_Size2-Regular-B7gKUWhC.ttf             11.50 kB
+#10 42.80 dist/assets/KaTeX_SansSerif-Italic-C3H0VqGB.woff2        12.02 kB
+#10 42.80 dist/assets/KaTeX_SansSerif-Bold-D1sUS0GD.woff2          12.21 kB
+#10 42.80 dist/assets/KaTeX_Size1-Regular-Dbsnue_I.ttf             12.22 kB
+#10 42.80 dist/assets/KaTeX_SansSerif-Regular-CS6fqUqJ.woff        12.31 kB
+#10 42.80 dist/assets/KaTeX_Caligraphic-Regular-wX97UBjC.ttf       12.34 kB
+#10 42.80 dist/assets/KaTeX_Caligraphic-Bold-ATXxdsX0.ttf          12.36 kB
+#10 42.80 dist/assets/KaTeX_Fraktur-Regular-Dxdc4cR9.woff          13.20 kB
+#10 42.80 dist/assets/KaTeX_Fraktur-Bold-BsDP51OF.woff             13.29 kB
+#10 42.80 dist/assets/KaTeX_Typewriter-Regular-CO6r4hn1.woff2      13.56 kB
+#10 42.80 dist/assets/KaTeX_SansSerif-Italic-DN2j7dab.woff         14.11 kB
+#10 42.80 dist/assets/KaTeX_SansSerif-Bold-DbIhKOiC.woff           14.40 kB
+#10 42.80 dist/assets/KaTeX_Typewriter-Regular-C0xS9mPB.woff       16.02 kB
+#10 42.80 dist/assets/KaTeX_Math-BoldItalic-CZnvNsCZ.woff2         16.40 kB
+#10 42.80 dist/assets/KaTeX_Math-Italic-t53AETM-.woff2             16.44 kB
+#10 42.80 dist/assets/KaTeX_Script-Regular-C5JkGWo-.ttf            16.64 kB
+#10 42.80 dist/assets/KaTeX_Main-BoldItalic-DxDJ3AOS.woff2         16.78 kB
+#10 42.80 dist/assets/KaTeX_Main-Italic-NWA7e6Wa.woff2             16.98 kB
+#10 42.80 dist/assets/KaTeX_Math-BoldItalic-iY-2wyZ7.woff          18.66 kB
+#10 42.80 dist/assets/KaTeX_Math-Italic-DA0__PXp.woff              18.74 kB
+#10 42.80 dist/assets/KaTeX_Main-BoldItalic-SpSLRI95.woff          19.41 kB
+#10 42.80 dist/assets/KaTeX_SansSerif-Regular-BNo7hRIc.ttf         19.43 kB
+#10 42.80 dist/assets/KaTeX_Fraktur-Regular-CB_wures.ttf           19.57 kB
+#10 42.80 dist/assets/KaTeX_Fraktur-Bold-BdnERNNW.ttf              19.58 kB
+#10 42.80 dist/assets/KaTeX_Main-Italic-BMLOBm91.woff              19.67 kB
+#10 42.80 dist/assets/KaTeX_SansSerif-Italic-YYjJ1zSn.ttf          22.36 kB
+#10 42.80 dist/assets/KaTeX_SansSerif-Bold-CFMepnvq.ttf            24.50 kB
+#10 42.80 dist/assets/KaTeX_Main-Bold-Cx986IdX.woff2               25.32 kB
+#10 42.80 dist/assets/KaTeX_Main-Regular-B22Nviop.woff2            26.27 kB
+#10 42.80 dist/assets/KaTeX_Typewriter-Regular-D3Ib7_Hf.ttf        27.55 kB
+#10 42.80 dist/assets/KaTeX_AMS-Regular-BQhdFMY1.woff2             28.07 kB
+#10 42.80 dist/assets/KaTeX_Main-Bold-Jm3AIy58.woff                29.91 kB
+#10 42.80 dist/assets/KaTeX_Main-Regular-Dr94JaBh.woff             30.77 kB
+#10 42.80 dist/assets/KaTeX_Math-BoldItalic-B3XSjfu4.ttf           31.19 kB
+#10 42.80 dist/assets/KaTeX_Math-Italic-flOr_0UB.ttf               31.30 kB
+#10 42.80 dist/assets/KaTeX_Main-BoldItalic-DzxPMmG6.ttf           32.96 kB
+#10 42.80 dist/assets/KaTeX_AMS-Regular-DMm9YOAa.woff              33.51 kB
+#10 42.80 dist/assets/KaTeX_Main-Italic-3WenGoN9.ttf               33.58 kB
+#10 42.80 dist/assets/KaTeX_Main-Bold-waoOVXN0.ttf                 51.33 kB
+#10 42.80 dist/assets/KaTeX_Main-Regular-ypZvNtVU.ttf              53.58 kB
+#10 42.80 dist/assets/KaTeX_AMS-Regular-DRggAlZN.ttf               63.63 kB
+#10 42.80 dist/assets/source-highlight.worker-ClqTkurO.js         645.69 kB
+#10 42.80 dist/assets/pdf.worker.min-CjEcRF4W.mjs               1,264.34 kB
+#10 42.80 dist/assets/PagedSource-BezqwLLE.css                      0.40 kB │ gzip:   0.22 kB
+#10 42.80 dist/assets/SelectionActions-CIvdzl4A.css                 0.44 kB │ gzip:   0.26 kB
+#10 42.80 dist/assets/PromptInspection-CvaSW9Ha.css                 0.51 kB │ gzip:   0.25 kB
+#10 42.80 dist/assets/SessionInfoPanel-CnL5u1f-.css                 0.78 kB │ gzip:   0.42 kB
+#10 42.80 dist/assets/CodemodeCard-DCj5Nrrs.css                     0.85 kB │ gzip:   0.41 kB
+#10 42.80 dist/assets/ProcessBlock-BlOj4AKC.css                     0.87 kB │ gzip:   0.41 kB
+#10 42.80 dist/assets/ExtensionInteractionDialog-Bl1QOQ6u.css       0.94 kB │ gzip:   0.43 kB
+#10 42.80 dist/assets/SessionHistory-CfMVI-23.css                   0.95 kB │ gzip:   0.46 kB
+#10 42.80 dist/assets/CheckoutHistory-BGlMg19l.css                  1.14 kB │ gzip:   0.47 kB
+#10 42.80 dist/assets/mobile-keyboard-ZCAJwVUj.css                  1.24 kB │ gzip:   0.40 kB
+#10 42.80 dist/assets/ToolProgressCard-DFQdv-_o.css                 1.34 kB │ gzip:   0.55 kB
+#10 42.80 dist/assets/ConversationActions-d_g6bg4-.css              1.55 kB │ gzip:   0.63 kB
+#10 42.80 dist/assets/CommandPalette-BDi2Yrc3.css                   1.96 kB │ gzip:   0.73 kB
+#10 42.80 dist/assets/ConversationMinimap-ndukjiQe.css              2.41 kB │ gzip:   0.81 kB
+#10 42.80 dist/assets/LinkedDirectoryModal-7Byje6zM.css             3.00 kB │ gzip:   0.92 kB
+#10 42.80 dist/assets/SubagentPanel-gJpb0Kqw.css                    3.77 kB │ gzip:   1.19 kB
+#10 42.80 dist/assets/TerminalPanel-BrP-ENHg.css                    3.93 kB │ gzip:   1.01 kB
+#10 42.80 dist/assets/side-chat-COGRamvQ.css                        4.98 kB │ gzip:   1.33 kB
+#10 42.80 dist/assets/workspace-panel-eAd2onNI.css                 13.10 kB │ gzip:   2.98 kB
+#10 42.80 dist/assets/Sidebar-qH1ny4ap.css                         15.13 kB │ gzip:   2.88 kB
+#10 42.80 dist/assets/MarkdownContentRenderer-XX-7Uqqo.css         31.40 kB │ gzip:   8.41 kB
+#10 42.80 dist/assets/SettingsView-DGZqhF1e.css                    38.40 kB │ gzip:   5.67 kB
+#10 42.80 dist/assets/index-CgNKv5YV.css                           42.84 kB │ gzip:   8.63 kB
+#10 42.80 dist/assets/useTranscriptCopy-BSLcRQzy.js                 0.39 kB │ gzip:   0.29 kB
+#10 42.80 dist/assets/history-edit-BZq2_1CL.js                      0.43 kB │ gzip:   0.34 kB
+#10 42.80 dist/assets/jsx-runtime-DREnUpxT.js                       0.43 kB │ gzip:   0.30 kB
+#10 42.80 dist/assets/side-chat-CuAnsixD.js                         0.50 kB │ gzip:   0.32 kB
+#10 42.80 dist/assets/sidebar-state-DCw_Fqfw.js                     0.61 kB │ gzip:   0.32 kB
+#10 42.80 dist/assets/workspace-refresh-DVuo57y1.js                 0.75 kB │ gzip:   0.40 kB
+#10 42.80 dist/assets/AnsiOutput-DlsUSxu6.js                        0.85 kB │ gzip:   0.48 kB
+#10 42.80 dist/assets/prepare-image-MdTymuU5.js                     0.87 kB │ gzip:   0.53 kB
+#10 42.80 dist/assets/cache-notice-messages-D9Yoiw2a.js             0.92 kB │ gzip:   0.51 kB
+#10 42.80 dist/assets/SessionRowStatus-CfWDK--d.js                  1.01 kB │ gzip:   0.62 kB
+#10 42.80 dist/assets/rolldown-runtime-Dd_uD5pT.js                  1.10 kB │ gzip:   0.62 kB
+#10 42.80 dist/assets/ToolProgressCard-BmhQ-Deh.js                  1.15 kB │ gzip:   0.51 kB
+#10 42.80 dist/assets/LoginView-BurJjseK.js                         1.15 kB │ gzip:   0.63 kB
+#10 42.80 dist/assets/markdown-snapshot-6LidyHuH.js                 1.27 kB │ gzip:   0.53 kB
+#10 42.80 dist/assets/CacheNotices-CnHELTPe.js                      1.32 kB │ gzip:   0.59 kB
+#10 42.80 dist/assets/ConversationMinimap-7MKNSyUH.js               1.74 kB │ gzip:   0.85 kB
+#10 42.80 dist/assets/CodemodeCard-B0fc6o_J.js                      1.91 kB │ gzip:   0.76 kB
+#10 42.80 dist/assets/SelectionActions-g2ZSsioN.js                  1.93 kB │ gzip:   0.97 kB
+#10 42.80 dist/assets/terminal-replay-BYlm8UWN.js                   2.01 kB │ gzip:   0.92 kB
+#10 42.80 dist/assets/ConversationActions-C_7PnoQs.js               2.09 kB │ gzip:   0.92 kB
+#10 42.80 dist/assets/SessionRead-Dxfhb0U8.js                       2.12 kB │ gzip:   1.13 kB
+#10 42.80 dist/assets/useFocusTrap-BJJS1hHM.js                      2.58 kB │ gzip:   1.12 kB
+#10 42.80 dist/assets/SessionInfoPanel-H2FNtGAf.js                  2.63 kB │ gzip:   0.88 kB
+#10 42.80 dist/assets/SessionHistory-CdYvSv01.js                    2.70 kB │ gzip:   1.31 kB
+#10 42.80 dist/assets/PromptInspection-CIAWLABT.js                  3.02 kB │ gzip:   1.14 kB
+#10 42.80 dist/assets/ProcessBlock-DI0xDnka.js                      3.39 kB │ gzip:   1.53 kB
+#10 42.80 dist/assets/PagedSource-Bw7x8ctE.js                       3.94 kB │ gzip:   1.79 kB
+#10 42.80 dist/assets/CommandPalette-DSzXzdyg.js                    4.47 kB │ gzip:   1.70 kB
+#10 42.80 dist/assets/LlamaRouterSettings-B_JypAiM.js               6.19 kB │ gzip:   2.50 kB
+#10 42.80 dist/assets/CheckoutHistory-E-I9GpF5.js                   6.24 kB │ gzip:   2.47 kB
+#10 42.80 dist/assets/ProviderUsageSettings-DlD6Cj-1.js             7.17 kB │ gzip:   2.94 kB
+#10 42.80 dist/assets/SubagentPanel-BRHXSUet.js                     7.61 kB │ gzip:   2.71 kB
+#10 42.80 dist/assets/LinkedDirectoryBoundary-B0l29qn3.js           8.98 kB │ gzip:   3.68 kB
+#10 42.80 dist/assets/LinkedDirectoryModal-CM1tLnQ8.js              9.28 kB │ gzip:   3.23 kB
+#10 42.80 dist/assets/ExtensionInteractionDialog-NW5R_gZB.js       10.58 kB │ gzip:   3.63 kB
+#10 42.80 dist/assets/SideChatPanel-Bbl6AE-q.js                    13.70 kB │ gzip:   5.16 kB
+#10 42.80 dist/assets/PluginSettings-Bt4PJte-.js                   19.73 kB │ gzip:   6.00 kB
+#10 42.80 dist/assets/settings-locale-DVPgmW60.js                  31.29 kB │ gzip:   8.47 kB
+#10 42.80 dist/assets/WorkspacePanel-Ea4BYU2L.js                   34.88 kB │ gzip:  11.90 kB
+#10 42.80 dist/assets/Sidebar-BXlfXaBn.js                          42.69 kB │ gzip:  13.30 kB
+#10 42.80 dist/assets/router-Dzs2IV7Q.js                          105.20 kB │ gzip:  34.63 kB
+#10 42.80 dist/assets/SettingsView-DSM79zkg.js                    212.70 kB │ gzip:  55.35 kB
+#10 42.80 dist/assets/TerminalPanel-pB_cGQcE.js                   345.85 kB │ gzip:  88.55 kB
+#10 42.80 dist/assets/PdfPreview-C-BCd_8x.js                      432.30 kB │ gzip: 130.01 kB
+#10 42.80 dist/assets/index-Eui_A7ML.js                           477.73 kB │ gzip: 141.55 kB
+#10 42.80 dist/assets/MarkdownContentRenderer-bx22IhsB.js         503.94 kB │ gzip: 158.99 kB
+#10 42.80 dist/assets/dist-C0JcN9vC.js                          1,522.92 kB │ gzip: 469.39 kB
+#10 42.80 
+#10 42.80 ✓ built in 649ms
+#10 42.95 Bundle budgets OK: entry 137 KiB gzip; eager 180 KiB gzip; 49 JS chunks.
+#10 DONE 43.0s
+
+#19 [base 18/19] RUN node --test .docker/test-build.test.mjs
+#19 sha256:c7e3e9631f643ae8a29308db8f2ebe66ed97e160475a2330d212617dfb359f1a
+#19 0.362 ✔ coverage scope admits TSX tests and uncovered sources without weakening thresholds (89.548399ms)
+#19 0.362 ✔ Docker context excludes checkout Git metadata, whether a directory or pointer file (2.287727ms)
+#19 0.558 ✔ test image contains emitted entries and declarations for every process-test dependency (8.07218ms)
+#19 0.558 ✔ emitted Core export and Server configuration module load in Node without TypeScript aliases (187.928139ms)
+#19 0.561 ✔ all workspace and parity typechecks retain arguments without optimizing compiler JIT (2.574937ms)
+#19 0.561 ✔ TypeScript launcher preserves compiler failure evidence and never retries (0.16277ms)
+#19 0.735 ✔ Web build disables optimizing compiler JIT without changing bundler or budget-check flags (1.103814ms)
+#19 0.735 ✔ Vite dev owning host keeps its cwd and options while disabling Maglev (168.381577ms)
+#19 0.735 ✔ Web build stops at the first failed phase without retries or lost termination evidence (1.067686ms)
+#19 4.792 ✖ emitted CLI provides inert help from outside the checkout (4059.742297ms)
+#19 4.808 ℹ tests 10
+#19 4.808 ℹ suites 0
+#19 4.808 ℹ pass 9
+#19 4.808 ℹ fail 1
+#19 4.808 ℹ cancelled 0
+#19 4.808 ℹ skipped 0
+#19 4.808 ℹ todo 0
+#19 4.808 ℹ duration_ms 4563.276681
+#19 4.808 
+#19 4.808 ✖ failing tests:
+#19 4.808 
+#19 4.808 test at .docker/test-build.test.mjs:128:1
+#19 4.808 ✖ emitted CLI provides inert help from outside the checkout (4059.742297ms)
+#19 4.808   Error: Command failed: /usr/local/bin/node /app/packages/cli/dist/index.js --help
+#19 4.808   
+#19 4.808       at genericNodeError (node:internal/errors:985:15)
+#19 4.808       at wrappedFn (node:internal/errors:539:14)
+#19 4.808       at ChildProcess.exithandler (node:child_process:417:12)
+#19 4.808       at ChildProcess.emit (node:events:509:28)
+#19 4.808       at maybeClose (node:internal/child_process:1124:16)
+#19 4.808       at ChildProcess._handle.onexit (node:internal/child_process:306:5) {
+#19 4.808     code: null,
+#19 4.808     killed: false,
+#19 4.808     signal: 'SIGSEGV',
+#19 4.808     cmd: '/usr/local/bin/node /app/packages/cli/dist/index.js --help',
+#19 4.808     stdout: 'AiHarness - unified AI coding agent\n\nUsage:\n  ai-harness [options] [--] [@files...] [messages...]\n  ai-harness package <list|install|configure|enable|disable|remove|check|update|reload>\n  ai-harness mcp <list|status|test|add|enable|disable|exposure|remove>\n\nOptions:\n  -p, --print                    Run supplied prompts, print only the final response, then exit\n  --mode <text|json|rpc>         Select text, JSONL event, or RPC output\n  --rpc                          Backward-compatible alias for --mode rpc\n  --provider <name>              Select a provider (requires --model or --models)\n  --model <[provider/]model>     Select an exact/fuzzy model, optionally suffixed with :thinking\n  --models <patterns>            Scope startup and cycling with IDs, fuzzy matches, globs, and :thinking\n  --list-models [search]         List configured-provider models, optionally fuzzy-filtered, then exit\n  --api-key <key>                Non-persistent credential override (requires --model or --models)\n  --thinking <level>             off|minimal|low|medium|high|xhigh|max\n  --system-prompt <text|path>    Replace the default system prompt for this run\n  --append-system-prompt <value> Append text or an existing file (repeatable)\n  -nc, --no-context-files        Disable AGENTS.md and CLAUDE.md discovery\n  -a, --approve                  Trust this project for this process only\n  -na, --no-approve              Refuse this project for this process only\n  -t, --tools <names>            Replace with names/* patterns, or adjust defaults with +name,-name\n  -xt, --exclude-tools <names>   Disable names/* patterns after selection (exclusions win)\n  -nbt, --no-builtin-tools       Disable default built-ins but retain extension tools\n  -nt, --no-tools                Disable all tools by default\n  -c, --continue                 Continue the newest session for this workspace\n  -r, --resume                   Select a stored session interactively\n  --session <path|id>            Open a session file or ID prefix\n  --session-id <id>              Open or create an exact session ID\n  --fork <path|id>               Fork a stored session before startup\n  --session-dir <dir>            Override the session storage directory\n  -n, --name <name>              Name or rename the startup session\n  --no-session                   Keep the session in memory only\n  --tui-mode <mode>              fullscreen or regular\n  --fullscreen                   Legacy fullscreen alias\n  --regular, --no-fullscreen     Legacy regular-mode aliases\n  --theme <name|file>            Select dark, light, or a custom theme file\n  --theme-source <path>          Add a trusted theme file/directory (repeatable)\n  --no-themes                    Disable automatic themes; explicit sources still work\n  --verbose                      Show full interactive startup despite quietStartup settings\n  --offline                      Skip automatic model discovery, credential commands and OAuth refresh\n  -e, --extension <path|builtin:name> Load an explicit extension (repeatable)\n  -ne, --no-extensions           Disable discovery and optional built-ins; explicit -e still works\n  --no-mcp                       Disable hosted MCP even when explicitly enabled\n  --skill <path>                 Add a trusted skill file/directory selector (repeatable)\n  --prompt-template <path>       Add a trusted prompt file/directory selector (repeatable)\n  -ns, --no-skills               Disable skill discovery for this run\n  -np, --no-prompt-templates     Disable prompt-template discovery for this run\n  --help-extensions             Load eligible trusted extensions and show contributed help\n  --completion <prefix>         Load eligible trusted extensions and print option/value candidates\n  -h, --help                     Show metadata-only built-in help (no extension execution)\n  -v, --version                  Show the version and exit\n  --                             Stop option parsing\n\nPackage administration:\n  package --help                 Show package sources, scopes, filters, and action options\n  install/remove/uninstall/update/list\n                                 Short aliases for the corresponding package actions\n  config                         Short alias for package configure\n\nMCP administration:\n  mcp --help                     Show global/project MCP configuration actions\n  /mcp [status|tools|reconnect]  Inspect persistent connections in interactive mode\n\nInput:\n  Positional messages are sent in order. @path prepends a bounded UTF-8 text file\n  or supported image to the first message. Piped stdin is prepended in print mode.\n\nConfiguration:\n  User settings load from <AI_HARNESS_AGENT_DIR>/settings.json or ~/.ai-harness/settings.json.\n  Trusted project settings load from .ai-harness/settings.json; CLI options take precedence.\n  AI_HARNESS_OFFLINE=1/true/yes enables --offline (not a network sandbox).\n  AI_HARNESS_SESSIONS_DIR overrides settings sessionDir. Interactive startup asks only\n  when protected project resources need a decision; headless ask mode refuses safely.\n  Use /settings for effective sources and /reload after changing settings or trust.\n\nInstructions:\n  User files load from the same agent directory. Project context and .ai-harness\n  system files require trust; use /reload after changing trust interactively.\n\nStandalone operations (exit before agent startup):\n  auth --help                   Provider credential list/login/logout\n  export --help                 Trusted session file export\n',
+#19 4.808     stderr: ''
+#19 4.808   }
+#19 ERROR: process "/bin/sh -c node --test .docker/test-build.test.mjs" did not complete successfully: exit code: 1
+------
+ > [base 18/19] RUN node --test .docker/test-build.test.mjs:
+------
+process "/bin/sh -c node --test .docker/test-build.test.mjs" did not complete successfully: exit code: 1
+make: *** [Makefile:87: build-test] Error 1

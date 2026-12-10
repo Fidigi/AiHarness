@@ -1,0 +1,9 @@
+
+Running 4 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/family-running-display.spec.ts:8:3 › desktop-light › marks only the exact running family member and retires its badge (2.4s)
+  ✓  2 [chromium] › e2e/family-running-display.spec.ts:8:3 › desktop-dark › marks only the exact running family member and retires its badge (2.7s)
+  ✓  3 [chromium] › e2e/family-running-display.spec.ts:8:3 › mobile-light › marks only the exact running family member and retires its badge (2.7s)
+  ✓  4 [chromium] › e2e/family-running-display.spec.ts:8:3 › mobile-dark › marks only the exact running family member and retires its badge (2.3s)
+
+  4 passed (11.8s)

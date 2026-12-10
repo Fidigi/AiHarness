@@ -1,0 +1,10 @@
+
+Running 3 tests using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✓  1 [chromium] › e2e/conversation-live.spec.ts:881:1 › native side partial error stays with its saved reply after a later turn (1.2s)
+  ✓  2 [chromium] › e2e/conversation-live.spec.ts:915:1 › native side retry is visible and survives reload without submitting the draft (1.7s)
+  ✓  3 [chromium] › e2e/conversation-live.spec.ts:946:59 › native offline/reconnect during retry preserves draft, focus and exactly-once history (1.5s)
+
+  3 passed (1.3m)

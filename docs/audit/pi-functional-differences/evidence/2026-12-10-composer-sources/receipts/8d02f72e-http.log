@@ -1,0 +1,28 @@
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.0.3 [39m[90m/app[39m
+
+[90mstdout[2m | packages/server/src/api/configuration-defaults.test.ts[2m > [22m[2mindependent new-session defaults
+[22m[39m[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+
+ [32m✓[39m packages/server/src/api/configuration-defaults.test.ts [2m([22m[2m11 tests[22m[2m)[22m[33m 10528[2mms[22m[39m
+   [32m✓[39m independent new-session defaults [2m(11)[22m
+     [33m[2m✓[22m[39m saves model and thinking independently, reports masked project precedence, and inherits in a new run[33m 306[2mms[22m[39m
+     [33m[2m✓[22m[39m transmits scoped numeric reasoning budgets to detached runs without accepting prompt-body overrides[33m 2211[2mms[22m[39m
+     [33m[2m✓[22m[39m owns detached numeric budgets for claude-haiku-4-5 in the validated workspace, never in prompt maps or opaque cache IDs[33m 1037[2mms[22m[39m
+     [33m[2m✓[22m[39m owns detached numeric budgets for claude-haiku-4-5-20251001 in the validated workspace, never in prompt maps or opaque cache IDs[33m 1501[2mms[22m[39m
+     [33m[2m✓[22m[39m owns detached numeric budgets for claude-opus-4-5 in the validated workspace, never in prompt maps or opaque cache IDs[33m 1305[2mms[22m[39m
+     [33m[2m✓[22m[39m owns detached numeric budgets for claude-opus-4-5-20251101 in the validated workspace, never in prompt maps or opaque cache IDs[33m 1529[2mms[22m[39m
+     [33m[2m✓[22m[39m owns detached numeric budgets for claude-sonnet-4-5 in the validated workspace, never in prompt maps or opaque cache IDs[33m 1208[2mms[22m[39m
+     [33m[2m✓[22m[39m owns detached numeric budgets for claude-sonnet-4-5-20250929 in the validated workspace, never in prompt maps or opaque cache IDs[33m 972[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m1 passed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[32m11 passed[39m[22m[90m (11)[39m
+[2m   Start at [22m 19:29:34
+[2m   Duration [22m 15.92s[2m (tests 66%, transform 30%, import 3%)[22m
+
+[2m  Transform [22m [33mtransforming modules took 4.77s[39m[2m · 30% of tracked time, re-done on every run[22m
+[2m            [22m [2mpersist transforms across runs with [22m[33mfsModuleCache: true[39m
+[2m            [22m [2mon CI this only helps when the cache directory is persisted between runs[22m
+[2m            [22m [2mlearn more: https://vitest.dev/guide/improving-performance#caching-between-reruns[22m
+

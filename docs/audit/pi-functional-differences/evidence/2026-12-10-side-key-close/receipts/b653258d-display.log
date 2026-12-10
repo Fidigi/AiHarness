@@ -1,0 +1,9 @@
+
+Running 4 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/side-key-close.spec.ts:9:3 › en-1440-light › returns focus from keyboard Close but does not focus the editor on pointer Close (1.2s)
+  ✓  2 [chromium] › e2e/side-key-close.spec.ts:9:3 › fr-1440-dark › returns focus from keyboard Close but does not focus the editor on pointer Close (952ms)
+  ✓  3 [chromium] › e2e/side-key-close.spec.ts:9:3 › fr-320-light › returns focus from keyboard Close but does not focus the editor on pointer Close (1.0s)
+  ✓  4 [chromium] › e2e/side-key-close.spec.ts:9:3 › en-390-dark › returns focus from keyboard Close but does not focus the editor on pointer Close (1.0s)
+
+  4 passed (6.0s)

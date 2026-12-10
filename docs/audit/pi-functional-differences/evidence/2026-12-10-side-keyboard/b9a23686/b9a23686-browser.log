@@ -1,0 +1,8 @@
+
+Running 3 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/mobile-keyboard.spec.ts:11:1 › mobile stylesheet matching covers dev and production without unrelated assets (13ms)
+  ✓  2 [chromium] › e2e/mobile-keyboard.spec.ts:306:3 › side keyboard fr-light › keeps the active side draft and Stop inside the reduced visual viewport (572ms)
+  ✓  3 [chromium] › e2e/mobile-keyboard.spec.ts:306:3 › side keyboard en-dark › keeps the active side draft and Stop inside the reduced visual viewport (568ms)
+
+  3 passed (3.1s)

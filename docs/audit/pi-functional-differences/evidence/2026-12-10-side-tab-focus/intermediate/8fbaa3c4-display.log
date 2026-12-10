@@ -1,0 +1,191 @@
+
+Running 5 tests using 1 worker
+
+  ✘  1 [chromium] › e2e/side-tab-focus-display.spec.ts:11:3 › desktop-light › focus follows the selected remaining side member (5.5s)
+  ✘  2 [chromium] › e2e/side-tab-focus-display.spec.ts:11:3 › desktop-dark › focus follows the selected remaining side member (5.6s)
+  ✘  3 [chromium] › e2e/side-tab-focus-display.spec.ts:11:3 › mobile-light › focus follows the selected remaining side member (5.5s)
+  ✘  4 [chromium] › e2e/side-tab-focus-display.spec.ts:11:3 › mobile-dark › focus follows the selected remaining side member (5.5s)
+  ✘  5 [chromium] › e2e/side-tab-focus-display.spec.ts:11:3 › desktop-forced › focus follows the selected remaining side member (5.5s)
+
+
+  1) [chromium] › e2e/side-tab-focus-display.spec.ts:11:3 › desktop-light › focus follows the selected remaining side member 
+
+    Error: expect(locator).toBeFocused() failed
+
+    Locator:  getByRole('complementary', { name: 'Side chats', exact: true }).getByRole('button', { name: 'Second detour', exact: true })
+    Expected: focused
+    Received: inactive
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toBeFocused" getByRole('complementary', { name: 'Side chats', exact: true }).getByRole('button', { name: 'Second detour', exact: true }) with timeout 5000ms
+      - waiting for getByRole('complementary', { name: 'Side chats', exact: true }).getByRole('button', { name: 'Second detour', exact: true })
+        14 × locator resolved to <button type="button" aria-pressed="true">Second detour</button>
+           - unexpected value "inactive"
+
+
+      35 |     const close = pane.getByRole('button', { name: fr ? 'Fermer cet onglet latéral' : 'Close this side tab', exact: true });
+      36 |     await close.focus(); await page.keyboard.press('Enter');
+    > 37 |     await expect(first).toHaveCount(0); await expect(next).toBeFocused(); await expect(next).toHaveAttribute('aria-pressed', 'true');
+         |                                                            ^
+      38 |     await expect(next).toHaveCSS('text-decoration-line', 'underline');
+      39 |     await expect(pane.getByRole('log')).toContainText(remaining.messages[0]!.content);
+      40 |     expect(new URL(page.url()).searchParams.get('side')).toBe(remaining.id);
+        at /app/e2e/side-tab-focus-display.spec.ts:37:60
+
+    Error Context: test-results/side-tab-focus-display-des-40b61-ected-remaining-side-member-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/side-tab-focus-display-des-40b61-ected-remaining-side-member-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/side-tab-focus-display-des-40b61-ected-remaining-side-member-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/side-tab-focus-display.spec.ts:11:3 › desktop-dark › focus follows the selected remaining side member 
+
+    Error: expect(locator).toBeFocused() failed
+
+    Locator:  getByRole('complementary', { name: 'Chats latéraux', exact: true }).getByRole('button', { name: 'Deuxième détour', exact: true })
+    Expected: focused
+    Received: inactive
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toBeFocused" getByRole('complementary', { name: 'Chats latéraux', exact: true }).getByRole('button', { name: 'Deuxième détour', exact: true }) with timeout 5000ms
+      - waiting for getByRole('complementary', { name: 'Chats latéraux', exact: true }).getByRole('button', { name: 'Deuxième détour', exact: true })
+        14 × locator resolved to <button type="button" aria-pressed="true">Deuxième détour</button>
+           - unexpected value "inactive"
+
+
+      35 |     const close = pane.getByRole('button', { name: fr ? 'Fermer cet onglet latéral' : 'Close this side tab', exact: true });
+      36 |     await close.focus(); await page.keyboard.press('Enter');
+    > 37 |     await expect(first).toHaveCount(0); await expect(next).toBeFocused(); await expect(next).toHaveAttribute('aria-pressed', 'true');
+         |                                                            ^
+      38 |     await expect(next).toHaveCSS('text-decoration-line', 'underline');
+      39 |     await expect(pane.getByRole('log')).toContainText(remaining.messages[0]!.content);
+      40 |     expect(new URL(page.url()).searchParams.get('side')).toBe(remaining.id);
+        at /app/e2e/side-tab-focus-display.spec.ts:37:60
+
+    Error Context: test-results/side-tab-focus-display-des-5ed95-ected-remaining-side-member-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/side-tab-focus-display-des-5ed95-ected-remaining-side-member-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/side-tab-focus-display-des-5ed95-ected-remaining-side-member-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3) [chromium] › e2e/side-tab-focus-display.spec.ts:11:3 › mobile-light › focus follows the selected remaining side member 
+
+    Error: expect(locator).toBeFocused() failed
+
+    Locator:  getByRole('complementary', { name: 'Chats latéraux', exact: true }).getByRole('button', { name: 'Deuxième détour', exact: true })
+    Expected: focused
+    Received: inactive
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toBeFocused" getByRole('complementary', { name: 'Chats latéraux', exact: true }).getByRole('button', { name: 'Deuxième détour', exact: true }) with timeout 5000ms
+      - waiting for getByRole('complementary', { name: 'Chats latéraux', exact: true }).getByRole('button', { name: 'Deuxième détour', exact: true })
+        14 × locator resolved to <button type="button" aria-pressed="true">Deuxième détour</button>
+           - unexpected value "inactive"
+
+
+      35 |     const close = pane.getByRole('button', { name: fr ? 'Fermer cet onglet latéral' : 'Close this side tab', exact: true });
+      36 |     await close.focus(); await page.keyboard.press('Enter');
+    > 37 |     await expect(first).toHaveCount(0); await expect(next).toBeFocused(); await expect(next).toHaveAttribute('aria-pressed', 'true');
+         |                                                            ^
+      38 |     await expect(next).toHaveCSS('text-decoration-line', 'underline');
+      39 |     await expect(pane.getByRole('log')).toContainText(remaining.messages[0]!.content);
+      40 |     expect(new URL(page.url()).searchParams.get('side')).toBe(remaining.id);
+        at /app/e2e/side-tab-focus-display.spec.ts:37:60
+
+    Error Context: test-results/side-tab-focus-display-mob-787d0-ected-remaining-side-member-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/side-tab-focus-display-mob-787d0-ected-remaining-side-member-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/side-tab-focus-display-mob-787d0-ected-remaining-side-member-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4) [chromium] › e2e/side-tab-focus-display.spec.ts:11:3 › mobile-dark › focus follows the selected remaining side member 
+
+    Error: expect(locator).toBeFocused() failed
+
+    Locator:  getByRole('complementary', { name: 'Side chats', exact: true }).getByRole('button', { name: 'Second detour', exact: true })
+    Expected: focused
+    Received: inactive
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toBeFocused" getByRole('complementary', { name: 'Side chats', exact: true }).getByRole('button', { name: 'Second detour', exact: true }) with timeout 5000ms
+      - waiting for getByRole('complementary', { name: 'Side chats', exact: true }).getByRole('button', { name: 'Second detour', exact: true })
+        14 × locator resolved to <button type="button" aria-pressed="true">Second detour</button>
+           - unexpected value "inactive"
+
+
+      35 |     const close = pane.getByRole('button', { name: fr ? 'Fermer cet onglet latéral' : 'Close this side tab', exact: true });
+      36 |     await close.focus(); await page.keyboard.press('Enter');
+    > 37 |     await expect(first).toHaveCount(0); await expect(next).toBeFocused(); await expect(next).toHaveAttribute('aria-pressed', 'true');
+         |                                                            ^
+      38 |     await expect(next).toHaveCSS('text-decoration-line', 'underline');
+      39 |     await expect(pane.getByRole('log')).toContainText(remaining.messages[0]!.content);
+      40 |     expect(new URL(page.url()).searchParams.get('side')).toBe(remaining.id);
+        at /app/e2e/side-tab-focus-display.spec.ts:37:60
+
+    Error Context: test-results/side-tab-focus-display-mob-db220-ected-remaining-side-member-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/side-tab-focus-display-mob-db220-ected-remaining-side-member-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/side-tab-focus-display-mob-db220-ected-remaining-side-member-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  5) [chromium] › e2e/side-tab-focus-display.spec.ts:11:3 › desktop-forced › focus follows the selected remaining side member 
+
+    Error: expect(locator).toBeFocused() failed
+
+    Locator:  getByRole('complementary', { name: 'Side chats', exact: true }).getByRole('button', { name: 'Second detour', exact: true })
+    Expected: focused
+    Received: inactive
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toBeFocused" getByRole('complementary', { name: 'Side chats', exact: true }).getByRole('button', { name: 'Second detour', exact: true }) with timeout 5000ms
+      - waiting for getByRole('complementary', { name: 'Side chats', exact: true }).getByRole('button', { name: 'Second detour', exact: true })
+        14 × locator resolved to <button type="button" aria-pressed="true">Second detour</button>
+           - unexpected value "inactive"
+
+
+      35 |     const close = pane.getByRole('button', { name: fr ? 'Fermer cet onglet latéral' : 'Close this side tab', exact: true });
+      36 |     await close.focus(); await page.keyboard.press('Enter');
+    > 37 |     await expect(first).toHaveCount(0); await expect(next).toBeFocused(); await expect(next).toHaveAttribute('aria-pressed', 'true');
+         |                                                            ^
+      38 |     await expect(next).toHaveCSS('text-decoration-line', 'underline');
+      39 |     await expect(pane.getByRole('log')).toContainText(remaining.messages[0]!.content);
+      40 |     expect(new URL(page.url()).searchParams.get('side')).toBe(remaining.id);
+        at /app/e2e/side-tab-focus-display.spec.ts:37:60
+
+    Error Context: test-results/side-tab-focus-display-des-0b900-ected-remaining-side-member-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/side-tab-focus-display-des-0b900-ected-remaining-side-member-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/side-tab-focus-display-des-0b900-ected-remaining-side-member-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  5 failed
+    [chromium] › e2e/side-tab-focus-display.spec.ts:11:3 › desktop-light › focus follows the selected remaining side member 
+    [chromium] › e2e/side-tab-focus-display.spec.ts:11:3 › desktop-dark › focus follows the selected remaining side member 
+    [chromium] › e2e/side-tab-focus-display.spec.ts:11:3 › mobile-light › focus follows the selected remaining side member 
+    [chromium] › e2e/side-tab-focus-display.spec.ts:11:3 › mobile-dark › focus follows the selected remaining side member 
+    [chromium] › e2e/side-tab-focus-display.spec.ts:11:3 › desktop-forced › focus follows the selected remaining side member 

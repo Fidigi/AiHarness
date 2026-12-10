@@ -1,0 +1,65 @@
+
+Running 4 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/side-reasoning-display.spec.ts:8:3 › desktop-light › opens readable saved reasoning without exposing opaque fields (1.0s)
+  ✓  2 [chromium] › e2e/side-reasoning-display.spec.ts:8:3 › desktop-dark › opens readable saved reasoning without exposing opaque fields (909ms)
+  ✘  3 [chromium] › e2e/side-reasoning-display.spec.ts:8:3 › mobile-light › opens readable saved reasoning without exposing opaque fields (615ms)
+  ✘  4 [chromium] › e2e/side-reasoning-display.spec.ts:8:3 › mobile-dark › opens readable saved reasoning without exposing opaque fields (683ms)
+
+
+  1) [chromium] › e2e/side-reasoning-display.spec.ts:8:3 › mobile-light › opens readable saved reasoning without exposing opaque fields 
+
+    Error: expect(received).toBeGreaterThanOrEqual(expected)
+
+    Expected: >= 44
+    Received:    32.375
+
+      60 |     const reasoning = log.locator('details.reasoning-block'); await expect(reasoning).toHaveCount(1);
+      61 |     const label = reasoning.locator('summary'); await expect(label).toHaveText(fr ? 'Raisonnement' : 'Reasoning');
+    > 62 |     if (mobile) expect((await label.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+         |                                                             ^
+      63 |     if (theme === 'light') {
+      64 |       await expect(reasoning.getByText(detail, { exact: true })).toBeHidden();
+      65 |       if (mobile) await label.tap(); else { await label.focus(); await page.keyboard.press('Enter'); }
+        at /app/e2e/side-reasoning-display.spec.ts:62:61
+
+    Error Context: test-results/side-reasoning-display-mob-5b575-hout-exposing-opaque-fields-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/side-reasoning-display-mob-5b575-hout-exposing-opaque-fields-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/side-reasoning-display-mob-5b575-hout-exposing-opaque-fields-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/side-reasoning-display.spec.ts:8:3 › mobile-dark › opens readable saved reasoning without exposing opaque fields 
+
+    Error: expect(received).toBeGreaterThanOrEqual(expected)
+
+    Expected: >= 44
+    Received:    32.375
+
+      60 |     const reasoning = log.locator('details.reasoning-block'); await expect(reasoning).toHaveCount(1);
+      61 |     const label = reasoning.locator('summary'); await expect(label).toHaveText(fr ? 'Raisonnement' : 'Reasoning');
+    > 62 |     if (mobile) expect((await label.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+         |                                                             ^
+      63 |     if (theme === 'light') {
+      64 |       await expect(reasoning.getByText(detail, { exact: true })).toBeHidden();
+      65 |       if (mobile) await label.tap(); else { await label.focus(); await page.keyboard.press('Enter'); }
+        at /app/e2e/side-reasoning-display.spec.ts:62:61
+
+    Error Context: test-results/side-reasoning-display-mob-5143e-hout-exposing-opaque-fields-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/side-reasoning-display-mob-5143e-hout-exposing-opaque-fields-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/side-reasoning-display-mob-5143e-hout-exposing-opaque-fields-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [chromium] › e2e/side-reasoning-display.spec.ts:8:3 › mobile-light › opens readable saved reasoning without exposing opaque fields 
+    [chromium] › e2e/side-reasoning-display.spec.ts:8:3 › mobile-dark › opens readable saved reasoning without exposing opaque fields 
+  2 passed (5.4s)

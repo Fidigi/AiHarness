@@ -1,0 +1,59 @@
+
+Running 2 tests using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✘  1 [chromium] › e2e/conversation-live.spec.ts:562:1 › side draft survives visiting another conversation and returning to the parent (7.3s)
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✓  2 [chromium] › e2e/conversation-live.spec.ts:959:1 › native side tool status follows the exact active call through reload and settlement (1.3s)
+
+
+  1) [chromium] › e2e/conversation-live.spec.ts:562:1 › side draft survives visiting another conversation and returning to the parent 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: true
+    Received: false
+
+      690 |   await expect(page).toHaveURL(linkedOther.split('&side=')[0]!);
+      691 |   await expect(side).toHaveCount(0); await expect(pane.getByRole('button', { name: 'New side chat', exact: true })).toBeFocused();
+    > 692 |   expect((await page.request.get(`${base}/api/sessions/${first.id}`)).ok()).toBe(true);
+          |                                                                             ^
+      693 |   await page.reload(); await expect(pane).toContainText('No side chats yet.');
+      694 |   expect(await page.evaluate(key => sessionStorage.getItem(key), `aih-side-draft:${JSON.stringify([otherCwd, other.id, otherSide.id])}`)).toBeNull();
+      695 | });
+        at /app/e2e/conversation-live.spec.ts:692:77
+
+    Error: {"error":"Trop de requêtes"}
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 200
+    Received: 429
+
+      197 |
+      198 | async function state(page: Page, id: string) {
+    > 199 |   const response = await page.request.get(`${base}/api/agent/sessions/${id}/state`); expect(response.status(), await response.text()).toBe(200);
+          |                                                                                                                                       ^
+      200 |   return await response.json() as { run: AgentRunSnapshot; session: { messages: Message[] }; lastSequence: number };
+      201 | }
+      202 | async function create(page: Page, title = 'Native conversation', checkout = cwd) {
+        at state (/app/e2e/conversation-live.spec.ts:199:135)
+        at /app/e2e/conversation-live.spec.ts:154:42
+
+    Error Context: test-results/conversation-live-side-dra-30edf-and-returning-to-the-parent-chromium/error-context.md
+
+    Error Context: test-results/conversation-live-side-dra-30edf-and-returning-to-the-parent-chromium/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/conversation-live-side-dra-30edf-and-returning-to-the-parent-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/conversation-live-side-dra-30edf-and-returning-to-the-parent-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/conversation-live.spec.ts:562:1 › side draft survives visiting another conversation and returning to the parent 
+  1 passed (21.7s)

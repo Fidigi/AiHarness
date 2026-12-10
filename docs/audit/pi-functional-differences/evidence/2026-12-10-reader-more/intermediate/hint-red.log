@@ -1,0 +1,154 @@
+
+Running 4 tests using 1 worker
+
+  ✘  1 [chromium] › e2e/reader-more-display.spec.ts:7:3 › en-light › fits the conversation overflow inside the narrow chat column below Stop (5.8s)
+  ✘  2 [chromium] › e2e/reader-more-display.spec.ts:7:3 › en-dark › fits the conversation overflow inside the narrow chat column below Stop (5.9s)
+  ✘  3 [chromium] › e2e/reader-more-display.spec.ts:7:3 › fr-light › fits the conversation overflow inside the narrow chat column below Stop (5.9s)
+  ✘  4 [chromium] › e2e/reader-more-display.spec.ts:7:3 › fr-dark › fits the conversation overflow inside the narrow chat column below Stop (5.9s)
+
+
+  1) [chromium] › e2e/reader-more-display.spec.ts:7:3 › en-light › fits the conversation overflow inside the narrow chat column below Stop 
+
+    Error: expect(locator).toHaveCount(expected) failed
+
+    Locator:  locator('.icon-control-hint')
+    Expected: 0
+    Received: 1
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveCount" locator('.icon-control-hint') with timeout 5000ms
+      - waiting for locator('.icon-control-hint')
+        14 × locator resolved to 1 element
+           - unexpected value "1"
+
+
+      35 |     await expect(panel.locator('button').first()).toBeFocused();
+      36 |     await expect(context).toBeVisible();
+    > 37 |     await expect(page.locator('.icon-control-hint')).toHaveCount(0);
+         |                                                      ^
+      38 |     const menuBox = (await panel.boundingBox())!, stopBox = (await stop.boundingBox())!, readerBox = (await reader.boundingBox())!;
+      39 |     expect(menuBox.y).toBeGreaterThanOrEqual(stopBox.y + stopBox.height);
+      40 |     expect(menuBox.x + menuBox.width).toBeLessThanOrEqual(readerBox.x);
+        at /app/e2e/reader-more-display.spec.ts:37:54
+
+    Error Context: test-results/reader-more-display-en-lig-799d8-rrow-chat-column-below-Stop-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/reader-more-display-en-lig-799d8-rrow-chat-column-below-Stop-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/reader-more-display-en-lig-799d8-rrow-chat-column-below-Stop-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/reader-more-display.spec.ts:7:3 › en-dark › fits the conversation overflow inside the narrow chat column below Stop 
+
+    Error: expect(locator).toHaveCount(expected) failed
+
+    Locator:  locator('.icon-control-hint')
+    Expected: 0
+    Received: 1
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveCount" locator('.icon-control-hint') with timeout 5000ms
+      - waiting for locator('.icon-control-hint')
+        14 × locator resolved to 1 element
+           - unexpected value "1"
+
+
+      35 |     await expect(panel.locator('button').first()).toBeFocused();
+      36 |     await expect(context).toBeVisible();
+    > 37 |     await expect(page.locator('.icon-control-hint')).toHaveCount(0);
+         |                                                      ^
+      38 |     const menuBox = (await panel.boundingBox())!, stopBox = (await stop.boundingBox())!, readerBox = (await reader.boundingBox())!;
+      39 |     expect(menuBox.y).toBeGreaterThanOrEqual(stopBox.y + stopBox.height);
+      40 |     expect(menuBox.x + menuBox.width).toBeLessThanOrEqual(readerBox.x);
+        at /app/e2e/reader-more-display.spec.ts:37:54
+
+    Error Context: test-results/reader-more-display-en-dar-69b29-rrow-chat-column-below-Stop-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/reader-more-display-en-dar-69b29-rrow-chat-column-below-Stop-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/reader-more-display-en-dar-69b29-rrow-chat-column-below-Stop-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3) [chromium] › e2e/reader-more-display.spec.ts:7:3 › fr-light › fits the conversation overflow inside the narrow chat column below Stop 
+
+    Error: expect(locator).toHaveCount(expected) failed
+
+    Locator:  locator('.icon-control-hint')
+    Expected: 0
+    Received: 1
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveCount" locator('.icon-control-hint') with timeout 5000ms
+      - waiting for locator('.icon-control-hint')
+        14 × locator resolved to 1 element
+           - unexpected value "1"
+
+
+      35 |     await expect(panel.locator('button').first()).toBeFocused();
+      36 |     await expect(context).toBeVisible();
+    > 37 |     await expect(page.locator('.icon-control-hint')).toHaveCount(0);
+         |                                                      ^
+      38 |     const menuBox = (await panel.boundingBox())!, stopBox = (await stop.boundingBox())!, readerBox = (await reader.boundingBox())!;
+      39 |     expect(menuBox.y).toBeGreaterThanOrEqual(stopBox.y + stopBox.height);
+      40 |     expect(menuBox.x + menuBox.width).toBeLessThanOrEqual(readerBox.x);
+        at /app/e2e/reader-more-display.spec.ts:37:54
+
+    Error Context: test-results/reader-more-display-fr-lig-93800-rrow-chat-column-below-Stop-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/reader-more-display-fr-lig-93800-rrow-chat-column-below-Stop-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/reader-more-display-fr-lig-93800-rrow-chat-column-below-Stop-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4) [chromium] › e2e/reader-more-display.spec.ts:7:3 › fr-dark › fits the conversation overflow inside the narrow chat column below Stop 
+
+    Error: expect(locator).toHaveCount(expected) failed
+
+    Locator:  locator('.icon-control-hint')
+    Expected: 0
+    Received: 1
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveCount" locator('.icon-control-hint') with timeout 5000ms
+      - waiting for locator('.icon-control-hint')
+        14 × locator resolved to 1 element
+           - unexpected value "1"
+
+
+      35 |     await expect(panel.locator('button').first()).toBeFocused();
+      36 |     await expect(context).toBeVisible();
+    > 37 |     await expect(page.locator('.icon-control-hint')).toHaveCount(0);
+         |                                                      ^
+      38 |     const menuBox = (await panel.boundingBox())!, stopBox = (await stop.boundingBox())!, readerBox = (await reader.boundingBox())!;
+      39 |     expect(menuBox.y).toBeGreaterThanOrEqual(stopBox.y + stopBox.height);
+      40 |     expect(menuBox.x + menuBox.width).toBeLessThanOrEqual(readerBox.x);
+        at /app/e2e/reader-more-display.spec.ts:37:54
+
+    Error Context: test-results/reader-more-display-fr-dar-7aa60-rrow-chat-column-below-Stop-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/reader-more-display-fr-dar-7aa60-rrow-chat-column-below-Stop-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/reader-more-display-fr-dar-7aa60-rrow-chat-column-below-Stop-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4 failed
+    [chromium] › e2e/reader-more-display.spec.ts:7:3 › en-light › fits the conversation overflow inside the narrow chat column below Stop 
+    [chromium] › e2e/reader-more-display.spec.ts:7:3 › en-dark › fits the conversation overflow inside the narrow chat column below Stop 
+    [chromium] › e2e/reader-more-display.spec.ts:7:3 › fr-light › fits the conversation overflow inside the narrow chat column below Stop 
+    [chromium] › e2e/reader-more-display.spec.ts:7:3 › fr-dark › fits the conversation overflow inside the narrow chat column below Stop 

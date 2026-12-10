@@ -1,0 +1,51 @@
+
+Running 1 test using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✘  1 [chromium] › e2e/conversation-live.spec.ts:1015:1 › native side reasoning resumes from the active snapshot without duplicating text (6.3s)
+
+
+  1) [chromium] › e2e/conversation-live.spec.ts:1015:1 › native side reasoning resumes from the active snapshot without duplicating text 
+
+    Error: expect(locator).toHaveCSS(expected) failed
+
+    Locator:  getByRole('complementary', { name: 'Side chats', exact: true }).getByRole('article').filter({ hasText: 'thinkside:thinking-4db3124e-531f-421b-a341-69722ba51239' }).locator('.message-output')
+    Expected: "solid"
+    Received: "none"
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveCSS" getByRole('complementary', { name: 'Side chats', exact: true }).getByRole('article').filter({ hasText: 'thinkside:thinking-4db3124e-531f-421b-a341-69722ba51239' }).locator('.message-output') with timeout 5000ms
+      - waiting for getByRole('complementary', { name: 'Side chats', exact: true }).getByRole('article').filter({ hasText: 'thinkside:thinking-4db3124e-531f-421b-a341-69722ba51239' }).locator('.message-output')
+        14 × locator resolved to <section class="message-output">…</section>
+           - unexpected value "none"
+
+
+      1039 |     await expect(pane.locator('details.reasoning-block pre')).toHaveText(both);
+      1040 |     const userOutput = pane.getByRole('article').filter({ hasText: `thinkside:${sideKey}` }).locator('.message-output');
+    > 1041 |     await expect(userOutput).toHaveCSS('border-top-style', 'solid');
+           |                              ^
+      1042 |     await expect(pane.getByRole('article').filter({ hasText: 'Canonical reading complete.' }).locator('.message-output')).toHaveCSS('border-top-style', 'none');
+      1043 |     await expect(draft).toHaveValue('Parked while reading');
+      1044 |     expect(calls.get(sideKey)).toBe(1); expect((await state(page, id)).run.phase).toBe('streaming');
+        at /app/e2e/conversation-live.spec.ts:1041:30
+
+    attachment #1: canonical-failure-state (application/json) ──────────────────────────────────────
+    test-results/conversation-live-native-s-a88dc-ot-without-duplicating-text-chromium/attachments/canonical-failure-state-1375e43ef8253c0343a04d6e9e0f3d04381ece86.json
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/conversation-live-native-s-a88dc-ot-without-duplicating-text-chromium/error-context.md
+
+    Error Context: test-results/conversation-live-native-s-a88dc-ot-without-duplicating-text-chromium/error-context.md
+
+    attachment #5: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/conversation-live-native-s-a88dc-ot-without-duplicating-text-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/conversation-live-native-s-a88dc-ot-without-duplicating-text-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/conversation-live.spec.ts:1015:1 › native side reasoning resumes from the active snapshot without duplicating text 

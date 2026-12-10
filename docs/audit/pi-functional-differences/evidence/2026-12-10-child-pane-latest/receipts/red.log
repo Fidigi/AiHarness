@@ -1,0 +1,41 @@
+
+Running 1 test using 1 worker
+
+  ✘  1 [chromium] › e2e/child-pane-latest.spec.ts:9:3 › fr-320-light › keeps an explicit route back to latest when an earlier child page refuses (5.8s)
+
+
+  1) [chromium] › e2e/child-pane-latest.spec.ts:9:3 › fr-320-light › keeps an explicit route back to latest when an earlier child page refuses 
+
+    Error: expect(locator).toBeFocused() failed
+
+    Locator: locator('.child-history-panel').getByRole('button', { name: 'Messages récents', exact: true })
+    Expected: focused
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeFocused" locator('.child-history-panel').getByRole('button', { name: 'Messages récents', exact: true }) with timeout 5000ms
+      - waiting for locator('.child-history-panel').getByRole('button', { name: 'Messages récents', exact: true })
+
+
+      42 |       await earlier.press('Enter');
+      43 |       await expect(pane.getByRole('status')).toBeVisible();
+    > 44 |       await expect(latest).toBeFocused();
+         |                            ^
+      45 |       await expect(pane.getByRole('log')).toHaveCount(0);
+      46 |       release();
+      47 |       await expect(pane.getByRole('alert')).toHaveText(fr ? 'Impossible de charger l’historique.' : 'Message history could not be loaded.');
+        at /app/e2e/child-pane-latest.spec.ts:44:28
+
+    Error Context: test-results/child-pane-latest-fr-320-l-9df34--earlier-child-page-refuses-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/child-pane-latest-fr-320-l-9df34--earlier-child-page-refuses-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/child-pane-latest-fr-320-l-9df34--earlier-child-page-refuses-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/child-pane-latest.spec.ts:9:3 › fr-320-light › keeps an explicit route back to latest when an earlier child page refuses 

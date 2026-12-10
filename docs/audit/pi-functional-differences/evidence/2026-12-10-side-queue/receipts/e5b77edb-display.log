@@ -1,0 +1,146 @@
+
+Running 4 tests using 1 worker
+
+  ✘  1 [chromium] › e2e/side-queue.spec.ts:9:3 › en-1440-light › shows counts only for the exact observed side queue (5.7s)
+  ✘  2 [chromium] › e2e/side-queue.spec.ts:9:3 › fr-1440-dark › shows counts only for the exact observed side queue (5.8s)
+  ✘  3 [chromium] › e2e/side-queue.spec.ts:9:3 › fr-320-light › shows counts only for the exact observed side queue (5.7s)
+  ✘  4 [chromium] › e2e/side-queue.spec.ts:9:3 › en-390-dark › shows counts only for the exact observed side queue (5.7s)
+
+
+  1) [chromium] › e2e/side-queue.spec.ts:9:3 › en-1440-light › shows counts only for the exact observed side queue 
+
+    Error: expect(locator).toContainText(expected) failed
+
+    Locator: getByRole('complementary', { name: 'Side chats', exact: true }).getByRole('status', { name: 'Pending agent messages', exact: true })
+    Expected substring: "Steering: 1"
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toContainText" getByRole('complementary', { name: 'Side chats', exact: true }).getByRole('status', { name: 'Pending agent messages', exact: true }) with timeout 5000ms
+      - waiting for getByRole('complementary', { name: 'Side chats', exact: true }).getByRole('status', { name: 'Pending agent messages', exact: true })
+
+
+      46 |     await page.screenshot({ path: `/tmp/side-queue-${locale}-${width}-${theme}.png`, animations: 'disabled' });
+      47 |     const queue = pane.getByRole('status', { name: fr ? 'Messages en attente' : 'Pending agent messages', exact: true });
+    > 48 |     await expect(queue).toContainText(fr ? 'Orientations: 1' : 'Steering: 1');
+         |                         ^
+      49 |     await expect(queue).toContainText(fr ? 'Messages suivants: 2' : 'Follow-ups: 2');
+      50 |     await expect(pane).not.toContainText(item.content);
+      51 |     await expect(pane.getByRole('button', { name: fr ? 'Envoyer' : 'Send', exact: true })).toBeDisabled();
+        at /app/e2e/side-queue.spec.ts:48:25
+
+    Error Context: test-results/side-queue-en-1440-light-s-7d9ea-e-exact-observed-side-queue-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/side-queue-en-1440-light-s-7d9ea-e-exact-observed-side-queue-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/side-queue-en-1440-light-s-7d9ea-e-exact-observed-side-queue-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/side-queue.spec.ts:9:3 › fr-1440-dark › shows counts only for the exact observed side queue 
+
+    Error: expect(locator).toContainText(expected) failed
+
+    Locator: getByRole('complementary', { name: 'Chats latéraux', exact: true }).getByRole('status', { name: 'Messages en attente', exact: true })
+    Expected substring: "Orientations: 1"
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toContainText" getByRole('complementary', { name: 'Chats latéraux', exact: true }).getByRole('status', { name: 'Messages en attente', exact: true }) with timeout 5000ms
+      - waiting for getByRole('complementary', { name: 'Chats latéraux', exact: true }).getByRole('status', { name: 'Messages en attente', exact: true })
+
+
+      46 |     await page.screenshot({ path: `/tmp/side-queue-${locale}-${width}-${theme}.png`, animations: 'disabled' });
+      47 |     const queue = pane.getByRole('status', { name: fr ? 'Messages en attente' : 'Pending agent messages', exact: true });
+    > 48 |     await expect(queue).toContainText(fr ? 'Orientations: 1' : 'Steering: 1');
+         |                         ^
+      49 |     await expect(queue).toContainText(fr ? 'Messages suivants: 2' : 'Follow-ups: 2');
+      50 |     await expect(pane).not.toContainText(item.content);
+      51 |     await expect(pane.getByRole('button', { name: fr ? 'Envoyer' : 'Send', exact: true })).toBeDisabled();
+        at /app/e2e/side-queue.spec.ts:48:25
+
+    Error Context: test-results/side-queue-fr-1440-dark-sh-204f6-e-exact-observed-side-queue-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/side-queue-fr-1440-dark-sh-204f6-e-exact-observed-side-queue-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/side-queue-fr-1440-dark-sh-204f6-e-exact-observed-side-queue-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3) [chromium] › e2e/side-queue.spec.ts:9:3 › fr-320-light › shows counts only for the exact observed side queue 
+
+    Error: expect(locator).toContainText(expected) failed
+
+    Locator: getByRole('complementary', { name: 'Chats latéraux', exact: true }).getByRole('status', { name: 'Messages en attente', exact: true })
+    Expected substring: "Orientations: 1"
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toContainText" getByRole('complementary', { name: 'Chats latéraux', exact: true }).getByRole('status', { name: 'Messages en attente', exact: true }) with timeout 5000ms
+      - waiting for getByRole('complementary', { name: 'Chats latéraux', exact: true }).getByRole('status', { name: 'Messages en attente', exact: true })
+
+
+      46 |     await page.screenshot({ path: `/tmp/side-queue-${locale}-${width}-${theme}.png`, animations: 'disabled' });
+      47 |     const queue = pane.getByRole('status', { name: fr ? 'Messages en attente' : 'Pending agent messages', exact: true });
+    > 48 |     await expect(queue).toContainText(fr ? 'Orientations: 1' : 'Steering: 1');
+         |                         ^
+      49 |     await expect(queue).toContainText(fr ? 'Messages suivants: 2' : 'Follow-ups: 2');
+      50 |     await expect(pane).not.toContainText(item.content);
+      51 |     await expect(pane.getByRole('button', { name: fr ? 'Envoyer' : 'Send', exact: true })).toBeDisabled();
+        at /app/e2e/side-queue.spec.ts:48:25
+
+    Error Context: test-results/side-queue-fr-320-light-sh-a72d1-e-exact-observed-side-queue-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/side-queue-fr-320-light-sh-a72d1-e-exact-observed-side-queue-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/side-queue-fr-320-light-sh-a72d1-e-exact-observed-side-queue-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4) [chromium] › e2e/side-queue.spec.ts:9:3 › en-390-dark › shows counts only for the exact observed side queue 
+
+    Error: expect(locator).toContainText(expected) failed
+
+    Locator: getByRole('complementary', { name: 'Side chats', exact: true }).getByRole('status', { name: 'Pending agent messages', exact: true })
+    Expected substring: "Steering: 1"
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toContainText" getByRole('complementary', { name: 'Side chats', exact: true }).getByRole('status', { name: 'Pending agent messages', exact: true }) with timeout 5000ms
+      - waiting for getByRole('complementary', { name: 'Side chats', exact: true }).getByRole('status', { name: 'Pending agent messages', exact: true })
+
+
+      46 |     await page.screenshot({ path: `/tmp/side-queue-${locale}-${width}-${theme}.png`, animations: 'disabled' });
+      47 |     const queue = pane.getByRole('status', { name: fr ? 'Messages en attente' : 'Pending agent messages', exact: true });
+    > 48 |     await expect(queue).toContainText(fr ? 'Orientations: 1' : 'Steering: 1');
+         |                         ^
+      49 |     await expect(queue).toContainText(fr ? 'Messages suivants: 2' : 'Follow-ups: 2');
+      50 |     await expect(pane).not.toContainText(item.content);
+      51 |     await expect(pane.getByRole('button', { name: fr ? 'Envoyer' : 'Send', exact: true })).toBeDisabled();
+        at /app/e2e/side-queue.spec.ts:48:25
+
+    Error Context: test-results/side-queue-en-390-dark-sho-59607-e-exact-observed-side-queue-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/side-queue-en-390-dark-sho-59607-e-exact-observed-side-queue-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/side-queue-en-390-dark-sho-59607-e-exact-observed-side-queue-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4 failed
+    [chromium] › e2e/side-queue.spec.ts:9:3 › en-1440-light › shows counts only for the exact observed side queue 
+    [chromium] › e2e/side-queue.spec.ts:9:3 › fr-1440-dark › shows counts only for the exact observed side queue 
+    [chromium] › e2e/side-queue.spec.ts:9:3 › fr-320-light › shows counts only for the exact observed side queue 
+    [chromium] › e2e/side-queue.spec.ts:9:3 › en-390-dark › shows counts only for the exact observed side queue 

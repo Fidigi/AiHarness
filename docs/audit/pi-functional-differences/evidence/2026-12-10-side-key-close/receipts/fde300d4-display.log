@@ -1,0 +1,154 @@
+
+Running 4 tests using 1 worker
+
+  ✘  1 [chromium] › e2e/side-key-close.spec.ts:9:3 › en-1440-light › returns focus from keyboard Close but does not focus the editor on pointer Close (6.1s)
+  ✘  2 [chromium] › e2e/side-key-close.spec.ts:9:3 › fr-1440-dark › returns focus from keyboard Close but does not focus the editor on pointer Close (5.8s)
+  ✘  3 [chromium] › e2e/side-key-close.spec.ts:9:3 › fr-320-light › returns focus from keyboard Close but does not focus the editor on pointer Close (6.0s)
+  ✘  4 [chromium] › e2e/side-key-close.spec.ts:9:3 › en-390-dark › returns focus from keyboard Close but does not focus the editor on pointer Close (5.9s)
+
+
+  1) [chromium] › e2e/side-key-close.spec.ts:9:3 › en-1440-light › returns focus from keyboard Close but does not focus the editor on pointer Close 
+
+    Error: expect(locator).toBeFocused() failed
+
+    Locator:  getByRole('textbox', { name: 'Message composer', exact: true })
+    Expected: focused
+    Received: inactive
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toBeFocused" getByRole('textbox', { name: 'Message composer', exact: true }) with timeout 5000ms
+      - waiting for getByRole('textbox', { name: 'Message composer', exact: true })
+        14 × locator resolved to <textarea rows="1" aria-label="Message composer" placeholder="Type your message... (Provider: mock)">Keep this draft</textarea>
+           - unexpected value "inactive"
+
+
+      47 |     await expect(input).toHaveValue(draft);
+      48 |     await page.screenshot({ path: `${name}.png`, animations: 'disabled' });
+    > 49 |     await expect(input).toBeFocused();
+         |                         ^
+      50 |     await stop.click({ trial: true });
+      51 |     await trigger.press('Enter'); await shortcut.press('Enter');
+      52 |     await expect(close).toBeFocused();
+        at /app/e2e/side-key-close.spec.ts:49:25
+
+    Error Context: test-results/side-key-close-en-1440-lig-5f960-the-editor-on-pointer-Close-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/side-key-close-en-1440-lig-5f960-the-editor-on-pointer-Close-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/side-key-close-en-1440-lig-5f960-the-editor-on-pointer-Close-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/side-key-close.spec.ts:9:3 › fr-1440-dark › returns focus from keyboard Close but does not focus the editor on pointer Close 
+
+    Error: expect(locator).toBeFocused() failed
+
+    Locator:  getByRole('textbox', { name: 'Zone de rédaction', exact: true })
+    Expected: focused
+    Received: inactive
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toBeFocused" getByRole('textbox', { name: 'Zone de rédaction', exact: true }) with timeout 5000ms
+      - waiting for getByRole('textbox', { name: 'Zone de rédaction', exact: true })
+        14 × locator resolved to <textarea rows="1" aria-label="Zone de rédaction" placeholder="Saisissez votre message… (Provider : mock)">Garder ce brouillon</textarea>
+           - unexpected value "inactive"
+
+
+      47 |     await expect(input).toHaveValue(draft);
+      48 |     await page.screenshot({ path: `${name}.png`, animations: 'disabled' });
+    > 49 |     await expect(input).toBeFocused();
+         |                         ^
+      50 |     await stop.click({ trial: true });
+      51 |     await trigger.press('Enter'); await shortcut.press('Enter');
+      52 |     await expect(close).toBeFocused();
+        at /app/e2e/side-key-close.spec.ts:49:25
+
+    Error Context: test-results/side-key-close-fr-1440-dar-d17c7-the-editor-on-pointer-Close-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/side-key-close-fr-1440-dar-d17c7-the-editor-on-pointer-Close-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/side-key-close-fr-1440-dar-d17c7-the-editor-on-pointer-Close-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3) [chromium] › e2e/side-key-close.spec.ts:9:3 › fr-320-light › returns focus from keyboard Close but does not focus the editor on pointer Close 
+
+    Error: expect(locator).toBeFocused() failed
+
+    Locator:  getByRole('textbox', { name: 'Zone de rédaction', exact: true })
+    Expected: focused
+    Received: inactive
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toBeFocused" getByRole('textbox', { name: 'Zone de rédaction', exact: true }) with timeout 5000ms
+      - waiting for getByRole('textbox', { name: 'Zone de rédaction', exact: true })
+        14 × locator resolved to <textarea rows="1" aria-label="Zone de rédaction" placeholder="Saisissez votre message… (Provider : mock)">Garder ce brouillon</textarea>
+           - unexpected value "inactive"
+
+
+      47 |     await expect(input).toHaveValue(draft);
+      48 |     await page.screenshot({ path: `${name}.png`, animations: 'disabled' });
+    > 49 |     await expect(input).toBeFocused();
+         |                         ^
+      50 |     await stop.click({ trial: true });
+      51 |     await trigger.press('Enter'); await shortcut.press('Enter');
+      52 |     await expect(close).toBeFocused();
+        at /app/e2e/side-key-close.spec.ts:49:25
+
+    Error Context: test-results/side-key-close-fr-320-ligh-f6bbd-the-editor-on-pointer-Close-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/side-key-close-fr-320-ligh-f6bbd-the-editor-on-pointer-Close-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/side-key-close-fr-320-ligh-f6bbd-the-editor-on-pointer-Close-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4) [chromium] › e2e/side-key-close.spec.ts:9:3 › en-390-dark › returns focus from keyboard Close but does not focus the editor on pointer Close 
+
+    Error: expect(locator).toBeFocused() failed
+
+    Locator:  getByRole('textbox', { name: 'Message composer', exact: true })
+    Expected: focused
+    Received: inactive
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toBeFocused" getByRole('textbox', { name: 'Message composer', exact: true }) with timeout 5000ms
+      - waiting for getByRole('textbox', { name: 'Message composer', exact: true })
+        14 × locator resolved to <textarea rows="1" aria-label="Message composer" placeholder="Type your message... (Provider: mock)">Keep this draft</textarea>
+           - unexpected value "inactive"
+
+
+      47 |     await expect(input).toHaveValue(draft);
+      48 |     await page.screenshot({ path: `${name}.png`, animations: 'disabled' });
+    > 49 |     await expect(input).toBeFocused();
+         |                         ^
+      50 |     await stop.click({ trial: true });
+      51 |     await trigger.press('Enter'); await shortcut.press('Enter');
+      52 |     await expect(close).toBeFocused();
+        at /app/e2e/side-key-close.spec.ts:49:25
+
+    Error Context: test-results/side-key-close-en-390-dark-49ae0-the-editor-on-pointer-Close-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/side-key-close-en-390-dark-49ae0-the-editor-on-pointer-Close-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/side-key-close-en-390-dark-49ae0-the-editor-on-pointer-Close-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4 failed
+    [chromium] › e2e/side-key-close.spec.ts:9:3 › en-1440-light › returns focus from keyboard Close but does not focus the editor on pointer Close 
+    [chromium] › e2e/side-key-close.spec.ts:9:3 › fr-1440-dark › returns focus from keyboard Close but does not focus the editor on pointer Close 
+    [chromium] › e2e/side-key-close.spec.ts:9:3 › fr-320-light › returns focus from keyboard Close but does not focus the editor on pointer Close 
+    [chromium] › e2e/side-key-close.spec.ts:9:3 › en-390-dark › returns focus from keyboard Close but does not focus the editor on pointer Close 

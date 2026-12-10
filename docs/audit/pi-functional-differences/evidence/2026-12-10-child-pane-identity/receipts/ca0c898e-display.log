@@ -1,0 +1,10 @@
+
+Running 5 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/child-pane-identity.spec.ts:9:3 › en-1440-light › shows only this family’s saved child summaries, not reconstructed runs (815ms)
+  ✓  2 [chromium] › e2e/child-pane-identity.spec.ts:9:3 › fr-1440-dark › shows only this family’s saved child summaries, not reconstructed runs (732ms)
+  ✓  3 [chromium] › e2e/child-pane-identity.spec.ts:9:3 › fr-390-light › shows only this family’s saved child summaries, not reconstructed runs (698ms)
+  ✓  4 [chromium] › e2e/child-pane-identity.spec.ts:9:3 › en-390-dark › shows only this family’s saved child summaries, not reconstructed runs (687ms)
+  ✓  5 [chromium] › e2e/child-pane-identity.spec.ts:66:1 › does not publish child identity or a route when the guarded page refuses (450ms)
+
+  5 passed (5.2s)

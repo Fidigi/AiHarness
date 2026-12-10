@@ -1,0 +1,11 @@
+
+Running 6 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/pi-composer-review.spec.ts:8:3 › desktop-light (791ms)
+  ✓  2 [chromium] › e2e/pi-composer-review.spec.ts:8:3 › mobile-light (614ms)
+  ✓  3 [chromium] › e2e/pi-composer-review.spec.ts:8:3 › desktop-dark (594ms)
+  ✓  4 [chromium] › e2e/pi-composer-review.spec.ts:8:3 › mobile-dark (539ms)
+  ✓  5 [chromium] › e2e/pi-composer-review.spec.ts:8:3 › fr-desktop-dark (648ms)
+  ✓  6 [chromium] › e2e/pi-composer-review.spec.ts:8:3 › fr-mobile-light (541ms)
+
+  6 passed (5.9s)

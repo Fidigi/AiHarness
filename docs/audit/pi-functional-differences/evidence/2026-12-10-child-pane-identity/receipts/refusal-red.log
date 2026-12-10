@@ -1,0 +1,43 @@
+
+Running 1 test using 1 worker
+
+  ✘  1 [chromium] › e2e/child-pane-identity.spec.ts:66:1 › does not publish child identity or a route when the guarded page refuses (5.7s)
+
+
+  1) [chromium] › e2e/child-pane-identity.spec.ts:66:1 › does not publish child identity or a route when the guarded page refuses 
+
+    Error: expect(locator).toHaveCount(expected) failed
+
+    Locator:  locator('.child-history-panel').getByRole('link')
+    Expected: 0
+    Received: 1
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveCount" locator('.child-history-panel').getByRole('link') with timeout 5000ms
+      - waiting for locator('.child-history-panel').getByRole('link')
+        14 × locator resolved to 1 element
+           - unexpected value "1"
+
+
+      81 |   try {
+      82 |     await expect(pane.getByRole('status')).toBeVisible();
+    > 83 |     await expect(pane.getByRole('link')).toHaveCount(0);
+         |                                          ^
+      84 |     await expect(pane).not.toContainText(child.title);
+      85 |     release();
+      86 |     await expect(pane.getByRole('alert')).toBeVisible();
+        at /app/e2e/child-pane-identity.spec.ts:83:42
+
+    Error Context: test-results/child-pane-identity-does-n-2f44f-en-the-guarded-page-refuses-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/child-pane-identity-does-n-2f44f-en-the-guarded-page-refuses-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/child-pane-identity-does-n-2f44f-en-the-guarded-page-refuses-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/child-pane-identity.spec.ts:66:1 › does not publish child identity or a route when the guarded page refuses 

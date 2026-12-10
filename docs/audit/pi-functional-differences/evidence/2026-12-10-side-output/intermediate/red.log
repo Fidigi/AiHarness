@@ -1,0 +1,49 @@
+
+Running 1 test using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✘  1 [chromium] › e2e/conversation-live.spec.ts:673:1 › a side pane reads inherited tool output and images without dispatching tools or changing the parent (7.8s)
+
+
+  1) [chromium] › e2e/conversation-live.spec.ts:673:1 › a side pane reads inherited tool output and images without dispatching tools or changing the parent 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByRole('complementary', { name: 'Side chats' }).getByRole('log').locator('details').filter({ has: getByText('Tool result', { exact: true }) }).getByRole('button', { name: 'Show complete output' })
+    Expected: visible
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" getByRole('complementary', { name: 'Side chats' }).getByRole('log').locator('details').filter({ has: getByText('Tool result', { exact: true }) }).getByRole('button', { name: 'Show complete output' }) with timeout 5000ms
+      - waiting for getByRole('complementary', { name: 'Side chats' }).getByRole('log').locator('details').filter({ has: getByText('Tool result', { exact: true }) }).getByRole('button', { name: 'Show complete output' })
+
+
+      727 |   const result = log.locator('details').filter({ has: page.getByText('Tool result', { exact: true }) });
+      728 |   const expand = result.getByRole('button', { name: 'Show complete output' });
+    > 729 |   await expect(expand).toBeVisible(); await expect(log).not.toContainText('Complete marker');
+          |                        ^
+      730 |   await expand.focus(); await page.keyboard.press('Enter');
+      731 |   await expect(result).toContainText('Complete marker notes.md:14');
+      732 |   await expect(result.getByRole('button', { name: /notes\.md/ })).toHaveCount(0);
+        at /app/e2e/conversation-live.spec.ts:729:24
+
+    attachment #1: canonical-failure-state (application/json) ──────────────────────────────────────
+    test-results/conversation-live-a-side-p-5b748-ools-or-changing-the-parent-chromium/attachments/canonical-failure-state-589d9cd6622215451cfd7b7840f9773a5e0929f0.json
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/conversation-live-a-side-p-5b748-ools-or-changing-the-parent-chromium/error-context.md
+
+    Error Context: test-results/conversation-live-a-side-p-5b748-ools-or-changing-the-parent-chromium/error-context.md
+
+    attachment #5: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/conversation-live-a-side-p-5b748-ools-or-changing-the-parent-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/conversation-live-a-side-p-5b748-ools-or-changing-the-parent-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/conversation-live.spec.ts:673:1 › a side pane reads inherited tool output and images without dispatching tools or changing the parent 

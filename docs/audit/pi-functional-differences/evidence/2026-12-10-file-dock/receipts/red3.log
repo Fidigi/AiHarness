@@ -1,0 +1,36 @@
+
+Running 1 test using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✘  1 [chromium] › e2e/terminal-lifecycle-live.spec.ts:11:5 › native PTY lifetime fr/390 › owns Unicode paste, reconnect, exit, expired IDs and independent workspace restoration (1.8s)
+
+
+  1) [chromium] › e2e/terminal-lifecycle-live.spec.ts:11:5 › native PTY lifetime fr/390 › owns Unicode paste, reconnect, exit, expired IDs and independent workspace restoration 
+
+    Error: expect(received).toBeLessThanOrEqual(expected)
+
+    Expected: <= 468
+    Received:    900
+
+      81 |           const files = page.locator('.workspace-panel.panel-open');
+      82 |           await expect(files).toBeVisible();
+    > 83 |           expect((await files.boundingBox())!.y + (await files.boundingBox())!.height).toBeLessThanOrEqual((await panel.boundingBox())!.y);
+         |                                                                                        ^
+      84 |           await hide.click({ trial: true });
+      85 |           await expect(panel.locator('.xterm-rows')).toContainText('TAIL_OFFLINE');
+      86 |           await hide.press('Enter');
+        at /app/e2e/terminal-lifecycle-live.spec.ts:83:88
+
+    Error Context: test-results/terminal-lifecycle-live-na-41553-ndent-workspace-restoration-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/terminal-lifecycle-live-na-41553-ndent-workspace-restoration-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/terminal-lifecycle-live-na-41553-ndent-workspace-restoration-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/terminal-lifecycle-live.spec.ts:11:5 › native PTY lifetime fr/390 › owns Unicode paste, reconnect, exit, expired IDs and independent workspace restoration 

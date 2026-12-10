@@ -1,0 +1,49 @@
+
+Running 1 test using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✘  1 [chromium] › e2e/conversation-live.spec.ts:841:1 › native side output limit remains visible after reload without compaction or another run (5.8s)
+
+
+  1) [chromium] › e2e/conversation-live.spec.ts:841:1 › native side output limit remains visible after reload without compaction or another run 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByRole('complementary', { name: 'Side chats', exact: true }).getByRole('note').filter({ hasText: 'Output limit reached. Ask to continue.' })
+    Expected: visible
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" getByRole('complementary', { name: 'Side chats', exact: true }).getByRole('note').filter({ hasText: 'Output limit reached. Ask to continue.' }) with timeout 5000ms
+      - waiting for getByRole('complementary', { name: 'Side chats', exact: true }).getByRole('note').filter({ hasText: 'Output limit reached. Ask to continue.' })
+
+
+      854 |     await gate(`${sideKey}-finish`);
+      855 |     const note = pane.getByRole('note').filter({ hasText: 'Output limit reached. Ask to continue.' });
+    > 856 |     await expect(note).toBeVisible();
+          |                        ^
+      857 |     expect((await state(page, side.id)).session.messages.filter(message => message.metadata?.stopReason === 'length')).toHaveLength(1);
+      858 |     await draft.fill('Follow-up is not sent');
+      859 |     await page.reload(); await expect(note).toBeVisible(); await expect(draft).toHaveValue('Follow-up is not sent');
+        at /app/e2e/conversation-live.spec.ts:856:24
+
+    attachment #1: canonical-failure-state (application/json) ──────────────────────────────────────
+    test-results/conversation-live-native-s-11456-t-compaction-or-another-run-chromium/attachments/canonical-failure-state-679f44f4ac655d6ff7d2220e3bffa629105fc5fe.json
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/conversation-live-native-s-11456-t-compaction-or-another-run-chromium/error-context.md
+
+    Error Context: test-results/conversation-live-native-s-11456-t-compaction-or-another-run-chromium/error-context.md
+
+    attachment #5: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/conversation-live-native-s-11456-t-compaction-or-another-run-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/conversation-live-native-s-11456-t-compaction-or-another-run-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/conversation-live.spec.ts:841:1 › native side output limit remains visible after reload without compaction or another run 

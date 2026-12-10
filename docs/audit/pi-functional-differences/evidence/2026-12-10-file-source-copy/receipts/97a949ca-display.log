@@ -1,0 +1,117 @@
+
+Running 4 tests using 1 worker
+
+  ✘  1 [chromium] › e2e/file-source-copy.spec.ts:9:3 › en-1440-light › reports source copy without moving focus or leaking feedback to another file (0ms)
+  ✘  2 [chromium] › e2e/file-source-copy.spec.ts:9:3 › fr-1440-dark › reports source copy without moving focus or leaking feedback to another file (5.7s)
+  ✘  3 [chromium] › e2e/file-source-copy.spec.ts:9:3 › fr-320-light › reports source copy without moving focus or leaking feedback to another file (5.7s)
+  ✘  4 [chromium] › e2e/file-source-copy.spec.ts:9:3 › en-390-dark › reports source copy without moving focus or leaking feedback to another file (5.7s)
+
+
+  1) [chromium] › e2e/file-source-copy.spec.ts:9:3 › en-1440-light › reports source copy without moving focus or leaking feedback to another file 
+
+    Error: worker process exited unexpectedly (code=null, signal=SIGSEGV)
+
+  2) [chromium] › e2e/file-source-copy.spec.ts:9:3 › fr-1440-dark › reports source copy without moving focus or leaking feedback to another file 
+
+    Error: expect(locator).toHaveText(expected) failed
+
+    Locator: getByRole('complementary', { name: 'Lecteur de fichiers', exact: true }).locator('.file-viewer footer [role="status"]')
+    Expected: "Impossible de copier la source du fichier."
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toHaveText" getByRole('complementary', { name: 'Lecteur de fichiers', exact: true }).locator('.file-viewer footer [role="status"]') with timeout 5000ms
+      - waiting for getByRole('complementary', { name: 'Lecteur de fichiers', exact: true }).locator('.file-viewer footer [role="status"]')
+
+
+      40 |     await expect.poll(() => page.evaluate(() => document.documentElement.dataset.copyAttempt)).toBe(source);
+      41 |     await page.screenshot({ path: `${name}.png`, animations: 'disabled' });
+    > 42 |     await expect(status).toHaveText(fr ? 'Impossible de copier la source du fichier.' : 'Could not copy the file source.');
+         |                          ^
+      43 |     await expect(button).toBeFocused();
+      44 |     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+      45 |     const download = reader.getByRole('link', { name: fr ? 'Télécharger' : 'Download', exact: true });
+        at /app/e2e/file-source-copy.spec.ts:42:26
+
+    Error Context: test-results/file-source-copy-fr-1440-d-949b8-ng-feedback-to-another-file-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/file-source-copy-fr-1440-d-949b8-ng-feedback-to-another-file-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/file-source-copy-fr-1440-d-949b8-ng-feedback-to-another-file-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3) [chromium] › e2e/file-source-copy.spec.ts:9:3 › fr-320-light › reports source copy without moving focus or leaking feedback to another file 
+
+    Error: expect(locator).toHaveText(expected) failed
+
+    Locator: getByRole('complementary', { name: 'Lecteur de fichiers', exact: true }).locator('.file-viewer footer [role="status"]')
+    Expected: "Impossible de copier la source du fichier."
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toHaveText" getByRole('complementary', { name: 'Lecteur de fichiers', exact: true }).locator('.file-viewer footer [role="status"]') with timeout 5000ms
+      - waiting for getByRole('complementary', { name: 'Lecteur de fichiers', exact: true }).locator('.file-viewer footer [role="status"]')
+
+
+      40 |     await expect.poll(() => page.evaluate(() => document.documentElement.dataset.copyAttempt)).toBe(source);
+      41 |     await page.screenshot({ path: `${name}.png`, animations: 'disabled' });
+    > 42 |     await expect(status).toHaveText(fr ? 'Impossible de copier la source du fichier.' : 'Could not copy the file source.');
+         |                          ^
+      43 |     await expect(button).toBeFocused();
+      44 |     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+      45 |     const download = reader.getByRole('link', { name: fr ? 'Télécharger' : 'Download', exact: true });
+        at /app/e2e/file-source-copy.spec.ts:42:26
+
+    Error Context: test-results/file-source-copy-fr-320-li-2e420-ng-feedback-to-another-file-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/file-source-copy-fr-320-li-2e420-ng-feedback-to-another-file-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/file-source-copy-fr-320-li-2e420-ng-feedback-to-another-file-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4) [chromium] › e2e/file-source-copy.spec.ts:9:3 › en-390-dark › reports source copy without moving focus or leaking feedback to another file 
+
+    Error: expect(locator).toHaveText(expected) failed
+
+    Locator: getByRole('complementary', { name: 'File reader', exact: true }).locator('.file-viewer footer [role="status"]')
+    Expected: "Could not copy the file source."
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toHaveText" getByRole('complementary', { name: 'File reader', exact: true }).locator('.file-viewer footer [role="status"]') with timeout 5000ms
+      - waiting for getByRole('complementary', { name: 'File reader', exact: true }).locator('.file-viewer footer [role="status"]')
+
+
+      40 |     await expect.poll(() => page.evaluate(() => document.documentElement.dataset.copyAttempt)).toBe(source);
+      41 |     await page.screenshot({ path: `${name}.png`, animations: 'disabled' });
+    > 42 |     await expect(status).toHaveText(fr ? 'Impossible de copier la source du fichier.' : 'Could not copy the file source.');
+         |                          ^
+      43 |     await expect(button).toBeFocused();
+      44 |     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+      45 |     const download = reader.getByRole('link', { name: fr ? 'Télécharger' : 'Download', exact: true });
+        at /app/e2e/file-source-copy.spec.ts:42:26
+
+    Error Context: test-results/file-source-copy-en-390-da-0c4fa-ng-feedback-to-another-file-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/file-source-copy-en-390-da-0c4fa-ng-feedback-to-another-file-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/file-source-copy-en-390-da-0c4fa-ng-feedback-to-another-file-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4 failed
+    [chromium] › e2e/file-source-copy.spec.ts:9:3 › en-1440-light › reports source copy without moving focus or leaking feedback to another file 
+    [chromium] › e2e/file-source-copy.spec.ts:9:3 › fr-1440-dark › reports source copy without moving focus or leaking feedback to another file 
+    [chromium] › e2e/file-source-copy.spec.ts:9:3 › fr-320-light › reports source copy without moving focus or leaking feedback to another file 
+    [chromium] › e2e/file-source-copy.spec.ts:9:3 › en-390-dark › reports source copy without moving focus or leaking feedback to another file 

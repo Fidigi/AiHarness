@@ -1,0 +1,80 @@
+
+Running 2 tests using 1 worker
+
+  ✘  1 [chromium] › e2e/mobile-keyboard.spec.ts:306:3 › side keyboard fr-light › keeps the active side draft and Stop inside the reduced visual viewport (5.7s)
+  ✘  2 [chromium] › e2e/mobile-keyboard.spec.ts:306:3 › side keyboard en-dark › keeps the active side draft and Stop inside the reduced visual viewport (5.7s)
+
+
+  1) [chromium] › e2e/mobile-keyboard.spec.ts:306:3 › side keyboard fr-light › keeps the active side draft and Stop inside the reduced visual viewport 
+
+    Error: expect(locator).toBeInViewport() failed
+
+    Locator:  getByRole('complementary', { name: 'Chats latéraux', exact: true }).getByRole('button', { name: 'Lecture latérale', exact: true, pressed: true })
+    Expected: in viewport
+    Received: viewport ratio 0
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toBeInViewport" getByRole('complementary', { name: 'Chats latéraux', exact: true }).getByRole('button', { name: 'Lecture latérale', exact: true, pressed: true }) with timeout 5000ms
+      - waiting for getByRole('complementary', { name: 'Chats latéraux', exact: true }).getByRole('button', { name: 'Lecture latérale', exact: true, pressed: true })
+        14 × locator resolved to <button type="button" aria-pressed="true">Lecture latérale</button>
+           - unexpected value "viewport ratio 0"
+
+
+      336 |     const closeTab = pane.getByRole('button', { name: fr ? 'Fermer cet onglet latéral' : 'Close this side tab', exact: true });
+      337 |     const newTab = pane.getByRole('button', { name: fr ? 'Nouveau chat latéral' : 'New side chat', exact: true });
+    > 338 |     for (const action of [selected, closeTab, newTab]) await expect(action).toBeInViewport({ ratio: 1 });
+          |                                                                             ^
+      339 |     expect((await selected.boundingBox())!.y).toBe((await newTab.boundingBox())!.y);
+      340 |     await signals(page, { height: 370, offsetTop: 16 });
+      341 |     await expect(page.locator('.chat-view')).toHaveAttribute('data-mobile-keyboard', 'true');
+        at /app/e2e/mobile-keyboard.spec.ts:338:77
+
+    Error Context: test-results/mobile-keyboard-side-keybo-33cbf-the-reduced-visual-viewport-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/mobile-keyboard-side-keybo-33cbf-the-reduced-visual-viewport-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/mobile-keyboard-side-keybo-33cbf-the-reduced-visual-viewport-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/mobile-keyboard.spec.ts:306:3 › side keyboard en-dark › keeps the active side draft and Stop inside the reduced visual viewport 
+
+    Error: expect(locator).toBeInViewport() failed
+
+    Locator:  getByRole('complementary', { name: 'Side chats', exact: true }).getByRole('button', { name: 'Side reading', exact: true, pressed: true })
+    Expected: in viewport
+    Received: viewport ratio 0
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toBeInViewport" getByRole('complementary', { name: 'Side chats', exact: true }).getByRole('button', { name: 'Side reading', exact: true, pressed: true }) with timeout 5000ms
+      - waiting for getByRole('complementary', { name: 'Side chats', exact: true }).getByRole('button', { name: 'Side reading', exact: true, pressed: true })
+        14 × locator resolved to <button type="button" aria-pressed="true">Side reading</button>
+           - unexpected value "viewport ratio 0"
+
+
+      336 |     const closeTab = pane.getByRole('button', { name: fr ? 'Fermer cet onglet latéral' : 'Close this side tab', exact: true });
+      337 |     const newTab = pane.getByRole('button', { name: fr ? 'Nouveau chat latéral' : 'New side chat', exact: true });
+    > 338 |     for (const action of [selected, closeTab, newTab]) await expect(action).toBeInViewport({ ratio: 1 });
+          |                                                                             ^
+      339 |     expect((await selected.boundingBox())!.y).toBe((await newTab.boundingBox())!.y);
+      340 |     await signals(page, { height: 370, offsetTop: 16 });
+      341 |     await expect(page.locator('.chat-view')).toHaveAttribute('data-mobile-keyboard', 'true');
+        at /app/e2e/mobile-keyboard.spec.ts:338:77
+
+    Error Context: test-results/mobile-keyboard-side-keybo-64df4-the-reduced-visual-viewport-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/mobile-keyboard-side-keybo-64df4-the-reduced-visual-viewport-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/mobile-keyboard-side-keybo-64df4-the-reduced-visual-viewport-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [chromium] › e2e/mobile-keyboard.spec.ts:306:3 › side keyboard fr-light › keeps the active side draft and Stop inside the reduced visual viewport 
+    [chromium] › e2e/mobile-keyboard.spec.ts:306:3 › side keyboard en-dark › keeps the active side draft and Stop inside the reduced visual viewport 

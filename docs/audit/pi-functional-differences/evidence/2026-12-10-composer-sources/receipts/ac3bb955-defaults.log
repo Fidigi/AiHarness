@@ -1,0 +1,252 @@
+
+Running 5 tests using 1 worker
+
+  ✘  1 [chromium] › e2e/defaults.spec.ts:8:5 › desktop-light saves independent composer defaults and warns about project precedence (2.9s)
+  ✘  2 [chromium] › e2e/defaults.spec.ts:8:5 › desktop-dark saves independent composer defaults and warns about project precedence (2.3s)
+  ✘  3 [chromium] › e2e/defaults.spec.ts:8:5 › mobile-light saves independent composer defaults and warns about project precedence (2.2s)
+  ✘  4 [chromium] › e2e/defaults.spec.ts:8:5 › mobile-dark saves independent composer defaults and warns about project precedence (2.1s)
+  ✓  5 [chromium] › e2e/defaults.spec.ts:98:1 › blocks unreadable defaults and gives a new draft fresh inherited values without mutating its history (1.7s)
+
+
+  1) [chromium] › e2e/defaults.spec.ts:8:5 › desktop-light saves independent composer defaults and warns about project precedence 
+
+    Error: expect(locator).toHaveScreenshot(expected) failed
+
+    Locator: locator('.input-container')
+      Expected an image 1000px by 196px, received 1000px by 163px. 5381 pixels (ratio 0.03 of all image pixels) are different.
+
+      Snapshot: composer-defaults-desktop-light.png
+
+    Call log:
+      - Expect "toHaveScreenshot(composer-defaults-desktop-light.png)" locator('.input-container') with timeout 5000ms
+        - verifying given screenshot expectation
+      - waiting for locator('.input-container')
+        - locator resolved to <form class="input-container">…</form>
+      - taking element screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - attempting scroll into view action
+        - waiting for element to be stable
+      - Expected an image 1000px by 196px, received 1000px by 163px. 5381 pixels (ratio 0.03 of all image pixels) are different.
+      - waiting 100ms before taking screenshot
+      - waiting for locator('.input-container')
+        - locator resolved to <form class="input-container">…</form>
+      - taking element screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - attempting scroll into view action
+        - waiting for element to be stable
+      - captured a stable screenshot
+      - Expected an image 1000px by 196px, received 1000px by 163px. 5381 pixels (ratio 0.03 of all image pixels) are different.
+
+
+      67 |       }
+      68 |       await expect(page.getByRole('button', { name: 'Stop model', exact: true })).toBeVisible();
+    > 69 |       await expect(page.locator('.input-container')).toHaveScreenshot(`composer-defaults-${viewport.name}-${theme}.png`);
+         |                                                      ^
+      70 |       expect((await new AxeBuilder({ page }).include('.input-container').analyze()).violations).toEqual([]);
+      71 |       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+      72 |
+        at /app/e2e/defaults.spec.ts:69:54
+
+    attachment #1: composer-defaults-desktop-light (image/png) ─────────────────────────────────────
+    Expected: e2e/defaults.spec.ts-snapshots/composer-defaults-desktop-light-chromium-linux.png
+    Received: test-results/defaults-desktop-light-sav-69dac-ns-about-project-precedence-chromium/composer-defaults-desktop-light-actual.png
+    Diff:     test-results/defaults-desktop-light-sav-69dac-ns-about-project-precedence-chromium/composer-defaults-desktop-light-diff.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/defaults-desktop-light-sav-69dac-ns-about-project-precedence-chromium/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/defaults-desktop-light-sav-69dac-ns-about-project-precedence-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/defaults-desktop-light-sav-69dac-ns-about-project-precedence-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/defaults.spec.ts:8:5 › desktop-dark saves independent composer defaults and warns about project precedence 
+
+    Error: expect(locator).toHaveScreenshot(expected) failed
+
+    Locator: locator('.input-container')
+      Expected an image 1000px by 196px, received 1000px by 163px. 36200 pixels (ratio 0.19 of all image pixels) are different.
+
+      Snapshot: composer-defaults-desktop-dark.png
+
+    Call log:
+      - Expect "toHaveScreenshot(composer-defaults-desktop-dark.png)" locator('.input-container') with timeout 5000ms
+        - verifying given screenshot expectation
+      - waiting for locator('.input-container')
+        - locator resolved to <form class="input-container">…</form>
+      - taking element screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - attempting scroll into view action
+        - waiting for element to be stable
+      - Expected an image 1000px by 196px, received 1000px by 163px. 36200 pixels (ratio 0.19 of all image pixels) are different.
+      - waiting 100ms before taking screenshot
+      - waiting for locator('.input-container')
+        - locator resolved to <form class="input-container">…</form>
+      - taking element screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - attempting scroll into view action
+        - waiting for element to be stable
+      - captured a stable screenshot
+      - Expected an image 1000px by 196px, received 1000px by 163px. 36200 pixels (ratio 0.19 of all image pixels) are different.
+
+
+      67 |       }
+      68 |       await expect(page.getByRole('button', { name: 'Stop model', exact: true })).toBeVisible();
+    > 69 |       await expect(page.locator('.input-container')).toHaveScreenshot(`composer-defaults-${viewport.name}-${theme}.png`);
+         |                                                      ^
+      70 |       expect((await new AxeBuilder({ page }).include('.input-container').analyze()).violations).toEqual([]);
+      71 |       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+      72 |
+        at /app/e2e/defaults.spec.ts:69:54
+
+    attachment #1: composer-defaults-desktop-dark (image/png) ──────────────────────────────────────
+    Expected: e2e/defaults.spec.ts-snapshots/composer-defaults-desktop-dark-chromium-linux.png
+    Received: test-results/defaults-desktop-dark-save-02f73-ns-about-project-precedence-chromium/composer-defaults-desktop-dark-actual.png
+    Diff:     test-results/defaults-desktop-dark-save-02f73-ns-about-project-precedence-chromium/composer-defaults-desktop-dark-diff.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/defaults-desktop-dark-save-02f73-ns-about-project-precedence-chromium/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/defaults-desktop-dark-save-02f73-ns-about-project-precedence-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/defaults-desktop-dark-save-02f73-ns-about-project-precedence-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3) [chromium] › e2e/defaults.spec.ts:8:5 › mobile-light saves independent composer defaults and warns about project precedence 
+
+    Error: expect(locator).toHaveScreenshot(expected) failed
+
+    Locator: locator('.composer-options-panel')
+      Expected an image 374px by 388px, received 374px by 432px. 9804 pixels (ratio 0.07 of all image pixels) are different.
+
+      Snapshot: composer-defaults-panel-mobile-light.png
+
+    Call log:
+      - Expect "toHaveScreenshot(composer-defaults-panel-mobile-light.png)" locator('.composer-options-panel') with timeout 5000ms
+        - verifying given screenshot expectation
+      - waiting for locator('.composer-options-panel')
+        - locator resolved to <div data-open="true" id="composer-options-panel" class="composer-options-panel">…</div>
+      - taking element screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - attempting scroll into view action
+        - waiting for element to be stable
+      - Expected an image 374px by 388px, received 374px by 432px. 9804 pixels (ratio 0.07 of all image pixels) are different.
+      - waiting 100ms before taking screenshot
+      - waiting for locator('.composer-options-panel')
+        - locator resolved to <div data-open="true" id="composer-options-panel" class="composer-options-panel">…</div>
+      - taking element screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - attempting scroll into view action
+        - waiting for element to be stable
+      - captured a stable screenshot
+      - Expected an image 374px by 388px, received 374px by 432px. 9804 pixels (ratio 0.07 of all image pixels) are different.
+
+
+      62 |         await expect(reasoningDefaults).toBeVisible(); await page.mouse.move(0, 0);
+      63 |         // The narrow disclosure is outside the form's screenshot box, above the controls.
+    > 64 |         await expect(page.locator('.composer-options-panel')).toHaveScreenshot(`composer-defaults-panel-${viewport.name}-${theme}.png`);
+         |                                                               ^
+      65 |         await page.keyboard.press('Escape'); await expect(more).toBeFocused();
+      66 |         await page.getByRole('textbox', { name: 'Message composer' }).focus();
+      67 |       }
+        at /app/e2e/defaults.spec.ts:64:63
+
+    attachment #1: composer-defaults-panel-mobile-light (image/png) ────────────────────────────────
+    Expected: e2e/defaults.spec.ts-snapshots/composer-defaults-panel-mobile-light-chromium-linux.png
+    Received: test-results/defaults-mobile-light-save-dcdf3-ns-about-project-precedence-chromium/composer-defaults-panel-mobile-light-actual.png
+    Diff:     test-results/defaults-mobile-light-save-dcdf3-ns-about-project-precedence-chromium/composer-defaults-panel-mobile-light-diff.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/defaults-mobile-light-save-dcdf3-ns-about-project-precedence-chromium/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/defaults-mobile-light-save-dcdf3-ns-about-project-precedence-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/defaults-mobile-light-save-dcdf3-ns-about-project-precedence-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4) [chromium] › e2e/defaults.spec.ts:8:5 › mobile-dark saves independent composer defaults and warns about project precedence 
+
+    Error: expect(locator).toHaveScreenshot(expected) failed
+
+    Locator: locator('.composer-options-panel')
+      Expected an image 374px by 388px, received 374px by 432px. 23524 pixels (ratio 0.15 of all image pixels) are different.
+
+      Snapshot: composer-defaults-panel-mobile-dark.png
+
+    Call log:
+      - Expect "toHaveScreenshot(composer-defaults-panel-mobile-dark.png)" locator('.composer-options-panel') with timeout 5000ms
+        - verifying given screenshot expectation
+      - waiting for locator('.composer-options-panel')
+        - locator resolved to <div data-open="true" id="composer-options-panel" class="composer-options-panel">…</div>
+      - taking element screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - attempting scroll into view action
+        - waiting for element to be stable
+      - Expected an image 374px by 388px, received 374px by 432px. 23524 pixels (ratio 0.15 of all image pixels) are different.
+      - waiting 100ms before taking screenshot
+      - waiting for locator('.composer-options-panel')
+        - locator resolved to <div data-open="true" id="composer-options-panel" class="composer-options-panel">…</div>
+      - taking element screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - attempting scroll into view action
+        - waiting for element to be stable
+      - captured a stable screenshot
+      - Expected an image 374px by 388px, received 374px by 432px. 23524 pixels (ratio 0.15 of all image pixels) are different.
+
+
+      62 |         await expect(reasoningDefaults).toBeVisible(); await page.mouse.move(0, 0);
+      63 |         // The narrow disclosure is outside the form's screenshot box, above the controls.
+    > 64 |         await expect(page.locator('.composer-options-panel')).toHaveScreenshot(`composer-defaults-panel-${viewport.name}-${theme}.png`);
+         |                                                               ^
+      65 |         await page.keyboard.press('Escape'); await expect(more).toBeFocused();
+      66 |         await page.getByRole('textbox', { name: 'Message composer' }).focus();
+      67 |       }
+        at /app/e2e/defaults.spec.ts:64:63
+
+    attachment #1: composer-defaults-panel-mobile-dark (image/png) ─────────────────────────────────
+    Expected: e2e/defaults.spec.ts-snapshots/composer-defaults-panel-mobile-dark-chromium-linux.png
+    Received: test-results/defaults-mobile-dark-saves-ffa00-ns-about-project-precedence-chromium/composer-defaults-panel-mobile-dark-actual.png
+    Diff:     test-results/defaults-mobile-dark-saves-ffa00-ns-about-project-precedence-chromium/composer-defaults-panel-mobile-dark-diff.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/defaults-mobile-dark-saves-ffa00-ns-about-project-precedence-chromium/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/defaults-mobile-dark-saves-ffa00-ns-about-project-precedence-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/defaults-mobile-dark-saves-ffa00-ns-about-project-precedence-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4 failed
+    [chromium] › e2e/defaults.spec.ts:8:5 › desktop-light saves independent composer defaults and warns about project precedence 
+    [chromium] › e2e/defaults.spec.ts:8:5 › desktop-dark saves independent composer defaults and warns about project precedence 
+    [chromium] › e2e/defaults.spec.ts:8:5 › mobile-light saves independent composer defaults and warns about project precedence 
+    [chromium] › e2e/defaults.spec.ts:8:5 › mobile-dark saves independent composer defaults and warns about project precedence 
+  1 passed (15.8s)

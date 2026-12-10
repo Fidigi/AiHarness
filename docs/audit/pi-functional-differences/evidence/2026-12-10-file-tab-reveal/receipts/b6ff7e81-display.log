@@ -1,0 +1,154 @@
+
+Running 4 tests using 1 worker
+
+  ✘  1 [chromium] › e2e/file-tab-reveal.spec.ts:9:3 › en-1440-light › shows the selected tab without moving focus out of the explorer (6.0s)
+  ✘  2 [chromium] › e2e/file-tab-reveal.spec.ts:9:3 › fr-1440-dark › shows the selected tab without moving focus out of the explorer (5.9s)
+  ✘  3 [chromium] › e2e/file-tab-reveal.spec.ts:9:3 › fr-320-light › shows the selected tab without moving focus out of the explorer (6.0s)
+  ✘  4 [chromium] › e2e/file-tab-reveal.spec.ts:9:3 › en-390-dark › shows the selected tab without moving focus out of the explorer (5.8s)
+
+
+  1) [chromium] › e2e/file-tab-reveal.spec.ts:9:3 › en-1440-light › shows the selected tab without moving focus out of the explorer 
+
+    Error: expect(locator).toBeInViewport() failed
+
+    Locator:  getByRole('complementary', { name: 'File reader', exact: true }).getByRole('tablist').getByRole('tab', { name: 'README-worktree-review-checklist-with-a-very-long-name.md', exact: true, selected: true })
+    Expected: in viewport
+    Received: viewport ratio 0.999218761920929
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toBeInViewport" getByRole('complementary', { name: 'File reader', exact: true }).getByRole('tablist').getByRole('tab', { name: 'README-worktree-review-checklist-with-a-very-long-name.md', exact: true, selected: true }) with timeout 5000ms
+      - waiting for getByRole('complementary', { name: 'File reader', exact: true }).getByRole('tablist').getByRole('tab', { name: 'README-worktree-review-checklist-with-a-very-long-name.md', exact: true, selected: true })
+        14 × locator resolved to <button role="tab" id="_r_2_-5" tabindex="0" aria-selected="true" aria-controls="_r_2_-panel" title="README-worktree-review-checklist-with-a-very-long-name.md">README-worktree-review-checklist-with-a-very-long…</button>
+           - unexpected value "viewport ratio 0.999218761920929"
+
+
+      33 |     await page.screenshot({ path: `/tmp/file-tab-${locale}-${width}-${theme}.png`, animations: 'disabled' });
+      34 |     const current = strip.getByRole('tab', { name: path, selected: true, exact: true });
+    > 35 |     await expect(current).toBeInViewport({ ratio: 1 });
+         |                           ^
+      36 |     const close = panel.getByRole('button', { name: `${fr ? 'Fermer le fichier' : 'Close file'} ${path}`, exact: true });
+      37 |     await close.click({ trial: true });
+      38 |     await expect(opener).toBeFocused();
+        at /app/e2e/file-tab-reveal.spec.ts:35:27
+
+    Error Context: test-results/file-tab-reveal-en-1440-li-8452c-g-focus-out-of-the-explorer-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/file-tab-reveal-en-1440-li-8452c-g-focus-out-of-the-explorer-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/file-tab-reveal-en-1440-li-8452c-g-focus-out-of-the-explorer-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/file-tab-reveal.spec.ts:9:3 › fr-1440-dark › shows the selected tab without moving focus out of the explorer 
+
+    Error: expect(locator).toBeInViewport() failed
+
+    Locator:  getByRole('complementary', { name: 'Lecteur de fichiers', exact: true }).getByRole('tablist').getByRole('tab', { name: 'README-worktree-review-checklist-with-a-very-long-name.md', exact: true, selected: true })
+    Expected: in viewport
+    Received: viewport ratio 0.999218761920929
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toBeInViewport" getByRole('complementary', { name: 'Lecteur de fichiers', exact: true }).getByRole('tablist').getByRole('tab', { name: 'README-worktree-review-checklist-with-a-very-long-name.md', exact: true, selected: true }) with timeout 5000ms
+      - waiting for getByRole('complementary', { name: 'Lecteur de fichiers', exact: true }).getByRole('tablist').getByRole('tab', { name: 'README-worktree-review-checklist-with-a-very-long-name.md', exact: true, selected: true })
+        14 × locator resolved to <button role="tab" id="_r_1_-5" tabindex="0" aria-selected="true" aria-controls="_r_1_-panel" title="README-worktree-review-checklist-with-a-very-long-name.md">README-worktree-review-checklist-with-a-very-long…</button>
+           - unexpected value "viewport ratio 0.999218761920929"
+
+
+      33 |     await page.screenshot({ path: `/tmp/file-tab-${locale}-${width}-${theme}.png`, animations: 'disabled' });
+      34 |     const current = strip.getByRole('tab', { name: path, selected: true, exact: true });
+    > 35 |     await expect(current).toBeInViewport({ ratio: 1 });
+         |                           ^
+      36 |     const close = panel.getByRole('button', { name: `${fr ? 'Fermer le fichier' : 'Close file'} ${path}`, exact: true });
+      37 |     await close.click({ trial: true });
+      38 |     await expect(opener).toBeFocused();
+        at /app/e2e/file-tab-reveal.spec.ts:35:27
+
+    Error Context: test-results/file-tab-reveal-fr-1440-da-0618e-g-focus-out-of-the-explorer-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/file-tab-reveal-fr-1440-da-0618e-g-focus-out-of-the-explorer-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/file-tab-reveal-fr-1440-da-0618e-g-focus-out-of-the-explorer-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3) [chromium] › e2e/file-tab-reveal.spec.ts:9:3 › fr-320-light › shows the selected tab without moving focus out of the explorer 
+
+    Error: expect(locator).toBeInViewport() failed
+
+    Locator:  getByRole('complementary', { name: 'Lecteur de fichiers', exact: true }).getByRole('tablist').getByRole('tab', { name: 'README-worktree-review-checklist-with-a-very-long-name.md', exact: true, selected: true })
+    Expected: in viewport
+    Received: viewport ratio 0.9989177584648132
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toBeInViewport" getByRole('complementary', { name: 'Lecteur de fichiers', exact: true }).getByRole('tablist').getByRole('tab', { name: 'README-worktree-review-checklist-with-a-very-long-name.md', exact: true, selected: true }) with timeout 5000ms
+      - waiting for getByRole('complementary', { name: 'Lecteur de fichiers', exact: true }).getByRole('tablist').getByRole('tab', { name: 'README-worktree-review-checklist-with-a-very-long-name.md', exact: true, selected: true })
+        14 × locator resolved to <button role="tab" id="_r_1_-5" tabindex="0" aria-selected="true" aria-controls="_r_1_-panel" title="README-worktree-review-checklist-with-a-very-long-name.md">README-worktree-review-checklist-with-a-very-long…</button>
+           - unexpected value "viewport ratio 0.9989177584648132"
+
+
+      33 |     await page.screenshot({ path: `/tmp/file-tab-${locale}-${width}-${theme}.png`, animations: 'disabled' });
+      34 |     const current = strip.getByRole('tab', { name: path, selected: true, exact: true });
+    > 35 |     await expect(current).toBeInViewport({ ratio: 1 });
+         |                           ^
+      36 |     const close = panel.getByRole('button', { name: `${fr ? 'Fermer le fichier' : 'Close file'} ${path}`, exact: true });
+      37 |     await close.click({ trial: true });
+      38 |     await expect(opener).toBeFocused();
+        at /app/e2e/file-tab-reveal.spec.ts:35:27
+
+    Error Context: test-results/file-tab-reveal-fr-320-lig-2942f-g-focus-out-of-the-explorer-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/file-tab-reveal-fr-320-lig-2942f-g-focus-out-of-the-explorer-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/file-tab-reveal-fr-320-lig-2942f-g-focus-out-of-the-explorer-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4) [chromium] › e2e/file-tab-reveal.spec.ts:9:3 › en-390-dark › shows the selected tab without moving focus out of the explorer 
+
+    Error: expect(locator).toBeInViewport() failed
+
+    Locator:  getByRole('complementary', { name: 'File reader', exact: true }).getByRole('tablist').getByRole('tab', { name: 'README-worktree-review-checklist-with-a-very-long-name.md', exact: true, selected: true })
+    Expected: in viewport
+    Received: viewport ratio 0.9991694092750549
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toBeInViewport" getByRole('complementary', { name: 'File reader', exact: true }).getByRole('tablist').getByRole('tab', { name: 'README-worktree-review-checklist-with-a-very-long-name.md', exact: true, selected: true }) with timeout 5000ms
+      - waiting for getByRole('complementary', { name: 'File reader', exact: true }).getByRole('tablist').getByRole('tab', { name: 'README-worktree-review-checklist-with-a-very-long-name.md', exact: true, selected: true })
+        14 × locator resolved to <button role="tab" id="_r_1_-5" tabindex="0" aria-selected="true" aria-controls="_r_1_-panel" title="README-worktree-review-checklist-with-a-very-long-name.md">README-worktree-review-checklist-with-a-very-long…</button>
+           - unexpected value "viewport ratio 0.9991694092750549"
+
+
+      33 |     await page.screenshot({ path: `/tmp/file-tab-${locale}-${width}-${theme}.png`, animations: 'disabled' });
+      34 |     const current = strip.getByRole('tab', { name: path, selected: true, exact: true });
+    > 35 |     await expect(current).toBeInViewport({ ratio: 1 });
+         |                           ^
+      36 |     const close = panel.getByRole('button', { name: `${fr ? 'Fermer le fichier' : 'Close file'} ${path}`, exact: true });
+      37 |     await close.click({ trial: true });
+      38 |     await expect(opener).toBeFocused();
+        at /app/e2e/file-tab-reveal.spec.ts:35:27
+
+    Error Context: test-results/file-tab-reveal-en-390-dar-a0293-g-focus-out-of-the-explorer-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/file-tab-reveal-en-390-dar-a0293-g-focus-out-of-the-explorer-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/file-tab-reveal-en-390-dar-a0293-g-focus-out-of-the-explorer-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4 failed
+    [chromium] › e2e/file-tab-reveal.spec.ts:9:3 › en-1440-light › shows the selected tab without moving focus out of the explorer 
+    [chromium] › e2e/file-tab-reveal.spec.ts:9:3 › fr-1440-dark › shows the selected tab without moving focus out of the explorer 
+    [chromium] › e2e/file-tab-reveal.spec.ts:9:3 › fr-320-light › shows the selected tab without moving focus out of the explorer 
+    [chromium] › e2e/file-tab-reveal.spec.ts:9:3 › en-390-dark › shows the selected tab without moving focus out of the explorer 

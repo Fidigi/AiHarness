@@ -1,0 +1,43 @@
+
+Running 1 test using 1 worker
+
+  ✘  1 [chromium] › e2e/file-tabs.spec.ts:6:1 › file tabs are bounded, keyboard navigable and distinguish identical basenames (6.6s)
+
+
+  1) [chromium] › e2e/file-tabs.spec.ts:6:1 › file tabs are bounded, keyboard navigable and distinguish identical basenames 
+
+    Error: expect(locator).toBeInViewport() failed
+
+    Locator:  getByRole('complementary', { name: 'File reader' }).getByRole('tab', { name: 'right/same.csv', exact: true, selected: true })
+    Expected: in viewport
+    Received: viewport ratio 0
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toBeInViewport" getByRole('complementary', { name: 'File reader' }).getByRole('tab', { name: 'right/same.csv', exact: true, selected: true }) with timeout 5000ms
+      - waiting for getByRole('complementary', { name: 'File reader' }).getByRole('tab', { name: 'right/same.csv', exact: true, selected: true })
+        14 × locator resolved to <button role="tab" id="_r_2_-7" tabindex="0" aria-selected="true" title="right/same.csv" aria-controls="_r_2_-panel">right/same.csv</button>
+           - unexpected value "viewport ratio 0"
+
+
+      45 |   await expect(panel.locator('.viewer-path')).toHaveText('right/same.csv');
+      46 |   const active = panel.getByRole('tab', { name: 'right/same.csv', selected: true, exact: true });
+    > 47 |   await expect(active).toBeInViewport({ ratio: 1 });
+         |                        ^
+      48 |   await expect(explorer.locator('button.file-name[title="right/same.csv"]')).toBeFocused();
+      49 |   const stillReads = api.requests.filter(request => request.path === '/api/files/content').length;
+      50 |   await page.setViewportSize({ width: 320, height: 844 });
+        at /app/e2e/file-tabs.spec.ts:47:24
+
+    Error Context: test-results/file-tabs-file-tabs-are-bo-c07de-inguish-identical-basenames-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/file-tabs-file-tabs-are-bo-c07de-inguish-identical-basenames-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/file-tabs-file-tabs-are-bo-c07de-inguish-identical-basenames-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/file-tabs.spec.ts:6:1 › file tabs are bounded, keyboard navigable and distinguish identical basenames 

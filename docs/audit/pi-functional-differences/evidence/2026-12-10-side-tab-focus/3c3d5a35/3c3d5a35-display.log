@@ -1,0 +1,326 @@
+
+Running 5 tests using 1 worker
+
+  ✘  1 [chromium] › e2e/side-tab-focus-display.spec.ts:11:3 › desktop-light › focus follows the selected remaining side member (501ms)
+  ✘  2 [chromium] › e2e/side-tab-focus-display.spec.ts:11:3 › desktop-dark › focus follows the selected remaining side member (603ms)
+  ✘  3 [chromium] › e2e/side-tab-focus-display.spec.ts:11:3 › mobile-light › focus follows the selected remaining side member (532ms)
+  ✘  4 [chromium] › e2e/side-tab-focus-display.spec.ts:11:3 › mobile-dark › focus follows the selected remaining side member (549ms)
+  ✘  5 [chromium] › e2e/side-tab-focus-display.spec.ts:11:3 › desktop-forced › focus follows the selected remaining side member (496ms)
+
+
+  1) [chromium] › e2e/side-tab-focus-display.spec.ts:11:3 › desktop-light › focus follows the selected remaining side member 
+
+    Error: expect(received).toEqual(expected) // deep equality
+
+    - Expected  -  1
+    + Received  + 34
+
+    - Array []
+    + Array [
+    +   Object {
+    +     "body": Object {
+    +       "cwd": "/workspace",
+    +     },
+    +     "headers": Object {
+    +       "accept": "*/*",
+    +       "accept-language": "en-US",
+    +       "content-type": "application/json",
+    +       "origin": "http://127.0.0.1:3099",
+    +       "referer": "http://127.0.0.1:3099/chat/side-parent?cwd=%2Fworkspace",
+    +       "sec-ch-ua": "\"Not:A-Brand\";v=\"8\", \"Chromium\";v=\"156\"",
+    +       "sec-ch-ua-mobile": "?0",
+    +       "sec-ch-ua-platform": "\"Windows\"",
+    +       "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/153.0.8010.12 Safari/537.36",
+    +     },
+    +     "method": "POST",
+    +     "path": "/api/workspaces/validate",
+    +   },
+    +   Object {
+    +     "headers": Object {
+    +       "accept": "*/*",
+    +       "accept-language": "en-US",
+    +       "origin": "http://127.0.0.1:3099",
+    +       "referer": "http://127.0.0.1:3099/chat/side-parent?cwd=%2Fworkspace",
+    +       "sec-ch-ua": "\"Not:A-Brand\";v=\"8\", \"Chromium\";v=\"156\"",
+    +       "sec-ch-ua-mobile": "?0",
+    +       "sec-ch-ua-platform": "\"Windows\"",
+    +       "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/153.0.8010.12 Safari/537.36",
+    +     },
+    +     "method": "POST",
+    +     "path": "/api/agent/sessions/side-parent/lease",
+    +   },
+    + ]
+
+      41 |     expect(new URL(page.url()).searchParams.get('side')).toBeNull();
+      42 |     expect(await page.evaluate(() => sessionStorage.getItem('aih-side-view:["/workspace","side-parent"]:selected'))).toBe(remaining.id);
+    > 43 |     expect(api.requests.filter(request => request.method !== 'GET')).toEqual([]);
+         |                                                                      ^
+      44 |     await page.screenshot({ path: `/tmp/side-tab-focus-${profile}.png`, animations: 'disabled' });
+      45 |   });
+      46 | });
+        at /app/e2e/side-tab-focus-display.spec.ts:43:70
+
+    Error Context: test-results/side-tab-focus-display-des-40b61-ected-remaining-side-member-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/side-tab-focus-display-des-40b61-ected-remaining-side-member-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/side-tab-focus-display-des-40b61-ected-remaining-side-member-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/side-tab-focus-display.spec.ts:11:3 › desktop-dark › focus follows the selected remaining side member 
+
+    Error: expect(received).toEqual(expected) // deep equality
+
+    - Expected  -  1
+    + Received  + 34
+
+    - Array []
+    + Array [
+    +   Object {
+    +     "body": Object {
+    +       "cwd": "/workspace",
+    +     },
+    +     "headers": Object {
+    +       "accept": "*/*",
+    +       "accept-language": "en-US",
+    +       "content-type": "application/json",
+    +       "origin": "http://127.0.0.1:3099",
+    +       "referer": "http://127.0.0.1:3099/chat/side-parent?cwd=%2Fworkspace",
+    +       "sec-ch-ua": "\"Not:A-Brand\";v=\"8\", \"Chromium\";v=\"156\"",
+    +       "sec-ch-ua-mobile": "?0",
+    +       "sec-ch-ua-platform": "\"Windows\"",
+    +       "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/153.0.8010.12 Safari/537.36",
+    +     },
+    +     "method": "POST",
+    +     "path": "/api/workspaces/validate",
+    +   },
+    +   Object {
+    +     "headers": Object {
+    +       "accept": "*/*",
+    +       "accept-language": "en-US",
+    +       "origin": "http://127.0.0.1:3099",
+    +       "referer": "http://127.0.0.1:3099/chat/side-parent?cwd=%2Fworkspace",
+    +       "sec-ch-ua": "\"Not:A-Brand\";v=\"8\", \"Chromium\";v=\"156\"",
+    +       "sec-ch-ua-mobile": "?0",
+    +       "sec-ch-ua-platform": "\"Windows\"",
+    +       "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/153.0.8010.12 Safari/537.36",
+    +     },
+    +     "method": "POST",
+    +     "path": "/api/agent/sessions/side-parent/lease",
+    +   },
+    + ]
+
+      41 |     expect(new URL(page.url()).searchParams.get('side')).toBeNull();
+      42 |     expect(await page.evaluate(() => sessionStorage.getItem('aih-side-view:["/workspace","side-parent"]:selected'))).toBe(remaining.id);
+    > 43 |     expect(api.requests.filter(request => request.method !== 'GET')).toEqual([]);
+         |                                                                      ^
+      44 |     await page.screenshot({ path: `/tmp/side-tab-focus-${profile}.png`, animations: 'disabled' });
+      45 |   });
+      46 | });
+        at /app/e2e/side-tab-focus-display.spec.ts:43:70
+
+    Error Context: test-results/side-tab-focus-display-des-5ed95-ected-remaining-side-member-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/side-tab-focus-display-des-5ed95-ected-remaining-side-member-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/side-tab-focus-display-des-5ed95-ected-remaining-side-member-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3) [chromium] › e2e/side-tab-focus-display.spec.ts:11:3 › mobile-light › focus follows the selected remaining side member 
+
+    Error: expect(received).toEqual(expected) // deep equality
+
+    - Expected  -  1
+    + Received  + 34
+
+    - Array []
+    + Array [
+    +   Object {
+    +     "body": Object {
+    +       "cwd": "/workspace",
+    +     },
+    +     "headers": Object {
+    +       "accept": "*/*",
+    +       "accept-language": "en-US",
+    +       "content-type": "application/json",
+    +       "origin": "http://127.0.0.1:3099",
+    +       "referer": "http://127.0.0.1:3099/chat/side-parent?cwd=%2Fworkspace",
+    +       "sec-ch-ua": "\"Not:A-Brand\";v=\"8\", \"Chromium\";v=\"156\"",
+    +       "sec-ch-ua-mobile": "?1",
+    +       "sec-ch-ua-platform": "\"Windows\"",
+    +       "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/153.0.8010.12 Safari/537.36",
+    +     },
+    +     "method": "POST",
+    +     "path": "/api/workspaces/validate",
+    +   },
+    +   Object {
+    +     "headers": Object {
+    +       "accept": "*/*",
+    +       "accept-language": "en-US",
+    +       "origin": "http://127.0.0.1:3099",
+    +       "referer": "http://127.0.0.1:3099/chat/side-parent?cwd=%2Fworkspace",
+    +       "sec-ch-ua": "\"Not:A-Brand\";v=\"8\", \"Chromium\";v=\"156\"",
+    +       "sec-ch-ua-mobile": "?1",
+    +       "sec-ch-ua-platform": "\"Windows\"",
+    +       "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/153.0.8010.12 Safari/537.36",
+    +     },
+    +     "method": "POST",
+    +     "path": "/api/agent/sessions/side-parent/lease",
+    +   },
+    + ]
+
+      41 |     expect(new URL(page.url()).searchParams.get('side')).toBeNull();
+      42 |     expect(await page.evaluate(() => sessionStorage.getItem('aih-side-view:["/workspace","side-parent"]:selected'))).toBe(remaining.id);
+    > 43 |     expect(api.requests.filter(request => request.method !== 'GET')).toEqual([]);
+         |                                                                      ^
+      44 |     await page.screenshot({ path: `/tmp/side-tab-focus-${profile}.png`, animations: 'disabled' });
+      45 |   });
+      46 | });
+        at /app/e2e/side-tab-focus-display.spec.ts:43:70
+
+    Error Context: test-results/side-tab-focus-display-mob-787d0-ected-remaining-side-member-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/side-tab-focus-display-mob-787d0-ected-remaining-side-member-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/side-tab-focus-display-mob-787d0-ected-remaining-side-member-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4) [chromium] › e2e/side-tab-focus-display.spec.ts:11:3 › mobile-dark › focus follows the selected remaining side member 
+
+    Error: expect(received).toEqual(expected) // deep equality
+
+    - Expected  -  1
+    + Received  + 34
+
+    - Array []
+    + Array [
+    +   Object {
+    +     "body": Object {
+    +       "cwd": "/workspace",
+    +     },
+    +     "headers": Object {
+    +       "accept": "*/*",
+    +       "accept-language": "en-US",
+    +       "content-type": "application/json",
+    +       "origin": "http://127.0.0.1:3099",
+    +       "referer": "http://127.0.0.1:3099/chat/side-parent?cwd=%2Fworkspace",
+    +       "sec-ch-ua": "\"Not:A-Brand\";v=\"8\", \"Chromium\";v=\"156\"",
+    +       "sec-ch-ua-mobile": "?1",
+    +       "sec-ch-ua-platform": "\"Windows\"",
+    +       "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/153.0.8010.12 Safari/537.36",
+    +     },
+    +     "method": "POST",
+    +     "path": "/api/workspaces/validate",
+    +   },
+    +   Object {
+    +     "headers": Object {
+    +       "accept": "*/*",
+    +       "accept-language": "en-US",
+    +       "origin": "http://127.0.0.1:3099",
+    +       "referer": "http://127.0.0.1:3099/chat/side-parent?cwd=%2Fworkspace",
+    +       "sec-ch-ua": "\"Not:A-Brand\";v=\"8\", \"Chromium\";v=\"156\"",
+    +       "sec-ch-ua-mobile": "?1",
+    +       "sec-ch-ua-platform": "\"Windows\"",
+    +       "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/153.0.8010.12 Safari/537.36",
+    +     },
+    +     "method": "POST",
+    +     "path": "/api/agent/sessions/side-parent/lease",
+    +   },
+    + ]
+
+      41 |     expect(new URL(page.url()).searchParams.get('side')).toBeNull();
+      42 |     expect(await page.evaluate(() => sessionStorage.getItem('aih-side-view:["/workspace","side-parent"]:selected'))).toBe(remaining.id);
+    > 43 |     expect(api.requests.filter(request => request.method !== 'GET')).toEqual([]);
+         |                                                                      ^
+      44 |     await page.screenshot({ path: `/tmp/side-tab-focus-${profile}.png`, animations: 'disabled' });
+      45 |   });
+      46 | });
+        at /app/e2e/side-tab-focus-display.spec.ts:43:70
+
+    Error Context: test-results/side-tab-focus-display-mob-db220-ected-remaining-side-member-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/side-tab-focus-display-mob-db220-ected-remaining-side-member-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/side-tab-focus-display-mob-db220-ected-remaining-side-member-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  5) [chromium] › e2e/side-tab-focus-display.spec.ts:11:3 › desktop-forced › focus follows the selected remaining side member 
+
+    Error: expect(received).toEqual(expected) // deep equality
+
+    - Expected  -  1
+    + Received  + 34
+
+    - Array []
+    + Array [
+    +   Object {
+    +     "body": Object {
+    +       "cwd": "/workspace",
+    +     },
+    +     "headers": Object {
+    +       "accept": "*/*",
+    +       "accept-language": "en-US",
+    +       "content-type": "application/json",
+    +       "origin": "http://127.0.0.1:3099",
+    +       "referer": "http://127.0.0.1:3099/chat/side-parent?cwd=%2Fworkspace",
+    +       "sec-ch-ua": "\"Not:A-Brand\";v=\"8\", \"Chromium\";v=\"156\"",
+    +       "sec-ch-ua-mobile": "?0",
+    +       "sec-ch-ua-platform": "\"Windows\"",
+    +       "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/153.0.8010.12 Safari/537.36",
+    +     },
+    +     "method": "POST",
+    +     "path": "/api/workspaces/validate",
+    +   },
+    +   Object {
+    +     "headers": Object {
+    +       "accept": "*/*",
+    +       "accept-language": "en-US",
+    +       "origin": "http://127.0.0.1:3099",
+    +       "referer": "http://127.0.0.1:3099/chat/side-parent?cwd=%2Fworkspace",
+    +       "sec-ch-ua": "\"Not:A-Brand\";v=\"8\", \"Chromium\";v=\"156\"",
+    +       "sec-ch-ua-mobile": "?0",
+    +       "sec-ch-ua-platform": "\"Windows\"",
+    +       "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/153.0.8010.12 Safari/537.36",
+    +     },
+    +     "method": "POST",
+    +     "path": "/api/agent/sessions/side-parent/lease",
+    +   },
+    + ]
+
+      41 |     expect(new URL(page.url()).searchParams.get('side')).toBeNull();
+      42 |     expect(await page.evaluate(() => sessionStorage.getItem('aih-side-view:["/workspace","side-parent"]:selected'))).toBe(remaining.id);
+    > 43 |     expect(api.requests.filter(request => request.method !== 'GET')).toEqual([]);
+         |                                                                      ^
+      44 |     await page.screenshot({ path: `/tmp/side-tab-focus-${profile}.png`, animations: 'disabled' });
+      45 |   });
+      46 | });
+        at /app/e2e/side-tab-focus-display.spec.ts:43:70
+
+    Error Context: test-results/side-tab-focus-display-des-0b900-ected-remaining-side-member-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/side-tab-focus-display-des-0b900-ected-remaining-side-member-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/side-tab-focus-display-des-0b900-ected-remaining-side-member-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  5 failed
+    [chromium] › e2e/side-tab-focus-display.spec.ts:11:3 › desktop-light › focus follows the selected remaining side member 
+    [chromium] › e2e/side-tab-focus-display.spec.ts:11:3 › desktop-dark › focus follows the selected remaining side member 
+    [chromium] › e2e/side-tab-focus-display.spec.ts:11:3 › mobile-light › focus follows the selected remaining side member 
+    [chromium] › e2e/side-tab-focus-display.spec.ts:11:3 › mobile-dark › focus follows the selected remaining side member 
+    [chromium] › e2e/side-tab-focus-display.spec.ts:11:3 › desktop-forced › focus follows the selected remaining side member 

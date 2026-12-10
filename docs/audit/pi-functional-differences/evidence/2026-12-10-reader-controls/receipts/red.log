@@ -1,0 +1,43 @@
+
+Running 1 test using 1 worker
+
+  ✘  1 [chromium] › e2e/file-tabs.spec.ts:56:43 › maximized file viewer restores reading space desktop-light (6.2s)
+
+
+  1) [chromium] › e2e/file-tabs.spec.ts:56:43 › maximized file viewer restores reading space desktop-light 
+
+    Error: expect(locator).toHaveCount(expected) failed
+
+    Locator:  getByRole('complementary', { name: 'File reader' }).getByRole('dialog')
+    Expected: 0
+    Received: 1
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveCount" getByRole('complementary', { name: 'File reader' }).getByRole('dialog') with timeout 5000ms
+      - waiting for getByRole('complementary', { name: 'File reader' }).getByRole('dialog')
+        14 × locator resolved to 1 element
+           - unexpected value "1"
+
+
+      119 |   await expect(explorer.getByRole('button', { name: 'Files', exact: true })).toBeFocused();
+      120 |   await explorer.getByRole('button', { name: 'first.md', exact: true }).press('Enter');
+    > 121 |   await expect(panel.getByRole('dialog')).toHaveCount(0);
+          |                                           ^
+      122 |   await expect(panel.getByRole('button', { name: 'Maximize file viewer', exact: true })).toBeVisible();
+      123 |   await expect(explorer.locator('.file-toolbar')).toBeVisible();
+      124 | });
+        at /app/e2e/file-tabs.spec.ts:121:43
+
+    Error Context: test-results/file-tabs-maximized-file-v-e06fd-reading-space-desktop-light-chromium/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/file-tabs-maximized-file-v-e06fd-reading-space-desktop-light-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/file-tabs-maximized-file-v-e06fd-reading-space-desktop-light-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/file-tabs.spec.ts:56:43 › maximized file viewer restores reading space desktop-light 

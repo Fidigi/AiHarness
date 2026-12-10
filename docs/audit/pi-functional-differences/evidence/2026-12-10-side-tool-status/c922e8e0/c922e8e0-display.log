@@ -1,0 +1,9 @@
+
+Running 4 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/side-tool-status.spec.ts:8:3 › desktop-light › keeps exact side tool activity and Stop visible while reading history (659ms)
+  ✓  2 [chromium] › e2e/side-tool-status.spec.ts:8:3 › desktop-dark › keeps exact side tool activity and Stop visible while reading history (511ms)
+  ✓  3 [chromium] › e2e/side-tool-status.spec.ts:8:3 › mobile-light › keeps exact side tool activity and Stop visible while reading history (709ms)
+  ✓  4 [chromium] › e2e/side-tool-status.spec.ts:8:3 › mobile-dark › keeps exact side tool activity and Stop visible while reading history (550ms)
+
+  4 passed (4.5s)

@@ -1,0 +1,43 @@
+
+Running 1 test using 1 worker
+
+  ✘  1 [chromium] › e2e/keyboard-responsive.spec.ts:70:1 › keeps chat controls reachable when the desktop file reader narrows the conversation (5.7s)
+
+
+  1) [chromium] › e2e/keyboard-responsive.spec.ts:70:1 › keeps chat controls reachable when the desktop file reader narrows the conversation 
+
+    Error: expect(locator).toBeHidden() failed
+
+    Locator:  getByRole('button', { name: /^Conversation family/ }).locator('.subagent-toggle-label')
+    Expected: hidden
+    Received: visible
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toBeHidden" getByRole('button', { name: /^Conversation family/ }).locator('.subagent-toggle-label') with timeout 5000ms
+      - waiting for getByRole('button', { name: /^Conversation family/ }).locator('.subagent-toggle-label')
+        14 × locator resolved to <span class="subagent-toggle-label">Conversation family</span>
+           - unexpected value "visible"
+
+
+      84 |   expect(Number(await width.getAttribute('aria-valuenow'))).toBe(Number(await width.getAttribute('aria-valuemax')));
+      85 |   expect((await page.locator('.chat-view').boundingBox())!.width).toBeLessThanOrEqual(360);
+    > 86 |   await expect(family.locator('.subagent-toggle-label')).toBeHidden();
+         |                                                          ^
+      87 |   await expect(family.locator('.subagent-toggle-mobile')).toBeVisible();
+      88 |   await expect(family.locator('.subagent-toggle-count')).toBeVisible();
+      89 |   await family.focus(); await page.keyboard.press('Enter');
+        at /app/e2e/keyboard-responsive.spec.ts:86:58
+
+    Error Context: test-results/keyboard-responsive-keeps--5d6ae-er-narrows-the-conversation-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/keyboard-responsive-keeps--5d6ae-er-narrows-the-conversation-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/keyboard-responsive-keeps--5d6ae-er-narrows-the-conversation-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/keyboard-responsive.spec.ts:70:1 › keeps chat controls reachable when the desktop file reader narrows the conversation 

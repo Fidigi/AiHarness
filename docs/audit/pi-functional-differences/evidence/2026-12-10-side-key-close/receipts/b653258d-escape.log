@@ -1,0 +1,9 @@
+
+Running 4 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/side-escape.spec.ts:8:3 › desktop-light › Escape retires only the focused side view and returns to the intact composer (647ms)
+  ✓  2 [chromium] › e2e/side-escape.spec.ts:8:3 › desktop-dark › Escape retires only the focused side view and returns to the intact composer (468ms)
+  ✓  3 [chromium] › e2e/side-escape.spec.ts:8:3 › mobile-light › Escape retires only the focused side view and returns to the intact composer (614ms)
+  ✓  4 [chromium] › e2e/side-escape.spec.ts:8:3 › mobile-dark › Escape retires only the focused side view and returns to the intact composer (574ms)
+
+  4 passed (4.2s)

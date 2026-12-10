@@ -1,0 +1,302 @@
+
+Running 8 tests using 1 worker
+
+  ✘  1 [chromium] › e2e/pane-message-hierarchy.spec.ts:10:3 › en-1440-light-side › distinguishes a saved request from its plain response without changing source text (5.7s)
+  ✘  2 [chromium] › e2e/pane-message-hierarchy.spec.ts:10:3 › en-1440-light-child › distinguishes a saved request from its plain response without changing source text (5.9s)
+  ✘  3 [chromium] › e2e/pane-message-hierarchy.spec.ts:10:3 › fr-1440-dark-side › distinguishes a saved request from its plain response without changing source text (5.8s)
+  ✘  4 [chromium] › e2e/pane-message-hierarchy.spec.ts:10:3 › fr-1440-dark-child › distinguishes a saved request from its plain response without changing source text (6.0s)
+  ✘  5 [chromium] › e2e/pane-message-hierarchy.spec.ts:10:3 › fr-320-light-side › distinguishes a saved request from its plain response without changing source text (5.6s)
+  ✘  6 [chromium] › e2e/pane-message-hierarchy.spec.ts:10:3 › fr-320-light-child › distinguishes a saved request from its plain response without changing source text (5.9s)
+  ✘  7 [chromium] › e2e/pane-message-hierarchy.spec.ts:10:3 › en-390-dark-side › distinguishes a saved request from its plain response without changing source text (5.6s)
+  ✘  8 [chromium] › e2e/pane-message-hierarchy.spec.ts:10:3 › en-390-dark-child › distinguishes a saved request from its plain response without changing source text (5.9s)
+
+
+  1) [chromium] › e2e/pane-message-hierarchy.spec.ts:10:3 › en-1440-light-side › distinguishes a saved request from its plain response without changing source text 
+
+    Error: expect(locator).toHaveCSS(expected) failed
+
+    Locator:  locator('.side-chat-panel').getByRole('log').getByRole('article').filter({ hasText: 'What should be reviewed independently?' }).locator('.message-output')
+    Expected: "solid"
+    Received: "none"
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveCSS" locator('.side-chat-panel').getByRole('log').getByRole('article').filter({ hasText: 'What should be reviewed independently?' }).locator('.message-output') with timeout 5000ms
+      - waiting for locator('.side-chat-panel').getByRole('log').getByRole('article').filter({ hasText: 'What should be reviewed independently?' }).locator('.message-output')
+        14 × locator resolved to <section class="message-output">…</section>
+           - unexpected value "none"
+
+
+      49 |     await expect(answer).toContainText('export const reviewed = true;');
+      50 |     await page.screenshot({ path: `/tmp/pane-hierarchy-${locale}-${width}-${theme}-${kind}.png`, animations: 'disabled' });
+    > 51 |     await expect(prompt).toHaveCSS('border-top-style', 'solid');
+         |                          ^
+      52 |     await expect(answer.locator('.message-output')).toHaveCSS('border-top-style', 'none');
+      53 |     const promptBounds = (await prompt.boundingBox())!, answerBounds = (await answer.boundingBox())!;
+      54 |     expect(promptBounds.x).toBeGreaterThan(answerBounds.x);
+        at /app/e2e/pane-message-hierarchy.spec.ts:51:26
+
+    Error Context: test-results/pane-message-hierarchy-en--70ed2-ithout-changing-source-text-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/pane-message-hierarchy-en--70ed2-ithout-changing-source-text-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/pane-message-hierarchy-en--70ed2-ithout-changing-source-text-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/pane-message-hierarchy.spec.ts:10:3 › en-1440-light-child › distinguishes a saved request from its plain response without changing source text 
+
+    Error: expect(locator).toHaveCSS(expected) failed
+
+    Locator:  locator('.child-history-panel').getByRole('log').getByRole('article').filter({ hasText: 'What should be reviewed independently?' }).locator('.message-output')
+    Expected: "solid"
+    Received: "none"
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveCSS" locator('.child-history-panel').getByRole('log').getByRole('article').filter({ hasText: 'What should be reviewed independently?' }).locator('.message-output') with timeout 5000ms
+      - waiting for locator('.child-history-panel').getByRole('log').getByRole('article').filter({ hasText: 'What should be reviewed independently?' }).locator('.message-output')
+        14 × locator resolved to <section class="message-output">…</section>
+           - unexpected value "none"
+
+
+      49 |     await expect(answer).toContainText('export const reviewed = true;');
+      50 |     await page.screenshot({ path: `/tmp/pane-hierarchy-${locale}-${width}-${theme}-${kind}.png`, animations: 'disabled' });
+    > 51 |     await expect(prompt).toHaveCSS('border-top-style', 'solid');
+         |                          ^
+      52 |     await expect(answer.locator('.message-output')).toHaveCSS('border-top-style', 'none');
+      53 |     const promptBounds = (await prompt.boundingBox())!, answerBounds = (await answer.boundingBox())!;
+      54 |     expect(promptBounds.x).toBeGreaterThan(answerBounds.x);
+        at /app/e2e/pane-message-hierarchy.spec.ts:51:26
+
+    Error Context: test-results/pane-message-hierarchy-en--c94f4-ithout-changing-source-text-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/pane-message-hierarchy-en--c94f4-ithout-changing-source-text-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/pane-message-hierarchy-en--c94f4-ithout-changing-source-text-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3) [chromium] › e2e/pane-message-hierarchy.spec.ts:10:3 › fr-1440-dark-side › distinguishes a saved request from its plain response without changing source text 
+
+    Error: expect(locator).toHaveCSS(expected) failed
+
+    Locator:  locator('.side-chat-panel').getByRole('log').getByRole('article').filter({ hasText: 'Que faut-il vérifier indépendamment ?' }).locator('.message-output')
+    Expected: "solid"
+    Received: "none"
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveCSS" locator('.side-chat-panel').getByRole('log').getByRole('article').filter({ hasText: 'Que faut-il vérifier indépendamment ?' }).locator('.message-output') with timeout 5000ms
+      - waiting for locator('.side-chat-panel').getByRole('log').getByRole('article').filter({ hasText: 'Que faut-il vérifier indépendamment ?' }).locator('.message-output')
+        14 × locator resolved to <section class="message-output">…</section>
+           - unexpected value "none"
+
+
+      49 |     await expect(answer).toContainText('export const reviewed = true;');
+      50 |     await page.screenshot({ path: `/tmp/pane-hierarchy-${locale}-${width}-${theme}-${kind}.png`, animations: 'disabled' });
+    > 51 |     await expect(prompt).toHaveCSS('border-top-style', 'solid');
+         |                          ^
+      52 |     await expect(answer.locator('.message-output')).toHaveCSS('border-top-style', 'none');
+      53 |     const promptBounds = (await prompt.boundingBox())!, answerBounds = (await answer.boundingBox())!;
+      54 |     expect(promptBounds.x).toBeGreaterThan(answerBounds.x);
+        at /app/e2e/pane-message-hierarchy.spec.ts:51:26
+
+    Error Context: test-results/pane-message-hierarchy-fr--ad636-ithout-changing-source-text-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/pane-message-hierarchy-fr--ad636-ithout-changing-source-text-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/pane-message-hierarchy-fr--ad636-ithout-changing-source-text-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4) [chromium] › e2e/pane-message-hierarchy.spec.ts:10:3 › fr-1440-dark-child › distinguishes a saved request from its plain response without changing source text 
+
+    Error: expect(locator).toHaveCSS(expected) failed
+
+    Locator:  locator('.child-history-panel').getByRole('log').getByRole('article').filter({ hasText: 'Que faut-il vérifier indépendamment ?' }).locator('.message-output')
+    Expected: "solid"
+    Received: "none"
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveCSS" locator('.child-history-panel').getByRole('log').getByRole('article').filter({ hasText: 'Que faut-il vérifier indépendamment ?' }).locator('.message-output') with timeout 5000ms
+      - waiting for locator('.child-history-panel').getByRole('log').getByRole('article').filter({ hasText: 'Que faut-il vérifier indépendamment ?' }).locator('.message-output')
+        14 × locator resolved to <section class="message-output">…</section>
+           - unexpected value "none"
+
+
+      49 |     await expect(answer).toContainText('export const reviewed = true;');
+      50 |     await page.screenshot({ path: `/tmp/pane-hierarchy-${locale}-${width}-${theme}-${kind}.png`, animations: 'disabled' });
+    > 51 |     await expect(prompt).toHaveCSS('border-top-style', 'solid');
+         |                          ^
+      52 |     await expect(answer.locator('.message-output')).toHaveCSS('border-top-style', 'none');
+      53 |     const promptBounds = (await prompt.boundingBox())!, answerBounds = (await answer.boundingBox())!;
+      54 |     expect(promptBounds.x).toBeGreaterThan(answerBounds.x);
+        at /app/e2e/pane-message-hierarchy.spec.ts:51:26
+
+    Error Context: test-results/pane-message-hierarchy-fr--eae15-ithout-changing-source-text-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/pane-message-hierarchy-fr--eae15-ithout-changing-source-text-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/pane-message-hierarchy-fr--eae15-ithout-changing-source-text-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  5) [chromium] › e2e/pane-message-hierarchy.spec.ts:10:3 › fr-320-light-side › distinguishes a saved request from its plain response without changing source text 
+
+    Error: expect(locator).toHaveCSS(expected) failed
+
+    Locator:  locator('.side-chat-panel').getByRole('log').getByRole('article').filter({ hasText: 'Que faut-il vérifier indépendamment ?' }).locator('.message-output')
+    Expected: "solid"
+    Received: "none"
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveCSS" locator('.side-chat-panel').getByRole('log').getByRole('article').filter({ hasText: 'Que faut-il vérifier indépendamment ?' }).locator('.message-output') with timeout 5000ms
+      - waiting for locator('.side-chat-panel').getByRole('log').getByRole('article').filter({ hasText: 'Que faut-il vérifier indépendamment ?' }).locator('.message-output')
+        14 × locator resolved to <section class="message-output">…</section>
+           - unexpected value "none"
+
+
+      49 |     await expect(answer).toContainText('export const reviewed = true;');
+      50 |     await page.screenshot({ path: `/tmp/pane-hierarchy-${locale}-${width}-${theme}-${kind}.png`, animations: 'disabled' });
+    > 51 |     await expect(prompt).toHaveCSS('border-top-style', 'solid');
+         |                          ^
+      52 |     await expect(answer.locator('.message-output')).toHaveCSS('border-top-style', 'none');
+      53 |     const promptBounds = (await prompt.boundingBox())!, answerBounds = (await answer.boundingBox())!;
+      54 |     expect(promptBounds.x).toBeGreaterThan(answerBounds.x);
+        at /app/e2e/pane-message-hierarchy.spec.ts:51:26
+
+    Error Context: test-results/pane-message-hierarchy-fr--31ba8-ithout-changing-source-text-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/pane-message-hierarchy-fr--31ba8-ithout-changing-source-text-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/pane-message-hierarchy-fr--31ba8-ithout-changing-source-text-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  6) [chromium] › e2e/pane-message-hierarchy.spec.ts:10:3 › fr-320-light-child › distinguishes a saved request from its plain response without changing source text 
+
+    Error: expect(locator).toHaveCSS(expected) failed
+
+    Locator:  locator('.child-history-panel').getByRole('log').getByRole('article').filter({ hasText: 'Que faut-il vérifier indépendamment ?' }).locator('.message-output')
+    Expected: "solid"
+    Received: "none"
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveCSS" locator('.child-history-panel').getByRole('log').getByRole('article').filter({ hasText: 'Que faut-il vérifier indépendamment ?' }).locator('.message-output') with timeout 5000ms
+      - waiting for locator('.child-history-panel').getByRole('log').getByRole('article').filter({ hasText: 'Que faut-il vérifier indépendamment ?' }).locator('.message-output')
+        14 × locator resolved to <section class="message-output">…</section>
+           - unexpected value "none"
+
+
+      49 |     await expect(answer).toContainText('export const reviewed = true;');
+      50 |     await page.screenshot({ path: `/tmp/pane-hierarchy-${locale}-${width}-${theme}-${kind}.png`, animations: 'disabled' });
+    > 51 |     await expect(prompt).toHaveCSS('border-top-style', 'solid');
+         |                          ^
+      52 |     await expect(answer.locator('.message-output')).toHaveCSS('border-top-style', 'none');
+      53 |     const promptBounds = (await prompt.boundingBox())!, answerBounds = (await answer.boundingBox())!;
+      54 |     expect(promptBounds.x).toBeGreaterThan(answerBounds.x);
+        at /app/e2e/pane-message-hierarchy.spec.ts:51:26
+
+    Error Context: test-results/pane-message-hierarchy-fr--93a9e-ithout-changing-source-text-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/pane-message-hierarchy-fr--93a9e-ithout-changing-source-text-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/pane-message-hierarchy-fr--93a9e-ithout-changing-source-text-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  7) [chromium] › e2e/pane-message-hierarchy.spec.ts:10:3 › en-390-dark-side › distinguishes a saved request from its plain response without changing source text 
+
+    Error: expect(locator).toHaveCSS(expected) failed
+
+    Locator:  locator('.side-chat-panel').getByRole('log').getByRole('article').filter({ hasText: 'What should be reviewed independently?' }).locator('.message-output')
+    Expected: "solid"
+    Received: "none"
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveCSS" locator('.side-chat-panel').getByRole('log').getByRole('article').filter({ hasText: 'What should be reviewed independently?' }).locator('.message-output') with timeout 5000ms
+      - waiting for locator('.side-chat-panel').getByRole('log').getByRole('article').filter({ hasText: 'What should be reviewed independently?' }).locator('.message-output')
+        14 × locator resolved to <section class="message-output">…</section>
+           - unexpected value "none"
+
+
+      49 |     await expect(answer).toContainText('export const reviewed = true;');
+      50 |     await page.screenshot({ path: `/tmp/pane-hierarchy-${locale}-${width}-${theme}-${kind}.png`, animations: 'disabled' });
+    > 51 |     await expect(prompt).toHaveCSS('border-top-style', 'solid');
+         |                          ^
+      52 |     await expect(answer.locator('.message-output')).toHaveCSS('border-top-style', 'none');
+      53 |     const promptBounds = (await prompt.boundingBox())!, answerBounds = (await answer.boundingBox())!;
+      54 |     expect(promptBounds.x).toBeGreaterThan(answerBounds.x);
+        at /app/e2e/pane-message-hierarchy.spec.ts:51:26
+
+    Error Context: test-results/pane-message-hierarchy-en--6a471-ithout-changing-source-text-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/pane-message-hierarchy-en--6a471-ithout-changing-source-text-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/pane-message-hierarchy-en--6a471-ithout-changing-source-text-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  8) [chromium] › e2e/pane-message-hierarchy.spec.ts:10:3 › en-390-dark-child › distinguishes a saved request from its plain response without changing source text 
+
+    Error: expect(locator).toHaveCSS(expected) failed
+
+    Locator:  locator('.child-history-panel').getByRole('log').getByRole('article').filter({ hasText: 'What should be reviewed independently?' }).locator('.message-output')
+    Expected: "solid"
+    Received: "none"
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveCSS" locator('.child-history-panel').getByRole('log').getByRole('article').filter({ hasText: 'What should be reviewed independently?' }).locator('.message-output') with timeout 5000ms
+      - waiting for locator('.child-history-panel').getByRole('log').getByRole('article').filter({ hasText: 'What should be reviewed independently?' }).locator('.message-output')
+        14 × locator resolved to <section class="message-output">…</section>
+           - unexpected value "none"
+
+
+      49 |     await expect(answer).toContainText('export const reviewed = true;');
+      50 |     await page.screenshot({ path: `/tmp/pane-hierarchy-${locale}-${width}-${theme}-${kind}.png`, animations: 'disabled' });
+    > 51 |     await expect(prompt).toHaveCSS('border-top-style', 'solid');
+         |                          ^
+      52 |     await expect(answer.locator('.message-output')).toHaveCSS('border-top-style', 'none');
+      53 |     const promptBounds = (await prompt.boundingBox())!, answerBounds = (await answer.boundingBox())!;
+      54 |     expect(promptBounds.x).toBeGreaterThan(answerBounds.x);
+        at /app/e2e/pane-message-hierarchy.spec.ts:51:26
+
+    Error Context: test-results/pane-message-hierarchy-en--c012a-ithout-changing-source-text-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/pane-message-hierarchy-en--c012a-ithout-changing-source-text-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/pane-message-hierarchy-en--c012a-ithout-changing-source-text-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  8 failed
+    [chromium] › e2e/pane-message-hierarchy.spec.ts:10:3 › en-1440-light-side › distinguishes a saved request from its plain response without changing source text 
+    [chromium] › e2e/pane-message-hierarchy.spec.ts:10:3 › en-1440-light-child › distinguishes a saved request from its plain response without changing source text 
+    [chromium] › e2e/pane-message-hierarchy.spec.ts:10:3 › fr-1440-dark-side › distinguishes a saved request from its plain response without changing source text 
+    [chromium] › e2e/pane-message-hierarchy.spec.ts:10:3 › fr-1440-dark-child › distinguishes a saved request from its plain response without changing source text 
+    [chromium] › e2e/pane-message-hierarchy.spec.ts:10:3 › fr-320-light-side › distinguishes a saved request from its plain response without changing source text 
+    [chromium] › e2e/pane-message-hierarchy.spec.ts:10:3 › fr-320-light-child › distinguishes a saved request from its plain response without changing source text 
+    [chromium] › e2e/pane-message-hierarchy.spec.ts:10:3 › en-390-dark-side › distinguishes a saved request from its plain response without changing source text 
+    [chromium] › e2e/pane-message-hierarchy.spec.ts:10:3 › en-390-dark-child › distinguishes a saved request from its plain response without changing source text 

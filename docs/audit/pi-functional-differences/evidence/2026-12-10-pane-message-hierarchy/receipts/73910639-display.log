@@ -1,0 +1,25 @@
+
+Running 8 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/pane-message-hierarchy.spec.ts:10:3 › en-1440-light-side › distinguishes a saved request from its plain response without changing source text (718ms)
+  ✓  2 [chromium] › e2e/pane-message-hierarchy.spec.ts:10:3 › en-1440-light-child › distinguishes a saved request from its plain response without changing source text (692ms)
+  ✓  3 [chromium] › e2e/pane-message-hierarchy.spec.ts:10:3 › fr-1440-dark-side › distinguishes a saved request from its plain response without changing source text (649ms)
+  ✓  4 [chromium] › e2e/pane-message-hierarchy.spec.ts:10:3 › fr-1440-dark-child › distinguishes a saved request from its plain response without changing source text (884ms)
+  ✘  5 [chromium] › e2e/pane-message-hierarchy.spec.ts:10:3 › fr-320-light-side › distinguishes a saved request from its plain response without changing source text (0ms)
+  ✘  6 [chromium] › e2e/pane-message-hierarchy.spec.ts:10:3 › fr-320-light-child › distinguishes a saved request from its plain response without changing source text (0ms)
+  ✓  7 [chromium] › e2e/pane-message-hierarchy.spec.ts:10:3 › en-390-dark-side › distinguishes a saved request from its plain response without changing source text (737ms)
+  ✓  8 [chromium] › e2e/pane-message-hierarchy.spec.ts:10:3 › en-390-dark-child › distinguishes a saved request from its plain response without changing source text (885ms)
+
+
+  1) [chromium] › e2e/pane-message-hierarchy.spec.ts:10:3 › fr-320-light-side › distinguishes a saved request from its plain response without changing source text 
+
+    Error: worker process exited unexpectedly (code=null, signal=SIGSEGV)
+
+  2) [chromium] › e2e/pane-message-hierarchy.spec.ts:10:3 › fr-320-light-child › distinguishes a saved request from its plain response without changing source text 
+
+    Error: worker process exited unexpectedly (code=null, signal=SIGSEGV)
+
+  2 failed
+    [chromium] › e2e/pane-message-hierarchy.spec.ts:10:3 › fr-320-light-side › distinguishes a saved request from its plain response without changing source text 
+    [chromium] › e2e/pane-message-hierarchy.spec.ts:10:3 › fr-320-light-child › distinguishes a saved request from its plain response without changing source text 
+  6 passed (14.7s)

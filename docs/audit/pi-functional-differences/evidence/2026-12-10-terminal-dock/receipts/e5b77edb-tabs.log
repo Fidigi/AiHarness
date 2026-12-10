@@ -1,0 +1,10 @@
+
+Running 5 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/terminal-input-lifetime.spec.ts:4:1 › serializes native terminal input and never replays an uncertain write (1.5s)
+  ✓  2 [chromium] › e2e/terminal-input-lifetime.spec.ts:44:1 › clears expired output, resumes retained UTF-8 boundaries and does not duplicate replay (1.5s)
+  ✓  3 [chromium] › e2e/terminal-input-lifetime.spec.ts:60:1 › refuses oversized restoration metadata before mounting or spawning a terminal (302ms)
+  ✓  4 [chromium] › e2e/terminal.spec.ts:5:3 › Terminal PTY du workspace › crée plusieurs onglets, envoie la saisie et restaure le terminal après rechargement (2.1s)
+  ✓  5 [chromium] › e2e/terminal.spec.ts:42:3 › Terminal PTY du workspace › ne monte jamais les onglets PTY d’un autre workspace (1.1s)
+
+  5 passed (8.3s)

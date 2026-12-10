@@ -1,0 +1,45 @@
+
+Running 1 test using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✘  1 [chromium] › e2e/subagent-lifecycle-live.spec.ts:83:1 › child history expands and copies the exact saved tool output without redispatch (12.2s)
+
+
+  1) [chromium] › e2e/subagent-lifecycle-live.spec.ts:83:1 › child history expands and copies the exact saved tool output without redispatch 
+
+    Error: expect(locator).toHaveCount(expected) failed
+
+    Locator:  getByRole('complementary', { name: 'Child agent history', exact: true }).locator('.reasoning-block')
+    Expected: 1
+    Received: 0
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveCount" getByRole('complementary', { name: 'Child agent history', exact: true }).locator('.reasoning-block') with timeout 5000ms
+      - waiting for getByRole('complementary', { name: 'Child agent history', exact: true }).locator('.reasoning-block')
+        14 × locator resolved to 0 elements
+           - unexpected value "0"
+
+
+      135 |     expect(await readFile(await download.path(), 'utf8')).toBe(complete);
+      136 |     const reasoning = pane.locator('.reasoning-block');
+    > 137 |     await expect(reasoning).toHaveCount(1);
+          |                             ^
+      138 |     await expect(reasoning.locator('pre')).toBeHidden();
+      139 |     await reasoning.locator('summary').press('Enter');
+      140 |     await expect(reasoning.locator('pre')).toHaveText(reasoningText);
+        at /app/e2e/subagent-lifecycle-live.spec.ts:137:29
+
+    Error Context: test-results/subagent-lifecycle-live-ch-c756c-l-output-without-redispatch-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/subagent-lifecycle-live-ch-c756c-l-output-without-redispatch-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/subagent-lifecycle-live-ch-c756c-l-output-without-redispatch-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/subagent-lifecycle-live.spec.ts:83:1 › child history expands and copies the exact saved tool output without redispatch 

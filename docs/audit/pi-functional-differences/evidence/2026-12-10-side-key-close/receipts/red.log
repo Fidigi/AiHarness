@@ -1,0 +1,51 @@
+
+Running 1 test using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✘  1 [chromium] › e2e/conversation-live.spec.ts:700:1 › family opens the empty native side pane without creating a conversation or stopping the parent (6.4s)
+
+
+  1) [chromium] › e2e/conversation-live.spec.ts:700:1 › family opens the empty native side pane without creating a conversation or stopping the parent 
+
+    Error: expect(locator).toBeFocused() failed
+
+    Locator:  getByRole('textbox', { name: 'Message composer', exact: true })
+    Expected: focused
+    Received: inactive
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toBeFocused" getByRole('textbox', { name: 'Message composer', exact: true }) with timeout 5000ms
+      - waiting for getByRole('textbox', { name: 'Message composer', exact: true })
+        14 × locator resolved to <textarea rows="1" aria-label="Message composer" placeholder="Type your message... (Provider: mock)">Keep the parent draft</textarea>
+           - unexpected value "inactive"
+
+
+      719 |     await page.keyboard.press('Enter');
+      720 |     await expect(pane).toHaveCount(0);
+    > 721 |     await expect(mainDraft).toBeFocused(); await expect(mainDraft).toHaveValue('Keep the parent draft');
+          |                             ^
+      722 |     expect(writes).toEqual([]);
+      723 |     expect((await state(page, id)).run.phase).toBe('streaming'); expect(calls.get(key)).toBe(1);
+      724 |   } finally { await gate(`${key}-finish`); }
+        at /app/e2e/conversation-live.spec.ts:721:29
+
+    attachment #1: canonical-failure-state (application/json) ──────────────────────────────────────
+    test-results/conversation-live-family-o-5f3db-tion-or-stopping-the-parent-chromium/attachments/canonical-failure-state-a13f7d82deb4034e300f27dae5c5fc13343dd174.json
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/conversation-live-family-o-5f3db-tion-or-stopping-the-parent-chromium/error-context.md
+
+    Error Context: test-results/conversation-live-family-o-5f3db-tion-or-stopping-the-parent-chromium/error-context.md
+
+    attachment #5: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/conversation-live-family-o-5f3db-tion-or-stopping-the-parent-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/conversation-live-family-o-5f3db-tion-or-stopping-the-parent-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/conversation-live.spec.ts:700:1 › family opens the empty native side pane without creating a conversation or stopping the parent 
