@@ -260,9 +260,14 @@ test.describe('Accessibilité des parcours majeurs', () => {
       await preview.click();
       await expect(preview).toHaveAttribute('aria-pressed', 'true');
       await expect(source).toHaveAttribute('aria-pressed', 'false');
-      await reader.locator('.viewer-path').focus(); await page.keyboard.press('Tab');
+      await reader.getByRole('tab', { name: 'hint.md', exact: true }).focus();
+      await page.keyboard.press('Tab');
       const maximize = reader.getByRole('button', { name: locale === 'en' ? 'Maximize file viewer' : 'Agrandir le viewer', exact: true });
       await expect(maximize).toBeFocused(); await expect(hint).toBeVisible();
+      await page.keyboard.press('Tab');
+      await expect(reader.getByRole('button', { name: locale === 'en' ? 'Close file hint.md' : 'Fermer le fichier hint.md', exact: true })).toBeFocused();
+      await page.keyboard.press('Shift+Tab');
+      await expect(maximize).toBeFocused();
       await page.keyboard.press('Enter');
       await expect(reader.getByRole('dialog')).toBeVisible();
       await page.keyboard.press('Escape');
@@ -299,8 +304,9 @@ test.describe('Accessibilité des parcours majeurs', () => {
       await expectAccessible(page, `icon utilities (${locale})`);
       await page.setViewportSize({ width: 960, height: 720 });
       await expectChatControlsToFit(page);
-      await reader.locator('.viewer-path').focus(); await page.keyboard.press('Tab');
-      await expect(hint).toBeVisible();
+      await reader.getByRole('tab', { name: 'binary.bin', exact: true }).focus();
+      await page.keyboard.press('Tab');
+      await expect(maximize).toBeFocused(); await expect(hint).toBeVisible();
       await page.setViewportSize({ width: 390, height: 844 });
       await expect(hint).toHaveCount(0);
     });
