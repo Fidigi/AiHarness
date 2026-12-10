@@ -25,7 +25,9 @@ export default function ConversationActions({ active, toggle, closeTop, previous
   useEscapeLayer(more, 'menu', close, trigger);
   const action = (label: string, icon: Parameters<typeof Icon>[0]['name'], run?: () => void, expanded?: boolean) =>
     <button type="button" className="toolbar-button" disabled={!run} aria-label={label} aria-expanded={expanded}
-      onClick={() => { if (more) close(); run?.(); }}><Icon name={icon} /></button>;
+      onClick={() => { if (more) close(); run?.(); }}><Icon name={icon} />
+      {more && <span className="conversation-action-label" aria-hidden="true">{label}</span>}
+    </button>;
   return <div className="conversation-actions" onBlur={event => {
     if (!event.currentTarget.contains(event.relatedTarget)) setMore(false);
   }}>
