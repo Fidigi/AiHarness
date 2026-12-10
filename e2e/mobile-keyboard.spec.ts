@@ -137,6 +137,9 @@ for (const scenario of [
       await composer.fill('Keyboard layout check');
       await expect(chat).toHaveAttribute('data-mobile-keyboard', 'false');
       await expect(page.getByRole('combobox', { name: 'Select the model', exact: true })).toBeVisible();
+      await expect(chat.getByText('Keep the mobile composer usable.', { exact: true })).toBeInViewport({ ratio: 1 });
+      await expect(chat.getByText('Send, attachments and MCP navigation remain available.', { exact: true })).toBeInViewport({ ratio: 1 });
+      await expect(composer).toBeFocused();
       await capture(page, `keyboard-expanded-${scenario.name}.png`);
 
       // Toolbar movement and scroll-only panning are not keyboard detection.
@@ -195,7 +198,9 @@ for (const scenario of [
         await expect(model).toBeVisible(); await expect(model).toBeFocused();
         await composer.focus();
       }
-      // Active Queue/Stop controls are retained, and /mcp is local navigation.
+      // Reflow preserves the exact draft; only the explicit Enter starts a run.
+      await expect(composer).toHaveValue('Keyboard layout check');
+      expect(api.requests.some(request => request.path === '/api/agent/runs' && request.method === 'POST')).toBe(false);
       await composer.press('Enter');
       await expect(page.getByRole('button', { name: 'Stop model', exact: true })).toBeVisible();
       await composer.fill('Queued keyboard check');
