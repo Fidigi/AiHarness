@@ -1,0 +1,1702 @@
+{
+  "scope": "Fixed-input REL-01 selected product cases, not a flake-rate estimate or a CI gate.",
+  "plan": {
+    "declaredUTC": "2026-12-10T20:53:06.614Z",
+    "criterion": "REL-01",
+    "purpose": "Focused same-source order/load control; complement §50 owner and §64 full campaigns. Not an ordinary CI gate or a repair/retry.",
+    "frozenImageSource": "4973cad1444d3a5878d296717e0be42f3e4de25a",
+    "frozenImageSourceTree": "5f223a5cbd90fda4bbc306c08ed46f346e4f52b2",
+    "reviewHead": "b6c235baf8a46059c4781dc42809732b4deadb48",
+    "image": "sha256:6f151a684702cc5b83b76a4a0a86e68430761ba007b3be65d200d95cbb471da7",
+    "owner": "packages/cli/src/cli/keybindings-process.test.ts",
+    "cases": [
+      "regular: real help honors explicit native pass-through without submitting the old draft",
+      "fullscreen: real help honors explicit native pass-through without submitting the old draft"
+    ],
+    "ownerFileSHA256": "7577d1c5373ef4a2461e3164f2ff1bb2661703a8252b329b2b1265aff330c674",
+    "emittedCLIEntrySHA256": "c4f47e8eeb90d8dc72f29226f44217028d26461959e464387065331243bc6acd",
+    "installedVitestRunnerSHA256": "950469eb28cec3faa51f30c3203e1ab3099b54a52e3282b05f388930e7769717",
+    "slots": [
+      [
+        "01",
+        "reference",
+        "default"
+      ],
+      [
+        "02",
+        "loaded",
+        "reverse"
+      ],
+      [
+        "03",
+        "loaded",
+        "default"
+      ],
+      [
+        "04",
+        "reference",
+        "reverse"
+      ],
+      [
+        "05",
+        "reference",
+        "reverse"
+      ],
+      [
+        "06",
+        "loaded",
+        "default"
+      ],
+      [
+        "07",
+        "loaded",
+        "reverse"
+      ],
+      [
+        "08",
+        "reference",
+        "default"
+      ],
+      [
+        "09",
+        "loaded",
+        "default"
+      ],
+      [
+        "10",
+        "reference",
+        "default"
+      ],
+      [
+        "11",
+        "reference",
+        "reverse"
+      ],
+      [
+        "12",
+        "loaded",
+        "reverse"
+      ]
+    ],
+    "plannedProductCaseExecutions": 24,
+    "excludedFileRegistrationsPerSlot": 21,
+    "syntheticAdmission": "One loaded reverse slot of 23 synthetic registrations with 2 selected trivial statements; require reverse native timestamp order or stop before product test. No test-result promotion.",
+    "sequence": {
+      "mode": "default order or --sequence.shuffle.tests",
+      "seed": 2,
+      "seedInactiveInDefault": true,
+      "actualOrderAuthority": "native per-case diagnostic startTime, not JSON array order"
+    },
+    "resources": {
+      "serial": true,
+      "cpus": 2,
+      "ramAndSwapBytes": 8589934592,
+      "shmBytes": 1073741824,
+      "pidLimit": 512,
+      "network": "none",
+      "workerCount": 1,
+      "retry": 0,
+      "witness": "loaded only: independent single Bash builtin CPU loop in product cgroup; record PID/start ticks/state and tick progression every nominal 100ms plus readiness and termination; require same live identity, terminal SIGTERM after runner close, positive CPU consumption and no gap in sampled progress >2s. Record cgroup usage/throttling; host/caches not controlled."
+    },
+    "stops": {
+      "runnerSeconds": 80,
+      "childJoinGraceSeconds": 8,
+      "hostStartTimeoutSeconds": 110,
+      "slotDiskReceiptBytes": 16777216,
+      "overallHostSeconds": 1800,
+      "policy": "Keep all native failures, partial/absent outputs and unreported selected cases. Failed synthetic admission or unsafe/stuck infrastructure stops before further slots. No replacement failures, second image, config/JIT/deadline changes, build or hosted run."
+    },
+    "interpretation": "Finite per-candidate/stratum counts, with illustrative idealized binomial 95% Wilson intervals and assumptions; no population rate or causal claim from a clean sample."
+  },
+  "preexecutionHashes": {
+    "plan.json": "c5493db3c20bffab3588563b2aa9e3edbf06b83da647de146b8c21dc19ac55d6",
+    "launch.sh": "35aa7434cdb4af1ce4107c020b9e5ec0e28e89e822341bbf81a98ed56f087494",
+    "supervise.py": "d60332a72d407b200d51ac16f16955335085d8c6a59a14a07f3f04db78384876",
+    "selection.test.ts": "cdfd767c1d838d9f5d3b7bbf2548c7b2d73250ab314c79013b50077452bac0c5"
+  },
+  "readerSHA256": "70f0efcc1058cad98177745a705de580c92498ca8b0491af8dc28304f8e04b6f",
+  "preflightFailure": {
+    "exit": 127,
+    "classification": "host driver attempted nonexistent python3 before container creation; no slot admitted; only host metadata parser changed to Node",
+    "hashes": {
+      "campaign.exit": "743c7850cccfba5e53a9002663ec1ddd1079315a98bdbfdde10e6044f56abefe",
+      "campaign.log": "52bb9b182730565f4376c61f90918f67e3b4d0bcde5897bb33ed14ad5fc0dd53",
+      "campaign.pid": "1a7396744bd75372173b9f2ec2f17ad7bf71124569be39115d3be1137dfe3e2c",
+      "launch.sh": "4d18bdc84dc874736949be56d5877de649b362fd6febf207de47b2052346b3d2",
+      "predeclared.sha": "c3ed0b1ae832d9a1c4eb832631b70607aaea2ae3185e725d2f72623158690ffa"
+    },
+    "correctedDeclaredUTC": "2026-12-10T20:53:43Z"
+  },
+  "initialReaderFailure": {
+    "exit": 1,
+    "classification": "metadata assertion expected missing-case list to be a number; corrected assertion against the installed accounting contract; no test rerun",
+    "hashes": {
+      "result.json": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "review.err": "451771422f91454644eee00f5066d56235bc9178241f281a3576323f4f93ed2d",
+      "review.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+      "review.mjs": "ea975d76d320d312a2d5bf66734063aec76ef98de194d8d53383cf217020efcd"
+    }
+  },
+  "orderExpectationFailure": {
+    "exit": 1,
+    "classification": "slot 05 requested the same seeded shuffle but native starts recorded the default order; actual strata are 4/2/3/3, not 3/3/3/3. Retain the deviation; seed reproducibility and its cause are unresolved. No test rerun.",
+    "hashes": {
+      "result.json": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "review.err": "f773666201653f1f18ec5664bfca9d128fa8561bee451d366bdb883e5e38e2b7",
+      "review.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+      "review.mjs": "0b97b1c6fb0c1a7e1e0d3fd998df5db772219a3444ffe1b21092db981dd16018"
+    }
+  },
+  "calibration": {
+    "slot": "calibration",
+    "load": "loaded",
+    "order": "reverse",
+    "runOpenedAt": "2026-12-10T20:53:43.925003411Z",
+    "runClosedAt": "2026-12-10T20:53:44.681450622Z",
+    "invocationId": "437e8b1b-d290-4ed3-aa3b-c18556026817",
+    "profile": {
+      "seed": 2,
+      "shuffleTests": true,
+      "observedOrder": "reverse",
+      "matchesRequestedOrder": true
+    },
+    "native": {
+      "kind": "runner-close",
+      "ns": 661848626,
+      "code": 0,
+      "signal": null,
+      "cpu": {
+        "usage_usec": 1015630,
+        "user_usec": 919453,
+        "system_usec": 96177,
+        "nice_usec": 0,
+        "nr_periods": 7,
+        "nr_throttled": 1,
+        "throttled_usec": 20128,
+        "nr_bursts": 0,
+        "burst_usec": 0
+      },
+      "durationMs": 405.946953
+    },
+    "dockerExit": 0,
+    "oomKilled": false,
+    "plannedSelected": 2,
+    "passed": 2,
+    "failed": 0,
+    "excludedPerNameFilter": 21,
+    "unreportedSelected": 0,
+    "unhandledErrors": 0,
+    "cases": [
+      {
+        "title": "fullscreen: real help honors explicit native pass-through without submitting the old draft",
+        "state": "passed",
+        "id": "-1680648000_0_18",
+        "durationMs": 31.298102,
+        "startTime": 1796936024596,
+        "retryCount": 0,
+        "repeatCount": 0,
+        "failureClass": null
+      },
+      {
+        "title": "regular: real help honors explicit native pass-through without submitting the old draft",
+        "state": "passed",
+        "id": "-1680648000_0_8",
+        "durationMs": 31.90091199999999,
+        "startTime": 1796936024627,
+        "retryCount": 0,
+        "repeatCount": 0,
+        "failureClass": null
+      }
+    ],
+    "pty": null,
+    "samples": 5,
+    "throttledPeriods": 1,
+    "cgroupUsageMs": 744.098,
+    "witness": {
+      "pid": 9,
+      "startTicks": 18885123,
+      "firstRunnerCpuTicks": 23,
+      "lastRunnerCpuTicks": 61,
+      "clkTck": 100,
+      "maxObservedNoGrowthMs": 105.408644,
+      "retirementExit": -15
+    },
+    "rawFileSHA256": {
+      "client.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "co-tenants.txt": "9723e2d38ecf96b0a74bc665235fe2485efd7b2892e22c066cfe0bc0b5d8591f",
+      "console.log": "d2d5a400fecb3e6bec6b215acab1be9b3eb92140a9d8e956280085d89a0561f0",
+      "container.json": "3080e1e0df480b401b2f4e6d87307336cefe479dfb3544c5e1b34ae0e935abdd",
+      "copy-native.err": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "copy-observer.err": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "id": "19b3020f8f1da4a33bb8c47cb284af85e8d14f6376cd7afb0eb210810c82fb86",
+      "observer.jsonl": "a95e8d3893e9d74ad8e87320f74a2b56e240e5a979e5ed73f22f40f1505f48d4",
+      "outcomes.json": "8e3bbe98170bd20070379dbe3c0019a22cdae07e9dcf8916190471c4db5bad41",
+      "progress.jsonl": "a0ef20136b0b5a674382d03c7ff24bed8f53443ab752b02f2e4140dff262078e",
+      "removal.log": "eaa99bfb3be0831d5936ed3792d9e3e35a48846d651267eb53612efc38a71ca4",
+      "vitest.json": "c3afdbdb47b60a0f8249c68422512dcc7ccb011be2653e9abd19947c34925304"
+    }
+  },
+  "slots": [
+    {
+      "slot": "01",
+      "load": "reference",
+      "order": "default",
+      "runOpenedAt": "2026-12-10T20:53:44.957226819Z",
+      "runClosedAt": "2026-12-10T20:53:48.71151245Z",
+      "invocationId": "bb119833-e4b9-4fae-a8a9-2979216af076",
+      "profile": {
+        "seed": 2,
+        "shuffleTests": false,
+        "observedOrder": "default",
+        "matchesRequestedOrder": true
+      },
+      "native": {
+        "kind": "runner-close",
+        "ns": 3669407552,
+        "code": 0,
+        "signal": null,
+        "cpu": {
+          "usage_usec": 3315758,
+          "user_usec": 2691388,
+          "system_usec": 624370,
+          "nice_usec": 0,
+          "nr_periods": 37,
+          "nr_throttled": 0,
+          "throttled_usec": 0,
+          "nr_bursts": 0,
+          "burst_usec": 0
+        },
+        "durationMs": 3669.025866
+      },
+      "dockerExit": 0,
+      "oomKilled": false,
+      "plannedSelected": 2,
+      "passed": 2,
+      "failed": 0,
+      "excludedPerNameFilter": 21,
+      "unreportedSelected": 0,
+      "unhandledErrors": 0,
+      "cases": [
+        {
+          "title": "regular: real help honors explicit native pass-through without submitting the old draft",
+          "state": "passed",
+          "id": "1675004559_0_8",
+          "durationMs": 839.15465,
+          "startTime": 1796936026898,
+          "retryCount": 0,
+          "repeatCount": 0,
+          "failureClass": null
+        },
+        {
+          "title": "fullscreen: real help honors explicit native pass-through without submitting the old draft",
+          "state": "passed",
+          "id": "1675004559_0_18",
+          "durationMs": 841.312136,
+          "startTime": 1796936027737,
+          "retryCount": 0,
+          "repeatCount": 0,
+          "failureClass": null
+        }
+      ],
+      "pty": [
+        {
+          "mode": "fullscreen",
+          "exit": {
+            "exitCode": 0,
+            "signal": 0
+          }
+        },
+        {
+          "mode": "regular",
+          "exit": {
+            "exitCode": 0,
+            "signal": 0
+          }
+        }
+      ],
+      "samples": 37,
+      "throttledPeriods": 0,
+      "cgroupUsageMs": 3287.232,
+      "witness": null,
+      "rawFileSHA256": {
+        "client.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "co-tenants.txt": "9723e2d38ecf96b0a74bc665235fe2485efd7b2892e22c066cfe0bc0b5d8591f",
+        "console.log": "db26c9596ef26aa115231ccceeed3346989ed69a784482bfc8e139f0c81ff73c",
+        "container.json": "092441b910fe662d40a419e2e98ad96fb6e60b2e6920219193daac0f73c85baf",
+        "copy-native.err": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "copy-observer.err": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "id": "71084958c63321362e676d37311ea8dd7fbed0bc0ce32966bc1c2abc9e8f71bf",
+        "observer.jsonl": "44ee84385110de0f948e735c5d70fbf971607e07c3743ccb08c54abea923fe99",
+        "outcomes.json": "d4b9e661ff055e5c43ac1aaac053a8a29d726263818d468963e4409c300ec34a",
+        "progress.jsonl": "69bbab8d092d90f7b41dd3be0c22613713dc1c0ef7fceda97a5fa6b740654142",
+        "pty/aih-keybindings-[literal]-EeFuZX-fullscreen/configuration.json": "35f56acc84502c5faf058fdc40cf0e7e57d79116d8376b3098c9941e5bc7a63b",
+        "pty/aih-keybindings-[literal]-EeFuZX-fullscreen/exit.json": "b33485f1221b5e88b941d0b6fb41db1130b079c86dd2524ea0e3b9a44b559361",
+        "pty/aih-keybindings-[literal]-EeFuZX-fullscreen/terminal.plain.txt": "4ff95d742e9631062bba20a92ce4e32822b225e41a5ae6119dde5e2920030780",
+        "pty/aih-keybindings-[literal]-EeFuZX-fullscreen/terminal.raw.txt": "fef97a09ab778aacc51b0eb2ab79a3a5a783f9b0f17857854bf5ef2dcec79b9f",
+        "pty/aih-keybindings-[literal]-jVpm45-regular/configuration.json": "35f56acc84502c5faf058fdc40cf0e7e57d79116d8376b3098c9941e5bc7a63b",
+        "pty/aih-keybindings-[literal]-jVpm45-regular/exit.json": "b33485f1221b5e88b941d0b6fb41db1130b079c86dd2524ea0e3b9a44b559361",
+        "pty/aih-keybindings-[literal]-jVpm45-regular/terminal.plain.txt": "9518356f5fd21f5d60c2b6cc2fa67ef7ff0198ee750f15320eb9c2393943186d",
+        "pty/aih-keybindings-[literal]-jVpm45-regular/terminal.raw.txt": "1d2b50ef6c0b0e9b8cc7241cb06dd4aa645ca8a30015dcbeaa7ca6ff2731c44d",
+        "removal.log": "5e03353182979248ea981edec4fee6b089e070f3e7233604fdea47b8f818305f",
+        "vitest.json": "eb066fe4ea5151dd02c7941ad50c569c18175ff5f790494ea6c6e9707f69daac"
+      }
+    },
+    {
+      "slot": "02",
+      "load": "loaded",
+      "order": "reverse",
+      "runOpenedAt": "2026-12-10T20:53:48.975010776Z",
+      "runClosedAt": "2026-12-10T20:53:52.872607121Z",
+      "invocationId": "4909d702-a900-4825-8161-13118c5296b7",
+      "profile": {
+        "seed": 2,
+        "shuffleTests": true,
+        "observedOrder": "reverse",
+        "matchesRequestedOrder": true
+      },
+      "native": {
+        "kind": "runner-close",
+        "ns": 3798700886,
+        "code": 0,
+        "signal": null,
+        "cpu": {
+          "usage_usec": 6632419,
+          "user_usec": 6028455,
+          "system_usec": 603963,
+          "nice_usec": 0,
+          "nr_periods": 38,
+          "nr_throttled": 21,
+          "throttled_usec": 345456,
+          "nr_bursts": 0,
+          "burst_usec": 0
+        },
+        "durationMs": 3537.770294
+      },
+      "dockerExit": 0,
+      "oomKilled": false,
+      "plannedSelected": 2,
+      "passed": 2,
+      "failed": 0,
+      "excludedPerNameFilter": 21,
+      "unreportedSelected": 0,
+      "unhandledErrors": 0,
+      "cases": [
+        {
+          "title": "fullscreen: real help honors explicit native pass-through without submitting the old draft",
+          "state": "passed",
+          "id": "1675004559_0_18",
+          "durationMs": 826.639608,
+          "startTime": 1796936031159,
+          "retryCount": 0,
+          "repeatCount": 0,
+          "failureClass": null
+        },
+        {
+          "title": "regular: real help honors explicit native pass-through without submitting the old draft",
+          "state": "passed",
+          "id": "1675004559_0_8",
+          "durationMs": 822.8569560000001,
+          "startTime": 1796936031986,
+          "retryCount": 0,
+          "repeatCount": 0,
+          "failureClass": null
+        }
+      ],
+      "pty": [
+        {
+          "mode": "fullscreen",
+          "exit": {
+            "exitCode": 0,
+            "signal": 0
+          }
+        },
+        {
+          "mode": "regular",
+          "exit": {
+            "exitCode": 0,
+            "signal": 0
+          }
+        }
+      ],
+      "samples": 36,
+      "throttledPeriods": 21,
+      "cgroupUsageMs": 6356.67,
+      "witness": {
+        "pid": 9,
+        "startTicks": 18885628,
+        "firstRunnerCpuTicks": 24,
+        "lastRunnerCpuTicks": 346,
+        "clkTck": 100,
+        "maxObservedNoGrowthMs": 105.676049,
+        "retirementExit": -15
+      },
+      "rawFileSHA256": {
+        "client.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "co-tenants.txt": "9723e2d38ecf96b0a74bc665235fe2485efd7b2892e22c066cfe0bc0b5d8591f",
+        "console.log": "c83846114208b450b4bbb902e5631d51af60cf49435a78221de9fa866a1dcf7a",
+        "container.json": "0d46ea0ed581557b93b20cfe1668617c3557ebfef10c61f907b88ded8d259b6b",
+        "copy-native.err": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "copy-observer.err": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "id": "84a3624dfa31774a2616e377940a68a0e832f45817b55ad4869e3b347ae7d2ec",
+        "observer.jsonl": "73d66514e0a612c029b842f005fc67ca410ae5ff7207644b1714dce0aef688c0",
+        "outcomes.json": "7df32d7c7cc333dfb9b46d2e3b0afefad4e0880c4c57287b6b0ab357361bb3b8",
+        "progress.jsonl": "5b9204bdc9b3efc27171a65dd0d9a937f8817f5eb80f1a88da0ef1cd12d79525",
+        "pty/aih-keybindings-[literal]-TMhyYa-fullscreen/configuration.json": "35f56acc84502c5faf058fdc40cf0e7e57d79116d8376b3098c9941e5bc7a63b",
+        "pty/aih-keybindings-[literal]-TMhyYa-fullscreen/exit.json": "b33485f1221b5e88b941d0b6fb41db1130b079c86dd2524ea0e3b9a44b559361",
+        "pty/aih-keybindings-[literal]-TMhyYa-fullscreen/terminal.plain.txt": "b237dc28498b152ec0cb4919b240a10f7dc90b2ac531c10a6cc0a56901a4bf03",
+        "pty/aih-keybindings-[literal]-TMhyYa-fullscreen/terminal.raw.txt": "6e77e60bfaefe92559dafa3245b01a0eda815107f80a24d53e38311de9f074e0",
+        "pty/aih-keybindings-[literal]-sASGTL-regular/configuration.json": "35f56acc84502c5faf058fdc40cf0e7e57d79116d8376b3098c9941e5bc7a63b",
+        "pty/aih-keybindings-[literal]-sASGTL-regular/exit.json": "b33485f1221b5e88b941d0b6fb41db1130b079c86dd2524ea0e3b9a44b559361",
+        "pty/aih-keybindings-[literal]-sASGTL-regular/terminal.plain.txt": "185144ec9c52e445c2196dca3b29d81c07e4b4329c3b1dc39d155e5ab975aeb5",
+        "pty/aih-keybindings-[literal]-sASGTL-regular/terminal.raw.txt": "163e57620da7a62705d9be9e37befb8823d5cab5993edf442cff43fd69e38068",
+        "removal.log": "bb74f9300389dc50993fe611a20a3a8d95167d755f2110cc8dc30b3462056ce0",
+        "vitest.json": "535481b91e1ffec1b0a0527dc0bec95d54a0fd8781758d59f065eea7922c90cf"
+      }
+    },
+    {
+      "slot": "03",
+      "load": "loaded",
+      "order": "default",
+      "runOpenedAt": "2026-12-10T20:53:53.121240878Z",
+      "runClosedAt": "2026-12-10T20:53:57.113250512Z",
+      "invocationId": "a206ccb7-256f-48b7-b4be-83220f59dbb3",
+      "profile": {
+        "seed": 2,
+        "shuffleTests": false,
+        "observedOrder": "default",
+        "matchesRequestedOrder": true
+      },
+      "native": {
+        "kind": "runner-close",
+        "ns": 3912893355,
+        "code": 0,
+        "signal": null,
+        "cpu": {
+          "usage_usec": 6786780,
+          "user_usec": 6219614,
+          "system_usec": 567165,
+          "nice_usec": 0,
+          "nr_periods": 40,
+          "nr_throttled": 24,
+          "throttled_usec": 305665,
+          "nr_bursts": 0,
+          "burst_usec": 0
+        },
+        "durationMs": 3654.147746
+      },
+      "dockerExit": 0,
+      "oomKilled": false,
+      "plannedSelected": 2,
+      "passed": 2,
+      "failed": 0,
+      "excludedPerNameFilter": 21,
+      "unreportedSelected": 0,
+      "unhandledErrors": 0,
+      "cases": [
+        {
+          "title": "regular: real help honors explicit native pass-through without submitting the old draft",
+          "state": "passed",
+          "id": "1675004559_0_8",
+          "durationMs": 826.4654650000002,
+          "startTime": 1796936035288,
+          "retryCount": 0,
+          "repeatCount": 0,
+          "failureClass": null
+        },
+        {
+          "title": "fullscreen: real help honors explicit native pass-through without submitting the old draft",
+          "state": "passed",
+          "id": "1675004559_0_18",
+          "durationMs": 871.3446009999998,
+          "startTime": 1796936036115,
+          "retryCount": 0,
+          "repeatCount": 0,
+          "failureClass": null
+        }
+      ],
+      "pty": [
+        {
+          "mode": "regular",
+          "exit": {
+            "exitCode": 0,
+            "signal": 0
+          }
+        },
+        {
+          "mode": "fullscreen",
+          "exit": {
+            "exitCode": 0,
+            "signal": 0
+          }
+        }
+      ],
+      "samples": 37,
+      "throttledPeriods": 24,
+      "cgroupUsageMs": 6514.564,
+      "witness": {
+        "pid": 9,
+        "startTicks": 18886041,
+        "firstRunnerCpuTicks": 24,
+        "lastRunnerCpuTicks": 357,
+        "clkTck": 100,
+        "maxObservedNoGrowthMs": 106.04586,
+        "retirementExit": -15
+      },
+      "rawFileSHA256": {
+        "client.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "co-tenants.txt": "9723e2d38ecf96b0a74bc665235fe2485efd7b2892e22c066cfe0bc0b5d8591f",
+        "console.log": "b0f131226dfa2e15851e0754065e1fa730f452b7a844665aa4890222bc0c96de",
+        "container.json": "daafe553dd06e87af1d75a07caa9c822bef4d4a803f187774765130ee1e1b86e",
+        "copy-native.err": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "copy-observer.err": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "id": "5c03dabe3f9b05b25c30445b4ffab36b2e99088a0b8606d7d6a8088f612a4cb6",
+        "observer.jsonl": "5f03b12d166c63958fee7d8bb2cbd1ddbf5da3c48612ff92aca6b7f9e3e74fda",
+        "outcomes.json": "abd1b0553ae54169f8774d39ccc2ce27b91fe2c54c347db2bd88183bce7c2376",
+        "progress.jsonl": "ab658691a518c89baccb232451950781d307ff9fb68b96d6a7eed372f29b8ed3",
+        "pty/aih-keybindings-[literal]-EVHtgQ-regular/configuration.json": "35f56acc84502c5faf058fdc40cf0e7e57d79116d8376b3098c9941e5bc7a63b",
+        "pty/aih-keybindings-[literal]-EVHtgQ-regular/exit.json": "b33485f1221b5e88b941d0b6fb41db1130b079c86dd2524ea0e3b9a44b559361",
+        "pty/aih-keybindings-[literal]-EVHtgQ-regular/terminal.plain.txt": "383ff620e6ada5a2389118c0ec518f59ee02accadf64ffaad0ef5c9f289f683e",
+        "pty/aih-keybindings-[literal]-EVHtgQ-regular/terminal.raw.txt": "c5b8f78ab80d8a2993d3a5b2bd5f641575001b92f76a3134efea628a5397af9f",
+        "pty/aih-keybindings-[literal]-PSfgkR-fullscreen/configuration.json": "35f56acc84502c5faf058fdc40cf0e7e57d79116d8376b3098c9941e5bc7a63b",
+        "pty/aih-keybindings-[literal]-PSfgkR-fullscreen/exit.json": "b33485f1221b5e88b941d0b6fb41db1130b079c86dd2524ea0e3b9a44b559361",
+        "pty/aih-keybindings-[literal]-PSfgkR-fullscreen/terminal.plain.txt": "744286033602653e6c3e501eb61439bf5952556c944dab0f1d3dec1728324fd2",
+        "pty/aih-keybindings-[literal]-PSfgkR-fullscreen/terminal.raw.txt": "29c08574e938a95634deb729d6a3f88cd8893cdafa86630fab0cc3497e40e9ba",
+        "removal.log": "5e61cd21c547b235d8da797ed44498068e31de567bfe5fec776b4b680b21a3d3",
+        "vitest.json": "116183cc5e06c6ee2776638e415ba36fda2dbaeb839b6d41be9c14501970ee8b"
+      }
+    },
+    {
+      "slot": "04",
+      "load": "reference",
+      "order": "reverse",
+      "runOpenedAt": "2026-12-10T20:53:57.379587411Z",
+      "runClosedAt": "2026-12-10T20:54:00.903449269Z",
+      "invocationId": "71e354f1-1a7b-4cd1-8066-d43b7a1c0613",
+      "profile": {
+        "seed": 2,
+        "shuffleTests": true,
+        "observedOrder": "reverse",
+        "matchesRequestedOrder": true
+      },
+      "native": {
+        "kind": "runner-close",
+        "ns": 3432708353,
+        "code": 0,
+        "signal": null,
+        "cpu": {
+          "usage_usec": 3251781,
+          "user_usec": 2540926,
+          "system_usec": 710854,
+          "nice_usec": 0,
+          "nr_periods": 34,
+          "nr_throttled": 0,
+          "throttled_usec": 0,
+          "nr_bursts": 0,
+          "burst_usec": 0
+        },
+        "durationMs": 3432.30728
+      },
+      "dockerExit": 0,
+      "oomKilled": false,
+      "plannedSelected": 2,
+      "passed": 2,
+      "failed": 0,
+      "excludedPerNameFilter": 21,
+      "unreportedSelected": 0,
+      "unhandledErrors": 0,
+      "cases": [
+        {
+          "title": "fullscreen: real help honors explicit native pass-through without submitting the old draft",
+          "state": "passed",
+          "id": "1675004559_0_18",
+          "durationMs": 840.42434,
+          "startTime": 1796936039153,
+          "retryCount": 0,
+          "repeatCount": 0,
+          "failureClass": null
+        },
+        {
+          "title": "regular: real help honors explicit native pass-through without submitting the old draft",
+          "state": "passed",
+          "id": "1675004559_0_8",
+          "durationMs": 779.7840190000002,
+          "startTime": 1796936039994,
+          "retryCount": 0,
+          "repeatCount": 0,
+          "failureClass": null
+        }
+      ],
+      "pty": [
+        {
+          "mode": "regular",
+          "exit": {
+            "exitCode": 0,
+            "signal": 0
+          }
+        },
+        {
+          "mode": "fullscreen",
+          "exit": {
+            "exitCode": 0,
+            "signal": 0
+          }
+        }
+      ],
+      "samples": 35,
+      "throttledPeriods": 0,
+      "cgroupUsageMs": 3222.522,
+      "witness": null,
+      "rawFileSHA256": {
+        "client.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "co-tenants.txt": "9723e2d38ecf96b0a74bc665235fe2485efd7b2892e22c066cfe0bc0b5d8591f",
+        "console.log": "21a5d981a1294da725b5fd866f3d35fafd01f1c521aea10bc45d480c1fedac7f",
+        "container.json": "11920b618e5ee5b6c889dc9843b7d4cc282b5e53772e2c3591f8dbb99dca5711",
+        "copy-native.err": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "copy-observer.err": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "id": "b2499bcb0ae232d42e404f50e0dcdb98b4e61d8aa486e0c23422b4082830ab9c",
+        "observer.jsonl": "abff42ddf00b8aef7e94ddd514ca3494d7b744fcfea49e8782f4e3b875cb1298",
+        "outcomes.json": "854f4c50cde258e726dd698ddbb27df1ff1eb0951e322946278a2db85e5f8888",
+        "progress.jsonl": "bf99441e7ceb74e80b9c91f30231b3d00a17cfc15e84ddda783022a025136099",
+        "pty/aih-keybindings-[literal]-Z38BF3-regular/configuration.json": "35f56acc84502c5faf058fdc40cf0e7e57d79116d8376b3098c9941e5bc7a63b",
+        "pty/aih-keybindings-[literal]-Z38BF3-regular/exit.json": "b33485f1221b5e88b941d0b6fb41db1130b079c86dd2524ea0e3b9a44b559361",
+        "pty/aih-keybindings-[literal]-Z38BF3-regular/terminal.plain.txt": "793c6022c39d5259d28aeeadfec243303bd41c6e385c0f6098ae62d67d650a2d",
+        "pty/aih-keybindings-[literal]-Z38BF3-regular/terminal.raw.txt": "bd6b23a0221ef208a2e0ee5c4dbc085c9eb9c9edbcd32b57967eadb4d47de66d",
+        "pty/aih-keybindings-[literal]-mRDE6c-fullscreen/configuration.json": "35f56acc84502c5faf058fdc40cf0e7e57d79116d8376b3098c9941e5bc7a63b",
+        "pty/aih-keybindings-[literal]-mRDE6c-fullscreen/exit.json": "b33485f1221b5e88b941d0b6fb41db1130b079c86dd2524ea0e3b9a44b559361",
+        "pty/aih-keybindings-[literal]-mRDE6c-fullscreen/terminal.plain.txt": "42a570a4c86c073e0fe86a1d178cc9a0c6ae1e528bbfe459867db5ff22abeb8b",
+        "pty/aih-keybindings-[literal]-mRDE6c-fullscreen/terminal.raw.txt": "bf78089c026ff206ed85b55a5e9ac2bcbe3eb8d18850b9ea6f096a79f397444c",
+        "removal.log": "2d2f8e58d001971aedacd4d8d34d4f9451c4f53b2994bf9b7d2cbae7d0637b4b",
+        "vitest.json": "04f37fd8b50dee8d5d3e83639e23a85d2123e0aca9a3bb88eaff68c677b89511"
+      }
+    },
+    {
+      "slot": "05",
+      "load": "reference",
+      "order": "reverse",
+      "runOpenedAt": "2026-12-10T20:54:01.179113426Z",
+      "runClosedAt": "2026-12-10T20:54:02.89116555Z",
+      "invocationId": "2070d588-6d0e-49af-b1d0-7f02fd534963",
+      "profile": {
+        "seed": 2,
+        "shuffleTests": true,
+        "observedOrder": "default",
+        "matchesRequestedOrder": false
+      },
+      "native": {
+        "kind": "runner-close",
+        "ns": 3355198720,
+        "code": 0,
+        "signal": null,
+        "cpu": {
+          "usage_usec": 3242481,
+          "user_usec": 2663326,
+          "system_usec": 579155,
+          "nice_usec": 0,
+          "nr_periods": 34,
+          "nr_throttled": 0,
+          "throttled_usec": 0,
+          "nr_bursts": 0,
+          "burst_usec": 0
+        },
+        "durationMs": 3354.817986
+      },
+      "dockerExit": 0,
+      "oomKilled": false,
+      "plannedSelected": 2,
+      "passed": 2,
+      "failed": 0,
+      "excludedPerNameFilter": 21,
+      "unreportedSelected": 0,
+      "unhandledErrors": 0,
+      "cases": [
+        {
+          "title": "regular: real help honors explicit native pass-through without submitting the old draft",
+          "state": "passed",
+          "id": "1675004559_0_8",
+          "durationMs": 780.8241320000002,
+          "startTime": 1796936042067,
+          "retryCount": 0,
+          "repeatCount": 0,
+          "failureClass": null
+        },
+        {
+          "title": "fullscreen: real help honors explicit native pass-through without submitting the old draft",
+          "state": "passed",
+          "id": "1675004559_0_18",
+          "durationMs": 841.337565,
+          "startTime": 1796936042962,
+          "retryCount": 0,
+          "repeatCount": 0,
+          "failureClass": null
+        }
+      ],
+      "pty": [
+        {
+          "mode": "regular",
+          "exit": {
+            "exitCode": 0,
+            "signal": 0
+          }
+        },
+        {
+          "mode": "fullscreen",
+          "exit": {
+            "exitCode": 0,
+            "signal": 0
+          }
+        }
+      ],
+      "samples": 34,
+      "throttledPeriods": 0,
+      "cgroupUsageMs": 3211.75,
+      "witness": null,
+      "rawFileSHA256": {
+        "client.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "co-tenants.txt": "9723e2d38ecf96b0a74bc665235fe2485efd7b2892e22c066cfe0bc0b5d8591f",
+        "console.log": "cf6cb17d09e7b1e788894c801eaa6681f5dc5b96c9e63f4c39a4fafe19ab5032",
+        "container.json": "637e9806857fc388af82d5ed539d56c459fc8d63de7dc8ff26c0abf3d6621997",
+        "copy-native.err": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "copy-observer.err": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "id": "a5d8940fad08e195f5f3c5fdbb19d75d18ec5b18cc32ea0e22e352cf325bb3e0",
+        "observer.jsonl": "2b035e80d819c9ec7a1e837d72e0addbb145bba97782b177b1f2df0e5f03ed9f",
+        "outcomes.json": "012ea29a7f6b88c327ad99a3f32071cda17b4819bca5ebd3f6a2cce27e701e37",
+        "progress.jsonl": "0490facdd1074d41a57a69296f78377e347ae319f148c515881a8161b37979ca",
+        "pty/aih-keybindings-[literal]-1SWysa-regular/configuration.json": "35f56acc84502c5faf058fdc40cf0e7e57d79116d8376b3098c9941e5bc7a63b",
+        "pty/aih-keybindings-[literal]-1SWysa-regular/exit.json": "b33485f1221b5e88b941d0b6fb41db1130b079c86dd2524ea0e3b9a44b559361",
+        "pty/aih-keybindings-[literal]-1SWysa-regular/terminal.plain.txt": "a6a900cbfe882c43374778507f97a59724464c16c3cccc8a21bbabbbbf9e6366",
+        "pty/aih-keybindings-[literal]-1SWysa-regular/terminal.raw.txt": "a914f693167eaf0d2ca8fd49176e3080853383329cdd716710747a55e38cf44c",
+        "pty/aih-keybindings-[literal]-OzU2Wa-fullscreen/configuration.json": "35f56acc84502c5faf058fdc40cf0e7e57d79116d8376b3098c9941e5bc7a63b",
+        "pty/aih-keybindings-[literal]-OzU2Wa-fullscreen/exit.json": "b33485f1221b5e88b941d0b6fb41db1130b079c86dd2524ea0e3b9a44b559361",
+        "pty/aih-keybindings-[literal]-OzU2Wa-fullscreen/terminal.plain.txt": "db0bb75f4b83cc09c20fffe3560d8e1a4d8ab8e48c4aab7ee4ab599af75327c6",
+        "pty/aih-keybindings-[literal]-OzU2Wa-fullscreen/terminal.raw.txt": "e23da8918834bd9e642da7af5d26860db95d4ae645026c0248a432edf142f0e4",
+        "removal.log": "b0e33ec4901a5e734ada1e7032c9a4b51ade665bafafe4e16aa3387d2cd2dd81",
+        "vitest.json": "1a49483fdb51b8de5ce240c10e80b6ac27d0a599c80d261450d720824052b93c"
+      }
+    },
+    {
+      "slot": "06",
+      "load": "loaded",
+      "order": "default",
+      "runOpenedAt": "2026-12-10T20:54:03.132741359Z",
+      "runClosedAt": "2026-12-10T20:54:07.09159353Z",
+      "invocationId": "02e16346-4f68-4f54-9e41-34806c224c29",
+      "profile": {
+        "seed": 2,
+        "shuffleTests": false,
+        "observedOrder": "default",
+        "matchesRequestedOrder": true
+      },
+      "native": {
+        "kind": "runner-close",
+        "ns": 3884486729,
+        "code": 0,
+        "signal": null,
+        "cpu": {
+          "usage_usec": 6769764,
+          "user_usec": 6163290,
+          "system_usec": 606473,
+          "nice_usec": 0,
+          "nr_periods": 40,
+          "nr_throttled": 24,
+          "throttled_usec": 353745,
+          "nr_bursts": 0,
+          "burst_usec": 0
+        },
+        "durationMs": 3631.201998
+      },
+      "dockerExit": 0,
+      "oomKilled": false,
+      "plannedSelected": 2,
+      "passed": 2,
+      "failed": 0,
+      "excludedPerNameFilter": 21,
+      "unreportedSelected": 0,
+      "unhandledErrors": 0,
+      "cases": [
+        {
+          "title": "regular: real help honors explicit native pass-through without submitting the old draft",
+          "state": "passed",
+          "id": "1675004559_0_8",
+          "durationMs": 824.3665040000001,
+          "startTime": 1796936045290,
+          "retryCount": 0,
+          "repeatCount": 0,
+          "failureClass": null
+        },
+        {
+          "title": "fullscreen: real help honors explicit native pass-through without submitting the old draft",
+          "state": "passed",
+          "id": "1675004559_0_18",
+          "durationMs": 888.1294010000001,
+          "startTime": 1796936046114,
+          "retryCount": 0,
+          "repeatCount": 0,
+          "failureClass": null
+        }
+      ],
+      "pty": [
+        {
+          "mode": "regular",
+          "exit": {
+            "exitCode": 0,
+            "signal": 0
+          }
+        },
+        {
+          "mode": "fullscreen",
+          "exit": {
+            "exitCode": 0,
+            "signal": 0
+          }
+        }
+      ],
+      "samples": 37,
+      "throttledPeriods": 24,
+      "cgroupUsageMs": 6501.15,
+      "witness": {
+        "pid": 9,
+        "startTicks": 18887215,
+        "firstRunnerCpuTicks": 23,
+        "lastRunnerCpuTicks": 354,
+        "clkTck": 100,
+        "maxObservedNoGrowthMs": 105.196528,
+        "retirementExit": -15
+      },
+      "rawFileSHA256": {
+        "client.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "co-tenants.txt": "9723e2d38ecf96b0a74bc665235fe2485efd7b2892e22c066cfe0bc0b5d8591f",
+        "console.log": "32af7d346edcca17cfa07e73c0992da512eff7355b4222d5e9aae5564a5c8493",
+        "container.json": "e022384b47e2a210badb3108d50e8480afb49a842bac640069b8d166084c217d",
+        "copy-native.err": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "copy-observer.err": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "id": "ca5ea11d8fa782b8ca730d1b5879a05bf386b123d7b24ca44bd7383c6eb0f707",
+        "observer.jsonl": "122422b545896f83cfe126c3988f8b2684efc50432ad384597b181a11c22e6a6",
+        "outcomes.json": "aa1a1ef5552a2f1e1d89dd19bd56d11399ea51edf96f1ab070195780d7d36482",
+        "progress.jsonl": "c7b497acaea4c1fdfab6639f8d0635269f48351eb311407f6ffef35762b90b16",
+        "pty/aih-keybindings-[literal]-69waaB-regular/configuration.json": "35f56acc84502c5faf058fdc40cf0e7e57d79116d8376b3098c9941e5bc7a63b",
+        "pty/aih-keybindings-[literal]-69waaB-regular/exit.json": "b33485f1221b5e88b941d0b6fb41db1130b079c86dd2524ea0e3b9a44b559361",
+        "pty/aih-keybindings-[literal]-69waaB-regular/terminal.plain.txt": "fd2e8bfbbaa32662c967dbdbead711a20ae99be96e51f8538dee807f7ca9b185",
+        "pty/aih-keybindings-[literal]-69waaB-regular/terminal.raw.txt": "d066728e5799aa49729c686a41d6bc3ef57a6bc52fb78940ad76a9ef625dba83",
+        "pty/aih-keybindings-[literal]-hZEG9q-fullscreen/configuration.json": "35f56acc84502c5faf058fdc40cf0e7e57d79116d8376b3098c9941e5bc7a63b",
+        "pty/aih-keybindings-[literal]-hZEG9q-fullscreen/exit.json": "b33485f1221b5e88b941d0b6fb41db1130b079c86dd2524ea0e3b9a44b559361",
+        "pty/aih-keybindings-[literal]-hZEG9q-fullscreen/terminal.plain.txt": "fee9ef1da56e5ed09211f980f8d6353ba7f5622308cae74adc001416cb1bf937",
+        "pty/aih-keybindings-[literal]-hZEG9q-fullscreen/terminal.raw.txt": "4bf765b8c1e8ddb9f30818a0e15ec9a53911b60e53a54e7a5546ceabd6fed3a2",
+        "removal.log": "936683284eea827d0999338f564808471e5ae2697b8671c9b133c99edc4e0b4a",
+        "vitest.json": "5871612a9887323cb164cdba3ddfcf885263e733809eacfae53f40dcbbd2aab1"
+      }
+    },
+    {
+      "slot": "07",
+      "load": "loaded",
+      "order": "reverse",
+      "runOpenedAt": "2026-12-10T20:54:07.332967726Z",
+      "runClosedAt": "2026-12-10T20:54:11.30191392Z",
+      "invocationId": "17c5be8d-37d3-426d-a87b-1bd8a02f112d",
+      "profile": {
+        "seed": 2,
+        "shuffleTests": true,
+        "observedOrder": "reverse",
+        "matchesRequestedOrder": true
+      },
+      "native": {
+        "kind": "runner-close",
+        "ns": 3868773264,
+        "code": 0,
+        "signal": null,
+        "cpu": {
+          "usage_usec": 6761262,
+          "user_usec": 6116601,
+          "system_usec": 644660,
+          "nice_usec": 0,
+          "nr_periods": 39,
+          "nr_throttled": 22,
+          "throttled_usec": 360006,
+          "nr_bursts": 0,
+          "burst_usec": 0
+        },
+        "durationMs": 3607.323158
+      },
+      "dockerExit": 0,
+      "oomKilled": false,
+      "plannedSelected": 2,
+      "passed": 2,
+      "failed": 0,
+      "excludedPerNameFilter": 21,
+      "unreportedSelected": 0,
+      "unhandledErrors": 0,
+      "cases": [
+        {
+          "title": "fullscreen: real help honors explicit native pass-through without submitting the old draft",
+          "state": "passed",
+          "id": "1675004559_0_18",
+          "durationMs": 887.5183529999999,
+          "startTime": 1796936049504,
+          "retryCount": 0,
+          "repeatCount": 0,
+          "failureClass": null
+        },
+        {
+          "title": "regular: real help honors explicit native pass-through without submitting the old draft",
+          "state": "passed",
+          "id": "1675004559_0_8",
+          "durationMs": 866.3746340000002,
+          "startTime": 1796936050392,
+          "retryCount": 0,
+          "repeatCount": 0,
+          "failureClass": null
+        }
+      ],
+      "pty": [
+        {
+          "mode": "fullscreen",
+          "exit": {
+            "exitCode": 0,
+            "signal": 0
+          }
+        },
+        {
+          "mode": "regular",
+          "exit": {
+            "exitCode": 0,
+            "signal": 0
+          }
+        }
+      ],
+      "samples": 36,
+      "throttledPeriods": 22,
+      "cgroupUsageMs": 6484.82,
+      "witness": {
+        "pid": 9,
+        "startTicks": 18887638,
+        "firstRunnerCpuTicks": 24,
+        "lastRunnerCpuTicks": 351,
+        "clkTck": 100,
+        "maxObservedNoGrowthMs": 106.019499,
+        "retirementExit": -15
+      },
+      "rawFileSHA256": {
+        "client.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "co-tenants.txt": "9723e2d38ecf96b0a74bc665235fe2485efd7b2892e22c066cfe0bc0b5d8591f",
+        "console.log": "95b9af0f502a1bbaac8e823b6fdf72e9f049a5e6884c0ab33a254bdc2bfdacb2",
+        "container.json": "35de3412bb56b92f949889d5165db9acea18f468da8ec9882360b9c0b31efe37",
+        "copy-native.err": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "copy-observer.err": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "id": "5372ed3b16227720279a85b70ba1159da6c99c2e7a4c22b2685da366e9d6c0b1",
+        "observer.jsonl": "27d4a744c6ff14443acfa9c7738bdba059cb0ad3224e580db258ab1c97cd8de8",
+        "outcomes.json": "4e7e4971e17f2b06a00c5a2b623eae2def7257ccc6fb88e39be9c87ec43e7d16",
+        "progress.jsonl": "f006c948125ccf5100701e81fe5cfab1858a2734075d4b05fe2e20e817652295",
+        "pty/aih-keybindings-[literal]-hTvTiK-fullscreen/configuration.json": "35f56acc84502c5faf058fdc40cf0e7e57d79116d8376b3098c9941e5bc7a63b",
+        "pty/aih-keybindings-[literal]-hTvTiK-fullscreen/exit.json": "b33485f1221b5e88b941d0b6fb41db1130b079c86dd2524ea0e3b9a44b559361",
+        "pty/aih-keybindings-[literal]-hTvTiK-fullscreen/terminal.plain.txt": "30c79a410ff68ff04fbd50b6a5f07b3c1827e48449b5c4c81ef4e5c7c6181e1a",
+        "pty/aih-keybindings-[literal]-hTvTiK-fullscreen/terminal.raw.txt": "ddbb5a7986ee6d8a3b15686d42d61ad998c37210cc25aba75c0ea3dc3499b9c2",
+        "pty/aih-keybindings-[literal]-npPkpI-regular/configuration.json": "35f56acc84502c5faf058fdc40cf0e7e57d79116d8376b3098c9941e5bc7a63b",
+        "pty/aih-keybindings-[literal]-npPkpI-regular/exit.json": "b33485f1221b5e88b941d0b6fb41db1130b079c86dd2524ea0e3b9a44b559361",
+        "pty/aih-keybindings-[literal]-npPkpI-regular/terminal.plain.txt": "a7fc258749085084d2e0fd73ac24aa708ed29f13e9aaf24cfb21e4eb0d9f9556",
+        "pty/aih-keybindings-[literal]-npPkpI-regular/terminal.raw.txt": "24c4a54a3d57e14a2f27c4bfbc60d7bb5ceaea278b2c7a21330c1b7ad14625fe",
+        "removal.log": "c29d223b111b117f95da06c913f5fcdcab88ffcea4571121313085cbee70c1f1",
+        "vitest.json": "ed854533cb60736064f70de72a29ec531b6854b4fc1e997f632e7494ecc4cd05"
+      }
+    },
+    {
+      "slot": "08",
+      "load": "reference",
+      "order": "default",
+      "runOpenedAt": "2026-12-10T20:54:11.546829229Z",
+      "runClosedAt": "2026-12-10T20:54:15.173958768Z",
+      "invocationId": "30b71a59-1adc-48a0-bcbc-23d3a2b8ad67",
+      "profile": {
+        "seed": 2,
+        "shuffleTests": false,
+        "observedOrder": "default",
+        "matchesRequestedOrder": true
+      },
+      "native": {
+        "kind": "runner-close",
+        "ns": 3542435162,
+        "code": 0,
+        "signal": null,
+        "cpu": {
+          "usage_usec": 3251229,
+          "user_usec": 2634986,
+          "system_usec": 616242,
+          "nice_usec": 0,
+          "nr_periods": 36,
+          "nr_throttled": 0,
+          "throttled_usec": 0,
+          "nr_bursts": 0,
+          "burst_usec": 0
+        },
+        "durationMs": 3542.03202
+      },
+      "dockerExit": 0,
+      "oomKilled": false,
+      "plannedSelected": 2,
+      "passed": 2,
+      "failed": 0,
+      "excludedPerNameFilter": 21,
+      "unreportedSelected": 0,
+      "unhandledErrors": 0,
+      "cases": [
+        {
+          "title": "regular: real help honors explicit native pass-through without submitting the old draft",
+          "state": "passed",
+          "id": "1675004559_0_8",
+          "durationMs": 837.0808999999999,
+          "startTime": 1796936053317,
+          "retryCount": 0,
+          "repeatCount": 0,
+          "failureClass": null
+        },
+        {
+          "title": "fullscreen: real help honors explicit native pass-through without submitting the old draft",
+          "state": "passed",
+          "id": "1675004559_0_18",
+          "durationMs": 886.0846149999998,
+          "startTime": 1796936054155,
+          "retryCount": 0,
+          "repeatCount": 0,
+          "failureClass": null
+        }
+      ],
+      "pty": [
+        {
+          "mode": "fullscreen",
+          "exit": {
+            "exitCode": 0,
+            "signal": 0
+          }
+        },
+        {
+          "mode": "regular",
+          "exit": {
+            "exitCode": 0,
+            "signal": 0
+          }
+        }
+      ],
+      "samples": 36,
+      "throttledPeriods": 0,
+      "cgroupUsageMs": 3222.985,
+      "witness": null,
+      "rawFileSHA256": {
+        "client.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "co-tenants.txt": "9723e2d38ecf96b0a74bc665235fe2485efd7b2892e22c066cfe0bc0b5d8591f",
+        "console.log": "fbb563859441b57e59fad26b98d75ae11c41e34107ddfbf1d91a4c2588d90588",
+        "container.json": "24a945362cbcbe33340b5ddb8d211d702c9f705294c719eca2d3e33edc5b7a75",
+        "copy-native.err": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "copy-observer.err": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "id": "910373fbbecefcb2ef1a63b27a522622675db142dd29d7a0b5c51dc606fa7909",
+        "observer.jsonl": "95cd7581736069173cc57b801718b7f0bbc77a745779792057056b9643a3bdc0",
+        "outcomes.json": "6cb7f556582e071d9a8de2a849843b2030664dc471d021b83b556010f1fc91b4",
+        "progress.jsonl": "5583cb040e971ab74fa053c6278463557054b902c09ed591f9e11da15499f797",
+        "pty/aih-keybindings-[literal]-PJT0fS-fullscreen/configuration.json": "35f56acc84502c5faf058fdc40cf0e7e57d79116d8376b3098c9941e5bc7a63b",
+        "pty/aih-keybindings-[literal]-PJT0fS-fullscreen/exit.json": "b33485f1221b5e88b941d0b6fb41db1130b079c86dd2524ea0e3b9a44b559361",
+        "pty/aih-keybindings-[literal]-PJT0fS-fullscreen/terminal.plain.txt": "3667e4ad79efb6e680391736c1ba40d8e9c245103c2358db7a0f64d41f58b2bc",
+        "pty/aih-keybindings-[literal]-PJT0fS-fullscreen/terminal.raw.txt": "9f6f409f5d46b6015931a7965177c1546d58f5773316c1502de2149b83a794b9",
+        "pty/aih-keybindings-[literal]-oZXvZz-regular/configuration.json": "35f56acc84502c5faf058fdc40cf0e7e57d79116d8376b3098c9941e5bc7a63b",
+        "pty/aih-keybindings-[literal]-oZXvZz-regular/exit.json": "b33485f1221b5e88b941d0b6fb41db1130b079c86dd2524ea0e3b9a44b559361",
+        "pty/aih-keybindings-[literal]-oZXvZz-regular/terminal.plain.txt": "5adf85d9ebf0ea7df59ebfc922aca7e9036277e4fc522473804365bffa056304",
+        "pty/aih-keybindings-[literal]-oZXvZz-regular/terminal.raw.txt": "e10c9bb6c7272d0fc9234934a82eebf0e7ccd07dd3241add661176099c7e3975",
+        "removal.log": "b58d2d4c2651afc66cd2f00fa69114c18bb8235abad6c9cc72ef328ef155bd79",
+        "vitest.json": "30c91d4792fc5fd982895771267a38bcb387d3c711fb61c7aeff05aad023709d"
+      }
+    },
+    {
+      "slot": "09",
+      "load": "loaded",
+      "order": "default",
+      "runOpenedAt": "2026-12-10T20:54:15.442147416Z",
+      "runClosedAt": "2026-12-10T20:54:19.498430142Z",
+      "invocationId": "848a62dc-6dae-43d1-b672-2042723e5de9",
+      "profile": {
+        "seed": 2,
+        "shuffleTests": false,
+        "observedOrder": "default",
+        "matchesRequestedOrder": true
+      },
+      "native": {
+        "kind": "runner-close",
+        "ns": 3948046430,
+        "code": 0,
+        "signal": null,
+        "cpu": {
+          "usage_usec": 6866087,
+          "user_usec": 6179854,
+          "system_usec": 686233,
+          "nice_usec": 0,
+          "nr_periods": 40,
+          "nr_throttled": 25,
+          "throttled_usec": 322924,
+          "nr_bursts": 0,
+          "burst_usec": 0
+        },
+        "durationMs": 3688.39827
+      },
+      "dockerExit": 0,
+      "oomKilled": false,
+      "plannedSelected": 2,
+      "passed": 2,
+      "failed": 0,
+      "excludedPerNameFilter": 21,
+      "unreportedSelected": 0,
+      "unhandledErrors": 0,
+      "cases": [
+        {
+          "title": "regular: real help honors explicit native pass-through without submitting the old draft",
+          "state": "passed",
+          "id": "1675004559_0_8",
+          "durationMs": 823.189028,
+          "startTime": 1796936057674,
+          "retryCount": 0,
+          "repeatCount": 0,
+          "failureClass": null
+        },
+        {
+          "title": "fullscreen: real help honors explicit native pass-through without submitting the old draft",
+          "state": "passed",
+          "id": "1675004559_0_18",
+          "durationMs": 888.101928,
+          "startTime": 1796936058498,
+          "retryCount": 0,
+          "repeatCount": 0,
+          "failureClass": null
+        }
+      ],
+      "pty": [
+        {
+          "mode": "fullscreen",
+          "exit": {
+            "exitCode": 0,
+            "signal": 0
+          }
+        },
+        {
+          "mode": "regular",
+          "exit": {
+            "exitCode": 0,
+            "signal": 0
+          }
+        }
+      ],
+      "samples": 36,
+      "throttledPeriods": 25,
+      "cgroupUsageMs": 6590.273,
+      "witness": {
+        "pid": 9,
+        "startTicks": 18888450,
+        "firstRunnerCpuTicks": 24,
+        "lastRunnerCpuTicks": 359,
+        "clkTck": 100,
+        "maxObservedNoGrowthMs": 106.605542,
+        "retirementExit": -15
+      },
+      "rawFileSHA256": {
+        "client.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "co-tenants.txt": "9723e2d38ecf96b0a74bc665235fe2485efd7b2892e22c066cfe0bc0b5d8591f",
+        "console.log": "7329db8cadb1de4e5b45fbefbe9e184665dc83451eb2a9b3f8e7f6b84dfb839d",
+        "container.json": "98ee48eaf157b8667f9512a167c2d43df1c886fa1a9a6df27732f7d70133c15b",
+        "copy-native.err": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "copy-observer.err": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "id": "fbfa6cc3d11f6d20b0272279aacab963d2140a640dcec1f47e23fe6ffd1a059d",
+        "observer.jsonl": "8db1f2e6e8116b0ce0b937ffba51e6c963619716885108211be9fa232afe7ba9",
+        "outcomes.json": "342add9326c6608f8d37e918796408e733162a8d3807b401d9e3e1e7e98716fe",
+        "progress.jsonl": "72c817fc6d170121e5dece48c74d1a968d8d9111c2bc53432634127ce947f7a5",
+        "pty/aih-keybindings-[literal]-UsDnpa-fullscreen/configuration.json": "35f56acc84502c5faf058fdc40cf0e7e57d79116d8376b3098c9941e5bc7a63b",
+        "pty/aih-keybindings-[literal]-UsDnpa-fullscreen/exit.json": "b33485f1221b5e88b941d0b6fb41db1130b079c86dd2524ea0e3b9a44b559361",
+        "pty/aih-keybindings-[literal]-UsDnpa-fullscreen/terminal.plain.txt": "f26e3d88944ac418ef7c1128b099dd148624a13eff24b297ed73449d295f0e6f",
+        "pty/aih-keybindings-[literal]-UsDnpa-fullscreen/terminal.raw.txt": "518345cfa98189755e5f9ab6aef713aee0c62391fec6ef48cb23dbc442d65079",
+        "pty/aih-keybindings-[literal]-hySIpF-regular/configuration.json": "35f56acc84502c5faf058fdc40cf0e7e57d79116d8376b3098c9941e5bc7a63b",
+        "pty/aih-keybindings-[literal]-hySIpF-regular/exit.json": "b33485f1221b5e88b941d0b6fb41db1130b079c86dd2524ea0e3b9a44b559361",
+        "pty/aih-keybindings-[literal]-hySIpF-regular/terminal.plain.txt": "441dccc4bc912d0f01b8841101a44ec47d977271e82cdf8240dca4d6ac2982d7",
+        "pty/aih-keybindings-[literal]-hySIpF-regular/terminal.raw.txt": "464484f01962d1621e82d857797d088e80054ecf9c5cf976c911bc243234f96d",
+        "removal.log": "6ef0b1d40bc95b4f9ff5f09e1f21706c80f0ec8bf8e05c0b6edcb125bb06baa5",
+        "vitest.json": "7614e1839f5c49d454a2026f0bc0af18dc4b3798840aeafe1d8cdad26a752a39"
+      }
+    },
+    {
+      "slot": "10",
+      "load": "reference",
+      "order": "default",
+      "runOpenedAt": "2026-12-10T20:54:19.765573761Z",
+      "runClosedAt": "2026-12-10T20:54:23.319923065Z",
+      "invocationId": "511402b1-12a8-4bd1-8fd9-5f5ebfc4b04d",
+      "profile": {
+        "seed": 2,
+        "shuffleTests": false,
+        "observedOrder": "default",
+        "matchesRequestedOrder": true
+      },
+      "native": {
+        "kind": "runner-close",
+        "ns": 3442465233,
+        "code": 0,
+        "signal": null,
+        "cpu": {
+          "usage_usec": 3290571,
+          "user_usec": 2637124,
+          "system_usec": 653446,
+          "nice_usec": 0,
+          "nr_periods": 34,
+          "nr_throttled": 0,
+          "throttled_usec": 0,
+          "nr_bursts": 0,
+          "burst_usec": 0
+        },
+        "durationMs": 3441.988516
+      },
+      "dockerExit": 0,
+      "oomKilled": false,
+      "plannedSelected": 2,
+      "passed": 2,
+      "failed": 0,
+      "excludedPerNameFilter": 21,
+      "unreportedSelected": 0,
+      "unhandledErrors": 0,
+      "cases": [
+        {
+          "title": "regular: real help honors explicit native pass-through without submitting the old draft",
+          "state": "passed",
+          "id": "1675004559_0_8",
+          "durationMs": 794.4856880000002,
+          "startTime": 1796936061599,
+          "retryCount": 0,
+          "repeatCount": 0,
+          "failureClass": null
+        },
+        {
+          "title": "fullscreen: real help honors explicit native pass-through without submitting the old draft",
+          "state": "passed",
+          "id": "1675004559_0_18",
+          "durationMs": 825.7829649999999,
+          "startTime": 1796936062393,
+          "retryCount": 0,
+          "repeatCount": 0,
+          "failureClass": null
+        }
+      ],
+      "pty": [
+        {
+          "mode": "fullscreen",
+          "exit": {
+            "exitCode": 0,
+            "signal": 0
+          }
+        },
+        {
+          "mode": "regular",
+          "exit": {
+            "exitCode": 0,
+            "signal": 0
+          }
+        }
+      ],
+      "samples": 35,
+      "throttledPeriods": 0,
+      "cgroupUsageMs": 3260.715,
+      "witness": null,
+      "rawFileSHA256": {
+        "client.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "co-tenants.txt": "9723e2d38ecf96b0a74bc665235fe2485efd7b2892e22c066cfe0bc0b5d8591f",
+        "console.log": "f6b3fd7ea4ffbb3f4642934684d89ce425eb8e97ffcf1734e05660cbed0bcce3",
+        "container.json": "f74f29c382e0a2cb34f811a7a697510852b767039503b13cb50198335b3b3e24",
+        "copy-native.err": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "copy-observer.err": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "id": "bab04d769f973ac54cfe1b9e1524806ba58932e916043c80b47b56cfd102a091",
+        "observer.jsonl": "8f02fc8617113dfcdcb5db349ec8648a9c94ab99892b3a3246a7fb6fc32d6ce8",
+        "outcomes.json": "4abe0d3329c17dfc646a0cfd1e3cdb27ca5eac6610540c02b1f3aa1cacbdec5d",
+        "progress.jsonl": "4b4e716165126d40ad1a03957d5c8b381721d301a280c3d3ddfc73e22483dc7e",
+        "pty/aih-keybindings-[literal]-Ngivl7-fullscreen/configuration.json": "35f56acc84502c5faf058fdc40cf0e7e57d79116d8376b3098c9941e5bc7a63b",
+        "pty/aih-keybindings-[literal]-Ngivl7-fullscreen/exit.json": "b33485f1221b5e88b941d0b6fb41db1130b079c86dd2524ea0e3b9a44b559361",
+        "pty/aih-keybindings-[literal]-Ngivl7-fullscreen/terminal.plain.txt": "35a922c694d08aefcbe538f27b8e30ad22512bd24a77a4592e2b75e383c154e5",
+        "pty/aih-keybindings-[literal]-Ngivl7-fullscreen/terminal.raw.txt": "30f9120d454300537fe15f48ddc552d6ec438c0d7570f5e5d485c003a45cf601",
+        "pty/aih-keybindings-[literal]-x4sPoM-regular/configuration.json": "35f56acc84502c5faf058fdc40cf0e7e57d79116d8376b3098c9941e5bc7a63b",
+        "pty/aih-keybindings-[literal]-x4sPoM-regular/exit.json": "b33485f1221b5e88b941d0b6fb41db1130b079c86dd2524ea0e3b9a44b559361",
+        "pty/aih-keybindings-[literal]-x4sPoM-regular/terminal.plain.txt": "2dbaa04be0c55b7506e0251179ecf77b7575bddc3358147d8fbd60e4f30e4a99",
+        "pty/aih-keybindings-[literal]-x4sPoM-regular/terminal.raw.txt": "75f2217e22aba26a84cbd48afcf0144d91c20f23be88255676fb82767a68d5e4",
+        "removal.log": "23df7ea95c71f220515dc30a17872edeeb4c570ba304899c8c5bc0a759503b63",
+        "vitest.json": "a7637527a772d8b846d48f6277adedbd0c937adf87aa6cfad8fb29f22a01152a"
+      }
+    },
+    {
+      "slot": "11",
+      "load": "reference",
+      "order": "reverse",
+      "runOpenedAt": "2026-12-10T20:54:23.57752371Z",
+      "runClosedAt": "2026-12-10T20:54:27.168383876Z",
+      "invocationId": "fdead359-54b8-4a7c-9f79-5d5d7f24efab",
+      "profile": {
+        "seed": 2,
+        "shuffleTests": true,
+        "observedOrder": "reverse",
+        "matchesRequestedOrder": true
+      },
+      "native": {
+        "kind": "runner-close",
+        "ns": 3499076368,
+        "code": 0,
+        "signal": null,
+        "cpu": {
+          "usage_usec": 3227112,
+          "user_usec": 2576166,
+          "system_usec": 650945,
+          "nice_usec": 0,
+          "nr_periods": 35,
+          "nr_throttled": 0,
+          "throttled_usec": 0,
+          "nr_bursts": 0,
+          "burst_usec": 0
+        },
+        "durationMs": 3498.592888
+      },
+      "dockerExit": 0,
+      "oomKilled": false,
+      "plannedSelected": 2,
+      "passed": 2,
+      "failed": 0,
+      "excludedPerNameFilter": 21,
+      "unreportedSelected": 0,
+      "unhandledErrors": 0,
+      "cases": [
+        {
+          "title": "fullscreen: real help honors explicit native pass-through without submitting the old draft",
+          "state": "passed",
+          "id": "1675004559_0_18",
+          "durationMs": 837.6832919999997,
+          "startTime": 1796936065375,
+          "retryCount": 0,
+          "repeatCount": 0,
+          "failureClass": null
+        },
+        {
+          "title": "regular: real help honors explicit native pass-through without submitting the old draft",
+          "state": "passed",
+          "id": "1675004559_0_8",
+          "durationMs": 826.7489700000001,
+          "startTime": 1796936066212,
+          "retryCount": 0,
+          "repeatCount": 0,
+          "failureClass": null
+        }
+      ],
+      "pty": [
+        {
+          "mode": "regular",
+          "exit": {
+            "exitCode": 0,
+            "signal": 0
+          }
+        },
+        {
+          "mode": "fullscreen",
+          "exit": {
+            "exitCode": 0,
+            "signal": 0
+          }
+        }
+      ],
+      "samples": 35,
+      "throttledPeriods": 0,
+      "cgroupUsageMs": 3200.711,
+      "witness": null,
+      "rawFileSHA256": {
+        "client.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "co-tenants.txt": "9723e2d38ecf96b0a74bc665235fe2485efd7b2892e22c066cfe0bc0b5d8591f",
+        "console.log": "5bda46da18a79c13ce005677b4362adedf2b494588a60e761d1a8a7d1077e68f",
+        "container.json": "b838de9f7dbf3ace77998bed8bc805a75596b78804d4594d556a11ae455e7566",
+        "copy-native.err": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "copy-observer.err": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "id": "8e90bb899fd9d1247480b92d9f48701717890360bbacbbfe5d9adbb28986fae4",
+        "observer.jsonl": "3ab9c2554ae8b517bdf632021751161ff484566214320dbcbf0eb0fcf5420a18",
+        "outcomes.json": "0bc42e7d8d1cbdbded61cc10c2e699eb48e0c59350fb3c1d91cb529baadcf284",
+        "progress.jsonl": "b8d23a57f9aaadd4ccde707b82cdc9b2a7d03a5dddaeffb59c48c2ac0cfaebfe",
+        "pty/aih-keybindings-[literal]-bV0E5u-regular/configuration.json": "35f56acc84502c5faf058fdc40cf0e7e57d79116d8376b3098c9941e5bc7a63b",
+        "pty/aih-keybindings-[literal]-bV0E5u-regular/exit.json": "b33485f1221b5e88b941d0b6fb41db1130b079c86dd2524ea0e3b9a44b559361",
+        "pty/aih-keybindings-[literal]-bV0E5u-regular/terminal.plain.txt": "c6be165acdb49fe7c46cdce2a1094be6b64991b143e2a0b5a6ff6a9b5b11af31",
+        "pty/aih-keybindings-[literal]-bV0E5u-regular/terminal.raw.txt": "5e3793778d71a2792f4a32316fb38c2d640c9cf382c2939672ab8ed0393cb634",
+        "pty/aih-keybindings-[literal]-rurWej-fullscreen/configuration.json": "35f56acc84502c5faf058fdc40cf0e7e57d79116d8376b3098c9941e5bc7a63b",
+        "pty/aih-keybindings-[literal]-rurWej-fullscreen/exit.json": "b33485f1221b5e88b941d0b6fb41db1130b079c86dd2524ea0e3b9a44b559361",
+        "pty/aih-keybindings-[literal]-rurWej-fullscreen/terminal.plain.txt": "426f37c011cb06e49b045bc7ede2841534741d85e6a7935a82b0d90570d0be94",
+        "pty/aih-keybindings-[literal]-rurWej-fullscreen/terminal.raw.txt": "f2c4ffec019ccf99f3462e54e6938955214d3ba7de8e5ddc6e0bb5caa2d48018",
+        "removal.log": "6178780d028251d1b66e5c480ecaad44f9d1276cb761e6c4e24e1f9d0f6f806b",
+        "vitest.json": "44ef8419fef109c37c118c00cf30040a41f0ffcce79d8c627003c1e00f8a431c"
+      }
+    },
+    {
+      "slot": "12",
+      "load": "loaded",
+      "order": "reverse",
+      "runOpenedAt": "2026-12-10T20:54:27.429809168Z",
+      "runClosedAt": "2026-12-10T20:54:31.407990312Z",
+      "invocationId": "54b4d1ed-b016-4956-a179-bd98c0338b82",
+      "profile": {
+        "seed": 2,
+        "shuffleTests": true,
+        "observedOrder": "reverse",
+        "matchesRequestedOrder": true
+      },
+      "native": {
+        "kind": "runner-close",
+        "ns": 3888811136,
+        "code": 0,
+        "signal": null,
+        "cpu": {
+          "usage_usec": 6806325,
+          "user_usec": 6120067,
+          "system_usec": 686257,
+          "nice_usec": 0,
+          "nr_periods": 40,
+          "nr_throttled": 22,
+          "throttled_usec": 305434,
+          "nr_bursts": 0,
+          "burst_usec": 0
+        },
+        "durationMs": 3633.309055
+      },
+      "dockerExit": 0,
+      "oomKilled": false,
+      "plannedSelected": 2,
+      "passed": 2,
+      "failed": 0,
+      "excludedPerNameFilter": 21,
+      "unreportedSelected": 0,
+      "unhandledErrors": 0,
+      "cases": [
+        {
+          "title": "fullscreen: real help honors explicit native pass-through without submitting the old draft",
+          "state": "passed",
+          "id": "1675004559_0_18",
+          "durationMs": 888.5770099999997,
+          "startTime": 1796936069625,
+          "retryCount": 0,
+          "repeatCount": 0,
+          "failureClass": null
+        },
+        {
+          "title": "regular: real help honors explicit native pass-through without submitting the old draft",
+          "state": "passed",
+          "id": "1675004559_0_8",
+          "durationMs": 831.56711,
+          "startTime": 1796936070514,
+          "retryCount": 0,
+          "repeatCount": 0,
+          "failureClass": null
+        }
+      ],
+      "pty": [
+        {
+          "mode": "fullscreen",
+          "exit": {
+            "exitCode": 0,
+            "signal": 0
+          }
+        },
+        {
+          "mode": "regular",
+          "exit": {
+            "exitCode": 0,
+            "signal": 0
+          }
+        }
+      ],
+      "samples": 37,
+      "throttledPeriods": 22,
+      "cgroupUsageMs": 6536.63,
+      "witness": {
+        "pid": 9,
+        "startTicks": 18889647,
+        "firstRunnerCpuTicks": 23,
+        "lastRunnerCpuTicks": 356,
+        "clkTck": 100,
+        "maxObservedNoGrowthMs": 105.977885,
+        "retirementExit": -15
+      },
+      "rawFileSHA256": {
+        "client.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "co-tenants.txt": "9723e2d38ecf96b0a74bc665235fe2485efd7b2892e22c066cfe0bc0b5d8591f",
+        "console.log": "1f8540643e315e4cfe0c2ef7bda9477e48fa015c8a48873c48de27a6a9210080",
+        "container.json": "d0b2e0e02c905d044c1e0e34d61aae492a7b67dc46b208eb46eda2ec69363318",
+        "copy-native.err": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "copy-observer.err": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "id": "4bc958522c8daa5042963e68fb606a1d465f6f9661dc2a18a47555537e989db8",
+        "observer.jsonl": "24068c663c179058c1ebf8882ead96b9e75700b13199ea2333d6c7c06d3eee6e",
+        "outcomes.json": "259626716e97b284e3c6364077dc11ccdc6eb95ab1e78b0d4a1eaca43dfad491",
+        "progress.jsonl": "af8ddfe9666f36514be5a619502e89d42db4708c335265ed351c8e1350f20ce7",
+        "pty/aih-keybindings-[literal]-2pZoLc-fullscreen/configuration.json": "35f56acc84502c5faf058fdc40cf0e7e57d79116d8376b3098c9941e5bc7a63b",
+        "pty/aih-keybindings-[literal]-2pZoLc-fullscreen/exit.json": "b33485f1221b5e88b941d0b6fb41db1130b079c86dd2524ea0e3b9a44b559361",
+        "pty/aih-keybindings-[literal]-2pZoLc-fullscreen/terminal.plain.txt": "14b1b6e3b4d28f910ab3047216f06fd34763babd9e5039caf9d65c9e8bf61ca5",
+        "pty/aih-keybindings-[literal]-2pZoLc-fullscreen/terminal.raw.txt": "887c51b6b9b7010616c514f0d9ece06d8eb210df82d9f39496f3fa853ef34dd0",
+        "pty/aih-keybindings-[literal]-e0doZ6-regular/configuration.json": "35f56acc84502c5faf058fdc40cf0e7e57d79116d8376b3098c9941e5bc7a63b",
+        "pty/aih-keybindings-[literal]-e0doZ6-regular/exit.json": "b33485f1221b5e88b941d0b6fb41db1130b079c86dd2524ea0e3b9a44b559361",
+        "pty/aih-keybindings-[literal]-e0doZ6-regular/terminal.plain.txt": "5c42a277187c85518edd8ab44dbbb207a7c68fbeb30ed4c107034d25b4bd698f",
+        "pty/aih-keybindings-[literal]-e0doZ6-regular/terminal.raw.txt": "d8b8e235f864d074d63b4bb9fd622a2f6b781da0049b4f7f2d8c827d12aa2d86",
+        "removal.log": "77eeb0fa900c4eac81986325cd62392fa205c91e20cf488274780717926855a8",
+        "vitest.json": "82b02a6ec44f27856e5ccdf0c6fc4df71c41f063b63f486ce7f99df75bc5d0a6"
+      }
+    }
+  ],
+  "strata": {
+    "reference/default": {
+      "slots": [
+        "01",
+        "05",
+        "08",
+        "10"
+      ],
+      "perCase": [
+        {
+          "title": "regular: real help honors explicit native pass-through without submitting the old draft",
+          "failures": 0,
+          "attempts": 4,
+          "illustrativeWilson95Percent": [
+            0,
+            48.99
+          ]
+        },
+        {
+          "title": "fullscreen: real help honors explicit native pass-through without submitting the old draft",
+          "failures": 0,
+          "attempts": 4,
+          "illustrativeWilson95Percent": [
+            0,
+            48.99
+          ]
+        }
+      ]
+    },
+    "reference/reverse": {
+      "slots": [
+        "04",
+        "11"
+      ],
+      "perCase": [
+        {
+          "title": "regular: real help honors explicit native pass-through without submitting the old draft",
+          "failures": 0,
+          "attempts": 2,
+          "illustrativeWilson95Percent": [
+            0,
+            65.76
+          ]
+        },
+        {
+          "title": "fullscreen: real help honors explicit native pass-through without submitting the old draft",
+          "failures": 0,
+          "attempts": 2,
+          "illustrativeWilson95Percent": [
+            0,
+            65.76
+          ]
+        }
+      ]
+    },
+    "loaded/default": {
+      "slots": [
+        "03",
+        "06",
+        "09"
+      ],
+      "perCase": [
+        {
+          "title": "regular: real help honors explicit native pass-through without submitting the old draft",
+          "failures": 0,
+          "attempts": 3,
+          "illustrativeWilson95Percent": [
+            0,
+            56.15
+          ]
+        },
+        {
+          "title": "fullscreen: real help honors explicit native pass-through without submitting the old draft",
+          "failures": 0,
+          "attempts": 3,
+          "illustrativeWilson95Percent": [
+            0,
+            56.15
+          ]
+        }
+      ]
+    },
+    "loaded/reverse": {
+      "slots": [
+        "02",
+        "07",
+        "12"
+      ],
+      "perCase": [
+        {
+          "title": "regular: real help honors explicit native pass-through without submitting the old draft",
+          "failures": 0,
+          "attempts": 3,
+          "illustrativeWilson95Percent": [
+            0,
+            56.15
+          ]
+        },
+        {
+          "title": "fullscreen: real help honors explicit native pass-through without submitting the old draft",
+          "failures": 0,
+          "attempts": 3,
+          "illustrativeWilson95Percent": [
+            0,
+            56.15
+          ]
+        }
+      ]
+    }
+  },
+  "totals": {
+    "planned": 24,
+    "passed": 24,
+    "failed": 0,
+    "unreported": 0,
+    "filtered": 252
+  },
+  "historical": {
+    "originalCriterion": "ebd7a7ac0e79f4fffaaec636bc69a3663b7f17f5:REL-01 and §10 phase 3",
+    "section50": {
+      "receiptSHA256": "51ea7bb129314c4d23db8acdeb8fc1c29b625b66a3d8e2304523104f663f39a5",
+      "sameArtifactFailures": 2,
+      "attempts": 3,
+      "illustrativeWilson95Percent": [
+        20.77,
+        93.85
+      ]
+    },
+    "section64": {
+      "receiptSHA256": "a1b03b87ce059c9f051d32fa04cf4b0c1467445142f8c07b95a68ee2e7386989",
+      "failedFullRepeatPasses": 0,
+      "fullRepeatPasses": 3,
+      "illustrativeWilson95Percent": [
+        0,
+        56.15
+      ]
+    }
+  },
+  "uncertainty": "Wilson intervals illustrate sampling uncertainty only under hypothetical independent identical-probability Bernoulli repetitions within the named case/profile. Shared host, sequential campaign/cache, original case selection and different schedules violate any guarantee of population inference. Do not pool cases, cells, versions or case executions in full passes. Resource measurements are samples and not proof of continuous process execution.",
+  "rawRoot": "/tmp/sample",
+  "qualification": {
+    "date": "2026-12-10",
+    "runtime": {
+      "node": "24.15.0",
+      "vitest": "5.0.3",
+      "python": "3.11.2",
+      "docker": "29.4.1",
+      "visibleHostCpus": 28,
+      "hostMemoryBytes": 33540456448
+    },
+    "campaignExit": 0,
+    "metadataReviewExit": 0,
+    "scopeDecision": "REL-01 DONE: fixed-artifact repeated outcomes with exact timing/seed/load scope, failure classes and stated uncertainty. Not a clean balanced factorial, suite reliability estimate, fix or retired historical failure.",
+    "historicalLimits": [
+      "§50 regular native help/pass-through case FAIL/FAIL/PASS, eight failures of 165 including six offline-browser screenshots; those classes are not pooled.",
+      "§61 loaded Chromium worker SIGSEGV and unstable Python witness retained; no validated historical sustained-load conclusion.",
+      "§64 39,711 executions from three passes, not independent samples. Historical artifact content is referenced by the previous reviewed receipts, not newly downloaded.",
+      "§126–133 application cleanup and input_image failures are distinct; later integration PASS does not identify their historical causes."
+    ],
+    "counts": {
+      "done": 32,
+      "partial": 3,
+      "total": 35
+    }
+  }
+}
