@@ -54,6 +54,10 @@
 .message-meta { display: flex; gap: .6rem; align-items: center; margin: .3rem; color: var(--text-secondary); font-size: .68rem; }
 .message.user .message-meta { justify-content: flex-end; }
 .message-meta button { border: 0; color: var(--text-secondary); background: none; cursor: pointer; }
+@media (pointer: coarse) {
+  .message-meta { flex-wrap: wrap; gap: .25rem; overflow-wrap: anywhere; }
+  .message-meta button { min-width: 44px; min-height: 44px; }
+}
 .extension-widgets { display: flex; flex-wrap: wrap; gap: .45rem; padding: .45rem .75rem; border-bottom: 1px solid var(--border-subtle); background: var(--surface-panel); }
 .extension-widgets details { min-width: min(18rem, 100%); padding: .35rem .5rem; border: 1px solid var(--border-subtle); border-radius: 5px; }
 .extension-widgets summary { cursor: pointer; }

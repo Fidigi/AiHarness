@@ -1344,9 +1344,28 @@ test('native history search, branch and cold anchor restoration preserve the sou
   expect(new URL(page.url()).hash).toBe('#' + encodeURIComponent(target.id));
   await page.reload(); await expect(row).toBeVisible();
   // Staging is passive; explicit Fork is still a separate related session.
-  await row.getByRole('button', { name: 'Edit from here', exact: true }).click();
-  const composer = page.getByRole('textbox', { name: 'Message composer', exact: true }); await expect(composer).toHaveValue(target.content);
-  await page.getByRole('button', { name: 'Cancel history edit', exact: true }).click();
+  const viewport = page.viewportSize()!;
+  const touch = await page.context().newCDPSession(page);
+  await page.setViewportSize({ width: 320, height: 844 });
+  await touch.send('Emulation.setTouchEmulationEnabled', { enabled: true });
+  try {
+    const edit = row.getByRole('button', { name: 'Edit from here', exact: true });
+    await edit.scrollIntoViewIfNeeded();
+    for (const name of ['Copy', 'Edit from here', 'New chat from here']) {
+      const control = row.getByRole('button', { name, exact: true });
+      await expect(control).toBeInViewport({ ratio: 1 });
+      const box = (await control.boundingBox())!;
+      expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
+      await control.click({ trial: true });
+    }
+    await edit.click();
+    const composer = page.getByRole('textbox', { name: 'Message composer', exact: true });
+    await expect(composer).toHaveValue(target.content);
+    await page.getByRole('button', { name: 'Cancel history edit', exact: true }).click();
+  } finally {
+    await touch.send('Emulation.setTouchEmulationEnabled', { enabled: false }); await touch.detach();
+    await page.setViewportSize(viewport);
+  }
   const fork = await page.request.post(`${base}/api/sessions/${source.id}/fork`, { data: { messageId: target.id, title: 'Reading branch' } });
   expect(fork.status(), await fork.text()).toBe(201); const branch = await fork.json() as { id: string };
   await page.goto(`${base}/chat/${branch.id}?cwd=${encodeURIComponent(cwd)}`); await expect(page.getByRole('log')).toContainText('UNIQUE_READING_TARGET');
