@@ -42,9 +42,16 @@ for (const viewport of [{ name: 'desktop', width: 1280, height: 800 }, { name: '
       expect(api.requests.filter(request => request.path === '/api/agent/runs' && request.method === 'POST')).toHaveLength(1);
       await page.evaluate(() => document.fonts.ready);
       if (viewport.name === 'mobile') {
+        // Dismiss actual global notices; the inline precedence warning must remain readable.
+        const closeNotice = page.locator('.status-center').getByRole('button', { name: 'Close', exact: true });
+        for (let count = await closeNotice.count(); count > 0; count--) await closeNotice.first().click();
+        const more = page.getByRole('button', { name: 'More controls', exact: true });
+        if (await more.getAttribute('aria-expanded') !== 'true') await more.click();
+        await expect(warning).toBeVisible(); await page.mouse.move(0, 0);
         // The narrow disclosure is outside the form's screenshot box, above the controls.
         await expect(page.locator('.composer-options-panel')).toHaveScreenshot(`composer-defaults-panel-${viewport.name}-${theme}.png`);
-        await page.keyboard.press('Escape'); await expect(page.getByRole('button', { name: 'More controls', exact: true })).toBeFocused();
+        await page.keyboard.press('Escape'); await expect(more).toBeFocused();
+        await page.getByRole('textbox', { name: 'Message composer' }).focus();
       }
       await expect(page.getByRole('button', { name: 'Stop model', exact: true })).toBeVisible();
       await expect(page.locator('.input-container')).toHaveScreenshot(`composer-defaults-${viewport.name}-${theme}.png`);
