@@ -37,6 +37,13 @@
 .settings-context-back { display: none; }
 .settings-context-back:focus-visible { outline-offset: -3px; }
 .settings-context[hidden], .settings-context-back[hidden] { display: none; }
+.preference-grid { display: grid; gap: .85rem; }
+.preference-grid label { display: grid; gap: .35rem; color: var(--text-secondary); }
+.preference-grid input[type="range"] { width: 100%; }
+.preference-events { display: flex; flex-wrap: wrap; gap: .45rem .9rem; padding: .55rem; border: 1px solid var(--border-subtle); border-radius: 6px; }
+.preference-events legend { color: var(--text-secondary); font-size: .78rem; }
+.preference-events label { display: flex; align-items: center; gap: .35rem; }
+.logout-button { margin-top: .7rem; color: var(--status-danger) !important; border-color: var(--status-danger) !important; }
 .settings-dialog .preference-grid label, .settings-dialog .preference-grid select { min-width: 0; }
 .settings-dialog .preference-grid .preference-toggle { display: flex; align-items: center; gap: .5rem; min-height: 24px; }
 .settings-dialog .preference-toggle input { flex: 0 0 auto; margin: 0; }
