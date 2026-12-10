@@ -93,6 +93,9 @@ test.describe('Short landscape workspace', () => {
     await hit(composer); await hit(page.locator('.composer-submit'));
     await hit(page.getByRole('button', { name: 'Open workspace terminal', exact: true }));
     expect((await page.getByRole('log').boundingBox())!.height).toBeGreaterThanOrEqual(24);
+    await page.locator('.messages-container').evaluate(el => { el.scrollTop = 0; el.dispatchEvent(new Event('scroll')); });
+    await hit(page.locator('.composer-controls').getByRole('button', { name: 'Back to bottom', exact: true }));
+    await hit(stop);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await expect(composer).toHaveValue(text);
     expect(api.requests.filter(request => request.method === 'POST' && request.path === '/api/agent/runs')).toHaveLength(1);

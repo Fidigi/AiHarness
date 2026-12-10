@@ -2425,6 +2425,8 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout }: C
         />
         <div className="composer-controls">
           {terminalControl}
+          {!nearBottom && <button type="button" className="scroll-bottom-inline" onClick={scrollToBottom}
+            aria-label={t('chat.backToBottom')} title={t('chat.backToBottom')}><Icon name="arrow-down" /></button>}
           <input ref={imageInputRef} className="visually-hidden" type="file" accept="image/*" multiple
             aria-label={t('chat.addImage')}
             onChange={event => {

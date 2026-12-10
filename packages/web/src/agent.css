@@ -128,7 +128,7 @@
 .input-container .composer-layout textarea { grid-area: 1 / 1 / 2 / -1; padding-inline-end: 7rem; field-sizing: content; }
 .input-container .composer-submit { grid-area: 1 / 2; z-index: 1; align-self: center; display: flex; align-items: center; gap: .35rem; min-height: 36px; margin-inline-end: 4px; padding: .35rem .65rem; }
 .composer-options, .composer-options-panel, .composer-choice { display: contents; }
-.composer-more, .composer-choice > span { display: none; }
+.composer-more, .composer-choice > span, .composer-controls .scroll-bottom-inline { display: none; }
 .command-palette { position: absolute; z-index: 12; right: 2rem; bottom: calc(100% - .2rem); left: 2rem; max-height: 320px; overflow: auto; padding: .35rem; border: 1px solid var(--border-control); border-radius: 8px; background: var(--surface-panel); box-shadow: 0 -12px 35px #0008; }
 .command-palette button { display: grid; grid-template-columns: minmax(100px, auto) 1fr auto; gap: .7rem; width: 100%; padding: .55rem; border: 0; color: var(--text-primary); background: transparent; text-align: left; cursor: pointer; }
 .command-palette button.active { background: var(--surface-selected); box-shadow: inset 3px 0 var(--text-link); }
@@ -188,8 +188,11 @@
 /* Keep a long attached draft from shrinking the header out of a short viewport. */
 @media (max-height: 420px) {
   .chat-toolbar { flex-shrink: 0; }
-  .input-container .composer-layout textarea { max-height: max(44px, 24dvh); }
-  .input-container .scroll-bottom { position: absolute; z-index: 4; inset-inline-end: .75rem; bottom: calc(100% + .25rem); }
+  .input-container { padding-block: .5rem max(.5rem, env(safe-area-inset-bottom)); }
+  .input-container .composer-layout textarea { max-height: max(44px, 22dvh); }
+  .input-container .scroll-bottom { display: none; }
+  .composer-controls .scroll-bottom-inline { display: inline-grid; place-items: center; min-width: 44px; min-height: 44px; margin: 0; padding: 0; color: var(--text-primary); background: var(--surface-raised); }
+  .status-center { top: 3.5rem; }
 }
 @media (max-height: 420px) and (pointer: coarse) {
   .stop-button { min-height: 44px; }
