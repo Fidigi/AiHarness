@@ -1,0 +1,7 @@
+
+Running 2 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/app.spec.ts:9:3 › PWA notice en 1440 light › keeps the offline notice, install action and phone draft reachable (519ms)
+  ✓  2 [chromium] › e2e/app.spec.ts:9:3 › PWA notice fr 1440 dark › keeps the offline notice, install action and phone draft reachable (421ms)
+
+  2 passed (2.6s)
