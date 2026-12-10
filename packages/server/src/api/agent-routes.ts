@@ -621,7 +621,7 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>, rea
   }));
 
   router.post('/runs', operation(async (request: Request, response: Response, next): Promise<void> => {
-    let releaseActivity: (() => void) | undefined;
+    let releaseActivity: (() => void) | undefined, releaseCheckout: (() => void) | undefined;
     const lifetime = sessionCopyRequest(request, response);
     const current = (): void => lifetime.signal.throwIfAborted();
     try {
@@ -660,6 +660,8 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>, rea
         ? body.cwd
         : session?.cwd ?? await services.workspaceManager.getDefaultCwd();
       const cwd = await services.workspaceManager.resolve(cwdInput, { kind: 'directory' });
+      if (session?.cwd && session.cwd !== cwd) { response.status(409).json({ error: 'La session appartient à un autre workspace.' }); return; }
+      releaseCheckout = services.workspaceManager.retainCheckoutUse(cwd);
       const trusted = await services.trustManager.isTrusted(cwd);
       const workspace = await services.workspaceManager.describe(cwd, trusted);
       if (!trusted) {
@@ -778,6 +780,7 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>, rea
       next(error);
     } finally {
       releaseActivity?.();
+      releaseCheckout?.();
       lifetime.dispose();
     }
   }));

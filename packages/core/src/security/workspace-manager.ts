@@ -96,7 +96,12 @@ export class WorkspaceManager {
   retainCheckoutUse(cwd: string): () => void {
     if ([...this.removing].some(target => inside(target, cwd))) throw this.occupied();
     // Prior async validation may predate a completed removal or path replacement.
-    if (realpathSync(cwd) !== cwd) throw new WorkspacePathError('INVALID_PATH', 'Le répertoire a changé.');
+    if (!validBoundedPath(cwd) || !path.isAbsolute(cwd) || !this.roots.some(root => inside(root, cwd))) {
+      throw Object.assign(new WorkspacePathError('OUTSIDE_ALLOWED_ROOTS', 'Répertoire non autorisé.'), { status: 403 });
+    }
+    let actual: string;
+    try { actual = realpathSync(cwd); } catch { throw Object.assign(new WorkspacePathError('NOT_FOUND', 'Répertoire indisponible.'), { status: 409 }); }
+    if (actual !== cwd) throw Object.assign(new WorkspacePathError('INVALID_PATH', 'Le répertoire a changé.'), { status: 409 });
     const use = { cwd };
     this.checkoutUsers.add(use);
     return () => { this.checkoutUsers.delete(use); };

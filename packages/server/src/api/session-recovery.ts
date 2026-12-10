@@ -13,7 +13,7 @@ function preferences(services: RuntimeServices, projectId: string, source: Sessi
   const config = resolveEffectiveConfiguration(services, { projectId });
   const providers = withEnabledState(services.modelCatalog.readSessionCatalog(), services, projectId).providers;
   const model = source.model ?? source.providerConfig?.model;
-  const selection = source.messages.findLast(m => m.role === 'assistant' && !m.metadata?.outputError)?.metadata?.selection as { provider?: unknown; id?: unknown } | undefined;
+  const selection = [...source.messages].reverse().find(m => m.role === 'assistant' && !m.metadata?.outputError)?.metadata?.selection as { provider?: unknown; id?: unknown } | undefined;
   const provider = selection?.id === model && typeof selection?.provider === 'string' ? selection.provider : source.providerConfig?.type ?? config.values.provider;
   const available = (p?: string, m?: string) => providers.find(group => group.provider === p && group.configured)?.models.find(row => row.id === m && row.available && row.enabled);
   const keep = available(provider, model) && (config.provenance.provider?.scope !== 'environment' || config.values.provider === provider)
@@ -44,7 +44,7 @@ export async function recoverCheckout(services: RuntimeServices, req: Request, r
     const identity = await stat(dest.cwd);
     release = manager.retainCheckoutUse(dest.cwd);
     const current = () => {
-      if (lifetime.signal.aborted || services.commandRuntime.hasPendingSessionCommand(id) || services.agentRuntime.listRunning().some(run => run.sessionId === id)) return false;
+      if (lifetime.signal.aborted || services.commandRuntime.hasPendingSessionCommand(id) || services.agentRuntime.capturePendingAgentWork(id)) return false;
       try {
         const info = statSync(dest.cwd); return info.dev === identity.dev && info.ino === identity.ino && realpathSync(dest.cwd) === dest.cwd
           && lstatSync(expectedCwd, { throwIfNoEntry: false }) === undefined;

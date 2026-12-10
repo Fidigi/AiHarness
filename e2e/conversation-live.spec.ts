@@ -429,6 +429,9 @@ test('removed checkout retains read-only history without rebinding the session',
   await expect(access(removed)).rejects.toMatchObject({ code: 'ENOENT' });
   const sourceBytes = await readFile(path.join(root, 'data', 'sessions', `${id}.jsonl`));
   const destination = await mkdtemp(path.join(root, 'recovery-target-'));
+  const wrongRun = await page.request.post(`${base}/api/agent/runs`, { data: { sessionId: id, cwd, provider: 'reading-upstream',
+    model: 'must-not-write', input: `history:${id}` } });
+  expect(wrongRun.status()).toBe(409); expect(await readFile(path.join(root, 'data', 'sessions', `${id}.jsonl`))).toEqual(sourceBytes);
   expect((await page.request.get(`${base}/api/models`)).ok()).toBe(true);
   await page.getByRole('button', { name: 'Copy into another checkout' }).click();
   const field = page.getByLabel('Destination checkout'); await expect(field).toBeFocused();

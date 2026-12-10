@@ -1081,9 +1081,10 @@ export class AgentRuntime {
   }
 
   private reserveSessionMutation(id:string):()=>void {
+    const cwd = this.sessionManager.get(id)?.cwd, releaseCheckout = cwd ? this.retainCheckoutUse?.(cwd) : undefined;
     let settle!:()=>void;
     const pending=new Promise<void>(resolve=>{settle=resolve;});this.starting.set(id,pending);
-    return ()=>{if(this.starting.get(id)===pending)this.starting.delete(id);settle();};
+    return ()=>{if(this.starting.get(id)===pending)this.starting.delete(id);releaseCheckout?.();settle();};
   }
 
   /** Capture this session's current startup/run or reserved mutation settlement only. */

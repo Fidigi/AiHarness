@@ -3802,6 +3802,7 @@ export class SessionManager {
     const store = this.store, { cwd, workspaceId } = destination, owner = captureCreationHost(host)!;
     if (!store || !isValidSessionId(id) || cwd === expectedCwd) return null;
     return this.withBranchTicket(id, owner.signal, async ticket => {
+      const resident = this.sessions.get(id), revision = this.committedEntries.get(id);
       let saved: SessionStoreSnapshot | null;
       try { saved = await ticket.waitFor(store.getSessionSnapshot(id, true)); } catch { ticket.check(); return null; }
       if (!saved) return null;
@@ -3815,10 +3816,12 @@ export class SessionManager {
       for (const entry of graph) {
         if (entry.type === 'message') {
           const message = messageFromEntry(entry); if (!message) return null;
-          delete message.metadata; delete message.agentId; messages.push(message);
+          message.metadata = typeof entry.metadata?.sourceCommandId === 'string' ? { sourceCommandId: entry.metadata.sourceCommandId } : undefined;
+          delete message.agentId; messages.push(message);
         } else if (entry.type === 'command') {
-          const { type: _type, downloadPath: _sourceFile, ...record } = entry;
-          commands.push({ ...record, timestamp: new Date(entry.timestamp) });
+          commands.push({ id: entry.id, parentEntryId: entry.parentEntryId, command: entry.command, cwd: entry.cwd,
+            timestamp: new Date(entry.timestamp), status: entry.status, output: entry.output, exitCode: entry.exitCode,
+            durationMs: entry.durationMs, excludedFromContext: entry.excludedFromContext, truncated: entry.truncated });
         } else if (entry.type === 'loadout' || entry.type === 'custom') {
           // Preserve the graph position, not source-private extension state or request configuration.
           extra.push({ type: 'custom', id: entry.id, version: entry.version, timestamp: entry.timestamp,
@@ -3830,7 +3833,12 @@ export class SessionManager {
       const labels = readNavigationLabels(source), prefix = captureLegacyCompactionPrefix(source, saved.entries);
       await this.branchAdmissions.run(ticket, { operation: 'clone', entryId: source.activeLeafId, position: 'at', externalSource: !this.sessions.has(id) });
       const selection = select(source);
-      const current = () => { ticket.check(); if (this.store !== store || !owner.current()) throw new SessionBranchCancelledError(); };
+      const current = () => { ticket.check(); if (this.store !== store || this.sessions.get(id) !== resident
+        || this.committedEntries.get(id) !== revision || !owner.current()) throw new SessionBranchCancelledError(); };
+      const authorize = async () => {
+        const latest = await store.getSessionSnapshot(id, true);
+        return !!latest && isDeepStrictEqual(latest.entries, saved.entries) && await owner.authorize();
+      };
       const order = new Map(source.messages.map((m, i) => [m.id, i])), activeCommands = new Set(source.commands?.map(c => c.id));
       return ticket.waitFor(this.createWithEntries({ cwd, workspaceId, title: source.title, messages, commands,
         model: selection.model, thinking: selection.thinking, providerConfig: selection.provider ? { type: selection.provider } : undefined,
@@ -3840,7 +3848,7 @@ export class SessionManager {
       }, extra, { store }, { check: current, admit: () => ticket.admit(), projectSavedHistory: copy => {
         copy.messages = copy.messages.filter(m => order.has(m.id)).sort((a, b) => order.get(a.id)! - order.get(b.id)!);
         copy.commands = copy.commands?.filter(c => activeCommands.has(c.id));
-      } }, owner));
+      } }, { ...owner, authorize }));
     });
   }
 
