@@ -324,6 +324,17 @@ for (const viewport of [
       await expect(actions.locator('.conversation-panel-mark')).toHaveCount(0);
     }
 
+    if (viewport.name === 'desktop') {
+      const header = page.locator('.sidebar-header');
+      const [sidebar, chat] = await Promise.all([header.boundingBox(), page.locator('.chat-toolbar').boundingBox()]);
+      expect(Math.abs(sidebar!.y + sidebar!.height - chat!.y - chat!.height)).toBeLessThanOrEqual(1);
+      const language = header.getByRole('combobox', { name: 'Language', exact: true });
+      const add = header.getByRole('button', { name: 'New chat', exact: true });
+      await expect(language).toBeInViewport({ ratio: 1 });
+      await language.focus(); await page.keyboard.press('Tab'); await expect(add).toBeFocused();
+      await add.click({ trial: true });
+    }
+
     const explorer = page.getByRole('region', { name: 'Workspace explorer' });
     if (viewport.width <= 959) {
       await page.getByRole('button', { name: 'Workspace explorer' }).click();

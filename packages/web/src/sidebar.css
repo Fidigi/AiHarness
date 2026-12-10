@@ -2,6 +2,7 @@
 .sidebar-header h1 { font-size: 1.15rem; color: var(--text-primary); }
 .sidebar-actions { display: flex; align-items: center; gap: .35rem; }
 .sidebar-header button { background: var(--accent); border: none; color: var(--on-accent); width: 32px; height: 32px; border-radius: 50%; cursor: pointer; font-size: 1.2rem; }
+@media (min-width: 960px) { .sidebar-header { min-height: 44px; padding-block: .3rem; } }
 @media (max-width: 959px) { .sidebar-header { padding-inline-start: 3.5rem; } }
 @media (pointer: coarse) { .sidebar-header button, .sidebar-actions select { min-width: 44px; min-height: 44px; } }
 .sidebar-nav { flex: 1; overflow-y: auto; padding: 0.5rem; }
@@ -31,6 +32,7 @@
 .sidebar:has(.sidebar-files-slot:not(:empty)) .sidebar-nav { flex: 0 1 auto; min-height: 64px; max-height: 35%; }
 .sidebar:has(.sidebar-files-slot .collapsed) .sidebar-nav { flex: 1; max-height: none; }
 .sidebar-organisation { margin: .4rem .65rem; padding: .4rem; border: 1px solid var(--border-subtle); border-radius: 5px; font-size: .8rem; }
+.sidebar-organisation:not([open]) { border-color: transparent; padding-block: 0; color: var(--text-secondary); }
 .sidebar-organisation summary { cursor: pointer; padding: .35rem 0; }
 .sidebar-organisation label { display: flex; align-items: center; gap: .35rem; padding: .3rem 0; }
 .sidebar-organisation button { min-height: 32px; padding: .3rem .45rem; border: 1px solid var(--border-control); border-radius: 4px; color: inherit; background: transparent; cursor: pointer; }
