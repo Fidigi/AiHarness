@@ -550,7 +550,7 @@ function Sidebar({ isOpen, modal = false, inactive = false, takeCheckoutFocus, o
         <button disabled={organisation.busy} onClick={() => void organisation.refresh()}>{organisationCopy.reload}</button>
         {organisation.undoToken && <button disabled={organisation.busy} onClick={() => void organisation.mutate()}>{organisationCopy.undo}</button>}
         {organisation.error && <p role="alert">{organisationCopy[organisation.error]}</p>}
-        <SidebarProjects projects={projects} locale={locale} disabled={!organisation.state || organisation.busy || !!organisation.error}
+        <SidebarProjects projects={projects} cwd={workspace?.cwd} dirty={dirty} locale={locale} disabled={!organisation.state || organisation.busy || !!organisation.error}
           onChange={change => void organisation.mutate(change)} onRequestClose={onRequestClose} />
       </details>
 

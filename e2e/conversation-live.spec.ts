@@ -222,6 +222,9 @@ test('project library follows exact checkout links and creates only a local proj
   const first = await create(page, 'Library source');
   const response = await page.request.post(`${base}/api/sessions`, { data: { cwd: other, title: 'Library destination' } });
   expect(response.status()).toBe(201); const target = await response.json();
+  const state = await (await page.request.get(`${base}/api/sessions/ui-state`)).json();
+  expect((await page.request.post(`${base}/api/sessions/ui-state`, { data: { revision: state.revision,
+    change: { kind: 'project', cwd: other, name: path.basename(other) } } })).ok()).toBe(true);
   await page.goto(`${base}/chat/${first.id}?cwd=${encodeURIComponent(cwd)}`);
   await openNavigation(page);
   const library = page.getByRole('navigation', { name: 'Conversations' });
@@ -230,6 +233,15 @@ test('project library follows exact checkout links and creates only a local proj
   await expect(link).toHaveAttribute('href', `/chat/${target.id}?cwd=${encodeURIComponent(other)}`);
   const composer = page.getByRole('textbox', { name: 'Message composer', exact: true });
   await composer.fill('Draft stays in the source checkout');
+  const organise = page.locator('.sidebar-organisation > summary'); await organise.click();
+  await page.locator('.sidebar-projects > summary').click();
+  const foreignProject = page.locator('.sidebar-projects').getByRole('link', { name: path.basename(other), exact: true });
+  await expect(foreignProject).toHaveAttribute('href', `/?cwd=${encodeURIComponent(other)}`);
+  await expect(foreignProject).toHaveAttribute('target', '_blank'); await expect(foreignProject).toHaveAttribute('rel', /noopener/);
+  const projectTab = page.context().waitForEvent('page'); await foreignProject.click();
+  const opened = await projectTab;
+  try { await expect.poll(() => new URL(opened.url()).searchParams.get('cwd')).toBe(other); } finally { await opened.close(); }
+  await expect(composer).toHaveValue('Draft stays in the source checkout'); await organise.click();
   const search = page.getByRole('searchbox', { name: 'Search conversations', exact: true });
   const scoped = page.waitForResponse(r => r.url().includes('/api/sessions/search?') && new URL(r.url()).searchParams.get('scope') === 'project');
   await search.fill('destination Library'); expect((await scoped).ok()).toBe(true);
