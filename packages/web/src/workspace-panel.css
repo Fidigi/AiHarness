@@ -68,7 +68,7 @@
 .open-file-tabs { display: flex; flex: 0 0 auto; border-block: 1px solid var(--border-subtle); }
 .open-file-tabs [role="tablist"] { display: flex; flex: 1; min-width: 0; overflow-x: auto; }
 .open-file-tabs button { min-height: 36px; border: 0; color: var(--text-primary); background: transparent; cursor: pointer; }
-.open-file-tabs [role="tab"] { flex: 0 0 auto; max-width: min(320px, 80vw); overflow: hidden; padding: .4rem .55rem; text-overflow: ellipsis; white-space: nowrap; }
+.open-file-tabs [role="tab"] { flex: 0 0 auto; max-width: min(320px, 100%); overflow: hidden; padding: .4rem .55rem; text-overflow: ellipsis; white-space: nowrap; }
 .open-file-tabs [aria-selected="true"] { color: var(--text-primary); background: var(--surface-selected); box-shadow: inset 0 -3px var(--text-link); }
 .open-file-tabs > button { flex: 0 0 36px; }
 .open-file-tabs > button:disabled { opacity: .6; cursor: default; }

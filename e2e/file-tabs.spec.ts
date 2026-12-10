@@ -43,6 +43,13 @@ test('file tabs are bounded, keyboard navigable and distinguish identical basena
   await expect(panel.getByRole('tab', { name: 'right/same.csv', exact: true })).toBeVisible();
   await expect(explorer.locator('button.file-name[title="right/same.csv"]')).toHaveAttribute('aria-current', 'true');
   await expect(panel.locator('.viewer-path')).toHaveText('right/same.csv');
+  const active = panel.getByRole('tab', { name: 'right/same.csv', selected: true, exact: true });
+  await expect(active).toBeInViewport({ ratio: 1 });
+  await expect(explorer.locator('button.file-name[title="right/same.csv"]')).toBeFocused();
+  const stillReads = api.requests.filter(request => request.path === '/api/files/content').length;
+  await page.setViewportSize({ width: 320, height: 844 });
+  await expect(active).toBeInViewport({ ratio: 1 });
+  expect(api.requests.filter(request => request.path === '/api/files/content')).toHaveLength(stillReads);
   await panel.getByRole('tab', { name: 'left/same.csv', exact: true }).click();
   await expect(explorer.locator('button.file-name[title="left/same.csv"]')).toHaveAttribute('aria-current', 'true');
   await expect(explorer.locator('button.file-name[title="right/same.csv"]')).not.toHaveAttribute('aria-current', 'true');

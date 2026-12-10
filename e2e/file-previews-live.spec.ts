@@ -108,6 +108,7 @@ for (const scenario of [
     await expect(panel.locator('.pdf-preview pre')).toContainText('Read-only PDF page 2');
     expect(await page.evaluate(() => 'web04Executed' in globalThis)).toBe(false); expect(external).toEqual([]);
     await open('bad.docx'); await expect(panel.getByRole('alert')).toContainText(copy.failed);
+    await expect(panel.getByRole('tab', { name: 'bad.docx', selected: true, exact: true })).toBeInViewport({ ratio: 1 });
     await expect(panel).not.toContainText('PRIVATE-DOCX-PARSER-DETAIL');
     // Inactive tabs cache no document bytes: returning requires a fresh native read.
     const fresh = csv + 'fresh,canonical read\r\n'; await writeFile(path.join(cwd, 'data.csv'), fresh);

@@ -149,6 +149,7 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost }: { isOpe
   const publishTabs = (files: OpenFile[]) => { tabsRef.current = files; setOpenedFiles(files); };
   const [activePath, setActivePath] = useState('');
   const panelRef = useRef<HTMLDivElement>(null);
+  const fileTabList = useRef<HTMLDivElement>(null);
   const explorerRef = useRef<HTMLElement>(null);
   const expandButton = useRef<HTMLButtonElement>(null);
   const focusAfterExpand = useRef(false);
@@ -199,6 +200,21 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost }: { isOpe
     const row = explorerRef.current?.querySelector<HTMLButtonElement>('.file-name[aria-current="true"]');
     if (row) revealRow(activePath, row);
   }, [explorerHost]);
+  useLayoutEffect(() => {
+    const list = fileTabList.current;
+    if (!activePath || collapsed || !workspaceOperationTrusted || !list) return;
+    const reveal = () => {
+      const tab = list.querySelector('[aria-selected="true"]');
+      if (!tab || !list.clientWidth) return;
+      const strip = list.getBoundingClientRect(), selected = tab.getBoundingClientRect();
+      const delta = selected.left < strip.left ? selected.left - strip.left : Math.max(0, selected.right - strip.right);
+      if (delta) list.scrollBy({ left: delta, behavior: 'instant' });
+    };
+    reveal();
+    const observer = new ResizeObserver(reveal);
+    observer.observe(list);
+    return () => observer.disconnect();
+  }, [activePath, collapsed, workspaceOperationTrusted]);
   useEscapeLayer(Boolean(popup), 'menu', () => {
     (popup === 'upload' ? uploadButton : optionsButton).current?.focus({ preventScroll: true });
     setPopup(undefined);
@@ -630,7 +646,7 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost }: { isOpe
         }} />}
       {expanded && error && <p className="panel-error" role="alert">{error}</p>}
       {openedFiles.length > 0 && <div className="open-file-tabs">
-        <div role="tablist" aria-label={copy.tabs}>
+        <div ref={fileTabList} role="tablist" aria-label={copy.tabs}>
         {openedFiles.map((file, index) => <button key={file.path} role="tab" id={`${tabId}-${index}`} aria-selected={activePath === file.path}
             aria-controls={`${tabId}-panel`} tabIndex={activePath === file.path ? 0 : -1}
             title={file.path} onClick={() => void openFile(file.path)} onKeyDown={event => {
