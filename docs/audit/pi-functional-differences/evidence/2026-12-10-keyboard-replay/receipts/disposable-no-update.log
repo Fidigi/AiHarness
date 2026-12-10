@@ -1,0 +1,88 @@
+
+Running 20 tests using 1 worker
+
+  ✓   1 [chromium] › e2e/mobile-keyboard.spec.ts:11:1 › mobile stylesheet matching covers dev and production without unrelated assets (12ms)
+  ✓   2 [chromium] › e2e/mobile-keyboard.spec.ts:121:5 › desktop-light › keyboard signals preserve chat controls and MCP settings (2.6s)
+  ✓   3 [chromium] › e2e/mobile-keyboard.spec.ts:121:5 › desktop-dark › keyboard signals preserve chat controls and MCP settings (3.0s)
+  ✓   4 [chromium] › e2e/mobile-keyboard.spec.ts:121:5 › mobile-light › keyboard signals preserve chat controls and MCP settings (2.9s)
+  ✓   5 [chromium] › e2e/mobile-keyboard.spec.ts:121:5 › mobile-dark › keyboard signals preserve chat controls and MCP settings (2.6s)
+  ✓   6 [chromium] › e2e/mobile-keyboard.spec.ts:233:5 › lazy stylesheet lifecycle in real ChatView › delayed mobile styles ready never publish stale compact layout (446ms)
+  ✓   7 [chromium] › e2e/mobile-keyboard.spec.ts:233:5 › lazy stylesheet lifecycle in real ChatView › delayed mobile styles blur never publish stale compact layout (491ms)
+  ✓   8 [chromium] › e2e/mobile-keyboard.spec.ts:233:5 › lazy stylesheet lifecycle in real ChatView › delayed mobile styles unmount never publish stale compact layout (879ms)
+  ✓   9 [chromium] › e2e/mobile-keyboard.spec.ts:233:5 › lazy stylesheet lifecycle in real ChatView › delayed mobile styles failed never publish stale compact layout (452ms)
+  ✓  10 [chromium] › e2e/mobile-keyboard.spec.ts:311:3 › side keyboard fr-light › keeps the active side draft and Stop inside the reduced visual viewport (709ms)
+  ✓  11 [chromium] › e2e/mobile-keyboard.spec.ts:311:3 › side keyboard en-dark › keeps the active side draft and Stop inside the reduced visual viewport (536ms)
+  ✓  12 [chromium] › e2e/mobile-keyboard.spec.ts:371:3 › real product and disposable server › rotation, focus and closing signals use an orientation-specific baseline (992ms)
+  ✘  13 [chromium] › e2e/mobile-keyboard.spec.ts:396:3 › real product and disposable server › integrated keyboard response does not require intercepted API fixtures (1.8s)
+  ✓  14 [chromium] › e2e/mobile-keyboard.spec.ts:440:5 › exact accepted eager interaction fields › keyboard focus includes original eager input field (614ms)
+  ✓  15 [chromium] › e2e/mobile-keyboard.spec.ts:440:5 › exact accepted eager interaction fields › keyboard focus includes original eager editor field (568ms)
+  ✓  16 [chromium] › e2e/mobile-keyboard.spec.ts:440:5 › exact accepted eager interaction fields › keyboard focus includes original eager custom-input field (519ms)
+  ✓  17 [chromium] › e2e/mobile-keyboard.spec.ts:440:5 › exact accepted eager interaction fields › keyboard focus includes original eager custom-textarea field (519ms)
+  ✓  18 [chromium] › e2e/mobile-keyboard.spec.ts:471:3 › exact mobile session lifetime › pending real stylesheet ownership retires on same-component new chat navigation (369ms)
+  ✓  19 [chromium] › e2e/mobile-keyboard.spec.ts:495:3 › exact compact composer and retry guards › failed asset retries only after a closed sample and fresh eligible focus, then cleans document styles (639ms)
+  ✓  20 [chromium] › e2e/mobile-keyboard.spec.ts:522:3 › exact compact composer and retry guards › compact Mod+Enter keeps newline and IME, attachment submission and actual Stop available (529ms)
+
+
+  1) [chromium] › e2e/mobile-keyboard.spec.ts:396:3 › real product and disposable server › integrated keyboard response does not require intercepted API fixtures 
+
+    Error: expect(locator).toHaveScreenshot(expected) failed
+
+    Locator: locator('.chat-view')
+      11263 pixels (ratio 0.07 of all image pixels) are different.
+
+      Snapshot: keyboard-live-root-mobile-light.png
+
+    Call log:
+      - Expect "toHaveScreenshot(keyboard-live-root-mobile-light.png)" locator('.chat-view') with timeout 5000ms
+        - verifying given screenshot expectation
+      - waiting for locator('.chat-view')
+        - locator resolved to <div class="chat-view" data-mobile-keyboard="true">…</div>
+      - taking element screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - attempting scroll into view action
+        - waiting for element to be stable
+      - 11263 pixels (ratio 0.07 of all image pixels) are different.
+      - waiting 100ms before taking screenshot
+      - waiting for locator('.chat-view')
+        - locator resolved to <div class="chat-view" data-mobile-keyboard="true">…</div>
+      - taking element screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - attempting scroll into view action
+        - waiting for element to be stable
+      - captured a stable screenshot
+      - 11263 pixels (ratio 0.07 of all image pixels) are different.
+
+
+      88 | async function capture(page: Page, name: string, selector = '.chat-view'): Promise<void> {
+      89 |   await settle(page);
+    > 90 |   await expect(page.locator(selector)).toHaveScreenshot(name, {
+         |                                        ^
+      91 |     animations: 'disabled', caret: 'hide', maxDiffPixelRatio: 0.02,
+      92 |   });
+      93 |   // Retain the current run's actual pixels for individual read-only inspection.
+        at capture (/app/e2e/mobile-keyboard.spec.ts:90:40)
+        at /app/e2e/mobile-keyboard.spec.ts:418:5
+
+    attachment #1: keyboard-live-root-mobile-light (image/png) ─────────────────────────────────────
+    Expected: e2e/mobile-keyboard.spec.ts-snapshots/keyboard-live-root-mobile-light-chromium-linux.png
+    Received: test-results/mobile-keyboard-real-produ-a3f2a-re-intercepted-API-fixtures-chromium/keyboard-live-root-mobile-light-actual.png
+    Diff:     test-results/mobile-keyboard-real-produ-a3f2a-re-intercepted-API-fixtures-chromium/keyboard-live-root-mobile-light-diff.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/mobile-keyboard-real-produ-a3f2a-re-intercepted-API-fixtures-chromium/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/mobile-keyboard-real-produ-a3f2a-re-intercepted-API-fixtures-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/mobile-keyboard-real-produ-a3f2a-re-intercepted-API-fixtures-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/mobile-keyboard.spec.ts:396:3 › real product and disposable server › integrated keyboard response does not require intercepted API fixtures 
+  19 passed (23.9s)

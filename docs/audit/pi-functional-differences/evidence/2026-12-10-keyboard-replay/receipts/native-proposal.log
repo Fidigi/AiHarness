@@ -1,0 +1,43 @@
+[WebServer] npm notice run @ai-harness/core@0.1.0 build
+[WebServer] npm notice run node ../../scripts/run-typescript.mjs
+[WebServer] npm notice run @ai-harness/server@0.1.0 start
+[WebServer] npm notice run tsx src/index.ts --port 3099
+[WebServer] npm notice run @ai-harness/web@0.1.0 preview
+[WebServer] npm notice run vite preview --port 3080 --host 0.0.0.0
+
+Running 1 test using 1 worker
+
+  ✘  1 [chromium] › e2e/mobile-keyboard.spec.ts:399:3 › real product and disposable server › integrated keyboard response does not require intercepted API fixtures (30.1s)
+
+
+  1) [chromium] › e2e/mobile-keyboard.spec.ts:399:3 › real product and disposable server › integrated keyboard response does not require intercepted API fixtures 
+
+    Test timeout of 30000ms exceeded.
+
+    Error: locator.click: Test timeout of 30000ms exceeded.
+    Call log:
+      - waiting for getByRole('button', { name: 'New chat', exact: true })
+
+
+      76 |     await expect(dialog).toHaveCount(0);
+      77 |   }
+    > 78 |   await page.getByRole('button', { name: 'New chat', exact: true }).click();
+         |                                                                     ^
+      79 | }
+      80 |
+      81 | async function signals(page: Page, values: Partial<ViewportSignals>, event = 'resize'): Promise<void> {
+        at openNewChatFromRoot (/app/e2e/mobile-keyboard.spec.ts:78:69)
+        at /app/e2e/mobile-keyboard.spec.ts:409:5
+
+    Error Context: test-results/mobile-keyboard-real-produ-a3f2a-re-intercepted-API-fixtures-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/mobile-keyboard-real-produ-a3f2a-re-intercepted-API-fixtures-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/mobile-keyboard-real-produ-a3f2a-re-intercepted-API-fixtures-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/mobile-keyboard.spec.ts:399:3 › real product and disposable server › integrated keyboard response does not require intercepted API fixtures 

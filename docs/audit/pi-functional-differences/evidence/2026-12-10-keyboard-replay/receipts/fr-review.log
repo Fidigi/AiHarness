@@ -1,0 +1,15 @@
+SyntaxError: /app/e2e/keyboard-fr-review.spec.ts: Unexpected token (112:0)
+
+  110 |   });
+  111 | });
+> 112 |
+      | ^
+
+   at keyboard-fr-review.spec.ts:112
+
+  110 |   });
+  111 | });
+> 112 |
+    at eval (<anonymous>:1:1)
+Error: No tests found
+
