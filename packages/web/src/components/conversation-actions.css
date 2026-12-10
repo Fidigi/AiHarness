@@ -6,7 +6,8 @@
 .conversation-actions button:disabled { opacity: .55; cursor: default; }
 .conversation-more { display: none; }
 @media (max-width: 959px) {
-  .conversation-more { display: inline-grid; min-width: 44px; min-height: 44px; }
+  .conversation-more { position: relative; display: inline-grid; min-width: 44px; min-height: 44px; }
+  .conversation-panel-mark { position: absolute; inset: .5rem .5rem auto auto; width: .5rem; height: .4rem; border: 1px solid currentColor; border-radius: 2px; pointer-events: none; }
   .conversation-actions-list { display: none; }
   .conversation-actions-list[data-open="true"] { display: grid; position: fixed; z-index: 36; top: 3.75rem; right: .6rem; width: min(18rem, calc(100vw - 1.2rem)); max-height: calc(100dvh - 5rem); overflow: auto; gap: .15rem; padding: .5rem; border: 1px solid var(--border-control); border-radius: 8px; background: var(--surface-panel); box-shadow: 0 8px 24px #0004; }
   .conversation-actions .session-navigation { display: contents; }

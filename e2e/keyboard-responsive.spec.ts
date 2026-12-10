@@ -114,9 +114,14 @@ for (const viewport of [
       await actions.focus(); await actions.press('Enter');
       await toolbar.getByRole('button', { name: 'Information' }).click();
       await expect(page.getByRole('complementary', { name: 'Information' })).toBeVisible();
+      await expect(actions).toHaveAttribute('aria-expanded', 'false');
+      await expect(actions).toHaveAccessibleDescription('Open panel: Information');
+      await expect(actions.locator('.conversation-panel-mark')).toBeVisible();
       await page.keyboard.press('Escape');
       await expect(page.getByRole('complementary', { name: 'Information' })).toBeHidden();
       await expect(actions).toBeFocused();
+      await expect(actions).not.toHaveAttribute('aria-description');
+      await expect(actions.locator('.conversation-panel-mark')).toHaveCount(0);
     }
 
     const explorer = page.getByRole('region', { name: 'Workspace explorer' });
