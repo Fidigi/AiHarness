@@ -155,7 +155,8 @@ export default function SideChatPanel({ cwd, viewKey, parentId, targetId, target
     style={keyboardViewport.keyboardOpen ? {
       '--mobile-keyboard-height': `${keyboardViewport.viewportHeight}px`, '--mobile-keyboard-top': `${keyboardViewport.viewportOffsetTop}px`,
     } as CSSProperties : undefined}>
-    <header><strong>{t('side.title')}</strong><button ref={closeButton} className="side-chat-close" type="button" onClick={() => close()}
+    <header><strong>{t('side.title')}</strong><button ref={closeButton} className="side-chat-close" type="button"
+      onClick={event => close(event.detail === 0 && document.activeElement === event.currentTarget)}
       aria-label={t('side.close')} title={t('side.close')}><Icon name="close" /></button></header>
     <div className="side-chat-tabs">
       {tabs.map(row => <button type="button" key={row.id} aria-pressed={row.id === selected}

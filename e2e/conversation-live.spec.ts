@@ -711,11 +711,12 @@ test('family opens the empty native side pane without creating a conversation or
     const shortcut = page.getByRole('button', { name: 'Open side chats', exact: true });
     await expect(shortcut).toBeVisible(); await shortcut.press('Enter');
     const pane = page.getByRole('complementary', { name: 'Side chats', exact: true });
-    await expect(pane.getByRole('button', { name: 'Close side chat panel', exact: true })).toBeFocused();
+    const close = pane.getByRole('button', { name: 'Close side chat panel', exact: true });
+    await expect(close).toBeFocused();
     await expect(pane).toContainText('No side chats yet.');
     await expect(page).toHaveURL(address);
     expect(await (await page.request.get(`${base}/api/sessions/${id}/side-chats`)).json()).toEqual([]);
-    await page.keyboard.press('Escape');
+    await page.keyboard.press('Enter');
     await expect(pane).toHaveCount(0);
     await expect(mainDraft).toBeFocused(); await expect(mainDraft).toHaveValue('Keep the parent draft');
     expect(writes).toEqual([]);
