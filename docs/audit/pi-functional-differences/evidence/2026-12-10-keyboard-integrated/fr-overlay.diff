@@ -1,0 +1,103 @@
+--- a/e2e/mobile-keyboard.spec.ts
++++ b/e2e/mobile-keyboard.spec.ts
+@@ -63,19 +63,19 @@
+   const sessions: unknown = await (await listing).json();
+   expect(Array.isArray(sessions)).toBe(true);
+   if (Array.isArray(sessions) && sessions.length) await expect(page).toHaveURL(/\/chat\/[^/?]+/);
+-  const navigation = page.getByRole('button', { name: 'Toggle navigation', exact: true });
++  const navigation = page.getByRole('button', { name: 'Afficher ou masquer la navigation', exact: true });
+   await navigation.click();
+   await expect(page.locator('.workspace-button small')).not.toBeEmpty();
+-  const warning = page.getByRole('button', { name: /Project not trusted/i });
++  const warning = page.getByRole('button', { name: /Projet non approuvé/i });
+   if (await warning.isVisible()) {
+     await warning.click();
+-    const dialog = page.getByRole('alertdialog', { name: 'Trust this project?' });
+-    await dialog.getByRole('button', { name: 'Trust project', exact: true }).click();
++    const dialog = page.getByRole('alertdialog', { name: 'Approuver ce projet ?' });
++    await dialog.getByRole('button', { name: 'Approuver le projet', exact: true }).click();
+     await expect(dialog).toHaveCount(0);
+     // Confirmation can return to chat; New remains an action of the open drawer.
+     if (await navigation.getAttribute('aria-expanded') === 'false') await navigation.click();
+   }
+-  await page.getByRole('button', { name: 'New chat', exact: true }).click();
++  await page.getByRole('button', { name: 'Nouvelle conversation', exact: true }).click();
+ }
+ 
+ async function signals(page: Page, values: Partial<ViewportSignals>, event = 'resize'): Promise<void> {
+@@ -90,22 +90,19 @@
+ 
+ async function capture(page: Page, name: string, selector = '.chat-view'): Promise<void> {
+   await settle(page);
+-  await expect(page.locator(selector)).toHaveScreenshot(name, {
+-    animations: 'disabled', caret: 'hide', maxDiffPixelRatio: 0.02,
+-  });
+   // Retain the current run's actual pixels for individual read-only inspection.
+   await page.locator(selector).screenshot({ path: test.info().outputPath(name), animations: 'disabled', caret: 'hide' });
+ }
+ 
+ async function captureMcp(page: Page, name: string): Promise<void> {
+-  const preview = page.getByRole('button', { name: 'Preview', exact: true });
++  const preview = page.getByRole('button', { name: 'Prévisualiser', exact: true });
+   await preview.evaluate(element => {
+     element.scrollIntoView({ block: 'end' });
+     // Leave real scroll clearance for fractional layout rounding at the clip edge.
+     element.closest('.settings-view')!.scrollBy(0, 8);
+   });
+   await expect(preview).toBeInViewport({ ratio: 1 });
+-  const paste = page.getByRole('textbox', { name: 'MCP server text', exact: true });
++  const paste = page.getByRole('textbox', { name: 'Texte du serveur MCP', exact: true });
+   await expect(paste).toBeFocused();
+   await expect(paste).toBeInViewport({ ratio: 1 });
+   // A tall form cannot fit the reduced modal body. Capture its native viewport,
+@@ -402,9 +399,11 @@
+     const workspace = await workspaceResponse.json();
+     const restored = await page.request.post('/api/sessions', { data: { cwd: workspace.cwd, title: 'Keyboard root restoration fixture' } });
+     expect(restored.status()).toBe(201);
+-    await page.addInitScript(() => localStorage.setItem('ai-harness-preferences-v4', JSON.stringify({
+-      version: 4, theme: 'light',
+-    })));
++    await page.addInitScript(() => {
++      localStorage.setItem('ai-harness-locale', 'fr');
++      sessionStorage.setItem('ai-harness-locale', 'fr');
++      localStorage.setItem('ai-harness-preferences-v4', JSON.stringify({ version: 4, theme: 'dark' }));
++    });
+     await installViewportSignals(page);
+     const messagesPosted: string[] = [];
+     page.on('request', request => {
+@@ -415,28 +414,28 @@
+     const draftAddress = new URL(page.url());
+     expect(decodeURIComponent(draftAddress.pathname)).toMatch(/^\/chat\/draft:/);
+     expect(draftAddress.searchParams.get('cwd')).toBe(workspace.cwd);
+-    const composer = page.getByRole('textbox', { name: 'Message composer', exact: true });
+-    await composer.fill('Native keyboard signals are simulated, not an OS keyboard.');
++    const composer = page.getByRole('textbox', { name: 'Zone de rédaction', exact: true });
++    await composer.fill('Le clavier est simulé, pas celui du système.');
+     await signals(page, { height: 470 });
+     await expect(page.locator('.chat-view')).toHaveAttribute('data-mobile-keyboard', 'true');
+     await expect(composer).toBeFocused();
+-    const send = page.getByRole('button', { name: 'Send', exact: true });
++    const send = page.getByRole('button', { name: 'Envoyer', exact: true });
+     await expect(send).toBeInViewport({ ratio: 1 });
+     await send.click({ trial: true });
+-    await expect(page.locator('button').and(page.getByRole('button', { name: 'Add images', exact: true }))).toBeVisible();
++    await expect(page.locator('button').and(page.getByRole('button', { name: 'Ajouter des images', exact: true }))).toBeVisible();
+     const form = await page.locator('.input-container').boundingBox();
+     expect(form).not.toBeNull();
+     expect(form!.y + form!.height).toBeLessThanOrEqual(470);
+     await capture(page, 'keyboard-live-root-mobile-light.png');
+     await signals(page, { height: 844 });
+     await expect(page.locator('.chat-view')).toHaveAttribute('data-mobile-keyboard', 'false');
+-    await expect(composer).toHaveValue('Native keyboard signals are simulated, not an OS keyboard.');
+-    await composer.fill('/mcp'); await page.getByRole('button', { name: 'Send', exact: true }).click();
++    await expect(composer).toHaveValue('Le clavier est simulé, pas celui du système.');
++    await composer.fill('/mcp'); await page.getByRole('button', { name: 'Envoyer', exact: true }).click();
+     await expect(page).toHaveURL(/\/settings#mcp$/);
+     await expect.poll(() => page.evaluate(() => window.__mobileKeyboard.listeners)).toBe(0);
+     await page.setViewportSize({ width: 390, height: 480 });
+     await page.locator('.mcp-import-panel > summary').click();
+-    const paste = page.getByRole('textbox', { name: 'MCP server text', exact: true });
++    const paste = page.getByRole('textbox', { name: 'Texte du serveur MCP', exact: true });
+     await expect(paste).toBeVisible();
+     await paste.fill('https://docs.example.test/mcp');
+     await expect(paste).toBeFocused();

@@ -1,0 +1,74 @@
+[WebServer] npm notice run @ai-harness/core@0.1.0 build
+[WebServer] npm notice run node ../../scripts/run-typescript.mjs
+[WebServer] npm notice run @ai-harness/server@0.1.0 start
+[WebServer] npm notice run tsx src/index.ts --port 3099
+[WebServer] npm notice run @ai-harness/web@0.1.0 preview
+[WebServer] npm notice run vite preview --port 3080 --host 0.0.0.0
+
+Running 1 test using 1 worker
+
+  ✘  1 [chromium] › e2e/mobile-keyboard.spec.ts:399:3 › real product and disposable server › integrated keyboard response does not require intercepted API fixtures (2.5s)
+
+
+  1) [chromium] › e2e/mobile-keyboard.spec.ts:399:3 › real product and disposable server › integrated keyboard response does not require intercepted API fixtures 
+
+    Error: expect(locator).toHaveScreenshot(expected) failed
+
+    Locator: locator('.chat-view')
+      10953 pixels (ratio 0.06 of all image pixels) are different.
+
+      Snapshot: keyboard-live-root-mobile-light.png
+
+    Call log:
+      - Expect "toHaveScreenshot(keyboard-live-root-mobile-light.png)" locator('.chat-view') with timeout 5000ms
+        - verifying given screenshot expectation
+      - waiting for locator('.chat-view')
+        - locator resolved to <div class="chat-view" data-mobile-keyboard="true">…</div>
+      - taking element screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - attempting scroll into view action
+        - waiting for element to be stable
+      - 10953 pixels (ratio 0.06 of all image pixels) are different.
+      - waiting 100ms before taking screenshot
+      - waiting for locator('.chat-view')
+        - locator resolved to <div class="chat-view" data-mobile-keyboard="true">…</div>
+      - taking element screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - attempting scroll into view action
+        - waiting for element to be stable
+      - captured a stable screenshot
+      - 10953 pixels (ratio 0.06 of all image pixels) are different.
+
+
+      91 | async function capture(page: Page, name: string, selector = '.chat-view'): Promise<void> {
+      92 |   await settle(page);
+    > 93 |   await expect(page.locator(selector)).toHaveScreenshot(name, {
+         |                                        ^
+      94 |     animations: 'disabled', caret: 'hide', maxDiffPixelRatio: 0.02,
+      95 |   });
+      96 |   // Retain the current run's actual pixels for individual read-only inspection.
+        at capture (/app/e2e/mobile-keyboard.spec.ts:93:40)
+        at /app/e2e/mobile-keyboard.spec.ts:430:5
+
+    attachment #1: keyboard-live-root-mobile-light (image/png) ─────────────────────────────────────
+    Expected: e2e/mobile-keyboard.spec.ts-snapshots/keyboard-live-root-mobile-light-chromium-linux.png
+    Received: test-results/mobile-keyboard-real-produ-a3f2a-re-intercepted-API-fixtures-chromium/keyboard-live-root-mobile-light-actual.png
+    Diff:     test-results/mobile-keyboard-real-produ-a3f2a-re-intercepted-API-fixtures-chromium/keyboard-live-root-mobile-light-diff.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/mobile-keyboard-real-produ-a3f2a-re-intercepted-API-fixtures-chromium/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/mobile-keyboard-real-produ-a3f2a-re-intercepted-API-fixtures-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/mobile-keyboard-real-produ-a3f2a-re-intercepted-API-fixtures-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/mobile-keyboard.spec.ts:399:3 › real product and disposable server › integrated keyboard response does not require intercepted API fixtures 
