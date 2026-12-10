@@ -1,6 +1,7 @@
 import type { SessionInfo } from '../services/api';
 import type { TranslationFunction } from '../i18n/types';
 import { Icon } from './Icon';
+import './session-info-panel.css';
 
 function formatDuration(durationMs: number): string {
   const seconds = Math.max(0, Math.round(durationMs / 1_000));
