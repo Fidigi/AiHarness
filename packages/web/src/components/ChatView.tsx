@@ -1193,8 +1193,10 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout }: C
     : effectiveConfiguration?.provenance[key]?.scope ?? 'default';
   const modelScope = settingScope('model', currentSession?.model !== undefined);
   const thinkingScope = settingScope('thinking', currentSession?.thinking !== undefined);
-  const saveDefault = async (kind: 'model' | 'thinking') => {
+  const saveDefault = async (kind: 'model' | 'thinking', button: HTMLButtonElement) => {
     if (savingDefault) return;
+    // Disabling a focused button blurs the mobile disclosure to the document body.
+    button.closest('details')?.querySelector('summary')?.focus({ preventScroll: true });
     setSavingDefault(true);
     try {
       const result = await saveNewSessionDefault({ projectId: workspace?.id,
@@ -2492,12 +2494,12 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout }: C
           <details>
             <summary aria-label={t('chat.defaults.modelActions')}>{t('settings.model')}: {t(`chat.scope.${modelScope}`)}</summary>
             <button type="button" disabled={savingDefault || !model || modelLocked}
-              onClick={() => void saveDefault('model')}>{t('chat.defaults.saveModel')}</button>
+              onClick={event => void saveDefault('model', event.currentTarget)}>{t('chat.defaults.saveModel')}</button>
           </details>
           <details>
             <summary aria-label={t('chat.defaults.thinkingActions')}>{t('chat.thinking')}: {t(`chat.scope.${thinkingScope}`)}</summary>
             <button type="button" disabled={savingDefault || thinkingLocked}
-              onClick={() => void saveDefault('thinking')}>{t('chat.defaults.saveThinking')}</button>
+              onClick={event => void saveDefault('thinking', event.currentTarget)}>{t('chat.defaults.saveThinking')}</button>
           </details>
           <span>{t('chat.tools')}: {t(`chat.scope.${toolPresetScope}`)}</span>
           <span>{t('chat.autoCompaction')}: {t(`chat.scope.${autoCompactionScope}`)}</span>

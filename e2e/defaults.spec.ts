@@ -19,20 +19,34 @@ for (const viewport of [{ name: 'desktop', width: 1280, height: 800 }, { name: '
       await expect(page.getByRole('button', { name: 'Stop model', exact: true })).toBeVisible();
       await expect(page.getByRole('button', { name: 'Queue', exact: true })).toBeVisible();
       const mutationsBefore = api.requests.filter(request => request.method === 'PATCH' && request.path.startsWith('/api/sessions/')).length;
+      if (viewport.name === 'mobile') await page.getByRole('button', { name: 'More controls', exact: true }).click();
       await page.getByLabel('New-session reasoning defaults').click();
       await page.getByRole('button', { name: 'Save current reasoning as global default' }).click();
       await expect.poll(() => api.requests.filter(request => request.path === '/api/configuration/defaults').at(-1)?.body)
         .toEqual({ kind: 'thinking', thinking: 'high', projectId: 'workspace-e2e' });
       const global = () => page.evaluate(async () => fetch('/api/configuration/scope?scope=global').then(response => response.json()));
       await expect.poll(global).toMatchObject({ values: { model: 'old-default', thinking: 'high', toolPreset: 'read-only' } });
+      await expect(page.getByLabel('New-session reasoning defaults')).toBeFocused();
       await page.getByLabel('New-session model defaults').click();
       await page.getByRole('button', { name: 'Save current model as global default' }).click();
       await expect.poll(global).toMatchObject({ values: { provider: 'mock', model: 'mock-model', thinking: 'high', toolPreset: 'read-only' } });
-      await expect(page.locator('.input-container')).toContainText('project or environment settings still override');
+      await expect(page.getByLabel('New-session model defaults')).toBeFocused();
+      const stop = page.getByRole('button', { name: 'Stop model', exact: true });
+      expect(await stop.evaluate(button => {
+        const r = button.getBoundingClientRect(); return button.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+      })).toBe(true);
+      const warning = page.locator('.composer-setting-scopes').getByRole('status');
+      await expect(warning).toContainText('project or environment settings still override'); await expect(warning).toBeVisible();
       expect(api.requests.filter(request => request.method === 'PATCH' && request.path.startsWith('/api/sessions/'))).toHaveLength(mutationsBefore);
       expect(api.requests.filter(request => request.method === 'POST' && (request.path.endsWith('/stop') || request.path.endsWith('/messages')))).toHaveLength(0);
       expect(api.requests.filter(request => request.path === '/api/agent/runs' && request.method === 'POST')).toHaveLength(1);
       await page.evaluate(() => document.fonts.ready);
+      if (viewport.name === 'mobile') {
+        // The narrow disclosure is outside the form's screenshot box, above the controls.
+        await expect(page.locator('.composer-options-panel')).toHaveScreenshot(`composer-defaults-panel-${viewport.name}-${theme}.png`);
+        await page.keyboard.press('Escape'); await expect(page.getByRole('button', { name: 'More controls', exact: true })).toBeFocused();
+      }
+      await expect(page.getByRole('button', { name: 'Stop model', exact: true })).toBeVisible();
       await expect(page.locator('.input-container')).toHaveScreenshot(`composer-defaults-${viewport.name}-${theme}.png`);
       expect((await new AxeBuilder({ page }).include('.input-container').analyze()).violations).toEqual([]);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
