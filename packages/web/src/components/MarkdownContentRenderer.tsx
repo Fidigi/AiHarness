@@ -8,6 +8,7 @@ import 'katex/dist/katex.min.css';
 import './MarkdownContent.css';
 import { useFocusTrap } from '../hooks/useFocusTrap';
 import { useI18n } from '../hooks/useI18n';
+import { useTranscriptCopy } from '../hooks/useTranscriptCopy';
 import { openWorkspaceFile } from './workspace-file-intent';
 import { PlantUmlPreview } from './PlantUmlPreview';
 
@@ -37,7 +38,8 @@ function slug(value: ReactNode): string {
 function HighlightedCode({ code, language }: { code: string; language: string }) {
   if (!/^(?:[cm]?[jt]sx?|typescript|javascript|python|ruby|rust|go|java|kotlin|shell|bash|json|css|scss|html)$/.test(language)) return <>{code}</>;
   const pattern = /(\/\/.*$|#.*$|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`|\b(?:const|let|var|function|class|interface|type|import|export|from|return|if|else|for|while|async|await|def|fn|struct|impl|package|public|private|true|false|null|None)\b|\b\d+(?:\.\d+)?\b)/gm;
-  return <>{code.split(pattern).filter(Boolean).map((token, index) => {
+  return <>{code.split(pattern).map((token, index) => {
+    if (index % 2 === 0) return token;
     const className = /^(?:\/\/|#)/.test(token) ? 'syntax-comment'
       : /^(?:"|'|`)/.test(token) ? 'syntax-string'
         : /^\d/.test(token) ? 'syntax-number' : 'syntax-keyword';
@@ -46,14 +48,15 @@ function HighlightedCode({ code, language }: { code: string; language: string })
 }
 
 function CodeBlock({ code, language }: { code: string; language: string }) {
-  const { t } = useI18n();
-  const [copied, setCopied] = useState(false);
+  const { t, locale } = useI18n();
+  const { copy, copyStatus } = useTranscriptCopy();
+  const fr = locale.startsWith('fr');
   return <div className="code-container">
-    <header><span>{language || 'text'}</span><button onClick={() => {
-      void navigator.clipboard?.writeText(code);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 1_500);
-    }}>{copied ? t('chat.copied') : t('chat.copy')}</button></header>
+    <header><span>{language || 'text'}</span>
+      <small role="status">{copyStatus === 'copied' ? (fr ? 'Code copié.' : 'Code copied.')
+        : copyStatus === 'failed' ? (fr ? 'Impossible de copier le code.' : 'Could not copy the code.') : null}</small>
+      <button type="button" onClick={() => void copy(code)}>{t('chat.copy')}</button>
+    </header>
     <pre className={`code-block language-${language || 'text'}`}><code><HighlightedCode code={code} language={language} /></code></pre>
   </div>;
 }

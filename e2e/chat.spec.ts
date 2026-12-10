@@ -596,6 +596,38 @@ test.describe('Conversation detached agent', () => {
     await expect(input).toHaveValue('@src/ ');
   });
 
+  test('reports code copy refusal honestly and preserves the exact highlighted source', async ({ page }) => {
+    const code = 'const reviewed = true;\n\t// trailing spaces  ';
+    await page.addInitScript(() => {
+      let text = '', refused = true;
+      Object.defineProperty(navigator, 'clipboard', { configurable: true, value: {
+        readText: async () => text,
+        writeText: async (value: string) => {
+          if (refused) { refused = false; throw new DOMException('Denied', 'NotAllowedError'); }
+          text = value;
+        },
+      } });
+    });
+    await installMockApi(page, { sessions: [mockSession('code-copy', 'Code copy', [
+      { role: 'assistant', content: `\`\`\`ts\n${code}\n\`\`\`` },
+    ])] });
+    await page.goto('/chat/code-copy');
+    const block = page.locator('.code-container');
+    const copy = block.getByRole('button', { name: 'Copy', exact: true });
+    const status = block.getByRole('status');
+    await copy.press('Enter');
+    await expect(status).toHaveText('Could not copy the code.');
+    await expect(copy).toBeFocused();
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('');
+    await copy.press('Enter');
+    await expect(status).toHaveText('Code copied.');
+    await expect(copy).toBeFocused();
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(code);
+    expect(await block.locator('pre').textContent()).toBe(code);
+    await expect(block.locator('.syntax-keyword')).toHaveText(['const', 'true']);
+    await expect(block.locator('.syntax-comment')).toHaveText('// trailing spaces');
+  });
+
   test('regroupe raisonnement et outils avec métriques, ANSI et sortie complète', async ({ page }) => {
     const complete = `\u001b[32m${'complete output '.repeat(700)}\u001b[0m`;
     await page.addInitScript(() => {
