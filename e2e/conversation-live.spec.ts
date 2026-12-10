@@ -106,7 +106,7 @@ api.registerTool({ name: 'reading_probe', description: 'Native reading probe',
     if (response.destroyed) return;
     if (mode === 'error') { response.end('data: INVALID_PROVIDER_JSON\n\n'); return; }
     if (mode === 'large') for (let index = 0; index < 2_000; index++) delta(response, `Stream ${index}: ` + 'bounded '.repeat(20) + '\n');
-    delta(response, mode === 'rich' || mode === 'richside' ? '\n\n' + rich : mode === 'side' ? 'Canonical side reply.' : 'Canonical reading complete.', 'stop');
+    delta(response, mode === 'rich' || mode === 'richside' ? '\n\n' + rich : mode === 'side' ? 'Canonical side reply.' : 'Canonical reading complete.', mode === 'lengthside' ? 'length' : 'stop');
     if (mode === 'retrydefault' || mode === 'history') response.write(`data: ${JSON.stringify({ choices: [], usage: { prompt_tokens: 4, completion_tokens: 2, total_tokens: 6 } })}\n\n`);
     response.end('data: [DONE]\n\n');
   });
@@ -836,6 +836,30 @@ test('native /side stays beside a live parent, resumes after reconnect and opens
     await expect(page).toHaveURL(new RegExp(`/chat/${id}\\?[^#]*side=${side.id}`));
     await expect(panel.getByRole('log')).toContainText('Canonical side reply.');
   } finally { await Promise.all([key, sideKey, stopKey].map(value => gate(value + '-finish'))); }
+});
+
+test('native side output limit remains visible after reload without compaction or another run', async ({ page }) => {
+  const { id, key } = await begin(page, 'sideparent');
+  const address = page.url(), sideKey = `length-${key}`;
+  try {
+    await expect(page.getByRole('log')).toContainText('Live reading prefix.');
+    const created = await page.request.post(`${base}/api/sessions/${id}/side-chats`, { data: {} });
+    expect(created.status()).toBe(201); const side = await created.json();
+    await page.goto(`${address}&side=${encodeURIComponent(side.id)}`);
+    const pane = page.getByRole('complementary', { name: 'Side chats', exact: true });
+    const draft = pane.getByRole('textbox', { name: 'Side chat message' });
+    await draft.fill(`lengthside:${sideKey}`);
+    await pane.getByRole('button', { name: 'Send', exact: true }).click();
+    await expect(pane.getByRole('log')).toContainText('Live reading prefix.');
+    await gate(`${sideKey}-finish`);
+    const note = pane.getByRole('note').filter({ hasText: 'Output limit reached. Ask to continue.' });
+    await expect(note).toBeVisible();
+    expect((await state(page, side.id)).session.messages.filter(message => message.metadata?.stopReason === 'length')).toHaveLength(1);
+    await draft.fill('Follow-up is not sent');
+    await page.reload(); await expect(note).toBeVisible(); await expect(draft).toHaveValue('Follow-up is not sent');
+    await expect(pane.getByRole('button', { name: 'Compact context' })).toHaveCount(0);
+    expect(calls.get(sideKey)).toBe(1); expect((await state(page, id)).run.phase).toBe('streaming');
+  } finally { await Promise.all([key, sideKey].map(value => gate(value + '-finish'))); }
 });
 
 for (const phase of ['model', 'tool', 'dialog', 'retry']) test(`native offline/reconnect during ${phase} preserves draft, focus and exactly-once history`, async ({ page }) => {

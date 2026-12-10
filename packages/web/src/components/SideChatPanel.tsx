@@ -10,6 +10,7 @@ import { createSideChat, listSideChats, type SideChatRow } from '../services/sid
 import MarkdownContent from './MarkdownContent';
 import TranscriptOutput from './TranscriptOutput';
 import ProcessBlock from './ProcessBlockBoundary';
+import { replyMessages } from './reply-messages';
 import { Icon } from './Icon';
 import ToolProgressBoundary from './ToolProgressBoundary';
 import { readSidePreference, writeSidePreference } from './side-view';
@@ -173,7 +174,7 @@ function SideConversation({ cwd, id, parentId, seed, consumeSeed, anchor, onDele
   cwd: string; id: string; parentId: string; seed?: string; consumeSeed: () => void; anchor?: string;
   onDelete: (id: string) => void; onTitle: (id: string, title?: string) => void;
 }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const storageKey = sideDraftKey(cwd, parentId, id);
   const [draft, setDraft] = useState(() => {
     try { return sessionStorage.getItem(storageKey)?.slice(0, 100_000) ?? seed ?? ''; }
@@ -328,6 +329,9 @@ function SideConversation({ cwd, id, parentId, seed, consumeSeed, anchor, onDele
               content={output.content} fullContent={output.fullContent} truncated error={output.isError}
               defaultOpen filename={`tool-result-${message.id}.txt`} t={t} />}
             <TranscriptOutput message={message} text={output ? undefined : message.content} t={t} />
+            {message.role === 'assistant' && message.metadata?.stopReason === 'length' && <p role="note" className="side-reply-note">
+              {replyMessages(locale).truncated}
+            </p>}
             {!output && message.content && <SideMessageCopy text={message.content} />}
           </article>}
         </div>;
