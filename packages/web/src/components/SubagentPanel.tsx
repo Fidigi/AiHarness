@@ -144,7 +144,9 @@ function ScopedSubagentPanel(props: SubagentPanelProps) {
   return (
     <div className="subagent-switcher">
       {props.parentLinkId && (
-        <button className="subagent-parent-link" onClick={() => go(props.parentLinkId!)}>{t('subagents.backToParent')}</button>
+        <button className="subagent-parent-link" aria-label={t('subagents.backToParent')} onClick={() => go(props.parentLinkId!)}>
+          <span>{t('subagents.backToParent')}</span><span className="subagent-parent-compact">Parent</span>
+        </button>
       )}
       <button className={`subagent-toggle ${attention ? 'attention' : ''}`} aria-expanded={props.open}
         aria-label={`${family} · ${t('subagents.panel')}: ${runs.length}`}

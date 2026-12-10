@@ -218,6 +218,48 @@ test('keeps the complete Stop target clear of the explorer at 320px in French', 
   await expect(stop).toBeHidden(); await expect(draft).toHaveValue('Garder ce brouillon');
 });
 
+test.describe('Narrow child toolbar', () => {
+  test.use({ viewport: { width: 320, height: 844 }, hasTouch: true, isMobile: true });
+  test('keeps the active child title, Stop and parent return reachable', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('ai-harness-locale', 'fr'));
+    const parent = mockSession('phone-parent', 'Conversation principale');
+    const child = { ...mockSession('phone-child', 'Agent de revue'), parentId: parent.id, metadata: { subagent: true } };
+    const api = await installMockApi(page, { sessions: [parent, child], holdAgentRun: true });
+    await page.goto('/chat/phone-child?cwd=%2Fworkspace');
+    const draft = page.getByRole('textbox', { name: 'Zone de rédaction', exact: true });
+    await draft.fill('Démarrer la revue');
+    await page.getByRole('button', { name: 'Envoyer', exact: true }).click();
+    await draft.fill('Brouillon de l’enfant');
+    const toolbar = page.locator('.chat-toolbar');
+    const stop = toolbar.getByRole('button', { name: 'Arrêter le modèle', exact: true });
+    const back = toolbar.getByRole('button', { name: 'Revenir à l’agent parent', exact: true });
+    const family = toolbar.locator('.subagent-toggle');
+    const more = toolbar.locator('.conversation-more');
+    const explorer = page.locator('.mobile-files');
+    await expect(stop).toBeVisible(); await expect(back).toBeVisible();
+    const [exit, file] = await Promise.all([stop.boundingBox(), explorer.boundingBox()]);
+    expect(exit!.x + exit!.width <= file!.x || exit!.y >= file!.y + file!.height).toBe(true);
+    expect(await toolbar.locator('div > strong').first().evaluate(title => title.scrollWidth <= title.clientWidth)).toBe(true);
+    for (const control of [back, family, more, stop, explorer]) {
+      await expect(control).toBeInViewport({ ratio: 1 }); await control.click({ trial: true });
+      const target = await control.boundingBox();
+      expect(target!.width).toBeGreaterThanOrEqual(44); expect(target!.height).toBeGreaterThanOrEqual(44);
+    }
+    await more.press('Enter');
+    await expect(toolbar.locator('.conversation-actions-list')).toBeVisible();
+    await stop.click({ trial: true });
+    await page.keyboard.press('Escape'); await expect(more).toBeFocused();
+    await family.press('Enter'); await expect(toolbar.locator('.subagent-panel')).toBeVisible();
+    await stop.click({ trial: true });
+    await page.keyboard.press('Escape'); await expect(family).toBeFocused();
+    await stop.tap();
+    await expect.poll(() => api.requests.filter(request => request.method === 'POST' && request.path.endsWith('/stop')).length).toBe(1);
+    await expect(draft).toHaveValue('Brouillon de l’enfant');
+    await back.press('Enter');
+    await expect(page).toHaveURL(/\/chat\/phone-parent\?cwd=%2Fworkspace$/);
+  });
+});
+
 test.describe('Short landscape workspace', () => {
   test.use({ viewport: { width: 667, height: 320 }, hasTouch: true, isMobile: true });
   test('keeps Stop, reading and the attached multiline draft usable in a short landscape run', async ({ page }) => {
