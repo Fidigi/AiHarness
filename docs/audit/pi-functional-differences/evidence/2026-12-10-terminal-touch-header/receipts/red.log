@@ -1,0 +1,62 @@
+
+Running 2 tests using 1 worker
+
+  ✘  1 [chromium] › e2e/terminal-controls.spec.ts:185:5 › en terminal dark 390 › independent native terminal presentation, persistence, contrast and focus (828ms)
+  ✘  2 [chromium] › e2e/terminal-controls.spec.ts:185:5 › fr terminal light 390 › independent native terminal presentation, persistence, contrast and focus (805ms)
+
+
+  1) [chromium] › e2e/terminal-controls.spec.ts:185:5 › en terminal dark 390 › independent native terminal presentation, persistence, contrast and focus 
+
+    Error: expect(received).toBeGreaterThanOrEqual(expected)
+
+    Expected: >= 44
+    Received:    38
+
+      206 |           const box = (await control.boundingBox())!;
+      207 |           expect(box.width).toBeGreaterThanOrEqual(44);
+    > 208 |           expect(box.height).toBeGreaterThanOrEqual(44);
+          |                              ^
+      209 |           await control.click({ trial: true });
+      210 |         }
+      211 |       }
+        at /app/e2e/terminal-controls.spec.ts:208:30
+
+    Error Context: test-results/terminal-controls-en-termi-2f1f0-sistence-contrast-and-focus-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/terminal-controls-en-termi-2f1f0-sistence-contrast-and-focus-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/terminal-controls-en-termi-2f1f0-sistence-contrast-and-focus-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/terminal-controls.spec.ts:185:5 › fr terminal light 390 › independent native terminal presentation, persistence, contrast and focus 
+
+    Error: expect(received).toBeGreaterThanOrEqual(expected)
+
+    Expected: >= 44
+    Received:    38
+
+      206 |           const box = (await control.boundingBox())!;
+      207 |           expect(box.width).toBeGreaterThanOrEqual(44);
+    > 208 |           expect(box.height).toBeGreaterThanOrEqual(44);
+          |                              ^
+      209 |           await control.click({ trial: true });
+      210 |         }
+      211 |       }
+        at /app/e2e/terminal-controls.spec.ts:208:30
+
+    Error Context: test-results/terminal-controls-fr-termi-13226-sistence-contrast-and-focus-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/terminal-controls-fr-termi-13226-sistence-contrast-and-focus-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/terminal-controls-fr-termi-13226-sistence-contrast-and-focus-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [chromium] › e2e/terminal-controls.spec.ts:185:5 › en terminal dark 390 › independent native terminal presentation, persistence, contrast and focus 
+    [chromium] › e2e/terminal-controls.spec.ts:185:5 › fr terminal light 390 › independent native terminal presentation, persistence, contrast and focus 
