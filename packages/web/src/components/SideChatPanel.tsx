@@ -9,6 +9,7 @@ import { deleteSession, getAgentState, getSessionMessages, startAgentRun, stopAg
 import { createSideChat, listSideChats, type SideChatRow } from '../services/side-chat';
 import MarkdownContent from './MarkdownContent';
 import TranscriptOutput from './TranscriptOutput';
+import ProcessBlock from './ProcessBlockBoundary';
 import { Icon } from './Icon';
 import ToolProgressBoundary from './ToolProgressBoundary';
 import { readSidePreference, writeSidePreference } from './side-view';
@@ -314,16 +315,23 @@ function SideConversation({ cwd, id, parentId, seed, consumeSeed, anchor, onDele
     <div ref={log} className="side-chat-history" role="log" aria-label={t('side.title')}>
       {historyKey && !frame && <p role="status">{t('common.loading')}…</p>}
       {frame && !frame.page && <p role="alert">{t('chat.historyLoadFailed')}</p>}
-      {messages?.map(message => <div key={message.id}>
-        {message.parentMessageId === boundary && divider}
-        {(message.role === 'user' || message.role === 'assistant' || message.role === 'tool') && <article ref={message.id === selectedAnchor ? hit : undefined} aria-current={message.id === selectedAnchor ? 'location' : undefined}>
-          <strong>{message.role === 'tool' ? message.name || t('chat.role.tool') : t(`chat.role.${message.role}`)}</strong>
-          {message.role === 'tool' && message.name && message.name !== 'codemode' && message.toolCallId && <ToolProgressBoundary
-            terminal value={message.metadata?.toolProgress} toolCallId={message.toolCallId} toolName={message.name} />}
-          <TranscriptOutput message={message} text={message.content} t={t} />
-          {message.content && <SideMessageCopy text={message.content} />}
-        </article>}
-      </div>)}
+      {messages?.map(message => {
+        const output = message.role === 'tool' ? message.blocks?.find(block => block.type === 'tool_result'
+          && block.truncated === true && typeof block.fullContent === 'string' && block.content === message.content) : undefined;
+        return <div key={message.id}>
+          {message.parentMessageId === boundary && divider}
+          {(message.role === 'user' || message.role === 'assistant' || message.role === 'tool') && <article ref={message.id === selectedAnchor ? hit : undefined} aria-current={message.id === selectedAnchor ? 'location' : undefined}>
+            <strong>{message.role === 'tool' ? message.name || t('chat.role.tool') : t(`chat.role.${message.role}`)}</strong>
+            {message.role === 'tool' && message.name && message.name !== 'codemode' && message.toolCallId && <ToolProgressBoundary
+              terminal value={message.metadata?.toolProgress} toolCallId={message.toolCallId} toolName={message.name} />}
+            {output?.type === 'tool_result' && <ProcessBlock className="tool-block" summary={t(output.isError ? 'chat.toolError' : 'chat.toolResult')}
+              content={output.content} fullContent={output.fullContent} truncated error={output.isError}
+              defaultOpen filename={`tool-result-${message.id}.txt`} t={t} />}
+            <TranscriptOutput message={message} text={output ? undefined : message.content} t={t} />
+            {!output && message.content && <SideMessageCopy text={message.content} />}
+          </article>}
+        </div>;
+      })}
       {!historyKey && session?.activeLeafId === boundary && session && divider}
       {!historyKey && partial && <div className="side-chat-partial"><MarkdownContent content={partial} transcript /></div>}
       <div ref={end} />

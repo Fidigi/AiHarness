@@ -47,7 +47,7 @@ function downloadText(content: string, rawFilename: string): void {
   anchor.click();
   window.setTimeout(() => URL.revokeObjectURL(url), 0);
 }
-export function FilesWritten({ blocks, t, openFile }: Pick<ProcessBlockProps, 't' | 'openFile'> & { blocks: NonNullable<Message['blocks']> }) {
+export function FilesWritten({ blocks, t, openFile }: Required<Pick<ProcessBlockProps, 't' | 'openFile'>> & { blocks: NonNullable<Message['blocks']> }) {
   const files = new Set<string>();
   const add = (value: unknown) => {
     if (typeof value !== 'string') return;
@@ -72,6 +72,7 @@ export function FilesWritten({ blocks, t, openFile }: Pick<ProcessBlockProps, 't
 }
 
 function ToolOutput({ content, openFile }: Pick<ProcessBlockProps, 'content' | 'openFile'>) {
+  if (!openFile) return <pre className="tool-output">{content}</pre>;
   const pathPattern = /((?:\.{0,2}\/)?(?:[\w@.+-]+\/)*[\w@.+ -]+\.(?:ts|tsx|js|jsx|mjs|cjs|json|md|mdx|css|scss|html|py|rb|rs|go|java|kt|sh|bash|yml|yaml|toml))(?:[:#]L?(\d+))?/gi;
   return <pre className="tool-output">{content.split(pathPattern).map((part, index, values) => {
     if (index % 3 !== 1) return index % 3 === 2 ? null : <Fragment key={index}>{part}</Fragment>;

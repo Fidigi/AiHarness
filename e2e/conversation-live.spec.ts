@@ -29,6 +29,7 @@ const promptBodies = new Map<string, string>();
 const envNames = ['AI_HARNESS_AUTH_TOKEN', 'AI_HARNESS_ADMIN_TOKEN', 'AI_HARNESS_MASTER_KEY', 'AI_HARNESS_AGENT_DIR'] as const;
 const previous = envNames.map(name => process.env[name]);
 const png = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j1ioAAAAASUVORK5CYII=';
+const longToolResult = `Native structured result\n\u001b[36m${'sample '.repeat(7_500)}\u001b[0m\nComplete marker notes.md:14`;
 const rich = '## Durable answer\n\nOwned selection survives live updates.\n\n| Item | Result |\n| --- | --- |\n| Native | **Ready** |\n\n```json\n{"verified": true}\n```\n\n<img src=x onerror="window.__executed=1">';
 const gate = (key: string) => writeFile(path.join(cwd, key), 'go');
 async function wait(key: string, response: ServerResponse) {
@@ -61,13 +62,13 @@ api.before('before:session:branch', async event => {
 api.before('before:provider', event => event.messages.some(message => message.content === 'plain:prompt-provenance')
   ? { options: { ...event.options, systemPrompt: 'BROWSER_POST_HOOK web02-model-disposable' } } : undefined);
 api.registerTool({ name: 'reading_probe', description: 'Native reading probe',
-  parameters: { type: 'object', properties: { key: { type: 'string' }, dialog: { type: 'boolean' } }, required: ['key'] },
+  parameters: { type: 'object', properties: { key: { type: 'string' }, dialog: { type: 'boolean' }, long: { type: 'boolean' } }, required: ['key'] },
   execute: async (input, context, signal) => {
     await context.onProgress({ version: 1, content: 'Native tool in progress' });
     if (input.capture) priorNotice = { key: input.key, notify: context.notify };
     if (input.dialog) await context.requestInteraction({ kind: 'input', title: 'Native reading approval', signal });
     while (!signal?.aborted) { try { await access(path.join(context.cwd, input.key + '-tool')); break; } catch {} await new Promise(r => setTimeout(r, 15)); }
-    return { content: 'Native structured result', structuredContent: { verified: true, count: 2 },
+    return { content: input.long ? ${JSON.stringify(longToolResult)} : 'Native structured result', structuredContent: { verified: true, count: 2 },
       blocks: [{ type: 'image', mediaType: 'image/png', name: 'reading.png', url: '${png}' }] };
   }
 }); };`);
@@ -88,9 +89,9 @@ api.registerTool({ name: 'reading_probe', description: 'Native reading probe',
       response.writeHead(503, { 'Content-Type': 'application/json' }); response.end(JSON.stringify({ error: { message: 'Temporary reading outage' } })); return;
     }
     response.writeHead(200, { 'Content-Type': 'text/event-stream' });
-    if (['tool', 'dialog', 'rich', 'reconnect'].includes(mode) && !body.messages.some(message => message.role === 'tool')) {
+    if (['tool', 'dialog', 'rich', 'richside', 'reconnect'].includes(mode) && !body.messages.some(message => message.role === 'tool')) {
       response.end(`data: ${JSON.stringify({ choices: [{ index: 0, delta: { tool_calls: [{ index: 0, id: 'reading-call', type: 'function',
-        function: { name: 'reading_probe', arguments: JSON.stringify({ key, dialog: mode === 'dialog' || mode === 'reconnect', capture: mode === 'reconnect' }) } }] }, finish_reason: 'tool_calls' }] })}\n\ndata: [DONE]\n\n`); return;
+        function: { name: 'reading_probe', arguments: JSON.stringify({ key, dialog: mode === 'dialog' || mode === 'reconnect', capture: mode === 'reconnect', ...(mode === 'richside' ? { long: true } : {}) }) } }] }, finish_reason: 'tool_calls' }] })}\n\ndata: [DONE]\n\n`); return;
     }
     delta(response, mode === 'error' ? 'Durable partial answer.' : mode === 'source' ? 'New run prefix. '
       : mode === 'side' ? 'Live side prefix. ' : 'Live reading prefix. ');
@@ -105,7 +106,7 @@ api.registerTool({ name: 'reading_probe', description: 'Native reading probe',
     if (response.destroyed) return;
     if (mode === 'error') { response.end('data: INVALID_PROVIDER_JSON\n\n'); return; }
     if (mode === 'large') for (let index = 0; index < 2_000; index++) delta(response, `Stream ${index}: ` + 'bounded '.repeat(20) + '\n');
-    delta(response, mode === 'rich' ? '\n\n' + rich : mode === 'side' ? 'Canonical side reply.' : 'Canonical reading complete.', 'stop');
+    delta(response, mode === 'rich' || mode === 'richside' ? '\n\n' + rich : mode === 'side' ? 'Canonical side reply.' : 'Canonical reading complete.', 'stop');
     if (mode === 'retrydefault' || mode === 'history') response.write(`data: ${JSON.stringify({ choices: [], usage: { prompt_tokens: 4, completion_tokens: 2, total_tokens: 6 } })}\n\n`);
     response.end('data: [DONE]\n\n');
   });
@@ -679,7 +680,7 @@ test('a side pane reads inherited tool output and images without dispatching too
       },
     } });
   });
-  const { id } = await begin(page, 'rich');
+  const { id } = await begin(page, 'richside');
   await gate(`${id}-tool`); await gate(`${id}-finish`);
   await expect(page.getByRole('heading', { name: 'Durable answer' })).toBeVisible();
   const created = await page.request.post(`${base}/api/sessions/${id}/side-chats`, { data: {} });
@@ -723,6 +724,20 @@ test('a side pane reads inherited tool output and images without dispatching too
   const raw = history.messages.find(message => message.content.includes('## Durable answer'))?.content;
   expect(raw).toContain('```json'); expect(await page.evaluate(() => Reflect.get(window, '__aihSideCopy'))).toBe(raw);
   await expect(copy).toBeFocused();
+  const result = log.locator('details.tool-block');
+  await expect(result).toHaveCount(1);
+  const expand = result.getByRole('button', { name: 'Show complete output' });
+  await expect(expand).toBeVisible(); await expect(log).not.toContainText('Complete marker');
+  await expand.focus(); await page.keyboard.press('Enter');
+  await expect(result).toContainText('Complete marker notes.md:14');
+  await expect(result.getByRole('button', { name: /notes\.md/ })).toHaveCount(0);
+  await result.getByRole('button', { name: 'Copy', exact: true }).click();
+  await expect(result.getByRole('status')).toHaveText('Output copied.');
+  expect(await page.evaluate(() => Reflect.get(window, '__aihSideCopy'))).toBe(longToolResult);
+  const downloaded = page.waitForEvent('download');
+  await result.getByRole('button', { name: 'Download', exact: true }).click();
+  expect(await readFile((await (await downloaded).path())!, 'utf8')).toBe(longToolResult);
+  await expect(composer).toHaveValue('Draft stays in this side chat while reading');
   await expect(pane.getByRole('button', { name: 'Latest messages', exact: true })).toBeVisible();
   await pane.getByRole('button', { name: 'Latest messages', exact: true }).click();
   await expect(log).toContainText('Side page row 082'); await expect(log).not.toContainText('Native structured result');

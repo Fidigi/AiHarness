@@ -7,7 +7,7 @@ export interface ProcessBlockProps {
   className: string; summary: string; content: string; fullContent?: string;
   truncated?: boolean; filename: string; defaultOpen?: boolean; error?: boolean;
   t: TranslationFunction;
-  openFile(path: string, line?: number): void;
+  openFile?(path: string, line?: number): void;
 }
 const Block = lazy(() => import('./ProcessBlock'));
 function Fallback({ props, failed = false }: { props: ProcessBlockProps; failed?: boolean }) {
