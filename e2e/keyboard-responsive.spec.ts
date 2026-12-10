@@ -94,6 +94,24 @@ test('keeps chat controls reachable when the desktop file reader narrows the con
   await composer.fill('Keep this response running'); await page.getByRole('button', { name: 'Send', exact: true }).click();
   const stop = page.getByRole('button', { name: 'Stop model', exact: true });
   await expect(stop).toBeVisible(); await composer.fill('Unsent beside the reader');
+  const toolbar = page.locator('.chat-toolbar');
+  const more = toolbar.getByRole('button', { name: 'More conversation actions', exact: true });
+  await expect(more).toBeVisible();
+  await more.focus(); await page.keyboard.press('Enter');
+  const menu = toolbar.getByRole('navigation', { name: 'Conversation actions' });
+  const [menuBox, chatBox] = await Promise.all([menu.boundingBox(), page.locator('.chat-view').boundingBox()]);
+  expect(menuBox!.x).toBeGreaterThanOrEqual(chatBox!.x);
+  expect(menuBox!.x + menuBox!.width).toBeLessThanOrEqual(chatBox!.x + chatBox!.width);
+  await stop.click({ trial: true });
+  await menu.getByRole('button', { name: 'Information', exact: true }).press('Enter');
+  await expect(more).toHaveAccessibleDescription('Open panel: Information');
+  const info = page.getByRole('complementary', { name: 'Information', exact: true });
+  await expect(info).toBeInViewport({ ratio: 1 });
+  const infoBox = (await info.boundingBox())!;
+  expect(infoBox.x).toBeGreaterThanOrEqual(chatBox!.x);
+  expect(infoBox.x + infoBox.width).toBeLessThanOrEqual(chatBox!.x + chatBox!.width);
+  await page.keyboard.press('Escape'); await expect(more).toBeFocused();
+  await expect(more).not.toHaveAttribute('aria-description');
   await family.press('Enter');
   await expect(page.getByRole('complementary', { name: 'Conversation family', exact: true })).toBeInViewport({ ratio: 1 });
   await stop.click({ trial: true });
@@ -113,6 +131,8 @@ test('keeps chat controls reachable when the desktop file reader narrows the con
   await reader.getByRole('button', { name: 'Close file notes.md', exact: true }).press('Enter');
   await expect(reader).toBeHidden(); await expect(composer).toHaveValue('Unsent beside the reader');
   await expect(family.locator('.subagent-toggle-label')).toBeVisible();
+  await expect(more).toBeHidden();
+  await expect(toolbar.getByRole('button', { name: 'Information', exact: true })).toBeVisible();
 });
 
 test.describe('Short landscape workspace', () => {
