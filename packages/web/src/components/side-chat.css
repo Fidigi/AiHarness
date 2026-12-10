@@ -20,6 +20,7 @@
   gap: .45rem;
 }
 .side-chat-panel > header { justify-content: space-between; }
+.side-chat-close { display: inline-grid; place-items: center; min-width: 32px; }
 .child-history-panel > header { padding-block: .25rem; border-block-end: 1px solid var(--border-subtle); }
 .child-history-panel > header strong { flex: 1; min-width: 6rem; }
 .child-history-panel > header a, .child-history-panel button { display: inline-flex; align-items: center; justify-content: center; min-height: 36px; }
@@ -33,15 +34,16 @@
 .side-chat-tabs { max-height: 7rem; overflow-y: auto; }
 .side-chat-tabs button[aria-pressed='true'] { font-weight: bold; text-decoration: underline; }
 .side-history-controls { display: flex; flex-wrap: wrap; gap: .35rem; padding: .35rem .65rem; border-block-end: 1px solid var(--border-subtle); }
-.side-history-controls button { min-height: 32px; }
-.side-history-controls button[aria-disabled='true'] { opacity: .6; cursor: default; }
-@media (pointer: coarse) { .side-history-controls button { min-height: 44px; } }
+.side-chat-close, .side-history-controls button { min-height: 32px; padding: .3rem .5rem; border: 1px solid var(--border-control); border-radius: 6px; color: var(--text-primary); background: var(--surface-panel); cursor: pointer; }
+.side-history-controls button:is(:disabled, [aria-disabled='true']) { color: var(--text-secondary); opacity: .65; cursor: default; }
+@media (pointer: coarse) { .side-chat-close, .side-history-controls button { min-height: 44px; } .side-chat-close { min-width: 44px; } }
 .side-chat-history { flex: 1; min-height: 0; overflow-y: auto; overflow-wrap: anywhere; padding: .65rem; }
 .side-chat-boundary { border-block-start: 1px solid var(--border-color, currentColor); padding: .5rem 0; }
 .side-chat-composer textarea { width: 100%; resize: vertical; min-height: 4rem; }
 @media (max-width: 760px) {
   .main-content:has(> .side-chat-panel) { position: relative; }
   .side-chat-panel { position: absolute; inset: 0; z-index: 6; border: 0; }
+  .side-chat-panel:not(.child-history-panel) > header { padding: .25rem 3.55rem; }
   .main-content:has(> .child-history-panel) { flex-direction: column; }
   .child-history-panel { position: static; flex: 0 1 44%; border-block-start: 1px solid var(--border-color); }
 }

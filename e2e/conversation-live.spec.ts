@@ -687,8 +687,15 @@ test('a side pane reads inherited tool output and images without dispatching too
   await pane.getByRole('button', { name: 'Latest messages', exact: true }).click();
   await expect(log).toContainText('Side page row 082'); await expect(log).not.toContainText('Native structured result');
   await expect(composer).toHaveValue('Draft stays in this side chat while reading');
-  await expect(page).toHaveURL(address); expect(calls.get(id)).toBe(count);
-  expect(sideState.run).toBeFalsy();
+  await expect(page).toHaveURL(address);
+  const olderId = history.messages.find(message => message.content === 'Side page row 000')!.id;
+  const around = page.waitForRequest(r => new URL(r.url()).searchParams.get('around') === olderId);
+  await page.goto(`${address}&side=${encodeURIComponent(side.id)}&sideMessage=${encodeURIComponent(olderId)}`);
+  const scope = new URL((await around).url()).searchParams;
+  expect(scope.get('expectedCwd')).toBe(cwd); expect(scope.get('expectedSideParentId')).toBe(id);
+  await expect(log.locator('article[aria-current="location"]')).toContainText('Side page row 000');
+  await expect(composer).toHaveValue('Draft stays in this side chat while reading');
+  expect(calls.get(id)).toBe(count); expect(sideState.run).toBeFalsy();
 });
 
 test('native /side stays beside a live parent, resumes after reconnect and opens a side search hit', async ({ page }) => {

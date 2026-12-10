@@ -110,7 +110,8 @@ export default function SideChatPanel({ cwd, viewKey, parentId, targetId, target
   const tabs = rows.filter(row => !closed.includes(row.id));
   const select = (id?: string) => { setError(undefined); setMissing(false); setSelected(id); changeAddress(id); };
   return <aside ref={pane} className="side-chat-panel" aria-label={t('side.title')}>
-    <header><strong>{t('side.title')}</strong><button type="button" onClick={() => close()}>{t('side.close')}</button></header>
+    <header><strong>{t('side.title')}</strong><button className="side-chat-close" type="button" onClick={() => close()}
+      aria-label={t('side.close')} title={t('side.close')}><Icon name="close" /></button></header>
     <div className="side-chat-tabs">
       {tabs.map(row => <button type="button" key={row.id} aria-pressed={row.id === selected}
         onClick={() => select(row.id)}>{row.title || t('side.title')}</button>)}
