@@ -38,6 +38,7 @@ function App() {
   const [paletteModal, setPaletteModal] = useState(false);
   const [settingsModal, setSettingsModal] = useState<HTMLElement | null>(null);
   const [terminalWorkspaceId, setTerminalWorkspaceId] = useState<string>();
+  const [terminalLauncherHost, setTerminalLauncherHost] = useState<HTMLSpanElement | null>(null);
   const [authenticated, setAuthenticated] = useState<boolean | null>(null);
   const [basicAuthAvailable, setBasicAuthAvailable] = useState(false);
   const location = useLocation();
@@ -276,9 +277,10 @@ function App() {
     setCheckoutFocusAt(location.key);
     if (isNarrow) setSidebarOpen(true); else setSidebarVisible(true);
   };
-  const terminalControl = workspace && terminalWorkspaceId !== workspace.id
-    ? <button type="button" className="terminal-launcher" onClick={() => window.dispatchEvent(new Event('aih-open-terminal'))}
-      aria-label={t('terminal.open')}><Icon name="terminal" /></button> : null;
+  const terminalControl = !workspace ? null : terminalWorkspaceId === workspace.id
+    ? <span ref={setTerminalLauncherHost} style={{ display: 'contents' }} />
+    : <button type="button" className="terminal-launcher" onClick={() => window.dispatchEvent(new Event('aih-open-terminal'))}
+      aria-label={t('terminal.open')}><Icon name="terminal" /></button>;
 
   return (
     <div className={`app ${sidebarVisible ? '' : 'sidebar-hidden'}`} inert={!!settingsModal || undefined}>
@@ -316,7 +318,7 @@ function App() {
         setPreferences({ filesOpen: false });
       }} />}
       {!location.pathname.startsWith('/settings') && workspace && terminalWorkspaceId === workspace.id
-        && <Suspense fallback={null}><TerminalPanel key={workspace.id} initialOpen /></Suspense>}
+        && <Suspense fallback={null}><TerminalPanel key={workspace.id} initialOpen launcherHost={terminalLauncherHost} /></Suspense>}
       {paletteOpen && <CommandPaletteBoundary onClose={() => setPaletteOpen(false)} onModalChange={setPaletteModal}
         leaveRef={settingsDiscard} />}
       <SubagentMonitor />

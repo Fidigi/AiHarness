@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Terminal as XtermTerminal } from '@xterm/xterm';
 import '@xterm/xterm/css/xterm.css';
 import {
@@ -285,7 +286,7 @@ function TerminalSurface({ snapshot, onSnapshot, onError }: {
   </>;
 }
 
-export default function TerminalPanel({ initialOpen = false }: { initialOpen?: boolean }) {
+export default function TerminalPanel({ initialOpen = false, launcherHost }: { initialOpen?: boolean; launcherHost: HTMLElement | null }) {
   const workspace = useSessionStore(state => state.workspace);
   const workspaceOperationTrusted = Boolean(workspace
     && (workspace.operationTrusted ?? workspace.trusted));
@@ -409,10 +410,10 @@ export default function TerminalPanel({ initialOpen = false }: { initialOpen?: b
 
   if (!workspace || !workspaceOperationTrusted) return null;
   if (!open) {
-    return <button ref={launcher} className="terminal-launcher" disabled={loading || creating} onClick={() => {
+    return launcherHost ? createPortal(<button ref={launcher} className="terminal-launcher" disabled={loading || creating} onClick={() => {
       if (terminals.length) setOpen(true);
       else void add();
-    }} aria-label={t('terminal.open')}><Icon name="terminal" /></button>;
+    }} aria-label={t('terminal.open')}><Icon name="terminal" /></button>, launcherHost) : null;
   }
 
   return (

@@ -75,8 +75,9 @@ for (const scene of [{ locale: 'en', width: 1280 }, { locale: 'fr', width: 390 }
         expect(await panel.locator('.xterm-rows').innerText().then(value => value.split('TAIL_OFFLINE').length - 1)).toBe(1);
 
         await panel.getByRole('button', { name: fr ? 'Masquer le terminal' : 'Hide terminal', exact: true }).press('Enter');
-        const launcher = page.getByRole('button', { name: openName, exact: true });
+        const launcher = page.locator('main').getByRole('button', { name: openName, exact: true });
         await expect(launcher).toBeFocused();
+        await launcher.click({ trial: true });
         const hidden = await page.request.get(`${base}/api/terminals/${id}`);
         expect(hidden.status()).toBe(200);
         expect(await hidden.json()).toMatchObject({ id, cwd, status: 'running' });
