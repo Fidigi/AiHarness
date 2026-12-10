@@ -83,7 +83,11 @@
 
 /* Short landscape has width for both workspaces, but not height to stack them. */
 @media (min-width: 800px) and (max-width: 959px) and (min-height: 390px) and (height < 550px) {
-  .app:has(> .terminal-panel) > .workspace-panel.panel-open:not(.viewer-expanded, .collapsed) { width: 60vw !important; }
+  .app:has(> .terminal-panel) > .workspace-panel.panel-open:not(.viewer-expanded, .collapsed) {
+    width: 60vw !important;
+    &.viewer-open > .workspace-explorer { flex-basis: 154px; }
+    & .file-viewer > footer { padding-block: .35rem; }
+  }
   .app:has(> .workspace-panel.panel-open:not(.viewer-expanded, .collapsed)) > .terminal-panel {
     top: 56px;
     left: 0;
@@ -91,7 +95,6 @@
     height: auto;
     & > header small { display: none; }
   }
-  .app:has(> .terminal-panel) > .workspace-panel.panel-open.viewer-open:not(.viewer-expanded, .collapsed) > .workspace-explorer { flex-basis: 154px; }
 }
 
 @media (max-width: 850px) {
