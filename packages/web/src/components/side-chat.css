@@ -22,8 +22,10 @@
 .side-chat-panel > header { justify-content: space-between; }
 .side-chat-panel > p[role='alert'] { max-block-size: min(6.5rem, 16dvh); overflow: auto; overflow-wrap: anywhere; }
 .side-chat-close { display: inline-grid; place-items: center; min-width: 32px; }
-.child-history-panel > header { padding-block: .25rem; border-block-end: 1px solid var(--border-subtle); }
-.child-history-panel > header strong { flex: 1; min-width: 6rem; }
+.child-history-panel > header { padding-block: .4rem; border-block-end: 1px solid var(--border-subtle); }
+.child-history-panel > header > div { flex: 1; min-width: 6rem; }
+.child-history-panel > header small { color: var(--text-secondary); }
+.child-history-panel > header h2 { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; font-size: 1rem; }
 .child-history-panel > header a, .child-history-panel button { display: inline-flex; align-items: center; justify-content: center; min-height: 36px; }
 .child-history-panel > header a { color: var(--text-link); font-size: .85rem; }
 .child-history-panel button { min-width: 36px; border: 1px solid var(--border-control); border-radius: 6px; background: var(--surface-panel); color: var(--text-primary); cursor: pointer; }

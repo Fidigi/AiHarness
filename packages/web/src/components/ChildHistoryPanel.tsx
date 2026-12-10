@@ -24,14 +24,18 @@ export default function ChildHistoryPanel({ childId, parentId, cwd, close }: {
     });
     return () => controller.abort();
   }, [childId, parentId, cwd, before]);
+  const page = frame?.before === before ? frame?.page : undefined;
+  const childTitle = page?.source?.title;
   return <aside ref={pane} className="side-chat-panel child-history-panel" aria-label={title}>
-    <header><strong>{title}</strong>
-      <SessionLink sessionId={childId} cwd={cwd}>{t('subagents.open')}</SessionLink>
-      <button ref={dismiss} onClick={close} aria-label={t('common.close')} title={t('common.close')}><Icon name="close" /></button></header>
-    {!frame || frame.before !== before ? <p role="status">{t('common.loading')}…</p> : !frame.page ? <p role="alert">{t('chat.sessionUnavailable')}</p> : <>
-      {frame.page.nextBefore && <button onClick={() => setBefore(frame.page!.nextBefore)}>{t('chat.loadEarlier')}</button>}
+    <header>
+      <div>{childTitle ? <><small>{title}</small><h2 title={childTitle}>{childTitle}</h2></> : <strong>{title}</strong>}</div>
+      {page && <SessionLink sessionId={childId} cwd={cwd}>{t('subagents.open')}</SessionLink>}
+      <button ref={dismiss} onClick={close} aria-label={t('common.close')} title={t('common.close')}><Icon name="close" /></button>
+    </header>
+    {!frame || frame.before !== before ? <p role="status">{t('common.loading')}…</p> : !page ? <p role="alert">{t('chat.sessionUnavailable')}</p> : <>
+      {page.nextBefore && <button onClick={() => setBefore(page.nextBefore)}>{t('chat.loadEarlier')}</button>}
       {before && <button onClick={() => setBefore(undefined)}>{t('chat.latestMessages')}</button>}
-      <div role="log" aria-label={title} aria-live="off" className="side-chat-history">{frame.page.messages.map(message => <article key={message.id}>
+      <div role="log" aria-label={title} aria-live="off" className="side-chat-history">{page.messages.map(message => <article key={message.id}>
         <strong>{message.role === 'tool' && message.name || t(`chat.role.${message.role}`)}</strong>
         <TranscriptOutput message={message} text={message.content} t={t} diagramScope={childId} />
       </article>)}</div></>}
