@@ -20,5 +20,6 @@
 }
 @media (pointer: coarse) {
   .conversation-minimap :is(header button, .minimap-entry, footer button, footer a) { min-width: 44px; min-height: 44px; }
+  .conversation-minimap :is(header span, .minimap-entry small, footer button, footer a) { font-size: .8rem; }
   .conversation-minimap footer :is(button, a) { display: grid; align-content: center; }
 }
