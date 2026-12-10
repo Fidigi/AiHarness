@@ -645,11 +645,18 @@ test('side draft survives visiting another conversation and returning to the par
   await page.goto(`${base}/chat/${other.id}?cwd=${encodeURIComponent(otherCwd)}`);
   await expect(side).toHaveValue('Only in the other project');
   const remove = pane.getByRole('button', { name: 'Delete side chat', exact: true });
-  page.once('dialog', dialog => dialog.dismiss()); await remove.click();
-  await expect(side).toHaveValue('Only in the other project');
+  await remove.focus();
+  page.once('dialog', dialog => dialog.dismiss()); await page.keyboard.press('Enter');
+  await expect(remove).toBeFocused(); await expect(side).toHaveValue('Only in the other project');
+  const linkedOther = `${base}/chat/${other.id}?cwd=${encodeURIComponent(otherCwd)}&side=${otherSide.id}`;
+  await page.goto(linkedOther); await expect(side).toHaveValue('Only in the other project');
   const deleted = page.waitForResponse(r => r.request().method() === 'DELETE' && new URL(r.url()).pathname === `/api/sessions/${otherSide.id}`);
-  page.once('dialog', dialog => dialog.accept()); await remove.click(); expect((await deleted).ok()).toBe(true);
-  await expect(side).toHaveCount(0); await page.reload(); await expect(pane).toContainText('No side chats yet.');
+  await remove.focus(); page.once('dialog', dialog => dialog.accept()); await page.keyboard.press('Enter');
+  expect((await deleted).ok()).toBe(true);
+  await expect(page).toHaveURL(linkedOther.split('&side=')[0]!);
+  await expect(side).toHaveCount(0); await expect(pane.getByRole('button', { name: 'New side chat', exact: true })).toBeFocused();
+  expect((await page.request.get(`${base}/api/sessions/${first.id}`)).ok()).toBe(true);
+  await page.reload(); await expect(pane).toContainText('No side chats yet.');
   expect(await page.evaluate(key => sessionStorage.getItem(key), `aih-side-draft:${JSON.stringify([otherCwd, other.id, otherSide.id])}`)).toBeNull();
 });
 

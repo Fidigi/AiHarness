@@ -48,7 +48,7 @@ function readClosedTabs(viewKey: string): string[] {
   } catch { return []; }
 }
 
-/** One close action may restore focus in the exact replacement of its source route. */
+/** Removing the selected tab may restore focus in the exact replacement of its source route. */
 export type SideTabFocus = { from: string; to: string };
 
 export default function SideChatPanel({ cwd, viewKey, parentId, targetId, targetMessageId, seed, close, focusIntent, onSelection }: {
@@ -126,14 +126,19 @@ export default function SideChatPanel({ cwd, viewKey, parentId, targetId, target
       (selected ? tabButtons.current.get(selected) : newTab.current)?.focus({ preventScroll: true });
     }
   }, [listed, missing, selected, targetId, focusIntent, location]);
-  const changeAddress = (next?: string, afterClose?: boolean) => {
+  const changeAddress = (next?: string, restoreFocus?: boolean) => {
     const sideTarget = new URLSearchParams(location.search).get('side');
     if (!sideTarget || next === sideTarget) return;
     const to = sessionLinkTo(parentId, cwd, undefined, next);
-    focusIntent.current = afterClose ? { from: location.key, to } : undefined;
+    focusIntent.current = restoreFocus ? { from: location.key, to } : undefined;
     navigate(to, { replace: true, state: focusIntent.current ? { sideTabFocusFrom: location.key } : undefined });
   };
-  const select = (id?: string, afterClose?: boolean) => { setError(undefined); setMissing(false); setSelected(id); changeAddress(id, afterClose); };
+  const select = (id?: string, restoreFocus?: boolean) => { setError(undefined); setMissing(false); setSelected(id); changeAddress(id, restoreFocus); };
+  const selectAfterTabRemoval = (removed: string, restoreFocus: boolean) => {
+    const next = tabs.find(row => row.id !== removed)?.id;
+    if (restoreFocus) (next ? tabButtons.current.get(next) : newTab.current)?.focus();
+    select(next, restoreFocus);
+  };
   return <aside ref={pane} className="side-chat-panel" aria-label={t('side.title')}>
     <header><strong>{t('side.title')}</strong><button className="side-chat-close" type="button" onClick={() => close()}
       aria-label={t('side.close')} title={t('side.close')}><Icon name="close" /></button></header>
@@ -142,9 +147,7 @@ export default function SideChatPanel({ cwd, viewKey, parentId, targetId, target
         ref={button => { if (button) tabButtons.current.set(row.id, button); else tabButtons.current.delete(row.id); }}
         onClick={() => select(row.id)}>{row.title || t('side.title')}</button>)}
       {selected && <button type="button" aria-label={t('side.closeTab')} onClick={() => {
-        const next = tabs.find(row => row.id !== selected)?.id;
-        (next ? tabButtons.current.get(next) : newTab.current)?.focus();
-        rememberClosed([...closed, selected]); select(next, true);
+        rememberClosed([...closed, selected]); selectAfterTabRemoval(selected, true);
       }}><Icon name="close" /></button>}
       <button ref={newTab} type="button" disabled={creating} onClick={() => void create()}>{t('side.new')}</button>
     </div>
@@ -153,7 +156,7 @@ export default function SideChatPanel({ cwd, viewKey, parentId, targetId, target
       seed={selected === targetId && consumedSeed.current !== selected ? seed : undefined}
       consumeSeed={() => { consumedSeed.current = selected; }} anchor={selected === targetId ? targetMessageId : undefined}
       onTitle={(id, title) => setRows(rows => rows.map(row => row.id === id ? { ...row, title } : row))}
-      onDelete={id => { setRows(rows => rows.filter(row => row.id !== id)); select(tabs.find(row => row.id !== id)?.id); }} />
+      onDelete={(id, restoreFocus) => { setRows(rows => rows.filter(row => row.id !== id)); selectAfterTabRemoval(id, restoreFocus); }} />
       : (listed || !error) && <p role="status">{t(missing ? 'side.missing' : !listed ? 'common.loading' : rows.length ? 'side.closedTabs' : 'side.empty')}</p>}
   </aside>;
 }
@@ -172,7 +175,7 @@ const sideDraftKey = (cwd: string, parent: string, id: string) => `aih-side-draf
 
 function SideConversation({ cwd, id, parentId, seed, consumeSeed, anchor, onDelete, onTitle }: {
   cwd: string; id: string; parentId: string; seed?: string; consumeSeed: () => void; anchor?: string;
-  onDelete: (id: string) => void; onTitle: (id: string, title?: string) => void;
+  onDelete: (id: string, restoreFocus: boolean) => void; onTitle: (id: string, title?: string) => void;
 }) {
   const { t, locale } = useI18n();
   const storageKey = sideDraftKey(cwd, parentId, id);
@@ -291,14 +294,14 @@ function SideConversation({ cwd, id, parentId, seed, consumeSeed, anchor, onDele
     const result = await stopAgentRun(run.id);
     if (!signal?.aborted && !result.success) setError(result.error);
   };
-  const remove = async () => {
+  const remove = async (trigger: HTMLButtonElement) => {
     if (busy || !window.confirm(t('side.confirm'))) return;
     const signal = lifetime.current?.signal;
     const result = await deleteSession(id);
     if (signal?.aborted) return;
     if (result.success) {
       try { sessionStorage.removeItem(storageKey); } catch { /* Tab storage is optional. */ }
-      onDelete(id);
+      onDelete(id, document.activeElement === trigger);
     } else setError(result.error);
   };
   const boundary = session?.sideChat?.boundaryEntryId;
@@ -354,7 +357,7 @@ function SideConversation({ cwd, id, parentId, seed, consumeSeed, anchor, onDele
       <div>
         <button type="submit" disabled={busy || !session || offline || !draft.trim()}>{t('chat.send')}</button>
         {running(run) && <button type="button" onClick={() => void stop()}>{t('side.stop')}</button>}
-        <button type="button" disabled={busy} onClick={() => void remove()}>{t('side.remove')}</button>
+        <button type="button" disabled={busy} onClick={event => void remove(event.currentTarget)}>{t('side.remove')}</button>
       </div>
       {busy && <span role="status">{t('side.running')}</span>}
     </form>
