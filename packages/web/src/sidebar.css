@@ -6,6 +6,7 @@
 .sidebar-nav { flex: 1; overflow-y: auto; padding: 0.5rem; }
 .sidebar-nav ul { list-style: none; }
 .session-search { display: flex; align-items: center; gap: .3rem; padding: .5rem; }
+.sidebar-error { margin: .5rem; padding: .5rem; color: var(--status-danger); background: var(--surface-danger); border-radius: 5px; font-size: .8rem; }
 .session-search input { min-width: 0; flex: 1; padding: .5rem; border: 1px solid var(--border-control); border-radius: 5px; color: var(--text-primary); background: var(--surface-input); }
 .session-search button { width: 32px; height: 32px; border: 1px solid var(--border-control); border-radius: 5px; color: var(--text-primary); background: var(--surface-raised); cursor: pointer; }
 .search-results { max-height: 45%; overflow: auto; padding: 0 .5rem .5rem; border-bottom: 1px solid var(--border-subtle); }
