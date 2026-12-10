@@ -32,6 +32,10 @@
 }
 .side-chat-tabs { max-height: 7rem; overflow-y: auto; }
 .side-chat-tabs button[aria-pressed='true'] { font-weight: bold; text-decoration: underline; }
+.side-history-controls { display: flex; flex-wrap: wrap; gap: .35rem; padding: .35rem .65rem; border-block-end: 1px solid var(--border-subtle); }
+.side-history-controls button { min-height: 32px; }
+.side-history-controls button[aria-disabled='true'] { opacity: .6; cursor: default; }
+@media (pointer: coarse) { .side-history-controls button { min-height: 44px; } }
 .side-chat-history { flex: 1; min-height: 0; overflow-y: auto; overflow-wrap: anywhere; padding: .65rem; }
 .side-chat-boundary { border-block-start: 1px solid var(--border-color, currentColor); padding: .5rem 0; }
 .side-chat-composer textarea { width: 100%; resize: vertical; min-height: 4rem; }

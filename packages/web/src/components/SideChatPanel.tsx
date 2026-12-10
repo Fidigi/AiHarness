@@ -3,7 +3,7 @@ import type { AgentRunSnapshot } from '@ai-harness/core';
 import { useI18n } from '../hooks/useI18n';
 import { useEscapeLayer } from '../hooks/useEscapeLayer';
 import { registerFeatureLocaleMessages } from '../i18n/registry';
-import { deleteSession, getAgentState, getSessionMessages, startAgentRun, stopAgentRun, streamAgentEvents, type ApiSession } from '../services/api';
+import { deleteSession, getAgentState, getSessionMessages, startAgentRun, stopAgentRun, streamAgentEvents, type ApiSession, type SessionMessagePage } from '../services/api';
 import { createSideChat, listSideChats, type SideChatRow } from '../services/side-chat';
 import MarkdownContent from './MarkdownContent';
 import TranscriptOutput from './TranscriptOutput';
@@ -153,11 +153,12 @@ function SideConversation({ cwd, id, parentId, seed, consumeSeed, anchor, onDele
       else sessionStorage.removeItem(storageKey);
     } catch { /* The mounted editor remains usable if tab storage is unavailable. */ }
   }, [draft, storageKey]);
-  const [hitPage, setHitPage] = useState<{ anchor: string; messages: ApiSession['messages'] }>();
-  const [returnedToTail, setReturnedToTail] = useState<string>();
+  const [navigation, setNavigation] = useState<{ anchor?: string; before?: string }>();
+  const [history, setHistory] = useState<{ key: string; page?: SessionMessagePage }>();
   const [run, setRun] = useState<AgentRunSnapshot>(), [partial, setPartial] = useState('');
   const [pending, setPending] = useState(false), [error, setError] = useState<string>(), [offline, setOffline] = useState(false);
   const lifetime = useRef<AbortController | undefined>(undefined), end = useRef<HTMLDivElement>(null), hit = useRef<HTMLElement>(null);
+  const log = useRef<HTMLDivElement>(null), latest = useRef<HTMLButtonElement>(null);
   const titles = useRef(onTitle); titles.current = onTitle;
   useEffect(() => {
     const controller = new AbortController(); lifetime.current = controller;
@@ -170,7 +171,7 @@ function SideConversation({ cwd, id, parentId, seed, consumeSeed, anchor, onDele
       const refresh = async (transport: AbortSignal) => {
         const result = await getAgentState(id, 80, false, transport);
         if (transport.aborted) return;
-        if (!result.success || result.data?.session.id !== id || result.data.session.sideChat?.parentSessionId !== parentId) {
+        if (!result.success || result.data?.session.id !== id || result.data.session.cwd !== cwd || result.data.session.sideChat?.parentSessionId !== parentId) {
           throw new Error(result.error || 'Side chat is unavailable.');
         }
         const state = result.data;
@@ -212,22 +213,29 @@ function SideConversation({ cwd, id, parentId, seed, consumeSeed, anchor, onDele
     };
     void observe();
     return () => { window.removeEventListener('online', renew); controller.abort(); };
-  }, [id, parentId]);
-  const missingAnchor = Boolean(anchor && session && !session.messages.some(message => message.id === anchor));
+  }, [id, cwd, parentId]);
+  const reading = navigation && navigation.anchor === anchor ? navigation : undefined;
+  const before = reading?.before;
+  const selectedAnchor = reading ? undefined : anchor;
+  const around = selectedAnchor && session && !session.messages.some(message => message.id === selectedAnchor) ? selectedAnchor : undefined;
+  const historyKey = before ? `before:${before}` : around ? `around:${around}` : undefined;
   useEffect(() => {
-    if (!anchor || !missingAnchor || returnedToTail === anchor) return;
+    if (!historyKey) return;
     const controller = new AbortController();
-    void getSessionMessages(id, { around: anchor, signal: controller.signal }).then(result => {
-      if (!controller.signal.aborted && result.data?.messages.some(message => message.id === anchor)) {
-        setHitPage({ anchor, messages: result.data.messages });
-      }
+    setHistory(undefined);
+    void getSessionMessages(id, { before, around, expectedCwd: cwd, expectedSideParentId: parentId, signal: controller.signal }).then(({ data }) => {
+      if (!controller.signal.aborted) setHistory({ key: historyKey, page: data?.source?.id === id && data.source.cwd === cwd
+        && (!around || data.messages.some(message => message.id === around)) ? data : undefined });
     });
     return () => controller.abort();
-  }, [id, anchor, missingAnchor, returnedToTail]);
-  const anchored = anchor !== undefined && returnedToTail !== anchor;
-  const older = anchored && hitPage?.anchor === anchor ? hitPage : undefined;
-  const messages = older?.messages ?? session?.messages;
-  useEffect(() => { (anchored && hit.current ? hit.current : end.current)?.scrollIntoView({ block: 'nearest' }); }, [messages, anchored, anchor]);
+  }, [id, cwd, parentId, historyKey, before, around]);
+  const frame = historyKey && historyKey === history?.key ? history : undefined;
+  const messages = historyKey ? frame?.page?.messages : selectedAnchor && !session ? undefined : session?.messages;
+  const nextBefore = historyKey ? frame?.page?.nextBefore : session?.messagePage?.nextBefore;
+  useEffect(() => {
+    if (before) log.current?.scrollTo({ top: 0 });
+    else (selectedAnchor && hit.current ? hit.current : end.current)?.scrollIntoView({ block: 'nearest' });
+  }, [messages, before, selectedAnchor]);
   const busy = pending || running(run);
   const send = async () => {
     const signal = lifetime.current?.signal, text = draft.trim();
@@ -259,19 +267,29 @@ function SideConversation({ cwd, id, parentId, seed, consumeSeed, anchor, onDele
   const boundary = session?.sideChat?.boundaryEntryId;
   const divider = <p className="side-chat-boundary">{t('side.boundary')}</p>;
   return <>
-    <div className="side-chat-history" role="log" aria-label={t('side.title')}>
-      {older && <button type="button" onClick={() => setReturnedToTail(anchor)}>{t('chat.backToBottom')}</button>}
+    {(nextBefore || before || selectedAnchor) && <div className="side-history-controls">
+      <button type="button" disabled={!nextBefore} onClick={() => {
+        setNavigation({ anchor, before: nextBefore });
+        latest.current?.focus();
+      }}>{t('chat.loadEarlier')}</button>
+      <button ref={latest} type="button" aria-disabled={!before && !selectedAnchor} onClick={() => {
+        if (before || selectedAnchor) setNavigation({ anchor });
+      }}>{t('chat.latestMessages')}</button>
+    </div>}
+    <div ref={log} className="side-chat-history" role="log" aria-label={t('side.title')}>
+      {historyKey && !frame && <p role="status">{t('common.loading')}…</p>}
+      {frame && !frame.page && <p role="alert">{t('chat.historyLoadFailed')}</p>}
       {messages?.map(message => <div key={message.id}>
         {message.parentMessageId === boundary && divider}
-        {(message.role === 'user' || message.role === 'assistant' || message.role === 'tool') && <article ref={message.id === anchor ? hit : undefined}>
+        {(message.role === 'user' || message.role === 'assistant' || message.role === 'tool') && <article ref={message.id === selectedAnchor ? hit : undefined} aria-current={message.id === selectedAnchor ? 'location' : undefined}>
           <strong>{message.role === 'tool' ? message.name || t('chat.role.tool') : t(`chat.role.${message.role}`)}</strong>
           {message.role === 'tool' && message.name && message.name !== 'codemode' && message.toolCallId && <ToolProgressBoundary
             terminal value={message.metadata?.toolProgress} toolCallId={message.toolCallId} toolName={message.name} />}
           <TranscriptOutput message={message} text={message.content} t={t} />
         </article>}
       </div>)}
-      {session?.activeLeafId === boundary && session && divider}
-      {partial && <div className="side-chat-partial"><MarkdownContent content={partial} transcript /></div>}
+      {!historyKey && session?.activeLeafId === boundary && session && divider}
+      {!historyKey && partial && <div className="side-chat-partial"><MarkdownContent content={partial} transcript /></div>}
       <div ref={end} />
     </div>
     {error && <p role="alert">{error}</p>}

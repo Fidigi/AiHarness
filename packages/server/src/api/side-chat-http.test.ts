@@ -71,6 +71,17 @@ it('opens a durable side chat during a parent run and executes only its inherite
     expect((await post('/api/agent/commands', { sessionId: side.id, command: 'echo not-authorized' })).status).toBe(409);
     expect((await (await get('/api/sessions?messageLimit=0')).json()).map((row: { id: string }) => row.id)).not.toContain(side.id);
     expect(await (await get(sides(parent.id))).json()).toEqual([expect.objectContaining({ id: side.id })]);
+    const journal = (id: string, dir?: string, owner = parent.id) => get(`/api/sessions/${id}/messages?${new URLSearchParams({
+      expectedSideParentId: owner, ...(dir ? { expectedCwd: dir } : {}),
+    })}`);
+    const read = await journal(side.id, root);
+    expect(read.status).toBe(200); expect(read.headers.get('cache-control')).toBe('no-store');
+    expect(await read.json()).toMatchObject({ source: { id: side.id, cwd: root }, messages: expect.arrayContaining([expect.objectContaining({ content: 'Parent history' })]) });
+    for (const response of [await journal(side.id, root, 'other-parent'), await journal(parent.id, root)]) {
+      expect(response.status).toBe(409); expect(await response.json()).toEqual({ code: 'SESSION_FAMILY_CHANGED', error: 'Not a side conversation of this parent.' });
+    }
+    expect(await (await journal(side.id, path.join(root, 'other'))).json()).toMatchObject({ code: 'SESSION_CHECKOUT_CHANGED' });
+    expect((await journal(side.id)).status).toBe(400);
     const sideStart = await post('/api/agent/runs', { sessionId: side.id, input: 'Side-only proof' });
     expect(sideStart.status).toBe(202); const sideRun = (await sideStart.json()).run.id;
     await services.agentRuntime.wait(sideRun);

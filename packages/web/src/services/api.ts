@@ -764,7 +764,7 @@ export async function getSession(sessionId: string, messageLimit = 80, signal?: 
 /** Load a bounded page before a cursor or around an exact search result. */
 export async function getSessionMessages(
   sessionId: string,
-  options: { before?: string; around?: string; limit?: number; expectedCwd?: string; expectedParentId?: string; signal?: AbortSignal } = {},
+  options: { before?: string; around?: string; limit?: number; expectedCwd?: string; expectedParentId?: string; expectedSideParentId?: string; signal?: AbortSignal } = {},
 ): Promise<ApiResponse<SessionMessagePage>> {
   try {
     const params = new URLSearchParams({ limit: String(options.limit ?? 80) });
@@ -772,6 +772,7 @@ export async function getSessionMessages(
     if (options.around) params.set('around', options.around);
     if (options.expectedCwd !== undefined) params.set('expectedCwd', options.expectedCwd);
     if (options.expectedParentId !== undefined) params.set('expectedParentId', options.expectedParentId);
+    if (options.expectedSideParentId !== undefined) params.set('expectedSideParentId', options.expectedSideParentId);
     const response = await apiFetch(`${API_BASE}/sessions/${encodeURIComponent(sessionId)}/messages?${params}`, {
       signal: options.signal,
     });
