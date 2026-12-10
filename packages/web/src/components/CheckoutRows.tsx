@@ -11,6 +11,7 @@ export default function CheckoutRows<T extends { id: string }>({ rows, selected,
   const { locale } = useI18n(), fr = locale.startsWith('fr');
   const [browsing, setBrowsing] = useState<{ selected?: string | null; page: number }>();
   const browse = (page?: number) => setBrowsing(page === undefined ? undefined : { selected, page });
+  useEffect(() => { setBrowsing(undefined); }, [selected]);
   const list = useRef<HTMLUListElement>(null), focusSelection = useRef(false);
   const index = rows.findIndex(row => row.id === selected), home = Math.max(0, Math.floor(index / size));
   const last = Math.max(0, Math.ceil(rows.length / size) - 1), page = Math.min(browsing && browsing.selected === selected ? browsing.page : home, last);

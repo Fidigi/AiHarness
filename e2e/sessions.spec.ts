@@ -46,7 +46,8 @@ for (const scenario of [
 
 test.describe('Sessions', () => {
   test('bounds checkout rows and reveals a deep-linked selection without opening neighboring transcripts', async ({ page }) => {
-    const rows = Array.from({ length: 243 }, (_, index) => mockSession(`library-${index}`, `Conversation ${index}`));
+    const rows = Array.from({ length: 243 }, (_, index) => mockSession(`library-${index}`, `Conversation ${index}`,
+      index === 70 ? [{ role: 'user', content: 'Conversation 70' }] : []));
     const api = await installMockApi(page, { sessions: rows });
     const selected = rows[178]!;
     const foreign = Array.from({ length: 83 }, (_, i) => ({ id: `other-${i}`, familyId: `other-${i}`, title: `Other ${i}` }));
@@ -85,6 +86,12 @@ test.describe('Sessions', () => {
     await expect(others).toHaveCount(3);
     await expect(others.last()).toHaveAttribute('href', '/chat/other-82?cwd=%2Fother'); expect(offsets).toEqual([0, 64, 64]);
     expect(new URL(page.url()).pathname).toBe(`/chat/${selected.id}`);
+    // A user collapse applies to this selection, not the next search destination.
+    const currentGroup = nav.locator('.library-project:has([aria-current="page"])');
+    await currentGroup.locator('header > button[aria-expanded]').click(); await expect(active).toHaveCount(0);
+    const search = page.getByRole('searchbox', { name: 'Search conversations' }); await search.fill('Conversation 70');
+    await page.locator('.search-results').getByRole('link', { name: /Conversation 70/ }).click();
+    await search.fill(''); await expect(active).toContainText('Conversation 70'); await expect(active).toBeInViewport();
   });
 
   test('hydrate la liste et ouvre une conversation existante', async ({ page }) => {

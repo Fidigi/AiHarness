@@ -555,7 +555,7 @@ function Sidebar({ isOpen, modal = false, inactive = false, takeCheckoutFocus, o
       </details>
 
       <nav className="sidebar-nav" aria-label={t('sidebar.sessions')}>
-        <ProjectLibrary key={JSON.stringify([workspace?.id, workspace?.cwd, workspace?.operationTrusted])} workspace={workspace}
+        <ProjectLibrary key={JSON.stringify([workspace?.id, workspace?.cwd, workspace?.operationTrusted])} workspace={workspace} selected={selectedSessionId}
           inactive={inactive || (!workspace && !workspaceUnavailable)} refresh={libraryRefresh} organisation={organisation.state}
           archived={includeArchived} dirty={dirty} create={handleCreate}>
         <CheckoutRows rows={visibleSessions} cwd={workspace?.cwd ?? ''} selected={selectedSessionId} inactive={inactive}>

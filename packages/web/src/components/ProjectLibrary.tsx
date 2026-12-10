@@ -8,8 +8,8 @@ import { Icon } from './Icon';
 import CheckoutRows from './CheckoutRows';
 
 /** A catalogue is not the active session store. Follow foreign links through normal cwd bootstrap. */
-export default function ProjectLibrary({ workspace, inactive, refresh, organisation, archived, dirty, create, children }: {
-  workspace: WorkspaceDescriptor | null; inactive: boolean; refresh: number; organisation?: SidebarState;
+export default function ProjectLibrary({ workspace, selected, inactive, refresh, organisation, archived, dirty, create, children }: {
+  workspace: WorkspaceDescriptor | null; selected?: string | null; inactive: boolean; refresh: number; organisation?: SidebarState;
   archived: boolean; dirty: boolean; create: () => void; children: ReactNode;
 }) {
   const { t, locale } = useI18n(), fr = locale.startsWith('fr');
@@ -46,6 +46,13 @@ export default function ProjectLibrary({ workspace, inactive, refresh, organisat
   if (workspace && !byCwd.has(workspace.cwd)) byCwd.set(workspace.cwd, { cwd: workspace.cwd, sessions: [], missing: false,
     branch: workspace.git?.branch, projectId: ((workspace.operationTrusted ?? workspace.trusted) && workspace.git?.projectId) || `cwd:${workspace.cwd}`,
     projectName: ((workspace.operationTrusted ?? workspace.trusted) && workspace.git?.projectName) || workspace.name });
+  const currentGroup = workspace && byCwd.get(workspace.cwd)?.projectId;
+  useEffect(() => {
+    if (currentGroup && selected) setExpanded(old => {
+      if (!old.has(currentGroup)) return old;
+      const next = new Map(old); next.delete(currentGroup); return next;
+    });
+  }, [selected, currentGroup]);
   const groups = new Map<string, SessionLibraryCheckout[]>();
   const projects = organisation?.projects ?? [];
   // User order first; matching only by exact checkout. No basename joins or path-derived trust.
