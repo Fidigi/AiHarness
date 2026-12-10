@@ -301,6 +301,54 @@ test.describe('lazy stylesheet lifecycle in real ChatView', () => {
   }
 });
 
+for (const [locale, theme, width] of [['fr', 'light', 320], ['en', 'dark', 390]] as const) test.describe(`side keyboard ${locale}-${theme}`, () => {
+  test.use({ viewport: { width, height: 844 }, isMobile: true, hasTouch: true });
+  test('keeps the active side draft and Stop inside the reduced visual viewport', async ({ page }) => {
+    await installViewportSignals(page);
+    await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: theme });
+    await page.addInitScript(({ locale, theme }) => {
+      localStorage.setItem('ai-harness-locale', locale);
+      localStorage.setItem('ai-harness-preferences-v4', JSON.stringify({ version: 4, filesOpen: false, sidebarVisible: false, theme }));
+    }, { locale, theme });
+    const fr = locale === 'fr', parent = mockSession('keyboard-parent', 'Keyboard parent');
+    const side = mockSession('keyboard-side', fr ? 'Lecture latérale' : 'Side reading', [
+      { role: 'assistant', content: fr ? 'Réponse enregistrée.' : 'Saved answer.' },
+    ]);
+    const api = await installMockApi(page, { sessions: [parent] });
+    await page.route('**/api/sessions/keyboard-parent/side-chats', route => route.fulfill({ json: [{ id: side.id, title: side.title, updatedAt: side.updatedAt }] }));
+    await page.route('**/api/agent/sessions/keyboard-side/state?*', route => route.fulfill({ json: {
+      sessionId: side.id, lastSequence: 0, session: { ...side, sideChat: { parentSessionId: parent.id, boundaryEntryId: 'side-boundary' } },
+      run: { id: 'held-side-run', sessionId: side.id, cwd: parent.cwd, provider: 'mock', phase: 'streaming', steerQueue: [], followUpQueue: [], lastSequence: 0 },
+    } }));
+    await page.route('**/api/agent/sessions/keyboard-side/events?*', route => route.fulfill({ contentType: 'text/event-stream',
+      body: `event: connection.ready\ndata: {"snapshot":{"sessionId":"${side.id}","lastSequence":0},"reset":false}\n\n`,
+    }));
+    await page.goto('/chat/keyboard-parent?cwd=%2Fworkspace&side=keyboard-side');
+    const pane = page.getByRole('complementary', { name: fr ? 'Chats latéraux' : 'Side chats', exact: true });
+    const draft = pane.getByRole('textbox', { name: fr ? 'Message du chat latéral' : 'Side chat message' });
+    const stop = pane.getByRole('button', { name: fr ? 'Arrêter le chat latéral' : 'Stop side chat', exact: true });
+    const value = (fr ? 'Brouillon latéral non envoyé.\n' : 'Unsent side draft.\n').repeat(5);
+    await draft.fill(value); await expect(stop).toBeVisible();
+    await signals(page, { height: 370, offsetTop: 16 });
+    await expect(page.locator('.chat-view')).toHaveAttribute('data-mobile-keyboard', 'true');
+    const inside = (control: typeof draft) => control.evaluate(element => {
+      const box = element.getBoundingClientRect(), viewport = window.visualViewport!;
+      return box.top >= viewport.offsetTop && box.bottom <= viewport.offsetTop + viewport.height
+        && element.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+    });
+    await expect.poll(() => inside(draft)).toBe(true); await expect.poll(() => inside(stop)).toBe(true);
+    await expect(draft).toBeFocused(); await expect(draft).toHaveValue(value);
+    const reading = await pane.getByRole('log').boundingBox(); expect(reading!.height).toBeGreaterThanOrEqual(24);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await page.screenshot({ path: `/tmp/side-keyboard-${locale}-${theme}.png`, animations: 'disabled', caret: 'hide' });
+    await signals(page, { height: 844, offsetTop: 0 });
+    await expect(page.locator('.chat-view')).toHaveAttribute('data-mobile-keyboard', 'false');
+    await expect.poll(async () => (await pane.boundingBox())!.height).toBeGreaterThan(700);
+    await expect(draft).toHaveValue(value);
+    expect(api.requests.some(request => /\/api\/agent\/runs(?:\/.*)?$/.test(request.path) && request.method === 'POST')).toBe(false);
+  });
+});
+
 test.describe('real product and disposable server', () => {
   test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   test('rotation, focus and closing signals use an orientation-specific baseline', async ({ page }) => {

@@ -56,6 +56,14 @@
   .main-content:has(> .side-chat-panel) { position: relative; }
   .side-chat-panel { position: absolute; inset: 0; z-index: 6; border: 0; }
   .side-chat-panel:not(.child-history-panel) > header { padding: .25rem 3.55rem; }
+  .side-chat-panel[data-mobile-keyboard='true'] {
+    position: fixed;
+    inset-block: var(--mobile-keyboard-top, 0px) auto;
+    block-size: var(--mobile-keyboard-height);
+    padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px);
+    padding-block: env(safe-area-inset-top, 0px) env(safe-area-inset-bottom, 0px);
+  }
+  .side-chat-panel[data-mobile-keyboard='true'] .side-chat-composer textarea { max-height: min(28dvh, calc(var(--mobile-keyboard-height) * .28)); }
   .main-content:has(> .child-history-panel) { flex-direction: column; }
   .child-history-panel { position: static; flex: 0 1 44%; border-block-start: 1px solid var(--border-color); }
 }

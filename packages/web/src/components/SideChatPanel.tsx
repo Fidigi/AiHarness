@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState, type RefObject } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import type { AgentRunSnapshot } from '@ai-harness/core';
 import { useI18n } from '../hooks/useI18n';
 import { useEscapeLayer } from '../hooks/useEscapeLayer';
 import { useTranscriptCopy } from '../hooks/useTranscriptCopy';
+import type { MobileKeyboardState } from '../hooks/useMobileKeyboard';
 import { registerFeatureLocaleMessages } from '../i18n/registry';
 import { deleteSession, getAgentState, getSessionMessages, startAgentRun, stopAgentRun, streamAgentEvents, type ApiSession, type SessionMessagePage } from '../services/api';
 import { createSideChat, listSideChats, type SideChatRow } from '../services/side-chat';
@@ -51,9 +52,9 @@ function readClosedTabs(viewKey: string): string[] {
 /** Removing the selected tab may restore focus in the exact replacement of its source route. */
 export type SideTabFocus = { from: string; to: string };
 
-export default function SideChatPanel({ cwd, viewKey, parentId, targetId, targetMessageId, seed, close, focusIntent, onSelection }: {
+export default function SideChatPanel({ cwd, viewKey, parentId, targetId, targetMessageId, seed, close, focusIntent, onSelection, keyboardViewport }: {
   cwd: string; viewKey: string; parentId: string; targetId?: string; targetMessageId?: string; seed?: string; close: (keyboard?: boolean) => void;
-  focusIntent: RefObject<SideTabFocus | undefined>; onSelection: (id?: string) => void;
+  focusIntent: RefObject<SideTabFocus | undefined>; onSelection: (id?: string) => void; keyboardViewport: MobileKeyboardState;
 }) {
   const { t } = useI18n(), location = useLocation(), navigate = useNavigate();
   const pane = useRef<HTMLElement>(null);
@@ -139,7 +140,10 @@ export default function SideChatPanel({ cwd, viewKey, parentId, targetId, target
     if (restoreFocus) (next ? tabButtons.current.get(next) : newTab.current)?.focus();
     select(next, restoreFocus);
   };
-  return <aside ref={pane} className="side-chat-panel" aria-label={t('side.title')}>
+  return <aside ref={pane} className="side-chat-panel" aria-label={t('side.title')} data-mobile-keyboard={keyboardViewport.keyboardOpen}
+    style={keyboardViewport.keyboardOpen ? {
+      '--mobile-keyboard-height': `${keyboardViewport.viewportHeight}px`, '--mobile-keyboard-top': `${keyboardViewport.viewportOffsetTop}px`,
+    } as CSSProperties : undefined}>
     <header><strong>{t('side.title')}</strong><button className="side-chat-close" type="button" onClick={() => close()}
       aria-label={t('side.close')} title={t('side.close')}><Icon name="close" /></button></header>
     <div className="side-chat-tabs">
