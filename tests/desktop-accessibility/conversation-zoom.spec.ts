@@ -71,6 +71,12 @@ for (const [locale, theme] of [['en', 'dark'], ['fr', 'light']] as const) {
       await expect(navigation).toBeFocused();
     }
     await expect(composer).toHaveValue(parked);
+    const notice = page.locator('.pwa-status');
+    await expect(notice).toContainText(fr ? 'Hors ligne' : 'Offline');
+    await expect(notice).toBeInViewport({ ratio: 1 });
+    await desktop.capture('conversation-with-notice-200');
+    const input = (await page.locator('.input-container').boundingBox())!;
+    expect(input.y + input.height).toBeLessThanOrEqual((await notice.boundingBox())!.y);
     expect(api.requests.some(request => request.path.endsWith('/stop'))).toBe(false);
 
     await stop.focus(); // Assisted selection; the activation and optional reader query are native.

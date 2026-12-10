@@ -4,6 +4,25 @@
 .pwa-status span { min-width: 0; }
 .pwa-status button { min-height: 44px; flex: 0 0 auto; padding: .4rem .6rem; border: 1px solid var(--border-control); border-radius: 5px; color: var(--text-primary); background: var(--surface-raised); cursor: pointer; }
 
+/* A narrow standalone chat gives its status a row instead of covering the composer. */
+@media (max-width: 760px) and (min-height: 360px) {
+  .app:has(> .pwa-status):has(> .main-content > .chat-view):not(:has(> :is(.workspace-panel, .workspace-panel-loading, .terminal-panel), > .main-content > :is(.side-chat-panel, .chat-view[data-mobile-keyboard='true']))) {
+    flex-direction: column;
+    & > .pwa-status {
+      position: static;
+      flex: 0 0 auto;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      max-width: none;
+      padding: .35rem .7rem max(.35rem, env(safe-area-inset-bottom));
+      border-width: 1px 0 0;
+      border-radius: 0;
+      box-shadow: none;
+    }
+    & > .pwa-status span { flex: 1 1 14rem; }
+  }
+}
+
 /* Modal directory picker */
 .modal-backdrop { position: fixed; z-index: 50; inset: 0; display: grid; place-items: center; padding: 1rem; background: rgba(5, 8, 20, .75); }
 
