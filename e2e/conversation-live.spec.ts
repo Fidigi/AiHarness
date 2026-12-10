@@ -570,6 +570,21 @@ test('side draft survives visiting another conversation and returning to the par
   expect((await page.request.post(`${base}/api/agent/runs`, { data: { sessionId: parent.id, cwd,
     provider: 'reading-upstream', model: 'reading-model', input: `history:${parent.id}` } })).status()).toBe(202);
   await expect.poll(async () => (await state(page, parent.id)).run.phase).toBe('completed');
+  const address = `${base}/chat/${parent.id}?cwd=${encodeURIComponent(cwd)}`;
+  await page.goto(address);
+  const emptyFamily = page.getByRole('button', { name: 'Conversation family · Child agents: 0', exact: true });
+  const mainDraft = page.getByRole('textbox', { name: 'Message composer', exact: true });
+  await mainDraft.fill('Keep the parent draft');
+  await emptyFamily.press('Enter');
+  await page.getByRole('button', { name: 'Open side chats', exact: true }).press('Enter');
+  const emptyPane = page.getByRole('complementary', { name: 'Side chats', exact: true });
+  await expect(emptyPane).toBeFocused();
+  await expect(emptyPane).toContainText('No side chats yet.');
+  await expect(page).toHaveURL(address);
+  expect(await (await page.request.get(`${base}/api/sessions/${parent.id}/side-chats`)).json()).toEqual([]);
+  await page.keyboard.press('Escape');
+  await expect(emptyPane).toHaveCount(0);
+  await expect(mainDraft).toBeFocused(); await expect(mainDraft).toHaveValue('Keep the parent draft');
   const created = await page.request.post(`${base}/api/sessions/${parent.id}/side-chats`, { data: {} });
   expect(created.status(), await created.text()).toBe(201);
   const first = await created.json();
@@ -578,7 +593,6 @@ test('side draft survives visiting another conversation and returning to the par
   for (const [id, title] of [[first.id, 'First detour'], [second.id, 'Second detour']]) {
     expect((await page.request.patch(`${base}/api/sessions/${id}`, { data: { title } })).ok()).toBe(true);
   }
-  const address = `${base}/chat/${parent.id}?cwd=${encodeURIComponent(cwd)}`;
   await page.goto(address);
   const toggle = page.getByRole('button', { name: 'Side chats', exact: true });
   await toggle.click();

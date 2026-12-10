@@ -313,7 +313,7 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout }: C
   const dismissTop = () => { closeTop(); if (topInvoker.current?.isConnected) topInvoker.current.focus(); };
   const [branches, setBranches] = useState<Array<{ id: string; title?: string; parentId?: string; depth: number }>>([]);
   const [info, setInfo] = useState<SessionInfo>();
-  const [sidePanel, setSidePanel] = useState<{ view: string; open: boolean; id?: string; seed?: string }>();
+  const [sidePanel, setSidePanel] = useState<{ view: string; open: boolean; id?: string; seed?: string; focusOnOpen?: boolean }>();
   const [preview, setPreview] = useState<{ view: string; child: string }>();
   const [sideMember, setSideMember] = useState<{ view: string; id: string }>();
   const openingSide = useRef<AbortController | undefined>(undefined);
@@ -1238,10 +1238,10 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout }: C
   const childPreview = canOpenSide && preview?.view === interactionView ? preview.child : undefined;
   const activeSideMember = canOpenSide && !childPreview && openedSide?.open && sideMember?.view === interactionView ? sideMember.id : undefined;
   const showSideMember = useCallback((id?: string) => setSideMember(id ? { view: interactionView, id } : undefined), [interactionView]);
-  const showSide = (open: boolean, id?: string, seed?: string) => {
+  const showSide = (open: boolean, id?: string, seed?: string, focusOnOpen?: boolean) => {
     if (!sideKey) return;
     setPreview(undefined);
-    setSidePanel({ view: interactionView, open, id, seed });
+    setSidePanel({ view: interactionView, open, id, seed, focusOnOpen });
     writeSidePreference(sideKey, open ? 'open' : undefined);
     if (!open) {
       openingSide.current?.abort();
@@ -2137,6 +2137,7 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout }: C
               : currentSession.id}
             parentLinkId={currentSession.metadata?.subagent === true ? currentSession.parentId : undefined}
             activeSide={activeSideMember} activePreview={childPreview}
+            openSide={canOpenSide && !childPreview && !openedSide?.open ? focus => { closeTop(); showSide(true, undefined, undefined, focus); } : undefined}
             preview={canOpenSide ? child => { closeTop(); setPreview({ view: interactionView, child }); } : undefined} /></Suspense>}
           {!currentSession.draft && <Suspense fallback={null}><ConversationActions key={configurationKey} active={activeTop}
             toggle={kind => void openTop(kind)} closeTop={closeTop} navigation={sessions.length > 1}
@@ -2544,6 +2545,7 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout }: C
     {!childPreview && canOpenSide && sideKey && openedSide?.open && <Suspense fallback={null}><SideChatPanel key={interactionView} viewKey={sideKey} cwd={workspace!.cwd} parentId={currentSession.id}
       onSelection={showSideMember} targetId={openedSide.id} targetMessageId={openedSide.id === sideTarget ? sideQuery.get('sideMessage') ?? undefined : undefined}
       seed={sidePanel?.view === interactionView ? sidePanel.seed : undefined}
+      focusOnOpen={sidePanel?.view === interactionView && sidePanel.focusOnOpen}
       focusIntent={sideTabFocus} keyboardViewport={mobileKeyboard} reasoningOpen={preferences.reasoningOpen} close={keyboard => {
         sideTabFocus.current = undefined;
         showSide(false);

@@ -22,8 +22,9 @@ function FamilyRunStatus({ id, cwd, workspaceId }: { id: string; cwd: string; wo
 
 // Only the open, trusted family view reads membership. Following a side link
 // selects its existing pane; it never creates, dispatches or stops a member.
-function FamilyMembers({ parent, cwd, workspaceId, current, activeSide, close }: {
+function FamilyMembers({ parent, cwd, workspaceId, current, activeSide, close, openSide }: {
   parent: string; cwd: string; workspaceId: string; current: boolean; activeSide?: string; close: () => void;
+  openSide?: (focus: boolean) => void;
 }) {
   const { t, locale } = useI18n(), fr = locale.startsWith('fr');
   const [sides, setSides] = useState<SideChatRow[]>(), [failed, setFailed] = useState(false);
@@ -38,7 +39,10 @@ function FamilyMembers({ parent, cwd, workspaceId, current, activeSide, close }:
       onClick={e => { if (isPlainLinkActivation(e)) close(); }}>
       {fr ? 'Conversation principale' : 'Main conversation'}<FamilyRunStatus id={parent} cwd={cwd} workspaceId={workspaceId} />
     </SessionLink>
-    <strong>{t('side.title')}</strong>
+    {openSide ? <button className="family-side-open" type="button"
+      onClick={event => openSide(event.currentTarget === document.activeElement)}>
+      <Icon name="conversation" />{fr ? 'Ouvrir les chats latéraux' : 'Open side chats'}
+    </button> : <strong>{t('side.title')}</strong>}
     {failed ? <small role="status">{fr ? 'Conversations latérales indisponibles.' : 'Side chats unavailable.'}</small>
       : !sides ? <small role="status">{t('common.loading')}…</small> : !sides.length ? <small>{fr ? 'Aucune.' : 'None.'}</small>
       : sides.map(row => <SessionLink key={row.id} sessionId={parent} sideChatId={row.id} cwd={cwd}
@@ -78,7 +82,7 @@ function terminal(status: SubagentRunSnapshot['status']): boolean {
   return ['completed', 'failed', 'stopped'].includes(status);
 }
 
-interface SubagentPanelProps { parentSessionId: string; parentLinkId?: string; open: boolean; toggle: () => void; close: () => void; preview?: (childId: string) => void; activeSide?: string; activePreview?: string }
+interface SubagentPanelProps { parentSessionId: string; parentLinkId?: string; open: boolean; toggle: () => void; close: () => void; preview?: (childId: string) => void; activeSide?: string; activePreview?: string; openSide?: (focus: boolean) => void }
 
 export function SubagentPanel(props: SubagentPanelProps) {
   const workspace = useSessionStore(state => state.workspace);
@@ -159,7 +163,8 @@ function ScopedSubagentPanel(props: SubagentPanelProps) {
         <aside className="subagent-panel" aria-label={family}>
           <header><strong>{family}</strong><button onClick={props.close} aria-label={t('common.close')}><Icon name="close" /></button></header>
           {workspace && (workspace.operationTrusted ?? workspace.trusted) && <FamilyMembers parent={props.parentSessionId}
-            cwd={workspace.cwd} workspaceId={workspace.id} current={!props.parentLinkId} activeSide={props.activeSide} close={props.close} />}
+            cwd={workspace.cwd} workspaceId={workspace.id} current={!props.parentLinkId} activeSide={props.activeSide}
+            close={props.close} openSide={props.openSide} />}
           <strong>{t('subagents.panel')}</strong>
           {error && <p role="alert" className="status-warning">{error}</p>}
           {!listed && !error && <p role="status">{t('common.loading')}…</p>}

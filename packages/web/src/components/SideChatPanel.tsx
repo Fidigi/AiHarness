@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import type { AgentRunSnapshot } from '@ai-harness/core';
 import { useI18n } from '../hooks/useI18n';
@@ -59,12 +59,15 @@ function readClosedTabs(viewKey: string): string[] {
 /** Removing the selected tab may restore focus in the exact replacement of its source route. */
 export type SideTabFocus = { from: string; to: string };
 
-export default function SideChatPanel({ cwd, viewKey, parentId, targetId, targetMessageId, seed, close, focusIntent, onSelection, keyboardViewport, reasoningOpen }: {
+export default function SideChatPanel({ cwd, viewKey, parentId, targetId, targetMessageId, seed, close, focusIntent, focusOnOpen, onSelection, keyboardViewport, reasoningOpen }: {
   cwd: string; viewKey: string; parentId: string; targetId?: string; targetMessageId?: string; seed?: string; close: (keyboard?: boolean) => void;
-  focusIntent: RefObject<SideTabFocus | undefined>; onSelection: (id?: string) => void; keyboardViewport: MobileKeyboardState; reasoningOpen: boolean;
+  focusIntent: RefObject<SideTabFocus | undefined>; focusOnOpen?: boolean; onSelection: (id?: string) => void; keyboardViewport: MobileKeyboardState; reasoningOpen: boolean;
 }) {
   const { t } = useI18n(), location = useLocation(), navigate = useNavigate();
   const pane = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    if (focusOnOpen && document.activeElement === document.body) pane.current?.focus({ preventScroll: true });
+  }, [focusOnOpen]);
   useEscapeLayer(true, 'navigation', () => {
     if (!pane.current?.contains(document.activeElement)) return false;
     close(true); return true;
@@ -147,7 +150,7 @@ export default function SideChatPanel({ cwd, viewKey, parentId, targetId, target
     if (restoreFocus) (next ? tabButtons.current.get(next) : newTab.current)?.focus();
     select(next, restoreFocus);
   };
-  return <aside ref={pane} className="side-chat-panel" aria-label={t('side.title')} data-mobile-keyboard={keyboardViewport.keyboardOpen}
+  return <aside ref={pane} tabIndex={focusOnOpen ? -1 : undefined} className="side-chat-panel" aria-label={t('side.title')} data-mobile-keyboard={keyboardViewport.keyboardOpen}
     style={keyboardViewport.keyboardOpen ? {
       '--mobile-keyboard-height': `${keyboardViewport.viewportHeight}px`, '--mobile-keyboard-top': `${keyboardViewport.viewportOffsetTop}px`,
     } as CSSProperties : undefined}>
