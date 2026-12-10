@@ -16,10 +16,12 @@ function RecoveryDirectories({ start, choose }: { start?: string; choose: (cwd: 
     });
     return () => request.abort();
   }, [cursor]);
+  const heading = useRef<HTMLLegendElement>(null);
+  useEffect(() => { if (frame?.listing) heading.current?.focus(); }, [frame]);
   const listing = frame?.listing;
   if (frame?.cursor !== cursor) return <p role="status">{t('common.loading')}…</p>;
   if (!listing) return <p role="alert">{locale.startsWith('fr') ? 'Répertoire indisponible. Saisissez un chemin.' : 'Folder unavailable. Enter a path.'}</p>;
-  return <fieldset><legend>{listing.cwd}</legend>
+  return <fieldset><legend ref={heading} tabIndex={-1}>{listing.cwd}</legend>
     {listing.parent && <button type="button" onClick={() => setCursor({ path: listing.cwd, parent: true })}>{t('workspace.parent')}</button>}
     <ul>{listing.entries.filter(e => e.isDirectory).map(e => <li key={e.path}><button type="button" onClick={() => setCursor({ path: e.path, parent: false })}>{e.name}</button></li>)}</ul>
     {listing.truncated && <small>{t('workspace.browseTruncated')}</small>}

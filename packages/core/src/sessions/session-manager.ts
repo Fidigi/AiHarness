@@ -3826,11 +3826,21 @@ export class SessionManager {
           // Preserve the graph position, not source-private extension state or request configuration.
           extra.push({ type: 'custom', id: entry.id, version: entry.version, timestamp: entry.timestamp,
             parentEntryId: entry.parentEntryId, customType: 'aih.recovered-history' });
-        } else if (entry.type === 'custom_message') extra.push({ ...entry, customType: 'aih.recovered-history', details: undefined });
-        else if (entry.type === 'compaction') extra.push({ ...entry, checkpoint: undefined });
-        else extra.push(entry);
+        } else {
+          const base = { id: entry.id, version: entry.version, timestamp: entry.timestamp, parentEntryId: entry.parentEntryId };
+          if (entry.type === 'custom_message') extra.push({ ...base, type: entry.type, customType: 'aih.recovered-history',
+            content: entry.content, blocks: entry.blocks, display: entry.display });
+          else if (entry.type === 'context_edit') extra.push({ ...base, type: entry.type, targetEntryId: entry.targetEntryId, replacement: entry.replacement });
+          else if (entry.type === 'compaction') extra.push({ ...base, type: entry.type, summary: entry.summary, firstKeptEntryId: entry.firstKeptEntryId,
+            tokenEstimate: entry.tokenEstimate, tokensBefore: entry.tokensBefore, tokensAfter: entry.tokensAfter, instruction: entry.instruction,
+            provider: entry.provider, model: entry.model, usage: entry.usage, checkpoint: entry.checkpoint && {
+              fileOperations: entry.checkpoint.fileOperations, splitUserEntryId: entry.checkpoint.splitUserEntryId } });
+          else extra.push({ ...base, type: 'branch_summary', branchName: entry.branchName, summary: entry.summary,
+            fromEntryId: entry.fromEntryId, provider: entry.provider, model: entry.model, usage: entry.usage });
+        }
       }
       const labels = readNavigationLabels(source), prefix = captureLegacyCompactionPrefix(source, saved.entries);
+      const compacted = extra.find((e): e is CompactionEntry => e.type === 'compaction' && e.id === source.metadata?.compactionEntryId);
       await this.branchAdmissions.run(ticket, { operation: 'clone', entryId: source.activeLeafId, position: 'at', externalSource: !this.sessions.has(id) });
       const selection = select(source);
       const current = () => { ticket.check(); if (this.store !== store || this.sessions.get(id) !== resident
@@ -3844,6 +3854,7 @@ export class SessionManager {
         model: selection.model, thinking: selection.thinking, providerConfig: selection.provider ? { type: selection.provider } : undefined,
         activeLeafId: source.activeLeafId, metadata: { recoveredFromSessionId: id, hasBranchedHistory: true,
           ...(source.metadata?.activeLeafReset === true && !source.activeLeafId ? { activeLeafReset: true } : {}),
+          ...(compacted ? { lastCompacted: new Date(compacted.timestamp).toISOString(), compactionSummary: compacted.summary, compactionEntryId: compacted.id } : {}),
           ...(prefix ? { aiHarnessLegacyCompactionPrefix: prefix } : {}), ...(labels.length ? { aiHarnessNavigationLabels: labels } : {}) },
       }, extra, { store }, { check: current, admit: () => ticket.admit(), projectSavedHistory: copy => {
         copy.messages = copy.messages.filter(m => order.has(m.id)).sort((a, b) => order.get(a.id)! - order.get(b.id)!);

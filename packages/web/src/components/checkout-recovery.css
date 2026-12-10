@@ -5,7 +5,7 @@
 .checkout-recovery { margin-block: .5rem; overflow-wrap: anywhere; }
 .checkout-recovery form { max-width: 40rem; padding: .65rem; border: 1px solid var(--border-subtle); border-radius: 6px; }
 .checkout-recovery input, .checkout-recovery button { color: var(--text-primary); background: var(--surface-panel); border: 1px solid var(--border-control); border-radius: 5px; padding: .45rem .6rem; }
-.checkout-recovery input { display: block; width: 100%; margin-block-start: .35rem; }
+.checkout-recovery input { display: block; width: 100%; margin-block: .35rem; }
 .checkout-recovery form p { margin-block: .5rem; }
 .checkout-recovery fieldset { min-width: 0; border: 1px solid var(--border-subtle); padding: .5rem; }
 .checkout-recovery fieldset ul { max-height: 8rem; overflow: auto; list-style: none; }

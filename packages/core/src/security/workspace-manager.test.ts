@@ -1,5 +1,5 @@
 import { execFile } from 'node:child_process';
-import { link, mkdtemp, mkdir, rm, symlink, writeFile } from 'node:fs/promises';
+import { link, mkdtemp, mkdir, rename, rm, symlink, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { promisify } from 'node:util';
@@ -150,6 +150,11 @@ describe('WorkspaceManager', () => {
     const stop = manager.retainCheckoutUse(nested), otherUser = manager.retainCheckoutUse(repository);
     await expect(manager.removeWorktree(repository, worktreeLink, true)).rejects.toMatchObject({ code: 'WORKTREE_OCCUPIED' });
     stop();
+    const parked = `${worktree}-parked`;
+    await expect(manager.removeWorktree(repository, worktreeLink, true, async () => {
+      await rename(worktree, parked); await mkdir(worktree);
+    })).rejects.toMatchObject({ code: 'GIT_ERROR' });
+    await rm(worktree, { recursive: true }); await rename(parked, worktree);
     await manager.removeWorktree(repository, worktreeLink, true, async () => {
       expect(() => manager.retainCheckoutUse(nested)).toThrow('Le worktree est utilisé.');
     });

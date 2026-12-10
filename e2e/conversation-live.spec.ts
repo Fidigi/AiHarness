@@ -381,8 +381,6 @@ test('parallel worktrees: reopening B and stopping its run keeps A streaming and
     const idle = await page.request.delete(`${base}/api/workspaces/worktrees`, { data: { cwd: main, path: linked, confirm: true } });
     expect(idle.status()).toBe(200); await expect(access(linked)).rejects.toMatchObject({ code: 'ENOENT' });
     expect((await state(page, a.id)).run.phase).toBe('streaming');
-    await gate(`${a.id}-finish`); await expect(page.getByRole('log')).toContainText('Canonical reading complete.');
-    expect(calls.get(a.id)).toBe(1); expect(calls.get(b.id)).toBe(1);
     await page.getByRole('button', { name: 'Create a worktree' }).click();
     const branch = page.getByPlaceholder('Branch name'), destination = page.getByPlaceholder('Destination path');
     const suggest = page.getByRole('button', { name: 'Suggest a destination' });
@@ -393,6 +391,15 @@ test('parallel worktrees: reopening B and stopping its run keeps A streaming and
     await expect(destination).toHaveValue(`${main}-review-next`);
     await expect(access(`${main}-review-next`)).rejects.toMatchObject({ code: 'ENOENT' });
     await expect(draft).toHaveValue('Follow up in A only');
+    await page.getByRole('button', { name: 'Create worktree', exact: true }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Use without trusting' }).click();
+    await expect.poll(() => new URL(page.url()).searchParams.get('cwd')).toBe(`${main}-review-next`);
+    expect((await state(page, a.id)).run).toMatchObject({ phase: 'streaming', cwd: main });
+    expect((await state(page, b.id)).run).toMatchObject({ phase: 'stopped', cwd: linked });
+    await page.goto(`${base}/chat/${a.id}?cwd=${encodeURIComponent(main)}`);
+    await expect(draft).toHaveValue('Follow up in A only');
+    await gate(`${a.id}-finish`); await expect(page.getByRole('log')).toContainText('Canonical reading complete.');
+    expect(calls.get(a.id)).toBe(1); expect(calls.get(b.id)).toBe(1);
   } finally { await Promise.all([a, b].map(session => gate(`${session.id}-finish`))); }
 });
 
