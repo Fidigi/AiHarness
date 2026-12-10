@@ -6,6 +6,7 @@
     .subagent-toggle .subagent-toggle-mobile { display: inline; }
     .chat-toolbar .subagent-switcher { position: static; }
     .subagent-switcher > .subagent-panel { top: 100%; inset-inline: .5rem; width: auto; }
+    .subagent-panel > header strong { white-space: normal; overflow-wrap: anywhere; }
   }
 }
 .subagent-toggle, .subagent-parent-link { position: relative; min-height: 2rem; padding: .42rem .55rem; border: 1px solid var(--border-control); border-radius: 5px; color: var(--text-primary); background: var(--surface-input); cursor: pointer; }
