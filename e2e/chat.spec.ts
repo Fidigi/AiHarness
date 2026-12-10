@@ -167,8 +167,10 @@ test.describe('Conversation detached agent', () => {
     await expect(thinking).toHaveValue('max');
     await expect(tools).toHaveValue('full');
     await expect(autoCompaction).toHaveValue('true');
-    await sources.press('Enter');
-    await expect(scopes.getByText('Model: this conversation', { exact: true })).toBeVisible();
+    const explicitSource = scopes.getByText('Model: this conversation', { exact: true });
+    await expect(explicitSource).toHaveCount(1);
+    if (!await scopes.locator(':scope > details').evaluate((element: HTMLDetailsElement) => element.open)) await sources.click();
+    await expect(explicitSource).toBeVisible();
 
     await model.fill('');
     await thinking.selectOption('auto');

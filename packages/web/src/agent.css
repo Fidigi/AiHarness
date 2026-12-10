@@ -151,7 +151,7 @@
 .composer-controls input, .composer-controls select { max-width: 165px; min-width: 0; padding: .45rem .55rem; border: 1px solid var(--border-control); border-radius: 5px; background: var(--surface-input); color: var(--text-primary); }
 .composer-controls label input { width: 100%; max-width: none; }
 .composer-controls button { margin-left: auto; padding: .5rem 1rem; }
-.composer-setting-scopes { order: 1; flex-basis: 100%; display: flex; flex-wrap: wrap; gap: .25rem .75rem; padding-top: .3rem; color: var(--text-secondary); font-size: .65rem; }
+.composer-setting-scopes { order: 1; flex-basis: 100%; display: flex; flex-wrap: wrap; gap: .25rem .75rem; padding-top: .3rem; color: var(--text-secondary); font-size: .75rem; }
 .composer-setting-scopes summary { cursor: pointer; min-height: 24px; }
 .composer-setting-sources { display: flex; flex-wrap: wrap; gap: .25rem .75rem; overflow-wrap: anywhere; }
 .staged-history-edit { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; padding-bottom: .5rem; font-size: .8rem; }
