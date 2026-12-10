@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { AgentRunSnapshot } from '@ai-harness/core';
 import { useI18n } from '../hooks/useI18n';
+import { useEscapeLayer } from '../hooks/useEscapeLayer';
 import { registerFeatureLocaleMessages } from '../i18n/registry';
 import { deleteSession, getAgentState, getSessionMessages, startAgentRun, stopAgentRun, streamAgentEvents, type ApiSession } from '../services/api';
 import { createSideChat, listSideChats, type SideChatRow } from '../services/side-chat';
@@ -43,10 +44,15 @@ function readClosedTabs(viewKey: string): string[] {
 }
 
 export default function SideChatPanel({ cwd, viewKey, parentId, targetId, targetMessageId, seed, close, changeAddress, onSelection }: {
-  cwd: string; viewKey: string; parentId: string; targetId?: string; targetMessageId?: string; seed?: string; close: () => void;
+  cwd: string; viewKey: string; parentId: string; targetId?: string; targetMessageId?: string; seed?: string; close: (keyboard?: boolean) => void;
   changeAddress: (id?: string) => void; onSelection: (id?: string) => void;
 }) {
   const { t } = useI18n();
+  const pane = useRef<HTMLElement>(null);
+  useEscapeLayer(true, 'navigation', () => {
+    if (!pane.current?.contains(document.activeElement)) return false;
+    close(true);
+  }, pane);
   const [rows, setRows] = useState<SideChatRow[]>([]), [selected, setSelected] = useState<string>();
   const [error, setError] = useState<string>(), [creating, setCreating] = useState(false);
   const lifetime = useRef<AbortController | undefined>(undefined);
@@ -103,8 +109,8 @@ export default function SideChatPanel({ cwd, viewKey, parentId, targetId, target
   };
   const tabs = rows.filter(row => !closed.includes(row.id));
   const select = (id?: string) => { setError(undefined); setMissing(false); setSelected(id); changeAddress(id); };
-  return <aside className="side-chat-panel" aria-label={t('side.title')}>
-    <header><strong>{t('side.title')}</strong><button type="button" onClick={close}>{t('side.close')}</button></header>
+  return <aside ref={pane} className="side-chat-panel" aria-label={t('side.title')}>
+    <header><strong>{t('side.title')}</strong><button type="button" onClick={() => close()}>{t('side.close')}</button></header>
     <div className="side-chat-tabs">
       {tabs.map(row => <button type="button" key={row.id} aria-pressed={row.id === selected}
         onClick={() => select(row.id)}>{row.title || t('side.title')}</button>)}

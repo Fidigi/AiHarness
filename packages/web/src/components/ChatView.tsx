@@ -2534,7 +2534,10 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout }: C
       seed={sidePanel?.view === interactionView ? sidePanel.seed : undefined}
       changeAddress={next => {
         if (sideTarget && next !== sideTarget) navigate(sessionLinkTo(currentSession.id, workspace!.cwd, undefined, next), { replace: true });
-      }} close={() => showSide(false)} /></Suspense>}
+      }} close={keyboard => {
+        showSide(false);
+        if (keyboard) textareaRef.current?.focus({ preventScroll: true });
+      }} /></Suspense>}
   </>);
 }
 
