@@ -4,6 +4,45 @@ import { installMockApi, mockSession } from './fixtures/mock-api';
 
 for (const [locale, width, theme] of [
   ['en', 1440, 'light'], ['fr', 1440, 'dark'], ['fr', 320, 'light'], ['en', 390, 'dark'],
+] as const) test.describe(`Sidebar search targets ${locale} ${width} ${theme}`, () => {
+  const touch = width < 400, fr = locale === 'fr';
+  test.use({ viewport: { width, height: 844 }, isMobile: touch, hasTouch: touch, colorScheme: theme });
+  test('keeps search and refresh separate without leaving the conversation', async ({ page }, testInfo) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.clock.setFixedTime(new Date('2026-10-01T12:00:00.000Z'));
+    await page.addInitScript(({ locale, theme }) => {
+      localStorage.setItem('ai-harness-locale', locale);
+      localStorage.setItem('ai-harness-preferences-v4', JSON.stringify({ version: 4, filesOpen: false, theme }));
+    }, { locale, theme });
+    const title = fr ? 'Revue du checkout' : 'Checkout review';
+    const api = await installMockApi(page, { sessions: [mockSession('search-targets', title)] });
+    await page.goto('/chat/search-targets?cwd=%2Fworkspace');
+    if (touch) await page.getByRole('button', { name: fr ? 'Afficher ou masquer la navigation' : 'Toggle navigation', exact: true }).tap();
+    const row = page.locator('.session-search');
+    const search = row.getByRole('searchbox');
+    const refresh = row.getByRole('button', { name: fr ? 'Actualiser les conversations' : 'Refresh conversations', exact: true });
+    const selected = page.locator('.sidebar-nav li.active');
+    await expect(selected).toContainText(title);
+    for (const control of [search, refresh]) await expect(control).toBeInViewport({ ratio: 1 });
+    const input = (await search.boundingBox())!, button = (await refresh.boundingBox())!;
+    expect(input.x + input.width).toBeLessThanOrEqual(button.x);
+    await page.screenshot({ path: testInfo.outputPath('sidebar.png'), animations: 'disabled', caret: 'hide' });
+    if (touch) for (const box of [input, button]) {
+      expect(box.width).toBeGreaterThanOrEqual(44);
+      expect(box.height).toBeGreaterThanOrEqual(44);
+    }
+    const refreshed = page.waitForResponse(response => new URL(response.url()).pathname === '/api/sessions'
+      && response.request().method() === 'GET' && response.ok());
+    if (touch) await refresh.tap(); else await refresh.press('Enter');
+    await refreshed;
+    await expect(selected).toContainText(title);
+    await expect(page).toHaveURL(/\/chat\/search-targets\?cwd=%2Fworkspace$/);
+    expect(api.requests.some(request => request.method === 'POST' && request.path === '/api/agent/runs')).toBe(false);
+  });
+});
+
+for (const [locale, width, theme] of [
+  ['en', 1440, 'light'], ['fr', 1440, 'dark'], ['fr', 320, 'light'], ['en', 390, 'dark'],
 ] as const) test.describe(`Conversation map targets ${locale} ${width} ${theme}`, () => {
   const touch = width < 400, fr = locale === 'fr';
   test.use({ viewport: { width, height: 844 }, isMobile: touch, hasTouch: touch, colorScheme: theme });
