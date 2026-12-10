@@ -1,6 +1,5 @@
 .subagent-switcher { position: relative; display: flex; align-items: center; gap: .35rem; }
 @media (min-width: 960px) {
-  .chat-toolbar { position: relative; container: conversation-toolbar / inline-size; }
   @container conversation-toolbar (max-width: 21rem) {
     .subagent-toggle .subagent-toggle-label { display: none; }
     .subagent-toggle .subagent-toggle-mobile { display: inline; }

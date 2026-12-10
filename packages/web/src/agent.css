@@ -17,6 +17,7 @@
 
 /* Agent chat */
 .chat-toolbar { min-height: 44px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; padding: .25rem .75rem; border-bottom: 1px solid var(--border-subtle); background: var(--surface-panel); }
+@media (min-width: 960px) { .chat-toolbar { position: relative; container: conversation-toolbar / inline-size; } }
 .chat-toolbar > div:first-child { min-width: 0; max-width: 100%; }
 .chat-toolbar strong { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .chat-toolbar strong, .chat-toolbar small { display: block; }
@@ -81,9 +82,6 @@
 .ansi-bright-black { color: var(--ansi-bright-black); } .ansi-bright-red { color: var(--ansi-bright-red); } .ansi-bright-green { color: var(--ansi-bright-green); }
 .ansi-bright-yellow { color: var(--ansi-bright-yellow); } .ansi-bright-blue { color: var(--ansi-bright-blue); } .ansi-bright-magenta { color: var(--ansi-bright-magenta); }
 .ansi-bright-cyan { color: var(--ansi-bright-cyan); } .ansi-bright-white { color: var(--ansi-bright-white); }
-.files-written { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; margin: .5rem 0; font-size: .75rem; }
-.files-written strong { color: var(--text-secondary); }
-.files-written button { padding: .25rem .4rem; border: 1px solid var(--border-control); border-radius: 4px; color: var(--text-link); background: transparent; cursor: pointer; }
 .markdown-content { text-align: left; overflow-wrap: anywhere; }
 .markdown-loading { white-space: pre-wrap; }
 .markdown-content blockquote { margin: .5rem 0; padding: .4rem .75rem; border-left: 3px solid var(--border-control); color: var(--text-secondary); }
