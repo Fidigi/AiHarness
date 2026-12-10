@@ -199,7 +199,8 @@ function SideConversation({ cwd, id, parentId, seed, consumeSeed, anchor, onDele
   }, [draft, storageKey]);
   const [navigation, setNavigation] = useState<{ anchor?: string; before?: string }>();
   const [history, setHistory] = useState<{ key: string; page?: SessionMessagePage }>();
-  const [run, setRun] = useState<AgentRunSnapshot>(), [partial, setPartial] = useState('');
+  const [run, setRun] = useState<AgentRunSnapshot>();
+  const [partial, setPartial] = useState<{ content?: string; reasoning?: string }>();
   const [pending, setPending] = useState(false), [error, setError] = useState<string>(), [offline, setOffline] = useState(false);
   const lifetime = useRef<AbortController | undefined>(undefined), end = useRef<HTMLDivElement>(null), hit = useRef<HTMLElement>(null);
   const log = useRef<HTMLDivElement>(null), latest = useRef<HTMLButtonElement>(null);
@@ -222,7 +223,7 @@ function SideConversation({ cwd, id, parentId, seed, consumeSeed, anchor, onDele
         cursor = state.lastSequence;
         observed = state.run;
         setSession(state.session); titles.current(id, state.session.title);
-        setRun(observed); setPartial(observed?.partialMessage?.content ?? ''); setPending(false);
+        setRun(observed); setPartial(observed?.partialMessage); setPending(false);
       };
       while (!signal.aborted) {
         connection = new AbortController();
@@ -251,12 +252,13 @@ function SideConversation({ cwd, id, parentId, seed, consumeSeed, anchor, onDele
               if (retry && typeof retry.attempt === 'number' && typeof retry.max === 'number'
                 && typeof retry.delayMs === 'number' && typeof retry.message === 'string') {
                 observed = { ...observed, retry };
-                setRun(observed); setPartial('');
+                setRun(observed); setPartial(undefined);
               }
             }
-            if (event.type === 'message.delta') {
+            if (event.type === 'message.delta' || event.type === 'reasoning.delta') {
               const content = (event.data as { content?: unknown }).content;
-              if (typeof content === 'string') setPartial(value => value + content);
+              const field = event.type === 'reasoning.delta' ? 'reasoning' : 'content';
+              if (typeof content === 'string') setPartial(value => ({ ...value, [field]: (value?.[field] ?? '') + content }));
             }
           }
         } catch { if (!transport.aborted) setOffline(true); }
@@ -361,7 +363,12 @@ function SideConversation({ cwd, id, parentId, seed, consumeSeed, anchor, onDele
         </div>;
       })}
       {!historyKey && session?.activeLeafId === boundary && session && divider}
-      {!historyKey && partial && <div className="side-chat-partial"><MarkdownContent content={partial} transcript /></div>}
+      {!historyKey && partial && <div className="side-chat-partial">
+        {partial.reasoning?.trim() && <details className="reasoning-block" open={reasoningOpen}>
+          <summary>{t('chat.reasoning')}</summary><pre>{partial.reasoning}</pre>
+        </details>}
+        {partial.content && <MarkdownContent content={partial.content} transcript />}
+      </div>}
       <div ref={end} />
     </div>
     {error && <p role="alert">{error}</p>}

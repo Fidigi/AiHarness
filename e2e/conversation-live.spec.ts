@@ -103,6 +103,13 @@ api.registerTool({ name: 'reading_probe', description: 'Native reading probe',
       if (response.destroyed) return;
       delta(response, 'One new live delta. ');
     }
+    if (mode === 'thinkside') {
+      const reasoning = (text: string) => response.write(`data: ${JSON.stringify({ choices: [{ index: 0, delta: { reasoning_content: text }, finish_reason: null }] })}\n\n`);
+      reasoning('Side reasoning first.');
+      await wait(key + '-advance', response);
+      if (response.destroyed) return;
+      reasoning(' Side reasoning second.');
+    }
     await wait(key + '-finish', response);
     if (response.destroyed) return;
     if (mode === 'error') { response.end('data: INVALID_PROVIDER_JSON\n\n'); return; }
@@ -921,6 +928,36 @@ test('native side partial error stays with its saved reply after a later turn', 
     expect(calls.get(failure)).toBe(1); expect(calls.get(success)).toBe(1);
     expect((await state(page, id)).run.phase).toBe('streaming');
   } finally { await Promise.all([key, failure, success].map(value => gate(value + '-finish'))); }
+});
+
+test('native side reasoning resumes from the active snapshot without duplicating text', async ({ page }) => {
+  const { id, key } = await begin(page, 'sideparent');
+  const sideKey = `thinking-${key}`, first = 'Side reasoning first.', both = `${first} Side reasoning second.`;
+  try {
+    await expect(page.getByRole('log')).toContainText('Live reading prefix.');
+    const created = await page.request.post(`${base}/api/sessions/${id}/side-chats`, { data: {} });
+    expect(created.status()).toBe(201); const side = await created.json();
+    await page.goto(`${page.url()}&side=${encodeURIComponent(side.id)}`);
+    const pane = page.getByRole('complementary', { name: 'Side chats', exact: true });
+    const draft = pane.getByRole('textbox', { name: 'Side chat message' });
+    await draft.fill(`thinkside:${sideKey}`);
+    await pane.getByRole('button', { name: 'Send', exact: true }).click();
+    const active = pane.locator('.side-chat-partial details');
+    const open = async () => { const summary = active.locator('summary'); await summary.focus(); await page.keyboard.press('Enter'); };
+    await open(); await expect(active.locator('pre')).toHaveText(first);
+    const before = await state(page, side.id); expect(before.run.partialMessage.reasoning).toBe(first);
+    await draft.fill('Parked while reading'); await page.reload();
+    await open(); await expect(active.locator('pre')).toHaveText(first);
+    await gate(`${sideKey}-advance`); await expect(active.locator('pre')).toHaveText(both);
+    await expect(active.locator('summary')).toBeFocused();
+    await expect(pane.getByRole('button', { name: 'Stop side chat', exact: true })).toBeVisible();
+    await gate(`${sideKey}-finish`);
+    await expect(active).toHaveCount(0);
+    await expect(pane.getByRole('log')).toContainText('Canonical reading complete.');
+    await expect(pane.locator('details.reasoning-block pre')).toHaveText(both);
+    await expect(draft).toHaveValue('Parked while reading');
+    expect(calls.get(sideKey)).toBe(1); expect((await state(page, id)).run.phase).toBe('streaming');
+  } finally { await Promise.all([`${key}-finish`, `${sideKey}-advance`, `${sideKey}-finish`].map(gate)); }
 });
 
 test('native side retry is visible and survives reload without submitting the draft', async ({ page }) => {
