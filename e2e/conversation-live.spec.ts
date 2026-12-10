@@ -84,8 +84,8 @@ api.registerTool({ name: 'reading_probe', description: 'Native reading probe',
         ? message.content.filter(block => block.type === 'text').map(block => String(block.text)) : [])
       .filter(text => /^\w+:[\w-]+$/.test(text)).at(-1)!;
     const [mode, key] = prompt.split(':'); promptBodies.set(key, JSON.stringify(body)); const attempt = (calls.get(key) ?? 0) + 1; calls.set(key, attempt);
-    if ((mode === 'retry' && attempt === 1) || (mode === 'retrydefault' && attempt <= 3)) {
-      if (mode === 'retry') await wait(key + '-fail', response);
+    if ((['retry', 'retryside'].includes(mode) && attempt === 1) || (mode === 'retrydefault' && attempt <= 3)) {
+      if (mode !== 'retrydefault') await wait(key + '-fail', response);
       response.writeHead(503, { 'Content-Type': 'application/json' }); response.end(JSON.stringify({ error: { message: 'Temporary reading outage' } })); return;
     }
     response.writeHead(200, { 'Content-Type': 'text/event-stream' });
@@ -910,6 +910,37 @@ test('native side partial error stays with its saved reply after a later turn', 
     expect(calls.get(failure)).toBe(1); expect(calls.get(success)).toBe(1);
     expect((await state(page, id)).run.phase).toBe('streaming');
   } finally { await Promise.all([key, failure, success].map(value => gate(value + '-finish'))); }
+});
+
+test('native side retry is visible and survives reload without submitting the draft', async ({ page }) => {
+  const { id, key } = await begin(page, 'sideparent');
+  const address = page.url(), sideKey = `retry-side-${key}`;
+  try {
+    await expect(page.getByRole('log')).toContainText('Live reading prefix.');
+    const created = await page.request.post(`${base}/api/sessions/${id}/side-chats`, { data: {} });
+    expect(created.status()).toBe(201); const side = await created.json();
+    const linked = `${address}&side=${encodeURIComponent(side.id)}`;
+    await page.goto(linked);
+    const pane = page.getByRole('complementary', { name: 'Side chats', exact: true });
+    const draft = pane.getByRole('textbox', { name: 'Side chat message' });
+    await draft.fill(`retryside:${sideKey}`);
+    await pane.getByRole('button', { name: 'Send', exact: true }).click();
+    await expect.poll(() => calls.get(sideKey)).toBe(1);
+    await gate(`${sideKey}-fail`);
+    const retryNotice = pane.getByRole('status').filter({ hasText: /Retry \d+\/\d+/ });
+    await expect(retryNotice).toBeVisible();
+    const stop = pane.getByRole('button', { name: 'Stop side chat', exact: true });
+    await expect(stop).toBeVisible();
+    const before = await state(page, side.id); expect(before.run.retry).toBeTruthy();
+    await draft.fill('Parked during retry'); await page.reload();
+    await expect(retryNotice).toBeVisible(); await expect(stop).toBeVisible();
+    await expect(draft).toHaveValue('Parked during retry');
+    expect((await state(page, side.id)).run.id).toBe(before.run.id);
+    await gate(`${sideKey}-finish`);
+    await expect(retryNotice).toHaveCount(0);
+    await expect(pane.getByRole('log')).toContainText('Canonical reading complete.');
+    expect(calls.get(sideKey)).toBe(2); expect((await state(page, id)).run.phase).toBe('streaming');
+  } finally { await Promise.all([`${key}-finish`, `${sideKey}-fail`, `${sideKey}-finish`].map(gate)); }
 });
 
 for (const phase of ['model', 'tool', 'dialog', 'retry']) test(`native offline/reconnect during ${phase} preserves draft, focus and exactly-once history`, async ({ page }) => {

@@ -241,7 +241,15 @@ function SideConversation({ cwd, id, parentId, seed, consumeSeed, anchor, onDele
               || event.type === 'run.stopped' || event.type === 'run.failed') {
               await refresh(transport); continue;
             }
-            if (event.runId !== observed?.id) continue;
+            if (!observed || event.runId !== observed.id) continue;
+            if (event.type === 'retry.scheduled') {
+              const retry = event.data as AgentRunSnapshot['retry'];
+              if (retry && typeof retry.attempt === 'number' && typeof retry.max === 'number'
+                && typeof retry.delayMs === 'number' && typeof retry.message === 'string') {
+                observed = { ...observed, retry };
+                setRun(observed); setPartial('');
+              }
+            }
             if (event.type === 'message.delta') {
               const content = (event.data as { content?: unknown }).content;
               if (typeof content === 'string') setPartial(value => value + content);
@@ -359,7 +367,9 @@ function SideConversation({ cwd, id, parentId, seed, consumeSeed, anchor, onDele
         {running(run) && <button type="button" onClick={() => void stop()}>{t('side.stop')}</button>}
         <button type="button" disabled={busy} onClick={event => void remove(event.currentTarget)}>{t('side.remove')}</button>
       </div>
-      {busy && <span role="status">{t('side.running')}</span>}
+      {busy && <span role="status">{run?.retry ? t('chat.status.retrying', {
+        attempt: run.retry.attempt, max: run.retry.max, message: run.retry.message,
+      }) : t('side.running')}</span>}
     </form>
   </>;
 }
