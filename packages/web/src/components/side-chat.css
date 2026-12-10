@@ -45,7 +45,7 @@
 .side-chat-composer button[type='submit']:enabled { background: var(--accent); color: var(--on-accent); }
 @media (pointer: coarse) {
   .side-chat-close, .side-history-controls button, .side-chat-tabs button, .side-chat-composer button { min-width: 44px; min-height: 44px; }
-  .side-chat-history .reasoning-block > summary, .child-history-panel .generic-tool-progress summary { min-height: 44px; }
+  .side-chat-history .reasoning-block > summary { min-height: 44px; }
 }
 .side-chat-history { flex: 1; min-height: 0; overflow-y: auto; overflow-wrap: anywhere; padding: .65rem; }
 .side-chat-history article[data-message-role] > strong { display: block; margin-block-end: .3rem; color: var(--text-secondary); font-size: .75rem; }

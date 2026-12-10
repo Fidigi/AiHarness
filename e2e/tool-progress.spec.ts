@@ -443,6 +443,28 @@ for (const scenario of [
     await expect(card).toContainText('échec');
     await accessible(page, card, scenario.width);
     await expect(card.locator('small')).toContainText(/Durée mesurée par l’hôte: \d+\.\d{2}s/);
+    if (scenario.width === 390) {
+      const touch = await page.context().newCDPSession(page);
+      await page.setViewportSize({ width: scenario.theme === 'light' ? 320 : 390, height: 844 });
+      await touch.send('Emulation.setTouchEmulationEnabled', { enabled: true });
+      try {
+        const details = card.locator('details');
+        const summary = details.locator('summary');
+        await summary.scrollIntoViewIfNeeded();
+        const target = (await summary.boundingBox())!;
+        expect(Math.min(target.width, target.height)).toBeGreaterThanOrEqual(44);
+        await summary.click({ trial: true });
+        await summary.press('Enter');
+        await expect(details).toHaveJSProperty('open', true);
+        await expect(details).toContainText('utilisation, coût et permissions non vérifiés');
+        await summary.press('Space');
+        await expect(details).toHaveJSProperty('open', false);
+        await expect(summary).toBeFocused();
+      } finally {
+        await touch.send('Emulation.setTouchEmulationEnabled', { enabled: false }); await touch.detach();
+        await page.setViewportSize({ width: scenario.width, height: 1000 });
+      }
+    }
     await positionCapture(card);
     await expect(card).toHaveScreenshot(`generic-progress-failed-fr-${scenario.name}.png`, {
       animations: 'disabled', caret: 'hide', mask: [card.locator('small')],
