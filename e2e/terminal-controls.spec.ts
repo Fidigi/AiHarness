@@ -199,6 +199,16 @@ for (const scene of [
       }
       await expect(page.locator('html')).toHaveAttribute('data-theme', scene.app);
       await expect(panel.locator('.terminal-extra-keys')).toHaveCount(scene.touch ? 1 : 0);
+      if (scene.touch) {
+        const controls = panel.locator('header').locator('button, select');
+        await expect(controls).toHaveCount(5);
+        for (const control of await controls.all()) {
+          const box = (await control.boundingBox())!;
+          expect(box.width).toBeGreaterThanOrEqual(44);
+          expect(box.height).toBeGreaterThanOrEqual(44);
+          await control.click({ trial: true });
+        }
+      }
       expect(await panel.evaluate(node => node.scrollWidth <= node.clientWidth)).toBe(true);
       const result = await new AxeBuilder({ page }).include('.terminal-panel').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
       expect(result.violations).toEqual([]);

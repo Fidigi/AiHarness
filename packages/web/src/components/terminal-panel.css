@@ -69,6 +69,10 @@
 .terminal-empty { flex: 1; display: grid; place-content: center; gap: .7rem; color: var(--text-secondary); text-align: center; }
 .terminal-empty button { min-height: 40px; padding: .45rem .7rem; border: 1px solid var(--border-control); border-radius: 5px; color: var(--text-primary); background: var(--surface-raised); cursor: pointer; }
 
+@media (pointer: coarse) {
+  .terminal-panel > header :is(button, .terminal-add, .terminal-theme) { min-width: 44px; min-height: 44px; }
+}
+
 @media (max-width: 959px) {
   .terminal-panel { left: 0; }
 }
