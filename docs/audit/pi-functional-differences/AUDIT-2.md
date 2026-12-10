@@ -2,7 +2,7 @@
 
 > **Status: IN PROGRESS** (2026-12-10)
 >
-> Local implementation (§13) verifies repository identity, draft handoff, contextual worktree operations, removed-checkout recovery and occupied-removal refusal (WT-01–05), parent-scoped side tab/draft restoration (PAR-02) and the grouped library, row titles/actions, scoped search, large-library navigation and history branch selection (SES-01/02/04/05). The other 27 criteria and whole-product qualification remain open.
+> Local implementation (§13) verifies repository identity, draft handoff, contextual worktree operations, removed-checkout recovery and occupied-removal refusal (WT-01–05), parent-scoped side tab/draft restoration and independent worktree runs (PAR-02/04) and the grouped library, row titles/actions, scoped search, large-library navigation and history branch selection (SES-01/02/04/05). The other 26 criteria and whole-product qualification remain open.
 
 ## 1. Audit Reference
 
@@ -10,7 +10,7 @@
 |---|---|
 | Target observed | AiHarness Core/CLI/Server/Web versus Pi coding-agent `1.8.0` and Pi Web `0.21.0`; whole-Web surface review, with emphasis on icons, conversations, worktrees and parallel conversations |
 | Audited instance | AiHarness `6425dba39b3eddc67b7fd247ea55daa155fd87e3`, <https://github.com/Fidigi/AiHarness>; initial `git status --short` empty |
-| Audit date | 2026-12-06; implementation follow-up 2026-12-09, WT-01 at `bbbc164a6bbbfcc5260ca935764b02e1923226af`, PAR-02 product `25c48199`, WT-03 at `5d115a53` and WT-02 at `530564c0`; 2026-12-10 SES-04 at `f7f278db`, SES-01 at `818e7a30`, WT-04/05 at `817d847f`, SES-02 at `0ddfec00`, and SES-05 at `434dbb4f` on `feature/v0.1.3` (local only); see §13 for exact scope and test-only diagnostics |
+| Audit date | 2026-12-06; implementation follow-up 2026-12-09, WT-01 at `bbbc164a6bbbfcc5260ca935764b02e1923226af`, PAR-02 product `25c48199`, WT-03 at `5d115a53` and WT-02 at `530564c0`; 2026-12-10 SES-04 at `f7f278db`, SES-01 at `818e7a30`, WT-04/05 at `817d847f`, SES-02 at `0ddfec00`, SES-05 at `434dbb4f`, and PAR-04 at `0fb13080` on `feature/v0.1.3` (local only); see §13 for exact scope and test-only diagnostics |
 | Runtime follow-up | AiHarness `b77c82e9ba1ed8d9301f7900d43c03e5c67ce38b`, with only this task's documentation/evidence changes; fresh Docker image `sha256:5c11cde104bf3f9761b7b0e96c6a7b3d19813c9d1bc40cb5a09106aa6d0f1782`; 1,351 tracked package/build inputs match its `/app` bytes. Pi Web's 1,454 tracked inputs match the pinned clone; installed Pi SDK `1.8.0`. See §12 and the evidence manifest. |
 | Pi source | <https://github.com/earendil-works/pi/tree/0cee95fcf33fa33e59f953e04e23d61ae31ce455>; `packages/coding-agent/package.json` declares `1.8.0` |
 | Pi Web source | <https://github.com/agegr/pi-web/tree/2ca2638e95d3381ae7f4a6404a63b09f031be2f3>; package `0.21.0`, exact coding-agent dependency `1.8.0` |
@@ -53,14 +53,14 @@ States describe the **remaining integration/qualification work**, not whether th
 
 | Status | Count | Details |
 |---|---:|---|
-| `DONE` | 10 | SES-01/02/04/05 — grouped library, row titles/actions, scoped search, large libraries and history branch selection; WT-01–05 — identity, draft transfer, contextual worktrees, recovery and occupied-removal safety; PAR-02 — side tab/draft restoration |
-| `PARTIAL` | 18 | Existing native foundations with presentation, semantic, plugin insertion or qualification gaps |
+| `DONE` | 11 | SES-01/02/04/05 — grouped library, row titles/actions, scoped search, large libraries and history branch selection; WT-01–05 — identity, draft transfer, contextual worktrees, recovery and occupied-removal safety; PAR-02/04 — side tab/draft restoration and independent worktree runs |
+| `PARTIAL` | 17 | Existing native foundations with presentation, semantic, plugin insertion or qualification gaps |
 | `ABSENT` | 5 | No dedicated native equivalent found for the bounded capability: SES-06, NEW-04–06, NEW-08 |
 | `TO BE DEFINED` | 4 | NEW-01–03 and NEW-10 need a bounded product/security or qualification decision |
 | `BLOCKED` | 0 | No audit-wide external blocker |
 | `IN PROGRESS` | 0 | No criterion is separately under implementation |
 | `GAP ACCEPTED` | 0 | No new exclusion is accepted by this report |
-| **Total** | **37** | **27.0% closed: (10 + 0) / 37 × 100** |
+| **Total** | **37** | **29.7% closed: (11 + 0) / 37 × 100** |
 
 This is **not a functional-parity score**. The denominator contains new improvement/verification criteria, not all existing AiHarness features.
 
@@ -69,11 +69,11 @@ This is **not a functional-parity score**. The denominator contains new improvem
 | Web presentation, VIS-01–10 | 0 | 10 | 0 | 0 | 0 | 0 | 0 | 10 |
 | Conversations, SES-01–06 | 4 | 1 | 1 | 0 | 0 | 0 | 0 | 6 |
 | Worktrees, WT-01–05 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 5 |
-| Parallel conversations, PAR-01–04 | 1 | 3 | 0 | 0 | 0 | 0 | 0 | 4 |
+| Parallel conversations, PAR-01–04 | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 4 |
 | New functional deltas, NEW-01–10 | 0 | 2 | 4 | 4 | 0 | 0 | 0 | 10 |
 | Plugin UI insertion, EXT-01 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 1 |
 | Integrated qualification, QA-01 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 1 |
-| **Total** | **10** | **18** | **5** | **4** | **0** | **0** | **0** | **37** |
+| **Total** | **11** | **17** | **5** | **4** | **0** | **0** | **0** | **37** |
 
 ## 3. Traceability by Surface
 
@@ -124,7 +124,7 @@ Independent conversations can run concurrently in different checkouts. A history
 | PAR-01 | PARTIAL | P1 | **Unified family switcher and side tabs.** The conversation family now distinguishes the main route from the displayed side or read-only child pane (`b4032e75`, [evidence](./evidence/2026-12-10-family-current/README.md)). A direct side-pane shortcut remains; complete per-member run/attention and durable child discovery still need qualification (baseline: A2/A6/W4–W5). DONE: one named icon/badge entry point, origin/type/status per member, independent main/panel selection and return to parent; no duplicated editable view of the same session and no confusion between side creation and subagent dispatch. |
 | PAR-02 | DONE | P1 | **Restore parallel work and unsent drafts.** Verified at `25c48199`: side-tab membership, selection and unsent drafts restore for the exact parent and checkout, not a stale or foreign target. Closing a view, stopping its run and deleting the conversation are independent operations (baseline: A6/W5). DONE: deliberate close versus switch versus delete semantics, per-session draft retention, parent-scoped tab/selection restoration on return/reload, discard deleted/stale tabs and no cross-project draft leakage. Retain neither secrets nor trust in tab metadata. Closing a panel must not implicitly stop its server run. |
 | PAR-03 | PARTIAL | P1 | **Same quality of chat in the side pane.** A `SideConversation` renders user/assistant Markdown and partial text with a simplified textarea; it does not compose the main chat's full tool/process/queue/interaction presentation. W mounts `ChatWindow` through `SessionChatPanel` (A2/A6/W5). DONE: shared presentation/adapters for native progress, tools, errors, extension interactions, history, copy, queues and reconnect as applicable, with each session's own Send/Stop. Preserve the side policy ceiling; richer UI must not enable writes, MCP or other tools it may not execute. |
-| PAR-04 | PARTIAL | P1 | **Parallel execution across projects/worktrees.** A already owns independent detached runs and has running/unread/attention state; its App discovery projects runs to the current workspace. W exposes family/project activity and restores side tabs (A1/A6/A9–A10/W2/W5). DONE: start independent A/B sessions in different checkouts, leave both running while navigating, retain drafts/partial text and notifications, stop only B and return to A; reload restores canonical state, billing excludes inherited side history. Keep A's graph-based side boundary accounting; W's current timestamp partition is not an improvement to import. |
+| PAR-04 | DONE | P1 | **Parallel execution across projects/worktrees.** Verified at `0fb13080`: A/B keep distinct cwd/run IDs through tab navigation and reload; stopping B leaves A and its draft/PNG intact. A's completion yields an unread indicator in its observed checkout. A side run bills only its own usage ([parallel evidence](./evidence/2026-12-10-parallel/README.md); baseline A1/A6/A9–A10/W2/W5). DONE: start independent A/B sessions in different checkouts, leave both running while navigating, retain drafts/partial text and notifications, stop only B and return to A; reload restores canonical state, billing excludes inherited side history. Keep A's graph-based side boundary accounting; W's current timestamp partition is not an improvement to import. |
 
 ### New functional deltas since the first comparison
 
@@ -198,7 +198,7 @@ The batches overlap (notably NEW-03); only unique §3 criteria count toward clos
 | 1 — Pi Web fidelity prototype and upstream-aligned plugin contract | SES-02 done. VIS-01–04/09–10 and EXT-01 partial: compact composer, row menus and toolbar delivered; visual, accessibility and plugin-host qualification remain. NEW-03 isolation design still to define. | Reproduce the reference shell/composer/sidebar and review equivalent empty/running/history desktop + phone captures, including plugin-present/plugin-absent states. Map upstream extension effects and the custom-card/panel lifecycle before freezing the layout, not only toolbar slots; verify every moved action still works. Icons alone need no backend changes; new plugin contracts require applicable Core/Server/Web validation. |
 | 2 — repository-aware library | SES-01, SES-04, SES-05 and WT-01 done. SES-03 contextual selection and grouped restore are verified; dedicated views and policy remain open. | Separate display project identity from true cwd, add bounded grouped/recent/archive navigation; qualify real catalogue/read/selection and existing links. |
 | 3 — worktree workflow | WT-02–05 done (§6). No pending recovery or occupied-removal decision. | Carry empty draft intentionally, branch-first creation with safe path, main/dirty/removed/work-in-progress cases; actual temporary Git repository plus browser. |
-| 4 — parallel workspace | PAR-02 done. VIS-05/08 and PAR-01/03/04 partial: guarded child preview and independent Stop verified; shared file/terminal tabs, richer side chat and combined journey remain. | Shared panel model, family switcher, retained tabs/drafts and two concurrent checkouts with independent Stop/reconnect. |
+| 4 — parallel workspace | PAR-02 and PAR-04 done. VIS-05/08 and PAR-01/03 partial: guarded child preview and independent Stop verified; shared file/terminal tabs, richer side chat and the wider QA-01 journey remain. | Shared panel model, family switcher, retained tabs/drafts and two concurrent checkouts with independent Stop/reconnect. |
 | 5 — complete Web refinement | VIS-06/07 and NEW-07/09 partial; SES-06 and NEW-08 absent. | All Settings/explorer secondary controls and chosen composer/reference behavior; focused owner regression rather than a new test framework. |
 | 6 — custom Web cards and separately chosen platform deltas | NEW-01–03 and NEW-10 to define; NEW-04–06 absent. | NEW-03 delivers the required richer plugin UI after its isolation design; other file/platform additions retain their own decisions. Qualify SDK/CLI/HTTP/browser boundaries actually crossed. This staging does not defer the EXT-01 design or waive custom UI. |
 | Final — reconciliation | QA-01 partial; candidate-specific checks do not qualify the whole product. | Reviewed captures and requirement-to-evidence closure, without silently accepting remaining rows. |
@@ -240,6 +240,7 @@ No duration or performance gain is estimated. A layout prototype should be revie
 | 2026-12-10 | PAR-01 | PARTIAL → PARTIAL | [Main/side/child selection cues](./evidence/2026-12-10-family-current/README.md) | `b4032e75`: build, typecheck, eight owner cases, six emitted workflows and four reviewed EN/FR profiles | Current main conversation is distinct from the displayed pane member; no route, draft, membership or execution ownership change. |
 | 2026-12-10 | VIS-02 | PARTIAL → PARTIAL | [Active panel on collapsed mobile More](./evidence/2026-12-10-overflow/README.md) | `cf07f7a6`: frozen build/typecheck, seven keyboard/responsive cases, four held-run composer regressions and four reviewed EN/FR states | A closed overflow still identifies its open top panel, without conflating the two states or changing Stop. Full toolbar inventory and native AT review remain. |
 | 2026-12-10 | VIS-04 | PARTIAL → PARTIAL | [Compact process actions and truthful copy](./evidence/2026-12-10-output-actions/README.md) | `4bc1ca71`: build replay/typecheck, two intercepted chat cases, one real side-pane journey and four reviewed EN/FR states | Failed clipboard is reported, exact ANSI output survives copy/download, and expansion does not change the source. Full visual matrix remains open. |
+| 2026-12-10 | PAR-04 | PARTIAL → DONE | [Qualified parallel worktree runs and side accounting](./evidence/2026-12-10-parallel/README.md) | `0fb13080`: frozen build/typecheck, 44 owner cases, two live worktree/side workflows and the separate real failure-attention journey | Exact associated draft/PNG, independent Stop and checkout mutation, unread/readback and 6 own vs 77 inherited tokens. No off-checkout push or integrated file/terminal qualification. |
 
 ### Initial assessment validation (historical)
 
@@ -474,6 +475,10 @@ The [third ledger](./evidence/2026-12-10-recovery/README.md) qualifies WT-04/05 
 ### Current branch and independent copies
 
 [Branch qualification](./evidence/2026-12-10-branches/README.md) at `434dbb4f` shows the active ancestry without publishing non-message payloads. A visible current user entry is not actionable again. The existing journal owner still distinguishes in-place edit/resend, a related fork and a separate independent copy.
+
+### Parallel checkout acceptance
+
+The [test-only qualification](./evidence/2026-12-10-parallel/README.md) at `0fb13080` joins A/B streaming, real Git lifetimes, attached draft continuity, run-specific unread/attention and bounded side accounting. The larger file/terminal/child-panel composition remains separate under VIS-05 and QA-01.
 
 ### Native plugin mapping and decision proposal (not permission)
 
