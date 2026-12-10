@@ -1,0 +1,15 @@
+
+Running 10 tests using 1 worker
+
+  ✓   1 [chromium] › e2e/workspaces.spec.ts:10:3 › Checkout touch row en 1440 light › keeps selection separate from opening the create form (506ms)
+  ✓   2 [chromium] › e2e/workspaces.spec.ts:10:3 › Checkout touch row fr 1440 dark › keeps selection separate from opening the create form (459ms)
+  ✓   3 [chromium] › e2e/workspaces.spec.ts:10:3 › Checkout touch row fr 320 light › keeps selection separate from opening the create form (434ms)
+  ✓   4 [chromium] › e2e/workspaces.spec.ts:10:3 › Checkout touch row en 390 dark › keeps selection separate from opening the create form (456ms)
+  ✓   5 [chromium] › e2e/workspaces.spec.ts:48:3 › Workspaces et worktrees › parcourt, annule et restaure un workspace partageable sans créer de session (1.0s)
+  ✓   6 [chromium] › e2e/workspaces.spec.ts:116:3 › Workspaces et worktrees › isole les brouillons et le modèle actif entre workspaces puis les restaure (1.1s)
+  ✓   7 [chromium] › e2e/workspaces.spec.ts:163:3 › Workspaces et worktrees › recharge le catalogue de plugins par workspace sans conserver les packages projet précédents (1.4s)
+  ✓   8 [chromium] › e2e/workspaces.spec.ts:201:3 › Workspaces et worktrees › manual worktree destination and newer navigation survive prior pending requests (472ms)
+  ✓   9 [chromium] › e2e/workspaces.spec.ts:235:3 › Workspaces et worktrees › closing a worktree form retires a delayed force prompt without a second deletion request (455ms)
+  ✓  10 [chromium] › e2e/workspaces.spec.ts:265:3 › Workspaces et worktrees › bascule, crée et retire des worktrees avec confirmation (1.5s)
+
+  10 passed (9.9s)
