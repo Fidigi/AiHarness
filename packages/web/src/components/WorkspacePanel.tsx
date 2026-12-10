@@ -207,7 +207,8 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost }: { isOpe
       const tab = list.querySelector('[aria-selected="true"]');
       if (!tab || !list.clientWidth) return;
       const strip = list.getBoundingClientRect(), selected = tab.getBoundingClientRect();
-      const delta = selected.left < strip.left ? selected.left - strip.left : Math.max(0, selected.right - strip.right);
+      const delta = selected.left < strip.left ? Math.floor(selected.left - strip.left)
+        : Math.max(0, Math.ceil(selected.right - strip.right));
       if (delta) list.scrollBy({ left: delta, behavior: 'instant' });
     };
     reveal();
