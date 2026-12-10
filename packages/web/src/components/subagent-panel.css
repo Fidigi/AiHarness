@@ -20,6 +20,13 @@
 .family-members a[aria-current="true"] small { color: var(--text-secondary); }
 .family-members .session-row-status { flex: none; width: 1em; height: 1em; }
 @media (pointer: coarse) { .family-members a { min-height: 44px; } }
+.saved-children { display: grid; gap: .25rem; margin-block-start: .5rem; }
+.saved-children button { display: flex; align-items: center; gap: .4rem; width: 100%; min-height: 32px; padding: .3rem .5rem; border: 0; border-radius: 4px; background: transparent; color: var(--text-link); text-align: start; overflow-wrap: anywhere; cursor: pointer; }
+.saved-children button:is(:hover, :focus-visible) { background: var(--surface-hover); }
+.saved-children button[aria-current="true"] { background: var(--surface-selected); }
+.saved-children .ui-icon { flex: none; }
+.saved-children small { color: var(--text-secondary); }
+@media (pointer: coarse) { .saved-children button { min-height: 44px; } }
 .subagent-panel > header, .subagent-run > header { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
 .subagent-panel > header > button { padding: .15rem .45rem; }
 .subagent-run-list { display: grid; gap: .55rem; margin-top: .6rem; }

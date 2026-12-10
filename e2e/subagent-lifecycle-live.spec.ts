@@ -36,6 +36,38 @@ test('saved child preview shares the side pane without navigating or dispatching
     await panel.getByRole('button', { name: 'Close', exact: true }).click();
     await expect(panel).toHaveCount(0); await expect(side).toHaveValue('Draft in the side pane');
     expect(f.frames).toHaveLength(calls);
+
+    const fork = await f.request(`/api/sessions/${session.id}/fork`, 'POST', { title: 'Ordinary fork' });
+    expect(fork.status).toBe(201);
+    await page.goto('about:blank');
+    await f.restart();
+    expect(await (await f.request(`/api/subagents/runs?parentSessionId=${session.id}`)).json()).toEqual([]);
+    expect((await page.request.post(f.base() + '/api/auth/login', { data: { token: f.admin } })).ok()).toBe(true);
+    await reserveReadBudget(page.request, f.base());
+    const coldAddress = `${f.base()}/chat/${session.id}?cwd=${encodeURIComponent(f.cwd)}`;
+    const childReads: URL[] = [];
+    page.on('request', request => {
+      const target = new URL(request.url());
+      if (target.pathname === `/api/sessions/${child.childSessionId}/messages`) childReads.push(target);
+    });
+    await page.goto(coldAddress);
+    await composer.fill('Draft after restart');
+    await page.locator('.subagent-toggle').click();
+    const saved = family.getByRole('region', { name: 'Saved child conversations' });
+    const history = saved.getByRole('button', { name: /child:done/ });
+    await expect(history).toBeVisible();
+    await expect(saved.getByRole('button')).toHaveCount(1);
+    await expect(saved).not.toContainText('Ordinary fork');
+    expect(childReads).toHaveLength(0);
+    await history.press('Enter');
+    await expect(panel.getByRole('log')).toContainText('CHILD_RESULT_é😀');
+    await expect(panel.getByRole('textbox')).toHaveCount(0);
+    expect(childReads).toHaveLength(1);
+    expect(childReads[0].searchParams.get('expectedCwd')).toBe(f.cwd);
+    expect(childReads[0].searchParams.get('expectedParentId')).toBe(session.id);
+    await expect(page).toHaveURL(coldAddress);
+    await expect(composer).toHaveValue('Draft after restart');
+    expect(f.frames).toHaveLength(calls);
   } finally { await f.close(); }
 });
 

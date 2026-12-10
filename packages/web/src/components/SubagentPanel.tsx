@@ -51,6 +51,29 @@ function FamilyMembers({ parent, cwd, workspaceId, current, activeSide, close }:
 
 const panelLabel = (fr: boolean) => fr ? 'Dans le panneau' : 'In panel';
 
+// Durable summaries are read navigation, not reconstructed runtime snapshots.
+function SavedChildren({ parent, cwd, workspaceId, runs, preview, activePreview }: {
+  parent: string; cwd?: string; workspaceId?: string; runs: SubagentRunSnapshot[];
+  preview?: (childId: string) => void; activePreview?: string;
+}) {
+  const { t, locale } = useI18n(), fr = locale.startsWith('fr');
+  const sessions = useSessionStore(state => state.sessions);
+  const runtimeIds = new Set(runs.map(run => run.childSessionId));
+  const saved = preview && cwd ? sessions.filter(row => row.id !== parent && row.parentId === parent && row.cwd === cwd
+    && (row.workspaceId === undefined || row.workspaceId === workspaceId) && !row.draft && !row.sideChat
+    && row.metadata?.subagent === true && !runtimeIds.has(row.id)) : [];
+  if (!preview || !saved.length) return runs.length ? null : <p>{fr ? 'Aucune exécution enfant suivie.' : 'No tracked child runs.'}</p>;
+  const title = fr ? 'Conversations d’agents enfants enregistrées' : 'Saved child conversations';
+  return <section className="saved-children" aria-label={title}>
+    <strong>{title}</strong>
+    {saved.slice(0, 40).map(row => <button key={row.id} type="button" aria-current={row.id === activePreview || undefined}
+      onClick={() => preview(row.id)}><Icon name="bot" /><span>{row.title || t('sidebar.untitled')}</span>
+      {row.id === activePreview && <small>{panelLabel(fr)}</small>}
+    </button>)}
+    {saved.length > 40 && <small>{fr ? `40 sur ${saved.length} affichées` : `Showing 40 of ${saved.length}`}</small>}
+  </section>;
+}
+
 function terminal(status: SubagentRunSnapshot['status']): boolean {
   return ['completed', 'failed', 'stopped'].includes(status);
 }
@@ -70,6 +93,7 @@ function ScopedSubagentPanel(props: SubagentPanelProps) {
   const navigate = useNavigate();
   const workspace = useSessionStore(state => state.workspace);
   const [runs, setRuns] = useState<SubagentRunSnapshot[]>([]);
+  const [listed, setListed] = useState(false);
   const [error, setError] = useState('');
   const owner = useRef<AbortController | undefined>(undefined);
   const revision = useRef(0);
@@ -85,6 +109,7 @@ function ScopedSubagentPanel(props: SubagentPanelProps) {
       if (started !== revision.current) { timer = setTimeout(poll, 1_000); return; }
       if (result.success && result.data) {
         setRuns(result.data.filter(run => run.parentSessionId === props.parentSessionId));
+        setListed(true);
         setError('');
       } else setError(t('subagents.statusUnavailable'));
       timer = setTimeout(poll, result.success && result.data?.some(run => !terminal(run.status)) ? 1_000 : 4_000);
@@ -134,7 +159,7 @@ function ScopedSubagentPanel(props: SubagentPanelProps) {
             cwd={workspace.cwd} workspaceId={workspace.id} current={!props.parentLinkId} activeSide={props.activeSide} close={props.close} />}
           <strong>{t('subagents.panel')}</strong>
           {error && <p role="alert" className="status-warning">{error}</p>}
-          {!runs.length && <p>{t('subagents.none')}</p>}
+          {!listed && !error && <p role="status">{t('common.loading')}…</p>}
           <div className="subagent-run-list">
             {runs.map(run => (
               <article key={run.id} className={`subagent-run ${run.status} ${run.attention ? 'attention' : ''}`}>
@@ -165,6 +190,8 @@ function ScopedSubagentPanel(props: SubagentPanelProps) {
               </article>
             ))}
           </div>
+          {listed && <SavedChildren parent={props.parentSessionId} cwd={workspace?.cwd} workspaceId={workspace?.id}
+            runs={runs} preview={props.preview} activePreview={props.activePreview} />}
         </aside>
       )}
     </div>
