@@ -24,24 +24,22 @@ export async function libraryCheckout(services: RuntimeServices, cwd: string, gr
 export async function sessionLibraryPage(services: RuntimeServices, start: number, cancelled: () => boolean,
   savedProjects: readonly string[] = []): Promise<SessionLibraryPage> {
   const all = services.sessionManager.list(), running = new Set(services.agentRuntime.listRunning().map(run => run.sessionId));
-  const candidates = new Set(savedProjects);
-  for (const session of all) { if (!candidates.size) break; if (session.cwd) candidates.delete(session.cwd); }
-  const empty = [...candidates], total = empty.length + all.length;
+  // Page both inventories. Do not scan neighboring session records to prove a saved path is empty.
+  const total = savedProjects.length + all.length;
   const checkouts = new Map<string, SessionLibraryCheckout | undefined>();
   let offset = start;
   for (; offset < Math.min(start + 64, total) && !cancelled(); offset++) {
-    const session = offset < empty.length ? undefined : all[offset - empty.length];
-    const cwd = session?.cwd ?? empty[offset];
+    const session = offset < savedProjects.length ? undefined : all[offset - savedProjects.length];
+    const cwd = session?.cwd ?? savedProjects[offset];
     if (!cwd || session && readSideChat(session) !== undefined) continue;
     if (!checkouts.has(cwd)) {
       if (checkouts.size >= 12) break;
-      const row = await libraryCheckout(services, cwd);
-      // A saved name isn't authority, and a missing empty directory has no history to recover.
-      checkouts.set(cwd, !session && row?.missing ? undefined : row);
+      checkouts.set(cwd, await libraryCheckout(services, cwd));
     }
     if (session) checkouts.get(cwd)?.sessions.push({ id: session.id, familyId: session.branchId || session.id,
       title: session.title?.slice(0, 500), running: running.has(session.id) });
   }
-  return { checkouts: [...checkouts.values()].filter((row): row is SessionLibraryCheckout => !!row),
+  // A saved name isn't authority, and a missing directory without journal hits has no history to recover.
+  return { checkouts: [...checkouts.values()].filter((row): row is SessionLibraryCheckout => !!row && (!row.missing || !!row.sessions.length)),
     ...(offset < total ? { next: offset } : {}) };
 }

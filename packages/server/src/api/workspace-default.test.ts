@@ -86,6 +86,20 @@ describe('default workspace HTTP contract', () => {
     expect((await list()).body).toMatchObject({ savedProjectsUnavailable: true, checkouts: [{ cwd: f.home, sessions: [{ id: 'existing' }] }] });
   });
 
+  it('charges saved paths to the same 64-record budget without reading a later session cwd', async () => {
+    const saved: string[] = [], f = await fixture('relative', async () => saved);
+    saved.push(f.cwd);
+    const summary = { messages: [], createdAt: new Date(0), updatedAt: new Date(0) };
+    for (let i = 0; i < 64; i++) f.sessions.push({ ...summary, id: `row-${i}`, cwd: f.home });
+    const laterCwd = vi.fn(() => f.cwd);
+    f.sessions.push({ ...summary, id: 'later', get cwd() { return laterCwd(); } });
+    const list = (offset: number) => request(f.app).get('/api/workspaces/session-library').query({ offset }).set('Authorization', 'Bearer user').expect(200);
+    const first = (await list(0)).body; expect(first.next).toBe(64); expect(laterCwd).not.toHaveBeenCalled();
+    expect(first.checkouts[0]).toMatchObject({ cwd: f.cwd, sessions: [] }); expect(first.checkouts[1].sessions).toHaveLength(63);
+    const next = (await list(first.next)).body; expect(next.next).toBeUndefined();
+    expect(next.checkouts[1]).toMatchObject({ cwd: f.cwd, sessions: [{ id: 'later' }] });
+  });
+
   it.each([
     ['missing', 404, 'not-found'], ['file', 400, 'wrong-kind'], ['escape', 403, 'outside-allowed-roots'],
   ] as const)('reports a fixed %s failure and allows explicit valid recovery', async (kind, status, code) => {

@@ -83,7 +83,7 @@ export default function ProjectLibrary({ workspace, selected, inactive, refresh,
         {open && members.map(checkout => <div key={checkout.cwd} className="library-checkout">
           <header><small title={checkout.cwd}>{checkout.branch || checkout.cwd}{checkout.missing && ` · ${fr ? 'Introuvable' : 'Unavailable'}`}</small>
             {members.length > 1 && plus(checkout)}</header>
-          {checkout.cwd === workspace?.cwd ? children : <CheckoutRows inactive={inactive} cwd={checkout.cwd}
+          {checkout.cwd === workspace?.cwd ? children : <CheckoutRows inactive={inactive} cwd={checkout.cwd} incomplete={more !== undefined}
             rows={checkout.sessions.filter(row => archived || row.running || !families.get(row.familyId)?.archived)
               .sort((a, b) => Number(!!families.get(b.familyId)?.pinned) - Number(!!families.get(a.familyId)?.pinned))}>{row =>
               <li key={row.id}><SessionLink className="session-main" sessionId={row.id} cwd={checkout.cwd} reloadDocument
