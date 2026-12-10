@@ -51,6 +51,8 @@ HTTP and streaming contracts are defined in [`server-api.md`](../server/server-a
 | PTY tabs | Bounded per-tab v1 workspace metadata, never process/trust authority; Server owns processes and native UTF-8 byte replay; expired saved IDs require explicit replacement |
 | Credentials | Provider secrets stay server-side; auth uses HttpOnly cookie or legacy per-tab bearer, never workspace cache/preferences |
 
+The lazy workspace `TerminalPanel` retains its existing mount and transport owner. Its closed launcher is rendered in the same `ChatView` control slot as the initial launcher, not as a separate flex column. A focused Hide action returns to that launcher without closing the PTY; it does not override newer focus. The dock uses the Sidebar's desktop width and drawer breakpoint without moving either the file or conversation pane.
+
 `ChatView` shows current composer values independently from the **Sources and defaults** disclosure. That disclosure groups the existing provenance labels and the two independent explicit global-default saves; the precedence warning stays outside it. Opening it does not persist settings or change provider/model availability, project precedence, queue ownership or the draft.
 
 Unsent follow-ups on saved conversations and new local drafts share the existing three-input-owner budget; a saved follow-up is restored only against its tab's exact checkout and cached session ID. Choosing a recovery destination never moves that input. The cache favors draft text over binary previews, strips provider keys, and discards/reconciles remote windows when the server revision changes.
