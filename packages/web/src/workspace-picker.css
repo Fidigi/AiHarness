@@ -7,6 +7,10 @@
 .worktree-switcher { display: flex; gap: .3rem; margin-top: .4rem; }
 .worktree-switcher select { min-width: 0; flex: 1; padding: .35rem; border: 1px solid var(--border-control); border-radius: 4px; color: var(--text-primary); background: var(--surface-input); }
 .worktree-switcher button { width: 30px; border: 1px solid var(--border-control); border-radius: 4px; color: var(--text-primary); background: var(--surface-raised); cursor: pointer; }
+@media (pointer: coarse) {
+  .worktree-switcher :is(select, button) { min-height: 44px; }
+  .worktree-switcher button { flex: 0 0 44px; }
+}
 .worktree-form { display: grid; gap: .35rem; margin-top: .4rem; padding: .5rem; border: 1px solid var(--border-subtle); border-radius: 5px; background: var(--surface-panel); }
 .worktree-form input { min-width: 0; padding: .35rem; border: 1px solid var(--border-control); border-radius: 3px; color: var(--text-primary); background: var(--surface-input); }
 .worktree-form label { color: var(--text-secondary); font-size: .75rem; }

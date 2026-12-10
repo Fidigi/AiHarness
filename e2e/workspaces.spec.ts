@@ -2,6 +2,48 @@ import { expect, test } from './fixtures/test-budget';
 import { installMockApi } from './fixtures/mock-api';
 import { closeSettings, selectPluginPackage, selectSettingsCategory } from './fixtures/settings-navigation';
 
+for (const [locale, width, theme] of [
+  ['en', 1440, 'light'], ['fr', 1440, 'dark'], ['fr', 320, 'light'], ['en', 390, 'dark'],
+] as const) test.describe(`Checkout touch row ${locale} ${width} ${theme}`, () => {
+  const touch = width < 400, fr = locale === 'fr';
+  test.use({ viewport: { width, height: 844 }, isMobile: touch, hasTouch: touch, colorScheme: theme });
+  test('keeps selection separate from opening the create form', async ({ page }, testInfo) => {
+    const api = await installMockApi(page, { worktrees: [
+      { path: '/workspace', main: true, branch: 'main', bare: false, detached: false },
+      { path: '/review', main: false, branch: 'review/docs', bare: false, detached: false },
+    ] });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.addInitScript(({ locale, theme }) => {
+      localStorage.setItem('ai-harness-locale', locale);
+      localStorage.setItem('ai-harness-preferences-v4', JSON.stringify({ version: 4, filesOpen: false, theme }));
+    }, { locale, theme });
+    await page.goto('/?cwd=%2Fworkspace');
+    if (touch) await page.getByRole('button', { name: fr ? 'Afficher ou masquer la navigation' : 'Toggle navigation', exact: true }).tap();
+    const picker = page.getByRole('combobox', { name: fr ? 'Worktree Git' : 'Git worktree', exact: true });
+    const create = page.getByRole('button', { name: fr ? 'Créer un worktree' : 'Create a worktree', exact: true });
+    await expect(picker.locator('option')).toHaveText(fr ? ['main · Principal', 'review/docs · Lié'] : ['main · Main checkout', 'review/docs · Linked']);
+    await expect(picker).toHaveValue('/workspace');
+    await page.screenshot({ path: testInfo.outputPath('checkout.png'), animations: 'disabled', caret: 'hide' });
+    for (const control of [picker, create]) await expect(control).toBeInViewport({ ratio: 1 });
+    const selectBox = (await picker.boundingBox())!, createBox = (await create.boundingBox())!;
+    expect(selectBox.x + selectBox.width).toBeLessThanOrEqual(createBox.x);
+    expect(selectBox.y).toBe(createBox.y);
+    if (touch) for (const box of [selectBox, createBox]) {
+      expect(box.width).toBeGreaterThanOrEqual(44);
+      expect(box.height).toBeGreaterThanOrEqual(44);
+    }
+    if (touch) await create.tap(); else await create.press('Enter');
+    await expect(page.locator('.worktree-form')).toBeVisible();
+    await expect(create).toHaveAttribute('aria-expanded', 'true');
+    await expect(picker).toHaveValue('/workspace');
+    await create.press('Enter');
+    await expect(create).toBeFocused();
+    await expect(page.locator('.worktree-form')).toHaveCount(0);
+    expect(api.requests.filter(request => request.path === '/api/workspaces/worktrees' && request.method !== 'GET')).toEqual([]);
+    await expect(page).toHaveURL(/\?cwd=%2Fworkspace$/);
+  });
+});
+
 test.describe('Workspaces et worktrees', () => {
   test('parcourt, annule et restaure un workspace partageable sans créer de session', async ({ page }) => {
     const api = await installMockApi(page, {
