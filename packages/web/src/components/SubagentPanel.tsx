@@ -132,8 +132,8 @@ function ScopedSubagentPanel(props: SubagentPanelProps) {
                 <footer>
                   <button onClick={() => go(run.childSessionId)}>{t('subagents.open')}</button>
                   {props.preview && <button aria-current={props.activePreview === run.childSessionId || undefined}
-                    onClick={() => props.preview!(run.childSessionId)}>{locale.startsWith('fr') ? 'Voir dans le panneau' : 'View in panel'}
-                    {props.activePreview === run.childSessionId && <> · {panelLabel(locale.startsWith('fr'))}</>}</button>}
+                    onClick={() => props.preview!(run.childSessionId)}>{props.activePreview === run.childSessionId ? panelLabel(locale.startsWith('fr'))
+                      : locale.startsWith('fr') ? 'Voir dans le panneau' : 'View in panel'}</button>}
                   {!terminal(run.status) && <button disabled={run.phase === 'stopping'} onClick={async () => {
                     const controller = owner.current;
                     if (!controller || controller.signal.aborted) return;
