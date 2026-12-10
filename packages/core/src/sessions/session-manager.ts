@@ -3837,11 +3837,12 @@ export class SessionManager {
             const target = contextRef(entry.targetEntryId); if (!target) return null;
             extra.push({ ...base, type: entry.type, targetEntryId: target, replacement: entry.replacement });
           } else if (entry.type === 'compaction') {
-            const first = contextRef(entry.firstKeptEntryId); if (!first) return null;
+            const first = contextRef(entry.firstKeptEntryId), split = ref(entry.checkpoint?.splitUserEntryId);
+            if (!first || entry.checkpoint?.splitUserEntryId && !split) return null;
             extra.push({ ...base, type: entry.type, summary: entry.summary, firstKeptEntryId: first,
               tokenEstimate: entry.tokenEstimate, tokensBefore: entry.tokensBefore, tokensAfter: entry.tokensAfter, instruction: entry.instruction,
               provider: entry.provider, model: entry.model, usage: entry.usage, checkpoint: entry.checkpoint && {
-                fileOperations: entry.checkpoint.fileOperations, splitUserEntryId: ref(entry.checkpoint.splitUserEntryId) } });
+                fileOperations: entry.checkpoint.fileOperations, ...(split ? { splitUserEntryId: split } : {}) } });
           } else extra.push({ ...base, type: 'branch_summary', branchName: entry.branchName, summary: entry.summary,
             fromEntryId: ref(entry.fromEntryId), provider: entry.provider, model: entry.model, usage: entry.usage });
         }

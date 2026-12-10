@@ -13,8 +13,10 @@ function preferences(services: RuntimeServices, projectId: string, source: Sessi
   const config = resolveEffectiveConfiguration(services, { projectId });
   const providers = withEnabledState(services.modelCatalog.readLocalCatalog(), services, projectId).providers;
   const model = source.model ?? source.providerConfig?.model;
-  const selection = [...source.messages].reverse().find(m => m.role === 'assistant' && !m.metadata?.outputError)?.metadata?.selection as { provider?: unknown; id?: unknown } | undefined;
-  const provider = selection?.id === model && typeof selection?.provider === 'string' ? selection.provider : source.providerConfig?.type ?? config.values.provider;
+  const reply = [...source.messages].reverse().find(m => m.role === 'assistant' && !m.metadata?.outputError);
+  const selection = reply?.metadata?.selection as { provider?: unknown; id?: unknown } | undefined;
+  const provider = selection?.id === model && typeof selection?.provider === 'string' ? selection.provider
+    : source.providerConfig?.type ?? (reply?.model === model ? reply?.provider : undefined) ?? config.values.provider;
   const extensions = new Set(services.extensionRegistry.getProviderDefinitions().map(row => row.type));
   const available = (p?: string, m?: string) => providers.find(group => group.provider === p && group.configured)?.models.find(row => row.id === m && row.available && row.enabled
     && (extensionScope && !extensionScope.aborted || row.source !== 'virtual' && !extensions.has(row.provider)));
