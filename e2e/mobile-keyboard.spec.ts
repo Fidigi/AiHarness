@@ -338,9 +338,12 @@ for (const [locale, theme, width] of [['fr', 'light', 320], ['en', 'dark', 390]]
     });
     await expect.poll(() => inside(draft)).toBe(true); await expect.poll(() => inside(stop)).toBe(true);
     await expect(draft).toBeFocused(); await expect(draft).toHaveValue(value);
-    const reading = await pane.getByRole('log').boundingBox(); expect(reading!.height).toBeGreaterThanOrEqual(24);
+    const log = pane.getByRole('log');
+    const [reading, reply] = await Promise.all([log.boundingBox(), log.getByText(side.messages[0]!.content, { exact: true }).boundingBox()]);
+    expect(reading!.height).toBeGreaterThanOrEqual(24);
+    expect(reply!.y + reply!.height).toBeLessThanOrEqual(reading!.y + reading!.height);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-    await page.screenshot({ path: `/tmp/side-keyboard-${locale}-${theme}.png`, animations: 'disabled', caret: 'hide' });
+    await page.screenshot({ path: test.info().outputPath(`side-keyboard-${locale}-${theme}.png`), animations: 'disabled', caret: 'hide' });
     await signals(page, { height: 844, offsetTop: 0 });
     await expect(page.locator('.chat-view')).toHaveAttribute('data-mobile-keyboard', 'false');
     await expect.poll(async () => (await pane.boundingBox())!.height).toBeGreaterThan(700);
