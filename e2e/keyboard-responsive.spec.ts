@@ -67,6 +67,25 @@ test('reflows the French composer placeholder and an unchanged draft at the actu
   await expect(input).toHaveValue(text); await expect.poll(clipped).toBeLessThanOrEqual(2);
 });
 
+test('aligns the desktop composer with the reading column without stretching the model selector', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const api = await installMockApi(page, { sessions: [mockSession('aligned-composer', 'Review', [
+    { role: 'assistant', content: 'A response to review.' },
+  ])] });
+  await page.goto('/chat/aligned-composer?cwd=%2Fworkspace');
+  const draft = page.getByRole('textbox', { name: 'Message composer', exact: true });
+  const response = page.locator('.message.assistant .message-content');
+  const model = page.locator('input[list="model-suggestions"]');
+  await expect(draft).toBeVisible(); await expect(response).toBeVisible();
+  const [composer, answer, modelBox] = await Promise.all([draft.boundingBox(), response.boundingBox(), model.boundingBox()]);
+  expect(Math.abs(composer!.x - answer!.x)).toBeLessThanOrEqual(1);
+  expect(Math.abs(composer!.width - answer!.width)).toBeLessThanOrEqual(1);
+  expect(modelBox!.width).toBeLessThanOrEqual(288);
+  await draft.fill('Unsent review'); await model.focus(); await expect(model).toBeFocused();
+  await expect(draft).toHaveValue('Unsent review');
+  expect(api.requests.some(request => request.method === 'PATCH' || request.path === '/api/agent/runs' && request.method === 'POST')).toBe(false);
+});
+
 test('keeps chat controls reachable when the desktop file reader narrows the conversation', async ({ page }) => {
   await page.setViewportSize({ width: 1060, height: 720 });
   const api = await installMockApi(page, { holdAgentRun: true, sessions: [mockSession('reader-narrow', 'Reader width', [
