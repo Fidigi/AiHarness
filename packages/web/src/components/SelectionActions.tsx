@@ -1,6 +1,7 @@
 import { useLayoutEffect, useState, type Dispatch, type SetStateAction } from 'react';
 import { useI18n } from '../hooks/useI18n';
 import { useSessionStore } from '../store/session-store';
+import './selection-actions.css';
 
 export interface CapturedSelection {
   text: string;
