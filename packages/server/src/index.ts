@@ -1028,8 +1028,7 @@ export function createApp(config?: ServerConfig): express.Application {
       if (req.query.expectedSideParentId !== undefined) {
         const parent = optionalSessionString(req.query.expectedSideParentId, 256);
         if (!expectedCwd || !parent) { res.status(400).json({ error: 'Invalid side journal scope.' }); return; }
-        const side = readSideChat(session);
-        if (!side || side.parentSessionId !== parent) {
+        if (!readSideChat(session) || session.parentId !== parent) {
           res.status(409).json({ error: 'Not a side conversation of this parent.', code: 'SESSION_FAMILY_CHANGED' }); return;
         }
       }
