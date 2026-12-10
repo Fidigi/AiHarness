@@ -591,6 +591,10 @@ test('side draft survives visiting another conversation and returning to the par
     const successor = `${address}&side=${encodeURIComponent(first.id)}`;
     await expect(peer).toHaveURL(successor); await expect(remaining).toBeFocused();
     await peer.reload(); await expect(remaining).toHaveAttribute('aria-pressed', 'true'); await expect(remaining).not.toBeFocused();
+    await close.focus(); await peer.keyboard.press('Enter');
+    await expect(peer).toHaveURL(address);
+    await expect(peer.getByRole('button', { name: 'New side chat', exact: true })).toBeFocused();
+    await expect(peer.getByRole('textbox', { name: 'Side chat message' })).toHaveCount(0);
     await expect(side).toHaveValue('Unsent side note');
   } finally { await peer.close(); }
   await page.goto(`${base}/chat/${other.id}?cwd=${encodeURIComponent(otherCwd)}`);

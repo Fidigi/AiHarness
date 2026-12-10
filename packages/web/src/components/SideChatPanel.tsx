@@ -120,15 +120,15 @@ export default function SideChatPanel({ cwd, viewKey, parentId, targetId, target
     if (!listed || !intent || location.key === intent.from || location.state?.sideTabFocusFrom !== intent.from
       || `${location.pathname}${location.search}${location.hash}` !== intent.to) return;
     focusIntent.current = undefined;
-    if (!missing && selected && selected === targetId && document.activeElement === document.body) {
-      tabButtons.current.get(selected)?.focus({ preventScroll: true });
+    if (!missing && selected === targetId && document.activeElement === document.body) {
+      (selected ? tabButtons.current.get(selected) : newTab.current)?.focus({ preventScroll: true });
     }
   }, [listed, missing, selected, targetId, focusIntent, location]);
   const changeAddress = (next?: string, afterClose?: boolean) => {
     const sideTarget = new URLSearchParams(location.search).get('side');
     if (!sideTarget || next === sideTarget) return;
     const to = sessionLinkTo(parentId, cwd, undefined, next);
-    focusIntent.current = next && afterClose ? { from: location.key, to } : undefined;
+    focusIntent.current = afterClose ? { from: location.key, to } : undefined;
     navigate(to, { replace: true, state: focusIntent.current ? { sideTabFocusFrom: location.key } : undefined });
   };
   const select = (id?: string, afterClose?: boolean) => { setError(undefined); setMissing(false); setSelected(id); changeAddress(id, afterClose); };
