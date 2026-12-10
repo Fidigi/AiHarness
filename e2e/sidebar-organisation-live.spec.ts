@@ -85,12 +85,21 @@ for (const mobile of [false, true]) for (const theme of ['light', 'dark'] as con
       await expect(sidebar.locator('.workspace-button')).toContainText('Team workspace');
       await sidebar.getByRole('button', { name: 'Move project down: Team workspace', exact: true }).click();
       await expect(sidebar.locator('.sidebar-projects li').first()).toContainText('Other workspace');
+      const groups = sidebar.locator('.library-project > header button[aria-expanded]');
+      await expect(groups).toHaveText(['Other workspace', 'Team workspace']);
+      await expect(sidebar.locator('.library-project').last().getByLabel('Pinned', { exact: true })).toHaveCount(2);
+      await expect(sidebar.locator('.sidebar-nav [aria-current="page"]')).toContainText('Independent clone');
       const second = await peer.newPage();
       await second.goto(`${base}/?cwd=${encodeURIComponent(cwd)}`);
       await expect(second.locator('.workspace-button')).toContainText('Team workspace');
+      await expect(second.locator('.library-project > header button[aria-expanded]')).toHaveText(['Other workspace', 'Team workspace']);
       expect((await (await peer.request.get(`${base}/api/sessions/ui-state`)).json()).families).toEqual([{ id: source.id, pinned: true, archived: true }]);
       for (const [file, bytes] of journals) expect(await readFile(path.join(dataDir, 'sessions', file), 'utf8')).toBe(bytes);
       await page.evaluate(theme => document.documentElement.dataset.theme = theme, theme);
+      // Leave the reordered button's hover; show the current row in the scrollable library.
+      await page.mouse.move(0, 0);
+      const current = sidebar.locator('.sidebar-nav [aria-current="page"]'); await current.focus();
+      await expect(current).toBeFocused(); await expect(current).toBeInViewport();
       await expect(sidebar).toHaveScreenshot(`sidebar-${mobile ? 'mobile' : 'desktop'}-${theme}.png`, { maxDiffPixelRatio: 0.02,
         mask: [sidebar.locator('.workspace-button small')] });
       // Native session anchor navigation preserves archives and closes the mobile modal.
