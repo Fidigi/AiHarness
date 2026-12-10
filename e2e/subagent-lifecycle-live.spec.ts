@@ -101,6 +101,8 @@ test('child history expands and copies the exact saved tool output without redis
     expect(complete).toContain('[Structured result]\n{"verified":true}\n\u001b[32mChild output');
     expect(complete.endsWith('CHILD_OUTPUT_END')).toBe(true);
     expect(result.content).not.toContain('CHILD_OUTPUT_END');
+    expect(result.metadata.toolProgress).toMatchObject({ status: 'completed', toolCallId: result.toolCallId,
+      toolName: 'wait_child', content: 'Child review progress', details: { reviewed: 3 } });
     const frames = f.frames.length;
     expect((await page.request.post(f.base() + '/api/auth/login', { data: { token: f.admin } })).ok()).toBe(true);
     await reserveReadBudget(page.request, f.base());
@@ -111,6 +113,9 @@ test('child history expands and copies the exact saved tool output without redis
     await page.locator('.subagent-toggle').click();
     await page.getByRole('button', { name: 'View in panel', exact: true }).click();
     const pane = page.getByRole('complementary', { name: 'Child agent history', exact: true });
+    const progress = pane.locator('.generic-tool-progress[data-status="completed"]');
+    await expect(progress).toHaveCount(1);
+    await expect(progress).toContainText('Child review progress');
     const block = pane.locator('.tool-block');
     await expect(block).toHaveCount(1);
     await expect(block.locator('pre')).not.toContainText('CHILD_OUTPUT_END');

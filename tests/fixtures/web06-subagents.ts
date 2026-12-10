@@ -21,13 +21,17 @@ export async function subagentServer() {
   await writeFile(path.join(cwd, '.ai-harness/extensions/web06.mjs'), `export default api => {
     const waiting = new Map();
     api.registerTool({name:'wait_child',description:'Hold a disposable child until release or stop',parameters:{type:'object'},
-      execute:async (input,ctx,signal) => input.long ? {
-        content:'\\u001b[32mChild output\\u001b[0m workspace-note.txt\\n' + 'bounded fixture output '.repeat(3_000) + '\\nCHILD_OUTPUT_END',
-        structuredContent:{verified:true},
-      } : new Promise(resolve => {
-        const done=()=>{signal?.removeEventListener('abort',done);waiting.delete(ctx.currentSessionId);resolve({content:'CHILD_RELEASED'});};
-        waiting.set(ctx.currentSessionId,done);signal?.addEventListener('abort',done,{once:true});if(signal?.aborted)done();
-      })});
+      execute:async (input,ctx,signal) => {
+        if (input.long) {
+          await ctx.onProgress({version:1,content:'Child review progress',details:{reviewed:3}});
+          return { content:'\\u001b[32mChild output\\u001b[0m workspace-note.txt\\n' + 'bounded fixture output '.repeat(3_000) + '\\nCHILD_OUTPUT_END',
+            structuredContent:{verified:true} };
+        }
+        return new Promise(resolve => {
+          const done=()=>{signal?.removeEventListener('abort',done);waiting.delete(ctx.currentSessionId);resolve({content:'CHILD_RELEASED'});};
+          waiting.set(ctx.currentSessionId,done);signal?.addEventListener('abort',done,{once:true});if(signal?.aborted)done();
+        });
+      }});
     api.registerCommand('release-child',{description:'Release the held local child',handler:args=>{waiting.get(args.trim())?.();return 'RELEASED';}});
   };`);
   const names = ['AI_HARNESS_AUTH_TOKEN', 'AI_HARNESS_ADMIN_TOKEN', 'AI_HARNESS_AGENT_DIR'] as const;

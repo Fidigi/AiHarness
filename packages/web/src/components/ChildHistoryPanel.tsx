@@ -7,6 +7,7 @@ import { Icon } from './Icon';
 import TranscriptOutput from './TranscriptOutput';
 import PaneMessageCopy from './PaneMessageCopy';
 import ProcessBlock from './ProcessBlockBoundary';
+import ToolProgressBoundary from './ToolProgressBoundary';
 import { paneToolResult } from './pane-tool-result';
 import './side-chat.css';
 
@@ -51,6 +52,8 @@ export default function ChildHistoryPanel({ childId, parentId, cwd, close }: {
         const output = paneToolResult(message, t);
         return <article key={message.id}>
           <strong>{message.role === 'tool' && message.name || t(`chat.role.${message.role}`)}</strong>
+          {message.role === 'tool' && message.name && message.name !== 'codemode' && message.toolCallId && <ToolProgressBoundary
+            terminal value={message.metadata?.toolProgress} toolCallId={message.toolCallId} toolName={message.name} />}
           {output && <ProcessBlock {...output} />}
           <TranscriptOutput message={message} text={output ? undefined : message.content} t={t} diagramScope={childId} />
           {(message.role === 'user' || message.role === 'assistant') && message.content && <PaneMessageCopy text={message.content} />}
