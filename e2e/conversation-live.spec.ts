@@ -567,6 +567,12 @@ test('side draft survives visiting another conversation and returning to the par
   await member.press('Enter');
   await expect(family).toHaveCount(0); await expect(side).toBeVisible();
   await expect(page).toHaveURL(`${address}&side=${first.id}`); expect(writes).toEqual([]);
+  await page.getByRole('button', { name: 'Conversation family · Child agents: 0' }).click();
+  await expect(family.getByRole('link', { name: 'Main conversation' })).toHaveAttribute('aria-current', 'page');
+  const inPanel = family.getByRole('link', { name: /First detour/ });
+  await expect(inPanel).toHaveAttribute('aria-current', 'true');
+  await expect(inPanel).toContainText('In panel');
+  expect(writes).toEqual([]);
   const foreignReads: string[] = [];
   page.on('request', r => { if (new URL(r.url()).pathname === `/api/agent/sessions/${otherSide.id}/state`) foreignReads.push(r.url()); });
   await page.goto(`${address}&side=${otherSide.id}`); // A real side in another checkout is not this parent's member.

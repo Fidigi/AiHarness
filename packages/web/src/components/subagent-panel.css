@@ -7,7 +7,8 @@
 .subagent-toggle b { position: absolute; top: -.5rem; right: -.5rem; min-width: 1rem; padding: .08rem .25rem; border-radius: 999px; color: var(--status-danger); background: var(--surface-danger); font-size: .62rem; }
 .subagent-panel { position: absolute; z-index: 36; top: calc(100% + .65rem); right: 0; width: min(28rem, 85vw); max-height: min(70vh, 620px); overflow: auto; padding: .7rem; border: 1px solid var(--border-control); border-radius: 8px; color: var(--text-primary); background: var(--surface-panel); box-shadow: 0 16px 45px #0008; }
 .family-members { display: grid; gap: .25rem; margin-block: .5rem; border-block-end: 1px solid var(--border-subtle); padding-block-end: .5rem; }
-.family-members a { display: flex; align-items: center; min-height: 32px; overflow-wrap: anywhere; color: var(--text-link); }
+.family-members a { display: flex; flex-wrap: wrap; align-items: center; column-gap: .4rem; min-height: 32px; overflow-wrap: anywhere; color: var(--text-link); }
+.family-members a[aria-current="true"] small { color: var(--text-secondary); }
 @media (pointer: coarse) { .family-members a { min-height: 44px; } }
 .subagent-panel > header, .subagent-run > header { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
 .subagent-panel > header > button { padding: .15rem .45rem; }

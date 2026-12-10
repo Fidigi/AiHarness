@@ -42,9 +42,9 @@ function readClosedTabs(viewKey: string): string[] {
   } catch { return []; }
 }
 
-export default function SideChatPanel({ cwd, viewKey, parentId, targetId, targetMessageId, seed, close, changeAddress }: {
+export default function SideChatPanel({ cwd, viewKey, parentId, targetId, targetMessageId, seed, close, changeAddress, onSelection }: {
   cwd: string; viewKey: string; parentId: string; targetId?: string; targetMessageId?: string; seed?: string; close: () => void;
-  changeAddress: (id?: string) => void;
+  changeAddress: (id?: string) => void; onSelection: (id?: string) => void;
 }) {
   const { t } = useI18n();
   const [rows, setRows] = useState<SideChatRow[]>([]), [selected, setSelected] = useState<string>();
@@ -85,6 +85,10 @@ export default function SideChatPanel({ cwd, viewKey, parentId, targetId, target
   useEffect(() => {
     if (listed && !missing) writeSidePreference(`${viewKey}:selected`, selected);
   }, [selected, listed, missing, viewKey]);
+  useEffect(() => {
+    onSelection(selected);
+    return () => onSelection(undefined);
+  }, [selected, onSelection]);
   const create = async () => {
     const signal = lifetime.current?.signal;
     if (!signal || signal.aborted || creating) return;

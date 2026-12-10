@@ -27,6 +27,12 @@ test('saved child preview shares the side pane without navigating or dispatching
     await expect(panel.getByRole('link', { name: 'Open details', exact: true })).toHaveAttribute('href', `/chat/${child.childSessionId}?cwd=${encodeURIComponent(f.cwd)}`);
     await expect(panel.getByRole('textbox')).toHaveCount(0); await expect(side).toHaveCount(0);
     await expect(page).toHaveURL(address); await expect(composer).toHaveValue('Draft in the parent');
+    await page.locator('.subagent-toggle').click();
+    const family = page.getByRole('complementary', { name: 'Conversation family', exact: true });
+    await expect(family.getByRole('link', { name: 'Main conversation' })).toHaveAttribute('aria-current', 'page');
+    const preview = family.getByRole('button', { name: /View in panel.*In panel/ });
+    await expect(preview).toHaveAttribute('aria-current', 'true');
+    await family.getByRole('button', { name: 'Close', exact: true }).click();
     await panel.getByRole('button', { name: 'Close', exact: true }).click();
     await expect(panel).toHaveCount(0); await expect(side).toHaveValue('Draft in the side pane');
     expect(f.frames).toHaveLength(calls);

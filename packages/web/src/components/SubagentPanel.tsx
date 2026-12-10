@@ -12,7 +12,7 @@ import { isPlainLinkActivation, SessionLink } from './session-links';
 
 // Only the open, trusted family view reads membership. Following a side link
 // selects its existing pane; it never creates, dispatches or stops a member.
-function FamilyMembers({ parent, cwd, current, close }: { parent: string; cwd: string; current: boolean; close: () => void }) {
+function FamilyMembers({ parent, cwd, current, activeSide, close }: { parent: string; cwd: string; current: boolean; activeSide?: string; close: () => void }) {
   const { t, locale } = useI18n(), fr = locale.startsWith('fr');
   const [sides, setSides] = useState<SideChatRow[]>(), [failed, setFailed] = useState(false);
   useEffect(() => {
@@ -28,15 +28,18 @@ function FamilyMembers({ parent, cwd, current, close }: { parent: string; cwd: s
     {failed ? <small role="status">{fr ? 'Conversations latérales indisponibles.' : 'Side chats unavailable.'}</small>
       : !sides ? <small role="status">{t('common.loading')}…</small> : !sides.length ? <small>{fr ? 'Aucune.' : 'None.'}</small>
       : sides.map(row => <SessionLink key={row.id} sessionId={parent} sideChatId={row.id} cwd={cwd}
-        onClick={e => { if (isPlainLinkActivation(e)) close(); }}>{row.title || t('side.title')}</SessionLink>)}
+        aria-current={row.id === activeSide || undefined} onClick={e => { if (isPlainLinkActivation(e)) close(); }}>
+        {row.title || t('side.title')}{row.id === activeSide && <small>{panelLabel(fr)}</small>}</SessionLink>)}
   </nav>;
 }
+
+const panelLabel = (fr: boolean) => fr ? 'Dans le panneau' : 'In panel';
 
 function terminal(status: SubagentRunSnapshot['status']): boolean {
   return ['completed', 'failed', 'stopped'].includes(status);
 }
 
-interface SubagentPanelProps { parentSessionId: string; parentLinkId?: string; open: boolean; toggle: () => void; close: () => void; preview?: (childId: string) => void }
+interface SubagentPanelProps { parentSessionId: string; parentLinkId?: string; open: boolean; toggle: () => void; close: () => void; preview?: (childId: string) => void; activeSide?: string; activePreview?: string }
 
 export function SubagentPanel(props: SubagentPanelProps) {
   const workspace = useSessionStore(state => state.workspace);
@@ -112,7 +115,7 @@ function ScopedSubagentPanel(props: SubagentPanelProps) {
         <aside className="subagent-panel" aria-label={family}>
           <header><strong>{family}</strong><button onClick={props.close} aria-label={t('common.close')}><Icon name="close" /></button></header>
           {workspace && (workspace.operationTrusted ?? workspace.trusted) && <FamilyMembers parent={props.parentSessionId}
-            cwd={workspace.cwd} current={!props.parentLinkId} close={props.close} />}
+            cwd={workspace.cwd} current={!props.parentLinkId} activeSide={props.activeSide} close={props.close} />}
           <strong>{t('subagents.panel')}</strong>
           {error && <p role="alert" className="status-warning">{error}</p>}
           {!runs.length && <p>{t('subagents.none')}</p>}
@@ -128,7 +131,9 @@ function ScopedSubagentPanel(props: SubagentPanelProps) {
                 {run.error && <p className="status-warning">{run.error}</p>}
                 <footer>
                   <button onClick={() => go(run.childSessionId)}>{t('subagents.open')}</button>
-                  {props.preview && <button onClick={() => props.preview!(run.childSessionId)}>{locale.startsWith('fr') ? 'Voir dans le panneau' : 'View in panel'}</button>}
+                  {props.preview && <button aria-current={props.activePreview === run.childSessionId || undefined}
+                    onClick={() => props.preview!(run.childSessionId)}>{locale.startsWith('fr') ? 'Voir dans le panneau' : 'View in panel'}
+                    {props.activePreview === run.childSessionId && <> · {panelLabel(locale.startsWith('fr'))}</>}</button>}
                   {!terminal(run.status) && <button disabled={run.phase === 'stopping'} onClick={async () => {
                     const controller = owner.current;
                     if (!controller || controller.signal.aborted) return;
