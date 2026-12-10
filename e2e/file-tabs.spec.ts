@@ -111,10 +111,15 @@ for (const scene of [
   await panel.getByRole('button', { name: 'Maximize file viewer', exact: true }).click();
   for (const file of ['second.md', 'first.md']) {
     await expect(panel.locator('.file-viewer > header')).toContainText(file);
-    await panel.locator('.file-viewer > header').getByRole('button', { name: 'Close', exact: true }).click();
+    await panel.getByRole('button', { name: `Close file ${file}`, exact: true }).press('Enter');
   }
   await expect(panel.getByRole('tab')).toHaveCount(0);
   await expect(tree).toBeVisible();
+  await expect(explorer.locator('.file-toolbar')).toBeVisible();
+  await expect(explorer.getByRole('button', { name: 'Files', exact: true })).toBeFocused();
+  await explorer.getByRole('button', { name: 'first.md', exact: true }).press('Enter');
+  await expect(panel.getByRole('dialog')).toHaveCount(0);
+  await expect(panel.getByRole('button', { name: 'Maximize file viewer', exact: true })).toBeVisible();
   await expect(explorer.locator('.file-toolbar')).toBeVisible();
 });
 

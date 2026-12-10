@@ -16,13 +16,9 @@
 .workspace-panel.collapsed { flex-basis: 34px; min-width: 34px; }
 .workspace-panel.collapsed > button, .workspace-explorer.collapsed > button { min-height: 44px; border: 0; color: var(--text-primary); background: var(--surface-panel); cursor: pointer; }
 .workspace-panel.collapsed .collapsed-label { display: none; }
-.workspace-explorer > header, .file-viewer > header { display: flex; align-items: center; justify-content: space-between; min-height: 46px; padding: .45rem; border-bottom: 1px solid var(--border-subtle); }
-.workspace-explorer .panel-header-actions button, .file-viewer > header button { border: 0; color: var(--text-secondary); background: transparent; cursor: pointer; }
-.workspace-explorer > header { position: relative; flex: 0 0 auto; flex-wrap: wrap; gap: .3rem; }
+.workspace-explorer > header { position: relative; flex: 0 0 auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .3rem; min-height: 46px; padding: .45rem; border-bottom: 1px solid var(--border-subtle); }
 .panel-header-actions { display: flex; gap: .2rem; }
-.workspace-explorer .panel-header-actions button { min-height: 32px; min-width: 32px; }
-.file-viewer > header > div { display: flex; flex-shrink: 0; align-items: center; gap: .25rem; }
-.file-viewer > header button { min-width: 32px; min-height: 32px; }
+.workspace-explorer .panel-header-actions button { min-height: 32px; min-width: 32px; border: 0; color: var(--text-secondary); background: transparent; cursor: pointer; }
 .panel-tabs { display: flex; gap: .2rem; }
 .panel-tabs button, .file-viewer nav button { padding: .4rem .35rem; border: 0; border-radius: 4px; color: var(--text-secondary); background: transparent; cursor: pointer; }
 .panel-tabs button.active, .file-viewer nav button.active { color: var(--text-primary); background: var(--surface-selected); box-shadow: inset 0 -2px var(--text-link); }
@@ -32,7 +28,7 @@
 .file-toolbar button { display: grid; place-items: center; min-width: 32px; min-height: 32px; border: 1px solid var(--border-control); border-radius: 4px; color: var(--text-primary); background: var(--surface-raised); cursor: pointer; }
 .workspace-explorer .panel-header-actions button:disabled { cursor: not-allowed; opacity: .6; }
 .workspace-explorer .panel-header-actions button:not(:disabled):hover, .workspace-explorer.collapsed > button:hover,
-.file-toolbar button:hover, .open-file-tabs > button:hover, .file-viewer > header button:hover { background: var(--surface-hover); }
+.file-toolbar button:hover, .open-file-tabs > button:not(:disabled):hover { background: var(--surface-hover); }
 .workspace-explorer .panel-header-actions button[aria-expanded="true"] { background: var(--surface-selected); box-shadow: inset 0 -2px var(--text-link); }
 .hidden-toggle { padding: 0 .55rem .4rem; color: var(--text-secondary); font-size: .72rem; }
 .upload-options { align-items: stretch; color: var(--text-secondary); font-size: .8rem; }
@@ -69,12 +65,13 @@
 .change-row small i { color: var(--status-success); font-style: normal; }
 .change-row small em { color: var(--status-danger); font-style: normal; }
 .file-viewer { position: relative; z-index: 10; display: flex; flex: 1 1 0; min-height: 0; flex-direction: column; color: var(--text-primary); background: var(--surface-panel); }
-.open-file-tabs { display: flex; flex: 0 0 auto; overflow-x: auto; border-block: 1px solid var(--border-subtle); }
+.open-file-tabs { display: flex; flex: 0 0 auto; border-block: 1px solid var(--border-subtle); }
 .open-file-tabs [role="tablist"] { display: flex; flex: 1; min-width: 0; overflow-x: auto; }
 .open-file-tabs button { min-height: 36px; border: 0; color: var(--text-primary); background: transparent; cursor: pointer; }
 .open-file-tabs [role="tab"] { flex: 0 0 auto; max-width: min(320px, 80vw); overflow: hidden; padding: .4rem .55rem; text-overflow: ellipsis; white-space: nowrap; }
 .open-file-tabs [aria-selected="true"] { color: var(--text-primary); background: var(--surface-selected); box-shadow: inset 0 -3px var(--text-link); }
 .open-file-tabs > button { flex: 0 0 36px; }
+.open-file-tabs > button:disabled { opacity: .6; cursor: default; }
 .open-file-tabs button:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
 .docx-preview, .pdf-preview, .delimited-preview, .html-preview, .html-literal { padding: .7rem; }
 .docx-preview pre, .pdf-preview pre, .html-literal pre { white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -94,16 +91,17 @@
 .delimited-preview table { border-collapse: collapse; font-size: .8rem; }
 .delimited-preview th, .delimited-preview td { max-width: 40rem; padding: .45rem; border: 1px solid var(--border-subtle); white-space: pre-wrap; overflow-wrap: anywhere; }
 @media (pointer: coarse) {
-  .open-file-tabs button, .pdf-controls button, .file-toolbar button, .file-viewer > header button,
+  .open-file-tabs button, .pdf-controls button, .file-toolbar button,
   .workspace-explorer .panel-header-actions button, .file-tools-popup button, .file-tools-popup label, .panel-tabs button, .file-viewer nav button,
   .file-name, .file-mention, .file-tree > ul > li > button, .upload-options select, .upload-progress button,
   .workspace-panel .file-viewer footer button, .workspace-panel .file-viewer footer a { min-width: 44px; min-height: 44px; }
   .file-mention, .file-tree > ul > li > button:last-child { opacity: 1; }
 }
-.viewer-path { display: block; flex: 1; min-width: 0; max-height: 4.5rem; overflow: auto; padding: .2rem .1rem; white-space: pre-wrap; overflow-wrap: anywhere; font-size: .75rem; }
+.file-viewer > header { display: flex; flex: 0 0 auto; flex-wrap: wrap; align-items: center; gap: .2rem .45rem; padding: .2rem .45rem; border-bottom: 1px solid var(--border-subtle); }
+.viewer-path { display: block; flex: 1 1 7rem; min-width: 0; max-height: 4.5rem; overflow: auto; padding: .2rem .1rem; white-space: pre-wrap; overflow-wrap: anywhere; font-size: .75rem; }
 .viewer-path:focus-visible { outline-offset: -2px; }
-.viewer-meta { padding: .35rem .6rem; color: var(--text-secondary); font-size: .72rem; }
-.file-viewer nav { display: flex; padding: 0 .4rem .35rem; border-bottom: 1px solid var(--border-subtle); }
+.viewer-meta { min-width: 0; overflow-wrap: anywhere; color: var(--text-secondary); font-size: .75rem; }
+.file-viewer nav { display: flex; flex-wrap: wrap; }
 .viewer-content { flex: 1; overflow: auto; }
 .source-view { min-width: max-content; padding: .5rem 0; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .78rem; }
 .source-view > span { display: block; min-height: 1.2rem; }

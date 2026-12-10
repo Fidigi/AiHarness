@@ -375,6 +375,7 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost }: { isOpe
     const index = tabsRef.current.findIndex(file => file.path === filePath);
     const remaining = tabsRef.current.filter(file => file.path !== filePath);
     publishTabs(remaining);
+    if (!remaining.length) setViewerExpanded(false);
     if (activePath === filePath) {
       revealRequest.current = undefined;
       readEpoch.current++; openFileAbortRef.current?.abort();
@@ -642,6 +643,8 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost }: { isOpe
               void openFile(openedFiles[next].path);
             }}>{file.path}</button>)}
         </div>
+        <button ref={maximizeButton} data-autofocus onClick={() => setViewerExpanded(value => !value)} aria-pressed={expanded}
+          disabled={!selected && !expanded} aria-label={expanded ? t('files.restore') : t('files.maximize')}><Icon name={expanded ? 'minimize' : 'maximize'} /></button>
         <button aria-label={`${copy.close} ${activePath}`} onClick={() => closeFile(activePath)}><Icon name="close" /></button>
       </div>}
       {!selected && activePath && <section role="tabpanel" id={`${tabId}-panel`}
@@ -653,18 +656,13 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost }: { isOpe
           aria-labelledby={`${tabId}-${openedFiles.findIndex(file => file.path === activePath)}`}>
           <header>
             <code className="viewer-path" tabIndex={0}>{selected.path}</code>
-            <div>
-              <button ref={maximizeButton} data-autofocus onClick={() => setViewerExpanded(value => !value)} aria-pressed={expanded}
-                aria-label={viewerExpanded ? t('files.restore') : t('files.maximize')}><Icon name={viewerExpanded ? 'minimize' : 'maximize'} /></button>
-              <button onClick={() => closeFile(selected.path)} aria-label={t('common.close')}><Icon name="close" /></button>
-            </div>
+            <div className="viewer-meta">{selected.language} · {selected.lineCount ?? '—'} {t('files.lines')} · {formatBytes(selected.size)}</div>
+            <nav>
+              <button className={viewerTab === 'source' ? 'active' : ''} aria-pressed={viewerTab === 'source'} onClick={() => selectMode('source')}>{t('files.source')}</button>
+              <button className={viewerTab === 'preview' ? 'active' : ''} aria-pressed={viewerTab === 'preview'} onClick={() => selectMode('preview')}>{t('files.preview')}</button>
+              <button className={viewerTab === 'diff' ? 'active' : ''} aria-pressed={viewerTab === 'diff'} onClick={() => void openFile(selected.path, 'diff')}>{t('files.diff')}</button>
+            </nav>
           </header>
-          <div className="viewer-meta">{selected.language} · {selected.lineCount ?? '—'} {t('files.lines')} · {formatBytes(selected.size)}</div>
-          <nav>
-            <button className={viewerTab === 'source' ? 'active' : ''} aria-pressed={viewerTab === 'source'} onClick={() => selectMode('source')}>{t('files.source')}</button>
-            <button className={viewerTab === 'preview' ? 'active' : ''} aria-pressed={viewerTab === 'preview'} onClick={() => selectMode('preview')}>{t('files.preview')}</button>
-            <button className={viewerTab === 'diff' ? 'active' : ''} aria-pressed={viewerTab === 'diff'} onClick={() => void openFile(selected.path, 'diff')}>{t('files.diff')}</button>
-          </nav>
           <div className="viewer-content">
             {viewerTab === 'diff' ? diffBinary ? <p className="panel-empty">{t('files.binaryDiff')}</p> : <DiffView diff={diff} />
               : selected.tooLarge ? viewerTab === 'source' && selected.sourcePageable !== false ? <Suspense fallback={<p role="status">{copy.loading}</p>}>

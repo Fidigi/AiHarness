@@ -33,39 +33,40 @@ test.describe('Explorer, Git et viewer', () => {
     await page.goto('/chat/files');
     const panel = page.getByRole('region', { name: 'Workspace explorer' });
     const reader = page.getByRole('complementary', { name: 'File reader' });
+    const closeFile = reader.getByRole('button', { name: /^Close file / });
     const readme = panel.locator('.file-name').filter({ hasText: 'README.md' });
     await expect(readme).toContainText('M');
 
     await page.getByText('Read project notes', { exact: true }).click();
     await expect(reader.locator('.file-viewer > header')).toContainText('README.md');
     await expect(page).toHaveURL(/\/chat\/files(?:\?|$)/);
-    await reader.locator('.file-viewer > header').getByRole('button', { name: 'Close' }).click();
+    await closeFile.click();
     await readme.click();
     await expect(reader.locator('.viewer-meta')).toContainText('markdown');
     await reader.getByRole('button', { name: 'Preview' }).click();
     await expect(reader.locator('.frontmatter-card')).toContainText('title: Fixture');
     await expect(reader.locator('.markdown-preview h1#fixture')).toHaveText('Fixture');
-    await reader.locator('.file-viewer > header').getByRole('button', { name: 'Close' }).click();
+    await closeFile.click();
     await panel.locator('.file-name').filter({ hasText: 'large.log' }).click();
     await reader.getByRole('button', { name: 'Preview', exact: true }).click();
     await expect(reader.locator('.viewer-content')).toContainText('too large to preview');
     await expect(reader.locator('.file-viewer').getByRole('link', { name: 'Download' })).toBeVisible();
-    await reader.locator('.file-viewer > header').getByRole('button', { name: 'Close' }).click();
+    await closeFile.click();
 
     await panel.getByRole('button', { name: /Changes/ }).click();
     await expect(panel.locator('.git-summary')).toContainText('+4');
     await panel.locator('.change-row > button:first-child').filter({ hasText: 'README.md' }).click();
     await expect(reader.locator('.diff-view .added')).toContainText('+new');
     await expect(reader.locator('.diff-view .removed')).toContainText('-old');
-    await reader.locator('.file-viewer > header').getByRole('button', { name: 'Close' }).click();
+    await closeFile.click();
     await panel.locator('.change-row > button:first-child').filter({ hasText: 'deleted.txt' }).click();
     await expect(reader.locator('.diff-view .removed')).toContainText('-removed content');
-    await reader.locator('.file-viewer > header').getByRole('button', { name: 'Close' }).click();
+    await closeFile.click();
 
     await page.locator('.files-written').getByRole('button', { name: 'src/generated.ts' }).click();
     await expect(reader.locator('.file-viewer > header')).toContainText('generated.ts');
     await expect(panel.getByRole('button', { name: 'Files', exact: true })).toHaveClass(/active/);
-    await reader.locator('.file-viewer > header').getByRole('button', { name: 'Close' }).click();
+    await closeFile.click();
 
     await page.getByRole('link', { name: 'Open implementation' }).click();
     await expect(reader.locator('.file-viewer > header')).toContainText('app.ts');
@@ -82,7 +83,7 @@ test.describe('Explorer, Git et viewer', () => {
     await reader.getByRole('button', { name: 'Maximize file viewer' }).click();
     await expect(reader.getByRole('dialog')).toBeVisible();
     await reader.getByRole('button', { name: 'Restore file viewer' }).click();
-    await reader.locator('.file-viewer > header').getByRole('button', { name: 'Close' }).click();
+    await closeFile.click();
 
     const upload = panel.getByRole('button', { name: 'Upload files', exact: true });
     await panel.getByRole('button', { name: 'Refresh files', exact: true }).focus();
