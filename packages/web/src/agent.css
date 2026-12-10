@@ -188,7 +188,8 @@
 /* Keep a long attached draft from shrinking the header out of a short viewport. */
 @media (max-height: 420px) {
   .chat-toolbar { flex-shrink: 0; }
-  .input-container .composer-layout textarea { max-height: max(44px, 30dvh); }
+  .input-container .composer-layout textarea { max-height: max(44px, 24dvh); }
+  .input-container .scroll-bottom { position: absolute; z-index: 4; inset-inline-end: .75rem; bottom: calc(100% + .25rem); }
 }
 @media (max-height: 420px) and (pointer: coarse) {
   .stop-button { min-height: 44px; }
