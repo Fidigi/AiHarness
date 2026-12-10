@@ -1,3 +1,4 @@
+.tool-output button { padding: 0; border: 0; color: var(--text-link); background: none; font: inherit; text-decoration: underline; cursor: pointer; }
 .process-block-actions { display: flex; flex-wrap: wrap; gap: .3rem; padding: .35rem .6rem 0; border-top: 1px solid var(--border-subtle); }
 .process-block-actions button { display: inline-grid; place-items: center; min-width: 32px; min-height: 32px; padding: 0; border: 0; border-radius: 4px; color: var(--text-secondary); background: transparent; cursor: pointer; }
 .process-block-actions button:is(:hover, :focus-visible) { color: var(--text-primary); background: var(--surface-hover); }
