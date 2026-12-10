@@ -582,7 +582,8 @@ test('side draft survives visiting another conversation and returning to the par
     await close.focus(); await peer.keyboard.press('Enter');
     await expect(remaining).toHaveAttribute('aria-pressed', 'true'); await expect(remaining).toBeFocused();
     await expect(peer.getByRole('button', { name: 'Second detour', exact: true })).toHaveCount(0);
-    expect(new URL(peer.url()).searchParams.get('side')).toBe(first.id); expect(mutations).toEqual([]);
+    await expect(peer).toHaveURL(address); expect(mutations).toEqual([]);
+    expect(await peer.evaluate(key => sessionStorage.getItem(`${key}:selected`), `aih-side-view:${JSON.stringify([cwd, parent.id])}`)).toBe(first.id);
     await expect(side).toHaveValue('Unsent side note');
   } finally { await peer.close(); }
   await page.goto(`${base}/chat/${other.id}?cwd=${encodeURIComponent(otherCwd)}`);
