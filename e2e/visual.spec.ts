@@ -857,7 +857,9 @@ test.describe('Régression visuelle des historiques paginés', () => {
         : page.locator('.chat-toolbar-actions');
       if (scenario.width <= 959) await page.getByRole('button', { name: 'More conversation actions' }).click();
       await actions.getByRole('button', { name: 'Conversation map' }).click();
-      await expect(page.getByRole('complementary', { name: 'Conversation map' })).toContainText('160 of 180 loaded');
+      const map = page.getByRole('complementary', { name: 'Conversation map' });
+      await expect(map).toContainText('160 of 180 loaded');
+      await expect(map.locator('.minimap-entry')).toHaveCount(160);
       await expect(page.getByRole('button', { name: /Back to bottom \(\d+\)/ })).toHaveCount(0);
       // Role prefixes remain accessible, not extra grid cells that displace previews.
       expect(await page.locator('.minimap-entry').evaluateAll(entries => entries.every(entry => {
@@ -884,10 +886,15 @@ test.describe('Régression visuelle des historiques paginés', () => {
       await expect.poll(() => captureAnchor.evaluate(element => Math.abs(element.getBoundingClientRect().top
         - element.closest('.messages-container')!.getBoundingClientRect().top - 16))).toBeLessThan(1);
       await expect.poll(async () => {
-        const map = await page.locator('.conversation-minimap').boundingBox();
+        const panel = await map.boundingBox();
         const form = await page.locator('.input-container').boundingBox();
-        return map!.y + map!.height - form!.y;
+        return panel!.y + panel!.height - form!.y;
       }).toBeLessThanOrEqual(0);
+      await expect(captureAnchor.getByText('Question 101: stable visual history entry', { exact: true })).toBeInViewport({ ratio: 1 });
+      await expect(map.getByRole('button', { name: 'Latest messages', exact: true })).toBeInViewport({ ratio: 1 });
+      const download = map.getByRole('link', { name: 'Download full history', exact: true });
+      await expect(download).toBeInViewport({ ratio: 1 });
+      await expect(download).toHaveAttribute('href', '/api/sessions/visual-history/export?format=json');
       await expect(page).toHaveScreenshot(`history-minimap-${scenario.name}.png`, {
         animations: 'disabled', caret: 'hide', maxDiffPixelRatio: 0.02,
       });
