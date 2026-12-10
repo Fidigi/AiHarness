@@ -54,6 +54,7 @@
 @media (pointer: coarse) { .side-message-copy button { min-width: 44px; min-height: 44px; } }
 .side-chat-boundary { border-block-start: 1px solid var(--border-color, currentColor); padding: .5rem 0; }
 .side-chat-composer { border-block-start: 1px solid var(--border-subtle); }
+.side-queue-status { margin-block-start: .25rem; color: var(--text-secondary); font-size: .8rem; }
 .side-retry-status { display: block; margin-block-start: .25rem; max-block-size: min(4.5rem, 14dvh); overflow: auto; overflow-wrap: anywhere; }
 .side-chat-composer textarea { display: block; width: 100%; min-height: 4rem; max-height: 28dvh; margin-block-end: .45rem; padding: .4rem; resize: vertical; border: 1px solid var(--border-control); border-radius: 6px; color: var(--text-primary); background: var(--surface-panel); font: inherit; }
 @media (max-width: 760px) {

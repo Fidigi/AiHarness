@@ -35,6 +35,11 @@ registerFeatureLocaleMessages({
 
 const running = (run?: AgentRunSnapshot) => Boolean(run && !['completed', 'failed', 'stopped'].includes(run.phase));
 
+function queueCounts(steer: unknown, followUp: unknown) {
+  if (!Array.isArray(steer) || !Array.isArray(followUp) || steer.length + followUp.length > 100) return undefined;
+  return steer.length || followUp.length ? { steer: steer.length, followUp: followUp.length } : undefined;
+}
+
 function reconnectDelay(signal: AbortSignal): Promise<void> {
   return new Promise(resolve => {
     const done = () => { clearTimeout(timer); signal.removeEventListener('abort', done); resolve(); };
@@ -192,6 +197,7 @@ function SideConversation({ cwd, id, parentId, seed, consumeSeed, anchor, onDele
   const [navigation, setNavigation] = useState<{ anchor?: string; before?: string }>();
   const [history, setHistory] = useState<{ key: string; page?: SessionMessagePage }>();
   const [run, setRun] = useState<AgentRunSnapshot>();
+  const [pendingQueue, setPendingQueue] = useState<ReturnType<typeof queueCounts>>();
   const [activeTools, setActiveTools] = useState<Array<{ id: string; name: string }>>([]);
   const [partial, setPartial] = useState<{ content?: string; reasoning?: string }>();
   const [pending, setPending] = useState(false), [error, setError] = useState<string>(), [offline, setOffline] = useState(false);
@@ -217,6 +223,8 @@ function SideConversation({ cwd, id, parentId, seed, consumeSeed, anchor, onDele
         observed = state.run;
         setSession(state.session); titles.current(id, state.session.title);
         setRun(observed); setPartial(observed?.partialMessage); setPending(false);
+        setPendingQueue(observed?.sessionId === id && observed.cwd === cwd && running(observed)
+          ? queueCounts(observed.steerQueue, observed.followUpQueue) : undefined);
         setActiveTools(observed?.activeTools ?? (observed?.activeTool ? [observed.activeTool] : []));
       };
       while (!signal.aborted) {
@@ -241,6 +249,10 @@ function SideConversation({ cwd, id, parentId, seed, consumeSeed, anchor, onDele
               await refresh(transport); continue;
             }
             if (!observed || event.runId !== observed.id) continue;
+            if (event.type === 'queue.updated' && observed.sessionId === id && observed.cwd === cwd && running(observed)) {
+              const queues = event.data as { steer?: unknown; followUp?: unknown } | undefined;
+              setPendingQueue(queueCounts(queues?.steer, queues?.followUp));
+            }
             if (event.type === 'tool.started') {
               const { id, name, parentId } = event.data as { id?: unknown; name?: unknown; parentId?: unknown };
               if (parentId === undefined && typeof id === 'string' && typeof name === 'string') {
@@ -383,6 +395,10 @@ function SideConversation({ cwd, id, parentId, seed, consumeSeed, anchor, onDele
       {busy && <span role="status" className={run?.retry || activeTools.length ? 'side-retry-status' : undefined}>{run?.retry ? t('chat.status.retrying', {
         attempt: run.retry.attempt, max: run.retry.max, message: run.retry.message,
       }) : activeTools.length ? t('chat.status.toolNamed', { tool: activeTools.map(tool => tool.name).join(', ') }) : t('side.running')}</span>}
+      {running(run) && pendingQueue && <div role="status" aria-label={t('chat.queues')} className="side-queue-status">
+        <span>{t('chat.steerQueue')}: {pendingQueue.steer}</span>
+        <span>{t('chat.followUpQueue')}: {pendingQueue.followUp}</span>
+      </div>}
     </form>
   </>;
 }

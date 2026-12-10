@@ -958,10 +958,22 @@ test('native side tool status follows the exact active call through reload and s
     const call = (await state(page, side.id)).run;
     const activity = pane.getByRole('status').filter({ hasText: 'Running tool: read' });
     await expect(activity).toBeVisible();
+    const queue = pane.getByRole('status', { name: 'Pending agent messages', exact: true });
+    await expect(queue).toHaveCount(0);
+    const endpoint = `${base}/api/agent/runs/${call.id}/queue`;
+    for (const kind of ['steer', 'follow-up']) {
+      expect((await page.request.post(endpoint, { data: { kind, content: 'Private queue fixture' } })).status()).toBe(202);
+    }
+    await expect(queue).toContainText('Steering: 1'); await expect(queue).toContainText('Follow-ups: 1');
+    await expect(pane).not.toContainText('Private queue fixture');
+    await expect(page.locator('.agent-queues')).toHaveCount(0);
     await draft.fill('Parked during the read'); await page.reload();
     await expect(activity).toBeVisible(); await expect(draft).toHaveValue('Parked during the read');
+    await expect(queue).toContainText('Steering: 1'); await expect(queue).toContainText('Follow-ups: 1');
     expect((await state(page, side.id)).run.id).toBe(call.id);
     await expect(pane.getByRole('button', { name: 'Stop side chat', exact: true })).toBeVisible();
+    expect((await page.request.delete(endpoint)).status()).toBe(200);
+    await expect(queue).toHaveCount(0);
     await gate('side-read-release');
     await expect.poll(() => calls.get(sideKey)).toBe(2); await expect(activity).toHaveCount(0);
     await gate(`${sideKey}-finish`);
