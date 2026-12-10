@@ -88,14 +88,17 @@ describe('real HTTP exact saved-entry copies, not generic clone tightening', () 
     expect(manager.list()).toHaveLength(before);
     const result = await recover(); expect(result.status).toBe(201);
     const { id } = await result.json(); expect(id).not.toBe(source.id);
-    const copy = manager.get(id)!; expect(copy.cwd).toBe(destinationCwd); expect(copy.activeLeafId).toBe(leaf);
+    const copy = manager.get(id)!; expect(copy.cwd).toBe(destinationCwd); expect(copy.activeLeafId).not.toBe(leaf); expect(copy.activeLeafId).toBe(copy.messages.at(-1)?.id);
     expect(copy.messages.map(m => m.content)).toEqual(['Shared root', 'Selected branch']);
     expect(copy.model).toBeUndefined(); expect(copy.providerConfig).toBeUndefined(); expect(copy.thinking).toBeUndefined(); expect(copy.toolPreset).toBeUndefined();
     expect(await services.trustManager.isTrusted(destinationCwd)).toBe(false);
     const copied = await readFile(services.sessionStore.getSessionFilePath(id)!, 'utf8'); expect(copied).toContain('Other branch');
     expect(copied).not.toMatch(/SOURCE_ONLY|source\.invalid|private-extension|unavailable-model/);
-    const cold = new SessionManager({ store: services.sessionStore }); expect((await cold.loadFromStore(id))?.activeLeafId).toBe(leaf);
-    await cold.navigateTree(id, discarded); expect(cold.get(id)?.messages.at(-1)?.content).toBe('Other branch');
+    const cold = new SessionManager({ store: services.sessionStore }); expect((await cold.loadFromStore(id))?.activeLeafId).toBe(copy.activeLeafId);
+    const originalIds = new Set((await manager.getRawEntries(source.id)).map(e => e.id));
+    const entries = (await cold.getRawEntries(id)).filter(e => e.type !== 'metadata'); expect(entries.every(e => !originalIds.has(e.id))).toBe(true);
+    const otherLeaf = entries.find(e => e.type === 'message' && e.content === 'Other branch')!.id; expect(otherLeaf).not.toBe(discarded);
+    await cold.navigateTree(id, otherLeaf); expect(cold.get(id)?.messages.at(-1)?.content).toBe('Other branch');
     expect(await readFile(file)).toEqual(bytes);
   });
 
