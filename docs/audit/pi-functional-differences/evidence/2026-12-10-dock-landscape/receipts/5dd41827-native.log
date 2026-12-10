@@ -1,0 +1,49 @@
+
+Running 2 tests using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✓  1 [chromium] › e2e/terminal-lifecycle-live.spec.ts:11:5 › native PTY lifetime en/1280 › owns Unicode paste, reconnect, exit, expired IDs and independent workspace restoration (4.0s)
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✘  2 [chromium] › e2e/terminal-lifecycle-live.spec.ts:11:5 › native PTY lifetime fr/390 › owns Unicode paste, reconnect, exit, expired IDs and independent workspace restoration (6.8s)
+
+
+  1) [chromium] › e2e/terminal-lifecycle-live.spec.ts:11:5 › native PTY lifetime fr/390 › owns Unicode paste, reconnect, exit, expired IDs and independent workspace restoration 
+
+    Error: expect(locator).toBeInViewport() failed
+
+    Locator:  locator('.workspace-panel.panel-open').getByText('Review note', { exact: true })
+    Expected: in viewport
+    Received: viewport ratio 0.9732142686843872
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toBeInViewport" locator('.workspace-panel.panel-open').getByText('Review note', { exact: true }) with timeout 5000ms
+      - waiting for locator('.workspace-panel.panel-open').getByText('Review note', { exact: true })
+        14 × locator resolved to <code>Review note</code>
+           - unexpected value "viewport ratio 0.9732142686843872"
+
+
+      94 |           expect(dock.x + dock.width).toBeLessThanOrEqual(reader.x);
+      95 |           await expect(files.getByRole('tab', { name: 'review.txt', selected: true })).toBeVisible();
+    > 96 |           await expect(files.getByText('Review note', { exact: true })).toBeInViewport({ ratio: 1 });
+         |                                                                         ^
+      97 |           const lastLine = files.getByText('Keep this line visible', { exact: true });
+      98 |           await lastLine.scrollIntoViewIfNeeded();
+      99 |           await expect(lastLine).toBeInViewport({ ratio: 1 });
+        at /app/e2e/terminal-lifecycle-live.spec.ts:96:73
+
+    Error Context: test-results/terminal-lifecycle-live-na-41553-ndent-workspace-restoration-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/terminal-lifecycle-live-na-41553-ndent-workspace-restoration-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/terminal-lifecycle-live-na-41553-ndent-workspace-restoration-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/terminal-lifecycle-live.spec.ts:11:5 › native PTY lifetime fr/390 › owns Unicode paste, reconnect, exit, expired IDs and independent workspace restoration 
+  1 passed (21.3s)
