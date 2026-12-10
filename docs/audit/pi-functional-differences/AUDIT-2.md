@@ -2,7 +2,7 @@
 
 > **Status: IN PROGRESS** (2026-12-09)
 >
-> Local implementation (§13) verifies repository identity, intentional draft handoff and contextual worktree creation/removal (WT-01–03), plus parent-scoped side tab/draft restoration (PAR-02). The other 33 criteria and whole-product qualification remain open.
+> Local implementation (§13) verifies repository identity, intentional draft handoff and contextual worktree creation/removal (WT-01–03), parent-scoped side tab/draft restoration (PAR-02) and scoped search/large-library navigation (SES-04). The other 32 criteria and whole-product qualification remain open.
 
 ## 1. Audit Reference
 
@@ -10,7 +10,7 @@
 |---|---|
 | Target observed | AiHarness Core/CLI/Server/Web versus Pi coding-agent `1.8.0` and Pi Web `0.21.0`; whole-Web surface review, with emphasis on icons, conversations, worktrees and parallel conversations |
 | Audited instance | AiHarness `6425dba39b3eddc67b7fd247ea55daa155fd87e3`, <https://github.com/Fidigi/AiHarness>; initial `git status --short` empty |
-| Audit date | 2026-12-06; implementation follow-up 2026-12-09, WT-01 at `bbbc164a6bbbfcc5260ca935764b02e1923226af`, PAR-02 product `25c48199`, WT-03 at `5d115a53` and WT-02 at `530564c0` on `feature/v0.1.3` (local only); see §13 for exact scope and test-only diagnostics |
+| Audit date | 2026-12-06; implementation follow-up 2026-12-09, WT-01 at `bbbc164a6bbbfcc5260ca935764b02e1923226af`, PAR-02 product `25c48199`, WT-03 at `5d115a53` and WT-02 at `530564c0`; 2026-12-10 SES-04 at `f7f278db` on `feature/v0.1.3` (local only); see §13 for exact scope and test-only diagnostics |
 | Runtime follow-up | AiHarness `b77c82e9ba1ed8d9301f7900d43c03e5c67ce38b`, with only this task's documentation/evidence changes; fresh Docker image `sha256:5c11cde104bf3f9761b7b0e96c6a7b3d19813c9d1bc40cb5a09106aa6d0f1782`; 1,351 tracked package/build inputs match its `/app` bytes. Pi Web's 1,454 tracked inputs match the pinned clone; installed Pi SDK `1.8.0`. See §12 and the evidence manifest. |
 | Pi source | <https://github.com/earendil-works/pi/tree/0cee95fcf33fa33e59f953e04e23d61ae31ce455>; `packages/coding-agent/package.json` declares `1.8.0` |
 | Pi Web source | <https://github.com/agegr/pi-web/tree/2ca2638e95d3381ae7f4a6404a63b09f031be2f3>; package `0.21.0`, exact coding-agent dependency `1.8.0` |
@@ -53,27 +53,27 @@ States describe the **remaining integration/qualification work**, not whether th
 
 | Status | Count | Details |
 |---|---:|---|
-| `DONE` | 4 | WT-01–03 — identity, explicit draft transfer and contextual worktrees; PAR-02 — side tab/draft restoration |
-| `PARTIAL` | 24 | Existing native foundations with presentation, semantic, plugin insertion or qualification gaps |
+| `DONE` | 5 | SES-04 — scoped search and large libraries; WT-01–03 — identity, explicit draft transfer and contextual worktrees; PAR-02 — side tab/draft restoration |
+| `PARTIAL` | 23 | Existing native foundations with presentation, semantic, plugin insertion or qualification gaps |
 | `ABSENT` | 5 | No dedicated native equivalent found for the bounded capability: SES-06, NEW-04–06, NEW-08 |
 | `TO BE DEFINED` | 4 | NEW-01–03 and NEW-10 need a bounded product/security or qualification decision |
 | `BLOCKED` | 0 | No audit-wide external blocker |
 | `IN PROGRESS` | 0 | No criterion is separately under implementation |
 | `GAP ACCEPTED` | 0 | No new exclusion is accepted by this report |
-| **Total** | **37** | **10.8% closed: (4 + 0) / 37 × 100** |
+| **Total** | **37** | **13.5% closed: (5 + 0) / 37 × 100** |
 
 This is **not a functional-parity score**. The denominator contains new improvement/verification criteria, not all existing AiHarness features.
 
 | Surface | Done | Partial | Absent | To define | Blocked | In progress | Gap accepted | Total |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
 | Web presentation, VIS-01–10 | 0 | 10 | 0 | 0 | 0 | 0 | 0 | 10 |
-| Conversations, SES-01–06 | 0 | 5 | 1 | 0 | 0 | 0 | 0 | 6 |
+| Conversations, SES-01–06 | 1 | 4 | 1 | 0 | 0 | 0 | 0 | 6 |
 | Worktrees, WT-01–05 | 3 | 2 | 0 | 0 | 0 | 0 | 0 | 5 |
 | Parallel conversations, PAR-01–04 | 1 | 3 | 0 | 0 | 0 | 0 | 0 | 4 |
 | New functional deltas, NEW-01–10 | 0 | 2 | 4 | 4 | 0 | 0 | 0 | 10 |
 | Plugin UI insertion, EXT-01 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 1 |
 | Integrated qualification, QA-01 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 1 |
-| **Total** | **4** | **24** | **5** | **4** | **0** | **0** | **0** | **0** | **37** |
+| **Total** | **5** | **23** | **5** | **4** | **0** | **0** | **0** | **0** | **37** |
 
 ## 3. Traceability by Surface
 
@@ -101,7 +101,7 @@ Priority: **P1** directly serves the requested daily workflow; **P2** completes 
 | SES-01 | PARTIAL | P1 | **Project-grouped conversation library.** A `hydrateSessions` requests `listSessions(workspace.cwd)`; Server filters on exact `session.cwd`; Sidebar maps that flat list. Existing project order/name controls are not groups containing their conversations. W groups session families by project and shows several projects at once (A1/A9/W2). DONE: grouped catalogue across allowed projects, current/pinned/empty states, stable project order/rename and per-project New action; selecting a row resolves its true cwd. Group identity is WT-01, not a directory-name heuristic. |
 | SES-02 | PARTIAL | P1 | **Useful row title with one action menu.** A row has separate new-tab, rename, AI-title, delete and copy-menu controls; W puts most actions in a contextual menu, with status/time in a quiet right column (A1/W2). DONE: title remains readable at Sidebar width, More accessible on focus/touch, open/new-tab/copy/rename/auto-name/delete retained and running/unread/attention distinguishable. Preserve native anchors and Ctrl/Cmd/middle click; do not capture browser context-menu defaults as a side effect of restyling. |
 | SES-03 | PARTIAL | P1 | **Pins, archive and recent/project views.** A has durable revisioned family pin/archive and explicit Undo inside Organise navigation; W exposes pinned section, grouped archive and project/recent list modes (A10/W2). DONE: dedicated discoverable views, grouped restore and contextual operations, defined pin/archive interplay, selected/running/attention rows not lost and two-browser conflict/Undo readback. W's archive-on-new-message and A's visibility predicate differ: settle that policy explicitly, never infer equivalence from matching button names. |
-| SES-04 | PARTIAL | P1 | **Search and large-library ergonomics.** A searches a whole substring, normally scoped to current cwd; W supports whitespace terms across messages and quoted phrases, with project/recent rows virtualized and incremental reveal (A1/A9/W2). DONE: All projects/This project scope is explicit, multi-term/phrase semantics specified, title/message/side-chat hits retain exact destinations; bounded large catalogue, selected-row reveal, loading/failure/no-match and cancellation verified. Reuse A's paged transcripts; do not preload every message just to render groups. |
+| SES-04 | DONE | P1 | **Search and large-library ergonomics.** A searches a whole substring, normally scoped to current cwd; W supports whitespace terms across messages and quoted phrases, with project/recent rows virtualized and incremental reveal (A1/A9/W2). DONE: All projects/This project scope is explicit, multi-term/phrase semantics specified, title/message/side-chat hits retain exact destinations; bounded large catalogue, selected-row reveal, loading/failure/no-match and cancellation verified. Reuse A's paged transcripts; do not preload every message just to render groups. |
 | SES-05 | PARTIAL | P1 | **History branch versus independent conversation.** A already has staged Edit from here, same-session history, forks and clones; W distinguishes New session from in-file Edit and presents branch navigation (A2/A7/W3–W4). The remaining gap is clearer presentation and new leaf-edge behavior in Pi 1.8, not missing branching. DONE: expose a compact branch control, identify selected ancestry, retain staged text/images and same ID for edit, separate IDs for copies, refuse live branch mutation without stopping an unrelated run. Check selecting the current user/custom leaf rather than importing Pi's behavior blindly. |
 | SES-06 | ABSENT | P2 | **Reference another conversation in the composer.** W now completes `#`, inserts a session token (also drag/drop), and expands a bounded historical transcript on the server at send time, persisted as quoted background (W3/W8). A has file `@` and slash completion, session links/copy, but no dedicated equivalent in the inspected composer/send owners (A2/A9). DONE: native reference selection, preview/source identity, aggregate size limit, secret/private-field filtering, explicit unavailable/truncated cases, code/escaped-token nonexpansion, durable replay/export and cross-project authorization. A link to a conversation is not context injection. Do not copy W's raw session-file-path disclosure automatically. |
 
@@ -233,6 +233,10 @@ No duration or performance gain is estimated. A layout prototype should be revie
 | 2026-12-09 | WT-03 | PARTIAL → DONE | [Qualified contextual worktrees](./evidence/2026-12-09-ui/README.md#wt-03-contextual-worktrees): real branch history, guarded suggestion and late prompt/response retirement | Frozen `5d115a53` build, 88 owner cases, five functional browser cases and four reviewed EN/FR light/dark form profiles | Suggestion is not a reservation. The active-work/PTY removal policy in WT-05 is not decided by this criterion. |
 
 | 2026-12-09 | WT-02 | PARTIAL → DONE | [Qualified draft handoff](./evidence/2026-12-09-ui/README.md#wt-02-intentional-draft-handoff): sidebar New, composer selector, real disappeared target, model/thinking/image, competing destination draft and saved source | Frozen `530564c0` build and four real/intercepted browser cases passed | Explicit checkout selection is not an ordinary workspace switch or a persisted session move. Target admission and configuration still apply. |
+
+| 2026-12-09 | PAR-01, VIS-05 | PARTIAL → PARTIAL | [Child history in the secondary pane](./evidence/2026-12-09-ui/README.md#child-history-in-the-secondary-pane-par-01vis-05-partial): independent parent/side drafts and guarded read-only child snapshots | `8b0a4370` live and display receipts, separate `e00122f0` HTTP evidence | Does not persist the process-local child index or unify terminal/file tabs. |
+
+| 2026-12-10 | SES-04 | PARTIAL → DONE | [Search and large libraries](./evidence/2026-12-09-ui/README.md#ses-04-search-and-large-libraries): exact scoped targets, 1,001 durable session roots, 40-row checkout windows, explicit selection reveal and cancelled search | `f7f278db`: 82 owner cases, two live journeys, three intercepted functional cases and four display profiles passed | Existing active checkout summary hydration remains; neighbors' transcripts are not preloaded. This does not decide pin/archive policy. |
 
 ### Initial assessment validation (historical)
 
@@ -448,7 +452,7 @@ Criteria remain **37 total: 28 PARTIAL, five ABSENT, four TO BE DEFINED; zero cl
 
 ### Second implementation checkpoint
 
-The [composer, navigation and library ledger](./evidence/2026-12-09-ui/README.md) updates the matrix above. VIS-01–04/09–10 and SES-02 now have a compact narrow composer, row menus, mutually exclusive top panels and fresh four-profile observations. PAR-02 restores a tab's side view against the parent's real member list. SES-01/WT-01/04 now have a paged project/checkout library, exact checkout links, local project drafts and discovery of missing checkout history. WT-01 is now verified on the common candidate `bbbc164a`: main and linked rows, independent cwd/authority, subdirectory, submodule, bare, non-Git and restricted-root cases. PAR-02 is verified on `25c48199`, including closed membership, stale explicit links, another project's drafts and close while running. WT-02 is verified on `530564c0` with an actually listed model, independent destination draft and refused unavailable checkout. WT-03 is verified on `5d115a53`, including separate dirty/force consent and rejection of main/locked removal. Search scope/terms and independently stopped A/B runs also have bounded evidence; large-library qualification, shared panel composition and the complete combined journey are still missing. A scoped locale correction does not change the failed full root or parity outcomes.
+The [composer, navigation and library ledger](./evidence/2026-12-09-ui/README.md) updates the matrix above. VIS-01–04/09–10 and SES-02 now have a compact narrow composer, row menus, mutually exclusive top panels and fresh four-profile observations. PAR-02 restores a tab's side view against the parent's real member list. SES-01/WT-01/04 now have a paged project/checkout library, exact checkout links, local project drafts and discovery of missing checkout history. WT-01 is now verified on the common candidate `bbbc164a`: main and linked rows, independent cwd/authority, subdirectory, submodule, bare, non-Git and restricted-root cases. PAR-02 is verified on `25c48199`, including closed membership, stale explicit links, another project's drafts and close while running. WT-02 is verified on `530564c0` with an actually listed model, independent destination draft and refused unavailable checkout. WT-03 is verified on `5d115a53`, including separate dirty/force consent and rejection of main/locked removal. SES-04 is verified on `f7f278db` with a large real catalogue, exact search targets and bounded checkout row windows. Independently stopped A/B runs and the read-only child pane have scoped evidence; shared file/terminal panel composition and the complete combined journey are still missing. A scoped locale correction does not change the failed full root or parity outcomes.
 
 ### Native plugin mapping and decision proposal (not permission)
 
