@@ -1017,6 +1017,8 @@ for (const atRoot of [true, false]) test(`native history edit resends ${atRoot ?
   await page.getByRole('searchbox', { name: 'Search conversation branches' }).fill('Original answer');
   const abandonedAnswer = chooser.getByRole('button', { name: /Assistant: Original answer/ });
   await expect(abandonedAnswer).toContainText('Other branch'); await abandonedAnswer.click();
+  await expect(chooser).toHaveCount(0); await expect(branches).toBeFocused();
+  await branches.click(); await chooser.getByText('Conversation history', { exact: true }).click();
   await expect(chooser.getByRole('button', { name: /Assistant: Original answer/ })).toHaveAttribute('aria-current', 'true');
   await expect(chooser.getByRole('button', { name: /Assistant: Original answer/ })).toBeDisabled();
   await expect(page.getByRole('log')).toContainText('Original answer');
@@ -1029,7 +1031,9 @@ for (const atRoot of [true, false]) test(`native history edit resends ${atRoot ?
   if (!atRoot) {
     await branches.click(); await chooser.getByText('Conversation history', { exact: true }).click();
     const user = chooser.getByRole('button', { name: /Original image question/ });
-    await user.click(); await expect(user).toHaveAttribute('aria-current', 'true'); await expect(user).toBeDisabled();
+    await user.click(); await expect(chooser).toHaveCount(0);
+    await branches.click(); await chooser.getByText('Conversation history', { exact: true }).click();
+    await expect(user).toHaveAttribute('aria-current', 'true'); await expect(user).toBeDisabled();
     expect((await store.loadSession(source.id))!.activeLeafId).toBe(selected);
   }
   if (atRoot) {
@@ -1066,7 +1070,7 @@ test('native history edit preserves staging when busy and preserves navigation w
   const active = await page.request.post(`${base}/api/agent/runs`, { data: { sessionId: source.id, cwd, input: `plain:${key}` } });
   expect(active.status(), await active.text()).toBe(202);
   try {
-    const otherRun = await page.request.post(`${base}/api/agent/runs`, { data: { sessionId: neighbor.id, cwd, input: `plain:${neighborKey}` } });
+    const otherRun = await page.request.post(`${base}/api/agent/runs`, { data: { sessionId: neighbor.id, cwd, provider: 'reading-upstream', model: 'reading-model', input: `plain:${neighborKey}` } });
     expect(otherRun.status(), await otherRun.text()).toBe(202);
     await expect.poll(() => calls.get(neighborKey)).toBe(1);
     await expect(page.getByRole('log')).toContainText('Live reading prefix.');
@@ -1076,7 +1080,7 @@ test('native history edit preserves staging when busy and preserves navigation w
     expect(denied.status(), await denied.text()).toBe(409);
     expect(await denied.json()).toMatchObject({ code: 'SESSION_BUSY' });
     const before = (await state(page, neighbor.id)).run;
-    expect(before.phase).toBe('model'); expect(calls.get(neighborKey)).toBe(1);
+    expect(before.phase).toBe('streaming'); expect(calls.get(neighborKey)).toBe(1);
     const snapshot = await state(page, source.id);
     expect(snapshot.run.steerQueue).toEqual([]); expect(snapshot.run.followUpQueue).toEqual([]);
     await expect(page.getByRole('button', { name: 'Cancel history edit' })).toBeVisible();

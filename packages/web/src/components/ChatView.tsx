@@ -1883,8 +1883,8 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout }: C
     setStarting(true);
     try {
       if (!await moveHistory(entryId, false, controller.signal)) return;
-      cancelHistoryEdit();
-      closeTop();
+      if (stagedEdit) { cancelHistoryEdit(); closeTop(); }
+      else dismissTop();
     } catch (error) {
       if (!controller.signal.aborted) setNotice(error instanceof Error ? error.message : t('chat.unexpectedError'));
     } finally {

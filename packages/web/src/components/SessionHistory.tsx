@@ -47,7 +47,7 @@ export default function SessionHistory({ id, leaf, disabled, onSelect, locale }:
   return <details className="session-history" onToggle={event => { setOpen(event.currentTarget.open); setResult(undefined); }}>
     <summary>{text.title}</summary>
     <p>{text.hint}</p>
-    <input type="search" aria-label={text.search} value={query} maxLength={256}
+    <input type="search" aria-label={text.search} placeholder={text.search} value={query} maxLength={256}
       onChange={event => { setResult(undefined); setQuery(event.target.value); }} />
     {!settled ? <p role="status">{text.pending}</p> : !view && <p role="alert">{text.error}</p>}
     {view && view.position !== 'message' && <p>{text[view.position]}</p>}
