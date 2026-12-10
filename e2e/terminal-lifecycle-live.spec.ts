@@ -74,9 +74,23 @@ for (const scene of [{ locale: 'en', width: 1280 }, { locale: 'fr', width: 390 }
         await expect.poll(() => cursors.some(value => value > 0)).toBe(true);
         expect(await panel.locator('.xterm-rows').innerText().then(value => value.split('TAIL_OFFLINE').length - 1)).toBe(1);
 
-        await panel.getByRole('button', { name: fr ? 'Masquer le terminal' : 'Hide terminal', exact: true }).press('Enter');
+        const hide = panel.getByRole('button', { name: fr ? 'Masquer le terminal' : 'Hide terminal', exact: true });
+        const explorer = page.getByRole('button', { name: 'Explorateur de fichiers', exact: true });
+        if (fr) {
+          await explorer.click();
+          const files = page.locator('.workspace-panel.panel-open');
+          await expect(files).toBeVisible();
+          expect((await files.boundingBox())!.y + (await files.boundingBox())!.height).toBeLessThanOrEqual((await panel.boundingBox())!.y);
+          await hide.click({ trial: true });
+          await expect(panel.locator('.xterm-rows')).toContainText('TAIL_OFFLINE');
+          await hide.press('Enter');
+          await expect(explorer).toBeFocused();
+          await expect(files).toBeVisible();
+          await explorer.press('Enter');
+          await expect(files).toHaveCount(0);
+        } else await hide.press('Enter');
         const launcher = page.locator('main').getByRole('button', { name: openName, exact: true });
-        await expect(launcher).toBeFocused();
+        if (!fr) await expect(launcher).toBeFocused();
         await launcher.click({ trial: true });
         const hidden = await page.request.get(`${base}/api/terminals/${id}`);
         expect(hidden.status()).toBe(200);

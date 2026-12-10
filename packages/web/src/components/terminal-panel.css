@@ -1,3 +1,4 @@
+.app { --terminal-dock-height: clamp(220px, 42vh, 440px); }
 .app.sidebar-hidden .terminal-panel { left: 0; }
 
 .terminal-panel {
@@ -6,8 +7,7 @@
   right: 0;
   bottom: 0;
   left: var(--sidebar-width);
-  height: min(42vh, 440px);
-  min-height: 220px;
+  height: var(--terminal-dock-height);
   display: flex;
   flex-direction: column;
   border-top: 1px solid var(--border-control);
@@ -73,7 +73,12 @@
   .terminal-panel { left: 0; }
 }
 
+@media (max-width: 959px) and (min-height: 550px) {
+  .app:has(> .terminal-panel) > .workspace-panel.panel-open:not(.viewer-expanded, .collapsed) { bottom: var(--terminal-dock-height); }
+}
+
 @media (max-width: 850px) {
-  .terminal-panel { height: min(48dvh, 440px); padding-bottom: env(safe-area-inset-bottom); }
+  .app { --terminal-dock-height: clamp(220px, 48dvh, 440px); }
+  .terminal-panel { padding-bottom: env(safe-area-inset-bottom); }
   .terminal-panel > header small { display: none; }
 }

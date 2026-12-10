@@ -39,6 +39,7 @@ function App() {
   const [settingsModal, setSettingsModal] = useState<HTMLElement | null>(null);
   const [terminalWorkspaceId, setTerminalWorkspaceId] = useState<string>();
   const [terminalLauncherHost, setTerminalLauncherHost] = useState<HTMLSpanElement | null>(null);
+  const mobileFiles = useRef<HTMLButtonElement>(null);
   const [authenticated, setAuthenticated] = useState<boolean | null>(null);
   const [basicAuthAvailable, setBasicAuthAvailable] = useState(false);
   const location = useLocation();
@@ -286,7 +287,7 @@ function App() {
     <div className={`app ${sidebarVisible ? '' : 'sidebar-hidden'}`} inert={!!settingsModal || undefined}>
       <button className="mobile-menu" onClick={() => setSidebarOpen(open => !open)}
         aria-expanded={sidebarOpen} aria-label={t('sidebar.toggle')}><Icon name="menu" /></button>
-      {!location.pathname.startsWith('/settings') && <button className="mobile-files" onClick={() => {
+      {!location.pathname.startsWith('/settings') && <button ref={mobileFiles} className="mobile-files" onClick={() => {
         setFilesOpen(!filesOpen);
         setPreferences({ filesOpen: !filesOpen });
       }}
@@ -318,7 +319,8 @@ function App() {
         setPreferences({ filesOpen: false });
       }} />}
       {!location.pathname.startsWith('/settings') && workspace && terminalWorkspaceId === workspace.id
-        && <Suspense fallback={null}><TerminalPanel key={workspace.id} initialOpen launcherHost={terminalLauncherHost} /></Suspense>}
+        && <Suspense fallback={null}><TerminalPanel key={workspace.id} initialOpen launcherHost={terminalLauncherHost}
+          hideFocusTarget={isNarrow && filesOpen ? mobileFiles : undefined} /></Suspense>}
       {paletteOpen && <CommandPaletteBoundary onClose={() => setPaletteOpen(false)} onModalChange={setPaletteModal}
         leaveRef={settingsDiscard} />}
       <SubagentMonitor />

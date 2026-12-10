@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { Terminal as XtermTerminal } from '@xterm/xterm';
 import '@xterm/xterm/css/xterm.css';
@@ -287,7 +287,9 @@ function TerminalSurface({ snapshot, onSnapshot, onError }: {
   </>;
 }
 
-export default function TerminalPanel({ initialOpen = false, launcherHost }: { initialOpen?: boolean; launcherHost: HTMLElement | null }) {
+export default function TerminalPanel({ initialOpen = false, launcherHost, hideFocusTarget }: {
+  initialOpen?: boolean; launcherHost: HTMLElement | null; hideFocusTarget?: RefObject<HTMLButtonElement | null>;
+}) {
   const workspace = useSessionStore(state => state.workspace);
   const workspaceOperationTrusted = Boolean(workspace
     && (workspace.operationTrusted ?? workspace.trusted));
@@ -312,8 +314,8 @@ export default function TerminalPanel({ initialOpen = false, launcherHost }: { i
   useLayoutEffect(() => {
     if (!returnToLauncher.current) return;
     returnToLauncher.current = false;
-    if (!open && document.activeElement === document.body) launcher.current?.focus();
-  }, [open]);
+    if (!open && document.activeElement === document.body) (hideFocusTarget?.current ?? launcher.current)?.focus();
+  }, [open, hideFocusTarget]);
 
   useEffect(() => {
     const controller = new AbortController();
