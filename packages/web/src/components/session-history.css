@@ -1,0 +1,10 @@
+.branch-panel:has(.session-history[open]) { max-height: min(40dvh, 360px); }
+.session-history { min-width: 0; padding: .25rem .4rem; }
+.session-history summary { cursor: pointer; padding: .3rem 0; font-weight: 600; }
+.session-history p { margin: .25rem 0 .45rem; color: var(--text-secondary); font-size: .85rem; }
+.session-history input { width: 100%; margin-bottom: .3rem; padding: .4rem; border: 1px solid var(--border-control); border-radius: 4px; background: var(--surface-input); color: var(--text-primary); }
+.branch-panel .session-history button { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .25rem .75rem; width: 100%; overflow-wrap: anywhere; }
+.session-history small { color: var(--text-secondary); }
+.branch-panel .session-history button[aria-current] { background: var(--surface-selected); box-shadow: inset 3px 0 var(--text-link); }
+.branch-panel .session-history :disabled { cursor: default; }
+@media (pointer: coarse) { .session-history :is(summary, input, button) { min-height: 44px; } }

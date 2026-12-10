@@ -563,15 +563,30 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>, rea
         response.status(404).json({ error: 'Session history not found.' }); return;
       }
       const query = (stringValue(request.query.q || undefined, 'q', { optional: true, max: 256 }) ?? '').toLowerCase();
+      const branchView = request.query.view === 'branches';
+      const leaf = session.activeLeafId;
+      const entries = await sessionManager.getNavigationEntries(session.id);
+      if (branchView && (sessionManager.get(session.id) !== session || session.activeLeafId !== leaf)) {
+        response.status(409).json({ code: 'SESSION_BRANCH_CHANGED', error: 'The current branch changed.' }); return;
+      }
+      const active = new Set<string>();
+      let position: 'root' | 'message' | 'other' = leaf ? 'other' : 'root';
+      if (branchView && leaf) {
+        const byId = new Map(entries.map(row => [row.entry.id, row]));
+        const current = byId.get(leaf)?.entry;
+        if (current?.type === 'message' && (current.role === 'user' || current.role === 'assistant')) position = 'message';
+        for (let cursor: string | undefined = leaf; cursor && !active.has(cursor); cursor = byId.get(cursor)?.parentId) active.add(cursor);
+      }
       const rows = [];
-      for (const { entry } of (await sessionManager.getNavigationEntries(session.id)).reverse()) {
+      for (const { entry } of entries.reverse()) {
         if (entry.type !== 'message' || entry.role !== 'user' && entry.role !== 'assistant') continue;
         const text = redactJson(entry.content);
         if (query && !text.toLowerCase().includes(query)) continue;
-        rows.push({ id: entry.id, role: entry.role, text: text.slice(0, 240) });
+        rows.push({ id: entry.id, role: entry.role, text: text.slice(0, 240),
+          ...(branchView && { active: active.has(entry.id) }) });
         if (rows.length === 120) break;
       }
-      response.json(rows);
+      response.json(branchView ? { rows, position, leaf: leaf ?? null } : rows);
     } catch (error) { next(error); }
   }));
 

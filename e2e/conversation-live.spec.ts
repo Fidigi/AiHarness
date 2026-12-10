@@ -957,16 +957,30 @@ for (const atRoot of [true, false]) test(`native history edit resends ${atRoot ?
   const selected = source.messages.at(-1)!.id;
   await manager.addMessage(source.id, { role: 'assistant', content: 'Original answer', usage: { inputTokens: 1, outputTokens: 2, totalTokens: 3 } });
   const originalLeaf = source.activeLeafId;
+  if (!atRoot) await manager.appendCustomEntry(source.id, 'history:private', { fixture: 'PRIVATE_HISTORY_POSITION' });
+  const initialLeaf = source.activeLeafId;
   const original = (await store.getRawEntries(source.id)).filter(entry => entry.type !== 'metadata');
   const url = `${base}/chat/${source.id}?cwd=${encodeURIComponent(cwd)}`;
   await page.goto(url);
   const composer = page.getByRole('textbox', { name: 'Message composer', exact: true });
   const edit = page.locator(`[id="${selected}"]`).getByRole('button', { name: 'Edit from here', exact: true });
+  const branches = page.getByRole('button', { name: 'Branches', exact: true });
+  await branches.click();
+  const chooser = page.locator('.branch-panel');
+  const historyResponse = page.waitForResponse(response => response.url().includes(`/sessions/${source.id}/history?`) && response.ok());
+  await chooser.getByText('Conversation history', { exact: true }).click();
+  const loaded = await historyResponse;
+  expect(await loaded.text()).not.toContain('PRIVATE_HISTORY_POSITION');
+  if (!atRoot) await expect(chooser.getByText('Current position is not a message.', { exact: true })).toBeVisible();
+  const question = chooser.getByRole('button', { name: /Original image question/ });
+  await expect(question).toContainText('Active branch');
+  if (atRoot) await expect(chooser.getByRole('button', { name: /Original answer/ })).toHaveAttribute('aria-current', 'true');
+  await branches.click();
   await composer.fill('Earlier unsent draft');
   await edit.click();
   await expect(composer).toHaveValue('Original image question');
   await expect(page.locator('.attachment-previews img')).toHaveAttribute('src', png);
-  expect((await store.loadSession(source.id))!.activeLeafId).toBe(originalLeaf);
+  expect((await store.loadSession(source.id))!.activeLeafId).toBe(initialLeaf);
   await page.getByRole('button', { name: 'Cancel history edit' }).click();
   await expect(composer).toHaveValue('Earlier unsent draft');
   await expect(page.locator('.attachment-previews img')).toHaveCount(0);
@@ -1001,7 +1015,10 @@ for (const atRoot of [true, false]) test(`native history edit resends ${atRoot ?
   await page.getByRole('button', { name: 'Branches', exact: true }).click();
   await page.getByText('Conversation history', { exact: true }).click();
   await page.getByRole('searchbox', { name: 'Search conversation branches' }).fill('Original answer');
-  await page.getByRole('button', { name: 'Assistant: Original answer' }).click();
+  const abandonedAnswer = chooser.getByRole('button', { name: /Assistant: Original answer/ });
+  await expect(abandonedAnswer).toContainText('Other branch'); await abandonedAnswer.click();
+  await expect(chooser.getByRole('button', { name: /Assistant: Original answer/ })).toHaveAttribute('aria-current', 'true');
+  await expect(chooser.getByRole('button', { name: /Assistant: Original answer/ })).toBeDisabled();
   await expect(page.getByRole('log')).toContainText('Original answer');
   await expect(page).toHaveURL(url);
   await page.reload();
@@ -1009,6 +1026,12 @@ for (const atRoot of [true, false]) test(`native history edit resends ${atRoot ?
   const reopened = (await store.loadSession(source.id))!;
   expect(reopened.activeLeafId).toBe(originalLeaf);
   expect(reopened.usage?.totalTokens).toBe(9);
+  if (!atRoot) {
+    await branches.click(); await chooser.getByText('Conversation history', { exact: true }).click();
+    const user = chooser.getByRole('button', { name: /Original image question/ });
+    await user.click(); await expect(user).toHaveAttribute('aria-current', 'true'); await expect(user).toBeDisabled();
+    expect((await store.loadSession(source.id))!.activeLeafId).toBe(selected);
+  }
   if (atRoot) {
     const beforeCopy = await store.getRawEntries(source.id);
     const copied = page.waitForResponse(response => response.url().endsWith(`/sessions/${source.id}/clone`) && response.request().method() === 'POST');
@@ -1038,21 +1061,30 @@ test('native history edit preserves staging when busy and preserves navigation w
   const composer = page.getByRole('textbox', { name: 'Message composer', exact: true });
   await composer.fill('history:refused');
   const key = `busy-edit-${source.id}`;
+  const neighbor = await create(page, 'Independent run during history edit');
+  const neighborKey = `neighbor-${source.id}`;
   const active = await page.request.post(`${base}/api/agent/runs`, { data: { sessionId: source.id, cwd, input: `plain:${key}` } });
   expect(active.status(), await active.text()).toBe(202);
   try {
+    const otherRun = await page.request.post(`${base}/api/agent/runs`, { data: { sessionId: neighbor.id, cwd, input: `plain:${neighborKey}` } });
+    expect(otherRun.status(), await otherRun.text()).toBe(202);
+    await expect.poll(() => calls.get(neighborKey)).toBe(1);
     await expect(page.getByRole('log')).toContainText('Live reading prefix.');
     await composer.press('Enter');
     const busyLeaf = (await store.loadSession(source.id))!.activeLeafId;
     const denied = await page.request.post(history, { data: { cwd, entryId, beforeUser: true, expectedActiveLeafId: busyLeaf } });
     expect(denied.status(), await denied.text()).toBe(409);
     expect(await denied.json()).toMatchObject({ code: 'SESSION_BUSY' });
+    const before = (await state(page, neighbor.id)).run;
+    expect(before.phase).toBe('model'); expect(calls.get(neighborKey)).toBe(1);
     const snapshot = await state(page, source.id);
     expect(snapshot.run.steerQueue).toEqual([]); expect(snapshot.run.followUpQueue).toEqual([]);
     await expect(page.getByRole('button', { name: 'Cancel history edit' })).toBeVisible();
     await expect(composer).toHaveValue('history:refused');
-  } finally { await gate(key + '-finish'); }
+  } finally { await gate(key + '-finish'); await gate(neighborKey + '-finish'); }
   await expect.poll(async () => (await state(page, source.id)).run?.phase).toBe('completed');
+  await expect.poll(async () => (await state(page, neighbor.id)).run?.phase).toBe('completed');
+  expect(calls.get(neighborKey)).toBe(1);
   const stale = await page.request.post(history, { data: { cwd, entryId, beforeUser: true, expectedActiveLeafId: entryId } });
   expect(stale.status()).toBe(409);
   const vetoFile = path.join(cwd, source.id + '-veto');
