@@ -86,3 +86,9 @@
   .terminal-panel { padding-bottom: env(safe-area-inset-bottom); }
   .terminal-panel > header small { display: none; }
 }
+
+@media (max-width: 640px) and (min-height: 550px) and (orientation: portrait) {
+  .app:has(> .workspace-panel.panel-open.viewer-open:not(.viewer-expanded, .collapsed)) {
+    --terminal-dock-height: clamp(220px, 34dvh, 440px);
+  }
+}

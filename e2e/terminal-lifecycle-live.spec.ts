@@ -22,6 +22,7 @@ for (const scene of [{ locale: 'en', width: 1280 }, { locale: 'fr', width: 390 }
       const fr = scene.locale === 'fr';
       try {
         for (const folder of [cwd, other]) await writeFile(path.join(folder, 'AGENTS.md'), 'Explicit fixture trust.');
+        if (fr) await writeFile(path.join(cwd, 'review.txt'), 'Review note\n\nCheck the source\nKeep this line visible\n');
         const server = await start({ port: 0, host: '127.0.0.1', dataDir: path.join(root, 'data'), defaultCwd: cwd,
           allowedRoots: [root], webRoot: path.resolve('packages/web/dist'), enableMockProvider: true });
         const base = `http://127.0.0.1:${server.port}`;
@@ -81,6 +82,16 @@ for (const scene of [{ locale: 'en', width: 1280 }, { locale: 'fr', width: 390 }
           const files = page.locator('.workspace-panel.panel-open');
           await expect(files).toBeVisible();
           expect((await files.boundingBox())!.y + (await files.boundingBox())!.height).toBeLessThanOrEqual((await panel.boundingBox())!.y);
+          const dockHeight = (await panel.boundingBox())!.height;
+          await panel.locator('.xterm').evaluate(node => node.setAttribute('data-resize-witness', 'same-terminal'));
+          await files.getByRole('button', { name: 'review.txt', exact: true }).click();
+          await expect(files.getByText('Keep this line visible', { exact: true })).toBeInViewport({ ratio: 1 });
+          expect((await panel.boundingBox())!.height).toBeLessThan(dockHeight);
+          await expect(panel.locator('.xterm[data-resize-witness="same-terminal"]')).toHaveCount(1);
+          await expect(panel.locator('.xterm-rows')).toContainText('TAIL_OFFLINE');
+          await files.getByRole('button', { name: /Fermer.*review\.txt/ }).click();
+          await expect.poll(async () => (await panel.boundingBox())!.height).toBe(dockHeight);
+          await expect(panel.locator('.xterm[data-resize-witness="same-terminal"]')).toHaveCount(1);
           await hide.click({ trial: true });
           await expect(panel.locator('.xterm-rows')).toContainText('TAIL_OFFLINE');
           await hide.press('Enter');
