@@ -1,0 +1,53 @@
+--- a/e2e/conversation-live.spec.ts
++++ b/e2e/conversation-live.spec.ts
+@@ -142,7 +142,7 @@
+ });
+ test.beforeEach(async ({ page }) => {
+   await page.addInitScript(() => {
+-    localStorage.setItem('ai-harness-locale', 'en');
++    localStorage.setItem('ai-harness-locale', sessionStorage.getItem('rich-reading-locale') ?? 'en');
+     localStorage.setItem('ai-harness-preferences-v4', JSON.stringify({ version: 4, sidebarVisible: false, filesOpen: false, selectionActions: true }));
+   });
+ });
+@@ -1248,7 +1248,9 @@
+   await expect(page.getByRole('heading', { name: 'Durable answer', exact: true })).toBeVisible();
+   expect(await page.evaluate(() => Reflect.get(window, '__executed'))).toBeUndefined();
+   await expect.poll(async () => (await state(page, id)).run.phase).toBe('completed');
++  await page.evaluate(() => sessionStorage.setItem('rich-reading-locale', 'fr'));
+   await page.reload();
++  await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
+   await expect(page.getByRole('heading', { name: 'Durable answer', exact: true })).toBeVisible();
+   await page.evaluate(theme => document.documentElement.dataset.theme = theme, theme);
+   const image = page.getByAltText('reading.png'); await image.scrollIntoViewIfNeeded();
+@@ -1265,11 +1267,10 @@
+   await page.mouse.wheel(0, -10_000);
+   await expect.poll(() => reading.evaluate(element => element.scrollTop)).toBe(0);
+   await expect(reading.locator('.message.user .message-content').first()).toBeInViewport({ ratio: 1 });
+-  await testInfo.attach('reader-start', { body: await reading.screenshot({ animations: 'disabled', caret: 'hide' }), contentType: 'image/png' });
++  await reading.screenshot({ path: testInfo.outputPath('reader-start.png'), animations: 'disabled', caret: 'hide' });
+   await page.mouse.wheel(0, 10_000);
+   await expect.poll(() => reading.evaluate(element => Math.abs(element.scrollHeight - element.scrollTop - element.clientHeight))).toBeLessThan(1);
+-  await expect(reading).toHaveScreenshot(`reading-${mobile ? 'mobile' : 'desktop'}-${theme}.png`, { animations: 'disabled', caret: 'hide',
+-    mask: [page.locator('time'), page.locator('.process-summary')], maxDiffPixelRatio: 0.02 });
++  await reading.screenshot({ path: testInfo.outputPath('reader-tail.png'), animations: 'disabled', caret: 'hide' });
+   expect((await new AxeBuilder({ page }).include('.messages-container').withTags(['wcag2a', 'wcag2aa']).analyze()).violations).toEqual([]);
+   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(mobile ? 390 : 1280);
+   const paragraph = page.locator('.message.assistant p').filter({ hasText: 'Owned selection survives' });
+@@ -1279,14 +1280,14 @@
+     const selection = window.getSelection()!; selection.removeAllRanges(); selection.addRange(range);
+     element.closest('.messages-container')!.dispatchEvent(new MouseEvent('mouseup', { bubbles: true }));
+   });
+-  const toolbar = page.getByRole('toolbar', { name: 'Selected text actions' }); await expect(toolbar).toBeVisible();
+-  const ask = toolbar.getByRole('button', { name: 'Ask here', exact: true }); await ask.focus();
++  const toolbar = page.getByRole('toolbar', { name: 'Actions sur le texte sélectionné' }); await expect(toolbar).toBeVisible();
++  const ask = toolbar.getByRole('button', { name: 'Demander ici', exact: true }); await ask.focus();
+   // Genuine canonical reconnect must not replace equivalent reading nodes/ranges.
+   const refreshed = page.waitForResponse(response => new URL(response.url()).pathname === `/api/agent/sessions/${id}/state`);
+   await page.evaluate(() => window.dispatchEvent(new Event('online')));
+   const refreshedReply = await refreshed; expect(refreshedReply.status()).toBe(200); await refreshedReply.finished();
+   await expect(ask).toBeFocused(); expect(await page.evaluate(() => getSelection()!.toString())).toBe('Owned selection survives live updates.');
+-  await ask.click(); await expect(page.getByRole('textbox', { name: 'Message composer', exact: true })).toHaveValue('> Owned selection survives live updates.\n\n');
++  await ask.click(); await expect(page.getByRole('textbox', { name: 'Zone de rédaction', exact: true })).toHaveValue('> Owned selection survives live updates.\n\n');
+   expect((await state(page, id)).session.messages.some(message => message.blocks?.some(block => block.type === 'image'))).toBe(true);
+ });
+ 
