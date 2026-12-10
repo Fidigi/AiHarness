@@ -365,12 +365,19 @@ test('draft checkout transfer keeps model, thinking, attachment and the pre-exis
 
 test('parallel worktrees: reopening B and stopping its run keeps A streaming and its draft intact', async ({ page }) => {
   const { main, linked } = await checkoutPair(page);
-  const a = await create(page, 'Parallel A', main), b = await create(page, 'Parallel B', linked);
+  const manager = await getSessionManager();
+  const a = await manager.create({ cwd: main, title: 'Parallel A', model: 'reading-model', providerConfig: { type: 'reading-upstream' } });
+  await manager.addMessage(a.id, { role: 'user', content: 'Keep this inherited context.' });
+  await manager.addMessage(a.id, { role: 'assistant', content: 'Previously billed answer.', usage: { totalTokens: 77 } });
+  const b = await create(page, 'Parallel B', linked), observer = await create(page, 'Observe A settling', main);
+  const sideKey = `parallel-side-${a.id}`;
+  const runIds = new Map<string, string>();
   try {
     for (const [session, dir] of [[a, main], [b, linked]] as const) {
       const run = await page.request.post(`${base}/api/agent/runs`, { data: { sessionId: session.id, cwd: dir,
         provider: 'reading-upstream', model: 'reading-model', input: `model:${session.id}`, maxRetries: 0 } });
       expect(run.status(), await run.text()).toBe(202);
+      runIds.set(session.id, (await run.json()).run.id);
       await expect.poll(() => calls.get(session.id)).toBe(1);
     }
     const busy = await page.request.delete(`${base}/api/workspaces/worktrees`, { data: { cwd: main, path: linked, confirm: true, force: true } });
@@ -379,6 +386,27 @@ test('parallel worktrees: reopening B and stopping its run keeps A streaming and
     await expect(page.getByRole('log')).toContainText('Live reading prefix.');
     const draft = page.getByRole('textbox', { name: 'Message composer', exact: true });
     await draft.fill('Follow up in A only');
+    await page.locator('input[type=file][accept="image/*"]').setInputFiles({ name: 'parallel-draft.png', mimeType: 'image/png',
+      buffer: Buffer.from(png.split(',')[1]!, 'base64') });
+    const attachment = page.locator('.attachment-previews img'); await expect(attachment).toHaveAttribute('src', png);
+    const created = await page.request.post(`${base}/api/sessions/${a.id}/side-chats`, { data: {} });
+    expect(created.status(), await created.text()).toBe(201); const side = await created.json();
+    await page.getByRole('button', { name: 'Side chats', exact: true }).click();
+    const pane = page.getByRole('complementary', { name: 'Side chats' });
+    await expect(pane.getByRole('log')).toContainText('Previously billed answer.');
+    await pane.getByRole('textbox', { name: 'Side chat message' }).fill(`history:${sideKey}`);
+    await pane.getByRole('button', { name: 'Send', exact: true }).click();
+    await expect(pane.getByRole('log')).toContainText('Live reading prefix.');
+    expect((await state(page, a.id)).run).toMatchObject({ id: runIds.get(a.id), phase: 'streaming', cwd: main });
+    expect((await state(page, b.id)).run).toMatchObject({ id: runIds.get(b.id), phase: 'streaming', cwd: linked });
+    await gate(`${sideKey}-finish`);
+    await expect(pane.getByRole('log')).toContainText('Canonical reading complete.');
+    expect(promptBodies.get(sideKey)).toContain('Previously billed answer.');
+    for (const [id, usage] of [[side.id, 6], [a.id, 77]] as const) {
+      const info = await page.request.get(`${base}/api/sessions/${id}/info`);
+      expect(info.status(), await info.text()).toBe(200); expect((await info.json()).usage.totalTokens).toBe(usage);
+    }
+    await pane.getByRole('button', { name: 'Close side chat panel' }).click();
     await openNavigation(page);
     const project = page.locator('.library-project').filter({ has: page.getByRole('link', { name: /Parallel A/ }) });
     const toggleForm = page.getByRole('button', { name: 'Create a worktree' }); await toggleForm.click();
@@ -395,12 +423,13 @@ test('parallel worktrees: reopening B and stopping its run keeps A streaming and
     await expect(branches.filter({ hasText: /^main$/ })).toHaveAttribute('title', main);
     await expect(branches.filter({ hasText: /^parallel-b$/ })).toHaveAttribute('title', linked);
     const target = project.getByRole('link', { name: /Parallel B/ });
-    await expect(target).toContainText('Agent running');
+    await expect(target.getByRole('img', { name: 'Agent running' })).toBeVisible();
     await expect(target).toHaveAttribute('href', `/chat/${b.id}?cwd=${encodeURIComponent(linked)}`);
     const opened = page.context().waitForEvent('page'); await target.click(); const tab = await opened;
     try {
       await expect(tab.getByRole('log')).toContainText('Live reading prefix.');
       await tab.reload(); await expect(tab.getByRole('log')).toContainText('Live reading prefix.');
+      expect((await state(tab, b.id)).run).toMatchObject({ id: runIds.get(b.id), phase: 'streaming', cwd: linked });
       await expect(tab.getByRole('textbox', { name: 'Message composer', exact: true })).toHaveValue('');
       await tab.getByRole('button', { name: 'Stop model', exact: true }).click();
       await expect.poll(async () => (await state(page, b.id)).run.phase).toBe('stopped');
@@ -426,10 +455,20 @@ test('parallel worktrees: reopening B and stopping its run keeps A streaming and
     expect((await state(page, a.id)).run).toMatchObject({ phase: 'streaming', cwd: main });
     expect((await state(page, b.id)).run).toMatchObject({ phase: 'stopped', cwd: linked });
     await page.goto(`${base}/chat/${a.id}?cwd=${encodeURIComponent(main)}`);
-    await expect(draft).toHaveValue('Follow up in A only');
-    await gate(`${a.id}-finish`); await expect(page.getByRole('log')).toContainText('Canonical reading complete.');
-    expect(calls.get(a.id)).toBe(1); expect(calls.get(b.id)).toBe(1);
-  } finally { await Promise.all([a, b].map(session => gate(`${session.id}-finish`))); }
+    await expect(draft).toHaveValue('Follow up in A only'); await expect(attachment).toHaveAttribute('src', png);
+    expect((await state(page, a.id)).run).toMatchObject({ id: runIds.get(a.id), phase: 'streaming', cwd: main });
+    await page.goto(`${base}/chat/${observer.id}?cwd=${encodeURIComponent(main)}`);
+    await openNavigation(page); await draft.fill('Unchanged while A settles');
+    const sourceRow = page.getByRole('link', { name: /Parallel A/ });
+    await expect(sourceRow.getByRole('img', { name: 'Agent running' })).toBeVisible();
+    await gate(`${a.id}-finish`);
+    const unread = sourceRow.getByRole('img', { name: 'Unread activity' }); await expect(unread).toBeVisible();
+    await expect(draft).toHaveValue('Unchanged while A settles');
+    await sourceRow.click(); await expect(page.getByRole('log')).toContainText('Canonical reading complete.');
+    await expect(unread).toHaveCount(0); await expect(draft).toHaveValue('Follow up in A only');
+    await expect(attachment).toHaveAttribute('src', png);
+    expect(calls.get(a.id)).toBe(1); expect(calls.get(b.id)).toBe(1); expect(calls.get(sideKey)).toBe(1);
+  } finally { await Promise.all([a.id, b.id, sideKey].map(key => gate(`${key}-finish`))); }
 });
 
 test('removed checkout retains read-only history without rebinding the session', async ({ page }) => {
