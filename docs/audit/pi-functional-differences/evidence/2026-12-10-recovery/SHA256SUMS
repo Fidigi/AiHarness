@@ -2,7 +2,7 @@
 c88cf6c0e7d778a2f32e6c0cab9fed4a9ce592034ebd085588c7bc447b7a8aa1  ./817d847f/recovery-desktop-light.png
 12bb0e8f0c27526110b593305284c9014dcb6e2f8c75541914d2590bfc6fc39e  ./817d847f/recovery-mobile-dark.png
 8e84ac373bedd4b03b773fa417e6e49afaa31757fa19d6646f0b8a5431a6f30f  ./817d847f/recovery-mobile-light.png
-bd1dcee40916a796e9abd8cebd590b89d967f7784f6bb60b9802b626869d1b94  ./README.md
+6ff1559f7d065f8022cd73d571406469118547d7ea2941c90a5b2bf2e2238225  ./README.md
 9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa  ./commands/284f4b9b-browser.exit
 b1fede37054291c5681d5de25d8f86d2716eb58b8da8aad2249099df3a72e863  ./commands/284f4b9b-browser.log.gz
 9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa  ./commands/284f4b9b-build.exit
@@ -44,6 +44,9 @@ c7a9b765922e6e073cac3a4f06930a42e696d8fa22873190626dbc9b720441a0  ./commands/817
 53c234e5e8472b6ac51c1ae1cab3fe06fad053beb8ebfd8977b010655bfdd3c3  ./commands/817d847f-full-test-e2e.exit
 8b616f7e21b9d6bd838d1e7f274b86e393650518c70593f7f7a9c9dd287f1b5f  ./commands/817d847f-full-test-e2e.log.gz
 53d412bea47139d47abb2bb2281e0062249a6d1ea9ea69d422e463ff0e158420  ./commands/817d847f-full-test-e2e.start
+9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa  ./commands/817d847f-full-test-parity.exit
+d3578fed032d74fce8b5b2952a295048876b31e42c1dadf81caf32183295b941  ./commands/817d847f-full-test-parity.log.gz
+85244c6f3bb019f7e318a9f78dee3d576c0d7d1036c6e96457ff7b5624bafc4f  ./commands/817d847f-full-test-parity.start
 9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa  ./commands/817d847f-owners.exit
 dc0427d536408e5fb99cc5604445b5a784a784302e81b2c8d5c62367a0ac76ee  ./commands/817d847f-owners.log.gz
 9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa  ./commands/817d847f-test-accessibility.exit
@@ -84,6 +87,12 @@ d2018fa32e23f7a701bd5fb6c9df73db48ee9ca19427631ce4addd51a312f2d0  ./commands/occ
 9d77f5cc05385ee6bbb8656258d5bd6b4a3cb2ca51cb34983ba07625e565a4df  ./previous-gates/817d847f/e2e-container.json
 d2bf2c1470bc21c8125706831b3e0d443ff359079fa4fce987286138c68cb7e2  ./previous-gates/817d847f/e2e-export.json
 cab3f230a0817c9b84c4ba675e00b2d9ed1c79baf85b1d4406454ad10280309f  ./previous-gates/817d847f/e2e-suites.json
+20c66cd17283a9bdab404632643df23d4cb171d6233d8f80dd4c16f21286b62d  ./previous-gates/817d847f/parity/accounting.json
+4544c656dfe5fc830518a1f1a2bf11d841bc3c914933f80d61a6bd24044d4594  ./previous-gates/817d847f/parity/container.json
+47483a3321d36d8414221ea60dbda60878bd9c355a7c0a19bae37e3b024fdb2b  ./previous-gates/817d847f/parity/export.json
+a17b67469b6cffdd22b1e8958baeabaca8ca2c60abeef2721ef42827fda60d5a  ./previous-gates/817d847f/parity/outcomes.json.gz
+64235068b20c6dcd27166baca943717c3d80ca3da90ac85aab4889b150a3d929  ./previous-gates/817d847f/parity/progress.jsonl.gz
+bc71b94a2fd138207f716ed09b8805a131c4917cb9371827e0dd5661bdcfab51  ./previous-gates/817d847f/parity/vitest.json.gz
 590b58ac7c152fe5b648ba8a6e5108592090f8df3bac1a8aa8db1f916898add4  ./previous-gates/a7070054/e2e-accounting.json
 0039391fcd769ed0a81cec6f1d5d32dcb3fd2cfeb75a11380a2f98ee54bf692d  ./previous-gates/a7070054/e2e-container.json
 28a05aa9d637906c97ba5b43cfadd64f42ba3c0f00cc341f15ba065e270ccde8  ./previous-gates/a7070054/e2e-export.json
