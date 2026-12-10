@@ -155,7 +155,7 @@ export default function SideChatPanel({ cwd, viewKey, parentId, targetId, target
       }}><Icon name="close" /></button>}
       <button ref={newTab} type="button" disabled={creating} onClick={() => void create()}>{t('side.new')}</button>
     </div>
-    {error && <p role="alert">{error}</p>}
+    {error && <p role="alert" tabIndex={0}>{error}</p>}
     {selected ? <SideConversation key={selected} id={selected} parentId={parentId} cwd={cwd} reasoningOpen={reasoningOpen}
       seed={selected === targetId && consumedSeed.current !== selected ? seed : undefined}
       consumeSeed={() => { consumedSeed.current = selected; }} anchor={selected === targetId ? targetMessageId : undefined}
@@ -371,9 +371,9 @@ function SideConversation({ cwd, id, parentId, seed, consumeSeed, anchor, onDele
       </div>}
       <div ref={end} />
     </div>
-    {error && <p role="alert">{error}</p>}
+    {error && <p role="alert" tabIndex={0}>{error}</p>}
     {offline && <p role="status">{t('side.disconnected')}</p>}
-    {failure && !failureInTranscript && <p role="alert">{failure}</p>}
+    {failure && !failureInTranscript && <p role="alert" tabIndex={0}>{failure}</p>}
     <form className="side-chat-composer" onSubmit={event => { event.preventDefault(); void send(); }}>
       <textarea aria-label={t('side.prompt')} value={draft} maxLength={100_000} onChange={event => setDraft(event.currentTarget.value)} />
       <div>
