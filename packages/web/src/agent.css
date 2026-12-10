@@ -160,9 +160,6 @@
 .composer-setting-scopes details button { background: var(--surface-danger); color: var(--status-danger); }
 .staged-history-edit button { padding: .4rem .6rem; background: var(--surface-danger); color: var(--status-danger); }
 
-.settings-section input, .settings-section textarea { color: var(--text-primary); background: var(--surface-input); border-color: var(--border-control); }
-.settings-section :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"]), textarea) { border-style: solid; border-width: 1px; border-radius: 4px; }
-
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; animation: none !important; } }
 
 @media (max-width: 959px) {

@@ -1,4 +1,6 @@
 /* Settings route styles are loaded with the lazy SettingsView chunk. */
+.settings-section input, .settings-section textarea { color: var(--text-primary); background: var(--surface-input); border-color: var(--border-control); }
+.settings-section :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"]), textarea) { border-style: solid; border-width: 1px; border-radius: 4px; }
 .version-status { display: grid; gap: .65rem; margin: 1rem 0; padding: .8rem; border: 1px solid var(--border-subtle); border-radius: 6px; background: var(--surface-raised); }
 .version-status dl { display: grid; grid-template-columns: 1fr auto; gap: .35rem 1rem; }
 .version-status dt { color: var(--text-secondary); }
