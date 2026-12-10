@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import type { AgentRunSnapshot } from '@ai-harness/core';
 import { useI18n } from '../hooks/useI18n';
 import { useEscapeLayer } from '../hooks/useEscapeLayer';
-import { useTranscriptCopy } from '../hooks/useTranscriptCopy';
+import PaneMessageCopy from './PaneMessageCopy';
 import type { MobileKeyboardState } from '../hooks/useMobileKeyboard';
 import { registerFeatureLocaleMessages } from '../i18n/registry';
 import { deleteSession, getAgentState, getSessionMessages, startAgentRun, stopAgentRun, streamAgentEvents, type ApiSession, type SessionMessagePage } from '../services/api';
@@ -22,12 +22,12 @@ registerFeatureLocaleMessages({
   en: { 'side.new': 'New side chat', 'side.empty': 'No side chats yet.', 'side.boundary': 'Side chat starts here',
     'side.closeTab': 'Close this side tab', 'side.closedTabs': 'No open side tabs. Select a side chat in Conversation family.',
     'side.missing': 'This side conversation is no longer available.', 'side.prompt': 'Side chat message', 'side.stop': 'Stop side chat', 'side.close': 'Close side chat panel',
-    'side.remove': 'Delete side chat', 'side.confirm': 'Delete this side conversation?', 'side.copyMessage': 'Copy message', 'side.messageCopied': 'Message copied.',
+    'side.remove': 'Delete side chat', 'side.confirm': 'Delete this side conversation?',
     'side.disconnected': 'Side chat disconnected. Reconnecting…', 'side.running': 'Side chat running' },
   fr: { 'side.new': 'Nouveau chat latéral', 'side.empty': 'Aucun chat latéral.', 'side.boundary': 'Le chat latéral commence ici',
     'side.closeTab': 'Fermer cet onglet latéral', 'side.closedTabs': 'Aucun onglet latéral ouvert. Choisissez un chat dans Famille de conversations.',
     'side.missing': 'Cette conversation latérale n’est plus disponible.', 'side.prompt': 'Message du chat latéral', 'side.stop': 'Arrêter le chat latéral', 'side.close': 'Fermer le panneau latéral',
-    'side.remove': 'Supprimer le chat latéral', 'side.confirm': 'Supprimer cette conversation latérale ?', 'side.copyMessage': 'Copier le message', 'side.messageCopied': 'Message copié.',
+    'side.remove': 'Supprimer le chat latéral', 'side.confirm': 'Supprimer cette conversation latérale ?',
     'side.disconnected': 'Chat latéral déconnecté. Reconnexion…', 'side.running': 'Chat latéral en cours' },
 });
 
@@ -163,16 +163,6 @@ export default function SideChatPanel({ cwd, viewKey, parentId, targetId, target
       onDelete={(id, restoreFocus) => { setRows(rows => rows.filter(row => row.id !== id)); selectAfterTabRemoval(id, restoreFocus); }} />
       : (listed || !error) && <p role="status">{t(missing ? 'side.missing' : !listed ? 'common.loading' : rows.length ? 'side.closedTabs' : 'side.empty')}</p>}
   </aside>;
-}
-
-function SideMessageCopy({ text }: { text: string }) {
-  const { t } = useI18n(), { copy, copyStatus } = useTranscriptCopy();
-  return <footer className="side-message-copy">
-    <button type="button" title={t('side.copyMessage')} aria-label={t('side.copyMessage')} onClick={() => void copy(text)}>
-      <Icon name={copyStatus === 'copied' ? 'check' : 'copy'} />
-    </button>
-    <small role="status">{copyStatus && t(copyStatus === 'copied' ? 'side.messageCopied' : 'chat.copyFailed')}</small>
-  </footer>;
 }
 
 const sideDraftKey = (cwd: string, parent: string, id: string) => `aih-side-draft:${JSON.stringify([cwd, parent, id])}`;
@@ -370,7 +360,7 @@ function SideConversation({ cwd, id, parentId, seed, consumeSeed, anchor, onDele
             {message.role === 'assistant' && typeof message.metadata?.outputError === 'string' && <p role="note" className="side-reply-note error">
               {message.metadata.outputError}
             </p>}
-            {!output && message.content && <SideMessageCopy text={message.content} />}
+            {!output && message.content && <PaneMessageCopy text={message.content} />}
           </article>}
         </div>;
       })}

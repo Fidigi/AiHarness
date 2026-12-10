@@ -5,6 +5,7 @@ import { getSessionMessages, type SessionMessagePage } from '../services/api';
 import { SessionLink } from './session-links';
 import { Icon } from './Icon';
 import TranscriptOutput from './TranscriptOutput';
+import PaneMessageCopy from './PaneMessageCopy';
 import './side-chat.css';
 
 // Snapshot only: selecting a family member must never mount a second run owner.
@@ -47,6 +48,7 @@ export default function ChildHistoryPanel({ childId, parentId, cwd, close }: {
       : <div role="log" aria-label={title} aria-live="off" className="side-chat-history">{page.messages.map(message => <article key={message.id}>
         <strong>{message.role === 'tool' && message.name || t(`chat.role.${message.role}`)}</strong>
         <TranscriptOutput message={message} text={message.content} t={t} diagramScope={childId} />
+        {(message.role === 'user' || message.role === 'assistant') && message.content && <PaneMessageCopy text={message.content} />}
       </article>)}</div>}
   </aside>;
 }

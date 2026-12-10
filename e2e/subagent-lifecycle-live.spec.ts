@@ -26,6 +26,13 @@ test('saved child preview shares the side pane without navigating or dispatching
     await expect(panel.getByRole('log')).toContainText('CHILD_RESULT_é😀');
     await expect(panel.locator('header')).toContainText('General purpose: child:done');
     await expect(panel.getByRole('link', { name: 'Open details', exact: true })).toHaveAttribute('href', `/chat/${child.childSessionId}?cwd=${encodeURIComponent(f.cwd)}`);
+    await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin: f.base() });
+    const reply = panel.getByRole('log').locator('article').filter({ hasText: 'CHILD_RESULT_é😀' });
+    const copy = reply.getByRole('button', { name: 'Copy message', exact: true });
+    await expect(copy).toBeVisible(); await copy.press('Enter');
+    await expect(reply.getByRole('status')).toHaveText('Message copied.');
+    await expect(copy).toBeFocused();
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('CHILD_RESULT_é😀');
     await expect(panel.getByRole('textbox')).toHaveCount(0); await expect(side).toHaveCount(0);
     await expect(page).toHaveURL(address); await expect(composer).toHaveValue('Draft in the parent');
     await page.locator('.subagent-toggle').click();
