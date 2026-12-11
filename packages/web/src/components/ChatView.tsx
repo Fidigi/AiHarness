@@ -1289,8 +1289,8 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout }: C
           ? t('chat.stop.model')
           : t('chat.stop');
 
-  const commandStatus = (status: string) => t(`chat.status.${status}`).toLowerCase();
-  const commandExit = (code: number) => t('chat.commandExit', { code });
+  const commandStatus = (status: CommandSnapshot['status'] | 'queued', code?: number) =>
+    code === undefined ? t(`chat.status.${status}`).toLowerCase() : t('chat.commandExit', { code });
 
   const attachImages = async (files: File[]) => {
     if (!currentSession || starting) return;
@@ -2281,8 +2281,8 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout }: C
             </div>
             <footer className="message-meta">
               <time dateTime={command.timestamp.toISOString()}>{command.timestamp.toLocaleTimeString()}</time>
-              <span>{command.exitCode === undefined ? commandStatus(command.status) : commandExit(command.exitCode)}</span>
-              <span>{command.excludedFromContext ? t('chat.commandExcluded') : t('chat.commandIncluded')}</span>
+              <span>{commandStatus(command.status, command.exitCode)}</span>
+              <span>{t(command.excludedFromContext ? 'chat.commandExcluded' : 'chat.commandIncluded')}</span>
             </footer>
           </article>
         ))}
@@ -2304,7 +2304,7 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout }: C
             })}>{t('chat.stop.command')}</button>}
           </header>
           <pre>{commandRun.output || t('chat.commandWaiting')}</pre>
-          <footer>{commandRun.exitCode === undefined ? '' : commandExit(commandRun.exitCode)}{commandRun.excludedFromContext ? ` · ${t('chat.commandExcluded')}` : ` · ${t('chat.commandIncluded')}`}</footer>
+          <footer>{commandRun.exitCode !== undefined && commandStatus(commandRun.status, commandRun.exitCode)} · {t(commandRun.excludedFromContext ? 'chat.commandExcluded' : 'chat.commandIncluded')}</footer>
         </section>
       )}
 
