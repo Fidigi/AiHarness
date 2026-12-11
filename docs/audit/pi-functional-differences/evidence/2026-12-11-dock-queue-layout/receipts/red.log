@@ -1,0 +1,54 @@
+
+Running 2 tests using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✘  1 [chromium] › e2e/conversation-live.spec.ts:734:3 › native model Stop with Files and live dock fr/1060 (2.3s)
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✓  2 [chromium] › e2e/conversation-live.spec.ts:734:3 › native model Stop with Files and live dock en/1440 (1.7s)
+
+
+  1) [chromium] › e2e/conversation-live.spec.ts:734:3 › native model Stop with Files and live dock fr/1060 
+
+    Error: expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 2
+    + Received  + 2
+
+      Object {
+        "headingsFit": true,
+    -   "headingsSeparate": true,
+    -   "recallFits": true,
+    +   "headingsSeparate": false,
+    +   "recallFits": false,
+      }
+
+      802 |           recallFits: button.scrollWidth <= button.clientWidth,
+      803 |         };
+    > 804 |       })).toEqual({ headingsFit: true, headingsSeparate: true, recallFits: true });
+          |           ^
+      805 |       for (const control of [recall, clear]) {
+      806 |         const box = (await control.boundingBox())!;
+      807 |         expect(box.y + box.height).toBeLessThanOrEqual((await dock.boundingBox())!.y);
+        at /app/e2e/conversation-live.spec.ts:804:11
+
+    attachment #1: canonical-failure-state (application/json) ──────────────────────────────────────
+    test-results/conversation-live-native-m-6ae8a-Files-and-live-dock-fr-1060-chromium/attachments/canonical-failure-state-3c3a04db3cb0a10e3d48ff9780684192f1240bbc.json
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/conversation-live-native-m-6ae8a-Files-and-live-dock-fr-1060-chromium/error-context.md
+
+    Error Context: test-results/conversation-live-native-m-6ae8a-Files-and-live-dock-fr-1060-chromium/error-context.md
+
+    attachment #5: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/conversation-live-native-m-6ae8a-Files-and-live-dock-fr-1060-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/conversation-live-native-m-6ae8a-Files-and-live-dock-fr-1060-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/conversation-live.spec.ts:734:3 › native model Stop with Files and live dock fr/1060 
+  1 passed (16.9s)
