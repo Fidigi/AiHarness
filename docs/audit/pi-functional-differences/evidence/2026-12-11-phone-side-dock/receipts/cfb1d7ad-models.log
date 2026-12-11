@@ -1,0 +1,63 @@
+
+Running 12 tests using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✓   1 [chromium] › e2e/conversation-live.spec.ts:585:1 › side draft survives visiting another conversation and returning to the parent (7.3s)
+  ✓   2 [chromium] › e2e/conversation-live.spec.ts:811:1 › native phone pending queue recall and clear leave the held model running (616ms)
+  ✓   3 [chromium] › e2e/conversation-live.spec.ts:987:5 › native long reply above dock fr/320 › reads both ends of a saved reply and copies it exactly without terminal input (1.8s)
+  ✓   4 [chromium] › e2e/conversation-live.spec.ts:987:5 › native long reply above dock en/390 › reads both ends of a saved reply and copies it exactly without terminal input (1.6s)
+  ✘   5 [chromium] › e2e/conversation-live.spec.ts:1089:5 › native phone model and dock fr/320 › keeps follow-up, Recall and targeted Stop above the active PTY (8.2s)
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✓   6 [chromium] › e2e/conversation-live.spec.ts:1089:5 › native phone model and dock en/390 › keeps follow-up, Recall and targeted Stop above the active PTY (2.9s)
+  ✓   7 [chromium] › e2e/conversation-live.spec.ts:1345:3 › native model Stop with Files and live dock fr/1060 (2.5s)
+  ✓   8 [chromium] › e2e/conversation-live.spec.ts:1345:3 › native model Stop with Files and live dock en/1440 (1.9s)
+  ✓   9 [chromium] › e2e/conversation-live.spec.ts:1536:3 › native side drafts above the dock fr/1280 › preserves both drafts and the original PTY (2.3s)
+  ✓  10 [chromium] › e2e/conversation-live.spec.ts:1536:3 › native side drafts above the dock en/1440 › preserves both drafts and the original PTY (1.5s)
+  ✓  11 [chromium] › e2e/conversation-live.spec.ts:1536:3 › native side drafts above the dock fr/320 › hides and restores the original PTY without discarding either draft (2.3s)
+  ✓  12 [chromium] › e2e/conversation-live.spec.ts:1536:3 › native side drafts above the dock en/390 › hides and restores the original PTY without discarding either draft (2.2s)
+
+
+  1) [chromium] › e2e/conversation-live.spec.ts:1089:5 › native phone model and dock fr/320 › keeps follow-up, Recall and targeted Stop above the active PTY 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByRole('button', { name: 'Revenir en bas', exact: true })
+    Expected: visible
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" getByRole('button', { name: 'Revenir en bas', exact: true }) with timeout 5000ms
+      - waiting for getByRole('button', { name: 'Revenir en bas', exact: true })
+
+
+      1216 |           expect(writes).toEqual([`POST /api/agent/runs/${run.id}/queue`]);
+      1217 |           const back = page.getByRole('button', { name: 'Revenir en bas', exact: true });
+    > 1218 |           await expect(back).toBeVisible();
+           |                              ^
+      1219 |           await page.screenshot({ path: testInfo.outputPath('pending-phone-dock-swipe.png'), animations: 'disabled', caret: 'hide' });
+      1220 |           expect((await log.boundingBox())!.height).toBeGreaterThanOrEqual(64);
+      1221 |           const box = (await back.boundingBox())!;
+        at /app/e2e/conversation-live.spec.ts:1218:30
+
+    attachment #1: canonical-failure-state (application/json) ──────────────────────────────────────
+    test-results/conversation-live-native-p-f4db6-d-Stop-above-the-active-PTY-chromium/attachments/canonical-failure-state-a74611062a65759420430687c749f786f2c75af3.json
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/conversation-live-native-p-f4db6-d-Stop-above-the-active-PTY-chromium/error-context.md
+
+    Error Context: test-results/conversation-live-native-p-f4db6-d-Stop-above-the-active-PTY-chromium/error-context.md
+
+    attachment #5: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/conversation-live-native-p-f4db6-d-Stop-above-the-active-PTY-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/conversation-live-native-p-f4db6-d-Stop-above-the-active-PTY-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/conversation-live.spec.ts:1089:5 › native phone model and dock fr/320 › keeps follow-up, Recall and targeted Stop above the active PTY 
+  11 passed (3.6m)
