@@ -1,0 +1,83 @@
+
+Running 4 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/keyboard-responsive.spec.ts:237:3 › context disclosure target fr 320 › inspects the existing tool definition without a new request (915ms)
+  ✓  2 [chromium] › e2e/keyboard-responsive.spec.ts:237:3 › context disclosure target en 390 › inspects the existing tool definition without a new request (786ms)
+  ✘  3 [chromium] › e2e/keyboard-responsive.spec.ts:237:3 › context disclosure target en 1440 › inspects the existing tool definition without a new request (5.7s)
+  ✘  4 [chromium] › e2e/keyboard-responsive.spec.ts:237:3 › context disclosure target fr 1440 › inspects the existing tool definition without a new request (5.8s)
+
+
+  1) [chromium] › e2e/keyboard-responsive.spec.ts:237:3 › context disclosure target en 1440 › inspects the existing tool definition without a new request 
+
+    Error: expect(locator).toBeFocused() failed
+
+    Locator:  locator('.capabilities-panel')
+    Expected: focused
+    Received: inactive
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toBeFocused" locator('.capabilities-panel') with timeout 5000ms
+      - waiting for locator('.capabilities-panel')
+        14 × locator resolved to <section class="capabilities-panel">…</section>
+           - unexpected value "inactive"
+
+
+      298 |       for (let i = 0; i < 3; i++) await page.keyboard.press('Shift+Tab');
+      299 |       await page.screenshot({ path: testInfo.outputPath('context-keyboard.png'), animations: 'disabled', caret: 'hide' });
+    > 300 |       await expect(panel).toBeFocused();
+          |                           ^
+      301 |       await expect(panel).toHaveAccessibleName(fr ? 'Contexte' : 'Context');
+      302 |       const top = await panel.evaluate(element => element.scrollTop);
+      303 |       await page.keyboard.press('End');
+        at /app/e2e/keyboard-responsive.spec.ts:300:27
+
+    Error Context: test-results/keyboard-responsive-contex-23b1a-ition-without-a-new-request-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/keyboard-responsive-contex-23b1a-ition-without-a-new-request-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/keyboard-responsive-contex-23b1a-ition-without-a-new-request-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/keyboard-responsive.spec.ts:237:3 › context disclosure target fr 1440 › inspects the existing tool definition without a new request 
+
+    Error: expect(locator).toBeFocused() failed
+
+    Locator:  locator('.capabilities-panel')
+    Expected: focused
+    Received: inactive
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toBeFocused" locator('.capabilities-panel') with timeout 5000ms
+      - waiting for locator('.capabilities-panel')
+        14 × locator resolved to <section class="capabilities-panel">…</section>
+           - unexpected value "inactive"
+
+
+      298 |       for (let i = 0; i < 3; i++) await page.keyboard.press('Shift+Tab');
+      299 |       await page.screenshot({ path: testInfo.outputPath('context-keyboard.png'), animations: 'disabled', caret: 'hide' });
+    > 300 |       await expect(panel).toBeFocused();
+          |                           ^
+      301 |       await expect(panel).toHaveAccessibleName(fr ? 'Contexte' : 'Context');
+      302 |       const top = await panel.evaluate(element => element.scrollTop);
+      303 |       await page.keyboard.press('End');
+        at /app/e2e/keyboard-responsive.spec.ts:300:27
+
+    Error Context: test-results/keyboard-responsive-contex-ad235-ition-without-a-new-request-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/keyboard-responsive-contex-ad235-ition-without-a-new-request-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/keyboard-responsive-contex-ad235-ition-without-a-new-request-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [chromium] › e2e/keyboard-responsive.spec.ts:237:3 › context disclosure target en 1440 › inspects the existing tool definition without a new request 
+    [chromium] › e2e/keyboard-responsive.spec.ts:237:3 › context disclosure target fr 1440 › inspects the existing tool definition without a new request 
+  2 passed (15.9s)
