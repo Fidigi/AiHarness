@@ -366,6 +366,18 @@ for (const [locale, theme, width, height] of [
     await expect(promptText).toHaveText('Fresh context after explicit reopen.');
     await expect(definition).toHaveCount(0);
     await page.screenshot({ path: testInfo.outputPath('context-reopened.png'), animations: 'disabled', caret: 'hide' });
+    const dismiss = notice.getByRole('button', { name: fr ? 'Fermer' : 'Close', exact: true });
+    if (touch) await dismiss.tap();
+    else await dismiss.press('Enter');
+    await expect(notice).toHaveCount(0);
+    expect(await promptText.evaluate(element => {
+      const range = document.createRange();
+      range.selectNodeContents(element);
+      const lines = Array.from(range.getClientRects());
+      return lines.length > 0 && lines.every(rect =>
+        element.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2)));
+    })).toBe(true);
+    await page.screenshot({ path: testInfo.outputPath('context-recovered.png'), animations: 'disabled', caret: 'hide' });
     expect(attempts).toEqual(['GET', 'GET']);
     await expect(page).toHaveURL(address);
     await expect(draft).toHaveValue('Draft — à conserver');
