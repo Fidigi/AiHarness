@@ -124,7 +124,7 @@ for (const [locale, width, theme] of [
   ['fr', 320, 'light'], ['en', 390, 'dark'], ['en', 1440, 'light'], ['fr', 1440, 'dark'],
 ] as const) test.describe(`omitted history target ${locale} ${width}`, () => {
   const touch = width <= 390, fr = locale === 'fr';
-  test.use({ viewport: { width, height: touch ? 844 : 900 }, isMobile: touch, hasTouch: touch });
+  test.use({ viewport: { width, height: touch ? 844 : 900 }, isMobile: touch, hasTouch: touch, reducedMotion: 'reduce' });
   test('fills one gap from its exact anchor without sending the draft', async ({ page }, testInfo) => {
     await page.addInitScript(({ locale, theme }) => {
       localStorage.setItem('ai-harness-locale', locale);
@@ -168,7 +168,7 @@ for (const [locale, width, theme] of [
     const before = await position();
     if (touch) {
       expect(target.width).toBeGreaterThanOrEqual(44);
-      await page.touchscreen.tap(target.x + target.width / 2, target.y + target.height - 2);
+      await action.tap({ position: { x: target.width / 2, y: target.height - 2 } });
     } else await action.press('Enter');
     await expect(page.locator('#gap-touch-message-320')).toContainText(`${prefix} 320`);
     expect(reads).toEqual(['gap-touch-message-321']);
