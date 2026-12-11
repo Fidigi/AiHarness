@@ -2191,13 +2191,38 @@ test('native historical selection and its focused action survive new live output
   const run = await page.request.post(`${base}/api/agent/runs`, { data: { sessionId: session.id, cwd,
     provider: 'reading-upstream', model: 'reading-model', input: `model:${session.id}`, autoCompaction: false, maxRetries: 0 } }); expect(run.status()).toBe(202);
   await expect(page.getByRole('log')).toContainText('Live reading prefix.');
-  await paragraph.evaluate(element => {
+  const select = () => paragraph.evaluate(element => {
     const range = document.createRange(); range.selectNodeContents(element);
     const selection = window.getSelection()!; selection.removeAllRanges(); selection.addRange(range);
     element.closest('.messages-container')!.dispatchEvent(new MouseEvent('mouseup', { bubbles: true }));
   });
-  const action = page.getByRole('toolbar', { name: 'Selected text actions' }).getByRole('button', { name: 'Ask here', exact: true }); await action.focus();
-  await gate(session.id + '-finish'); await expect(page.getByRole('log')).toContainText('Canonical reading complete.');
+  const address = page.url();
+  const model = (await state(page, session.id)).run;
+  const stops: string[] = [];
+  page.on('request', request => {
+    const pathname = new URL(request.url()).pathname;
+    if (request.method() === 'POST' && /^\/api\/agent\/runs\/[^/]+\/stop$/.test(pathname)) stops.push(pathname);
+  });
+  const composer = page.getByRole('textbox', { name: 'Message composer', exact: true });
+  await composer.fill('Separate unsent draft');
+  const toolbar = page.getByRole('toolbar', { name: 'Selected text actions' });
+  const action = toolbar.getByRole('button', { name: 'Ask here', exact: true });
+  try {
+    await select();
+    await action.focus();
+    await page.keyboard.press('Escape');
+    await expect(toolbar).toHaveCount(0);
+    await expect(page.getByRole('main')).toBeFocused();
+    expect(await page.evaluate(() => getSelection()?.toString())).toBe(text);
+    await expect(composer).toHaveValue('Separate unsent draft');
+    await expect(page).toHaveURL(address);
+    expect((await state(page, session.id)).run).toMatchObject({ id: model.id, phase: 'streaming' });
+    expect(stops).toEqual([]);
+    await composer.fill('');
+    await select();
+    await action.focus();
+  } finally { await gate(session.id + '-finish'); }
+  await expect(page.getByRole('log')).toContainText('Canonical reading complete.');
   await expect(action).toBeFocused(); expect(await page.evaluate(() => getSelection()!.toString())).toBe(text);
   // Activate the retained keyboard focus, not a pointer coordinate moving with live scroll.
   await page.keyboard.press('Enter'); await expect(page.getByRole('textbox', { name: 'Message composer', exact: true })).toHaveValue(`> ${text}\n\n`);

@@ -636,7 +636,7 @@ for (const [locale, width, height, theme] of [
     await paragraph.evaluate(element => element.scrollIntoView({ block: 'center' }));
     const draft = page.getByRole('textbox', { name: fr ? 'Zone de rédaction' : 'Message composer', exact: true });
     await draft.fill('Draft — à conserver');
-    await paragraph.evaluate((element, length) => {
+    const select = () => paragraph.evaluate((element, length) => {
       const range = document.createRange();
       range.setStart(element.firstChild!, 0);
       range.setEnd(element.firstChild!, length);
@@ -653,7 +653,12 @@ for (const [locale, width, height, theme] of [
       const bar = document.querySelector('.selection-actions')!.getBoundingClientRect();
       return { above: range.top - bar.bottom, below: bar.top - range.bottom, headerGap: bar.top - column.top };
     });
+    await select();
     await expect(actions).toBeVisible();
+    await expect(draft).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(actions).toBeVisible();
+    await expect(draft).toBeFocused();
     await ask.focus();
     await expect.poll(async () => (await geometry()).above).toBeCloseTo(8);
     await log.evaluate(element => {
@@ -670,6 +675,14 @@ for (const [locale, width, height, theme] of [
     expect(bar!.x + bar!.width).toBeLessThanOrEqual(column!.x + column!.width);
     await expect(actions).toBeInViewport({ ratio: 1 });
     expect(await page.evaluate(() => getSelection()?.toString())).toBe(word);
+    await page.keyboard.press('Escape');
+    await expect(actions).toHaveCount(0);
+    await expect(page.getByRole('main')).toBeFocused();
+    await expect(draft).toHaveValue('Draft — à conserver');
+    expect(await page.evaluate(() => getSelection()?.toString())).toBe(word);
+    await page.screenshot({ path: testInfo.outputPath('selection-dismissed.png'), animations: 'disabled', caret: 'hide' });
+    await select();
+    await ask.focus();
     if (touch) {
       for (const action of [ask, actions.getByRole('button', { name: fr ? 'Nouveau chat' : 'New chat', exact: true })]) {
         const target = (await action.boundingBox())!;

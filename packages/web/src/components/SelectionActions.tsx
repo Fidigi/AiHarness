@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import { useI18n } from '../hooks/useI18n';
+import { useEscapeLayer } from '../hooks/useEscapeLayer';
 import { useSessionStore } from '../store/session-store';
 import './selection-actions.css';
 
@@ -72,6 +73,12 @@ export default function SelectionActions({ capture, view, setCapture, onQuote }:
     };
     // The captured lifetime owns observers; quote callbacks and coordinate observations do not.
   }, [capture, view, setCapture]);
+  useEscapeLayer(true, 'navigation', () => {
+    const bar = toolbar.current;
+    if (!bar?.contains(document.activeElement) || !ownsSelection(capture, view)) return false;
+    setCapture(previous => previous === capture ? undefined : previous);
+    bar.closest('main')?.focus({ preventScroll: true });
+  }, toolbar);
   if (!ownsSelection(capture, view)) return null;
   const quote = (newChat: boolean) => { if (ownsSelection(capture, view)) onQuote(newChat); };
   return <div ref={toolbar} className="selection-actions" role="toolbar" aria-label={t('chat.selectionActions')}
