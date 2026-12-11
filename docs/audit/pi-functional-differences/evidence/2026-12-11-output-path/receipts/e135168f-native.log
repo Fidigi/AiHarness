@@ -1,0 +1,11 @@
+
+Running 4 tests using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✓  1 [chromium] › e2e/conversation-live.spec.ts:1348:76 › native rich reading desktop light (2.7s)
+  ✓  2 [chromium] › e2e/conversation-live.spec.ts:1348:76 › native rich reading desktop dark (2.6s)
+  ✓  3 [chromium] › e2e/conversation-live.spec.ts:1348:76 › native rich reading mobile light (2.3s)
+  ✓  4 [chromium] › e2e/conversation-live.spec.ts:1348:76 › native rich reading mobile dark (2.3s)
+
+  4 passed (1.3m)

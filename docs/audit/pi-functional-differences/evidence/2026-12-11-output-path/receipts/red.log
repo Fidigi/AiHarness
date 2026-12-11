@@ -1,0 +1,69 @@
+
+Running 4 tests using 1 worker
+
+  ✘  1 [chromium] › e2e/files.spec.ts:347:3 › tool output path target fr 320 › opens the exact source line while Copy keeps the literal output (30.2s)
+  ✓  2 [chromium] › e2e/files.spec.ts:347:3 › tool output path target en 390 › opens the exact source line while Copy keeps the literal output (629ms)
+  ✓  3 [chromium] › e2e/files.spec.ts:347:3 › tool output path target en 1440 › opens the exact source line while Copy keeps the literal output (560ms)
+  ✘  4 [chromium] › e2e/files.spec.ts:347:3 › tool output path target fr 1440 › opens the exact source line while Copy keeps the literal output (30.2s)
+
+
+  1) [chromium] › e2e/files.spec.ts:347:3 › tool output path target fr 320 › opens the exact source line while Copy keeps the literal output 
+
+    Test timeout of 30000ms exceeded.
+
+    Error: locator.click: Test timeout of 30000ms exceeded.
+    Call log:
+      - waiting for locator('details.tool-block').filter({ hasText: 'Résultat d’outil :' }).locator('summary')
+
+
+      372 |     await draft.fill('Draft — à conserver');
+      373 |     const result = page.locator('details.tool-block').filter({ hasText: fr ? 'Résultat d’outil :' : 'Tool result:' });
+    > 374 |     await result.locator('summary').click();
+          |                                     ^
+      375 |     const pre = result.locator('.tool-output');
+      376 |     const file = pre.getByRole('button', { name: `${path}:2`, exact: true });
+      377 |     await expect(file).toBeVisible();
+        at /app/e2e/files.spec.ts:374:37
+
+    Error Context: test-results/files-tool-output-path-tar-b1fb9-py-keeps-the-literal-output-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/files-tool-output-path-tar-b1fb9-py-keeps-the-literal-output-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/files-tool-output-path-tar-b1fb9-py-keeps-the-literal-output-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/files.spec.ts:347:3 › tool output path target fr 1440 › opens the exact source line while Copy keeps the literal output 
+
+    Test timeout of 30000ms exceeded.
+
+    Error: locator.click: Test timeout of 30000ms exceeded.
+    Call log:
+      - waiting for locator('details.tool-block').filter({ hasText: 'Résultat d’outil :' }).locator('summary')
+
+
+      372 |     await draft.fill('Draft — à conserver');
+      373 |     const result = page.locator('details.tool-block').filter({ hasText: fr ? 'Résultat d’outil :' : 'Tool result:' });
+    > 374 |     await result.locator('summary').click();
+          |                                     ^
+      375 |     const pre = result.locator('.tool-output');
+      376 |     const file = pre.getByRole('button', { name: `${path}:2`, exact: true });
+      377 |     await expect(file).toBeVisible();
+        at /app/e2e/files.spec.ts:374:37
+
+    Error Context: test-results/files-tool-output-path-tar-dfbb1-py-keeps-the-literal-output-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/files-tool-output-path-tar-dfbb1-py-keeps-the-literal-output-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/files-tool-output-path-tar-dfbb1-py-keeps-the-literal-output-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [chromium] › e2e/files.spec.ts:347:3 › tool output path target fr 320 › opens the exact source line while Copy keeps the literal output 
+    [chromium] › e2e/files.spec.ts:347:3 › tool output path target fr 1440 › opens the exact source line while Copy keeps the literal output 
+  2 passed (1.1m)
