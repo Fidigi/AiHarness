@@ -448,19 +448,21 @@ export default function TerminalPanel({ initialOpen = false, launcherHost, hideF
   return (
     <section className="terminal-panel" aria-label={t('terminal.title')}>
       <header>
-        <nav ref={tabStrip} aria-label={t('terminal.tabs')}>
-          {terminals.map(terminal => (
-            <div className={terminal.id === active?.id ? 'active' : ''} key={terminal.id}>
-              <button aria-current={terminal.id === active?.id || undefined} aria-description={lifecycleMessages.status[terminal.status]}
-                onClick={() => setActiveId(terminal.id)}>
-                <span className={`terminal-status ${terminal.status}`} aria-hidden="true" />
-                {terminal.name}
-              </button>
-              <button onClick={event => void close(terminal, event.currentTarget)} aria-label={t('terminal.close', { name: terminal.name })}><Icon name="close" /></button>
-            </div>
-          ))}
+        <div className="terminal-switcher">
+          <nav ref={tabStrip} aria-label={t('terminal.tabs')}>
+            {terminals.map(terminal => (
+              <div className={terminal.id === active?.id ? 'active' : ''} key={terminal.id}>
+                <button aria-current={terminal.id === active?.id || undefined} aria-description={lifecycleMessages.status[terminal.status]}
+                  onClick={() => setActiveId(terminal.id)}>
+                  <span className={`terminal-status ${terminal.status}`} aria-hidden="true" />
+                  {terminal.name}
+                </button>
+                <button onClick={event => void close(terminal, event.currentTarget)} aria-label={t('terminal.close', { name: terminal.name })}><Icon name="close" /></button>
+              </div>
+            ))}
+          </nav>
           <button ref={addButton} className="terminal-add" disabled={loading || creating} onClick={() => void add()} aria-label={t('terminal.new')}><Icon name="plus" /></button>
-        </nav>
+        </div>
         <div>
           {active && <small>{active.shell} · {active.cols}×{active.rows}{active.exitCode === undefined ? '' : ` · exit ${active.exitCode}`}</small>}
           <select className="terminal-theme" aria-label={controlMessages.theme} value={terminalTheme}

@@ -213,6 +213,8 @@ for (const [locale, theme, width, height] of [
     await page.screenshot({ path: testInfo.outputPath('current-terminal-strip.png'), animations: 'disabled', caret: 'hide' });
     await expect(current).toBeInViewport({ ratio: 1 });
     await expect(close).toBeInViewport({ ratio: 1 });
+    await expect(add).toBeInViewport({ ratio: 1 });
+    await add.click({ trial: true });
     if (touch) expect(await strip.evaluate(element => element.scrollLeft)).toBeGreaterThan(0);
     await expect(input).toBeFocused();
     await expect(panel.locator('.xterm[data-resize-witness="current-terminal"]')).toHaveCount(1);

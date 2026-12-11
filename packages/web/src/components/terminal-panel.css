@@ -26,11 +26,10 @@
   background: var(--surface-raised);
 }
 
+.terminal-panel > header .terminal-switcher { display: flex; flex: 1; min-width: 0; align-self: stretch; }
 .terminal-panel > header nav {
   min-width: 0;
   display: flex;
-  flex: 1;
-  align-self: stretch;
   overflow-x: auto;
 }
 
@@ -45,8 +44,8 @@
 .terminal-panel > header button { min-height: 38px; padding: .35rem .55rem; border: 0; color: var(--text-primary); background: transparent; cursor: pointer; }
 .terminal-panel > header nav > div > button:first-child { display: flex; align-items: center; gap: .45rem; }
 .terminal-panel > header nav > div > button:last-child { padding-inline: .35rem; color: var(--text-secondary); }
-.terminal-panel > header .terminal-add { min-width: 40px; font-size: 1.1rem; }
-.terminal-panel > header > div { display: flex; flex: 0 0 auto; align-items: center; padding-right: .25rem; }
+.terminal-panel > header .terminal-add { flex: 0 0 auto; min-width: 40px; font-size: 1.1rem; }
+.terminal-panel > header > div:last-child { display: flex; flex: 0 0 auto; align-items: center; padding-right: .25rem; }
 .terminal-panel > header small { max-width: 250px; overflow: hidden; color: var(--text-secondary); text-overflow: ellipsis; white-space: nowrap; }
 .terminal-status { width: 7px; height: 7px; border-radius: 50%; background: var(--text-secondary); }
 .terminal-status.running { background: var(--status-success); box-shadow: 0 0 0 2px var(--surface-success); }
