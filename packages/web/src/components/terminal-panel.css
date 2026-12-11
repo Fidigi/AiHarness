@@ -138,7 +138,20 @@
     .app:has(> .terminal-panel):not(:has(.workspace-panel, .workspace-panel-loading, .pwa-status, .side-chat-panel, [data-mobile-keyboard='true'])) {
       > main:has(.chat-view) { margin-bottom: var(--terminal-dock-height); }
       @media (max-width: 360px) {
-        &:has(.chat-view .queue-mode) { --terminal-dock-height: clamp(220px, 34dvh, 440px); }
+        &:has(.chat-view .queue-mode) {
+          --terminal-dock-height: clamp(220px, 34dvh, 440px);
+          & .scroll-bottom { display: none; }
+          & .scroll-bottom-inline {
+            display: inline-grid;
+            place-items: center;
+            min-width: 44px;
+            min-height: 44px;
+            margin: 0;
+            padding: 0;
+            color: var(--text-primary);
+            background: var(--surface-raised);
+          }
+        }
         & .agent-queues {
           padding-block: 0;
           & section + section { grid-column: 1; }

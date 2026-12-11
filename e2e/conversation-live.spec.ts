@@ -815,12 +815,23 @@ for (const [locale, theme, width, height] of [['fr', 'light', 320, 640], ['en', 
           await expect.poll(() => log.evaluate(element => element.scrollTop)).toBeGreaterThan(initialScroll);
           expect((await dock.boundingBox())!.y).toBe(dockY);
           expect(writes).toEqual([`POST /api/agent/runs/${run.id}/queue`]);
+          const back = page.getByRole('button', { name: 'Revenir en bas', exact: true });
+          await expect(back).toBeVisible();
           await page.screenshot({ path: testInfo.outputPath('pending-phone-dock-swipe.png'), animations: 'disabled', caret: 'hide' });
+          expect((await log.boundingBox())!.height).toBeGreaterThanOrEqual(64);
+          const box = (await back.boundingBox())!;
+          expect(box.width).toBeGreaterThanOrEqual(44);
+          expect(box.height).toBeGreaterThanOrEqual(44);
+          expect(box.y + box.height).toBeLessThanOrEqual(dockY);
+          await back.tap();
+          await expect(back).toHaveCount(0);
+          expect(writes).toEqual([`POST /api/agent/runs/${run.id}/queue`]);
+        } else {
+          await reply.evaluate(element => {
+            const scroller = element.closest<HTMLElement>('[role="log"]')!;
+            scroller.scrollTop += element.getBoundingClientRect().top - scroller.getBoundingClientRect().top - 8;
+          });
         }
-        await reply.evaluate(element => {
-          const scroller = element.closest<HTMLElement>('[role="log"]')!;
-          scroller.scrollTop += element.getBoundingClientRect().top - scroller.getBoundingClientRect().top - 8;
-        });
         await expect(reply).toBeInViewport({ ratio: 1 });
         await page.screenshot({ path: testInfo.outputPath('pending-phone-dock-tail.png'), animations: 'disabled', caret: 'hide' });
         const queuePath = `/api/agent/runs/${run.id}/queue`;
