@@ -1,0 +1,1 @@
+No exit receipt or image; host process no longer present. Output stops after CLI assets copied.
