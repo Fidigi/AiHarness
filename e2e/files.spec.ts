@@ -405,14 +405,15 @@ for (const [locale, width, height, theme] of [
 
 for (const [locale, width, height, theme] of [
   ['fr', 320, 844, 'light'], ['en', 390, 844, 'dark'],
+  ['fr', 844, 390, 'light'], ['en', 896, 320, 'dark'],
   ['en', 1440, 900, 'light'], ['fr', 1440, 900, 'dark'],
 ] as const) test.describe(`reader frontmatter target ${locale} ${width}`, () => {
-  const touch = width <= 390;
+  const touch = width < 960, landscape = width > height && touch;
   test.use({ viewport: { width, height }, hasTouch: touch, isMobile: touch });
   test('opens the current Markdown metadata without rereading the file', async ({ page }, testInfo) => {
     const fr = locale === 'fr';
     const marker = 'finÉté';
-    const yaml = `title: "Été"\nsection: ${'référence'.repeat(12)}${marker}`;
+    const yaml = `title: "Été"\nsection: ${'référence'.repeat(landscape ? 58 : 12)}${marker}`;
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.addInitScript(({ locale, theme }) => {
       localStorage.setItem('ai-harness-locale', locale);
@@ -453,15 +454,39 @@ for (const [locale, width, height, theme] of [
     await page.mouse.move(0, height - 1);
     await page.screenshot({ path: testInfo.outputPath('frontmatter.png'), animations: 'disabled', caret: 'hide' });
     expect(await metadata.evaluate(element => element.scrollWidth - element.clientWidth)).toBe(0);
-    expect(await metadata.evaluate((element, length) => {
+    const markerFits = () => metadata.evaluate((element, length) => {
       const text = element.firstChild!;
       const range = document.createRange();
       range.setStart(text, text.textContent!.length - length);
       range.setEnd(text, text.textContent!.length);
       const bounds = range.getBoundingClientRect();
       const visible = element.closest('.viewer-content')!.getBoundingClientRect();
-      return bounds.left >= visible.left && bounds.right <= visible.right && bounds.bottom <= visible.bottom;
-    }, marker.length)).toBe(true);
+      return bounds.left >= visible.left && bounds.right <= visible.right && bounds.top >= visible.top && bounds.bottom <= visible.bottom;
+    }, marker.length);
+    if (landscape) {
+      const explorer = page.getByRole('region', { name: fr ? 'Explorateur du workspace' : 'Workspace explorer', exact: true });
+      const scroller = reader.locator('.viewer-content');
+      const region = (await scroller.boundingBox())!;
+      const tree = (await explorer.boundingBox())!;
+      expect(tree.x + tree.width).toBeLessThanOrEqual((await reader.boundingBox())!.x);
+      const scrollTop = () => scroller.evaluate(element => element.scrollTop);
+      expect(await markerFits()).toBe(false);
+      await page.mouse.move(region.x + region.width / 2, region.y + region.height / 2);
+      for (let step = 0; step < 12 && !await markerFits(); step++) {
+        const before = await scrollTop();
+        await page.mouse.wheel(0, 32);
+        await expect.poll(scrollTop).toBeGreaterThan(before);
+      }
+      expect(await markerFits()).toBe(true);
+      await page.screenshot({ path: testInfo.outputPath('frontmatter-tail.png'), animations: 'disabled', caret: 'hide' });
+      await expect(summary).toBeFocused();
+      await page.setViewportSize({ width: 390, height: 844 });
+      await expect(summary).toBeFocused();
+      await expect(card).toHaveAttribute('open', '');
+      await expect(reader.getByRole('tab', { name: 'README.md', selected: true, exact: true })).toBeVisible();
+      expect(await metadata.textContent()).toBe(yaml);
+      expect(reads()).toHaveLength(1);
+    } else expect(await markerFits()).toBe(true);
     await expect(page).toHaveURL(address);
     await expect(composer).toHaveValue('Draft — à conserver');
     expect(reads()).toHaveLength(loaded);
