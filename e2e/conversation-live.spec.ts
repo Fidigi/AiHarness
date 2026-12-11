@@ -791,6 +791,18 @@ for (const [locale, theme, width, height] of [['fr', 'light', 320, 640], ['en', 
             return element.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2));
           })).toBe(true);
         }
+        const log = page.getByRole('log');
+        const transcript = (await log.boundingBox())!;
+        expect(transcript.height).toBeGreaterThanOrEqual(64);
+        for (const control of [recall, clear]) {
+          const box = (await control.boundingBox())!;
+          expect(box.width).toBeGreaterThanOrEqual(44);
+          expect(box.height).toBeGreaterThanOrEqual(44);
+        }
+        await page.mouse.move(transcript.x + transcript.width / 2, transcript.y + transcript.height / 2);
+        await page.mouse.wheel(0, 900);
+        await expect(log.getByText('Live reading prefix.', { exact: true })).toBeInViewport({ ratio: 1 });
+        await page.screenshot({ path: testInfo.outputPath('pending-phone-dock-tail.png'), animations: 'disabled', caret: 'hide' });
         const queuePath = `/api/agent/runs/${run.id}/queue`;
         await recall.tap();
         await expect(draft).toHaveValue(text);
