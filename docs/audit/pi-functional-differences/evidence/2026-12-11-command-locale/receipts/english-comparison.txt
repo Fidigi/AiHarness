@@ -1,0 +1,6 @@
+desktop-light: identical
+desktop-dark: identical
+tablet-light: identical
+tablet-dark: identical
+mobile-light: identical
+mobile-dark: identical
