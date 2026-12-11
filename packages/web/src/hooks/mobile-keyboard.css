@@ -13,7 +13,7 @@
   }
   .app:has(> .terminal-panel) .chat-view[data-mobile-keyboard="true"] {
     z-index: 26;
-    background: var(--surface-panel);
+    background: inherit;
   }
   .chat-view[data-mobile-keyboard="true"] .conversation-actions:not(:focus-within),
   .chat-view[data-mobile-keyboard="true"] .composer-setting-scopes:not(:focus-within),
