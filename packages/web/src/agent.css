@@ -140,8 +140,7 @@
 .agent-queues section button { overflow: hidden; padding: .25rem .4rem; border: 1px solid var(--border-control); border-radius: 4px; color: var(--text-primary); text-align: left; text-overflow: ellipsis; white-space: nowrap; background: var(--surface-input); cursor: pointer; }
 .agent-queues .clear-queues { border: 0; color: var(--text-secondary); background: none; cursor: pointer; }
 .command-run { max-height: 220px; overflow: auto; }
-.message.command pre { padding: .65rem; overflow: auto; white-space: pre-wrap; }
-.message.command .message-content { background: var(--surface-input); border: 1px solid var(--border-subtle); text-align: left; }
+.message.command pre { overflow: auto; white-space: pre-wrap; }
 .input-container { position: relative; flex-direction: column; gap: .5rem; container-type: inline-size; }
 .composer-layout { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .25rem; align-items: end; }
 .input-container .composer-layout textarea { grid-area: 1 / 1 / 2 / -1; padding-inline-end: 7rem; field-sizing: content; }
