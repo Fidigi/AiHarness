@@ -108,8 +108,11 @@ test('saved child preview shares the side pane without navigating or dispatching
   } finally { await f.close(); }
 });
 
-for (const [locale, theme, width] of [['fr', 'light', 1280], ['en', 'dark', 1440]] as const) {
-  test(`native child history above the desktop dock ${locale}/${width}`, async ({ page }, testInfo) => {
+for (const [locale, theme, width, files] of [
+  ['fr', 'light', 1280, false], ['en', 'dark', 1440, false],
+  ['fr', 'light', 1280, true], ['en', 'dark', 1440, true],
+] as const) {
+  test(`native child history above the desktop dock ${locale}/${width}${files ? ' with Files' : ''}`, async ({ page }, testInfo) => {
     await page.setViewportSize({ width, height: 900 });
     await page.addInitScript(({ locale, theme }) => {
       localStorage.setItem('ai-harness-locale', locale);
@@ -121,6 +124,9 @@ for (const [locale, theme, width] of [['fr', 'light', 1280], ['en', 'dark', 1440
       const created = await f.request('/api/sessions', 'POST', { cwd: f.cwd, title: 'Child dock review' });
       expect(created.status).toBe(201);
       const { id } = await created.json();
+      if (files) expect((await f.request(`/api/sessions/${id}/messages`, 'POST', {
+        role: 'assistant', content: '[Read fixture notes](file:AGENTS.md)',
+      })).status).toBe(201);
       const started = await f.request('/api/subagents/runs', 'POST', {
         parentSessionId: id, profileId: 'general', task: 'child:done', provider: 'mock', background: true,
       });
@@ -143,13 +149,22 @@ for (const [locale, theme, width] of [['fr', 'light', 1280], ['en', 'dark', 1440
       const dock = page.getByRole('region', { name: 'Terminal', exact: true });
       await expect(dock.locator('.xterm-rows')).toContainText(/[$#]/);
       const xterm = await dock.locator('.xterm').elementHandle();
-      const reads: URL[] = [], writes: string[] = [];
+      const reads: URL[] = [], writes: string[] = [], fileReads: string[] = [];
       page.on('request', request => {
         const target = new URL(request.url());
         if (target.pathname === `/api/sessions/${child.childSessionId}/messages`) reads.push(target);
+        if (target.pathname === '/api/files/content') fileReads.push(target.searchParams.get('path') ?? '');
         if (target.pathname.startsWith('/api/') && !['GET', 'HEAD', 'OPTIONS'].includes(request.method())
           && target.pathname !== `/api/terminals/${terminalId}/resize`) writes.push(`${request.method()} ${target.pathname}`);
       });
+      const reader = page.locator('.workspace-panel.viewer-open');
+      const source = reader.getByText('Explicit disposable child-runtime trust.', { exact: true });
+      const selectedFile = reader.getByRole('tab', { name: 'AGENTS.md', exact: true, selected: true });
+      if (files) {
+        await page.getByRole('link', { name: 'Read fixture notes', exact: true }).click();
+        await expect(selectedFile).toBeVisible();
+        await expect(source).toBeInViewport();
+      }
       const family = page.locator('.subagent-toggle');
       await family.press('Enter');
       await page.getByRole('region', { name: fr ? 'Conversations d’agents enfants enregistrées' : 'Saved child conversations' })
@@ -163,14 +178,16 @@ for (const [locale, theme, width] of [['fr', 'light', 1280], ['en', 'dark', 1440
         .toHaveAttribute('href', `/chat/${child.childSessionId}?cwd=${encodeURIComponent(f.cwd)}`);
       await page.screenshot({ path: testInfo.outputPath('child-dock-open.png'), animations: 'disabled', caret: 'hide' });
       const dockTop = (await dock.boundingBox())!.y;
-      for (const control of [draft, pane.getByRole('log')]) {
+      for (const control of [draft, pane.getByRole('log'), ...(files ? [reader] : [])]) {
         const box = (await control.boundingBox())!;
         expect(box.y + box.height).toBeLessThanOrEqual(dockTop);
       }
-      expect(await draft.evaluate(node => {
+      const send = page.getByRole('button', { name: fr ? 'Envoyer' : 'Send', exact: true });
+      for (const control of [draft, send]) expect(await control.evaluate(node => {
         const box = node.getBoundingClientRect();
-        return node === document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+        return node.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
       })).toBe(true);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
       await page.keyboard.press('Escape');
       await expect(pane).toHaveCount(0);
       await expect(family).toBeFocused();
@@ -182,6 +199,11 @@ for (const [locale, theme, width] of [['fr', 'light', 1280], ['en', 'dark', 1440
       expect(reads).toHaveLength(1);
       expect(reads[0].searchParams.get('expectedCwd')).toBe(f.cwd);
       expect(reads[0].searchParams.get('expectedParentId')).toBe(id);
+      if (files) {
+        await expect(selectedFile).toBeVisible();
+        await expect(source).toBeInViewport();
+      }
+      expect(fileReads).toEqual(files ? ['AGENTS.md'] : []);
       expect(writes).toEqual([]);
       expect(f.frames).toHaveLength(1);
       await page.screenshot({ path: testInfo.outputPath('child-dock-closed.png'), animations: 'disabled', caret: 'hide' });

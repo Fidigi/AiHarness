@@ -4,6 +4,11 @@
   .app:has(> .terminal-panel):not(:has(.workspace-panel, .workspace-panel-loading, .pwa-status)) > main:has(.child-history-panel) {
     margin-bottom: var(--terminal-dock-height);
   }
+  @media (min-width: 1200px) {
+    .app:has(> .terminal-panel):has(> .workspace-panel.viewer-open):has(.child-history-panel):not(:has(.viewer-expanded, .pwa-status)) > :is(main, .workspace-panel) {
+      margin-bottom: var(--terminal-dock-height);
+    }
+  }
 }
 @media (width > 760px) and (min-height: 550px) {
   .app:has(> .pwa-status):has(.side-chat-panel):not(:has(> :is(.workspace-panel, .workspace-panel-loading, .terminal-panel), [data-mobile-keyboard='true'])) {
