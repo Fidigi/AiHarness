@@ -1,0 +1,19 @@
+
+Running 14 tests using 1 worker
+
+  ✓   1 [chromium] › e2e/keyboard-responsive.spec.ts:208:3 › wide conversation toolbar fr 1024 › keeps direct actions reachable without a second header row (950ms)
+  ✓   2 [chromium] › e2e/keyboard-responsive.spec.ts:208:3 › wide conversation toolbar en 1180 › keeps direct actions reachable without a second header row (708ms)
+  ✓   3 [chromium] › e2e/keyboard-responsive.spec.ts:208:3 › wide conversation toolbar en 1440 › keeps direct actions reachable without a second header row (776ms)
+  ✓   4 [chromium] › e2e/keyboard-responsive.spec.ts:208:3 › wide conversation toolbar fr 1440 › keeps direct actions reachable without a second header row (770ms)
+  ✓   5 [chromium] › e2e/keyboard-responsive.spec.ts:260:3 › information close target fr 320 › closes the named session panel without disturbing the conversation (971ms)
+  ✓   6 [chromium] › e2e/keyboard-responsive.spec.ts:260:3 › information close target en 390 › closes the named session panel without disturbing the conversation (990ms)
+  ✓   7 [chromium] › e2e/keyboard-responsive.spec.ts:260:3 › information close target en 1440 › closes the named session panel without disturbing the conversation (810ms)
+  ✓   8 [chromium] › e2e/keyboard-responsive.spec.ts:260:3 › information close target fr 1440 › closes the named session panel without disturbing the conversation (795ms)
+  ✓   9 [chromium] › e2e/keyboard-responsive.spec.ts:351:3 › context disclosure target fr 320 › reads tool details without refetching and recovers after explicit reopen (1.7s)
+  ✓  10 [chromium] › e2e/keyboard-responsive.spec.ts:351:3 › context disclosure target en 390 › reads tool details without refetching and recovers after explicit reopen (1.8s)
+  ✓  11 [chromium] › e2e/keyboard-responsive.spec.ts:351:3 › context disclosure target en 1440 › reads tool details without refetching and recovers after explicit reopen (1.5s)
+  ✓  12 [chromium] › e2e/keyboard-responsive.spec.ts:351:3 › context disclosure target fr 1440 › reads tool details without refetching and recovers after explicit reopen (1.4s)
+  ✓  13 [chromium] › e2e/keyboard-responsive.spec.ts:1130:3 › Narrow child toolbar › keeps the active child title, Stop and parent return reachable (999ms)
+  ✓  14 [chromium] › e2e/keyboard-responsive.spec.ts:1172:3 › Short landscape workspace › keeps Stop, reading and the attached multiline draft usable in a short landscape run (604ms)
+
+  14 passed (17.2s)

@@ -1,0 +1,13 @@
+[WebServer] npm notice run @ai-harness/core@0.1.0 build
+[WebServer] npm notice run node ../../scripts/run-typescript.mjs
+[WebServer] npm notice run @ai-harness/server@0.1.0 start
+[WebServer] npm notice run tsx src/index.ts --port 3099
+[WebServer] npm notice run @ai-harness/web@0.1.0 preview
+[WebServer] npm notice run vite preview --port 3080 --host 0.0.0.0
+
+Running 2 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/tool-progress.spec.ts:331:1 › stop durably cancels, ignores real late extension updates/results and reload never resurrects running activity (930ms)
+  ✓  2 [chromium] › e2e/tool-progress.spec.ts:837:52 › real automatic compaction snapshot keeps policy/cancel reachable and blocks Send after reload (1.2s)
+
+  2 passed (15.2s)

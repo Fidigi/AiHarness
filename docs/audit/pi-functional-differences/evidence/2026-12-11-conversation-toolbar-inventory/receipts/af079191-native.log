@@ -1,0 +1,16 @@
+
+Running 9 tests using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✓  1 [chromium] › e2e/conversation-live.spec.ts:1181:5 › native phone model and dock fr/320 › keeps follow-up, Recall and targeted Stop above the active PTY (5.6s)
+  ✓  2 [chromium] › e2e/conversation-live.spec.ts:1181:5 › native phone model and dock en/390 › keeps follow-up, Recall and targeted Stop above the active PTY (2.7s)
+  ✓  3 [chromium] › e2e/conversation-live.spec.ts:1437:3 › native model Stop with Files and live dock fr/1060 (2.5s)
+  ✓  4 [chromium] › e2e/conversation-live.spec.ts:1437:3 › native model Stop with Files and live dock en/1440 (1.8s)
+  ✓  5 [chromium] › e2e/conversation-live.spec.ts:1628:3 › native side drafts above the dock fr/1280 › stops only the side run without discarding either draft or the PTY (2.6s)
+  ✓  6 [chromium] › e2e/conversation-live.spec.ts:1628:3 › native side drafts above the dock en/1440 › stops only the side run without discarding either draft or the PTY (1.9s)
+  ✓  7 [chromium] › e2e/conversation-live.spec.ts:1628:3 › native side drafts above the dock fr/320 › hides the dock to stop only the side run, then restores the original PTY and drafts (2.8s)
+  ✓  8 [chromium] › e2e/conversation-live.spec.ts:1628:3 › native side drafts above the dock en/390 › hides the dock to stop only the side run, then restores the original PTY and drafts (2.3s)
+  ✓  9 [chromium] › e2e/conversation-live.spec.ts:2732:1 › native historical selection and its focused action survive new live output (2.1s)
+
+  9 passed (2.4m)
