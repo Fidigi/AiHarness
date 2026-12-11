@@ -326,7 +326,7 @@ for (const [locale, theme, width] of [['fr', 'light', 320], ['en', 'dark', 390]]
 
 for (const [locale, theme, width] of [['fr', 'light', 320], ['en', 'dark', 390]] as const) test.describe(`retry keyboard ${locale}`, () => {
   test.use({ viewport: { width, height: 844 }, isMobile: true, hasTouch: true });
-  test('keeps the transcript, draft and targeted Stop inside the reduced viewport during retry', async ({ page }, testInfo) => {
+  test('keeps the transcript, draft and targeted Stop inside the reduced viewport during retry', async ({ context, page }, testInfo) => {
     await installViewportSignals(page);
     await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: theme });
     await page.addInitScript(({ locale, theme }) => {
@@ -365,8 +365,25 @@ for (const [locale, theme, width] of [['fr', 'light', 320], ['en', 'dark', 390]]
     })).toBe(true);
     await expect(draft).toBeFocused();
     await expect(draft).toHaveValue(value);
-    await signals(page, { height: 844, offsetTop: 0 });
-    await expect(chat).toHaveAttribute('data-mobile-keyboard', 'false');
+    const notice = page.locator('.pwa-status');
+    const address = page.url();
+    await context.setOffline(true);
+    try {
+      await expect(notice).toContainText(fr ? 'Hors ligne' : 'Offline');
+      await expect(draft).toHaveValue(value);
+      await expect(draft).toBeFocused();
+      await expect(detail).toHaveText(diagnostic);
+      await signals(page, { height: 844, offsetTop: 0 });
+      await expect(chat).toHaveAttribute('data-mobile-keyboard', 'false');
+      await expect(notice).toBeInViewport({ ratio: 1 });
+      const input = (await page.locator('.input-container').boundingBox())!;
+      expect(input.y + input.height).toBeLessThanOrEqual((await notice.boundingBox())!.y);
+      await expect(draft).toBeFocused();
+      await page.screenshot({ path: testInfo.outputPath('retry-restored-offline.png'), animations: 'disabled', caret: 'hide' });
+    } finally { await context.setOffline(false); }
+    await expect(notice).toHaveCount(0);
+    await expect(page).toHaveURL(address);
+    await expect(draft).toBeFocused();
     expect((await detail.boundingBox())!.height).toBe(expanded);
     await stop.focus();
     await page.keyboard.press('Tab');
