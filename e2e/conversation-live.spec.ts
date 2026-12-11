@@ -1533,7 +1533,7 @@ for (const [locale, theme, width, height] of [
 ] as const) test.describe(`native side drafts above the dock ${locale}/${width}`, () => {
   const phone = width < 960;
   test.use({ viewport: { width, height }, hasTouch: phone, isMobile: phone });
-  test('preserves both drafts and the original PTY', async ({ page }, testInfo) => {
+  test(phone ? 'hides and restores the original PTY without discarding either draft' : 'preserves both drafts and the original PTY', async ({ page }, testInfo) => {
     const { id, key } = await begin(page, 'sideparent');
     const fr = locale === 'fr';
     let terminalId: string | undefined;
@@ -1588,21 +1588,41 @@ for (const [locale, theme, width, height] of [
           return element.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
         })).toBe(true);
       };
-      if (!phone) await aboveDock(mainDraft);
-      await aboveDock(sideDraft);
+      if (phone) {
+        await dock.getByRole('button', { name: fr ? 'Masquer le terminal' : 'Hide terminal', exact: true }).tap();
+        await expect(dock).toHaveCount(0);
+        expect(await xterm?.evaluate(element => element.isConnected)).toBe(false);
+        await expect(sideDraft).toBeInViewport({ ratio: 1 });
+        expect(await sideDraft.evaluate(element => {
+          const box = element.getBoundingClientRect();
+          return document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2) === element;
+        })).toBe(true);
+      } else {
+        await aboveDock(mainDraft);
+        await aboveDock(sideDraft);
+      }
       await sideDraft.fill('Side draft — à relire');
       await expect(sideDraft).toBeFocused();
       await page.keyboard.press('Escape');
       await expect(pane).toHaveCount(0);
       await expect(mainDraft).toBeFocused();
       await expect(mainDraft).toHaveValue('Parent draft — été');
-      await aboveDock(mainDraft);
+      if (!phone) await aboveDock(mainDraft);
       await openSide();
       await expect(sideDraft).toHaveValue('Side draft — à relire');
-      if (phone) await aboveDock(pane.getByRole('button', { name: fr ? 'Envoyer' : 'Send', exact: true }));
       await page.screenshot({ path: testInfo.outputPath('side-dock-restored.png'), animations: 'disabled', caret: 'hide' });
+      if (phone) {
+        await sideDraft.focus();
+        await page.keyboard.press('Escape');
+        await expect(pane).toHaveCount(0);
+        await expect(mainDraft).toBeFocused();
+        await page.getByRole('button', { name: fr ? 'Ouvrir le terminal du workspace' : 'Open workspace terminal', exact: true }).tap();
+        await expect(dock.locator('.xterm-rows')).toContainText(/[$#]/);
+        await expect(mainDraft).toHaveValue('Parent draft — été');
+        await aboveDock(mainDraft);
+        await page.screenshot({ path: testInfo.outputPath('side-dock-reopened.png'), animations: 'disabled', caret: 'hide' });
+      } else expect(await xterm?.evaluate(element => element.isConnected)).toBe(true);
       await expect(page).toHaveURL(address);
-      expect(await xterm?.evaluate(element => element.isConnected)).toBe(true);
       const terminals = await page.request.get(`${base}/api/terminals?cwd=${encodeURIComponent(cwd)}`);
       expect(await terminals.json()).toEqual([expect.objectContaining({ id: terminalId, cwd, status: 'running' })]);
       expect((await state(page, id)).run).toMatchObject({ id: originalRun.id, phase: 'streaming' });
