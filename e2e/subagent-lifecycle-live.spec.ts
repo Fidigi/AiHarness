@@ -189,6 +189,91 @@ for (const [locale, theme, width] of [['fr', 'light', 1280], ['en', 'dark', 1440
   });
 }
 
+for (const [locale, theme, width, height] of [
+  ['fr', 'light', 320, 640], ['en', 'dark', 390, 844],
+  ['en', 'light', 1440, 900], ['fr', 'dark', 1440, 900],
+] as const) test.describe(`saved child details return ${locale}/${width}`, () => {
+  const phone = width < 960, fr = locale === 'fr';
+  test.use({ viewport: { width, height }, hasTouch: phone, isMobile: phone });
+  test('returns to the exact parent and its unsent draft without creating or running a member', async ({ page }, testInfo) => {
+    await page.addInitScript(({ locale, theme }) => {
+      localStorage.setItem('ai-harness-locale', locale);
+      localStorage.setItem('ai-harness-preferences-v4', JSON.stringify({ version: 4, filesOpen: false, sidebarVisible: false, theme }));
+    }, { locale, theme });
+    const f = await subagentServer();
+    try {
+      await f.trustAndLoad();
+      const started = await f.request('/api/agent/runs', 'POST', { cwd: f.cwd, provider: 'mock', input: 'delegate:sync', maxRetries: 0 });
+      expect(started.status).toBe(202);
+      const { session } = await started.json();
+      await expect.poll(async () => (await (await f.request(`/api/agent/sessions/${session.id}/state`)).json()).run.phase).toBe('completed');
+      const [child] = await (await f.request(`/api/subagents/runs?parentSessionId=${session.id}`)).json();
+      await f.restart();
+      expect((await page.request.post(f.base() + '/api/auth/login', { data: { token: f.admin } })).ok()).toBe(true);
+      await reserveReadBudget(page.request, f.base());
+      const to = (id: string) => `/chat/${id}?cwd=${encodeURIComponent(f.cwd)}`;
+      const parent = f.base() + to(session.id);
+      const parentDraft = 'Parent draft — à garder';
+      const composer = page.getByRole('textbox', { name: fr ? 'Zone de rédaction' : 'Message composer', exact: true });
+      const frames = f.frames.length;
+      const writes: string[] = [], leases: string[] = [];
+      const readOwners: string[] = [], validations: unknown[] = [];
+      const childLease = `/api/agent/sessions/${child.childSessionId}/lease`;
+      page.on('request', request => {
+        const path = new URL(request.url()).pathname;
+        if (!path.startsWith('/api/') || ['GET', 'HEAD', 'OPTIONS'].includes(request.method())) return;
+        if (request.method() === 'POST' && [`/api/agent/sessions/${session.id}/lease`, childLease].includes(path)) {
+          leases.push(path); return;
+        }
+        if (request.method() === 'POST' && path === '/api/workspaces/validate') {
+          validations.push(request.postDataJSON()); return;
+        }
+        if (request.method() === 'POST' && path === '/api/sessions/ui-state/read') {
+          const { sessionId, cwd } = request.postDataJSON();
+          readOwners.push(`${sessionId}:${cwd}`); return;
+        }
+        writes.push(`${request.method()} ${path}`);
+      });
+      await page.goto(parent);
+      await composer.fill(parentDraft);
+      const family = page.locator('.subagent-toggle');
+      if (phone) await family.tap(); else await family.press('Enter');
+      const row = page.getByRole('region', { name: fr ? 'Conversations d’agents enfants enregistrées' : 'Saved child conversations' })
+        .getByRole('button', { name: /child:done/ });
+      if (phone) await row.tap(); else await row.press('Enter');
+      const pane = page.getByRole('complementary', { name: fr ? 'Historique de l’agent enfant' : 'Child agent history', exact: true });
+      await expect(pane.getByRole('log')).toContainText('CHILD_RESULT_é😀');
+      await expect(pane.getByRole('textbox')).toHaveCount(0);
+      await expect(page).toHaveURL(parent);
+      await expect(composer).toHaveValue(parentDraft);
+      const details = pane.getByRole('link', { name: fr ? 'Ouvrir le détail' : 'Open details', exact: true });
+      await expect(details).toHaveAttribute('href', to(child.childSessionId));
+      expect(leases).not.toContain(childLease);
+      expect(readOwners.every(owner => owner === `${session.id}:${f.cwd}`)).toBe(true);
+      await page.screenshot({ path: testInfo.outputPath('child-preview.png'), animations: 'disabled', caret: 'hide' });
+      if (phone) await details.tap(); else await details.press('Enter');
+      await expect(page).toHaveURL(f.base() + to(child.childSessionId));
+      await expect(pane).toHaveCount(0);
+      await expect(page.getByRole('log')).toContainText('CHILD_RESULT_é😀');
+      await expect(composer).toHaveValue('');
+      const back = page.getByRole('button', { name: fr ? 'Revenir à l’agent parent' : 'Back to parent agent', exact: true });
+      await expect(back).toBeInViewport({ ratio: 1 });
+      await page.screenshot({ path: testInfo.outputPath('child-details.png'), animations: 'disabled', caret: 'hide' });
+      if (phone) await back.tap(); else await back.press('Enter');
+      await expect(page).toHaveURL(parent);
+      await expect(composer).toHaveValue(parentDraft);
+      await expect(composer).toBeInViewport({ ratio: 1 });
+      await expect(pane).toHaveCount(0);
+      expect(f.frames).toHaveLength(frames);
+      expect(leases).toContain(childLease);
+      expect(readOwners.every(owner => [`${session.id}:${f.cwd}`, `${child.childSessionId}:${f.cwd}`].includes(owner))).toBe(true);
+      expect(validations).toEqual([{ cwd: f.cwd }]);
+      expect(writes).toEqual([]);
+      await page.screenshot({ path: testInfo.outputPath('child-parent-return.png'), animations: 'disabled', caret: 'hide' });
+    } finally { await f.close(); }
+  });
+});
+
 test('child history expands and copies the exact saved tool output without redispatch', async ({ page }) => {
   const f = await subagentServer();
   try {
