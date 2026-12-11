@@ -137,7 +137,7 @@ for (const [locale, width, theme] of [
         expect(panel.x + panel.width).toBe(width);
       }
       await expect(buttons[2]).toBeDisabled();
-      if (width === 320) {
+      if (width === 320 || tablet) {
         const boxes = await Promise.all(buttons.map(button => button.boundingBox()));
         for (const [index, box] of boxes.entries()) {
           expect(box!.y).toBe(boxes[0]!.y);

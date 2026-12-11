@@ -71,7 +71,7 @@
 .side-history-controls button:is(:disabled, [aria-disabled='true']), .side-chat-tabs button:disabled, .side-chat-composer button:disabled { color: var(--text-secondary); opacity: .65; cursor: default; }
 .side-chat-composer button[type='submit']:enabled { background: var(--accent); color: var(--on-accent); }
 .side-chat-delete > svg { display: none; }
-@media (max-width: 360px) {
+@media (max-width: 360px), (760px < width <= 959px) {
   .side-chat-delete:disabled { display: inline-grid; place-items: center; margin-inline-start: auto; }
   .side-chat-delete:disabled > svg { display: block; }
   .side-chat-delete:disabled > span { display: none; }
