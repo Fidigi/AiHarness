@@ -1,0 +1,56 @@
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.0.3 [39m[90m/app[39m
+
+[90mstderr[2m | packages/web/src/components/settings-locale.test.ts[2m > [22m[2mSettings locale allocation[2m > [22m[2mkeeps bilingual placeholders complete and existing package references/overrides live
+[22m[39m[i18n] Missing fr translation: settings.providerLifecycle
+
+ [31m❯[39m packages/web/src/components/settings-locale.test.ts [2m([22m[2m7 tests[22m[2m | [22m[31m1 failed[39m[2m)[22m[32m 61[2mms[22m[39m
+   [31m❯[39m Settings locale allocation [2m(5)[22m
+[31m     [31m×[31m relocates all projected inventoried EN/FR literals byte-for-byte and changes no retained key/value[39m[32m 13[2mms[22m[39m
+     [32m✓[39m moves only direct Settings-tree consumers, not shared/dynamic/dirty/default keys[32m 35[2mms[22m[39m
+     [32m✓[39m keeps bilingual placeholders complete and existing package references/overrides live[32m 3[2mms[22m[39m
+     [32m✓[39m bounds fill-only registration, preserves custom empty overrides, and ignores unregistered locales[32m 1[2mms[22m[39m
+     [32m✓[39m has real French loading/error copy, never transient English[32m 0[2mms[22m[39m
+   [32m✓[39m Settings locale loader [2m(2)[22m
+     [32m✓[39m joins actual import success and registers once[32m 7[2mms[22m[39m
+     [32m✓[39m retains real failure across reopen instead of claiming readiness[32m 2[2mms[22m[39m
+ [32m✓[39m packages/web/src/components/markdown-reference-rendering.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 23[2mms[22m[39m
+
+[31m⎯⎯⎯⎯⎯⎯⎯[39m[1m[41m Failed Tests 1 [49m[22m[31m⎯⎯⎯⎯⎯⎯⎯[39m
+
+[41m[1m FAIL [22m[49m packages/web/src/components/settings-locale.test.ts[2m > [22mSettings locale allocation[2m > [22mrelocates all projected inventoried EN/FR literals byte-for-byte and changes no retained key/value
+[31m[1mAssertionError[22m: expected [ …(777) ] to deeply equal [ …(776) ][39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[33m@@ -67,10 +67,12 @@[39m
+[2m  ",[22m
+[2m    "    'chat.command': 'Command',[22m
+[2m  ",[22m
+[2m    "    'chat.commandExcluded': 'excluded from model context',[22m
+[2m  ",[22m
+[31m+   "    'chat.commandExit': 'exit {code}',[39m
+[31m+ ",[39m
+[2m    "    'chat.commandFailed': 'The command could not be executed.',[22m
+[2m  ",[22m
+[2m    "    'chat.commandIncluded': 'included in model context',[22m
+[2m  ",[22m
+[2m    "    'chat.commandMissing': 'Enter a command after ! or !!.',[22m
+
+[36m [2m❯[22m packages/web/src/components/settings-locale.test.ts:[2m100:42[22m[39m
+    [90m 98|[39m         .flatMap(line => line.startsWith("    'files.search':") ? [lin…
+    [90m 99|[39m         .flatMap(line => line.startsWith("    'auth.failed':") ? [line…
+    [90m100|[39m       expect([...eager, ...lazy].sort()).toEqual([...projected, ...add…
+    [90m   |[39m                                          [31m^[39m
+    [90m101|[39m       expect(eager.filter(line => !promptLines.includes(line))).toEqua…
+    [90m102|[39m     }
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯[22m[39m
+
+
+[2m Test Files [22m [1m[31m1 failed[39m[22m[2m | [22m[1m[32m1 passed[39m[22m[90m (2)[39m
+[2m      Tests [22m [1m[31m1 failed[39m[22m[2m | [22m[1m[32m10 passed[39m[22m[90m (11)[39m
+[2m   Start at [22m 03:39:46
+[2m   Duration [22m 636ms[2m (transform 55%, import 28%, tests 16%, worker 1%)[22m
+

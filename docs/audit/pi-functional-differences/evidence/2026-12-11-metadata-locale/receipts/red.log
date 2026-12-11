@@ -1,0 +1,76 @@
+
+Running 2 tests using 1 worker
+
+  ✘  1 [chromium] › e2e/visual.spec.ts:910:5 › Régression visuelle des métadonnées de message › fr-desktop-dark garde modèle, usage et fichiers écrits lisibles (5.6s)
+  ✘  2 [chromium] › e2e/visual.spec.ts:910:5 › Régression visuelle des métadonnées de message › fr-mobile-light garde modèle, usage et fichiers écrits lisibles (5.6s)
+
+
+  1) [chromium] › e2e/visual.spec.ts:910:5 › Régression visuelle des métadonnées de message › fr-desktop-dark garde modèle, usage et fichiers écrits lisibles 
+
+    Error: expect(locator).toHaveAttribute(expected) failed
+
+    Locator: locator('.message.assistant .message-meta').getByText('1 250 tokens · $0.0123', { exact: true })
+    Expected: "1 000 en entrée · 250 en sortie · 500 lus du cache · 0 écrits dans le cache"
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toHaveAttribute" locator('.message.assistant .message-meta').getByText('1 250 tokens · $0.0123', { exact: true }) with timeout 5000ms
+      - waiting for locator('.message.assistant .message-meta').getByText('1 250 tokens · $0.0123', { exact: true })
+
+
+      957 |       await expect(metadata).toContainText('mock-rich-model');
+      958 |       const usage = metadata.getByText(fr ? '1\u202f250 tokens · $0.0123' : '1,250 tokens · $0.0123', { exact: true });
+    > 959 |       await expect(usage).toHaveAttribute('title', fr
+          |                           ^
+      960 |         ? '1\u202f000 en entrée · 250 en sortie · 500 lus du cache · 0 écrits dans le cache'
+      961 |         : '1,000 input · 250 output · 500 cache read · 0 cache write');
+      962 |       const writtenFile = page.locator('.files-written').getByRole('button', { name: 'src/generated.ts', exact: true });
+        at /app/e2e/visual.spec.ts:959:27
+
+    Error Context: test-results/visual-Régression-visuelle-61948-et-fichiers-écrits-lisibles-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/visual-Régression-visuelle-61948-et-fichiers-écrits-lisibles-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/visual-Régression-visuelle-61948-et-fichiers-écrits-lisibles-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/visual.spec.ts:910:5 › Régression visuelle des métadonnées de message › fr-mobile-light garde modèle, usage et fichiers écrits lisibles 
+
+    Error: expect(locator).toHaveAttribute(expected) failed
+
+    Locator: locator('.message.assistant .message-meta').getByText('1 250 tokens · $0.0123', { exact: true })
+    Expected: "1 000 en entrée · 250 en sortie · 500 lus du cache · 0 écrits dans le cache"
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toHaveAttribute" locator('.message.assistant .message-meta').getByText('1 250 tokens · $0.0123', { exact: true }) with timeout 5000ms
+      - waiting for locator('.message.assistant .message-meta').getByText('1 250 tokens · $0.0123', { exact: true })
+
+
+      957 |       await expect(metadata).toContainText('mock-rich-model');
+      958 |       const usage = metadata.getByText(fr ? '1\u202f250 tokens · $0.0123' : '1,250 tokens · $0.0123', { exact: true });
+    > 959 |       await expect(usage).toHaveAttribute('title', fr
+          |                           ^
+      960 |         ? '1\u202f000 en entrée · 250 en sortie · 500 lus du cache · 0 écrits dans le cache'
+      961 |         : '1,000 input · 250 output · 500 cache read · 0 cache write');
+      962 |       const writtenFile = page.locator('.files-written').getByRole('button', { name: 'src/generated.ts', exact: true });
+        at /app/e2e/visual.spec.ts:959:27
+
+    Error Context: test-results/visual-Régression-visuelle-b3f31-et-fichiers-écrits-lisibles-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/visual-Régression-visuelle-b3f31-et-fichiers-écrits-lisibles-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/visual-Régression-visuelle-b3f31-et-fichiers-écrits-lisibles-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [chromium] › e2e/visual.spec.ts:910:5 › Régression visuelle des métadonnées de message › fr-desktop-dark garde modèle, usage et fichiers écrits lisibles 
+    [chromium] › e2e/visual.spec.ts:910:5 › Régression visuelle des métadonnées de message › fr-mobile-light garde modèle, usage et fichiers écrits lisibles 
