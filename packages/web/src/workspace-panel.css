@@ -89,8 +89,10 @@
 .pdf-preview canvas { display: block; max-width: 100%; height: auto; margin: auto; background: white; }
 .pdf-preview canvas[hidden] { display: none; }
 .pdf-preview details { margin-top: .7rem; }
-@media (pointer: coarse) and (max-width: 640px) {
-  .pdf-controls { position: sticky; inset-block-start: 0; z-index: 1; background: var(--surface-panel); }
+@media (pointer: coarse) and (max-width: 640px) and (min-height: 640px) {
+  .app:not(:has(> .terminal-panel, > .pwa-status)) .pdf-controls {
+    position: sticky; inset-block-start: 0; z-index: 1; background: var(--surface-panel);
+  }
 }
 .delimited-preview table { border-collapse: collapse; font-size: .8rem; }
 .delimited-preview th, .delimited-preview td { max-width: 40rem; padding: .45rem; border: 1px solid var(--border-subtle); white-space: pre-wrap; overflow-wrap: anywhere; }
