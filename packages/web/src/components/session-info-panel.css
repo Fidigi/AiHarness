@@ -7,6 +7,7 @@
 .session-info a { color: var(--text-link); }
 @media (pointer: coarse) {
   .session-info .info-close { display: grid; place-items: center; min-width: 44px; min-height: 44px; }
+  .session-info dl { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: .75rem; overflow-wrap: anywhere; }
 }
 @media (max-width: 959px) {
   .session-info { top: 4rem; max-height: calc(100dvh - 5rem); }

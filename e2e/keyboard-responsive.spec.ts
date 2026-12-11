@@ -166,15 +166,22 @@ for (const [locale, theme, width, height] of [
     const info = page.getByRole('complementary', { name, exact: true });
     const close = info.getByRole('button', { name: fr ? 'Fermer' : 'Close', exact: true });
     await expect(close).toBeInViewport({ ratio: 1 });
-    await expect(info.locator('dd').first()).toContainText('info-close');
+    const id = info.locator('dd').first();
+    await expect(id).toContainText('info-close');
+    await close.focus();
     await page.mouse.move(0, height - 1);
     await page.screenshot({ path: testInfo.outputPath('information-close.png'), animations: 'disabled', caret: 'hide' });
     if (touch) {
       const target = (await close.boundingBox())!;
       expect(target.width).toBeGreaterThanOrEqual(44);
       expect(target.height).toBeGreaterThanOrEqual(44);
-      const firstValue = (await info.locator('dd').first().boundingBox())!;
+      const firstValue = (await id.boundingBox())!;
       expect(firstValue.x + firstValue.width).toBeLessThanOrEqual(target.x);
+      expect(await id.evaluate(element => {
+        const range = document.createRange();
+        range.selectNodeContents(element.firstChild!);
+        return range.getClientRects().length;
+      })).toBe(1);
       await page.touchscreen.tap(target.x + target.width - 2, target.y + target.height - 2);
     } else await close.press('Enter');
     await expect(info).toBeHidden();
