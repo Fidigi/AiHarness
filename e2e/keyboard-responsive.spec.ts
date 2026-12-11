@@ -137,6 +137,55 @@ for (const [locale, theme, width, height, touch] of [
   });
 });
 
+for (const [locale, theme, width, height] of [
+  ['fr', 'light', 320, 640], ['en', 'dark', 390, 844],
+  ['en', 'light', 1440, 900], ['fr', 'dark', 1440, 900],
+] as const) test.describe(`information close target ${locale} ${width}`, () => {
+  const touch = width < 960;
+  test.use({ viewport: { width, height }, hasTouch: touch, isMobile: touch });
+  test('closes the named session panel without disturbing the conversation', async ({ page }, testInfo) => {
+    const fr = locale === 'fr';
+    const api = await installMockApi(page, { sessions: [mockSession('info-close', 'Review', [
+      { role: 'assistant', content: 'Review note' },
+    ])] });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.addInitScript(({ locale, theme }) => {
+      localStorage.setItem('ai-harness-locale', locale);
+      localStorage.setItem('ai-harness-preferences-v4', JSON.stringify({ version: 4, filesOpen: false, theme }));
+    }, { locale, theme });
+    await page.goto('/chat/info-close?cwd=%2Fworkspace');
+    const address = page.url();
+    const draft = page.getByRole('textbox', { name: fr ? 'Zone de rédaction' : 'Message composer', exact: true });
+    await draft.fill('Draft — à conserver');
+    const name = fr ? 'Informations' : 'Information';
+    const toolbar = page.locator('.chat-toolbar');
+    const action = toolbar.getByRole('button', { name, exact: true });
+    const more = toolbar.getByRole('button', { name: fr ? 'Autres actions de conversation' : 'More conversation actions', exact: true });
+    if (touch) await more.press('Enter');
+    await action.press('Enter');
+    const info = page.getByRole('complementary', { name, exact: true });
+    const close = info.getByRole('button', { name: fr ? 'Fermer' : 'Close', exact: true });
+    await expect(close).toBeInViewport({ ratio: 1 });
+    await expect(info.locator('dd').first()).toContainText('info-close');
+    await page.mouse.move(0, height - 1);
+    await page.screenshot({ path: testInfo.outputPath('information-close.png'), animations: 'disabled', caret: 'hide' });
+    if (touch) {
+      const target = (await close.boundingBox())!;
+      expect(target.width).toBeGreaterThanOrEqual(44);
+      expect(target.height).toBeGreaterThanOrEqual(44);
+      const firstValue = (await info.locator('dd').first().boundingBox())!;
+      expect(firstValue.x + firstValue.width).toBeLessThanOrEqual(target.x);
+      await page.touchscreen.tap(target.x + target.width - 2, target.y + target.height - 2);
+    } else await close.press('Enter');
+    await expect(info).toBeHidden();
+    await expect(touch ? more : action).toBeFocused();
+    await expect(page).toHaveURL(address);
+    await expect(draft).toHaveValue('Draft — à conserver');
+    expect(api.requests.filter(request => request.method === 'GET' && request.path === '/api/sessions/info-close/info')).toHaveLength(1);
+    expect(api.requests.some(request => request.method === 'POST' && /^\/api\/agent\/(runs|commands)$/.test(request.path))).toBe(false);
+  });
+});
+
 test('keeps chat controls reachable when the desktop file reader narrows the conversation', async ({ page }) => {
   await page.setViewportSize({ width: 1060, height: 720 });
   const api = await installMockApi(page, { holdAgentRun: true, sessions: [mockSession('reader-narrow', 'Reader width', [

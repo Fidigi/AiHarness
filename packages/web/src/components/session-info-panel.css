@@ -5,6 +5,9 @@
 .session-info dd { min-width: 0; overflow-wrap: anywhere; }
 .session-info dd button { border: 0; color: var(--text-link); background: none; cursor: pointer; }
 .session-info a { color: var(--text-link); }
+@media (pointer: coarse) {
+  .session-info .info-close { display: grid; place-items: center; min-width: 44px; min-height: 44px; }
+}
 @media (max-width: 959px) {
   .session-info { top: 4rem; max-height: calc(100dvh - 5rem); }
 }
