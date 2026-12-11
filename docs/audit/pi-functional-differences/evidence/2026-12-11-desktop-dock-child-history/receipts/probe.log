@@ -1,0 +1,70 @@
+
+Running 2 tests using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✘  1 [chromium] › e2e/subagent-lifecycle-live.spec.ts:112:3 › native child history above the desktop dock fr/1280 (7.1s)
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✘  2 [chromium] › e2e/subagent-lifecycle-live.spec.ts:112:3 › native child history above the desktop dock en/1440 (7.1s)
+
+
+  1) [chromium] › e2e/subagent-lifecycle-live.spec.ts:112:3 › native child history above the desktop dock fr/1280 
+
+    Error: expect(received).toBeLessThanOrEqual(expected)
+
+    Expected: <= 522
+    Received:    812.828125
+
+      166 |       for (const control of [draft, pane.getByRole('log')]) {
+      167 |         const box = (await control.boundingBox())!;
+    > 168 |         expect(box.y + box.height).toBeLessThanOrEqual(dockTop);
+          |                                    ^
+      169 |       }
+      170 |       expect(await draft.evaluate(node => {
+      171 |         const box = node.getBoundingClientRect();
+        at /app/e2e/subagent-lifecycle-live.spec.ts:168:36
+
+    Error Context: test-results/subagent-lifecycle-live-na-60806-ve-the-desktop-dock-fr-1280-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/subagent-lifecycle-live-na-60806-ve-the-desktop-dock-fr-1280-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/subagent-lifecycle-live-na-60806-ve-the-desktop-dock-fr-1280-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/subagent-lifecycle-live.spec.ts:112:3 › native child history above the desktop dock en/1440 
+
+    Error: expect(received).toBeLessThanOrEqual(expected)
+
+    Expected: <= 522
+    Received:    812.828125
+
+      166 |       for (const control of [draft, pane.getByRole('log')]) {
+      167 |         const box = (await control.boundingBox())!;
+    > 168 |         expect(box.y + box.height).toBeLessThanOrEqual(dockTop);
+          |                                    ^
+      169 |       }
+      170 |       expect(await draft.evaluate(node => {
+      171 |         const box = node.getBoundingClientRect();
+        at /app/e2e/subagent-lifecycle-live.spec.ts:168:36
+
+    Error Context: test-results/subagent-lifecycle-live-na-809a1-ve-the-desktop-dock-en-1440-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/subagent-lifecycle-live-na-809a1-ve-the-desktop-dock-en-1440-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/subagent-lifecycle-live-na-809a1-ve-the-desktop-dock-en-1440-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [chromium] › e2e/subagent-lifecycle-live.spec.ts:112:3 › native child history above the desktop dock fr/1280 
+    [chromium] › e2e/subagent-lifecycle-live.spec.ts:112:3 › native child history above the desktop dock en/1440 
