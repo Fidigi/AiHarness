@@ -1562,24 +1562,25 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout }: C
       return;
     }
     setCommandRun(started.data);
-    const controller = new AbortController();
+    const commandId = started.data.id, controller = new AbortController();
     try {
-      for await (const record of streamCommandEvents(started.data.id, 0, controller.signal)) {
-        if (record.snapshot) setCommandRun(record.snapshot);
-        if (record.event?.type === 'output') {
-          setCommandRun(previous => previous ? {
+      for await (const { snapshot, event } of streamCommandEvents(commandId, 0, controller.signal)) {
+        if (snapshot) setCommandRun(snapshot);
+        if (event?.type === 'output') {
+          // The opening snapshot may already include output replayed from zero.
+          setCommandRun(previous => previous?.id === commandId && event.sequence > previous.lastSequence ? {
             ...previous,
-            output: `${previous.output}${record.event?.data.chunk ?? ''}`,
-            truncated: previous.truncated || Boolean(record.event?.data.truncated),
-            lastSequence: record.event!.sequence,
+            output: `${previous.output}${event.data.chunk ?? ''}`,
+            truncated: previous.truncated || Boolean(event.data.truncated),
+            lastSequence: event.sequence,
           } : previous);
         }
-        if (record.event && ['exit', 'error', 'cancelled'].includes(record.event.type)) {
+        if (event && ['exit', 'error', 'cancelled'].includes(event.type)) {
           setCommandRun(previous => previous ? {
             ...previous,
-            status: record.event!.type === 'cancelled' ? 'cancelled'
-              : record.event!.type === 'error' || Number(record.event!.data.exitCode) !== 0 ? 'failed' : 'completed',
-            exitCode: typeof record.event!.data.exitCode === 'number' ? record.event!.data.exitCode : previous.exitCode,
+            status: event.type === 'cancelled' ? 'cancelled'
+              : event.type === 'error' || Number(event.data.exitCode) !== 0 ? 'failed' : 'completed',
+            exitCode: typeof event.data.exitCode === 'number' ? event.data.exitCode : previous.exitCode,
           } : previous);
           controller.abort();
           window.setTimeout(() => void getSession(sessionId).then(result => {

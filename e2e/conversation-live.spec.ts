@@ -4,7 +4,7 @@ import { createServer, type ServerResponse } from 'node:http';
 import { access, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { JsonlSessionStore, SessionManager, type AgentRunSnapshot, type Message } from '@ai-harness/core';
+import { JsonlSessionStore, SessionManager, type AgentRunSnapshot, type Message, type ShellCommandSnapshot } from '@ai-harness/core';
 import { getSessionManager, start, stop } from '../packages/server/dist/index.js';
 import { expect, test as budgetTest, type Page } from './fixtures/test-budget';
 import { reserveQuota } from './fixtures/api-budget';
@@ -729,18 +729,36 @@ test('native phone command Stop cancels only the explicit shell command even wit
   const modelStop = page.getByRole('button', { name: 'Stop model', exact: true });
   await expect(modelStop).toBeVisible();
   const composer = page.getByRole('textbox', { name: 'Message composer', exact: true });
-  const commandText = "printf 'running é'; sleep 30";
+  const commandText = `printf 'running é'; while [ ! -f '${key}-command-tail' ]; do sleep 0.05; done; printf ' + tail'; sleep 30`;
+  const output = 'running é + tail';
+  let releaseEvents!: () => void;
+  const eventGate = new Promise<void>(resolve => { releaseEvents = resolve; });
+  await page.route('**/api/agent/commands/*/events?*', async route => {
+    await eventGate;
+    await route.continue();
+  });
   await composer.fill(`!!${commandText}`);
   const stylesheetFailure = page.waitForEvent('requestfailed', { predicate: r => /\/assets\/command-run-card-[^/]+\.css$/.test(r.url()) });
   const admitted = page.waitForResponse(r => r.request().method() === 'POST' && new URL(r.url()).pathname === '/api/agent/commands');
-  await page.getByRole('button', { name: 'Queue', exact: true }).click();
-  const response = await admitted;
-  expect(response.status()).toBe(202);
-  const command = await response.json();
-  expect(command).toMatchObject({ command: commandText, sessionId: id, cwd, excludedFromContext: true });
+  let command: ShellCommandSnapshot;
+  try {
+    await page.getByRole('button', { name: 'Queue', exact: true }).click();
+    const response = await admitted;
+    expect(response.status()).toBe(202);
+    command = await response.json();
+    expect(command).toMatchObject({ command: commandText, sessionId: id, cwd, excludedFromContext: true });
+    expect(command.lastSequence).toBe(0);
+    // Force the opening snapshot to include output that is also replayed from zero.
+    await expect.poll(async () => {
+      const snapshot = await (await page.request.get(`${base}/api/agent/commands/${command.id}`)).json();
+      return { output: snapshot.output, lastSequence: snapshot.lastSequence };
+    }).toEqual({ output: 'running é', lastSequence: 1 });
+  } finally { releaseEvents(); }
   const card = page.locator('.command-run');
   await expect(card.locator('code')).toHaveText(`$ ${commandText}`);
-  await expect(card.locator('pre')).toHaveText('running é');
+  await expect(card.locator('pre')).toContainText('running é');
+  await gate(key + '-command-tail');
+  await expect(card.locator('pre')).toHaveText(output);
   await stylesheetFailure;
   const stop = card.getByRole('button', { name: 'Stop command', exact: true });
   const cancelled = page.waitForResponse(r => r.request().method() === 'DELETE' && new URL(r.url()).pathname === `/api/agent/commands/${command.id}`);
@@ -759,7 +777,7 @@ test('native phone command Stop cancels only the explicit shell command even wit
   await page.getByRole('button', { name: 'Afficher ou masquer la navigation', exact: true }).click();
   const saved = page.locator('.message.command');
   await expect(saved.locator('.message-role')).toHaveText(commandText);
-  await expect(saved.locator('pre')).toHaveText('running é');
+  await expect(saved.locator('pre')).toHaveText(output);
   await expect(saved.locator('footer')).toContainText('Code de sortie : 130');
 });
 
