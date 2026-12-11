@@ -876,11 +876,27 @@ for (const [locale, theme, width, height, reduced] of [['fr', 'light', 320, 640,
         let requested = false;
         await page.route(panelAsset, async route => { requested = true; await held; await route.continue(); }, { times: 1 });
         try {
-          await files.tap();
+          await files.press('Enter');
           const pending = page.locator('.workspace-panel-loading');
           await expect(pending.getByRole('status')).toBeVisible();
           await expect.poll(() => requested).toBe(true);
-          await pending.getByRole('button', { name: fr ? 'Annuler' : 'Cancel', exact: true }).focus();
+          await expect(files).toBeFocused();
+          const cancel = pending.getByRole('button', { name: fr ? 'Annuler' : 'Cancel', exact: true });
+          const close = pending.getByRole('button', { name: fr ? 'Fermer' : 'Close', exact: true });
+          const tabOrder: string[] = [];
+          let reachedClose = false;
+          for (let i = 0; i < 16; i++) {
+            await page.keyboard.press('Tab');
+            tabOrder.push(await page.evaluate(() => {
+              const element = document.activeElement;
+              return element?.getAttribute('aria-label') || (element instanceof HTMLButtonElement ? element.textContent?.trim() : '') || element?.tagName || '';
+            }));
+            if (await close.evaluate(element => element === document.activeElement)) reachedClose = true;
+            if (await cancel.evaluate(element => element === document.activeElement)) break;
+          }
+          await writeFile(testInfo.outputPath('pending-files-tab-order.json'), JSON.stringify(tabOrder, null, 2));
+          expect(reachedClose, `Tab order from Files: ${tabOrder.join(' → ')}`).toBe(true);
+          await expect(cancel).toBeFocused();
           await page.screenshot({ path: testInfo.outputPath('pending-files-escape.png'), animations: 'disabled', caret: 'hide' });
           await page.keyboard.press('Escape');
           await expect(pending).toHaveCount(0);
