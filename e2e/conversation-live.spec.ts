@@ -833,13 +833,17 @@ test('native phone pending queue recall and clear leave the held model running',
   expect(calls.get(key)).toBe(1);
 });
 
-for (const [locale, theme, width, height, reconnect] of [
-  ['fr', 'light', 390, 844, false], ['en', 'dark', 1280, 900, false], ['fr', 'light', 390, 844, true],
+for (const [locale, theme, width, height, condition] of [
+  ['fr', 'light', 390, 844, ''], ['en', 'dark', 1280, 900, ''],
+  ['fr', 'light', 390, 844, ' across reconnect'], ['fr', 'light', 390, 844, ' with reduced viewport'],
 ] as const) {
-  test.describe(`native dock queue delivery ${locale}/${width}${reconnect ? ' across reconnect' : ''}`, () => {
+  test.describe(`native dock queue delivery ${locale}/${width}${condition}`, () => {
     const fr = locale === 'fr';
+    const reconnect = condition === ' across reconnect';
+    const reduced = condition === ' with reduced viewport';
     test.use({ viewport: { width, height }, hasTouch: fr, isMobile: fr });
     test('delivers two follow-ups in order on normal completion without sending the draft', async ({ page }, testInfo) => {
+      if (reduced) await installViewportSignals(page);
       const { id, key, connections } = await begin(page, 'queued');
       let terminalId: string | undefined;
       try {
@@ -883,6 +887,22 @@ for (const [locale, theme, width, height, reconnect] of [
         const wireUsers = () => userTexts(JSON.parse(promptBodies.get(key)!).messages);
         const initial = `queued:${key}`;
         expect(wireUsers()).toEqual([initial]);
+        const chat = page.locator('.chat-view');
+        const assertReducedDraft = async () => {
+          await expect(chat).toHaveAttribute('data-mobile-keyboard', 'true');
+          await expect(draft).toBeFocused();
+          const box = (await draft.boundingBox())!;
+          expect(box.y).toBeGreaterThanOrEqual(16);
+          expect(box.y + box.height).toBeLessThanOrEqual(16 + 505);
+          expect(await draft.evaluate(element => {
+            const rect = element.getBoundingClientRect();
+            return document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2) === element;
+          })).toBe(true);
+        };
+        if (reduced) {
+          await signals(page, { height: 505, offsetTop: 16 });
+          await assertReducedDraft();
+        }
         await capture('two-pending');
         for (const [index, content] of followUps.entries()) {
           if (reconnect && index === 0) {
@@ -917,6 +937,7 @@ for (const [locale, theme, width, height, reconnect] of [
           await expect(pane.getByRole('button', { name: content, exact: true })).toHaveCount(0);
           await expect(draft).toHaveValue(unsent);
           await expect(draft).toBeFocused();
+          if (reduced) await assertReducedDraft();
           if (index === 0) {
             await expect(pane.getByRole('button', { name: followUps[1], exact: true })).toBeVisible();
             await capture('one-pending');
@@ -939,7 +960,19 @@ for (const [locale, theme, width, height, reconnect] of [
         expect(calls.get(key)).toBe(3);
         const queueWrite = `POST /api/agent/runs/${run.id}/queue`;
         expect(writes).toEqual([queueWrite, queueWrite]);
+        if (reduced) await assertReducedDraft();
         await capture('completed');
+        if (reduced) {
+          await signals(page, { height, offsetTop: 0 });
+          await expect(chat).not.toHaveAttribute('data-mobile-keyboard', 'true');
+          await expect(draft).toBeFocused();
+          await expect(draft).toHaveValue(unsent);
+          await expect(page).toHaveURL(address);
+          expect(await xterm?.evaluate(element => element.isConnected)).toBe(true);
+          expect((await draft.boundingBox())!.y + (await draft.boundingBox())!.height).toBeLessThanOrEqual((await dock.boundingBox())!.y);
+          expect(writes).toEqual([queueWrite, queueWrite]);
+          await capture('restored');
+        }
       } finally {
         await Promise.all([1, 2, 3].map(attempt => gate(`${key}-finish-${attempt}`)));
         if (terminalId) await page.request.delete(`${base}/api/terminals/${terminalId}`);
