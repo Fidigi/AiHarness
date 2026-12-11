@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import os from 'node:os';
 import path from 'node:path';
 import { start, stop } from '../packages/server/dist/index.js';
-import { expect, test, reserveReadBudget } from './fixtures/test-budget';
+import { expect, test, reserveReadBudget, type Route } from './fixtures/test-budget';
 
 for (const scene of [{ locale: 'en', width: 1280 }, { locale: 'fr', width: 390 }] as const) {
   test.describe(`native PTY lifetime ${scene.locale}/${scene.width}`, () => {
@@ -159,8 +159,21 @@ for (const scene of [{ locale: 'en', width: 1280 }, { locale: 'fr', width: 390 }
           await expect(panel.locator('.xterm-rows')).toContainText('TAIL_OFFLINE');
           expect(created).toEqual([id]);
           await panel.locator('.xterm').evaluate(node => node.setAttribute('data-resize-witness', 'same-terminal'));
+          let heldPanel: Route | undefined;
+          await page.route(/\/assets\/WorkspacePanel-[^/]+\.js$/, route => { heldPanel = route; });
           await page.evaluate(() => window.dispatchEvent(new Event('aih-show-files')));
           const workspaceFiles = page.getByRole('region', { name: 'Workspace explorer', exact: true });
+          await expect(workspaceFiles.getByRole('status')).toHaveText('Loading the file pane…');
+          await expect.poll(() => Boolean(heldPanel)).toBe(true);
+          await page.mouse.move(0, 0);
+          await page.screenshot({ path: testInfo.outputPath('desktop-pending-files-dock.png'), animations: 'disabled', caret: 'hide' });
+          for (const control of [draft, page.getByRole('button', { name: 'Send', exact: true }), workspaceFiles.getByRole('button', { name: 'Cancel', exact: true })]) {
+            const box = (await control.boundingBox())!;
+            expect(box.y + box.height).toBeLessThanOrEqual(dockTop);
+            await control.click({ trial: true });
+          }
+          expect(reviewReads).toBe(0);
+          await heldPanel!.continue();
           await workspaceFiles.getByRole('button', { name: 'review.txt', exact: true }).click();
           const reader = page.getByRole('complementary', { name: 'File reader', exact: true });
           await expect(reader.getByRole('tab', { name: 'review.txt', selected: true })).toBeVisible();

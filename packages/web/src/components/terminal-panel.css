@@ -78,8 +78,8 @@
 }
 
 @media (min-width: 960px) and (min-height: 640px) {
-  .app:has(.chat-view):has(> .terminal-panel):not(:has(.viewer-expanded, .workspace-panel-loading, .pwa-status, .side-chat-panel)) {
-    & > :is(main, .workspace-panel) { margin-bottom: var(--terminal-dock-height); }
+  .app:has(.chat-view):has(> .terminal-panel):not(:has(.viewer-expanded, .pwa-status, .side-chat-panel)) {
+    & > :is(main, .workspace-panel, .workspace-panel-loading) { margin-bottom: var(--terminal-dock-height); }
     @media (max-width: 1199px) and (min-height: 800px) {
       &:has(> .workspace-panel.viewer-open) { --terminal-dock-height: clamp(220px, 34dvh, 440px); }
     }
