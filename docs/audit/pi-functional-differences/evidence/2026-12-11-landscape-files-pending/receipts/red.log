@@ -1,0 +1,47 @@
+
+Running 1 test using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✘  1 [chromium] › e2e/terminal-lifecycle-live.spec.ts:12:5 › native PTY lifetime fr/390 › owns Unicode paste, reconnect, exit, expired IDs and independent workspace restoration (2.5s)
+
+
+  1) [chromium] › e2e/terminal-lifecycle-live.spec.ts:12:5 › native PTY lifetime fr/390 › owns Unicode paste, reconnect, exit, expired IDs and independent workspace restoration 
+
+    Error: expect(received).toBeLessThanOrEqual(expected)
+
+    Expected: <= 284
+    Received:    844
+
+      163 |             await page.screenshot({ path: testInfo.outputPath('landscape-pending-files-dock.png'), animations: 'disabled', caret: 'hide' });
+      164 |             const pendingBox = (await waiting.boundingBox())!, landscapeDock = (await panel.boundingBox())!;
+    > 165 |             expect(landscapeDock.x + landscapeDock.width).toBeLessThanOrEqual(pendingBox.x);
+          |                                                           ^
+      166 |             for (const control of [cancel, hide]) {
+      167 |               await expect(control).toBeInViewport({ ratio: 1 });
+      168 |               expect(await control.evaluate(element => {
+        at /app/e2e/terminal-lifecycle-live.spec.ts:165:59
+
+    Error: page.waitForResponse: Test ended.
+
+      147 |           const cancel = waiting.getByRole('button', { name: 'Annuler', exact: true });
+      148 |           const inputCountBeforeCancel = inputs.length;
+    > 149 |           const loaded = page.waitForResponse(response => panelAsset.test(response.url()));
+          |                               ^
+      150 |           try {
+      151 |             await page.screenshot({ path: testInfo.outputPath('phone-pending-files-dock.png'), animations: 'disabled', caret: 'hide' });
+      152 |             expect((await waiting.boundingBox())!.y + (await waiting.boundingBox())!.height).toBeLessThanOrEqual(dockTop);
+        at /app/e2e/terminal-lifecycle-live.spec.ts:149:31
+
+    Error Context: test-results/terminal-lifecycle-live-na-41553-ndent-workspace-restoration-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/terminal-lifecycle-live-na-41553-ndent-workspace-restoration-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/terminal-lifecycle-live-na-41553-ndent-workspace-restoration-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/terminal-lifecycle-live.spec.ts:12:5 › native PTY lifetime fr/390 › owns Unicode paste, reconnect, exit, expired IDs and independent workspace restoration 
