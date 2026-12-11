@@ -168,12 +168,7 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost }: { isOpe
   const [diff, setDiff] = useState('');
   const [diffBinary, setDiffBinary] = useState(false);
   const [diffFailed, setDiffFailed] = useState(false);
-  const searchInput = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState('');
-  const clearSearch = () => {
-    searchInput.current?.focus({ preventScroll: true });
-    setQuery('');
-  };
   const [searchResult, setSearchResult] = useState<{ scope: string; query: string; files: string[]; failed: boolean }>();
   const [viewerWidth, setViewerWidth] = useState(520);
   const [viewerMaxWidth, setViewerMaxWidth] = useState(() => Math.max(360, Math.min(1200, window.innerWidth * .65)));
@@ -588,9 +583,12 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost }: { isOpe
       {!workspaceOperationTrusted ? <p className="panel-empty">{t('files.trustRequired')}</p> : (
         <>
           <div className="file-toolbar">
-            <input ref={searchInput} type="search" value={query} onChange={event => setQuery(event.target.value)}
+            <input type="search" value={query} onChange={event => setQuery(event.target.value)}
               placeholder={t('files.search')} aria-label={t('files.search')} />
-            {query && <button onClick={clearSearch} aria-label={t('files.clearSearch')}><Icon name="close" /></button>}
+            {query && <button onClick={() => {
+              explorerRef.current?.querySelector<HTMLInputElement>('.file-toolbar input')?.focus({ preventScroll: true });
+              setQuery('');
+            }} aria-label={t('files.clearSearch')}><Icon name="close" /></button>}
           </div>
             {uploadProgress && <div className="upload-progress" role="status" aria-live="polite">
               <progress max={Math.max(1, uploadProgress.totalBytes)} value={uploadProgress.loadedBytes}
