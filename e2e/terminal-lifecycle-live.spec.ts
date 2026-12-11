@@ -126,6 +126,9 @@ for (const scene of [{ locale: 'en', width: 1280 }, { locale: 'fr', width: 390 }
           await panel.getByRole('button', { name: 'CTRL', exact: true }).tap(); await page.keyboard.type('d');
         } else await textarea.press('Control+d');
         await expect(panel.locator('header small')).toContainText('exit 7');
+        const firstTerminal = panel.getByRole('button', { name: 'Terminal 1', exact: true });
+        await expect(firstTerminal).toHaveAttribute('aria-current', 'true');
+        await expect(firstTerminal).toHaveAccessibleDescription(fr ? 'Échec' : 'Failed');
         expect((await page.request.get(`${base}/api/terminals/${id}`)).status()).toBe(200);
 
         let secondId: string;
@@ -168,6 +171,11 @@ for (const scene of [{ locale: 'en', width: 1280 }, { locale: 'fr', width: 390 }
           secondId = (await (await response).json() as { id: string }).id;
           await expect(panel.locator('.xterm-rows')).toContainText(/[$#]/);
         }
+        const secondTerminal = panel.getByRole('button', { name: 'Terminal 2', exact: true });
+        await expect(secondTerminal).toHaveAttribute('aria-current', 'true');
+        await expect(secondTerminal).toHaveAccessibleDescription(fr ? 'En cours' : 'Running');
+        await expect(firstTerminal).not.toHaveAttribute('aria-current');
+        await expect(firstTerminal).toHaveAccessibleDescription(fr ? 'Échec' : 'Failed');
         const count = created.length;
         expect((await page.request.delete(`${base}/api/terminals/${secondId!}`)).status()).toBe(200);
         await expect(panel.getByRole('alert')).toContainText(fr ? 'Ce terminal n’est plus disponible' : 'This terminal is no longer available');

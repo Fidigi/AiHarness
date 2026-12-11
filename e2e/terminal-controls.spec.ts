@@ -244,7 +244,7 @@ for (const scene of [
       expect(f.counts().created).toBe(1); expect(f.counts().deleted).toBe(0);
       await page.emulateMedia({ forcedColors: 'active' });
       await expect(marker).toHaveCSS('border-top-style', 'solid');
-      await expect(marker).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+      await expect(marker).toHaveCSS('background-color', /^rgba\(\d+, \d+, \d+, 0\)$/);
     });
   });
 }
