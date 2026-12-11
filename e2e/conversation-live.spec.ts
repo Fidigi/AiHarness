@@ -704,16 +704,18 @@ test('native phone command Stop cancels only the explicit shell command even wit
   const modelStop = page.getByRole('button', { name: 'Stop model', exact: true });
   await expect(modelStop).toBeVisible();
   const composer = page.getByRole('textbox', { name: 'Message composer', exact: true });
-  await composer.fill('!!sleep 30');
+  const commandText = "printf 'running é'; sleep 30";
+  await composer.fill(`!!${commandText}`);
   const stylesheetFailure = page.waitForEvent('requestfailed', { predicate: r => /\/assets\/command-run-card-[^/]+\.css$/.test(r.url()) });
   const admitted = page.waitForResponse(r => r.request().method() === 'POST' && new URL(r.url()).pathname === '/api/agent/commands');
   await page.getByRole('button', { name: 'Queue', exact: true }).click();
   const response = await admitted;
   expect(response.status()).toBe(202);
   const command = await response.json();
-  expect(command).toMatchObject({ command: 'sleep 30', sessionId: id, cwd, excludedFromContext: true });
+  expect(command).toMatchObject({ command: commandText, sessionId: id, cwd, excludedFromContext: true });
   const card = page.locator('.command-run');
-  await expect(card).toContainText('$ sleep 30');
+  await expect(card.locator('code')).toHaveText(`$ ${commandText}`);
+  await expect(card.locator('pre')).toHaveText('running é');
   await stylesheetFailure;
   const stop = card.getByRole('button', { name: 'Stop command', exact: true });
   const cancelled = page.waitForResponse(r => r.request().method() === 'DELETE' && new URL(r.url()).pathname === `/api/agent/commands/${command.id}`);
@@ -725,6 +727,15 @@ test('native phone command Stop cancels only the explicit shell command even wit
   await gate(key + '-finish');
   await expect(page.getByText('Canonical reading complete.', { exact: false })).toBeVisible();
   expect(calls.get(key)).toBe(1);
+  await expect.poll(async () => (await (await page.request.get(`${base}/api/sessions/${id}`)).json()).commands?.[0]?.exitCode).toBe(130);
+  await page.reload();
+  await page.getByRole('button', { name: 'Toggle navigation', exact: true }).click();
+  await page.locator('.language-selector select').selectOption('fr');
+  await page.getByRole('button', { name: 'Afficher ou masquer la navigation', exact: true }).click();
+  const saved = page.locator('.message.command');
+  await expect(saved.locator('.message-role')).toHaveText(commandText);
+  await expect(saved.locator('pre')).toHaveText('running é');
+  await expect(saved.locator('footer')).toContainText('Code de sortie : 130');
 });
 
 test('family opens the empty native side pane without creating a conversation or stopping the parent', async ({ page }) => {
