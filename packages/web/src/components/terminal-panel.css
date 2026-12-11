@@ -26,7 +26,7 @@
   background: var(--surface-raised);
 }
 
-.terminal-panel > header .terminal-switcher { display: flex; flex: 1; min-width: 0; align-self: stretch; }
+.terminal-panel > header .terminal-switcher { --terminal-add-width: 40px; container-type: inline-size; display: flex; flex: 1; min-width: 0; align-self: stretch; }
 .terminal-panel > header nav {
   min-width: 0;
   display: flex;
@@ -36,8 +36,8 @@
 .terminal-panel > header nav > div {
   display: flex;
   flex: 0 0 auto;
-  /* Give the strip room to reveal both edges at fractional scroll positions. */
-  max-width: calc(100% - 2px);
+  /* Bound the row by the available budget, not the strip's intrinsic width. */
+  max-width: calc(100cqw - var(--terminal-add-width) - 2px);
   align-items: center;
   border-right: 1px solid var(--border-subtle);
 }
@@ -48,7 +48,7 @@
 .terminal-panel > header nav > div > button:first-child { display: flex; align-items: center; gap: .45rem; }
 .terminal-panel > header nav > div > button:last-child { flex: 0 0 auto; padding-inline: .35rem; color: var(--text-secondary); }
 .terminal-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.terminal-panel > header .terminal-add { flex: 0 0 auto; min-width: 40px; font-size: 1.1rem; }
+.terminal-panel > header .terminal-add { flex: 0 0 auto; min-width: var(--terminal-add-width); font-size: 1.1rem; }
 .terminal-panel > header > div:last-child { display: flex; flex: 0 0 auto; align-items: center; padding-right: .25rem; }
 .terminal-panel > header small { max-width: 250px; overflow: hidden; color: var(--text-secondary); text-overflow: ellipsis; white-space: nowrap; }
 .terminal-status { flex: 0 0 auto; width: 7px; height: 7px; border-radius: 50%; background: var(--text-secondary); }
@@ -73,7 +73,8 @@
 .terminal-empty button { min-height: 40px; padding: .45rem .7rem; border: 1px solid var(--border-control); border-radius: 5px; color: var(--text-primary); background: var(--surface-raised); cursor: pointer; }
 
 @media (pointer: coarse) {
-  .terminal-panel > header :is(button, .terminal-add, .terminal-theme) { min-width: 44px; min-height: 44px; }
+  .terminal-panel > header .terminal-switcher { --terminal-add-width: 44px; }
+  .terminal-panel > header :is(button, .terminal-theme) { min-width: 44px; min-height: 44px; }
 }
 
 @media (max-width: 959px) {
