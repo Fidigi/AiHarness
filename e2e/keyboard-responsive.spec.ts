@@ -384,8 +384,13 @@ for (const [locale, width, height, theme] of [
     await expect(actions).toBeInViewport({ ratio: 1 });
     expect(await page.evaluate(() => getSelection()?.toString())).toBe(word);
     if (touch) {
+      for (const action of [ask, actions.getByRole('button', { name: fr ? 'Nouveau chat' : 'New chat', exact: true })]) {
+        const target = (await action.boundingBox())!;
+        expect(target.width).toBeGreaterThanOrEqual(44);
+        expect(target.height).toBeGreaterThanOrEqual(44);
+      }
       const target = (await ask.boundingBox())!;
-      await page.touchscreen.tap(target.x + 2, target.y + target.height / 2);
+      await page.touchscreen.tap(target.x + target.width / 2, target.y + target.height - 2);
     } else await ask.press('Enter');
     await expect(draft).toHaveValue(`Draft — à conserver\n\n> ${word}\n\n`);
     await expect(draft).toBeFocused();
