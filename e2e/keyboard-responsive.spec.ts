@@ -89,6 +89,102 @@ test('aligns the desktop composer with the reading column without stretching the
 for (const [locale, theme, width, height] of [
   ['fr', 'light', 320, 640], ['en', 'dark', 390, 844],
   ['en', 'light', 1440, 900], ['fr', 'dark', 1440, 900],
+] as const) test.describe(`compact shell states ${locale}/${width}`, () => {
+  const phone = width < 960, fr = locale === 'fr';
+  test.use({ viewport: { width, height }, hasTouch: phone, isMobile: phone });
+  test('keeps shell actions contextual across empty, held and refused turns', async ({ page }, testInfo) => {
+    const id = 'compact-shell', title = fr ? 'Revue du projet' : 'Project review';
+    const diagnostic = 'Synthetic provider refused this turn — été.';
+    const api = await installMockApi(page, { sessions: [mockSession(id, title)],
+      fileManagerAvailable: true, stream: [{ type: 'error', content: diagnostic }] });
+    await page.addInitScript(({ locale, theme }) => {
+      localStorage.setItem('ai-harness-locale', locale);
+      localStorage.setItem('ai-harness-preferences-v4', JSON.stringify({ version: 4, filesOpen: false, sidebarVisible: true,
+        theme, contentWidth: 1200, fontSize: 18 }));
+    }, { locale, theme });
+    const gate = Promise.withResolvers<void>();
+    await page.route(`**/api/agent/sessions/${id}/events?*`, async route => {
+      if (api.requests.some(request => request.method === 'POST' && request.path === '/api/agent/runs')) await gate.promise;
+      await route.fallback();
+    });
+    const capture = (name: string) => page.screenshot({ path: testInfo.outputPath(`${name}.png`), animations: 'disabled', caret: 'hide' });
+    try {
+      await page.goto(`/chat/${id}?cwd=%2Fworkspace`);
+      const address = page.url();
+      const nav = page.locator('.sidebar');
+      const navigation = page.getByRole('button', { name: fr ? 'Afficher ou masquer la navigation' : 'Toggle navigation', exact: true });
+      const draft = page.getByRole('textbox', { name: fr ? 'Zone de rédaction' : 'Message composer', exact: true });
+      const send = page.getByRole('button', { name: fr ? 'Envoyer' : 'Send', exact: true });
+      const stop = page.getByRole('button', { name: fr ? 'Arrêter le modèle' : 'Stop model', exact: true });
+      const log = page.getByRole('log');
+      const workspaceActions = nav.getByRole('button', { name: fr ? 'Actions de l’espace de travail' : 'Workspace actions', exact: true });
+      const organization = nav.locator('.sidebar-organisation');
+      const utilities = nav.locator('#workspace-utilities');
+      const chrome = async () => {
+        await expect(page.locator('.chat-toolbar')).toContainText(title);
+        await expect(page.locator('.chat-toolbar')).toContainText('/workspace');
+        expect(await page.locator('html').evaluate(node => {
+          const styles = getComputedStyle(node);
+          return { width: styles.getPropertyValue('--content-width'), font: styles.getPropertyValue('--base-font-size'),
+            overflow: node.scrollWidth > innerWidth };
+        })).toEqual({ width: '1200px', font: '18px', overflow: false });
+        await expect(organization).not.toHaveAttribute('open', '');
+        await expect(utilities).toBeHidden();
+        await expect(page).toHaveURL(address);
+      };
+      await expect(log.getByRole('article')).toHaveCount(0);
+      await expect(send).toBeDisabled();
+      await expect(stop).toHaveCount(0);
+      await chrome();
+      await capture('shell-empty');
+      if (phone) await navigation.tap();
+      await expect(workspaceActions).toBeVisible();
+      await workspaceActions.press('Enter');
+      await expect(workspaceActions).toHaveAttribute('aria-expanded', 'true');
+      await expect(utilities.locator('.workspace-new-tab')).toHaveAttribute('target', '_blank');
+      await expect(utilities.locator('.workspace-file-manager')).toBeVisible();
+      await expect(utilities.locator('.workspace-linked-directories')).toBeVisible();
+      await capture('shell-context');
+      await page.keyboard.press('Escape');
+      await expect(workspaceActions).toBeFocused();
+      await expect(workspaceActions).toHaveAttribute('aria-expanded', 'false');
+      if (phone) await navigation.tap();
+      const sent = 'Run the disposable review';
+      await draft.fill(sent);
+      if (phone) await send.tap(); else await send.press('Enter');
+      await expect(stop).toBeInViewport({ ratio: 1 });
+      await expect(log).toHaveAttribute('aria-busy', 'true');
+      await expect(log).toContainText(sent);
+      const parked = 'Unsent after admission — été';
+      await draft.fill(parked);
+      await chrome();
+      await capture('shell-busy');
+      gate.resolve();
+      const notices = page.locator('.status-center');
+      await expect(notices).toContainText(diagnostic);
+      await expect(stop).toHaveCount(0);
+      await expect(send).toBeEnabled();
+      for (const control of [draft, send]) expect(await control.evaluate(element => {
+        const box = element.getBoundingClientRect();
+        return element.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+      })).toBe(true);
+      await expect(draft).toHaveValue(parked);
+      await chrome();
+      await capture('shell-error');
+      const dismiss = notices.getByRole('button', { name: fr ? 'Fermer' : 'Close', exact: true });
+      if (phone) await dismiss.tap(); else await dismiss.press('Enter');
+      await expect(notices).not.toContainText(diagnostic);
+      await expect(log.getByText(sent, { exact: true })).toBeVisible();
+      await expect(draft).toHaveValue(parked);
+      expect(api.requests.filter(request => request.method === 'POST' && request.path === '/api/agent/runs')).toHaveLength(1);
+      expect(api.requests.some(request => request.path.endsWith('/stop') || request.method === 'PATCH')).toBe(false);
+    } finally { gate.resolve(); }
+  });
+});
+
+for (const [locale, theme, width, height] of [
+  ['fr', 'light', 320, 640], ['en', 'dark', 390, 844],
+  ['en', 'light', 1440, 900], ['fr', 'dark', 1440, 900],
 ] as const) test.describe(`complete conversation toolbar ${locale}/${width}`, () => {
   const phone = width < 960, fr = locale === 'fr';
   test.use({ viewport: { width, height }, hasTouch: phone, isMobile: phone });
