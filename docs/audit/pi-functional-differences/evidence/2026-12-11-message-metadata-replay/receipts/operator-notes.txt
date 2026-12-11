@@ -1,0 +1,1 @@
+The first fresh-replay launch never reached Docker (host shell exit 2: trailing &;). The first adopted manifest comparison preceded completion of the hash export (host cmp exit 1: empty file); the completed export matches all 140 files.
