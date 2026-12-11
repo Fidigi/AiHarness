@@ -101,7 +101,6 @@ const ChildHistoryPanel = lazy(() => import('./SubagentPanel').then(module => ({
 const SessionInfoPanel = lazy(() => import('./SessionInfoPanel'));
 const SessionHistory = lazy(() => import('./SessionHistory'));
 const ConversationMinimap = lazy(() => import('./ConversationMinimap'));
-const CommandRunCard = lazy(() => import('./CommandRunCard'));
 const ConversationActions = lazy(() => import('./ConversationActions').catch(() => ({ default: () => {
   const { t } = useI18n();
   return <span role="alert">{t('chat.actionsUnavailable')}</span>;
@@ -2290,9 +2289,17 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout }: C
       {selection && <Suspense fallback={null}><SelectionActions capture={selection} view={interactionView}
         setCapture={setSelection} onQuote={quoteSelection} /></Suspense>}
 
-      {commandRun && <Suspense fallback={null}><CommandRunCard run={commandRun} stop={() => void cancelCommand(commandRun.id).then(result => {
-        if (result.success && result.data) setCommandRun(result.data);
-      })} /></Suspense>}
+      {commandRun && (
+        <section className="command-run" aria-live="polite">
+          <header><code>$ {commandRun.command}</code><span>{commandRun.status}</span>
+            {commandRun.status === 'running' && <button onClick={() => void cancelCommand(commandRun.id).then(result => {
+              if (result.success && result.data) setCommandRun(result.data);
+            })}>{t('chat.stop.command')}</button>}
+          </header>
+          <pre>{commandRun.output || t('chat.commandWaiting')}</pre>
+          <footer>{commandRun.exitCode === undefined ? '' : `exit ${commandRun.exitCode}`}{commandRun.excludedFromContext ? ` · ${t('chat.commandExcluded')}` : ` · ${t('chat.commandIncluded')}`}</footer>
+        </section>
+      )}
 
       {active && currentRun && (currentRun.steerQueue.length > 0 || currentRun.followUpQueue.length > 0) && (
         <div className="agent-queues" role="region" aria-label={t('chat.queues')}>
