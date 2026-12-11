@@ -147,7 +147,7 @@
           padding-bottom: 0;
           > .message.assistant:nth-last-child(2) {
             margin-bottom: 0;
-            & .message-copy-status { flex-basis: auto; }
+            .message-copy-status { flex: initial; }
           }
         }
         & .agent-queues {

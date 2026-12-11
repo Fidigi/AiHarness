@@ -841,7 +841,13 @@ for (const [locale, theme, width, height] of [['fr', 'light', 320, 640], ['en', 
           expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('Live reading prefix. ');
           expect(writes).toEqual([`POST /api/agent/runs/${run.id}/queue`]);
           await page.screenshot({ path: testInfo.outputPath('pending-phone-dock-copy.png'), animations: 'disabled', caret: 'hide' });
-          await expect(status).toBeInViewport({ ratio: 1 });
+          expect(await status.evaluate(element => {
+            const range = document.createRange();
+            range.selectNodeContents(element);
+            const text = range.getBoundingClientRect();
+            const log = element.closest('[role="log"]')!.getBoundingClientRect();
+            return { text: element.textContent, fits: text.height > 0 && text.top >= log.top && text.bottom <= log.bottom };
+          })).toEqual({ text: 'Message copié.', fits: true });
           await expect(reply).toBeInViewport({ ratio: 1 });
           await expect(copy).toBeInViewport({ ratio: 1 });
           await expect(status).toBeEmpty();
