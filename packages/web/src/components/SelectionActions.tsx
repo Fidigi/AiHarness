@@ -40,12 +40,17 @@ export default function SelectionActions({ capture, view, setCapture, onQuote }:
       if (!rect.width || !rect.height) { dismiss(); return; }
       const bar = toolbar.current;
       if (!bar) return;
-      const half = bar.getBoundingClientRect().width / 2;
+      const { width, height } = bar.getBoundingClientRect();
+      const half = width / 2;
       const column = root.getBoundingClientRect();
       const left = Math.max(4, column.left), right = Math.min(window.innerWidth - 4, column.right);
       // A split pane can leave less room than the two actions need.
       const [min, max] = right - left >= 2 * half ? [left, right] : [4, window.innerWidth - 4];
-      const x = Math.max(min + half, Math.min(max - half, rect.left + rect.width / 2)), y = rect.top;
+      const x = Math.max(min + half, Math.min(max - half, rect.left + rect.width / 2));
+      const gap = 8;
+      const above = rect.top - height - gap, below = rect.bottom + gap;
+      const top = Math.max(0, column.top), bottom = Math.min(window.innerHeight, column.bottom);
+      const y = above < top && rect.top >= top && below + height <= bottom ? below : above;
       setPosition(previous => previous?.x === x && previous.y === y ? previous : { x, y });
     };
     const schedule = () => { if (!disposed && !frame) frame = requestAnimationFrame(() => { frame = 0; update(); }); };

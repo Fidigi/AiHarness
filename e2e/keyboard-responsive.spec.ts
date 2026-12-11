@@ -326,9 +326,12 @@ for (const [locale, width, height, theme] of [
   test.use({ viewport: { width, height }, hasTouch: touch, isMobile: touch });
   test('keeps both quote actions inside the reading column', async ({ page }, testInfo) => {
     const fr = locale === 'fr', word = fr ? 'Été' : 'Now';
+    const answer = `${word} — ${fr ? 'la réponse est prête.' : 'the answer is ready.'}`;
+    const history = Array.from({ length: 60 }, (_, index) => index === 12 ? answer :
+      `${fr ? 'Paragraphe du journal' : 'Journal paragraph'} ${index + 1}.`).join('\n\n');
     const api = await installMockApi(page, { sessions: [mockSession('selection-edge', fr ? 'Revue' : 'Review', [
       { role: 'user', content: fr ? 'Résumé du projet' : 'Project summary' },
-      { role: 'assistant', content: `${word} — ${fr ? 'la réponse est prête.' : 'the answer is ready.'}` },
+      { role: 'assistant', content: history },
     ])] });
     await page.addInitScript(({ locale, theme }) => {
       localStorage.setItem('ai-harness-locale', locale);
@@ -337,8 +340,13 @@ for (const [locale, width, height, theme] of [
     await page.goto('/chat/selection-edge?cwd=%2Fworkspace');
     const address = page.url();
     const log = page.getByRole('log');
-    const paragraph = log.locator('.message.assistant p');
+    const paragraph = log.locator('.message.assistant p').filter({ hasText: answer });
     await expect(paragraph).toBeVisible();
+    await expect.poll(() => log.evaluate(element => element.scrollHeight - element.scrollTop - element.clientHeight)).toBeLessThan(1);
+    await log.hover();
+    await page.mouse.wheel(0, -600);
+    await expect.poll(() => log.evaluate(element => element.scrollHeight - element.scrollTop - element.clientHeight)).toBeGreaterThan(100);
+    await paragraph.evaluate(element => element.scrollIntoView({ block: 'center' }));
     const draft = page.getByRole('textbox', { name: fr ? 'Zone de rédaction' : 'Message composer', exact: true });
     await draft.fill('Draft — à conserver');
     await paragraph.evaluate((element, length) => {
@@ -352,9 +360,24 @@ for (const [locale, width, height, theme] of [
     }, word.length);
     const actions = page.getByRole('toolbar', { name: fr ? 'Actions sur le texte sélectionné' : 'Selected text actions' });
     const ask = actions.getByRole('button', { name: fr ? 'Demander ici' : 'Ask here', exact: true });
+    const geometry = () => log.evaluate(element => {
+      const range = getSelection()!.getRangeAt(0).getBoundingClientRect();
+      const column = element.getBoundingClientRect();
+      const bar = document.querySelector('.selection-actions')!.getBoundingClientRect();
+      return { above: range.top - bar.bottom, below: bar.top - range.bottom, headerGap: bar.top - column.top };
+    });
     await expect(actions).toBeVisible();
+    await ask.focus();
+    await expect.poll(async () => (await geometry()).above).toBeCloseTo(8);
+    await log.evaluate(element => {
+      const top = getSelection()!.getRangeAt(0).getBoundingClientRect().top;
+      element.scrollTop += top - element.getBoundingClientRect().top - 12;
+    });
     await page.mouse.move(0, height - 1);
-    await page.screenshot({ path: testInfo.outputPath('selection-edge.png'), animations: 'disabled', caret: 'hide' });
+    await page.screenshot({ path: testInfo.outputPath('selection-top.png'), animations: 'disabled', caret: 'hide' });
+    await expect.poll(async () => (await geometry()).below).toBeCloseTo(8);
+    expect((await geometry()).headerGap).toBeGreaterThanOrEqual(0);
+    await expect(ask).toBeFocused();
     const [bar, column] = await Promise.all([actions.boundingBox(), log.boundingBox()]);
     expect(bar!.x).toBeGreaterThanOrEqual(column!.x);
     expect(bar!.x + bar!.width).toBeLessThanOrEqual(column!.x + column!.width);
