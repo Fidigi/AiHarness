@@ -346,7 +346,8 @@ for (const [locale, width, height, theme] of [
   test.use({ viewport: { width, height }, hasTouch: touch, isMobile: touch });
   test('opens the current Markdown metadata without rereading the file', async ({ page }, testInfo) => {
     const fr = locale === 'fr';
-    const yaml = 'title: "Été"\nsection: notes';
+    const marker = 'finÉté';
+    const yaml = `title: "Été"\nsection: ${'référence'.repeat(12)}${marker}`;
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.addInitScript(({ locale, theme }) => {
       localStorage.setItem('ai-harness-locale', locale);
@@ -370,8 +371,6 @@ for (const [locale, width, height, theme] of [
     await expect(reader.getByRole('heading', { name: 'Notes', exact: true })).toBeVisible();
     await expect(card).not.toHaveAttribute('open');
     await expect(summary).toBeInViewport({ ratio: 1 });
-    await page.mouse.move(0, height - 1);
-    await page.screenshot({ path: testInfo.outputPath('frontmatter.png'), animations: 'disabled', caret: 'hide' });
     await expect(summary).toHaveAccessibleName(label);
     const reads = () => api.requests.filter(r => r.method === 'GET' && r.path === '/api/files/content');
     const loaded = reads().length;
@@ -383,8 +382,21 @@ for (const [locale, width, height, theme] of [
       await page.touchscreen.tap(box.x + 3, box.y + box.height - 2);
     } else await summary.press('Enter');
     await expect(card).toHaveAttribute('open', '');
-    await expect(card.locator('pre')).toBeVisible();
-    expect(await card.locator('pre').textContent()).toBe(yaml);
+    const metadata = card.locator('pre');
+    await expect(metadata).toBeVisible();
+    expect(await metadata.textContent()).toBe(yaml);
+    await page.mouse.move(0, height - 1);
+    await page.screenshot({ path: testInfo.outputPath('frontmatter.png'), animations: 'disabled', caret: 'hide' });
+    expect(await metadata.evaluate(element => element.scrollWidth - element.clientWidth)).toBe(0);
+    expect(await metadata.evaluate((element, length) => {
+      const text = element.firstChild!;
+      const range = document.createRange();
+      range.setStart(text, text.textContent!.length - length);
+      range.setEnd(text, text.textContent!.length);
+      const bounds = range.getBoundingClientRect();
+      const visible = element.closest('.viewer-content')!.getBoundingClientRect();
+      return bounds.left >= visible.left && bounds.right <= visible.right && bounds.bottom <= visible.bottom;
+    }, marker.length)).toBe(true);
     await expect(page).toHaveURL(address);
     await expect(composer).toHaveValue('Draft — à conserver');
     expect(reads()).toHaveLength(loaded);
