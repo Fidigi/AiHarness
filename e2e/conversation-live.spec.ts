@@ -730,6 +730,94 @@ test('native phone pending queue recall and clear leave the held model running',
   expect(calls.get(key)).toBe(1);
 });
 
+for (const [locale, theme, width, height] of [['fr', 'light', 320, 640], ['en', 'dark', 390, 844]] as const) {
+  test.describe(`native phone model and dock ${locale}/${width}`, () => {
+    test.use({ viewport: { width, height }, hasTouch: true, isMobile: true });
+    test('keeps follow-up, Recall and targeted Stop above the active PTY', async ({ page }, testInfo) => {
+      const { id, key } = await begin(page, 'plain');
+      let terminalId: string | undefined;
+      try {
+        const fr = locale === 'fr';
+        if (fr) {
+          await page.locator('.mobile-menu').tap();
+          await page.locator('.language-selector select').selectOption(locale);
+          await page.locator('.mobile-menu').tap();
+        }
+        await page.emulateMedia({ colorScheme: theme });
+        await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+        const draft = page.getByRole('textbox', { name: fr ? 'Zone de rédaction' : 'Message composer', exact: true });
+        const stopModel = page.getByRole('button', { name: fr ? 'Arrêter le modèle' : 'Stop model', exact: true });
+        const queue = page.getByRole('button', { name: fr ? 'Ajouter' : 'Queue', exact: true });
+        const text = fr ? 'Garder ce brouillon — été' : 'Keep this draft — summer';
+        await expect(page.getByRole('log')).toContainText('Live reading prefix.');
+        await draft.fill(text);
+        await page.locator('.queue-mode').selectOption('follow-up');
+        const address = page.url();
+        const run = (await state(page, id)).run;
+        expect(run.phase).toBe('streaming');
+        const created = page.waitForResponse(response => new URL(response.url()).pathname === '/api/terminals' && response.request().method() === 'POST');
+        await page.getByRole('button', { name: fr ? 'Ouvrir le terminal du workspace' : 'Open workspace terminal', exact: true }).tap();
+        const response = await created;
+        expect(response.status()).toBe(201);
+        terminalId = (await response.json() as { id: string }).id;
+        const dock = page.getByRole('region', { name: 'Terminal', exact: true });
+        await expect(dock.locator('.xterm-rows')).toContainText(/[$#]/);
+        const xterm = await dock.locator('.xterm').elementHandle();
+        const writes: string[] = [];
+        page.on('request', request => {
+          const pathname = new URL(request.url()).pathname;
+          if (/^\/api\/agent\/(runs|commands)(\/|$)/.test(pathname) && request.method() !== 'GET') writes.push(`${request.method()} ${pathname}`);
+        });
+        for (const control of [draft, queue, stopModel]) {
+          const box = (await control.boundingBox())!;
+          expect(box.y + box.height).toBeLessThanOrEqual((await dock.boundingBox())!.y);
+          await control.click({ trial: true });
+        }
+        await queue.tap();
+        const pane = page.getByRole('region', { name: fr ? 'Messages en attente' : 'Pending agent messages', exact: true });
+        const recall = pane.getByRole('button', { name: text, exact: true });
+        const clear = pane.getByRole('button', { name: fr ? 'Vider les files' : 'Clear queues', exact: true });
+        await expect(recall).toBeVisible();
+        await expect(draft).toHaveValue('');
+        await page.screenshot({ path: testInfo.outputPath('pending-phone-dock.png'), animations: 'disabled', caret: 'hide' });
+        const queued = (await state(page, id)).run;
+        expect(queued).toMatchObject({ id: run.id, phase: 'streaming', steerQueue: [], followUpQueue: [{ kind: 'follow-up', content: text }] });
+        for (const control of [stopModel, recall, clear]) {
+          const box = (await control.boundingBox())!;
+          expect(box.y).toBeGreaterThanOrEqual(0);
+          expect(box.y + box.height).toBeLessThanOrEqual((await dock.boundingBox())!.y);
+          expect(await control.evaluate(element => {
+            const rect = element.getBoundingClientRect();
+            return element.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2));
+          })).toBe(true);
+        }
+        const queuePath = `/api/agent/runs/${run.id}/queue`;
+        await recall.tap();
+        await expect(draft).toHaveValue(text);
+        await expect(draft).toBeFocused();
+        expect((await state(page, id)).run.followUpQueue).toEqual(queued.followUpQueue);
+        expect(writes).toEqual([`POST ${queuePath}`]);
+        await clear.tap();
+        await expect(pane).toHaveCount(0);
+        expect((await state(page, id)).run).toMatchObject({ id: run.id, phase: 'streaming', steerQueue: [], followUpQueue: [] });
+        await stopModel.tap();
+        await expect.poll(async () => (await state(page, id)).run).toMatchObject({ id: run.id, phase: 'stopped' });
+        expect(writes).toEqual([`POST ${queuePath}`, `DELETE ${queuePath}`, `POST /api/agent/runs/${run.id}/stop`]);
+        await expect(draft).toHaveValue(text);
+        await expect(page).toHaveURL(address);
+        expect(await xterm?.evaluate(element => element.isConnected)).toBe(true);
+        const terminals = await page.request.get(`${base}/api/terminals?cwd=${encodeURIComponent(cwd)}`);
+        expect(terminals.ok()).toBe(true);
+        expect(await terminals.json()).toEqual([expect.objectContaining({ id: terminalId, cwd, status: 'running' })]);
+        expect(calls.get(key)).toBe(1);
+      } finally {
+        await gate(key + '-finish');
+        if (terminalId) await page.request.delete(`${base}/api/terminals/${terminalId}`);
+      }
+    });
+  });
+}
+
 for (const [locale, theme, width] of [['fr', 'light', 1060], ['en', 'dark', 1440]] as const) {
   test(`native model Stop with Files and live dock ${locale}/${width}`, async ({ page }, testInfo) => {
     await page.setViewportSize({ width, height: 900 });
