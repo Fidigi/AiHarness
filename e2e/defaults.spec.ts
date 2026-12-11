@@ -151,8 +151,8 @@ for (const [locale, theme, width, height] of [
     await expect(sources).toContainText(fr ? 'environnement serveur (verrouillé)' : 'server environment (locked)');
     await expect(sources).toContainText('workspace');
     await page.screenshot({ path: testInfo.outputPath('composer-scope.png'), animations: 'disabled', caret: 'hide' });
-    const explanation = sources.getByText(fr ? 'Le modèle sélectionné ne prend pas en charge les appels d’outils.'
-      : 'The selected model does not support tool calls.', { exact: true });
+    const explanation = sources.getByText(fr ? /^Outils: workspace — Le modèle sélectionné ne prend pas en charge les appels d’outils\.$/
+      : /^Tools: workspace — The selected model does not support tool calls\.$/);
     await expect(explanation).toBeVisible();
     const reasoningDefaults = sources.getByLabel(fr ? 'Raisonnement par défaut des nouvelles sessions' : 'New-session reasoning defaults');
     await reasoningDefaults.press('Enter');

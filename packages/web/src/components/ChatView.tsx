@@ -2472,9 +2472,7 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout }: C
           <label className="composer-choice"><span>{t('chat.tools')}</span><select
             className="composer-setting"
             value={toolPresetLocked || currentSession.toolPreset === undefined ? 'auto' : currentSession.toolPreset}
-            title={modelSupportsTools
-              ? t('chat.settingScope', { scope: t(`chat.scope.${toolPresetScope}`) })
-              : t('chat.toolsUnsupported')}
+            title={t('chat.settingScope', { scope: t(`chat.scope.${toolPresetScope}`) })}
             aria-label={t('chat.toolsPreset')}
             disabled={toolPresetLocked || !modelSupportsTools}
             onChange={event => void changeSetting('toolPreset', event.target.value === 'auto'
@@ -2512,8 +2510,7 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout }: C
                   <button type="button" disabled={savingDefault || thinkingLocked}
                     onClick={event => void saveDefault('thinking', event.currentTarget)}>{t('chat.defaults.saveThinking')}</button>
                 </details>
-                <span>{t('chat.tools')}: {t(`chat.scope.${toolPresetScope}`)}</span>
-                {!modelSupportsTools && <span>{t('chat.toolsUnsupported')}</span>}
+                <span>{t('chat.tools')}: {t(`chat.scope.${toolPresetScope}`)}{!modelSupportsTools && ` — ${t('chat.toolsUnsupported')}`}</span>
                 <span>{t('chat.autoCompaction')}: {t(`chat.scope.${autoCompactionScope}`)}</span>
               </div>
             </details>
