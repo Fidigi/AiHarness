@@ -108,6 +108,87 @@ test('saved child preview shares the side pane without navigating or dispatching
   } finally { await f.close(); }
 });
 
+for (const [locale, theme, width] of [['fr', 'light', 1280], ['en', 'dark', 1440]] as const) {
+  test(`native child history above the desktop dock ${locale}/${width}`, async ({ page }, testInfo) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.addInitScript(({ locale, theme }) => {
+      localStorage.setItem('ai-harness-locale', locale);
+      localStorage.setItem('ai-harness-preferences-v4', JSON.stringify({ version: 4, filesOpen: false, sidebarVisible: false, theme }));
+    }, { locale, theme });
+    const f = await subagentServer(), fr = locale === 'fr';
+    try {
+      await f.trustAndLoad();
+      const created = await f.request('/api/sessions', 'POST', { cwd: f.cwd, title: 'Child dock review' });
+      expect(created.status).toBe(201);
+      const { id } = await created.json();
+      const started = await f.request('/api/subagents/runs', 'POST', {
+        parentSessionId: id, profileId: 'general', task: 'child:done', provider: 'mock', background: true,
+      });
+      expect(started.status).toBe(202);
+      const child = await started.json();
+      await expect.poll(async () => (await (await f.request(`/api/subagents/runs/${child.id}`)).json()).status).toBe('completed');
+      // Cold saved history: no runtime child acknowledgement is attributable to opening it.
+      await f.restart();
+      expect((await page.request.post(f.base() + '/api/auth/login', { data: { token: f.admin } })).ok()).toBe(true);
+      await reserveReadBudget(page.request, f.base());
+      const address = `${f.base()}/chat/${id}?cwd=${encodeURIComponent(f.cwd)}`;
+      await page.goto(address);
+      const draft = page.getByRole('textbox', { name: fr ? 'Zone de rédaction' : 'Message composer', exact: true });
+      await draft.fill('Parent draft — été');
+      const launching = page.waitForResponse(response => new URL(response.url()).pathname === '/api/terminals' && response.request().method() === 'POST');
+      await page.getByRole('button', { name: fr ? 'Ouvrir le terminal du workspace' : 'Open workspace terminal', exact: true }).click();
+      const launch = await launching;
+      expect(launch.status()).toBe(201);
+      const { id: terminalId } = await launch.json();
+      const dock = page.getByRole('region', { name: 'Terminal', exact: true });
+      await expect(dock.locator('.xterm-rows')).toContainText(/[$#]/);
+      const xterm = await dock.locator('.xterm').elementHandle();
+      const reads: URL[] = [], writes: string[] = [];
+      page.on('request', request => {
+        const target = new URL(request.url());
+        if (target.pathname === `/api/sessions/${child.childSessionId}/messages`) reads.push(target);
+        if (target.pathname.startsWith('/api/') && !['GET', 'HEAD', 'OPTIONS'].includes(request.method())
+          && target.pathname !== `/api/terminals/${terminalId}/resize`) writes.push(`${request.method()} ${target.pathname}`);
+      });
+      const family = page.locator('.subagent-toggle');
+      await family.press('Enter');
+      await page.getByRole('region', { name: fr ? 'Conversations d’agents enfants enregistrées' : 'Saved child conversations' })
+        .getByRole('button', { name: /child:done/ }).press('Enter');
+      const pane = page.getByRole('complementary', { name: fr ? 'Historique de l’agent enfant' : 'Child agent history', exact: true });
+      await expect(pane.getByRole('log')).toContainText('CHILD_RESULT_é😀');
+      const close = pane.getByRole('button', { name: fr ? 'Fermer' : 'Close', exact: true });
+      await expect(close).toBeFocused();
+      await expect(pane.getByRole('textbox')).toHaveCount(0);
+      await expect(pane.getByRole('link', { name: fr ? 'Ouvrir le détail' : 'Open details', exact: true }))
+        .toHaveAttribute('href', `/chat/${child.childSessionId}?cwd=${encodeURIComponent(f.cwd)}`);
+      await page.screenshot({ path: testInfo.outputPath('child-dock-open.png'), animations: 'disabled', caret: 'hide' });
+      const dockTop = (await dock.boundingBox())!.y;
+      for (const control of [draft, pane.getByRole('log')]) {
+        const box = (await control.boundingBox())!;
+        expect(box.y + box.height).toBeLessThanOrEqual(dockTop);
+      }
+      expect(await draft.evaluate(node => {
+        const box = node.getBoundingClientRect();
+        return node === document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+      })).toBe(true);
+      await page.keyboard.press('Escape');
+      await expect(pane).toHaveCount(0);
+      await expect(family).toBeFocused();
+      await expect(draft).toHaveValue('Parent draft — été');
+      await expect(page).toHaveURL(address);
+      expect(await xterm?.evaluate(node => node.isConnected)).toBe(true);
+      const terminals = await f.request(`/api/terminals?cwd=${encodeURIComponent(f.cwd)}`);
+      expect(await terminals.json()).toEqual([expect.objectContaining({ id: terminalId, cwd: f.cwd, status: 'running' })]);
+      expect(reads).toHaveLength(1);
+      expect(reads[0].searchParams.get('expectedCwd')).toBe(f.cwd);
+      expect(reads[0].searchParams.get('expectedParentId')).toBe(id);
+      expect(writes).toEqual([]);
+      expect(f.frames).toHaveLength(1);
+      await page.screenshot({ path: testInfo.outputPath('child-dock-closed.png'), animations: 'disabled', caret: 'hide' });
+    } finally { await f.close(); }
+  });
+}
+
 test('child history expands and copies the exact saved tool output without redispatch', async ({ page }) => {
   const f = await subagentServer();
   try {
