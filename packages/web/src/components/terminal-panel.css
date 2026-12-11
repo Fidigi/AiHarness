@@ -134,6 +134,11 @@
 }
 
 @media (max-width: 640px) and (min-height: 550px) and (orientation: portrait) {
+  @media (min-height: 640px) {
+    .app:has(> .terminal-panel):not(:has(.workspace-panel, .workspace-panel-loading, .pwa-status, .side-chat-panel, [data-mobile-keyboard='true'])) > main:has(.chat-view) {
+      margin-bottom: var(--terminal-dock-height);
+    }
+  }
   .app:has(> .workspace-panel.panel-open.viewer-open:not(.viewer-expanded, .collapsed)) {
     --terminal-dock-height: clamp(220px, 34dvh, 440px);
   }

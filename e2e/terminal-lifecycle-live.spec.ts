@@ -89,6 +89,15 @@ for (const scene of [{ locale: 'en', width: 1280 }, { locale: 'fr', width: 390 }
         const hide = panel.getByRole('button', { name: fr ? 'Masquer le terminal' : 'Hide terminal', exact: true });
         const explorer = page.getByRole('button', { name: 'Explorateur du workspace', exact: true });
         if (fr) {
+          await page.screenshot({ path: testInfo.outputPath('phone-chat-dock.png'), animations: 'disabled', caret: 'hide' });
+          for (const control of [draft, page.getByRole('button', { name: 'Envoyer', exact: true })]) {
+            const box = (await control.boundingBox())!;
+            expect(box.y + box.height).toBeLessThanOrEqual((await panel.boundingBox())!.y);
+            await control.click({ trial: true });
+          }
+          await expect(draft).toHaveValue(unsent);
+          await expect(page).toHaveURL(address);
+          expect(dispatches).toEqual([]);
           await explorer.click();
           const files = page.locator('.workspace-panel.panel-open');
           await expect(files).toBeVisible();
