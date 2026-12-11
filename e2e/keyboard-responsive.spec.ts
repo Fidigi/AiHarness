@@ -236,7 +236,8 @@ for (const [locale, theme, width, height] of [
   test.use({ viewport: { width, height }, hasTouch: touch, isMobile: touch });
   test('inspects the existing tool definition without a new request', async ({ page }, testInfo) => {
     const fr = locale === 'fr';
-    const prompt = 'Keep the synthetic review read-only.';
+    const promptTail = 'finPromptÉté';
+    const prompt = `Keep the synthetic review read-only.\n${'projectInstruction'.repeat(10)}${promptTail}`;
     const marker = 'finÉté';
     const parameters = { type: 'object', required: ['path'], properties: { path: { const: `${'reviewFixture'.repeat(12)}${marker}` } } };
     const api = await installMockApi(page, {
@@ -274,7 +275,13 @@ for (const [locale, theme, width, height] of [
     } finally { releaseRead(); }
     const panel = page.locator('.capabilities-panel');
     await expect(loading).toBeHidden();
-    await expect(panel.getByText(prompt, { exact: true })).toBeVisible();
+    const promptText = panel.locator(':scope > details:first-child pre');
+    await expect(promptText).toBeVisible();
+    expect(await promptText.textContent()).toBe(prompt);
+    const promptOverflow = await promptText.evaluate(element => element.scrollWidth - element.clientWidth);
+    await page.screenshot({ path: testInfo.outputPath('context-prompt.png'), animations: 'disabled', caret: 'hide' });
+    expect(promptOverflow).toBe(0);
+    await panel.locator(':scope > details:first-child > summary').click();
     const definition = panel.locator('.tool-definition');
     const summary = definition.locator('summary');
     await expect(summary).toHaveText('read');

@@ -163,7 +163,8 @@ test.afterAll(async () => {
 });
 test('prompt inspection separates current instructions from retained post-hook history', async ({ page }) => {
   const instructions = path.join(cwd, 'AGENTS.md');
-  await writeFile(instructions, 'BROWSER_PROJECT_INSTRUCTIONS web02-model-disposable');
+  const longInstruction = `${'projectInstruction'.repeat(10)}finPromptÉté`;
+  await writeFile(instructions, `BROWSER_PROJECT_INSTRUCTIONS web02-model-disposable\n${longInstruction}`);
   try {
     const session = await create(page, 'Prompt provenance');
     await page.goto(`${base}/chat/${session.id}`);
@@ -173,6 +174,9 @@ test('prompt inspection separates current instructions from retained post-hook h
     await expect(panel.getByText('System prompt inspection', { exact: true })).toBeVisible();
     await expect(panel).toContainText('Current resolved instructions (before hooks)');
     await expect(panel).toContainText('BROWSER_PROJECT_INSTRUCTIONS [REDACTED]');
+    const resolved = panel.locator('pre').filter({ hasText: longInstruction });
+    await expect(resolved).toHaveCount(1);
+    expect(await resolved.evaluate(element => element.scrollWidth - element.clientWidth)).toBe(0);
     await expect(panel).toContainText('No historical prompt recorded on this branch.');
     await expect(panel).not.toContainText('web02-model-disposable');
     await context.click();
@@ -184,6 +188,9 @@ test('prompt inspection separates current instructions from retained post-hook h
     await context.click();
     await expect(panel).toContainText('Historical prompt (after hooks, before dispatch)');
     await expect(panel).toContainText('BROWSER_POST_HOOK [REDACTED]');
+    const historical = panel.locator('pre').filter({ hasText: 'BROWSER_POST_HOOK [REDACTED]' });
+    await expect(historical).toContainText(longInstruction);
+    expect(await historical.evaluate(element => element.scrollWidth - element.clientWidth)).toBe(0);
     await expect(panel).toContainText('reading-upstream / reading-model');
     await expect(panel).toContainText('not proof of a sent or successful request');
     await expect(panel).not.toContainText('web02-model-disposable');
