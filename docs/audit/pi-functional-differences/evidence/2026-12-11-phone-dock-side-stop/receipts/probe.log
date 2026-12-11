@@ -1,0 +1,20 @@
+
+Running 4 tests using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✓  1 [chromium] › e2e/conversation-live.spec.ts:1628:3 › native side drafts above the dock fr/1280 › stops only the side run without discarding either draft or the PTY (2.7s)
+  ✘  2 [chromium] › e2e/conversation-live.spec.ts:1628:3 › native side drafts above the dock en/1440 › stops only the side run without discarding either draft or the PTY (0ms)
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✓  3 [chromium] › e2e/conversation-live.spec.ts:1628:3 › native side drafts above the dock fr/320 › hides the dock to stop only the side run, then restores the original PTY and drafts (2.7s)
+  ✓  4 [chromium] › e2e/conversation-live.spec.ts:1628:3 › native side drafts above the dock en/390 › hides the dock to stop only the side run, then restores the original PTY and drafts (2.4s)
+
+
+  1) [chromium] › e2e/conversation-live.spec.ts:1628:3 › native side drafts above the dock en/1440 › stops only the side run without discarding either draft or the PTY 
+
+    Error: worker process exited unexpectedly (code=null, signal=SIGSEGV)
+
+  1 failed
+    [chromium] › e2e/conversation-live.spec.ts:1628:3 › native side drafts above the dock en/1440 › stops only the side run without discarding either draft or the PTY 
+  3 passed (27.3s)
