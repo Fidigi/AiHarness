@@ -2076,7 +2076,7 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout }: C
           : message.role === 'system' ? t('chat.role.system')
             : <><Icon name="bot" /> {t('chat.role.assistant')}</>}
     </div>
-    <div className="message-content">{renderMessage(message, preferences.reasoningOpen, t,
+    <div className="message-content">{renderMessage(message, preferences.reasoningOpen, t, locale,
       message.toolCallId ? toolInputs.get(message.toolCallId) : undefined, process, currentSession?.id,
        markdownFrames.view===interactionView&&(message.role==='assistant'||message.role==='tool')?markdownFrames.items.get(message.id):undefined,
        message.role === 'assistant' || message.role === 'user' ? interactionView : undefined)}</div>
@@ -2555,7 +2555,7 @@ function toolPatch(tools: NonNullable<AgentRunSnapshot['activeTool']>[]) {
   return { activeTool: tools[0], activeTools: tools };
 }
 
-function renderMessage(message: Message, reasoningOpen: boolean, t: TranslationFunction, callInput?: unknown, process?: ProcessTurn, sessionId?: string, displayContent?:string, diagramScope?: string): ReactNode {
+function renderMessage(message: Message, reasoningOpen: boolean, t: TranslationFunction, locale: string, callInput?: unknown, process?: ProcessTurn, sessionId?: string, displayContent?:string, diagramScope?: string): ReactNode {
   const codeDetails = message.name === 'codemode' && message.toolCallId
     ? codemodeDetails(message.metadata?.codemode, message.toolCallId) : undefined;
   const reasoning = message.blocks?.filter(block => block.type === 'reasoning') ?? [];
@@ -2570,7 +2570,7 @@ function renderMessage(message: Message, reasoningOpen: boolean, t: TranslationF
           <span>{t('chat.processSteps', { count: process?.steps ?? processCount })}</span>
           {message.model && <code>{message.provider ? `${message.provider}/` : ''}{message.model}</code>}
           {message.durationMs !== undefined && <small>{Math.max(0, message.durationMs / 1_000).toFixed(2)}s</small>}
-          {message.usage?.totalTokens !== undefined && <small>{message.usage.totalTokens.toLocaleString()} tokens</small>}
+          {message.usage?.totalTokens !== undefined && <small>{message.usage.totalTokens.toLocaleString(locale)} tokens</small>}
           {message.usage?.costUsd !== undefined && <small>${message.usage.costUsd.toFixed(6)}</small>}
         </header>
         {reasoning.map((block, index) => block.type === 'reasoning' && (

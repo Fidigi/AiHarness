@@ -955,7 +955,11 @@ test.describe('Régression visuelle des métadonnées de message', () => {
       await attachment.evaluate(element => (element as HTMLImageElement).decode());
       const metadata = page.locator('.message.assistant .message-meta');
       await expect(metadata).toContainText('mock-rich-model');
-      const usage = metadata.getByText(fr ? '1\u202f250 tokens · $0.0123' : '1,250 tokens · $0.0123', { exact: true });
+      const count = fr ? '1\u202f250 tokens' : '1,250 tokens';
+      const processHeader = page.locator('.message.assistant .agent-process > header');
+      await expect(processHeader.getByText(count, { exact: true })).toBeVisible();
+      await expect(processHeader.getByText('$0.012300', { exact: true })).toBeVisible();
+      const usage = metadata.getByText(`${count} · $0.0123`, { exact: true });
       await expect(usage).toHaveAttribute('title', fr
         ? '1\u202f000 en entrée · 250 en sortie · 500 lus du cache · 0 écrits dans le cache'
         : '1,000 input · 250 output · 500 cache read · 0 cache write');
