@@ -1,0 +1,10 @@
+Checked 250 Markdown files and 3701 local links (predictive mode).
+Found 5 documentation violation(s):
+- docs/audit/pi-functional-differences/evidence/2026-12-11-map-column/README.md:8: broken link './receipts/phone-diff.exit' (docs/audit/pi-functional-differences/evidence/2026-12-11-map-column/receipts/phone-diff.exit does not exist)
+- docs/audit/pi-functional-differences/evidence/2026-12-11-map-column/README.md:12: broken link './receipts/red.exit' (docs/audit/pi-functional-differences/evidence/2026-12-11-map-column/receipts/red.exit does not exist)
+- docs/audit/pi-functional-differences/evidence/2026-12-11-map-column/README.md:12: broken link './receipts/host-pil.exit' (docs/audit/pi-functional-differences/evidence/2026-12-11-map-column/receipts/host-pil.exit does not exist)
+- docs/audit/pi-functional-differences/evidence/2026-12-11-map-column/README.md:14: broken link './receipts/reviewed-no-update.exit' (docs/audit/pi-functional-differences/evidence/2026-12-11-map-column/receipts/reviewed-no-update.exit does not exist)
+- docs/audit/pi-functional-differences/evidence/2026-12-11-map-column/README.md:16: broken link './SHA256SUMS' (docs/audit/pi-functional-differences/evidence/2026-12-11-map-column/SHA256SUMS does not exist)
+
+Fix documentation violations before committing.
+make: *** [Makefile:318: lint-docs] Error 1

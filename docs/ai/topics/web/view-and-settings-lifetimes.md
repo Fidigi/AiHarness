@@ -24,7 +24,7 @@ Open the composer Model/Thinking scope disclosures to save the current model/pro
 - Capture scroll state when scrolling, not from reused DOM during route cleanup. Explicit “Back to bottom” jumps reach the current tail synchronously, so a response arriving during a stale smooth target cannot leave the reader stranded above the tail; ordinary follow-tail behavior is unchanged.
 - Debounce storage and correct measured offset after rematerializing an anchor.
 - Keep full export server-side.
-- The minimap is bounded by the flex message region rather than a fixed composer-height estimate; it cannot cover the composer or its Back-to-bottom control.
+- The minimap is bounded by the flex message region rather than a fixed composer-height estimate; it cannot cover the composer or its Back-to-bottom control. At a message-region width of at least 900 CSS px, its lazy stylesheet reserves a 220 px column instead of overlaying the transcript. Narrower regions retain the overlay. The same transcript scrollport, address and materialization owner serve both layouts.
 - Full workspace/session/address generations own pagination and deferred target scrolling. A late `before`/`around` page cannot publish after A/B/A navigation or change a replacement view's loading, focus or scroll intent. Scroll settling yields to user input and is disposed on replacement.
 - Back to bottom occupies its own row at the top of the composer, including staged history edits and multiline input. It cannot float over transcript text, Cancel or other composer controls.
 
