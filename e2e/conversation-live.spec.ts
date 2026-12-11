@@ -793,6 +793,15 @@ for (const [locale, theme, width] of [['fr', 'light', 1060], ['en', 'dark', 1440
       expect(writes).toEqual([`POST ${queuePath}`]);
       await page.mouse.move(0, 0);
       await page.screenshot({ path: testInfo.outputPath('pending-files-dock.png'), animations: 'disabled', caret: 'hide' });
+      expect(await pending.evaluate(element => {
+        const headings = [...element.querySelectorAll('strong')].map(heading => heading.getBoundingClientRect());
+        const button = element.querySelector('section button')!;
+        return {
+          headingsFit: [...element.querySelectorAll('strong')].every(heading => heading.scrollWidth <= heading.clientWidth),
+          headingsSeparate: headings[0]!.right < headings[1]!.left || headings[0]!.bottom < headings[1]!.top,
+          recallFits: button.scrollWidth <= button.clientWidth,
+        };
+      })).toEqual({ headingsFit: true, headingsSeparate: true, recallFits: true });
       for (const control of [recall, clear]) {
         const box = (await control.boundingBox())!;
         expect(box.y + box.height).toBeLessThanOrEqual((await dock.boundingBox())!.y);
