@@ -145,15 +145,12 @@
         }
         &:has(.agent-queues) .messages-container {
           padding-bottom: 0;
-          > .message.assistant:nth-last-child(2) {
-            margin-bottom: 0;
-            > .message-meta { margin-bottom: 0; }
-          }
+          > .message.assistant:nth-last-child(2) { margin-bottom: 0; }
         }
         & .agent-queues {
           padding-block: 0;
           row-gap: 0;
-          & section + section { grid-column: 1; }
+          & section + section { grid-column: 1; gap: 0; }
         }
       }
     }
