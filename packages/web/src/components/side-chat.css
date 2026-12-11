@@ -1,7 +1,7 @@
 .main-content:has(> .side-chat-panel) { flex-direction: row; }
 .main-content:has(> .side-chat-panel) > .chat-view { min-width: 0; }
-@media (min-width: 960px) and (min-height: 550px) {
-  .app:has(> .pwa-status):has(.side-chat-panel):not(:has(> :is(.workspace-panel, .workspace-panel-loading, .terminal-panel))) {
+@media (width > 760px) and (min-height: 550px) {
+  .app:has(> .pwa-status):has(.side-chat-panel):not(:has(> :is(.workspace-panel, .workspace-panel-loading, .terminal-panel), [data-mobile-keyboard='true'])) {
     display: grid;
     grid-template: minmax(0, 1fr) auto / auto minmax(0, 1fr);
     & > .main-content { grid-column: 2; }

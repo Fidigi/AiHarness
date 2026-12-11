@@ -3,10 +3,11 @@ import { installMockApi, mockSession } from './fixtures/mock-api';
 
 for (const [locale, width, theme] of [
   ['en', 1440, 'light'], ['fr', 1440, 'dark'], ['fr', 320, 'light'], ['en', 390, 'dark'],
+  ['en', 820, 'dark'], ['fr', 820, 'light'],
 ] as const) test.describe(`PWA notice ${locale} ${width} ${theme}`, () => {
-  const narrow = width < 400;
-  test.use({ viewport: { width, height: narrow ? 844 : 900 }, hasTouch: narrow, isMobile: narrow, colorScheme: theme });
-  test('keeps the offline notice, install action and phone draft reachable', async ({ context, page }, testInfo) => {
+  const narrow = width < 400, tablet = width === 820;
+  test.use({ viewport: { width, height: narrow || tablet ? 844 : 900 }, hasTouch: narrow || tablet, isMobile: narrow || tablet, colorScheme: theme });
+  if (!tablet) test('keeps the offline notice, install action and phone draft reachable', async ({ context, page }, testInfo) => {
     const fr = locale === 'fr', draft = fr ? 'Notes non envoyées' : 'Unsent review notes';
     const api = await installMockApi(page, { sessions: [mockSession('notice', fr ? 'Revue du checkout' : 'Checkout review')] });
     await page.addInitScript(({ locale, theme }) => {
@@ -131,6 +132,10 @@ for (const [locale, width, theme] of [
       expect(panel.y + panel.height).toBeLessThanOrEqual((await notice.boundingBox())!.y);
       expect(panel.x).toBe(before.x);
       expect(panel.width).toBe(before.width);
+      if (tablet) {
+        expect(panel.x).toBeGreaterThan(0);
+        expect(panel.x + panel.width).toBe(width);
+      }
       await expect(buttons[2]).toBeDisabled();
       if (width === 320) {
         const boxes = await Promise.all(buttons.map(button => button.boundingBox()));

@@ -847,7 +847,7 @@ test('native /side stays beside a live parent, resumes after reconnect and opens
     try {
       const notice = page.locator('.pwa-status');
       await expect(notice).toContainText('Offline');
-      for (const viewport of [initialViewport, { width: 390, height: 640 }]) {
+      for (const viewport of [initialViewport, { width: 820, height: 640 }, { width: 390, height: 640 }]) {
         await page.setViewportSize(viewport);
         const box = (await panel.boundingBox())!;
         expect(box.y + box.height).toBeLessThanOrEqual((await notice.boundingBox())!.y);
