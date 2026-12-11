@@ -1,0 +1,62 @@
+
+Running 2 tests using 1 worker
+
+  ✘  1 [chromium] › e2e/desktop-files-dock.spec.ts:5:3 › desktop files dock fr 1060 (1.5s)
+  ✘  2 [chromium] › e2e/desktop-files-dock.spec.ts:5:3 › desktop files dock en 1440 (1.6s)
+
+
+  1) [chromium] › e2e/desktop-files-dock.spec.ts:5:3 › desktop files dock fr 1060 ──────────────────
+
+    Error: expect(received).toBeLessThanOrEqual(expected)
+
+    Expected: <= 522
+    Received:    788
+
+      41 |       reader.getByRole('link', { name: fr ? 'Télécharger' : 'Download', exact: true })]) {
+      42 |       const box = (await control.boundingBox())!;
+    > 43 |       expect(box.y + box.height).toBeLessThanOrEqual(dockTop);
+         |                                  ^
+      44 |       await control.click({ trial: true });
+      45 |     }
+      46 |     await expect(draft).toHaveValue(text);
+        at /app/e2e/desktop-files-dock.spec.ts:43:34
+
+    Error Context: test-results/desktop-files-dock-desktop-files-dock-fr-1060-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/desktop-files-dock-desktop-files-dock-fr-1060-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/desktop-files-dock-desktop-files-dock-fr-1060-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/desktop-files-dock.spec.ts:5:3 › desktop files dock en 1440 ──────────────────
+
+    Error: expect(received).toBeLessThanOrEqual(expected)
+
+    Expected: <= 522
+    Received:    836
+
+      41 |       reader.getByRole('link', { name: fr ? 'Télécharger' : 'Download', exact: true })]) {
+      42 |       const box = (await control.boundingBox())!;
+    > 43 |       expect(box.y + box.height).toBeLessThanOrEqual(dockTop);
+         |                                  ^
+      44 |       await control.click({ trial: true });
+      45 |     }
+      46 |     await expect(draft).toHaveValue(text);
+        at /app/e2e/desktop-files-dock.spec.ts:43:34
+
+    Error Context: test-results/desktop-files-dock-desktop-files-dock-en-1440-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/desktop-files-dock-desktop-files-dock-en-1440-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/desktop-files-dock-desktop-files-dock-en-1440-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [chromium] › e2e/desktop-files-dock.spec.ts:5:3 › desktop files dock fr 1060 ───────────────────
+    [chromium] › e2e/desktop-files-dock.spec.ts:5:3 › desktop files dock en 1440 ───────────────────
