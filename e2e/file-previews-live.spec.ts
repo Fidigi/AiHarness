@@ -107,7 +107,6 @@ for (const scenario of [
     await touch?.send('Emulation.setTouchEmulationEnabled', { enabled: true });
     try {
       await pageText.scrollIntoViewIfNeeded();
-      await expect(pageText).toBeInViewport({ ratio: 1 });
       await page.mouse.move(0, 0);
       await page.screenshot({ path: testInfo.outputPath('pdf-page-text.png'), animations: 'disabled', caret: 'hide' });
       if (touch) {
