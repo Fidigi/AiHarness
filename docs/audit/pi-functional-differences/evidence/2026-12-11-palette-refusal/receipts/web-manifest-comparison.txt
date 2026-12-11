@@ -1,0 +1,3 @@
+  140 docs/audit/pi-functional-differences/evidence/2026-12-11-palette-refusal/receipts/3a84da51-web.sha
+  140 docs/audit/pi-functional-differences/evidence/2026-12-11-palette-refusal/receipts/87af26ef-web.sha
+  280 total
