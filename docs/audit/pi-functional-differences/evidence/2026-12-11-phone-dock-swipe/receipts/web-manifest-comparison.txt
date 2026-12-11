@@ -1,0 +1,3 @@
+  140 docs/audit/pi-functional-differences/evidence/2026-12-11-phone-dock-swipe/receipts/24dd376a-web.sha
+  140 docs/audit/pi-functional-differences/evidence/2026-12-11-phone-dock-swipe/receipts/8f302607-web.sha
+  280 total
