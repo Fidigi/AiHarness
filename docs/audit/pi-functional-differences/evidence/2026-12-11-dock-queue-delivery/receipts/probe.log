@@ -1,0 +1,96 @@
+
+Running 2 tests using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✘  1 [chromium] › e2e/conversation-live.spec.ts:746:5 › native dock queue delivery fr/390 › delivers two follow-ups in order on normal completion without sending the draft (6.6s)
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✘  2 [chromium] › e2e/conversation-live.spec.ts:746:5 › native dock queue delivery en/1280 › delivers two follow-ups in order on normal completion without sending the draft (6.4s)
+
+
+  1) [chromium] › e2e/conversation-live.spec.ts:746:5 › native dock queue delivery fr/390 › delivers two follow-ups in order on normal completion without sending the draft 
+
+    Error: expect(locator).toHaveCount(expected) failed
+
+    Locator:  getByRole('log').getByText('Premier suivi — été', { exact: true })
+    Expected: 1
+    Received: 0
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveCount" getByRole('log').getByText('Premier suivi — été', { exact: true }) with timeout 5000ms
+      - waiting for getByRole('log').getByText('Premier suivi — été', { exact: true })
+        14 × locator resolved to 0 elements
+           - unexpected value "0"
+
+
+      793 |           await expect.poll(() => calls.get(key)).toBe(index + 2);
+      794 |           expect(wireUsers()).toEqual([initial, ...followUps.slice(0, index + 1)]);
+    > 795 |           await expect(log.getByText(content, { exact: true })).toHaveCount(1);
+          |                                                                 ^
+      796 |           await expect(pane.getByRole('button', { name: content, exact: true })).toHaveCount(0);
+      797 |           await expect(draft).toHaveValue(unsent);
+      798 |           await expect(draft).toBeFocused();
+        at /app/e2e/conversation-live.spec.ts:795:65
+
+    attachment #1: canonical-failure-state (application/json) ──────────────────────────────────────
+    test-results/conversation-live-native-d-a4342-n-without-sending-the-draft-chromium/attachments/canonical-failure-state-b724fdedb75834d9accc712b2d41d9713bc2973f.json
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/conversation-live-native-d-a4342-n-without-sending-the-draft-chromium/error-context.md
+
+    Error Context: test-results/conversation-live-native-d-a4342-n-without-sending-the-draft-chromium/error-context.md
+
+    attachment #5: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/conversation-live-native-d-a4342-n-without-sending-the-draft-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/conversation-live-native-d-a4342-n-without-sending-the-draft-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/conversation-live.spec.ts:746:5 › native dock queue delivery en/1280 › delivers two follow-ups in order on normal completion without sending the draft 
+
+    Error: expect(locator).toHaveCount(expected) failed
+
+    Locator:  getByRole('log').getByText('First follow-up — summer', { exact: true })
+    Expected: 1
+    Received: 0
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveCount" getByRole('log').getByText('First follow-up — summer', { exact: true }) with timeout 5000ms
+      - waiting for getByRole('log').getByText('First follow-up — summer', { exact: true })
+        14 × locator resolved to 0 elements
+           - unexpected value "0"
+
+
+      793 |           await expect.poll(() => calls.get(key)).toBe(index + 2);
+      794 |           expect(wireUsers()).toEqual([initial, ...followUps.slice(0, index + 1)]);
+    > 795 |           await expect(log.getByText(content, { exact: true })).toHaveCount(1);
+          |                                                                 ^
+      796 |           await expect(pane.getByRole('button', { name: content, exact: true })).toHaveCount(0);
+      797 |           await expect(draft).toHaveValue(unsent);
+      798 |           await expect(draft).toBeFocused();
+        at /app/e2e/conversation-live.spec.ts:795:65
+
+    attachment #1: canonical-failure-state (application/json) ──────────────────────────────────────
+    test-results/conversation-live-native-d-315cc-n-without-sending-the-draft-chromium/attachments/canonical-failure-state-e715460787c50feaf0a7a04f77d5fd790fc24cd0.json
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/conversation-live-native-d-315cc-n-without-sending-the-draft-chromium/error-context.md
+
+    Error Context: test-results/conversation-live-native-d-315cc-n-without-sending-the-draft-chromium/error-context.md
+
+    attachment #5: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/conversation-live-native-d-315cc-n-without-sending-the-draft-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/conversation-live-native-d-315cc-n-without-sending-the-draft-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [chromium] › e2e/conversation-live.spec.ts:746:5 › native dock queue delivery fr/390 › delivers two follow-ups in order on normal completion without sending the draft 
+    [chromium] › e2e/conversation-live.spec.ts:746:5 › native dock queue delivery en/1280 › delivers two follow-ups in order on normal completion without sending the draft 
