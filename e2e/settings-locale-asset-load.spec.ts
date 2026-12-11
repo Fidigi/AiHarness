@@ -217,8 +217,11 @@ for (const navigation of ['close', 'session', 'workspace'] as const) {
     await expect.poll(() => Boolean(held)).toBe(true);
     if (navigation === 'close') await boundary(page).getByRole('link', { name: 'Close', exact: true }).click();
     else if (navigation === 'session') {
-      await page.getByText('Locale second', { exact: true }).click();
-      await expect(page).toHaveURL(/\/chat\/locale-second/);
+      const destination = '/chat/locale-second?cwd=%2Fworkspace';
+      const sessionLink = page.getByRole('link', { name: /^Locale second\b/ });
+      await expect(sessionLink).toHaveAttribute('href', destination);
+      await sessionLink.click();
+      await expect(page).toHaveURL(destination);
     } else {
       // Actual workspace selection in the existing sidebar, not a test renderer.
       await page.locator('.workspace-button').click();
