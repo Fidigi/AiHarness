@@ -138,15 +138,19 @@ for (const scene of [{ locale: 'en', width: 1280 }, { locale: 'fr', width: 390 }
           await expect(page).toHaveURL(address);
           await page.screenshot({ path: testInfo.outputPath('phone-chat-dock-keyboard-restored.png'), animations: 'disabled', caret: 'hide' });
           let loadingModule: Route | undefined;
-          await page.route(/\/assets\/WorkspacePanel-[^/]+\.js$/, route => { loadingModule = route; });
+          const panelAsset = /\/assets\/WorkspacePanel-[^/]+\.js$/;
+          await page.route(panelAsset, route => { loadingModule = route; });
           await explorer.click();
           const waiting = page.locator('.workspace-panel-loading');
           await expect(waiting.getByRole('status')).toBeVisible();
           await expect.poll(() => Boolean(loadingModule)).toBe(true);
+          const cancel = waiting.getByRole('button', { name: 'Annuler', exact: true });
+          const inputCountBeforeCancel = inputs.length;
+          const loaded = page.waitForResponse(response => panelAsset.test(response.url()));
           try {
             await page.screenshot({ path: testInfo.outputPath('phone-pending-files-dock.png'), animations: 'disabled', caret: 'hide' });
             expect((await waiting.boundingBox())!.y + (await waiting.boundingBox())!.height).toBeLessThanOrEqual(dockTop);
-            for (const control of [waiting.getByRole('button', { name: 'Annuler', exact: true }), hide]) {
+            for (const control of [cancel, hide]) {
               expect(await control.evaluate(element => {
                 const box = element.getBoundingClientRect();
                 return element.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
@@ -155,8 +159,31 @@ for (const scene of [{ locale: 'en', width: 1280 }, { locale: 'fr', width: 390 }
             expect(reviewReads).toBe(0);
             expect(await original?.evaluate(element => element.isConnected)).toBe(true);
             expect(created).toEqual([id]);
+            await cancel.tap();
+            await expect(waiting).toHaveCount(0);
+            await expect(explorer).toHaveAttribute('aria-expanded', 'false');
+            await draft.tap();
+            await expect(draft).toBeFocused();
           } finally { await loadingModule!.continue(); }
+          const moduleResponse = await loaded;
+          expect(moduleResponse.ok()).toBe(true);
+          expect(await moduleResponse.finished()).toBeNull();
+          await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
           const files = page.locator('.workspace-panel.panel-open');
+          await expect(files).toHaveCount(0);
+          await expect(waiting).toHaveCount(0);
+          await expect(explorer).toHaveAttribute('aria-expanded', 'false');
+          await expect(draft).toBeFocused();
+          await expect(draft).toHaveValue(unsent);
+          await expect(page).toHaveURL(address);
+          await expect.poll(markers).toBe(2);
+          expect(await original?.evaluate(element => element.isConnected)).toBe(true);
+          expect(inputs).toHaveLength(inputCountBeforeCancel);
+          expect(created).toEqual([id]);
+          expect(reviewReads).toBe(0);
+          expect(dispatches).toEqual([]);
+          await page.screenshot({ path: testInfo.outputPath('phone-pending-files-cancelled.png'), animations: 'disabled', caret: 'hide' });
+          await explorer.tap();
           await expect(files).toBeVisible();
           expect((await files.boundingBox())!.y + (await files.boundingBox())!.height).toBeLessThanOrEqual((await panel.boundingBox())!.y);
           const dockHeight = (await panel.boundingBox())!.height;
