@@ -166,8 +166,15 @@ test('opt-in partial coverage keeps its blob/context and native exits without pr
 });
 
 test('Make coverage merge exports before deletion and keeps simulated nonzero dispositions', async () => {
-  for (const exit of [0, 1, 137]) {
-    const result = await probe({ merge: true, exit });
+  const phases = ['input-validation', 'create', 'input-copy', 'runner', 'inspect', 'report-copy', 'report-validation', 'retirement'];
+  const checkTiming = (result, expected) => {
+    assert.deepEqual(result.transport?.map(({ phase, event }) => `${phase}:${event}`),
+      expected.flatMap(phase => [`${phase}:start`, `${phase}:end`]));
+    assert.ok(result.transport.every((row, i) => Number.isFinite(row.uptimeSeconds)
+      && (!i || row.uptimeSeconds >= result.transport[i - 1].uptimeSeconds)));
+  };
+  for (const [exit, timing] of [[0, undefined], [0, true], [1, true], [137, true]]) {
+    const result = await probe({ merge: true, exit, timing });
     assert.equal(result.code, exit === 0 ? 0 : 2);
     assert.equal(result.receipt.kind, 'coverage-merge-replay');
     assert.equal(result.receipt.runnerExitCode, exit);
@@ -175,13 +182,17 @@ test('Make coverage merge exports before deletion and keeps simulated nonzero di
     assert.equal(result.receipt.exportFailed, false);
     const create = result.calls.find(args => args[0] === 'create');
     assert.ok(create.includes('.docker/coverage-ci.mjs'));
-    assert.ok(!create.includes('npm'));
+    assert.ok(!create.includes('npm') && !create.some(arg => arg.startsWith('PERF_TIMING=')));
+    if (timing) checkTiming(result, phases);
+    else assert.equal(result.transport, undefined);
     assert.ok(result.calls.findIndex(args => args[0] === 'cp' && args[1].endsWith('/coverage')) < result.calls.findIndex(args => args[0] === 'rm'));
   }
-  const unsafe = await probe({ merge: true, coverageReport: 'symlink' });
+  const unsafe = await probe({ merge: true, coverageReport: 'symlink', timing: 'true' });
   assert.equal(unsafe.code, 2); assert.equal(unsafe.receipt.coverage, 'rejected');
-  const missing = await probe({ merge: true, coverageReport: 'missing', exit: 137 });
+  assert.equal(unsafe.transport, undefined);
+  const missing = await probe({ merge: true, coverageReport: 'missing', exit: 137, timing: true });
   assert.equal(missing.receipt.runnerExitCode, 137); assert.equal(missing.receipt.exportFailed, true);
+  checkTiming(missing, phases.filter(phase => phase !== 'report-validation'));
 });
 
 test('success retains JSON, selected container identity and exact unchanged test arguments', async () => {

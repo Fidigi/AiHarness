@@ -1,0 +1,216 @@
+{
+  "preflight": {
+    "context": "1aa29d317996316b0fe56ad853f0b685a473cc66:48618456648:1",
+    "manifest": "f6d4fac7c8bd8d9016f0d80e023f8e3f487ff49d42f7be185ce8b67e5ae1ceab",
+    "physicalGitBlobs": 1256,
+    "tests": 703,
+    "sources": 546,
+    "cases": 12373,
+    "failed": 0,
+    "invalidCounters": 0
+  },
+  "runtime": {
+    "image": "sha256:ee7f291ee5c0b02808e44c1bc40052c90e5754ab997e70224bf64c2858a291cd",
+    "cpus": 2000000000,
+    "memory": 2147483648,
+    "swap": 2147483648,
+    "pids": 128,
+    "network": "none",
+    "init": true
+  },
+  "artifacts": {
+    "archives": [
+      {
+        "id": 16444402507,
+        "name": "unit-results-partition-2-attempt-1",
+        "sha256": "sha256:9aa06c5038f90b41d30b7f56dc1c1d979e7abe932cd3d007962b29a73c33ccc5",
+        "bytes": 6792718
+      },
+      {
+        "id": 16443206574,
+        "name": "unit-results-partition-3-attempt-1",
+        "sha256": "sha256:3841b632409f2909c89d7759c7877b5069a600cab6d3fe4c453efb9c73cd3c73",
+        "bytes": 6842643
+      },
+      {
+        "id": 16442297214,
+        "name": "unit-results-partition-4-attempt-1",
+        "sha256": "sha256:ed942d44b3d591deb9ded88ce677b6e446223ec7381f23b714f3bb2a555633f6",
+        "bytes": 6639343
+      },
+      {
+        "id": 16441127513,
+        "name": "unit-results-partition-1-attempt-1",
+        "sha256": "sha256:83009e3d8dbf912070ce68d3a4b75f03ce5ae53bec2749b7de849b9c2a6d0189",
+        "bytes": 6782342
+      }
+    ],
+    "files": 32,
+    "bytes": 189741209
+  },
+  "originalMergeArchive": {
+    "id": 16444633094,
+    "name": "unit-coverage-attempt-1",
+    "sha256": "sha256:e564252e4580abdd383b9a50b4f21f9878b72fc7eaa2495003e1b677d0158edd",
+    "bytes": 10437275
+  },
+  "container": {
+    "imageId": "sha256:ee7f291ee5c0b02808e44c1bc40052c90e5754ab997e70224bf64c2858a291cd",
+    "exitCode": 0,
+    "oomKilled": false,
+    "startedAt": "2026-12-11T11:38:07.010702272Z",
+    "finishedAt": "2026-12-11T11:38:15.047406882Z"
+  },
+  "export": {
+    "kind": "coverage-merge-replay",
+    "runnerExitCode": 0,
+    "coverage": "copied",
+    "exportFailed": false
+  },
+  "mergedReports": {
+    "files": 546,
+    "summary": {
+      "lines": {
+        "total": 55684,
+        "covered": 41945,
+        "skipped": 0,
+        "pct": 75.32
+      },
+      "statements": {
+        "total": 76039,
+        "covered": 54253,
+        "skipped": 0,
+        "pct": 71.34
+      },
+      "functions": {
+        "total": 14146,
+        "covered": 9908,
+        "skipped": 0,
+        "pct": 70.04
+      },
+      "branches": {
+        "total": 74444,
+        "covered": 50240,
+        "skipped": 0,
+        "pct": 67.48
+      },
+      "branchesTrue": {
+        "total": 0,
+        "covered": 0,
+        "skipped": 0,
+        "pct": 100
+      }
+    },
+    "identicalNativeMapAndSummary": true,
+    "equalLcovRecordMultisets": true,
+    "identicalMarkdown": true,
+    "html": "retained and nonempty, not byte-compared",
+    "intactThresholds": true
+  },
+  "nativeChildSeconds": 6.712,
+  "containerSeconds": 8.036704,
+  "spans": [
+    {
+      "phase": "input-validation",
+      "seconds": 0
+    },
+    {
+      "phase": "create",
+      "seconds": 0.05
+    },
+    {
+      "phase": "input-copy",
+      "seconds": 0.15
+    },
+    {
+      "phase": "runner",
+      "seconds": 8.13
+    },
+    {
+      "phase": "inspect",
+      "seconds": 0.02
+    },
+    {
+      "phase": "report-copy",
+      "seconds": 0.36
+    },
+    {
+      "phase": "report-validation",
+      "seconds": 0.01
+    },
+    {
+      "phase": "retirement",
+      "seconds": 0.12
+    }
+  ],
+  "runReceiptScope": "Actual offline replay of measured report merge, not a second product execution or hosted performance comparison. Centisecond zero means endpoints share one tick; does not mean no work.",
+  "retainedTree": {
+    "sha256": "8c7f11010c4d7d00985d5691744dfbae341f2508dd3cc9ec668747823f4fc6a5",
+    "files": 1202
+  },
+  "receiptSHA256": {
+    "negative.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "owner.log": "07c4414d6d399126a3145a6e386e1e99549f06a35d6998b1c26d03b29430e6b0",
+    "candidate-inputs.sha": "2528e864c7537321e18ee62130f1ae5165d81f9cc00e5694e733bdd4f691c4fd",
+    "zips.json": "c151e2c52dc4f1ca71351a756d1083a3bfb9d7d8854e8e36a4351928167686db",
+    "original.zip": "e564252e4580abdd383b9a50b4f21f9878b72fc7eaa2495003e1b677d0158edd",
+    "replay.log": "8c9ee67eed26d594643d2cebeb0f18f1594e5c126e05b83c28a00317363c93f9",
+    "replay.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "verify.py": "177798247d12615424e1dd2251d8e110701b29c4818a092bb3d2eb3eff76d639",
+    "docker-adapter": "4c0fb1a46f3f8607477e4d67cdc14c7a3c40138b1953100f06ab7c7d07b7f20d",
+    "layer-diff.log": "f91ad0ea827dac388d7fc5c82a14f6eecc7672e43b2f2fbc18e8a223555cbee8",
+    "runtime.json": "5eb948916c40fbcfa983d3389d0dd1c1f2e9073c6b2236ca31c35d00396741ea",
+    "prepare.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "layers.jsonl": "5dea894120f0c9a5d9701b3b678b51d21564505fbfb0d96192766a45101aa590",
+    "receipt.json": "d4c0a5051f3b2e2fc3e34d40b077e4b9f713803d3b60682c8811cc4f1a04230e",
+    "negative.log": "2d149675b6898d970eea9002636e589b4e8182b47d10c46d8ed2050cbff0ddb6",
+    "owner.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "replay-plan.txt": "e53864c9116f1c57da03a84950668f165e1229d596763e1c222f647bfd5ae646",
+    "preflight.json": "eb4570464819f4012e7a63d292570930cae650d011d0ce6aa02d585a68987e9f"
+  },
+  "source": {
+    "reviewHead": "b9699a613f86d9047188228a2bb74ea9af08de33",
+    "replayedRun": "48618456648",
+    "checkout": "1aa29d317996316b0fe56ad853f0b685a473cc66",
+    "tree": "757aa7d46ca9f0310b1b14787ed99bf2c6b527b7",
+    "baseImage": "sha256:6f151a684702cc5b83b76a4a0a86e68430761ba007b3be65d200d95cbb471da7",
+    "oneFileUnchangedHostedOverlay": ".docker/coverage-ci.mjs",
+    "overlaySHA256": "ba6687c46acbb1b033b728130281dc49fa8160e63cae825f7509a893e92fa119",
+    "testOverlayInputs": [
+      "ac44a83977da16080153ce50d0711ce7d7daed21609247816a4622f62bcd2b23  .docker/run-coverage-merge.sh",
+      "381972aa4bcd44c024b60352bfd2e3eb8fc95cadb6f86178ff39e5d199f31952  .docker/run-unit.test.mjs"
+    ],
+    "coverageManifestChanged": false
+  },
+  "control": {
+    "sameExistingControlBefore": {
+      "exit": 1,
+      "reason": "opt-in merge phase timeline missing"
+    },
+    "after": {
+      "exit": 0,
+      "passes": 32,
+      "files": [
+        ".docker/run-unit.test.mjs",
+        ".docker/coverage-ci.test.mjs"
+      ],
+      "mockDocker": true
+    },
+    "proof": "32 controls do not count as Vitest product case executions."
+  },
+  "review": {
+    "dockerExit": 0,
+    "sourcePreflightExit": 0,
+    "replayExit": 0,
+    "date": "2026-12-11",
+    "metadataReaderImage": "sha256:ee7f291ee5c0b02808e44c1bc40052c90e5754ab997e70224bf64c2858a291cd",
+    "checkerStdlib": "Python 3",
+    "rawRoot": "/tmp/perf01-merge-timing-GwROp7"
+  },
+  "status": {
+    "criterion": "PERF-01",
+    "state": "PARTIAL",
+    "done": 32,
+    "total": 35
+  }
+}
