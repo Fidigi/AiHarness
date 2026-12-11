@@ -1,0 +1,12 @@
+Error: ENOENT: no such file or directory, open '/tmp/inputs/before/fr-320-light.png'
+    at Object.openSync (node:fs:561:18)
+    at readFileSync (node:fs:445:35)
+    at data (/tmp/final-inputs/compare.cjs:3:49)
+    at /tmp/final-inputs/compare.cjs:22:41
+    at Array.map (<anonymous>)
+    at /tmp/final-inputs/compare.cjs:22:28 {
+  errno: -2,
+  code: 'ENOENT',
+  syscall: 'open',
+  path: '/tmp/inputs/before/fr-320-light.png'
+}
