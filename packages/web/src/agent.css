@@ -139,16 +139,16 @@
 .agent-queues section { display: grid; gap: .25rem; min-width: 0; }
 .agent-queues section button { overflow: hidden; padding: .25rem .4rem; border: 1px solid var(--border-control); border-radius: 4px; color: var(--text-primary); text-align: left; text-overflow: ellipsis; white-space: nowrap; background: var(--surface-input); cursor: pointer; }
 .agent-queues .clear-queues { border: 0; color: var(--text-secondary); background: none; cursor: pointer; }
-.command-run { max-height: 220px; margin: .5rem 2rem; overflow: auto; border: 1px solid var(--border-subtle); border-radius: 6px; color: var(--text-primary); background: var(--surface-input); }
+.command-run { max-height: 220px; margin: .5rem 2rem; overflow: auto; border: 1px solid var(--border-subtle); border-radius: 6px; background: var(--surface-input); }
 .command-run header { position: sticky; top: 0; display: flex; gap: .6rem; align-items: center; padding: .45rem .65rem; background: var(--surface-raised); }
-.command-run header code { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.command-run header span, .command-run footer { color: var(--text-secondary); font-size: .75rem; }
-.command-run button { border: 1px solid var(--status-danger); border-radius: 4px; padding: .25rem .5rem; color: var(--status-danger); background: transparent; cursor: pointer; }
+.command-run code { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.command-run :is(header span, footer) { color: var(--text-secondary); font-size: .75rem; }
+.command-run button { border: 1px solid; border-radius: 4px; padding: .25rem .5rem; color: var(--status-danger); background: none; cursor: pointer; }
 .command-run pre, .message.command pre { padding: .65rem; overflow: auto; white-space: pre-wrap; }
 .command-run footer { padding: .3rem .65rem; }
 @media (max-width: 480px) {
   .command-run header { flex-wrap: wrap; }
-  .command-run header code { flex-basis: 100%; }
+  .command-run code { flex-basis: 100%; }
   .command-run button { min-height: 44px; }
 }
 .message.command .message-content { background: var(--surface-input); border: 1px solid var(--border-subtle); text-align: left; }
