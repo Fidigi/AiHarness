@@ -1290,7 +1290,8 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout }: C
           : t('chat.stop');
 
   const commandStatus = (status: CommandSnapshot['status'] | 'queued', code?: number) =>
-    code === undefined ? t(`chat.status.${status}`).toLowerCase() : t('chat.commandExit', { code });
+    code === undefined ? t(status === 'queued' ? 'chat.status.queued' : `chat.codemode.${status}`).toLowerCase()
+      : t('chat.commandExit', { code });
 
   const attachImages = async (files: File[]) => {
     if (!currentSession || starting) return;

@@ -305,8 +305,6 @@ export const enLocale: LocalePlugin = {
     'chat.status.command': 'Running command',
     'chat.status.compacting': 'Compacting context',
     'chat.status.idle': 'Idle',
-    'chat.status.running': 'Running',
-    'chat.status.cancelled': 'Cancelled',
     'chat.status.completed': 'Completed',
     'chat.status.failed': 'Failed',
     'chat.status.stopped': 'Stopped',

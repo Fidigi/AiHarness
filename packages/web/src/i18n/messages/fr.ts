@@ -305,8 +305,6 @@ export const frLocale: LocalePlugin = {
     'chat.status.command': 'Exécution d’une commande',
     'chat.status.compacting': 'Compression du contexte',
     'chat.status.idle': 'Inactif',
-    'chat.status.running': 'En cours',
-    'chat.status.cancelled': 'Annulé',
     'chat.status.completed': 'Terminé',
     'chat.status.failed': 'Échec',
     'chat.status.stopped': 'Arrêté',
