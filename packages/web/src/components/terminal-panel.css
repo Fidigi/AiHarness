@@ -137,7 +137,7 @@
   @media (min-height: 640px) {
     .app:has(> .terminal-panel):not(:has(.workspace-panel, .workspace-panel-loading, .pwa-status, .side-chat-panel, [data-mobile-keyboard='true'])) {
       > main:has(.chat-view) { margin-bottom: var(--terminal-dock-height); }
-      @media (max-width: 360px), (max-width: 420px) and (min-height: 800px) {
+      @media (max-width: 360px) {
         &:has(.chat-view .queue-mode) {
           --terminal-dock-height: clamp(220px, 34dvh, 440px);
           & .scroll-bottom { display: none; }
