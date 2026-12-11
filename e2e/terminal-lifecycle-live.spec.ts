@@ -159,6 +159,23 @@ for (const scene of [{ locale: 'en', width: 1280 }, { locale: 'fr', width: 390 }
             expect(reviewReads).toBe(0);
             expect(await original?.evaluate(element => element.isConnected)).toBe(true);
             expect(created).toEqual([id]);
+            await page.setViewportSize({ width: 844, height: 390 });
+            await page.screenshot({ path: testInfo.outputPath('landscape-pending-files-dock.png'), animations: 'disabled', caret: 'hide' });
+            const pendingBox = (await waiting.boundingBox())!, landscapeDock = (await panel.boundingBox())!;
+            expect(landscapeDock.x + landscapeDock.width).toBeLessThanOrEqual(pendingBox.x);
+            for (const control of [cancel, hide]) {
+              await expect(control).toBeInViewport({ ratio: 1 });
+              expect(await control.evaluate(element => {
+                const box = element.getBoundingClientRect();
+                return element.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+              })).toBe(true);
+            }
+            expect(await original?.evaluate(element => element.isConnected)).toBe(true);
+            expect(reviewReads).toBe(0);
+            expect(inputs).toHaveLength(inputCountBeforeCancel);
+            expect(created).toEqual([id]);
+            await page.setViewportSize({ width: 390, height: 900 });
+            expect((await panel.boundingBox())!.y).toBe(dockTop);
             await cancel.tap();
             await expect(waiting).toHaveCount(0);
             await expect(explorer).toHaveAttribute('aria-expanded', 'false');
