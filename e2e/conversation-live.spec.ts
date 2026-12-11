@@ -767,8 +767,27 @@ for (const [locale, theme, width, height] of [
     await expect(link).toBeInViewport({ ratio: 1 });
     if (phone && fr) expect(await info.evaluate(element => element.scrollTop)).toBeGreaterThan(previousTop);
     await page.screenshot({ path: testInfo.outputPath('information-download.png'), animations: 'disabled', caret: 'hide' });
+    if (phone) {
+      const target = (await link.boundingBox())!;
+      expect(Math.min(target.width, target.height), 'History link touch target').toBeGreaterThanOrEqual(44);
+      expect(await link.evaluate(element => {
+        const box = element.getBoundingClientRect();
+        const panel = element.closest('.session-info')!;
+        const frame = panel.getBoundingClientRect();
+        const range = document.createRange();
+        range.selectNodeContents(element);
+        const text = range.getBoundingClientRect();
+        return {
+          fits: text.width > 0 && text.left >= frame.left && text.right <= frame.right && text.top >= frame.top && text.bottom <= frame.bottom,
+          hit: element.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height - 2)),
+        };
+      })).toEqual({ fits: true, hit: true });
+    }
     const downloading = page.waitForEvent('download');
-    await page.keyboard.press('Enter');
+    if (phone && !fr) {
+      const target = (await link.boundingBox())!;
+      await page.touchscreen.tap(target.x + target.width / 2, target.y + target.height - 2);
+    } else await page.keyboard.press('Enter');
     const download = await downloading;
     expect(download.url()).toBe(`${base}${href}`);
     expect(download.suggestedFilename()).toBe('Native-conversation.json');
