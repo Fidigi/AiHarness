@@ -23,6 +23,12 @@
 @media (max-width: 959px) {
   .conversation-minimap { right: .4rem; width: min(280px, calc(100% - .8rem)); }
 }
+@media (max-width: 480px) {
+  .messages-region:has(> .conversation-minimap) { container-type: size; flex-direction: column; }
+  @container (min-height: 470px) {
+    .conversation-minimap { position: relative; inset: auto; width: auto; flex: 0 0 44%; margin: 6px .4rem 0; box-shadow: none; }
+  }
+}
 @media (pointer: coarse) {
   .conversation-minimap :is(header button, .minimap-entry, footer button, footer a) { min-width: 44px; min-height: 44px; }
   .conversation-minimap :is(header span, .minimap-entry small, footer button, footer a) { font-size: .8rem; }

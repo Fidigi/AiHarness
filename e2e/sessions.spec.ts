@@ -67,6 +67,14 @@ for (const [locale, width, theme] of [
     await expect(download).toHaveAttribute('href', '/api/sessions/map-targets/export?format=json');
     await expect(download).toHaveAttribute('download', '');
     await page.screenshot({ path: testInfo.outputPath('map.png'), animations: 'disabled', caret: 'hide' });
+    if (touch) {
+      const log = page.getByRole('log', { name: fr ? 'Messages de la conversation' : 'Conversation messages', exact: true });
+      const reading = (await log.boundingBox())!, panel = (await map.boundingBox())!;
+      expect(panel.y + panel.height).toBeLessThanOrEqual(reading.y);
+      const scrollTop = await log.evaluate(element => element.scrollTop);
+      await entry.scrollIntoViewIfNeeded();
+      expect(await log.evaluate(element => element.scrollTop)).toBe(scrollTop);
+    }
     for (const action of [close, latest, download, entry]) {
       await expect(action).toBeInViewport({ ratio: 1 });
       if (touch) {
@@ -79,13 +87,11 @@ for (const [locale, width, theme] of [
     await expect(page).toHaveURL(/#map-targets-message-3$/);
     const anchor = page.locator('#map-targets-message-3');
     await expect(anchor).toBeInViewport();
-    if (!touch) {
-      const text = anchor.getByText(fr ? 'Note de vérification 3' : 'Review note 3', { exact: true });
-      await expect.poll(() => text.evaluate(element => {
-        const box = element.getBoundingClientRect();
-        return element.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
-      })).toBe(true);
-    }
+    const text = anchor.getByText(fr ? 'Note de vérification 3' : 'Review note 3', { exact: true });
+    await expect.poll(() => text.evaluate(element => {
+      const box = element.getBoundingClientRect();
+      return element.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+    })).toBe(true);
     if (touch) await latest.tap(); else await latest.press('Enter');
     await expect(page).toHaveURL(/\/chat\/map-targets\?cwd=%2Fworkspace$/);
     await close.press('Enter');
