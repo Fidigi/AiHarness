@@ -1,0 +1,36 @@
+
+Running 1 test using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✘  1 [chromium] › e2e/subagent-lifecycle-live.spec.ts:7:1 › saved child preview shares the side pane without navigating or dispatching a second run (1.8s)
+
+
+  1) [chromium] › e2e/subagent-lifecycle-live.spec.ts:7:1 › saved child preview shares the side pane without navigating or dispatching a second run 
+
+    Error: expect(received).toBeLessThanOrEqual(expected)
+
+    Expected: <= 661.625
+    Received:    720
+
+      51 |       await expect(notice).toContainText('Offline');
+      52 |       const box = (await panel.boundingBox())!;
+    > 53 |       expect(box.y + box.height).toBeLessThanOrEqual((await notice.boundingBox())!.y);
+         |                                  ^
+      54 |       await copy.click({ trial: true });
+      55 |       await expect(copy).toBeFocused();
+      56 |       await expect(reply.getByRole('status')).toHaveText('Message copied.');
+        at /app/e2e/subagent-lifecycle-live.spec.ts:53:34
+
+    Error Context: test-results/subagent-lifecycle-live-sa-a253b-or-dispatching-a-second-run-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/subagent-lifecycle-live-sa-a253b-or-dispatching-a-second-run-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/subagent-lifecycle-live-sa-a253b-or-dispatching-a-second-run-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/subagent-lifecycle-live.spec.ts:7:1 › saved child preview shares the side pane without navigating or dispatching a second run 
