@@ -267,10 +267,10 @@ for (const [locale, theme, width, height] of [
     await read;
     const loading = page.getByRole('status').filter({ hasText: fr ? /^Chargement…$/ : /^Loading…$/ });
     try {
-      await page.mouse.move(0, height - 1);
-      await page.screenshot({ path: testInfo.outputPath('context-pending.png'), animations: 'disabled', caret: 'hide' });
       await expect(loading).toBeVisible();
       await expect(draft).toHaveValue('Draft — à conserver');
+      await page.mouse.move(0, height - 1);
+      await page.screenshot({ path: testInfo.outputPath('context-pending.png'), animations: 'disabled', caret: 'hide' });
     } finally { releaseRead(); }
     const panel = page.locator('.capabilities-panel');
     await expect(loading).toBeHidden();
