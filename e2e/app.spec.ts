@@ -180,7 +180,8 @@ for (const [locale, width, theme] of [
     const log = panel.getByRole('log');
     const reply = log.getByText(text, { exact: true });
     const copy = log.getByRole('button', { name: fr ? 'Copier le message' : 'Copy message', exact: true }).last();
-    await expect(reply).toBeAttached();
+    // Finish the lazy Markdown reflow before measuring the selected tail.
+    await expect(log.locator('.markdown-content:not(.markdown-loading)').filter({ hasText: text })).toBeAttached();
     await expect(close).toBeFocused();
     await context.setOffline(true);
     const notice = page.locator('.pwa-status');
