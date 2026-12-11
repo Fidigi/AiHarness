@@ -4,6 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { start, stop } from '../packages/server/dist/index.js';
 import { expect, test, reserveReadBudget, type Route } from './fixtures/test-budget';
+import { installViewportSignals, signals } from './fixtures/viewport-signals';
 
 for (const scene of [{ locale: 'en', width: 1280 }, { locale: 'fr', width: 390 }] as const) {
   test.describe(`native PTY lifetime ${scene.locale}/${scene.width}`, () => {
@@ -51,6 +52,7 @@ for (const scene of [{ locale: 'en', width: 1280 }, { locale: 'fr', width: 390 }
         const session = await page.request.post(`${base}/api/sessions`, { data: { cwd, title: 'Terminal and file review' } });
         expect(session.status()).toBe(201);
         const { id: sessionId } = await session.json() as { id: string };
+        if (fr) await installViewportSignals(page);
         await page.goto(`${base}/chat/${encodeURIComponent(sessionId)}?cwd=${encodeURIComponent(cwd)}`);
         await expect(page.locator('.workspace-button small')).toContainText(cwd);
         const draft = page.getByRole('textbox', { name: fr ? 'Zone de rédaction' : 'Message composer', exact: true });
@@ -98,6 +100,43 @@ for (const scene of [{ locale: 'en', width: 1280 }, { locale: 'fr', width: 390 }
           await expect(draft).toHaveValue(unsent);
           await expect(page).toHaveURL(address);
           expect(dispatches).toEqual([]);
+          const chat = page.locator('.chat-view');
+          const dockTop = (await panel.boundingBox())!.y;
+          const original = await panel.locator('.xterm').elementHandle();
+          const inputCount = inputs.length;
+          await draft.tap();
+          await signals(page, { height: 545, offsetTop: 16 });
+          await expect(chat).toHaveAttribute('data-mobile-keyboard', 'true');
+          expect((await draft.boundingBox())!.y + (await draft.boundingBox())!.height).toBeGreaterThan(dockTop);
+          for (const control of [draft, page.getByRole('button', { name: 'Envoyer', exact: true }), page.locator('.attach-button')]) {
+            expect(await control.evaluate(element => {
+              const box = element.getBoundingClientRect(), viewport = visualViewport!;
+              return box.top >= viewport.offsetTop && box.bottom <= viewport.offsetTop + viewport.height
+                && element.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+            })).toBe(true);
+          }
+          await expect(draft).toBeFocused();
+          await expect(draft).toHaveValue(unsent);
+          await page.screenshot({ path: testInfo.outputPath('phone-chat-dock-reduced.png'), animations: 'disabled', caret: 'hide' });
+          expect((await page.request.post(`${base}/api/terminals/${id}/input`, { data: { data: 't' } })).status()).toBe(200);
+          const rows = panel.locator('.xterm-rows');
+          const markers = async () => (await rows.textContent())!.split('TAIL_OFFLINE').length - 1;
+          await expect.poll(markers).toBe(2);
+          await signals(page, { height: 900, offsetTop: 0 });
+          await expect(chat).toHaveAttribute('data-mobile-keyboard', 'false');
+          expect((await panel.boundingBox())!.y).toBe(dockTop);
+          expect(await original?.evaluate(element => element.isConnected)).toBe(true);
+          await expect.poll(markers).toBe(2);
+          const terminal = await page.request.get(`${base}/api/terminals/${id}`);
+          expect(terminal.ok()).toBe(true);
+          expect(await terminal.json()).toMatchObject({ id, cwd, status: 'running' });
+          expect(created).toEqual([id]);
+          expect(inputs).toHaveLength(inputCount);
+          expect(dispatches).toEqual([]);
+          await expect(draft).toBeFocused();
+          await expect(draft).toHaveValue(unsent);
+          await expect(page).toHaveURL(address);
+          await page.screenshot({ path: testInfo.outputPath('phone-chat-dock-keyboard-restored.png'), animations: 'disabled', caret: 'hide' });
           await explorer.click();
           const files = page.locator('.workspace-panel.panel-open');
           await expect(files).toBeVisible();
