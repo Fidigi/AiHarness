@@ -94,6 +94,10 @@
     position: sticky; inset-block-start: 0; z-index: 1; background: var(--surface-panel);
   }
 }
+@media (pointer: coarse) and (max-width: 360px) {
+  .pdf-controls { gap: .25rem; }
+  .pdf-controls button { padding-inline: .25rem; }
+}
 .delimited-preview table { border-collapse: collapse; font-size: .8rem; }
 .delimited-preview th, .delimited-preview td { max-width: 40rem; padding: .45rem; border: 1px solid var(--border-subtle); white-space: pre-wrap; overflow-wrap: anywhere; }
 @media (pointer: coarse) {

@@ -137,6 +137,21 @@ for (const scenario of [
                 && button.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
             }) };
         })).toEqual({ text: true, buttons: [true, true] });
+        await page.setViewportSize({ width: 320, height: 640 });
+        await pageContent.scrollIntoViewIfNeeded();
+        await page.screenshot({ path: testInfo.outputPath('pdf-pager-320.png'), animations: 'disabled', caret: 'hide' });
+        expect(await controls.evaluate(element => {
+          const pager = element.getBoundingClientRect();
+          const children = [...element.children].map(child => child.getBoundingClientRect());
+          const text = element.parentElement!.querySelector('pre')!.getBoundingClientRect();
+          const frame = element.closest('.viewer-content')!.getBoundingClientRect();
+          return {
+            singleRow: children.every(box => Math.abs(box.top + box.height / 2 - (pager.top + pager.height / 2)) < 1),
+            widthFits: children.every(box => box.left >= pager.left && box.right <= pager.right),
+            targets: [children[0]!, children[2]!].every(box => Math.min(box.width, box.height) >= 44),
+            textVisible: text.top >= pager.bottom && text.bottom <= frame.bottom + 1,
+          };
+        })).toEqual({ singleRow: true, widthFits: true, targets: true, textVisible: true });
       }
     } finally {
       await touch?.send('Emulation.setTouchEmulationEnabled', { enabled: false });
