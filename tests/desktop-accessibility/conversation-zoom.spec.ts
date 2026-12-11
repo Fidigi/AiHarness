@@ -88,6 +88,32 @@ for (const [locale, theme] of [['en', 'dark'], ['fr', 'light']] as const) {
     expect(input.y + input.height).toBeLessThanOrEqual((await notice.boundingBox())!.y);
     expect(api.requests.some(request => request.path.endsWith('/stop'))).toBe(false);
 
+    await page.evaluate(() => {
+      const offer = Object.assign(new Event('beforeinstallprompt', { cancelable: true }), {
+        prompt: async () => { document.documentElement.dataset.zoomInstallPrompted = 'yes'; },
+        userChoice: Promise.resolve({ outcome: 'dismissed', platform: 'web' }),
+      });
+      window.dispatchEvent(offer);
+    });
+    const install = notice.getByRole('button', { name: fr ? 'Installer l’application' : 'Install app', exact: true });
+    await expect(install).toBeInViewport({ ratio: 1 });
+    await expect(notice).toBeInViewport({ ratio: 1 });
+    const withInstall = (await page.locator('.input-container').boundingBox())!;
+    expect(withInstall.y + withInstall.height).toBeLessThanOrEqual((await notice.boundingBox())!.y);
+    expect(await install.evaluate(element => {
+      const box = element.getBoundingClientRect();
+      return element.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+    })).toBe(true);
+    await install.focus();
+    await expect(install).toBeFocused();
+    await desktop.capture('install-focused-200');
+    await desktop.key('Return');
+    await expect(page.locator('html')).toHaveAttribute('data-zoom-install-prompted', 'yes');
+    await expect(install).toHaveCount(0);
+    await expect(notice).toContainText(fr ? 'Hors ligne' : 'Offline');
+    await expect(composer).toHaveValue(parked);
+    expect(api.requests.some(request => request.path.endsWith('/stop'))).toBe(false);
+
     await stop.focus(); // Assisted selection; the activation and optional reader query are native.
     if (!fr) await desktop.queryButton(stopName);
     await desktop.key('Return');
