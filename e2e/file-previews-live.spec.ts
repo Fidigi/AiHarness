@@ -128,12 +128,18 @@ for (const scenario of [
     await expect(panel.locator('.pdf-preview pre')).toContainText('Read-only PDF page 2');
     await page.mouse.move(0, 0);
     await page.screenshot({ path: testInfo.outputPath('pdf-page-navigation.png'), animations: 'disabled', caret: 'hide' });
+    const pageDetails = panel.locator('.pdf-preview details');
+    await expect(pageDetails).toHaveJSProperty('open', true);
+    await expect(pageDetails.locator('pre')).toBeVisible();
     await expect(nextPage).toBeFocused();
     await expect(nextPage).toBeDisabled();
     await page.keyboard.press('Enter');
     await expect(panel.locator('.pdf-preview canvas')).toHaveAccessibleName('Page 2');
+    await pageText.press('Enter');
+    await expect(pageDetails).toHaveJSProperty('open', false);
     await previousPage.press('Enter');
     await expect(panel.locator('.pdf-preview pre')).toContainText('Read-only PDF page 1');
+    await expect(pageDetails).toHaveJSProperty('open', false);
     await expect(previousPage).toBeFocused();
     await expect(previousPage).toBeDisabled();
     await page.keyboard.press('Enter');
