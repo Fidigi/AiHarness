@@ -43,8 +43,9 @@ for (const [locale, width, theme] of [
 
 for (const [locale, width, theme] of [
   ['en', 1440, 'light'], ['fr', 1440, 'dark'], ['fr', 320, 'light'], ['en', 390, 'dark'],
+  ['en', 820, 'dark'], ['fr', 820, 'light'],
 ] as const) test.describe(`Conversation map targets ${locale} ${width} ${theme}`, () => {
-  const touch = width < 400, fr = locale === 'fr';
+  const phone = width < 400, touch = width <= 820, fr = locale === 'fr';
   test.use({ viewport: { width, height: 844 }, isMobile: touch, hasTouch: touch, colorScheme: theme });
   test('keeps exact history navigation and footer actions independently reachable', async ({ page }, testInfo) => {
     await page.addInitScript(({ locale, theme }) => {
@@ -67,9 +68,9 @@ for (const [locale, width, theme] of [
     await expect(download).toHaveAttribute('href', '/api/sessions/map-targets/export?format=json');
     await expect(download).toHaveAttribute('download', '');
     await page.screenshot({ path: testInfo.outputPath('map.png'), animations: 'disabled', caret: 'hide' });
-    if (touch) {
-      const log = page.getByRole('log', { name: fr ? 'Messages de la conversation' : 'Conversation messages', exact: true });
-      const reading = (await log.boundingBox())!, panel = (await map.boundingBox())!;
+    const log = page.getByRole('log', { name: fr ? 'Messages de la conversation' : 'Conversation messages', exact: true });
+    const reading = (await log.boundingBox())!, panel = (await map.boundingBox())!;
+    if (phone) {
       expect(panel.y + panel.height).toBeLessThanOrEqual(reading.y);
       // Settle the initial tail reveal before testing independent map scrolling.
       await latest.tap();
@@ -80,6 +81,9 @@ for (const [locale, width, theme] of [
         list.scrollTop += item.top - viewport.top - (viewport.height - item.height) / 2;
       });
       expect(await log.evaluate(element => element.scrollTop)).toBe(scrollTop);
+    } else {
+      expect(reading.x + reading.width).toBeLessThanOrEqual(panel.x);
+      expect(reading.width).toBeGreaterThanOrEqual(480);
     }
     for (const action of [close, latest, download, entry]) {
       await expect(action).toBeInViewport({ ratio: 1 });
@@ -105,7 +109,7 @@ for (const [locale, width, theme] of [
     await expect(page).toHaveURL(/\/chat\/map-targets\?cwd=%2Fworkspace$/);
     if (touch) {
       await close.focus();
-      await page.setViewportSize({ width, height: 640 });
+      await page.setViewportSize(phone ? { width, height: 640 } : { width: 700, height: 844 });
       await expect(map).toHaveCSS('position', 'absolute');
       await expect(close).toBeFocused();
       await expect(download).toBeInViewport({ ratio: 1 });

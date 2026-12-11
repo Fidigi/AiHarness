@@ -15,13 +15,13 @@
 .conversation-minimap .minimap-gap { display: block; padding: .1rem; color: var(--text-secondary); text-align: center; }
 .conversation-minimap footer { display: flex; align-items: center; justify-content: space-between; gap: .4rem; padding: .45rem; border-top: 1px solid var(--border-subtle); }
 .conversation-minimap footer button, .conversation-minimap footer a { padding: .3rem .4rem; border: 0; color: var(--text-secondary); background: transparent; font-size: .7rem; cursor: pointer; }
-.messages-region:has(> .conversation-minimap) { container-type: inline-size; }
-@container (min-width: 900px) {
-  .conversation-minimap { position: relative; inset: auto; order: 1; flex: 0 0 220px; margin: 6px .6rem 6px 0; box-shadow: none; }
-  .conversation-minimap + .messages-container { min-width: 0; }
-}
 @media (max-width: 959px) {
   .conversation-minimap { right: .4rem; width: min(280px, calc(100% - .8rem)); }
+}
+.messages-region:has(> .conversation-minimap) { container-type: inline-size; }
+@container (min-width: 720px) {
+  .conversation-minimap { position: relative; inset: auto; order: 1; flex: 0 0 220px; margin: 6px .6rem 6px 0; box-shadow: none; }
+  .conversation-minimap + .messages-container { min-width: 0; }
 }
 @media (max-width: 480px) {
   .messages-region:has(> .conversation-minimap) { container-type: size; flex-direction: column; }
