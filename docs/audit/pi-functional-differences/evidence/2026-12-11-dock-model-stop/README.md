@@ -1,0 +1,21 @@
+# Targeted model Stop with Files and a live dock — 2026-12-11
+
+**Frozen test candidate:** `459a448ec4a6949f006e951ecce4a8540a779acd`; repository test image `sha256:b804f8e6043ba24d05dfd034e15e190dc93277c10fe2652ba43c5b9b9f10a907`. VIS-05, VIS-09, VIS-10 and QA-01 remain PARTIAL. The changes are in `e2e/conversation-live.spec.ts` only. All 140 emitted Web paths and hashes [match `5caad73d`](./receipts/web-manifest-comparison.txt); no product, trust, snapshot or budget change.
+
+## Verification
+
+- Use a disposable workspace, emitted Server, deterministic loopback model stream and real PTY at FR/light 1060 × 900 and EN/dark 1440 × 900. On the [earlier `fb6770f6` baseline with the test overlay](./receipts/red.log), opening the reader while the dock was shown put the editor's bottom at 750.625/836 px below the dock's top at 522 px. Both cases fail geometry before any Stop. The final [two combined desktop journeys](./receipts/459a448e-models.exit) keep the editor, model Stop and Queue above the dock and verify pointer actionability during a held reply. Queue is tested without activating it. The standalone phone queue case passes in the same lane.
+- Before Stop, no browser run/command write occurs in the observed window. Clicking Stop issues only `POST /api/agent/runs/<exact-id>/stop`; the run reaches `stopped` and the loopback call count stays one. The unsent draft and chat URL remain exact. The same file line is visible with one content GET, the same xterm remains connected, and the native terminal list still contains just the original running ID in the exact workspace. Explicit terminal deletion occurs during fixture teardown, not as a result of Stop.
+- Frozen [build](./receipts/459a448e-build.exit), [typecheck](./receipts/459a448e-typecheck.exit), [18 source/HTTP/runtime cases](./receipts/459a448e-owners.exit), [13 terminal controls](./receipts/459a448e-controls.exit), [eight no-update visual controls](./receipts/459a448e-visual.exit) and [two separate native PTY journeys](./receipts/459a448e-native.exit) passed. The [preflight](./receipts/preflight.exit) on the previous same-product image used only the test overlay; it is not the frozen build.
+
+## Visual review
+
+| Profile | Before → after | Composition while the reply is held |
+| --- | --- | --- |
+| FR/light desktop 1060 × 900 | [before](./before/fr-light-1060.png) → [after](./after/fr-light-1060.png) | The named Stop remains separate from the terminal controls. The wrapped draft, arrow Queue and file footer appear above the dock, at the cost of transcript height: the live reply is not in this initial visible slice. |
+| EN/dark desktop 1440 × 900 | [before](./before/en-dark-1440.png) → [after](./after/en-dark-1440.png) | The live prefix, draft and queue selection share the chat column next to the file. The terminal has an independent header and dark canvas underneath both. |
+| FR/light phone 390 × 900 | [separate PTY control](./after/fr-light-390-files-restored.png) | The file reader still stacks above the original terminal after restore. This is not a phone model Stop/Queue composition test. |
+
+Disposable paths, fixture IDs and elapsed labels differ across captures. The pinned Pi Web `0.21.0` [light](../2026-12-06/pi-web/captures/desktop-light-files.png) and [dark](../2026-12-06/pi-web/captures/desktop-dark-files.png) Files views show an adjacent reader with the composer at the bottom of its own column. They do not include a matched PTY with an active model response. AiHarness instead divides the vertical space with an independent bottom dock. The visible controls here do not close the constrained transcript, shared tab host, parallel-checkout, PWA/side/Files, physical-device or actual AT speech gaps.
+
+Freeze with pinned offline PlantUML, `make build-test IMAGE_TEST=ai-harness:v013-459a448e PLANTUML_OFFLINE=1` and `make typecheck`. See [commands](./run.sh), [model config](./settled.config.ts), [PTY config](./terminal-dock.config.ts), [visual config](./written-files.config.ts) and [checksums](./SHA256SUMS). To reproduce the red, copy the candidate `e2e/conversation-live.spec.ts` into disposable `fb6770f6`; select `native model Stop with Files` using the model config, one worker and zero retries.
