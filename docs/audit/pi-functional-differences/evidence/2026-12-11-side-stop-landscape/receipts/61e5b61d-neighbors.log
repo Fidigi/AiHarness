@@ -1,0 +1,16 @@
+
+
+#
+# Fatal error in , line 0
+# Check failed: static_cast<unsigned>(index) < static_cast<unsigned>(word_count()).
+#
+#
+#
+#FailureMessage Object: 0x7fff03548fd0
+----- Native stack trace -----
+
+ 1: 0x9b0281  [node]
+ 2: 0x2719173 V8_Fatal(char const*, ...) [node]
+ 3: 0x10ddf6d  [node]
+ 4: 0xfad764  [node]
+ 5: 0x7b48cee369b6 
