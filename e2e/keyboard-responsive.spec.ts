@@ -237,10 +237,12 @@ for (const [locale, theme, width, height] of [
   test('inspects the existing tool definition without a new request', async ({ page }, testInfo) => {
     const fr = locale === 'fr';
     const prompt = 'Keep the synthetic review read-only.';
+    const marker = 'finÉté';
+    const parameters = { type: 'object', required: ['path'], properties: { path: { const: `${'reviewFixture'.repeat(12)}${marker}` } } };
     const api = await installMockApi(page, {
       sessions: [mockSession('context-target', 'Review', [{ role: 'assistant', content: 'Review note' }])],
       capabilities: { systemPrompt: prompt, tools: [
-        { name: 'read', description: 'Read one source file.', parameters: { type: 'object', required: ['path'] } },
+        { name: 'read', description: 'Read one source file.', parameters },
       ] },
     });
     await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -275,8 +277,25 @@ for (const [locale, theme, width, height] of [
     } else await summary.press('Enter');
     await expect(definition).toHaveAttribute('open', '');
     await expect(definition.getByText('Read one source file.', { exact: true })).toBeVisible();
-    await expect(definition.locator('pre')).toHaveText(JSON.stringify({ type: 'object', required: ['path'] }, null, 2));
+    const schema = definition.locator('pre');
+    expect(await schema.textContent()).toBe(JSON.stringify(parameters, null, 2));
     if (!touch) await expect(summary).toBeFocused();
+    const geometry = await schema.evaluate((element, marker) => {
+      const text = element.firstChild!;
+      const start = text.textContent!.indexOf(marker);
+      const range = document.createRange();
+      range.setStart(text, start);
+      range.setEnd(text, start + marker.length);
+      const bounds = range.getBoundingClientRect();
+      const panel = element.closest('.capabilities-panel')!;
+      panel.scrollTop += bounds.bottom - panel.getBoundingClientRect().bottom + 8;
+      const tail = range.getBoundingClientRect();
+      const frame = panel.getBoundingClientRect(), column = element.getBoundingClientRect();
+      return { overflow: element.scrollWidth - element.clientWidth,
+        visible: tail.left >= column.left && tail.right <= column.right && tail.top >= frame.top && tail.bottom <= frame.bottom };
+    }, marker);
+    await page.screenshot({ path: testInfo.outputPath('context-schema.png'), animations: 'disabled', caret: 'hide' });
+    expect(geometry).toEqual({ overflow: 0, visible: true });
     await page.keyboard.press('Escape');
     await expect(panel).toBeHidden();
     await expect(touch ? more : context).toBeFocused();
