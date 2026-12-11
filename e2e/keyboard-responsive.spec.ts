@@ -318,6 +318,60 @@ for (const [locale, width, height, colorScheme] of [
   });
 });
 
+for (const [locale, width, height, theme] of [
+  ['fr', 320, 844, 'light'], ['en', 390, 844, 'dark'],
+  ['en', 1440, 900, 'light'], ['fr', 1440, 900, 'dark'],
+] as const) test.describe(`selection edge ${locale} ${width}`, () => {
+  const touch = width <= 390;
+  test.use({ viewport: { width, height }, hasTouch: touch, isMobile: touch });
+  test('keeps both quote actions inside the reading column', async ({ page }, testInfo) => {
+    const fr = locale === 'fr', word = fr ? 'Été' : 'Now';
+    const api = await installMockApi(page, { sessions: [mockSession('selection-edge', fr ? 'Revue' : 'Review', [
+      { role: 'user', content: fr ? 'Résumé du projet' : 'Project summary' },
+      { role: 'assistant', content: `${word} — ${fr ? 'la réponse est prête.' : 'the answer is ready.'}` },
+    ])] });
+    await page.addInitScript(({ locale, theme }) => {
+      localStorage.setItem('ai-harness-locale', locale);
+      localStorage.setItem('ai-harness-preferences-v4', JSON.stringify({ version: 4, theme, filesOpen: false, selectionActions: true }));
+    }, { locale, theme });
+    await page.goto('/chat/selection-edge?cwd=%2Fworkspace');
+    const address = page.url();
+    const log = page.getByRole('log');
+    const paragraph = log.locator('.message.assistant p');
+    await expect(paragraph).toBeVisible();
+    const draft = page.getByRole('textbox', { name: fr ? 'Zone de rédaction' : 'Message composer', exact: true });
+    await draft.fill('Draft — à conserver');
+    await paragraph.evaluate((element, length) => {
+      const range = document.createRange();
+      range.setStart(element.firstChild!, 0);
+      range.setEnd(element.firstChild!, length);
+      const selection = window.getSelection()!;
+      selection.removeAllRanges();
+      selection.addRange(range);
+      element.closest('.messages-container')?.dispatchEvent(new MouseEvent('mouseup', { bubbles: true }));
+    }, word.length);
+    const actions = page.getByRole('toolbar', { name: fr ? 'Actions sur le texte sélectionné' : 'Selected text actions' });
+    const ask = actions.getByRole('button', { name: fr ? 'Demander ici' : 'Ask here', exact: true });
+    await expect(actions).toBeVisible();
+    await page.mouse.move(0, height - 1);
+    await page.screenshot({ path: testInfo.outputPath('selection-edge.png'), animations: 'disabled', caret: 'hide' });
+    const [bar, column] = await Promise.all([actions.boundingBox(), log.boundingBox()]);
+    expect(bar!.x).toBeGreaterThanOrEqual(column!.x);
+    expect(bar!.x + bar!.width).toBeLessThanOrEqual(column!.x + column!.width);
+    await expect(actions).toBeInViewport({ ratio: 1 });
+    expect(await page.evaluate(() => getSelection()?.toString())).toBe(word);
+    if (touch) {
+      const target = (await ask.boundingBox())!;
+      await page.touchscreen.tap(target.x + 2, target.y + target.height / 2);
+    } else await ask.press('Enter');
+    await expect(draft).toHaveValue(`Draft — à conserver\n\n> ${word}\n\n`);
+    await expect(draft).toBeFocused();
+    await expect(actions).toHaveCount(0);
+    await expect(page).toHaveURL(address);
+    expect(api.requests.some(r => r.method === 'POST' && /^\/api\/agent\/(runs|commands)$/.test(r.path))).toBe(false);
+  });
+});
+
 test('keeps the complete Stop target clear of the explorer at 320px in French', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 844 });
   await page.addInitScript(() => localStorage.setItem('ai-harness-locale', 'fr'));
