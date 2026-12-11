@@ -1,0 +1,13 @@
+
+Running 8 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/files.spec.ts:533:38 › unchanged file diff fr 320 › names an empty diff without losing the source or draft (808ms)
+  ✓  2 [chromium] › e2e/files.spec.ts:533:38 › unchanged file diff fr 320 › reports and explicitly retries a failed diff (688ms)
+  ✓  3 [chromium] › e2e/files.spec.ts:533:38 › unchanged file diff en 390 › names an empty diff without losing the source or draft (547ms)
+  ✓  4 [chromium] › e2e/files.spec.ts:533:38 › unchanged file diff en 390 › reports and explicitly retries a failed diff (802ms)
+  ✓  5 [chromium] › e2e/files.spec.ts:533:38 › unchanged file diff en 1440 › names an empty diff without losing the source or draft (574ms)
+  ✓  6 [chromium] › e2e/files.spec.ts:533:38 › unchanged file diff en 1440 › reports and explicitly retries a failed diff (930ms)
+  ✓  7 [chromium] › e2e/files.spec.ts:533:38 › unchanged file diff fr 1440 › names an empty diff without losing the source or draft (623ms)
+  ✓  8 [chromium] › e2e/files.spec.ts:533:38 › unchanged file diff fr 1440 › reports and explicitly retries a failed diff (744ms)
+
+  8 passed (7.8s)
