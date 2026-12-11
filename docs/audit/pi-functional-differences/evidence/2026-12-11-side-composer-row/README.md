@@ -1,0 +1,16 @@
+# Keep the running side-chat footer on one row — 2026-12-11
+
+**Candidate:** `dcf625b34a9bf08d6bbe35c50b2226d627aac62e`; frozen repository test image `sha256:355c492b057a945822c8840b3fa91dbe78c39fbc9486c32dc9198163ffdae0a5`. This is a bounded VIS-03, VIS-09, VIS-10 and PAR-03 improvement; those rows remain PARTIAL. The side composer uses a named, decorative trash glyph for the disabled Delete button at 360 CSS px and below. Usable Delete retains its text label and the original confirmation, exact target and focus behavior. Send and direct Stop keep their text and the same run/editor ownership. No dispatch, permission or reconnect policy changed.
+
+## Paired visual review
+
+- The [phone comparison](./pair.png) shows that the FR/light 320 px live footer recovers one 44 px row and its 7.2 px gap for the transcript. Send and Stop read as a group; the disabled destructive action is separated at the end of the row and has the full translated accessible name. The draft stays focused; the running text still sits above the unchanged notice. Pinned [Pi Web on mobile](../2026-12-06/pi-web/captures/mobile-light-history.png) puts Send inside the main input and keeps model controls secondary. It is not a matching offline side-run state; AiHarness intentionally retains a distinct text Stop.
+- [EN/dark 390 px](./after/en-390-dark.png), [EN/light desktop](./after/en-1440-light.png) and [FR/dark desktop](./after/fr-1440-dark.png) were reviewed and are byte-identical to their corresponding before captures. No golden, mask or tolerance changed.
+
+## Candidate-bound verification
+
+- [Baseline `38aa86e1`, exit 1](./receipts/red.exit): the FR/light footer wrapped; Send starts at y=672.234375 and disabled Delete at y=723.421875 CSS px. The other three profiles pass the unchanged read, focus and nonoverlap checks. On the candidate each control in the 320 px coarse-pointer row is at least 44×44 px; the test checks order, absence of adjacent overlap, exact localized names and a hit-tested Stop without sending an offline request.
+- Frozen build/typecheck pass with unchanged limits (138 KiB entry, 180 KiB eager gzip rounded, 49 chunks), as do 11 Web/HTTP owners, ten intercepted notice cases, two emulated reduced-side-keyboard cases, two real worker shell cases and six unchanged trust/PWA goldens. The original host archive extraction warned about subsecond timestamp skew; the `tar --touch` clean extraction [rebuild](./receipts/clock-check.exit) produces the identical image manifest and no skew warning.
+- Two distinct emitted-Web and loopback-Server journeys pass: the held side run reconnects without sending the draft, and explicit Stop does not stop the parent; separately, keyboard Delete dismissal keeps the focused button and draft, and confirmation deletes only the selected side journal and restores focus to New. These are not physical-phone, mobile AT or combined offline/soft-keyboard evidence.
+
+Replay the exact archive with pinned offline PlantUML, `make build-test IMAGE_TEST=ai-harness:v013-dcf625b3 PLANTUML_OFFLINE=1` and `make typecheck`. Use the [prior PWA and native case configs and filters](../2026-12-10-side-offline/README.md#verification), adding `side draft survives visiting` under `settled.config.ts`, with zero retries and no snapshot updates. [Checksums](./SHA256SUMS) bind exact receipts and captures.
