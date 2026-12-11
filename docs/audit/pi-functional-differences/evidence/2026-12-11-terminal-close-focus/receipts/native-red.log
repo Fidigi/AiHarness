@@ -1,0 +1,49 @@
+
+Running 2 tests using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✓  1 [chromium] › e2e/terminal-lifecycle-live.spec.ts:11:5 › native PTY lifetime en/1280 › owns Unicode paste, reconnect, exit, expired IDs and independent workspace restoration (4.7s)
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✘  2 [chromium] › e2e/terminal-lifecycle-live.spec.ts:11:5 › native PTY lifetime fr/390 › owns Unicode paste, reconnect, exit, expired IDs and independent workspace restoration (9.6s)
+
+
+  1) [chromium] › e2e/terminal-lifecycle-live.spec.ts:11:5 › native PTY lifetime fr/390 › owns Unicode paste, reconnect, exit, expired IDs and independent workspace restoration 
+
+    Error: expect(locator).toBeFocused() failed
+
+    Locator:  getByRole('region', { name: 'Terminal', exact: true }).locator('.terminal-add')
+    Expected: focused
+    Received: inactive
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toBeFocused" getByRole('region', { name: 'Terminal', exact: true }).locator('.terminal-add') with timeout 5000ms
+      - waiting for getByRole('region', { name: 'Terminal', exact: true }).locator('.terminal-add')
+        14 × locator resolved to <button class="terminal-add" aria-label="Nouveau terminal">…</button>
+           - unexpected value "inactive"
+
+
+      207 |         release();
+      208 |         await expect(panel.locator('header nav > div')).toHaveCount(0);
+    > 209 |         await expect(fr ? panel.locator('.terminal-add') : hide).toBeFocused();
+          |                                                                  ^
+      210 |         expect((await page.request.get(`${base}/api/terminals/${lastId}`)).status()).toBe(404);
+      211 |         expect(created).toHaveLength(count + 1);
+      212 |       } finally {
+        at /app/e2e/terminal-lifecycle-live.spec.ts:209:66
+
+    Error Context: test-results/terminal-lifecycle-live-na-41553-ndent-workspace-restoration-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/terminal-lifecycle-live-na-41553-ndent-workspace-restoration-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/terminal-lifecycle-live-na-41553-ndent-workspace-restoration-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/terminal-lifecycle-live.spec.ts:11:5 › native PTY lifetime fr/390 › owns Unicode paste, reconnect, exit, expired IDs and independent workspace restoration 
+  1 passed (25.1s)
