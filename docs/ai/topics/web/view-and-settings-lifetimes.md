@@ -18,6 +18,8 @@ Open the composer Model/Thinking scope disclosures to save the current model/pro
 
 The explicit shell-command card remains mounted by `ChatView`, which owns the command snapshot and its exact cancellation callback. Only `command-run-card.css` is loaded on demand for the live card and saved commands; if that load fails, the bounded native card, Stop and scrollable saved output still work. At phone widths the styled card gives the command text its own row and keeps the separate Stop command button at least 44 CSS px high. The state and numeric exit label are localized without translating command text or output.
 
+Pending-queue Recall and Clear are separate native buttons with 44 CSS px minimum targets on coarse pointers. Recall stages text locally and focuses the composer without removing or sending the item. Clear retains the existing exact run-queue request and does not cancel the run.
+
 ## History and Scroll
 
 - Start with the latest bounded window and fetch older pages with `before`.
