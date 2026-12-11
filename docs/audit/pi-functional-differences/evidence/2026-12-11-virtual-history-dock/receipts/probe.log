@@ -1,0 +1,88 @@
+
+Running 2 tests using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✘  1 [chromium] › e2e/conversation-live.spec.ts:987:5 › native virtual history above dock fr/320 › copies the exact older hit from a bounded virtual history window (6.7s)
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✘  2 [chromium] › e2e/conversation-live.spec.ts:987:5 › native virtual history above dock en/390 › copies the exact older hit from a bounded virtual history window (7.0s)
+
+
+  1) [chromium] › e2e/conversation-live.spec.ts:987:5 › native virtual history above dock fr/320 › copies the exact older hit from a bounded virtual history window 
+
+    Error: expect(locator).toHaveAttribute(expected) failed
+
+    Locator:  getByRole('log')
+    Expected: "true"
+    Received: "false"
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveAttribute" getByRole('log') with timeout 5000ms
+      - waiting for getByRole('log')
+        14 × locator resolved to <div role="log" aria-busy="false" aria-live="polite" data-virtualized="false" aria-relevant="additions" class="messages-container" aria-label="Messages de la conversation">…</div>
+           - unexpected value "false"
+
+
+      1016 |         await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+      1017 |         const log = page.getByRole('log');
+    > 1018 |         await expect(log).toHaveAttribute('data-virtualized', 'true');
+           |                           ^
+      1019 |         const draft = page.getByRole('textbox', { name: fr ? 'Zone de rédaction' : 'Message composer', exact: true });
+      1020 |         await draft.fill('Unsent virtual history draft — été');
+      1021 |         const launch = page.waitForResponse(response => new URL(response.url()).pathname === '/api/terminals' && response.request().method() === 'POST');
+        at /app/e2e/conversation-live.spec.ts:1018:27
+
+    Error Context: test-results/conversation-live-native-v-42f18-nded-virtual-history-window-chromium/error-context.md
+
+    Error Context: test-results/conversation-live-native-v-42f18-nded-virtual-history-window-chromium/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/conversation-live-native-v-42f18-nded-virtual-history-window-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/conversation-live-native-v-42f18-nded-virtual-history-window-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/conversation-live.spec.ts:987:5 › native virtual history above dock en/390 › copies the exact older hit from a bounded virtual history window 
+
+    Error: expect(locator).toBeInViewport() failed
+
+    Locator:  getByRole('log').locator('article[id="3c45c667-905b-4d15-bbb8-77117d3fe24f"]').getByText('Exact final line — finÉté.')
+    Expected: in viewport
+    Received: viewport ratio 0
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toBeInViewport" getByRole('log').locator('article[id="3c45c667-905b-4d15-bbb8-77117d3fe24f"]').getByText('Exact final line — finÉté.') with timeout 5000ms
+      - waiting for getByRole('log').locator('article[id="3c45c667-905b-4d15-bbb8-77117d3fe24f"]').getByText('Exact final line — finÉté.')
+        13 × locator resolved to <p>Exact final line — finÉté.</p>
+           - unexpected value "viewport ratio 0"
+
+
+      1038 |         expect(frame.y + frame.height).toBeLessThanOrEqual((await dock.boundingBox())!.y);
+      1039 |         expect(await log.locator('.virtual-message-row').count()).toBeLessThan(45);
+    > 1040 |         await expect(reply.getByText('Exact final line — finÉté.')).toBeInViewport({ ratio: 1 });
+           |                                                                     ^
+      1041 |         await expect(copy).toBeInViewport({ ratio: 1 });
+      1042 |         const box = (await copy.boundingBox())!;
+      1043 |         expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
+        at /app/e2e/conversation-live.spec.ts:1040:69
+
+    Error Context: test-results/conversation-live-native-v-691d0-nded-virtual-history-window-chromium/error-context.md
+
+    Error Context: test-results/conversation-live-native-v-691d0-nded-virtual-history-window-chromium/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/conversation-live-native-v-691d0-nded-virtual-history-window-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/conversation-live-native-v-691d0-nded-virtual-history-window-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [chromium] › e2e/conversation-live.spec.ts:987:5 › native virtual history above dock fr/320 › copies the exact older hit from a bounded virtual history window 
+    [chromium] › e2e/conversation-live.spec.ts:987:5 › native virtual history above dock en/390 › copies the exact older hit from a bounded virtual history window 

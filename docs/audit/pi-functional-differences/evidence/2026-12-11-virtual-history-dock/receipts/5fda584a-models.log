@@ -1,0 +1,15 @@
+
+Running 8 tests using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✓  1 [chromium] › e2e/conversation-live.spec.ts:987:5 › native virtual history above dock fr/320 › copies the exact older hit from a bounded virtual history window (3.1s)
+  ✓  2 [chromium] › e2e/conversation-live.spec.ts:987:5 › native virtual history above dock en/390 › copies the exact older hit from a bounded virtual history window (2.6s)
+  ✓  3 [chromium] › e2e/conversation-live.spec.ts:1079:5 › native long reply above dock fr/320 › reads both ends of a saved reply and copies it exactly without terminal input (2.0s)
+  ✓  4 [chromium] › e2e/conversation-live.spec.ts:1079:5 › native long reply above dock en/390 › reads both ends of a saved reply and copies it exactly without terminal input (1.5s)
+  ✓  5 [chromium] › e2e/conversation-live.spec.ts:1628:3 › native side drafts above the dock fr/1280 › stops only the side run without discarding either draft or the PTY (2.7s)
+  ✓  6 [chromium] › e2e/conversation-live.spec.ts:1628:3 › native side drafts above the dock en/1440 › stops only the side run without discarding either draft or the PTY (1.8s)
+  ✓  7 [chromium] › e2e/conversation-live.spec.ts:1628:3 › native side drafts above the dock fr/320 › hides and restores the original PTY without discarding either draft (2.2s)
+  ✓  8 [chromium] › e2e/conversation-live.spec.ts:1628:3 › native side drafts above the dock en/390 › hides and restores the original PTY without discarding either draft (2.1s)
+
+  8 passed (2.3m)
