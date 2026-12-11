@@ -81,14 +81,14 @@
   .app:has(.chat-view):has(> .terminal-panel):not(:has(.viewer-expanded, .workspace-panel-loading, .pwa-status, .side-chat-panel)) > :is(main, .workspace-panel) {
     margin-bottom: var(--terminal-dock-height);
   }
-}
-
-@media (min-width: 960px) {
-  .app:has(> .terminal-panel) .chat-view { container: dock-chat / inline-size; }
-  @container dock-chat (width <= 360px) {
-    .agent-queues { grid-template-columns: minmax(0, 1fr) auto; padding-inline: .75rem; }
-    .agent-queues section:first-child { grid-column: 1 / -1; }
-    .agent-queues section button { white-space: normal; overflow-wrap: anywhere; }
+  .app:has(> .terminal-panel) .chat-view:has(.agent-queues) { container: dock-chat / inline-size; }
+  @container dock-chat (max-width: 360px) {
+    .agent-queues {
+      grid-template-columns: minmax(0, 1fr) auto;
+      padding-inline: .75rem;
+      & > :first-child { grid-column: 1 / -1; }
+      & section button { white-space: normal; overflow-wrap: anywhere; }
+    }
   }
 }
 
