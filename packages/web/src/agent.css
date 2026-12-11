@@ -78,10 +78,6 @@
 .message-meta:has(.message-copy-status:not(:empty)) { flex-wrap: wrap; }
 .message-meta .message-copy-status { order: 1; flex-basis: 100%; font-size: inherit; }
 .message.user .message-copy-status { text-align: end; }
-@media (pointer: coarse) {
-  .message-meta { flex-wrap: wrap; gap: .25rem; overflow-wrap: anywhere; }
-  :is(.message-meta, .agent-queues, .status-notice, .attachment-previews, .history-page-control, .history-gap) button { min-width: 44px; min-height: 44px; }
-}
 .extension-widgets { display: flex; flex-wrap: wrap; gap: .45rem; padding: .45rem .75rem; border-bottom: 1px solid var(--border-subtle); background: var(--surface-panel); }
 .extension-widgets details { min-width: min(18rem, 100%); padding: .35rem .5rem; border: 1px solid var(--border-subtle); border-radius: 5px; }
 .extension-widgets summary { cursor: pointer; }
@@ -154,11 +150,15 @@
 .file-palette button { grid-template-columns: minmax(0, 1fr) auto; }
 .file-palette strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .input-container .scroll-bottom { align-self: flex-end; min-height: 40px; padding: .45rem .7rem; border: 1px solid var(--border-control); border-radius: 999px; color: var(--text-primary); background: var(--surface-raised); box-shadow: 0 5px 18px #0007; cursor: pointer; }
-.history-page-control, .history-gap { display: flex; align-items: center; justify-content: center; gap: .6rem; margin: 0 auto 1.25rem; color: var(--text-secondary); font-size: .75rem; }
-:where(.history-page-control, .history-gap) button { min-height: 36px; padding: .35rem .7rem; border: 1px solid var(--border-control); border-radius: 999px; color: var(--text-primary); background: var(--surface-panel); cursor: pointer; }
+:is(.history-page-control, .history-gap) { display: flex; align-items: center; justify-content: center; gap: .6rem; margin: 0 auto 1.25rem; color: var(--text-secondary); font-size: .75rem; }
+:is(.history-page-control, .history-gap) button { min-height: 36px; padding: .35rem .7rem; border: 1px solid var(--border-control); border-radius: 999px; color: var(--text-primary); background: var(--surface-panel); cursor: pointer; }
 :is(.history-page-control, .history-gap) button:disabled { opacity: .55; cursor: wait; }
 .history-gap { margin-block: .75rem 1.5rem; }
 .history-gap::before, .history-gap::after { height: 1px; flex: 1; max-width: 160px; content: ''; background: var(--border-subtle); }
+@media (pointer: coarse) {
+  .message-meta { flex-wrap: wrap; gap: .25rem; overflow-wrap: anywhere; }
+  :is(.message-meta, .agent-queues, .status-notice, .attachment-previews, .history-page-control, .history-gap) button { min-width: 44px; min-height: 44px; }
+}
 .messages-region { position: relative; display: flex; flex: 1; min-width: 0; min-height: 0; }
 .input-container textarea { width: 100%; min-height: 44px; max-height: 240px; resize: none; padding: .75rem 1rem; border: 1px solid var(--border-control); border-radius: 14px; outline: 0; background: var(--surface-panel); color: var(--text-primary); font: inherit; line-height: 1.45; }
 .input-container textarea:focus { border-color: var(--focus-ring); }
