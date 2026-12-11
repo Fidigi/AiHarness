@@ -154,6 +154,17 @@ for (const [locale, width, theme] of [
     await expect(composer).toHaveValue(draft);
     await expect(composer).toBeFocused();
     await expect(page).toHaveURL(address);
+    if (tablet) {
+      const close = pane.getByRole('button', { name: fr ? 'Fermer le panneau latéral' : 'Close side chat panel', exact: true });
+      const files = page.locator('.mobile-files');
+      await files.click({ trial: true });
+      const box = (await close.boundingBox())!, launcher = (await files.boundingBox())!;
+      expect(box.x + box.width).toBeLessThanOrEqual(launcher.x);
+      expect(box.width).toBeGreaterThanOrEqual(44);
+      expect(box.height).toBeGreaterThanOrEqual(44);
+      await close.tap();
+      await expect(pane).toHaveCount(0);
+    }
     expect(api.requests.some(request => request.method === 'POST' && /\/api\/agent\/runs(?:\/.*)?$/.test(request.path))).toBe(false);
   });
   test('keeps the loaded child history above the offline notice', async ({ context, page }, testInfo) => {
@@ -205,6 +216,17 @@ for (const [locale, width, theme] of [
     await expect(close).toBeFocused();
     await expect(reply).toBeVisible();
     await expect(page).toHaveURL(/\/chat\/notice-family\?cwd=%2Fworkspace$/);
+    if (tablet) {
+      const files = page.locator('.mobile-files');
+      await files.click({ trial: true });
+      const box = (await close.boundingBox())!, launcher = (await files.boundingBox())!;
+      expect(box.x + box.width).toBeLessThanOrEqual(launcher.x);
+      expect(box.width).toBeGreaterThanOrEqual(44);
+      expect(box.height).toBeGreaterThanOrEqual(44);
+      await close.tap();
+      await expect(panel).toHaveCount(0);
+      await expect(page).toHaveURL(/\/chat\/notice-family\?cwd=%2Fworkspace$/);
+    }
     expect(reads).toBe(1);
     expect(api.requests.some(request => request.method !== 'GET' && /\/runs(?:\/|$)/.test(request.path))).toBe(false);
   });

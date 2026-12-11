@@ -37,6 +37,9 @@
   gap: .45rem;
 }
 .side-chat-panel > header { justify-content: space-between; }
+@media (760px < width <= 959px) {
+  .side-chat-panel > header { padding-inline-end: 3.55rem; }
+}
 .side-chat-panel > p[role='alert'] { max-block-size: min(6.5rem, 16dvh); overflow: auto; overflow-wrap: anywhere; }
 .side-chat-close { display: inline-grid; place-items: center; min-width: 32px; }
 .child-history-panel > header { padding-block: .4rem; border-block-end: 1px solid var(--border-subtle); }
