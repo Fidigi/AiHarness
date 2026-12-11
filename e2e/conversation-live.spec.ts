@@ -893,16 +893,22 @@ for (const [locale, theme, width, height, reduced] of [['fr', 'light', 320, 640,
         }
         await expect(draft).toBeFocused();
         await expect(draft).toHaveValue(text);
-        await signals(page, { height, offsetTop: 0 });
-        await expect(chat).toHaveAttribute('data-mobile-keyboard', 'false');
-        expect(await xterm?.evaluate(element => element.isConnected)).toBe(true);
-        expect(writes).toEqual([`POST ${queuePath}`]);
         await clear.tap();
         await expect(pane).toHaveCount(0);
         expect((await state(page, id)).run).toMatchObject({ id: run.id, phase: 'streaming', steerQueue: [], followUpQueue: [] });
+        expect(writes).toEqual([`POST ${queuePath}`, `DELETE ${queuePath}`]);
+        expect(await xterm?.evaluate(element => element.isConnected)).toBe(true);
+        await draft.tap();
+        await signals(page, { height: reduced, offsetTop: 16 });
+        await expect(chat).toHaveAttribute('data-mobile-keyboard', 'true');
+        await expect(draft).toHaveValue(text);
+        await page.screenshot({ path: testInfo.outputPath('cleared-phone-dock-keyboard.png'), animations: 'disabled', caret: 'hide' });
         await stopModel.tap();
         await expect.poll(async () => (await state(page, id)).run).toMatchObject({ id: run.id, phase: 'stopped' });
         expect(writes).toEqual([`POST ${queuePath}`, `DELETE ${queuePath}`, `POST /api/agent/runs/${run.id}/stop`]);
+        await signals(page, { height, offsetTop: 0 });
+        await expect(chat).toHaveAttribute('data-mobile-keyboard', 'false');
+        await page.screenshot({ path: testInfo.outputPath('stopped-phone-dock-restored.png'), animations: 'disabled', caret: 'hide' });
         await expect(draft).toHaveValue(text);
         await expect(page).toHaveURL(address);
         expect(await xterm?.evaluate(element => element.isConnected)).toBe(true);
