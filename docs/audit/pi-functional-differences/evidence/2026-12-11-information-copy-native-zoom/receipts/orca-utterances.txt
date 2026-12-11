@@ -1,0 +1,6 @@
+16:23:47.339812 - SPEECH OUTPUT: 'notification Zoom: 200%'{'established': False}
+16:23:49.159251 - SPEECH OUTPUT: 'Copy: ID push button.'{'established': False}
+16:23:49.271286 - SPEECH OUTPUT: 'Copy: ID push button.'{'established': False}
+16:23:51.351730 - SPEECH OUTPUT: 'notification Zoom: 200%'{'established': False}
+16:23:53.171499 - SPEECH OUTPUT: 'Copier : ID push button.'{'established': False}
+16:23:53.276963 - SPEECH OUTPUT: 'Copier : ID push button.'{'established': False}

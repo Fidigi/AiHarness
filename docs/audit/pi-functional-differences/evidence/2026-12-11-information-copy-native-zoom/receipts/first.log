@@ -1,0 +1,78 @@
+dbus-daemon[9]: [session uid=1201 pid=9] Activating service name='ca.desrt.dconf' requested by ':1.1' (uid=1201 pid=36 comm="/usr/bin/python3 -c from gi.repository import Gio;" label="kernel")
+dbus-daemon[9]: [session uid=1201 pid=9] Successfully activated service 'ca.desrt.dconf'
+dbus-daemon[9]: [session uid=1201 pid=9] Activating service name='org.a11y.Bus' requested by ':1.4' (uid=1201 pid=60 comm="/usr/bin/python3 /usr/bin/orca --replace --enable=" label="kernel")
+dbus-daemon[9]: [session uid=1201 pid=9] Successfully activated service 'org.a11y.Bus'
+dbus-daemon[77]: Activating service name='org.a11y.atspi.Registry' requested by ':1.0' (uid=1201 pid=60 comm="/usr/bin/python3 /usr/bin/orca --replace --enable=" label="kernel")
+dbus-daemon[77]: Successfully activated service 'org.a11y.atspi.Registry'
+SpiRegistry daemon is running with well-known name - org.a11y.atspi.Registry
+✔ reader evidence requires the actual utterance and subsequent module acceptance (0.442428ms)
+✔ a native termination is never success even if a reporter already printed passes (0.105267ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 43.847978
+
+Running 2 tests using 1 worker
+
+dbus-run-session: ignoring unknown child process 225
+dbus-run-session: ignoring unknown child process 227
+dbus-run-session: ignoring unknown child process 230
+dbus-run-session: ignoring unknown child process 231
+dbus-run-session: ignoring unknown child process 370
+  ✘  1 tests/desktop-accessibility/toolbar-zoom.spec.ts:6:3 › Information en: named ID Copy and Escape at native 200% (8.7s)
+dbus-run-session: ignoring unknown child process 618
+dbus-run-session: ignoring unknown child process 620
+dbus-run-session: ignoring unknown child process 624
+dbus-run-session: ignoring unknown child process 763
+dbus-run-session: ignoring unknown child process 623
+  ✓  2 tests/desktop-accessibility/toolbar-zoom.spec.ts:6:3 › Information fr: named ID Copy and Escape at native 200% (8.9s)
+dbus-run-session: ignoring unknown child process 165
+
+
+  1) tests/desktop-accessibility/toolbar-zoom.spec.ts:6:3 › Information en: named ID Copy and Escape at native 200% 
+
+    Error: Fresh actual Orca/espeak announcement: Copy: ID push button
+
+    Fresh actual Orca/espeak announcement: Copy: ID push button
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 1
+
+      Object {
+    -   "module": true,
+    +   "module": false,
+        "orca": true,
+      }
+
+    Call Log:
+    - Timeout 5000ms exceeded while waiting on the predicate
+
+       at desktop.ts:23
+
+      21 |         .some(line => line.includes('SPEECH OUTPUT:') && line.includes(phrase)),
+      22 |       module: moduleSpoke(readFileSync(speech, 'utf8').slice(mark.speech), phrase),
+    > 23 |     }), { message: `Fresh actual Orca/espeak announcement: ${phrase}` }).toEqual({ orca: true, module: true });
+         |                                                                          ^
+      24 |   }
+      25 |   async queryButton(name: string): Promise<void> {
+      26 |     // DOM focus can precede Orca's own queued AT-SPI focus update. Query only
+        at Desktop.spoken (/app/tests/desktop-accessibility/desktop.ts:23:74)
+        at /app/tests/desktop-accessibility/toolbar-zoom.spec.ts:41:19
+
+    attachment #1: native-zoom-menu (image/png) ────────────────────────────────────────────────────
+    ../tmp/desktop-accessibility/results/toolbar-zoom-Information-e-357bb-y-and-Escape-at-native-200-/attachments/native-zoom-menu-e8579233d99764903947f217b85d56a6dc2ba513.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../tmp/desktop-accessibility/results/toolbar-zoom-Information-e-357bb-y-and-Escape-at-native-200-/error-context.md
+
+  1 failed
+    tests/desktop-accessibility/toolbar-zoom.spec.ts:6:3 › Information en: named ID Copy and Escape at native 200% 
+  1 passed (18.7s)
+X connection to :99 broken (explicit kill or server shutdown).
+dbus-run-session: ignoring unknown child process 79

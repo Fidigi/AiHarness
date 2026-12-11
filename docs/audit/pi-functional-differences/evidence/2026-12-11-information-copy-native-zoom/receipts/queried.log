@@ -1,0 +1,37 @@
+dbus-daemon[9]: [session uid=1201 pid=9] Activating service name='ca.desrt.dconf' requested by ':1.1' (uid=1201 pid=36 comm="/usr/bin/python3 -c from gi.repository import Gio;" label="kernel")
+dbus-daemon[9]: [session uid=1201 pid=9] Successfully activated service 'ca.desrt.dconf'
+dbus-daemon[9]: [session uid=1201 pid=9] Activating service name='org.a11y.Bus' requested by ':1.4' (uid=1201 pid=60 comm="/usr/bin/python3 /usr/bin/orca --replace --enable=" label="kernel")
+dbus-daemon[9]: [session uid=1201 pid=9] Successfully activated service 'org.a11y.Bus'
+dbus-daemon[76]: Activating service name='org.a11y.atspi.Registry' requested by ':1.0' (uid=1201 pid=60 comm="/usr/bin/python3 /usr/bin/orca --replace --enable=" label="kernel")
+dbus-daemon[76]: Successfully activated service 'org.a11y.atspi.Registry'
+SpiRegistry daemon is running with well-known name - org.a11y.atspi.Registry
+✔ reader evidence requires the actual utterance and subsequent module acceptance (0.445826ms)
+✔ a native termination is never success even if a reporter already printed passes (0.083319ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 43.812617
+
+Running 2 tests using 1 worker
+
+dbus-run-session: ignoring unknown child process 224
+dbus-run-session: ignoring unknown child process 226
+dbus-run-session: ignoring unknown child process 230
+dbus-run-session: ignoring unknown child process 369
+dbus-run-session: ignoring unknown child process 229
+  ✓  1 tests/desktop-accessibility/toolbar-zoom.spec.ts:6:3 › Information en: named ID Copy and Escape at native 200% (4.1s)
+dbus-run-session: ignoring unknown child process 619
+dbus-run-session: ignoring unknown child process 621
+dbus-run-session: ignoring unknown child process 625
+dbus-run-session: ignoring unknown child process 765
+dbus-run-session: ignoring unknown child process 624
+  ✓  2 tests/desktop-accessibility/toolbar-zoom.spec.ts:6:3 › Information fr: named ID Copy and Escape at native 200% (4.0s)
+dbus-run-session: ignoring unknown child process 164
+
+  2 passed (8.9s)
+X connection to :99 broken (explicit kill or server shutdown).
+dbus-run-session: ignoring unknown child process 78
