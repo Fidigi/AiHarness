@@ -1,0 +1,111 @@
+bash .docker/prepare-plantuml.sh
+plantuml.jar: OK
+[1;33m[BUILD] Construction de l'image de test...[0m 
+docker build -f .docker/Dockerfile.test \
+	-t ai-harness:v013-54269501-clock-check \
+	--target test-runner \
+	.
+#1 [internal] load build definition from Dockerfile.test
+#1 sha256:a39f2f07cb99e19f9f9e622eeb3b3f5fa0de07a3dfa130f3b74d5378ef0e3328
+#1 transferring dockerfile: 3.37kB done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/node:24.15.0-bookworm-slim
+#2 sha256:474e51bc321101a059fc1d1d1b7416f0256fa6ceaf2fc5ea158c8d4309f5ab95
+#2 DONE 0.3s
+
+#3 [internal] load .dockerignore
+#3 sha256:3860ab11dea8de3c7d6884c0e863a1574b3b34ae0bd5c485d8b4539c749c59af
+#3 transferring context: 2.48kB done
+#3 DONE 0.0s
+
+#5 [base  1/19] FROM docker.io/library/node:24.15.0-bookworm-slim@sha256:4e6b70dd6cbfc88c8157ba19aa3d9f9cce6ba4703576d55459e45efcbc9c5f5d
+#5 sha256:d7dc2c1a700a6b001b77996e757322ee31ca4909e052bc2c66d1d0f71b81bed4
+#5 resolve docker.io/library/node:24.15.0-bookworm-slim@sha256:4e6b70dd6cbfc88c8157ba19aa3d9f9cce6ba4703576d55459e45efcbc9c5f5d 0.0s done
+#5 DONE 0.0s
+
+#6 [internal] load build context
+#6 sha256:cbe291852f80978b2dae9b335faf1a678a6f8171d0e9d6366023f87ad66650c1
+#6 transferring context: 194.71MB 0.4s done
+#6 DONE 0.4s
+
+#20 [base  3/19] RUN npm install --global pnpm@10.23.0 bun@1.3.3 --allow-scripts=bun
+#20 sha256:bc3a49734971d9ee11d94c6b1a5b917b63b4ffb29d145db4812d665929b8c437
+#20 CACHED
+
+#7 [base 16/19] COPY . .
+#7 sha256:b0d46f42c5258bbe6e86536553b368f20781a0077e26d92302903cb4782ebe42
+#7 CACHED
+
+#10 [base 17/19] RUN npm run build --workspace @ai-harness/core     && npm run build --workspace @ai-harness/cli     && npm run build --workspace @ai-harness/server     && npm run build --workspace @ai-harness/web
+#10 sha256:43ba73768a40b9d215e3f0a05f08c22fa09d9d3262df171bbc10337f98560d70
+#10 CACHED
+
+#14 [base 14/19] COPY packages/server/package.json packages/server/
+#14 sha256:b8e72ce532042aefbf52400c72dca2d581fee26724cc709fc0e2abf9e3a2a299
+#14 CACHED
+
+#18 [base  8/19] RUN mkdir -p /usr/local/libexec     && cc -std=c11 -Wall -Wextra -Werror -O2 /tmp/plantuml-sandbox.c -lseccomp -o /usr/local/libexec/ai-harness-plantuml     && node /tmp/install-plantuml.mjs --staged     && rm /tmp/install-plantuml.mjs /tmp/plantuml-sandbox.c /tmp/plantuml.jar /tmp/plantuml.sha256
+#18 sha256:6ed0a47392c9c449d270885d19d1688b24f90ad398119c45a36925610885a527
+#18 CACHED
+
+#8 [base 12/19] COPY packages/cli/package.json packages/cli/
+#8 sha256:d210b14db54eafe8b1fa896e8d0c329c3e6c122989d77c9b9381545a2a7f8aef
+#8 CACHED
+
+#19 [base 18/19] RUN node --test .docker/test-build.test.mjs
+#19 sha256:e08ddda95baa252e29dc98a3e7947a5b9efeef474af710ec9175888a9eb3b855
+#19 CACHED
+
+#9 [base  4/19] RUN apt-get update && apt-get install -y --no-install-recommends     chromium     fonts-liberation     fonts-noto-cjk     fonts-noto-color-emoji     libasound2     libatk-bridge2.0-0     libatk1.0-0     libc6     libcairo2     libcups2     libdbus-1-3     libexpat1     libfontconfig1     libgbm1     libgcc1     libglib2.0-0     libgtk-3-0     libnspr4     libnss3     libpango-1.0-0     libpangocairo-1.0-0     libstdc++6     libx11-xcb1     libxcb1     libxcomposite1     libxdamage1     libxfixes3     libxi6     libxrandr2     libxrender1     libxss1     libxtst6     ca-certificates     g++     graphviz     libseccomp-dev     openjdk-17-jre-headless     git     make     python3     wget     && rm -rf /var/lib/apt/lists/*
+#9 sha256:5dc98fb4e3fcc65730fb1e8fb850295c6599d13f9f1739abdc49fe2ecec9071b
+#9 CACHED
+
+#15 [base  7/19] COPY build-inputs/plantuml.jar /tmp/plantuml.jar
+#15 sha256:de9fd858034dca822460b2adbcc11da855cb4a8439d4a8652a6565ec16968b66
+#15 CACHED
+
+#4 [base  6/19] COPY .docker/install-plantuml.mjs .docker/plantuml.sha256 .docker/plantuml-sandbox.c /tmp/
+#4 sha256:760aad6796b019ed6ad2a934d90c8bba89ddb1968e14f1a92bbaebcc6b916f9e
+#4 CACHED
+
+#11 [base  2/19] RUN npm install --global npm@12.1.0
+#11 sha256:a072c845a7e874e563d9d994d8a539c30590639196a9e0791aec2dc885476c22
+#11 CACHED
+
+#21 [base 11/19] COPY packages/core/package.json packages/core/
+#21 sha256:fab3fbae6d7bb2116bb7c977868d0628ffcbbdc0d67cfa01c6a0da22cc3fabbd
+#21 CACHED
+
+#16 [base  5/19] COPY .docker/test-fonts.conf /etc/fonts/local.conf
+#16 sha256:39fe1200769c339e48a74a488306a60582758bdae6112701cf9c61e914fe0cdf
+#16 CACHED
+
+#13 [base 15/19] RUN npm ci
+#13 sha256:c755f589e04e87e28d5eef17bae0a2521261e75bbe44f63166c5eab08452a789
+#13 CACHED
+
+#12 [base  9/19] WORKDIR /app
+#12 sha256:b5af15b229f25c56755eb48a4ea33949980bbd17dd49cb21243fa10166c23ed4
+#12 CACHED
+
+#17 [base 13/19] COPY packages/web/package.json packages/web/
+#17 sha256:8439a041b376347b4e1039569014c470acb90e5b8f60c2f4bb9c741b12a52b3a
+#17 CACHED
+
+#23 [base 10/19] COPY package.json package-lock.json .npmrc ./
+#23 sha256:aa31c1fa482b011bae91103d60093e32af7eee9072723ef979df096055559c8d
+#23 CACHED
+
+#22 [base 19/19] RUN node --test .docker/api-budget.test.mjs .docker/test-accounting.test.mjs .docker/test-lanes.test.mjs .docker/e2e-suites.test.mjs .docker/e2e-artifacts.test.mjs .docker/run-unit.test.mjs .docker/run-repro.test.mjs .docker/timing-comparison.test.mjs .docker/unit-inventory.test.mjs .docker/install-plantuml.test.mjs .docker/coverage-ci.test.mjs
+#22 sha256:b25a4376d220a7f3d57feaae7707cacc219968006d1a2bbf58527f9c4239dc1f
+#22 CACHED
+
+#24 exporting to image
+#24 sha256:f0b36e03dc6f56ba7fcfea1a4312ff84dd18f1eb7b21db288889513ecece01a3
+#24 exporting layers done
+#24 exporting manifest sha256:f5eb37715c8b5e6c73b2b751a98358a44fcce77396200ef7a3b404eb0e8ce23c done
+#24 exporting config sha256:5f4f49b0970cda4a1c3d2564a4e477289a993e4a339d65a572dd221b75ffd6f4 done
+#24 naming to docker.io/library/ai-harness:v013-54269501-clock-check done
+#24 unpacking to docker.io/library/ai-harness:v013-54269501-clock-check done
+#24 DONE 0.0s
