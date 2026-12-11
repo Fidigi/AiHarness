@@ -1,0 +1,3 @@
+  140 docs/audit/pi-functional-differences/evidence/2026-12-11-dock-keyboard-two-follow-ups/receipts/996fecb0-web.sha
+  140 docs/audit/pi-functional-differences/evidence/2026-12-11-dock-keyboard-two-follow-ups/receipts/a2d30b0d-web.sha
+  280 total
