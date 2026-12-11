@@ -39,6 +39,7 @@
 .agent-phase { color: var(--text-secondary); font-size: .8rem; }
 .agent-phase.active { color: var(--status-success); }
 .retry-status { display: flex; gap: .55rem; align-items: baseline; padding: .45rem 1.25rem; border-bottom: 1px solid var(--status-warning); color: var(--status-warning); background: var(--surface-warning); font-size: .78rem; }
+.retry-status strong { white-space: nowrap; }
 .retry-status span { max-height: 4.5rem; overflow: auto; overflow-wrap: anywhere; }
 .stop-button { padding: .4rem .7rem; border: 1px solid var(--status-danger); border-radius: 5px; color: var(--status-danger); background: transparent; cursor: pointer; }
 .stop-compact { display: none; }

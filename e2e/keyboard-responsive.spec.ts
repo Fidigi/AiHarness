@@ -493,6 +493,13 @@ for (const [locale, width, height, theme] of [
   expect((await toolbar.boundingBox())!.height).toBeLessThanOrEqual(idleHeight);
   const box = (await status.boundingBox())!;
   expect(box.height).toBeLessThan(96);
+  const attempt = status.locator('strong');
+  await expect(attempt).toHaveText(fr ? 'Tentative 2 sur 3' : 'Retry 2 of 3');
+  expect(await attempt.evaluate(element => {
+    const range = document.createRange();
+    range.selectNodeContents(element);
+    return range.getClientRects().length;
+  })).toBe(1);
   expect(await detail.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
   await stop.focus();
   await page.keyboard.press('Tab');
