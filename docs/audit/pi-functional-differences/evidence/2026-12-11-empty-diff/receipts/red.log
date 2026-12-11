@@ -1,0 +1,83 @@
+
+Running 4 tests using 1 worker
+
+  ✘  1 [chromium] › e2e/files.spec.ts:533:3 › unchanged file diff fr 320 › names an empty diff without losing the source or draft (5.6s)
+  ✓  2 [chromium] › e2e/files.spec.ts:533:3 › unchanged file diff en 390 › names an empty diff without losing the source or draft (597ms)
+  ✓  3 [chromium] › e2e/files.spec.ts:533:3 › unchanged file diff en 1440 › names an empty diff without losing the source or draft (515ms)
+  ✘  4 [chromium] › e2e/files.spec.ts:533:3 › unchanged file diff fr 1440 › names an empty diff without losing the source or draft (5.6s)
+
+
+  1) [chromium] › e2e/files.spec.ts:533:3 › unchanged file diff fr 320 › names an empty diff without losing the source or draft 
+
+    Error: expect(locator).toHaveText(expected) failed
+
+    Locator:  getByRole('complementary', { name: 'Lecteur de fichiers', exact: true }).locator('.viewer-content .panel-empty')
+    Expected: "Aucune modification."
+    Received: "No changes"
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveText" getByRole('complementary', { name: 'Lecteur de fichiers', exact: true }).locator('.viewer-content .panel-empty') with timeout 5000ms
+      - waiting for getByRole('complementary', { name: 'Lecteur de fichiers', exact: true }).locator('.viewer-content .panel-empty')
+        14 × locator resolved to <p class="panel-empty">No changes</p>
+           - unexpected value "No changes"
+
+
+      556 |     await page.mouse.move(0, height - 1);
+      557 |     await page.screenshot({ path: testInfo.outputPath('empty-diff.png'), animations: 'disabled', caret: 'hide' });
+    > 558 |     await expect(note).toHaveText(fr ? 'Aucune modification.' : 'No changes');
+          |                        ^
+      559 |     await expect(reader.getByRole('tab', { name: 'notes.txt', selected: true, exact: true })).toBeVisible();
+      560 |     await source.press('Enter');
+      561 |     await expect(reader.locator('.viewer-content')).toContainText('Exact source.');
+        at /app/e2e/files.spec.ts:558:24
+
+    Error Context: test-results/files-unchanged-file-diff--54dfc--losing-the-source-or-draft-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/files-unchanged-file-diff--54dfc--losing-the-source-or-draft-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/files-unchanged-file-diff--54dfc--losing-the-source-or-draft-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/files.spec.ts:533:3 › unchanged file diff fr 1440 › names an empty diff without losing the source or draft 
+
+    Error: expect(locator).toHaveText(expected) failed
+
+    Locator:  getByRole('complementary', { name: 'Lecteur de fichiers', exact: true }).locator('.viewer-content .panel-empty')
+    Expected: "Aucune modification."
+    Received: "No changes"
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveText" getByRole('complementary', { name: 'Lecteur de fichiers', exact: true }).locator('.viewer-content .panel-empty') with timeout 5000ms
+      - waiting for getByRole('complementary', { name: 'Lecteur de fichiers', exact: true }).locator('.viewer-content .panel-empty')
+        14 × locator resolved to <p class="panel-empty">No changes</p>
+           - unexpected value "No changes"
+
+
+      556 |     await page.mouse.move(0, height - 1);
+      557 |     await page.screenshot({ path: testInfo.outputPath('empty-diff.png'), animations: 'disabled', caret: 'hide' });
+    > 558 |     await expect(note).toHaveText(fr ? 'Aucune modification.' : 'No changes');
+          |                        ^
+      559 |     await expect(reader.getByRole('tab', { name: 'notes.txt', selected: true, exact: true })).toBeVisible();
+      560 |     await source.press('Enter');
+      561 |     await expect(reader.locator('.viewer-content')).toContainText('Exact source.');
+        at /app/e2e/files.spec.ts:558:24
+
+    Error Context: test-results/files-unchanged-file-diff--9f27d--losing-the-source-or-draft-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/files-unchanged-file-diff--9f27d--losing-the-source-or-draft-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/files-unchanged-file-diff--9f27d--losing-the-source-or-draft-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [chromium] › e2e/files.spec.ts:533:3 › unchanged file diff fr 320 › names an empty diff without losing the source or draft 
+    [chromium] › e2e/files.spec.ts:533:3 › unchanged file diff fr 1440 › names an empty diff without losing the source or draft 
+  2 passed (14.8s)
