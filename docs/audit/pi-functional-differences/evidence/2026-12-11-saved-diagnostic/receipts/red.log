@@ -1,0 +1,118 @@
+
+Running 4 tests using 1 worker
+
+  ✘  1 [chromium] › e2e/keyboard-responsive.spec.ts:532:13 › saved diagnostic stays readable and bounded fr 320 (563ms)
+  ✘  2 [chromium] › e2e/keyboard-responsive.spec.ts:532:13 › saved diagnostic stays readable and bounded en 390 (531ms)
+  ✘  3 [chromium] › e2e/keyboard-responsive.spec.ts:532:13 › saved diagnostic stays readable and bounded en 1440 (558ms)
+  ✘  4 [chromium] › e2e/keyboard-responsive.spec.ts:532:13 › saved diagnostic stays readable and bounded fr 1440 (563ms)
+
+
+  1) [chromium] › e2e/keyboard-responsive.spec.ts:532:13 › saved diagnostic stays readable and bounded fr 320 
+
+    Error: expect(received).toBeLessThan(expected)
+
+    Expected: < 160
+    Received:   1462.78125
+
+      552 |   await page.mouse.move(0, 0);
+      553 |   await page.screenshot({ path: testInfo.outputPath('saved-diagnostic.png'), animations: 'disabled', caret: 'hide' });
+    > 554 |   expect((await detail.boundingBox())!.height).toBeLessThan(160);
+          |                                                ^
+      555 |   await expect(log.getByText(reply, { exact: true })).toBeInViewport({ ratio: 1 });
+      556 |   await detail.focus();
+      557 |   await expect(detail).toBeFocused();
+        at /app/e2e/keyboard-responsive.spec.ts:554:48
+
+    Error Context: test-results/keyboard-responsive-saved--51b4e-readable-and-bounded-fr-320-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/keyboard-responsive-saved--51b4e-readable-and-bounded-fr-320-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/keyboard-responsive-saved--51b4e-readable-and-bounded-fr-320-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/keyboard-responsive.spec.ts:532:13 › saved diagnostic stays readable and bounded en 390 
+
+    Error: expect(received).toBeLessThan(expected)
+
+    Expected: < 160
+    Received:   1228.78125
+
+      552 |   await page.mouse.move(0, 0);
+      553 |   await page.screenshot({ path: testInfo.outputPath('saved-diagnostic.png'), animations: 'disabled', caret: 'hide' });
+    > 554 |   expect((await detail.boundingBox())!.height).toBeLessThan(160);
+          |                                                ^
+      555 |   await expect(log.getByText(reply, { exact: true })).toBeInViewport({ ratio: 1 });
+      556 |   await detail.focus();
+      557 |   await expect(detail).toBeFocused();
+        at /app/e2e/keyboard-responsive.spec.ts:554:48
+
+    Error Context: test-results/keyboard-responsive-saved--3de49-readable-and-bounded-en-390-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/keyboard-responsive-saved--3de49-readable-and-bounded-en-390-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/keyboard-responsive-saved--3de49-readable-and-bounded-en-390-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3) [chromium] › e2e/keyboard-responsive.spec.ts:532:13 › saved diagnostic stays readable and bounded en 1440 
+
+    Error: expect(received).toBeLessThan(expected)
+
+    Expected: < 160
+    Received:   508.78125
+
+      552 |   await page.mouse.move(0, 0);
+      553 |   await page.screenshot({ path: testInfo.outputPath('saved-diagnostic.png'), animations: 'disabled', caret: 'hide' });
+    > 554 |   expect((await detail.boundingBox())!.height).toBeLessThan(160);
+          |                                                ^
+      555 |   await expect(log.getByText(reply, { exact: true })).toBeInViewport({ ratio: 1 });
+      556 |   await detail.focus();
+      557 |   await expect(detail).toBeFocused();
+        at /app/e2e/keyboard-responsive.spec.ts:554:48
+
+    Error Context: test-results/keyboard-responsive-saved--b27a6-eadable-and-bounded-en-1440-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/keyboard-responsive-saved--b27a6-eadable-and-bounded-en-1440-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/keyboard-responsive-saved--b27a6-eadable-and-bounded-en-1440-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4) [chromium] › e2e/keyboard-responsive.spec.ts:532:13 › saved diagnostic stays readable and bounded fr 1440 
+
+    Error: expect(received).toBeLessThan(expected)
+
+    Expected: < 160
+    Received:   508.78125
+
+      552 |   await page.mouse.move(0, 0);
+      553 |   await page.screenshot({ path: testInfo.outputPath('saved-diagnostic.png'), animations: 'disabled', caret: 'hide' });
+    > 554 |   expect((await detail.boundingBox())!.height).toBeLessThan(160);
+          |                                                ^
+      555 |   await expect(log.getByText(reply, { exact: true })).toBeInViewport({ ratio: 1 });
+      556 |   await detail.focus();
+      557 |   await expect(detail).toBeFocused();
+        at /app/e2e/keyboard-responsive.spec.ts:554:48
+
+    Error Context: test-results/keyboard-responsive-saved--30073-eadable-and-bounded-fr-1440-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/keyboard-responsive-saved--30073-eadable-and-bounded-fr-1440-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/keyboard-responsive-saved--30073-eadable-and-bounded-fr-1440-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4 failed
+    [chromium] › e2e/keyboard-responsive.spec.ts:532:13 › saved diagnostic stays readable and bounded fr 320 
+    [chromium] › e2e/keyboard-responsive.spec.ts:532:13 › saved diagnostic stays readable and bounded en 390 
+    [chromium] › e2e/keyboard-responsive.spec.ts:532:13 › saved diagnostic stays readable and bounded en 1440 
+    [chromium] › e2e/keyboard-responsive.spec.ts:532:13 › saved diagnostic stays readable and bounded fr 1440 
