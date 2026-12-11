@@ -814,12 +814,14 @@ test('native phone pending queue recall and clear leave the held model running',
   expect(calls.get(key)).toBe(1);
 });
 
-for (const [locale, theme, width, height] of [['fr', 'light', 390, 844], ['en', 'dark', 1280, 900]] as const) {
-  test.describe(`native dock queue delivery ${locale}/${width}`, () => {
+for (const [locale, theme, width, height, reconnect] of [
+  ['fr', 'light', 390, 844, false], ['en', 'dark', 1280, 900, false], ['fr', 'light', 390, 844, true],
+] as const) {
+  test.describe(`native dock queue delivery ${locale}/${width}${reconnect ? ' across reconnect' : ''}`, () => {
     const fr = locale === 'fr';
     test.use({ viewport: { width, height }, hasTouch: fr, isMobile: fr });
     test('delivers two follow-ups in order on normal completion without sending the draft', async ({ page }, testInfo) => {
-      const { id, key } = await begin(page, 'queued');
+      const { id, key, connections } = await begin(page, 'queued');
       let terminalId: string | undefined;
       try {
         if (fr) {
@@ -864,7 +866,29 @@ for (const [locale, theme, width, height] of [['fr', 'light', 390, 844], ['en', 
         expect(wireUsers()).toEqual([initial]);
         await capture('two-pending');
         for (const [index, content] of followUps.entries()) {
-          await gate(`${key}-finish-${index + 1}`);
+          if (reconnect && index === 0) {
+            expect(connections.length).toBeGreaterThan(0);
+            const resumedStreams: string[] = [];
+            const notice = page.locator('.pwa-status');
+            await page.context().setOffline(true);
+            try {
+              await expect(notice).toContainText('Hors ligne');
+              await expect(draft).toHaveValue(unsent);
+              await expect(draft).toBeFocused();
+              await capture('offline');
+              await gate(`${key}-finish-1`);
+              await expect.poll(() => calls.get(key)).toBe(2);
+              expect(wireUsers()).toEqual([initial, followUps[0]]);
+            } finally {
+              page.on('response', response => {
+                if (new URL(response.url()).pathname === `/api/agent/sessions/${id}/events` && response.ok()) resumedStreams.push(response.url());
+              });
+              await page.context().setOffline(false);
+            }
+            await expect(notice).toHaveCount(0);
+            await expect.poll(() => resumedStreams.length).toBeGreaterThan(0);
+            expect(await xterm?.evaluate(element => element.isConnected)).toBe(true);
+          } else await gate(`${key}-finish-${index + 1}`);
           await expect.poll(() => calls.get(key)).toBe(index + 2);
           expect(wireUsers()).toEqual([initial, ...followUps.slice(0, index + 1)]);
           const boundary = await state(page, id);
