@@ -1,0 +1,146 @@
+
+Running 4 tests using 1 worker
+
+  ✘  1 [chromium] › e2e/files.spec.ts:533:38 › unchanged file diff fr 320 › reports and explicitly retries a failed diff (5.6s)
+  ✘  2 [chromium] › e2e/files.spec.ts:533:38 › unchanged file diff en 390 › reports and explicitly retries a failed diff (5.6s)
+  ✘  3 [chromium] › e2e/files.spec.ts:533:38 › unchanged file diff en 1440 › reports and explicitly retries a failed diff (5.6s)
+  ✘  4 [chromium] › e2e/files.spec.ts:533:38 › unchanged file diff fr 1440 › reports and explicitly retries a failed diff (5.6s)
+
+
+  1) [chromium] › e2e/files.spec.ts:533:38 › unchanged file diff fr 320 › reports and explicitly retries a failed diff 
+
+    Error: expect(locator).toBeFocused() failed
+
+    Locator: getByRole('complementary', { name: 'Lecteur de fichiers', exact: true }).getByRole('button', { name: 'Diff', exact: true })
+    Expected: focused
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeFocused" getByRole('complementary', { name: 'Lecteur de fichiers', exact: true }).getByRole('button', { name: 'Diff', exact: true }) with timeout 5000ms
+      - waiting for getByRole('complementary', { name: 'Lecteur de fichiers', exact: true }).getByRole('button', { name: 'Diff', exact: true })
+
+
+      565 |       try {
+      566 |         await expect(reader.getByRole('status')).toHaveText(fr ? 'Chargement du fichier…' : 'Loading file…');
+    > 567 |         await expect(diffButton).toBeFocused();
+          |                                  ^
+      568 |         await expect(diffButton).toHaveAttribute('aria-disabled', 'true');
+      569 |         await expect(content).not.toContainText('Exact source.');
+      570 |       } finally { release(); }
+        at /app/e2e/files.spec.ts:567:34
+
+    Error Context: test-results/files-unchanged-file-diff--8f71f-citly-retries-a-failed-diff-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/files-unchanged-file-diff--8f71f-citly-retries-a-failed-diff-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/files-unchanged-file-diff--8f71f-citly-retries-a-failed-diff-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/files.spec.ts:533:38 › unchanged file diff en 390 › reports and explicitly retries a failed diff 
+
+    Error: expect(locator).toBeFocused() failed
+
+    Locator: getByRole('complementary', { name: 'File reader', exact: true }).getByRole('button', { name: 'Diff', exact: true })
+    Expected: focused
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeFocused" getByRole('complementary', { name: 'File reader', exact: true }).getByRole('button', { name: 'Diff', exact: true }) with timeout 5000ms
+      - waiting for getByRole('complementary', { name: 'File reader', exact: true }).getByRole('button', { name: 'Diff', exact: true })
+
+
+      565 |       try {
+      566 |         await expect(reader.getByRole('status')).toHaveText(fr ? 'Chargement du fichier…' : 'Loading file…');
+    > 567 |         await expect(diffButton).toBeFocused();
+          |                                  ^
+      568 |         await expect(diffButton).toHaveAttribute('aria-disabled', 'true');
+      569 |         await expect(content).not.toContainText('Exact source.');
+      570 |       } finally { release(); }
+        at /app/e2e/files.spec.ts:567:34
+
+    Error Context: test-results/files-unchanged-file-diff--bf125-citly-retries-a-failed-diff-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/files-unchanged-file-diff--bf125-citly-retries-a-failed-diff-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/files-unchanged-file-diff--bf125-citly-retries-a-failed-diff-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3) [chromium] › e2e/files.spec.ts:533:38 › unchanged file diff en 1440 › reports and explicitly retries a failed diff 
+
+    Error: expect(locator).toBeFocused() failed
+
+    Locator: getByRole('complementary', { name: 'File reader', exact: true }).getByRole('button', { name: 'Diff', exact: true })
+    Expected: focused
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeFocused" getByRole('complementary', { name: 'File reader', exact: true }).getByRole('button', { name: 'Diff', exact: true }) with timeout 5000ms
+      - waiting for getByRole('complementary', { name: 'File reader', exact: true }).getByRole('button', { name: 'Diff', exact: true })
+
+
+      565 |       try {
+      566 |         await expect(reader.getByRole('status')).toHaveText(fr ? 'Chargement du fichier…' : 'Loading file…');
+    > 567 |         await expect(diffButton).toBeFocused();
+          |                                  ^
+      568 |         await expect(diffButton).toHaveAttribute('aria-disabled', 'true');
+      569 |         await expect(content).not.toContainText('Exact source.');
+      570 |       } finally { release(); }
+        at /app/e2e/files.spec.ts:567:34
+
+    Error Context: test-results/files-unchanged-file-diff--8a180-citly-retries-a-failed-diff-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/files-unchanged-file-diff--8a180-citly-retries-a-failed-diff-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/files-unchanged-file-diff--8a180-citly-retries-a-failed-diff-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4) [chromium] › e2e/files.spec.ts:533:38 › unchanged file diff fr 1440 › reports and explicitly retries a failed diff 
+
+    Error: expect(locator).toBeFocused() failed
+
+    Locator: getByRole('complementary', { name: 'Lecteur de fichiers', exact: true }).getByRole('button', { name: 'Diff', exact: true })
+    Expected: focused
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeFocused" getByRole('complementary', { name: 'Lecteur de fichiers', exact: true }).getByRole('button', { name: 'Diff', exact: true }) with timeout 5000ms
+      - waiting for getByRole('complementary', { name: 'Lecteur de fichiers', exact: true }).getByRole('button', { name: 'Diff', exact: true })
+
+
+      565 |       try {
+      566 |         await expect(reader.getByRole('status')).toHaveText(fr ? 'Chargement du fichier…' : 'Loading file…');
+    > 567 |         await expect(diffButton).toBeFocused();
+          |                                  ^
+      568 |         await expect(diffButton).toHaveAttribute('aria-disabled', 'true');
+      569 |         await expect(content).not.toContainText('Exact source.');
+      570 |       } finally { release(); }
+        at /app/e2e/files.spec.ts:567:34
+
+    Error Context: test-results/files-unchanged-file-diff--617ad-citly-retries-a-failed-diff-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/files-unchanged-file-diff--617ad-citly-retries-a-failed-diff-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/files-unchanged-file-diff--617ad-citly-retries-a-failed-diff-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4 failed
+    [chromium] › e2e/files.spec.ts:533:38 › unchanged file diff fr 320 › reports and explicitly retries a failed diff 
+    [chromium] › e2e/files.spec.ts:533:38 › unchanged file diff en 390 › reports and explicitly retries a failed diff 
+    [chromium] › e2e/files.spec.ts:533:38 › unchanged file diff en 1440 › reports and explicitly retries a failed diff 
+    [chromium] › e2e/files.spec.ts:533:38 › unchanged file diff fr 1440 › reports and explicitly retries a failed diff 
