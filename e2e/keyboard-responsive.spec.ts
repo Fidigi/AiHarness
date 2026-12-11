@@ -293,8 +293,17 @@ for (const [locale, theme, width, height] of [
     await expect(definition.getByText('Read one source file.', { exact: true })).toBeVisible();
     const schema = definition.locator('pre');
     expect(await schema.textContent()).toBe(JSON.stringify(parameters, null, 2));
-    if (!touch) await expect(summary).toBeFocused();
-    const geometry = await schema.evaluate((element, marker) => {
+    if (!touch) {
+      await expect(summary).toBeFocused();
+      for (let i = 0; i < 3; i++) await page.keyboard.press('Shift+Tab');
+      await page.screenshot({ path: testInfo.outputPath('context-keyboard.png'), animations: 'disabled', caret: 'hide' });
+      await expect(panel).toBeFocused();
+      await expect(panel).toHaveAccessibleName(fr ? 'Contexte' : 'Context');
+      const top = await panel.evaluate(element => element.scrollTop);
+      await page.keyboard.press('End');
+      await expect.poll(() => panel.evaluate(element => element.scrollTop)).toBeGreaterThan(top);
+    }
+    const geometry = await schema.evaluate((element, { marker, touch }) => {
       const text = element.firstChild!;
       const start = text.textContent!.indexOf(marker);
       const range = document.createRange();
@@ -302,12 +311,12 @@ for (const [locale, theme, width, height] of [
       range.setEnd(text, start + marker.length);
       const bounds = range.getBoundingClientRect();
       const panel = element.closest('.capabilities-panel')!;
-      panel.scrollTop += bounds.bottom - panel.getBoundingClientRect().bottom + 8;
+      if (touch) panel.scrollTop += bounds.bottom - panel.getBoundingClientRect().bottom + 8;
       const tail = range.getBoundingClientRect();
       const frame = panel.getBoundingClientRect(), column = element.getBoundingClientRect();
       return { overflow: element.scrollWidth - element.clientWidth,
         visible: tail.left >= column.left && tail.right <= column.right && tail.top >= frame.top && tail.bottom <= frame.bottom };
-    }, marker);
+    }, { marker, touch });
     await page.screenshot({ path: testInfo.outputPath('context-schema.png'), animations: 'disabled', caret: 'hide' });
     expect(geometry).toEqual({ overflow: 0, visible: true });
     await page.keyboard.press('Escape');

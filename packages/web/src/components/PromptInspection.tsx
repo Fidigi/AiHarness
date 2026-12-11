@@ -27,7 +27,7 @@ registerFeatureLocaleMessages({
 export default function CapabilitiesPanel({ capabilities, displayToolName }: { capabilities?: AgentCapabilities; displayToolName: (name: string) => string }) {
   const { t } = useI18n();
   if (!capabilities) return <section className="capabilities-panel" role="status">{t('common.loading')}…</section>;
-  return <section className="capabilities-panel">
+  return <section className="capabilities-panel" aria-label={t('chat.context')} tabIndex={0}>
     <details open>
       <summary>{t('chat.systemPrompt')}</summary>
       {capabilities.promptInspection ? <PromptInspection inspection={capabilities.promptInspection} />
