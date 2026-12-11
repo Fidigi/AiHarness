@@ -1264,16 +1264,13 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout }: C
   }, [id, currentSession, location.hash, navigate]);
   const canSend = Boolean((input.trim() || attachments.length) && currentSession && !currentSession.sideChat && workspaceOperationTrusted
     && !starting && !busyCompacting && (!stagedEdit || !active) && (!currentSession.draft || configurationReadyFor === configurationKey));
+  const retry = currentRun?.retry;
   const status = busyCompacting
     ? t('chat.status.compacting')
     : starting
     ? t('chat.status.starting')
-    : currentRun?.retry
-      ? t('chat.status.retrying', {
-          attempt: currentRun.retry.attempt,
-          max: currentRun.retry.max,
-          message: currentRun.retry.message,
-        })
+    : retry
+      ? t('chat.status.retrying', { attempt: retry.attempt, max: retry.max, message: retry.message })
       : currentRun?.phase === 'tool' && currentRun.activeTool
         ? t('chat.status.toolNamed', { tool: displayToolName(currentRun.activeTool.name) })
         : active
@@ -2147,10 +2144,10 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout }: C
         </div>
       </header>
 
-      {currentRun?.retry && (
+      {retry && (
         <section className="retry-status" role="status">
-          <strong>{t('chat.retryScheduled', { attempt: currentRun.retry.attempt, max: currentRun.retry.max })}</strong>
-          <span tabIndex={0}>{currentRun.retry.message}</span>
+          <strong>{t('chat.retryScheduled', { attempt: retry.attempt, max: retry.max })}</strong>
+          <span tabIndex={0}>{retry.message}</span>
         </section>
       )}
 
