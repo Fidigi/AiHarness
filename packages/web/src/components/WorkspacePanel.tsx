@@ -346,7 +346,10 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost }: { isOpe
     // A delayed read must not undo a newer explicit disclosure action.
     const directoryGeneration = directoryIntent.current;
     revealRequest.current = undefined;
-    setActivePath(filePath); setSelected(undefined); setDiff(''); setDiffBinary(false); setDiffFailed(false); setReading(true);
+    setActivePath(filePath);
+    // Keep the focused Diff control mounted for the same file, not its old contents.
+    if (targetTab !== 'diff' || selected?.path !== filePath) setSelected(undefined);
+    setDiff(''); setDiffBinary(false); setDiffFailed(false); setReading(true);
     openFileAbortRef.current?.abort();
     const controller = new AbortController();
     openFileAbortRef.current = controller;
@@ -388,6 +391,7 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost }: { isOpe
         openLinkedDirectory(filePath.includes('/') ? filePath.slice(0, filePath.lastIndexOf('/')) : '.');
         return;
       }
+      setSelected(undefined);
       setError(copy.readFailed);
     }
   };
@@ -430,7 +434,7 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost }: { isOpe
   }, [workspace?.cwd, workspaceOperationTrusted]); // The handler always targets the active workspace.
 
   useEffect(() => {
-    if (!selected || !workspace || !workspaceOperationTrusted) return;
+    if (reading || !selected || !workspace || !workspaceOperationTrusted) return;
     const controller = new AbortController();
     let current = true;
     const generation = readEpoch.current;
@@ -465,7 +469,7 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost }: { isOpe
       current = false;
       controller.abort();
     };
-  }, [selected?.path, workspace?.cwd, workspaceOperationTrusted]); // Watch follows only the currently opened file.
+  }, [reading, selected?.path, workspace?.cwd, workspaceOperationTrusted]); // Watch follows only the currently loaded file.
 
   useEffect(() => {
     if (!selected || !targetLine) return;
@@ -680,13 +684,15 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost }: { isOpe
             <code className="viewer-path" tabIndex={0}>{selected.path}</code>
             <div className="viewer-meta">{selected.language} · {selected.lineCount ?? '—'} {t('files.lines')} · {formatBytes(selected.size)}</div>
             <nav>
-              <button className={viewerTab === 'source' ? 'active' : ''} aria-pressed={viewerTab === 'source'} onClick={() => selectMode('source')}>{t('files.source')}</button>
-              <button className={viewerTab === 'preview' ? 'active' : ''} aria-pressed={viewerTab === 'preview'} onClick={() => selectMode('preview')}>{t('files.preview')}</button>
-              <button className={viewerTab === 'diff' ? 'active' : ''} aria-pressed={viewerTab === 'diff'} onClick={() => void openFile(selected.path, 'diff')}>{t('files.diff')}</button>
+              <button disabled={reading} className={viewerTab === 'source' ? 'active' : ''} aria-pressed={viewerTab === 'source'} onClick={() => selectMode('source')}>{t('files.source')}</button>
+              <button disabled={reading} className={viewerTab === 'preview' ? 'active' : ''} aria-pressed={viewerTab === 'preview'} onClick={() => selectMode('preview')}>{t('files.preview')}</button>
+              <button aria-disabled={reading || undefined} className={viewerTab === 'diff' ? 'active' : ''} aria-pressed={viewerTab === 'diff'}
+                onClick={() => { if (!reading) void openFile(selected.path, 'diff'); }}>{t('files.diff')}</button>
             </nav>
           </header>
           <div className="viewer-content">
-            {viewerTab === 'diff' ? diffFailed ? <p className="panel-error" role="alert">{copy.diffFailed}</p>
+            {reading ? <p className="panel-empty" role="status">{copy.loading}</p>
+              : viewerTab === 'diff' ? diffFailed ? <p className="panel-error" role="alert">{copy.diffFailed}</p>
               : diffBinary ? <p className="panel-empty">{t('files.binaryDiff')}</p> : <DiffView diff={diff} emptyLabel={copy.unchanged} />
               : selected.tooLarge ? viewerTab === 'source' && selected.sourcePageable !== false ? <Suspense fallback={<p role="status">{copy.loading}</p>}>
                 <PagedSource key={JSON.stringify([workspace.cwd, selected.path, selected.modifiedAt, selected.size])}
@@ -697,10 +703,10 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost }: { isOpe
                   : selected.binary ? <p className="panel-empty">{t('files.binary')}</p>
                     : <SourceView key={selected.path} path={selected.path} content={selected.content ?? ''} language={selected.language} targetLine={targetLine} />}
           </div>
-          <footer>
+          {!reading && <footer>
             <button onClick={() => mention(selected.path)}>@ {t('files.mention')}</button>
             <FileSourceActions key={selected.path} file={selected} downloadUrl={downloadUrl} />
-          </footer>
+          </footer>}
         </section>
       )}
       </div>

@@ -540,9 +540,12 @@ for (const [locale, width, height, theme] of [
       localStorage.setItem('ai-harness-locale', locale);
       localStorage.setItem('ai-harness-preferences-v4', JSON.stringify({ version: 4, filesOpen: false, theme }));
     }, { locale, theme });
-    if (fails) await page.route('**/api/files/git/diff?*', route => route.fulfill({
-      status: 503, json: { error: 'SYNTHETIC_DIFF_UNAVAILABLE' },
-    }), { times: 1 });
+    let release!: () => void;
+    const pending = new Promise<void>(resolve => { release = resolve; });
+    if (fails) await page.route('**/api/files/git/diff?*', async route => {
+      await pending;
+      await route.fulfill({ status: 503, json: { error: 'SYNTHETIC_DIFF_UNAVAILABLE' } });
+    }, { times: 1 });
     await page.goto('/chat/unchanged-diff?cwd=%2Fworkspace');
     const address = page.url();
     const draft = page.getByRole('textbox', { name: fr ? 'Zone de rédaction' : 'Message composer', exact: true });
@@ -553,18 +556,26 @@ for (const [locale, width, height, theme] of [
     await expect(reader.locator('.viewer-content')).toContainText('Exact source.');
     const diff = page.waitForRequest(request => new URL(request.url()).pathname === '/api/files/git/diff');
     const diffButton = reader.getByRole('button', { name: 'Diff', exact: true });
-    await diffButton.click();
+    await (fails ? diffButton.press('Enter') : diffButton.click());
     const params = new URL((await diff).url()).searchParams;
     expect(params.get('path')).toBe('notes.txt');
     expect(params.get('cwd')).toBe('/workspace');
     const content = reader.locator('.viewer-content');
     if (fails) {
+      try {
+        await expect(reader.getByRole('status')).toHaveText(fr ? 'Chargement du fichier…' : 'Loading file…');
+        await expect(diffButton).toBeFocused();
+        await expect(diffButton).toHaveAttribute('aria-disabled', 'true');
+        await expect(content).not.toContainText('Exact source.');
+      } finally { release(); }
       await expect(content.locator('.panel-error, .diff-view')).toBeVisible();
       await page.mouse.move(0, height - 1);
       await page.screenshot({ path: testInfo.outputPath('failed-diff.png'), animations: 'disabled', caret: 'hide' });
       await expect(content.getByRole('alert')).toHaveText(fr
         ? 'Impossible de charger le diff. Sélectionnez à nouveau Diff pour réessayer.'
         : 'Could not load the diff. Select Diff again to retry.');
+      await expect(diffButton).toBeFocused();
+      await expect(diffButton).not.toHaveAttribute('aria-disabled');
       await expect(content).not.toContainText('SYNTHETIC_DIFF_UNAVAILABLE');
       await expect(content.locator('.diff-view, .panel-empty')).toHaveCount(0);
       expect(api.requests.filter(r => r.method === 'GET' && r.path === '/api/files/git/diff')).toHaveLength(0);
