@@ -31,6 +31,7 @@ const previous = envNames.map(name => process.env[name]);
 const png = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j1ioAAAAASUVORK5CYII=';
 const savedReasoning = 'Recorded reasoning notes.md:14';
 const longToolResult = `Native structured result\n\u001b[36m${'sample '.repeat(7_500)}\u001b[0m\nComplete marker notes.md:14`;
+const longPostHookInstruction = `${'retainedInstruction'.repeat(10)}finHistoriqueÉté`;
 const rich = '## Durable answer\n\nOwned selection survives live updates.\n\n| Item | Result |\n| --- | --- |\n| Native | **Ready** |\n\n```json\n{"verified": true}\n```\n\n<img src=x onerror="window.__executed=1">';
 const gate = (key: string) => writeFile(path.join(cwd, key), 'go');
 async function wait(key: string, response: ServerResponse) {
@@ -66,7 +67,7 @@ api.before('before:tool:result', async event => {
   while (!event.signal.aborted) { try { await access(path.join(${JSON.stringify(cwd)}, 'side-read-release')); break; } catch {} await new Promise(r => setTimeout(r, 15)); }
 });
 api.before('before:provider', event => event.messages.some(message => message.content === 'plain:prompt-provenance')
-  ? { options: { ...event.options, systemPrompt: 'BROWSER_POST_HOOK web02-model-disposable' } } : undefined);
+  ? { options: { ...event.options, systemPrompt: ${JSON.stringify(`BROWSER_POST_HOOK web02-model-disposable\n${longPostHookInstruction}`)} } } : undefined);
 api.registerTool({ name: 'reading_probe', description: 'Native reading probe',
   parameters: { type: 'object', properties: { key: { type: 'string' }, dialog: { type: 'boolean' }, long: { type: 'boolean' } }, required: ['key'] },
   execute: async (input, context, signal) => {
@@ -189,7 +190,7 @@ test('prompt inspection separates current instructions from retained post-hook h
     await expect(panel).toContainText('Historical prompt (after hooks, before dispatch)');
     await expect(panel).toContainText('BROWSER_POST_HOOK [REDACTED]');
     const historical = panel.locator('pre').filter({ hasText: 'BROWSER_POST_HOOK [REDACTED]' });
-    await expect(historical).toContainText(longInstruction);
+    expect(await historical.textContent()).toBe(`BROWSER_POST_HOOK [REDACTED]\n${longPostHookInstruction}`);
     expect(await historical.evaluate(element => element.scrollWidth - element.clientWidth)).toBe(0);
     await expect(panel).toContainText('reading-upstream / reading-model');
     await expect(panel).toContainText('not proof of a sent or successful request');
