@@ -115,7 +115,10 @@
   .side-chat-panel { position: absolute; inset: 0; z-index: 6; border: 0; }
   @media (width <= 640px) and (height >= 640px) and (orientation: portrait) {
     .app:has(> .terminal-panel):not(:has(> :is(.workspace-panel, .workspace-panel-loading, .pwa-status)))
-      > main > .side-chat-panel:not(.child-history-panel, [data-mobile-keyboard='true']) { bottom: var(--terminal-dock-height); }
+      > main > .side-chat-panel:not(.child-history-panel, [data-mobile-keyboard='true']) {
+        bottom: var(--terminal-dock-height);
+        & .side-chat-composer { padding-block: .35rem; }
+      }
   }
   .side-chat-panel:not(.child-history-panel) > header { padding: .25rem 3.55rem; }
   .side-chat-panel[data-mobile-keyboard='true'] {
