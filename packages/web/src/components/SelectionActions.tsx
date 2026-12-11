@@ -78,6 +78,7 @@ export default function SelectionActions({ capture, view, setCapture, onQuote }:
     if (!bar?.contains(document.activeElement) || !ownsSelection(capture, view)) return false;
     setCapture(previous => previous === capture ? undefined : previous);
     bar.closest('main')?.focus({ preventScroll: true });
+    return true;
   }, toolbar);
   if (!ownsSelection(capture, view)) return null;
   const quote = (newChat: boolean) => { if (ownsSelection(capture, view)) onQuote(newChat); };
