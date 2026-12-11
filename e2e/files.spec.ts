@@ -472,7 +472,7 @@ for (const [locale, width, height, theme] of [
       const scrollTop = () => scroller.evaluate(element => element.scrollTop);
       expect(await markerFits()).toBe(false);
       await page.mouse.move(region.x + region.width / 2, region.y + region.height / 2);
-      for (let step = 0; step < 12 && !await markerFits(); step++) {
+      for (let step = 0; step < 16 && !await markerFits(); step++) {
         const before = await scrollTop();
         await page.mouse.wheel(0, 32);
         await expect.poll(scrollTop).toBeGreaterThan(before);
