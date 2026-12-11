@@ -392,6 +392,67 @@ for (const [locale, width, height, theme] of [
   });
 });
 
+for (const [locale, width, height, theme] of [
+  ['fr', 844, 390, 'light'], ['en', 896, 320, 'dark'],
+  ['en', 1440, 900, 'light'], ['fr', 1440, 900, 'dark'],
+] as const) test.describe(`short landscape reader ${locale} ${width}`, () => {
+  const touch = width < 960;
+  test.use({ viewport: { width, height }, hasTouch: touch, isMobile: touch });
+  test('keeps source readable with its explorer and preserves the exact file and draft', async ({ page }, testInfo) => {
+    const fr = locale === 'fr';
+    const source = Array.from({ length: 18 }, (_, i) => `Line ${i + 1} — exact source`).join('\n');
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.addInitScript(({ locale, theme }) => {
+      localStorage.setItem('ai-harness-locale', locale);
+      localStorage.setItem('ai-harness-preferences-v4', JSON.stringify({ version: 4, filesOpen: false, theme }));
+    }, { locale, theme });
+    const api = await installMockApi(page, { sessions: [mockSession('short-reader', 'Reading workspace', [
+      { role: 'assistant', content: '[Read notes](notes.txt)' },
+    ])], workspaceFiles: [{ path: 'notes.txt', language: 'text', content: source }] });
+    await page.goto('/chat/short-reader?cwd=%2Fworkspace');
+    const address = page.url();
+    const draft = page.getByRole('textbox', { name: fr ? 'Zone de rédaction' : 'Message composer', exact: true });
+    await draft.fill('Draft — à conserver');
+    await page.getByRole('link', { name: 'Read notes', exact: true }).click();
+    const reader = page.getByRole('complementary', { name: fr ? 'Lecteur de fichiers' : 'File reader', exact: true });
+    const currentTab = reader.getByRole('tab', { name: 'notes.txt', selected: true, exact: true });
+    await expect(currentTab).toBeVisible();
+    await expect(reader.locator('#source-line-1 code')).toHaveText('Line 1 — exact source');
+    const visibleLines = () => reader.locator('.viewer-content').evaluate(element => {
+      const area = element.getBoundingClientRect();
+      return [...element.querySelectorAll('.source-view > span')].filter(line => {
+        const box = line.getBoundingClientRect();
+        return box.top >= area.top && box.bottom <= area.bottom;
+      }).length;
+    });
+    await page.mouse.move(0, height - 1);
+    await page.screenshot({ path: testInfo.outputPath('short-reader.png'), animations: 'disabled', caret: 'hide' });
+    expect(await visibleLines()).toBeGreaterThanOrEqual(touch ? 4 : 18);
+    const reads = () => api.requests.filter(r => r.method === 'GET' && r.path === '/api/files/content');
+    expect(reads()).toHaveLength(1);
+    if (touch) {
+      const explorer = page.getByRole('region', { name: fr ? 'Explorateur du workspace' : 'Workspace explorer', exact: true });
+      await expect(explorer.locator('.file-name[aria-current="true"]')).toBeInViewport({ ratio: 1 });
+      const last = reader.locator('#source-line-18');
+      await last.scrollIntoViewIfNeeded();
+      await expect(last).toBeInViewport({ ratio: 1 });
+      await currentTab.focus();
+      await page.setViewportSize({ width: 390, height: 844 });
+      await expect(currentTab).toBeFocused();
+      await expect(currentTab).toHaveAttribute('aria-selected', 'true');
+      expect(reads()).toHaveLength(1);
+      await page.keyboard.press('Escape');
+      await expect(reader).toBeHidden();
+      const files = page.getByRole('button', { name: fr ? 'Explorateur du workspace' : 'Workspace explorer', exact: true });
+      await expect(files).toBeFocused();
+      await expect(files).toHaveAttribute('aria-expanded', 'false');
+    }
+    await expect(page).toHaveURL(address);
+    await expect(draft).toHaveValue('Draft — à conserver');
+    expect(api.requests.some(r => r.method === 'POST' && /^\/api\/agent\/(runs|commands)$/.test(r.path))).toBe(false);
+  });
+});
+
 test.describe('touch file controls', () => {
   test.use({ viewport: { width: 390, height: 600 }, hasTouch: true });
   for (const theme of ['light', 'dark']) {
