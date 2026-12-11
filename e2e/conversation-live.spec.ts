@@ -697,13 +697,15 @@ async function begin(page: Page, mode: string) {
   return { id: session.id, key, connections };
 }
 
-test('native phone command Stop cancels only the explicit shell command', async ({ page }) => {
+test('native phone command Stop cancels only the explicit shell command even without its styles', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 844 });
+  await page.route('**/assets/command-run-card-*.css', route => route.abort());
   const { id, key } = await begin(page, 'plain');
   const modelStop = page.getByRole('button', { name: 'Stop model', exact: true });
   await expect(modelStop).toBeVisible();
   const composer = page.getByRole('textbox', { name: 'Message composer', exact: true });
   await composer.fill('!!sleep 30');
+  const stylesheetFailure = page.waitForEvent('requestfailed', { predicate: r => /\/assets\/command-run-card-[^/]+\.css$/.test(r.url()) });
   const admitted = page.waitForResponse(r => r.request().method() === 'POST' && new URL(r.url()).pathname === '/api/agent/commands');
   await page.getByRole('button', { name: 'Queue', exact: true }).click();
   const response = await admitted;
@@ -712,6 +714,7 @@ test('native phone command Stop cancels only the explicit shell command', async 
   expect(command).toMatchObject({ command: 'sleep 30', sessionId: id, cwd, excludedFromContext: true });
   const card = page.locator('.command-run');
   await expect(card).toContainText('$ sleep 30');
+  await stylesheetFailure;
   const stop = card.getByRole('button', { name: 'Stop command', exact: true });
   const cancelled = page.waitForResponse(r => r.request().method() === 'DELETE' && new URL(r.url()).pathname === `/api/agent/commands/${command.id}`);
   await stop.click();

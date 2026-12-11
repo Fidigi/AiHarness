@@ -321,6 +321,10 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout }: C
   const openingSide = useRef<AbortController | undefined>(undefined);
   const sideTabFocus = useRef<SideTabFocus | undefined>(undefined);
   const [commandRun, setCommandRun] = useState<CommandSnapshot>();
+  const hasCommandRun = !!commandRun;
+  useEffect(() => {
+    if (hasCommandRun) void import('./command-run-card.css').catch(() => undefined);
+  }, [hasCommandRun]);
   const [paletteFrame, setPaletteFrame] = useState<{view:string;items:PaletteItem[]}>();
   const paletteRequest=useRef(0);
   const [paletteIndex, setPaletteIndex] = useState(0);

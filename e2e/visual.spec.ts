@@ -1228,6 +1228,7 @@ test.describe('Régression visuelle du pilotage et des commandes', () => {
       await queue.click();
       const command = page.locator('.command-run');
       await expect(command).toContainText('visual-command');
+      await expect(command.locator('header')).toHaveCSS('position', 'sticky');
       const posts = api.requests.filter(request => request.method === 'POST');
       expect(posts.filter(r => r.path === '/api/agent/runs').map(r => r.body)).toEqual([
         expect.objectContaining({ sessionId: controlsSession.id, input: prompt }),
