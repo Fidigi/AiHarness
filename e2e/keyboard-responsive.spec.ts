@@ -440,6 +440,17 @@ for (const [locale, width, height, theme] of [
       await page.touchscreen.tap(target.x + target.width / 2, target.y + target.height - 2);
     } else await earlier.press('Enter');
     await expect(earlier).toHaveCount(0);
+    const latest = page.getByRole('button', { name: fr ? 'Revenir en bas' : 'Back to bottom', exact: true });
+    await expect(latest).toBeInViewport({ ratio: 1 });
+    await page.screenshot({ path: testInfo.outputPath('return-to-tail.png'), animations: 'disabled', caret: 'hide' });
+    const tailTarget = (await latest.boundingBox())!;
+    if (touch) {
+      expect(tailTarget.width).toBeGreaterThanOrEqual(44);
+      expect(tailTarget.height).toBeGreaterThanOrEqual(44);
+      await latest.tap({ position: { x: tailTarget.width / 2, y: tailTarget.height - 2 } });
+    } else await latest.press('Enter');
+    await expect(latest).toHaveCount(0);
+    await expect(log.getByText(`${fr ? 'Entrée du journal' : 'Journal entry'} 82`, { exact: true })).toBeInViewport();
     expect(reads).toEqual([session.messages[2]!.id]);
     await expect(page).toHaveURL(address);
     await expect(draft).toHaveValue('Draft — à conserver');
