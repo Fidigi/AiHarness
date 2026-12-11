@@ -1619,13 +1619,14 @@ test('native phone command Stop cancels only the explicit shell command even wit
   await expect(saved.locator('footer')).toContainText('Code de sortie : 130');
 });
 
-for (const [locale, theme, width, height] of [
+for (const [locale, theme, width, height, hideDock] of [
   ['fr', 'light', 1280, 900], ['en', 'dark', 1440, 900],
+  ['fr', 'light', 320, 640, true], ['en', 'dark', 390, 844, true],
   ['fr', 'light', 320, 640], ['en', 'dark', 390, 844],
-] as const) test.describe(`native side drafts above the dock ${locale}/${width}`, () => {
+] as const) test.describe(`native side drafts above the dock ${locale}/${width}${width < 960 && !hideDock ? ' with the dock visible' : ''}`, () => {
   const phone = width < 960;
   test.use({ viewport: { width, height }, hasTouch: phone, isMobile: phone });
-  test(phone ? 'hides the dock to stop only the side run, then restores the original PTY and drafts' : 'stops only the side run without discarding either draft or the PTY', async ({ page }, testInfo) => {
+  test(hideDock ? 'hides the dock to stop only the side run, then restores the original PTY and drafts' : 'stops only the side run without discarding either draft or the PTY', async ({ page }, testInfo) => {
     const { id, key } = await begin(page, 'sideparent');
     const sideKey = `dock-side-${key}`;
     const fr = locale === 'fr';
@@ -1682,7 +1683,7 @@ for (const [locale, theme, width, height] of [
         expect(box.y + box.height, 'The visible control must stay above the dock').toBeLessThanOrEqual((await dock.boundingBox())!.y);
         expect(await hitTests(control)).toBe(true);
       };
-      if (phone) {
+      if (hideDock) {
         await dock.getByRole('button', { name: fr ? 'Masquer le terminal' : 'Hide terminal', exact: true }).tap();
         await expect(dock).toHaveCount(0);
         expect(await xterm?.evaluate(element => element.isConnected)).toBe(false);
@@ -1692,7 +1693,7 @@ for (const [locale, theme, width, height] of [
           return document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2) === element;
         })).toBe(true);
       } else {
-        await aboveDock(mainDraft);
+        if (!phone) await aboveDock(mainDraft);
         await aboveDock(sideDraft);
       }
       await sideDraft.fill('Side draft — à relire');
@@ -1701,7 +1702,7 @@ for (const [locale, theme, width, height] of [
       await expect(pane).toHaveCount(0);
       await expect(mainDraft).toBeFocused();
       await expect(mainDraft).toHaveValue('Parent draft — été');
-      if (!phone) await aboveDock(mainDraft);
+      if (!hideDock) await aboveDock(mainDraft);
       await openSide();
       await expect(sideDraft).toHaveValue('Side draft — à relire');
       await page.screenshot({ path: testInfo.outputPath('side-dock-restored.png'), animations: 'disabled', caret: 'hide' });
@@ -1726,17 +1727,20 @@ for (const [locale, theme, width, height] of [
       await sideDraft.fill('Unsent side follow-up — été');
       const stopSide = pane.getByRole('button', { name: fr ? 'Arrêter le chat latéral' : 'Stop side chat', exact: true });
       if (phone) {
-        await expect(dock).toHaveCount(0);
+        if (hideDock) await expect(dock).toHaveCount(0);
         const box = (await stopSide.boundingBox())!;
         expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
         for (const control of [stopSide, sideDraft]) {
           await expect(control).toBeInViewport({ ratio: 1 });
           expect(await hitTests(control)).toBe(true);
         }
-      } else {
+      }
+      if (!hideDock) {
         await aboveDock(stopSide);
         await aboveDock(sideDraft);
+        expect(await xterm?.evaluate(element => element.isConnected)).toBe(true);
       }
+      if (phone && !hideDock) expect((await pane.getByRole('log').boundingBox())!.height).toBeGreaterThanOrEqual(64);
       await page.screenshot({ path: testInfo.outputPath('side-dock-both-running.png'), animations: 'disabled', caret: 'hide' });
       if (phone) await stopSide.tap(); else await stopSide.click();
       await expect(stopSide).toHaveCount(0);
@@ -1748,14 +1752,14 @@ for (const [locale, theme, width, height] of [
         await page.keyboard.press('Escape');
         await expect(pane).toHaveCount(0);
         await expect(mainDraft).toBeFocused();
-        await page.getByRole('button', { name: fr ? 'Ouvrir le terminal du workspace' : 'Open workspace terminal', exact: true }).tap();
+        if (hideDock) await page.getByRole('button', { name: fr ? 'Ouvrir le terminal du workspace' : 'Open workspace terminal', exact: true }).tap();
         await expect(dock.locator('.xterm-rows')).toContainText(/[$#]/);
         await aboveDock(mainDraft);
         await page.screenshot({ path: testInfo.outputPath('side-dock-reopened.png'), animations: 'disabled', caret: 'hide' });
       }
       await expect(mainDraft).toHaveValue('Parent draft — été');
       await expect(page).toHaveURL(address);
-      expect(await xterm?.evaluate(element => element.isConnected)).toBe(!phone);
+      expect(await xterm?.evaluate(element => element.isConnected)).toBe(!hideDock);
       await assertOriginalPty();
       expect((await state(page, id)).run).toMatchObject({ id: originalRun.id, phase: 'streaming' });
       expect(writes).toEqual(['POST /api/agent/runs', `POST /api/agent/runs/${sideRun.id}/stop`]);
