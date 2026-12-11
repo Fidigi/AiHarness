@@ -2381,14 +2381,7 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout }: C
               <figure key={attachment.id}>
                 <img src={attachment.url} alt={attachment.name} />
                 <figcaption>{attachment.name}</figcaption>
-                <button type="button" disabled={starting} onClick={({ currentTarget, detail }) => {
-                  if (detail === 0 && document.activeElement === currentTarget) {
-                    const figure = currentTarget.parentElement;
-                    ((figure?.nextElementSibling ?? figure?.previousElementSibling)?.querySelector('button')
-                      ?? currentTarget.form?.querySelector<HTMLButtonElement>('.attach-button'))?.focus();
-                  }
-                  removeAttachment(currentSession.id, attachment.id);
-                }} aria-label={t('chat.removeAttachment', { name: attachment.name })}><Icon name="close" /></button>
+                <button type="button" disabled={starting} onClick={() => removeAttachment(currentSession.id, attachment.id)} aria-label={t('chat.removeAttachment', { name: attachment.name })}><Icon name="close" /></button>
               </figure>
             ))}
           </div>
