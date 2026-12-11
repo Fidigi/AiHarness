@@ -1566,21 +1566,22 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout }: C
     try {
       for await (const { snapshot, event } of streamCommandEvents(commandId, 0, controller.signal)) {
         if (snapshot) setCommandRun(snapshot);
-        if (event?.type === 'output') {
+        if (!event) continue;
+        const { type, sequence, data } = event;
+        if (type === 'output') {
           // The opening snapshot may already include output replayed from zero.
-          setCommandRun(previous => previous?.id === commandId && event.sequence > previous.lastSequence ? {
+          setCommandRun(previous => previous?.id === commandId && sequence > previous.lastSequence ? {
             ...previous,
-            output: `${previous.output}${event.data.chunk ?? ''}`,
-            truncated: previous.truncated || Boolean(event.data.truncated),
-            lastSequence: event.sequence,
+            output: `${previous.output}${data.chunk ?? ''}`,
+            truncated: previous.truncated || Boolean(data.truncated),
+            lastSequence: sequence,
           } : previous);
-        }
-        if (event && ['exit', 'error', 'cancelled'].includes(event.type)) {
+        } else if (['exit', 'error', 'cancelled'].includes(type)) {
+          const { exitCode } = data;
           setCommandRun(previous => previous ? {
             ...previous,
-            status: event.type === 'cancelled' ? 'cancelled'
-              : event.type === 'error' || Number(event.data.exitCode) !== 0 ? 'failed' : 'completed',
-            exitCode: typeof event.data.exitCode === 'number' ? event.data.exitCode : previous.exitCode,
+            status: type === 'cancelled' ? 'cancelled' : type === 'error' || Number(exitCode) !== 0 ? 'failed' : 'completed',
+            exitCode: typeof exitCode === 'number' ? exitCode : previous.exitCode,
           } : previous);
           controller.abort();
           window.setTimeout(() => void getSession(sessionId).then(result => {
