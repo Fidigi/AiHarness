@@ -1,0 +1,9 @@
+{
+  "phase": "stopped",
+  "stop_posts_to_exact_original_run": 1,
+  "saved_roles": [
+    "user",
+    "assistant",
+    "user"
+  ]
+}

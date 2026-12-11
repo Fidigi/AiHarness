@@ -1,0 +1,51 @@
+
+Running 1 test using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✘  1 [chromium] › e2e/conversation-live.spec.ts:2179:1 › native historical selection and its focused action survive new live output (7.2s)
+
+
+  1) [chromium] › e2e/conversation-live.spec.ts:2179:1 › native historical selection and its focused action survive new live output 
+
+    Error: expect(locator).toHaveCount(expected) failed
+
+    Locator:  getByRole('toolbar', { name: 'Selected text actions' })
+    Expected: 0
+    Received: 1
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveCount" getByRole('toolbar', { name: 'Selected text actions' }) with timeout 5000ms
+      - waiting for getByRole('toolbar', { name: 'Selected text actions' })
+        14 × locator resolved to 1 element
+           - unexpected value "1"
+
+
+      2208 |     await action.focus();
+      2209 |     await page.keyboard.press('Escape');
+    > 2210 |     await expect(toolbar).toHaveCount(0);
+           |                           ^
+      2211 |     await expect(page.getByRole('main')).toBeFocused();
+      2212 |     expect(await page.evaluate(() => getSelection()?.toString())).toBe(text);
+      2213 |     await expect(composer).toHaveValue('Separate unsent draft');
+        at /app/e2e/conversation-live.spec.ts:2210:27
+
+    attachment #1: canonical-failure-state (application/json) ──────────────────────────────────────
+    test-results/conversation-live-native-h-6f0cc-ion-survive-new-live-output-chromium/attachments/canonical-failure-state-41c17812af098b702e31a7e05f1bd120a89f8601.json
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/conversation-live-native-h-6f0cc-ion-survive-new-live-output-chromium/error-context.md
+
+    Error Context: test-results/conversation-live-native-h-6f0cc-ion-survive-new-live-output-chromium/error-context.md
+
+    attachment #5: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/conversation-live-native-h-6f0cc-ion-survive-new-live-output-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/conversation-live-native-h-6f0cc-ion-survive-new-live-output-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/conversation-live.spec.ts:2179:1 › native historical selection and its focused action survive new live output 
