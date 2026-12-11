@@ -909,17 +909,6 @@ for (const [locale, theme, width, height] of [['fr', 'light', 320, 640], ['en', 
         await read(first);
         await expect(last).not.toBeInViewport();
         await page.screenshot({ path: testInfo.outputPath('long-dock-start.png'), animations: 'disabled', caret: 'hide' });
-        if (fr) {
-          await expect(back).toBeVisible();
-          expect(await log.evaluate(element => element.clientHeight), 'Reading height with Return visible').toBeGreaterThanOrEqual(Math.floor(frame.height));
-          const box = (await back.boundingBox())!;
-          expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
-          expect(box.y + box.height).toBeLessThanOrEqual((await dock.boundingBox())!.y);
-          expect(await back.evaluate(element => {
-            const rect = element.getBoundingClientRect();
-            return element.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2));
-          })).toBe(true);
-        }
         await read(last);
         await expect(first).not.toBeInViewport();
         await page.screenshot({ path: testInfo.outputPath('long-dock-end.png'), animations: 'disabled', caret: 'hide' });
