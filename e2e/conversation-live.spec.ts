@@ -869,6 +869,30 @@ for (const [locale, theme, width, height, reduced] of [['fr', 'light', 320, 640,
           const pathname = new URL(request.url()).pathname;
           if (/^\/api\/agent\/(runs|commands)(\/|$)/.test(pathname) && request.method() !== 'GET') writes.push(`${request.method()} ${pathname}`);
         });
+        const files = page.getByRole('button', { name: fr ? 'Explorateur du workspace' : 'Workspace explorer', exact: true });
+        const panelAsset = /\/assets\/WorkspacePanel-[^/]+\.js$/;
+        let releasePanel!: () => void;
+        const held = new Promise<void>(resolve => { releasePanel = resolve; });
+        let requested = false;
+        await page.route(panelAsset, async route => { requested = true; await held; await route.continue(); }, { times: 1 });
+        try {
+          await files.tap();
+          const pending = page.locator('.workspace-panel-loading');
+          await expect(pending.getByRole('status')).toBeVisible();
+          await expect.poll(() => requested).toBe(true);
+          await pending.getByRole('button', { name: fr ? 'Annuler' : 'Cancel', exact: true }).focus();
+          await page.screenshot({ path: testInfo.outputPath('pending-files-escape.png'), animations: 'disabled', caret: 'hide' });
+          await page.keyboard.press('Escape');
+          await expect(pending).toHaveCount(0);
+          await expect(files).toBeFocused();
+          await expect(files).toHaveAttribute('aria-expanded', 'false');
+          await expect(draft).toHaveValue(text);
+          await expect(page).toHaveURL(address);
+          expect((await state(page, id)).run).toMatchObject({ id: run.id, phase: 'streaming' });
+          expect(writes).toEqual([]);
+          expect(await xterm?.evaluate(element => element.isConnected)).toBe(true);
+          await page.screenshot({ path: testInfo.outputPath('pending-files-escaped.png'), animations: 'disabled', caret: 'hide' });
+        } finally { releasePanel(); }
         for (const control of [draft, queue, stopModel]) {
           const box = (await control.boundingBox())!;
           expect(box.y + box.height).toBeLessThanOrEqual((await dock.boundingBox())!.y);
