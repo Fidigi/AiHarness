@@ -191,6 +191,24 @@ for (const scene of [{ locale: 'en', width: 1280 }, { locale: 'fr', width: 390 }
         await panel.locator('.terminal-add').click();
         await expect(panel.locator('header nav > div')).toHaveCount(1);
         await expect.poll(() => created.length).toBe(count + 1);
+        const lastId = created.at(-1)!;
+        let entered!: () => void;
+        const pending = new Promise<void>(resolve => { entered = resolve; });
+        const hold = new Promise<void>(resolve => { release = resolve; });
+        await page.route(`**/api/terminals/${lastId}`, async route => {
+          if (route.request().method() !== 'DELETE') return route.fallback();
+          const response = await route.fetch();
+          entered(); await hold; await route.fulfill({ response });
+        });
+        page.once('dialog', dialog => dialog.accept());
+        await panel.getByRole('button', { name: fr ? 'Fermer Terminal 1' : 'Close Terminal 1', exact: true }).press('Enter');
+        await pending;
+        if (!fr) await hide.focus();
+        release();
+        await expect(panel.locator('header nav > div')).toHaveCount(0);
+        await expect(fr ? panel.locator('.terminal-add') : hide).toBeFocused();
+        expect((await page.request.get(`${base}/api/terminals/${lastId}`)).status()).toBe(404);
+        expect(created).toHaveLength(count + 1);
       } finally {
         release(); await context.setOffline(false); await page.goto('about:blank').catch(() => undefined);
         await stop(); await rm(root, { recursive: true, force: true });

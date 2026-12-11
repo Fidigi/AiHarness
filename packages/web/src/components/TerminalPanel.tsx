@@ -310,6 +310,8 @@ export default function TerminalPanel({ initialOpen = false, launcherHost, hideF
   const hydrated = useRef(false);
   const launcher = useRef<HTMLButtonElement>(null);
   const returnToLauncher = useRef(false);
+  const addButton = useRef<HTMLButtonElement>(null);
+  const returnToAdd = useRef<AbortController | undefined>(undefined);
   const active = terminals.find(terminal => terminal.id === activeId) ?? terminals[0];
 
   useLayoutEffect(() => {
@@ -317,6 +319,12 @@ export default function TerminalPanel({ initialOpen = false, launcherHost, hideF
     returnToLauncher.current = false;
     if (!open && document.activeElement === document.body) (hideFocusTarget?.current ?? launcher.current)?.focus();
   }, [open, hideFocusTarget]);
+  useLayoutEffect(() => {
+    const controller = returnToAdd.current;
+    returnToAdd.current = undefined;
+    if (controller && controller === scope.current && !controller.signal.aborted && open && !terminals.length
+      && document.activeElement === document.body) addButton.current?.focus();
+  }, [open, terminals]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -398,7 +406,7 @@ export default function TerminalPanel({ initialOpen = false, launcherHost, hideF
     setOpen(true);
   };
 
-  const close = async (terminal: TerminalSnapshot) => {
+  const close = async (terminal: TerminalSnapshot, origin: HTMLButtonElement) => {
     if (terminal.status === 'running' && !window.confirm(t('terminal.closeConfirmation', { name: terminal.name }))) return;
     const controller = scope.current;
     if (!controller || controller.signal.aborted) return;
@@ -408,6 +416,7 @@ export default function TerminalPanel({ initialOpen = false, launcherHost, hideF
       setError(result.error || t('terminal.closeFailed'));
       return;
     }
+    if (document.activeElement === origin) returnToAdd.current = controller;
     setTerminals(items => items.filter(item => item.id !== terminal.id));
     setActiveId(id => id === terminal.id ? terminals.find(item => item.id !== terminal.id)?.id : id);
   };
@@ -431,10 +440,10 @@ export default function TerminalPanel({ initialOpen = false, launcherHost, hideF
                 <span className={`terminal-status ${terminal.status}`} aria-hidden="true" />
                 {terminal.name}
               </button>
-              <button onClick={() => void close(terminal)} aria-label={t('terminal.close', { name: terminal.name })}><Icon name="close" /></button>
+              <button onClick={event => void close(terminal, event.currentTarget)} aria-label={t('terminal.close', { name: terminal.name })}><Icon name="close" /></button>
             </div>
           ))}
-          <button className="terminal-add" disabled={loading || creating} onClick={() => void add()} aria-label={t('terminal.new')}><Icon name="plus" /></button>
+          <button ref={addButton} className="terminal-add" disabled={loading || creating} onClick={() => void add()} aria-label={t('terminal.new')}><Icon name="plus" /></button>
         </nav>
         <div>
           {active && <small>{active.shell} · {active.cols}×{active.rows}{active.exitCode === undefined ? '' : ` · exit ${active.exitCode}`}</small>}

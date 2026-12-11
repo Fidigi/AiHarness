@@ -245,6 +245,14 @@ for (const scene of [
       await page.emulateMedia({ forcedColors: 'active' });
       await expect(marker).toHaveCSS('border-top-style', 'solid');
       await expect(marker).toHaveCSS('background-color', /^rgba\(\d+, \d+, \d+, 0\)$/);
+      await page.emulateMedia({ forcedColors: 'none' });
+      await restored.getByRole('button', { name: scene.locale === 'fr' ? 'Fermer Terminal 1' : 'Close Terminal 1', exact: true }).press('Enter');
+      await expect(selector).toHaveCount(0);
+      const add = restored.locator('header').getByRole('button', { name: scene.locale === 'fr' ? 'Nouveau terminal' : 'New terminal', exact: true });
+      await page.screenshot({ path: testInfo.outputPath('terminal-closed.png'), animations: 'disabled', caret: 'hide' });
+      await expect(add).toBeFocused();
+      expect(f.counts()).toMatchObject({ created: 1, deleted: 1 });
+      expect(f.input).toEqual([]);
     });
   });
 }
