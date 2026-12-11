@@ -51,7 +51,7 @@
 .terminal-status { width: 7px; height: 7px; border-radius: 50%; background: var(--text-secondary); }
 .terminal-status.running { background: var(--status-success); box-shadow: 0 0 0 2px var(--surface-success); }
 .terminal-status.failed { background: var(--status-danger); }
-.terminal-status.exited, .terminal-status.killed { background: var(--text-secondary); }
+.terminal-status.exited { border: 1px solid currentColor; background: transparent; }
 .terminal-surface { min-height: 0; flex: 1; padding: .35rem .45rem; overflow: hidden; background: #111827; }
 .terminal-surface[data-terminal-theme="light"] { background: #f8fafc; }
 .terminal-surface[data-terminal-theme="light"] .xterm-viewport { scrollbar-color: #64748b #f8fafc; }

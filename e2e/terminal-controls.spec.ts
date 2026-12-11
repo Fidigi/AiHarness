@@ -190,7 +190,7 @@ for (const scene of [
 ] as const) {
   test.describe(`${scene.locale} terminal ${scene.terminal} ${scene.width}`, () => {
     test.use({ viewport: { width: scene.width, height: scene.height }, hasTouch: scene.touch, isMobile: scene.touch });
-    test('independent native terminal presentation, persistence, contrast and focus', async ({ page }) => {
+    test('independent native terminal presentation, persistence, contrast and focus', async ({ page }, testInfo) => {
       const f = await installTerminalControls(page);
       await page.addInitScript(({ locale, app }) => {
         localStorage.setItem('ai-harness-locale', locale);
@@ -227,6 +227,24 @@ for (const scene of [
       await expect(restored.getByLabel(label, { exact: true })).toHaveValue(scene.terminal);
       await expect(restored.locator('.terminal-surface')).toHaveAttribute('data-terminal-theme', scene.terminal);
       expect(f.counts().created).toBe(1); expect(f.counts().deleted).toBe(0);
+      const selector = restored.locator('header nav').getByRole('button', { name: 'Terminal 1', exact: true });
+      const marker = selector.locator('.terminal-status');
+      await expect(marker).toHaveClass('terminal-status running');
+      await expect.soft(selector).toHaveAttribute('aria-current', 'true');
+      await expect.soft(selector).toHaveAccessibleDescription(scene.locale === 'fr' ? 'En cours' : 'Running');
+      f.exit();
+      await expect(marker).toHaveClass('terminal-status exited');
+      await restored.getByLabel(label, { exact: true }).focus();
+      await page.mouse.move(0, 0);
+      await page.screenshot({ path: testInfo.outputPath('terminal-exited.png'), animations: 'disabled', caret: 'hide' });
+      await expect(selector).toHaveAccessibleDescription(scene.locale === 'fr' ? 'Terminé' : 'Exited');
+      await expect(selector).toHaveAttribute('aria-current', 'true');
+      await expect(restored.locator('.xterm-rows')).toContainText('TERMINAL_CONTROLS_READY');
+      expect(f.input).toEqual([]);
+      expect(f.counts().created).toBe(1); expect(f.counts().deleted).toBe(0);
+      await page.emulateMedia({ forcedColors: 'active' });
+      await expect(marker).toHaveCSS('border-top-style', 'solid');
+      await expect(marker).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
     });
   });
 }

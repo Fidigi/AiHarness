@@ -296,6 +296,7 @@ export default function TerminalPanel({ initialOpen = false, launcherHost, hideF
   const { t, locale } = useI18n();
   const terminalTheme = useTerminalTheme();
   const controlMessages = terminalControlMessages(locale);
+  const lifecycleMessages = terminalLifecycleMessages(locale);
   const initial = useMemo(() => workspace ? readState(workspace.id) : { version: 1 as const, open: false, ids: [] }, [workspace?.id]);
   const initialOpenRef = useRef(initialOpen);
   const createOnMountRef = useRef(initialOpen && !initial.open);
@@ -425,7 +426,8 @@ export default function TerminalPanel({ initialOpen = false, launcherHost, hideF
         <nav aria-label={t('terminal.tabs')}>
           {terminals.map(terminal => (
             <div className={terminal.id === active?.id ? 'active' : ''} key={terminal.id}>
-              <button onClick={() => setActiveId(terminal.id)}>
+              <button aria-current={terminal.id === active?.id || undefined} aria-description={lifecycleMessages.status[terminal.status]}
+                onClick={() => setActiveId(terminal.id)}>
                 <span className={`terminal-status ${terminal.status}`} aria-hidden="true" />
                 {terminal.name}
               </button>
