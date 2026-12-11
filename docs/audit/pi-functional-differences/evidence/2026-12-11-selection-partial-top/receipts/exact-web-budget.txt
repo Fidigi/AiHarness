@@ -1,0 +1,6 @@
+ai-harness:v013-5fda584a
+Bundle budgets OK: entry 138 KiB gzip; eager 180 KiB gzip; 49 JS chunks.
+Eager gzip bytes: 184314
+ai-harness:v013-90ff6ade
+Bundle budgets OK: entry 138 KiB gzip; eager 180 KiB gzip; 49 JS chunks.
+Eager gzip bytes: 184317
