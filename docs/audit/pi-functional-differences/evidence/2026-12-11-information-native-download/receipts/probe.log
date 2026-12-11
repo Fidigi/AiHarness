@@ -1,0 +1,167 @@
+
+Running 4 tests using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✘  1 [chromium] › e2e/conversation-live.spec.ts:729:3 › native Information download fr/320 › tabs to the owned history download without sending the draft (1.3s)
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✘  2 [chromium] › e2e/conversation-live.spec.ts:729:3 › native Information download en/390 › tabs to the owned history download without sending the draft (1.1s)
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✘  3 [chromium] › e2e/conversation-live.spec.ts:729:3 › native Information download en/1440 › tabs to the owned history download without sending the draft (1.5s)
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✘  4 [chromium] › e2e/conversation-live.spec.ts:729:3 › native Information download fr/1440 › tabs to the owned history download without sending the draft (1.0m)
+
+
+  1) [chromium] › e2e/conversation-live.spec.ts:729:3 › native Information download fr/320 › tabs to the owned history download without sending the draft 
+
+    Error: expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 3
+    + Received  + 1
+
+    - Array [
+    -   "GET /api/sessions/32db04b1-1dec-44ac-9ecf-749ac86db821/export?format=json",
+    - ]
+    + Array []
+
+      783 |     await expect(draft).toHaveValue('Unsent export draft — été');
+      784 |     await expect(page).toHaveURL(address);
+    > 785 |     expect(exports).toEqual([`GET ${href}`]);
+          |                     ^
+      786 |     expect(writes).toEqual([]);
+      787 |     expect(calls.get(key)).toBe(1);
+      788 |   });
+        at /app/e2e/conversation-live.spec.ts:785:21
+
+    attachment #1: canonical-failure-state (application/json) ──────────────────────────────────────
+    test-results/conversation-live-native-I-9fa24-d-without-sending-the-draft-chromium/attachments/canonical-failure-state-5878c4a8ecb42848acca0a3809ea4b144be2b6f9.json
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/conversation-live-native-I-9fa24-d-without-sending-the-draft-chromium/error-context.md
+
+    Error Context: test-results/conversation-live-native-I-9fa24-d-without-sending-the-draft-chromium/error-context.md
+
+    attachment #5: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/conversation-live-native-I-9fa24-d-without-sending-the-draft-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/conversation-live-native-I-9fa24-d-without-sending-the-draft-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/conversation-live.spec.ts:729:3 › native Information download en/390 › tabs to the owned history download without sending the draft 
+
+    Error: expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 3
+    + Received  + 1
+
+    - Array [
+    -   "GET /api/sessions/18a8514e-04b1-40ff-b795-cbc511faad4e/export?format=json",
+    - ]
+    + Array []
+
+      783 |     await expect(draft).toHaveValue('Unsent export draft — été');
+      784 |     await expect(page).toHaveURL(address);
+    > 785 |     expect(exports).toEqual([`GET ${href}`]);
+          |                     ^
+      786 |     expect(writes).toEqual([]);
+      787 |     expect(calls.get(key)).toBe(1);
+      788 |   });
+        at /app/e2e/conversation-live.spec.ts:785:21
+
+    attachment #1: canonical-failure-state (application/json) ──────────────────────────────────────
+    test-results/conversation-live-native-I-da96a-d-without-sending-the-draft-chromium/attachments/canonical-failure-state-3258e70015fa9f89ed449a2d0d629c23c48172ce.json
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/conversation-live-native-I-da96a-d-without-sending-the-draft-chromium/error-context.md
+
+    Error Context: test-results/conversation-live-native-I-da96a-d-without-sending-the-draft-chromium/error-context.md
+
+    attachment #5: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/conversation-live-native-I-da96a-d-without-sending-the-draft-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/conversation-live-native-I-da96a-d-without-sending-the-draft-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3) [chromium] › e2e/conversation-live.spec.ts:729:3 › native Information download en/1440 › tabs to the owned history download without sending the draft 
+
+    Error: expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 3
+    + Received  + 1
+
+    - Array [
+    -   "GET /api/sessions/6b34dc02-b024-44c9-850d-c8511a96ca63/export?format=json",
+    - ]
+    + Array []
+
+      783 |     await expect(draft).toHaveValue('Unsent export draft — été');
+      784 |     await expect(page).toHaveURL(address);
+    > 785 |     expect(exports).toEqual([`GET ${href}`]);
+          |                     ^
+      786 |     expect(writes).toEqual([]);
+      787 |     expect(calls.get(key)).toBe(1);
+      788 |   });
+        at /app/e2e/conversation-live.spec.ts:785:21
+
+    attachment #1: canonical-failure-state (application/json) ──────────────────────────────────────
+    test-results/conversation-live-native-I-181c4-d-without-sending-the-draft-chromium/attachments/canonical-failure-state-9c23610650d03bb5b68a22c75b445b84b4945b60.json
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/conversation-live-native-I-181c4-d-without-sending-the-draft-chromium/error-context.md
+
+    Error Context: test-results/conversation-live-native-I-181c4-d-without-sending-the-draft-chromium/error-context.md
+
+    attachment #5: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/conversation-live-native-I-181c4-d-without-sending-the-draft-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/conversation-live-native-I-181c4-d-without-sending-the-draft-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4) [chromium] › e2e/conversation-live.spec.ts:729:3 › native Information download fr/1440 › tabs to the owned history download without sending the draft 
+
+    Test timeout of 60000ms exceeded.
+
+    Error: locator.selectOption: Test timeout of 60000ms exceeded.
+    Call log:
+      - waiting for locator('.language-selector select')
+
+
+      732 |     if (fr) {
+      733 |       if (phone) await page.locator('.mobile-menu').tap();
+    > 734 |       await page.locator('.language-selector select').selectOption(locale);
+          |                                                       ^
+      735 |       if (phone) await page.locator('.mobile-menu').tap();
+      736 |     }
+      737 |     await page.emulateMedia({ colorScheme: theme });
+        at /app/e2e/conversation-live.spec.ts:734:55
+
+    attachment #1: canonical-failure-state (application/json) ──────────────────────────────────────
+    test-results/conversation-live-native-I-c9a6b-d-without-sending-the-draft-chromium/attachments/canonical-failure-state-cbc23ca8ac4de4b7ed4c4e447c0466d31ea72e0f.json
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/conversation-live-native-I-c9a6b-d-without-sending-the-draft-chromium/error-context.md
+
+    Error Context: test-results/conversation-live-native-I-c9a6b-d-without-sending-the-draft-chromium/error-context.md
+
+    attachment #5: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/conversation-live-native-I-c9a6b-d-without-sending-the-draft-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/conversation-live-native-I-c9a6b-d-without-sending-the-draft-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4 failed
+    [chromium] › e2e/conversation-live.spec.ts:729:3 › native Information download fr/320 › tabs to the owned history download without sending the draft 
+    [chromium] › e2e/conversation-live.spec.ts:729:3 › native Information download en/390 › tabs to the owned history download without sending the draft 
+    [chromium] › e2e/conversation-live.spec.ts:729:3 › native Information download en/1440 › tabs to the owned history download without sending the draft 
+    [chromium] › e2e/conversation-live.spec.ts:729:3 › native Information download fr/1440 › tabs to the owned history download without sending the draft 
