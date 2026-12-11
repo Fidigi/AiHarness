@@ -1,0 +1,17 @@
+
+Running 12 tests using 1 worker
+
+  ✓   1 [chromium] › e2e/keyboard-responsive.spec.ts:903:3 › selection edge fr 320 › keeps both quote actions inside the reading column (1.8s)
+  ✓   2 [chromium] › e2e/keyboard-responsive.spec.ts:903:3 › selection edge en 390 › keeps both quote actions inside the reading column (1.3s)
+  ✓   3 [chromium] › e2e/keyboard-responsive.spec.ts:903:3 › selection edge en 1440 › keeps both quote actions inside the reading column (1.3s)
+  ✓   4 [chromium] › e2e/keyboard-responsive.spec.ts:903:3 › selection edge fr 1440 › keeps both quote actions inside the reading column (1.3s)
+  ✓   5 [chromium] › e2e/keyboard-responsive.spec.ts:1015:3 › history paging target fr 320 › loads one earlier window without disturbing the draft (909ms)
+  ✓   6 [chromium] › e2e/keyboard-responsive.spec.ts:1015:3 › history paging target en 390 › loads one earlier window without disturbing the draft (883ms)
+  ✓   7 [chromium] › e2e/keyboard-responsive.spec.ts:1015:3 › history paging target en 1440 › loads one earlier window without disturbing the draft (889ms)
+  ✓   8 [chromium] › e2e/keyboard-responsive.spec.ts:1015:3 › history paging target fr 1440 › loads one earlier window without disturbing the draft (897ms)
+  ✓   9 [chromium] › e2e/keyboard-responsive.spec.ts:1138:13 › saved diagnostic stays readable and bounded fr 320 (854ms)
+  ✓  10 [chromium] › e2e/keyboard-responsive.spec.ts:1138:13 › saved diagnostic stays readable and bounded en 390 (896ms)
+  ✓  11 [chromium] › e2e/keyboard-responsive.spec.ts:1138:13 › saved diagnostic stays readable and bounded en 1440 (896ms)
+  ✓  12 [chromium] › e2e/keyboard-responsive.spec.ts:1138:13 › saved diagnostic stays readable and bounded fr 1440 (990ms)
+
+  12 passed (15.5s)
