@@ -117,9 +117,30 @@ for (const scenario of [
       }
       await pageText.press('Enter');
       await expect(pageText).toBeFocused();
-      await expect(panel.locator('.pdf-preview pre')).toContainText('Read-only PDF page 1');
+      const pageContent = panel.locator('.pdf-preview pre');
+      await expect(pageContent).toContainText('Read-only PDF page 1');
+      if (touch) {
+        await page.setViewportSize({ width, height: 640 });
+        await pageContent.scrollIntoViewIfNeeded();
+        const reader = panel.locator('.viewer-content');
+        const controls = panel.locator('.pdf-controls');
+        expect(await reader.evaluate(element => element.scrollTop)).toBeGreaterThan(0);
+        await page.screenshot({ path: testInfo.outputPath('pdf-pager-scrolled.png'), animations: 'disabled', caret: 'hide' });
+        expect(await controls.evaluate(element => {
+          const frame = element.closest('.viewer-content')!.getBoundingClientRect();
+          const text = element.parentElement!.querySelector('pre')!.getBoundingClientRect();
+          const pager = element.getBoundingClientRect();
+          return { text: text.top >= pager.bottom && text.bottom <= frame.bottom + 1,
+            buttons: [...element.querySelectorAll('button')].map(button => {
+              const box = button.getBoundingClientRect();
+              return box.top >= frame.top - 1 && box.bottom <= frame.bottom
+                && button.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+            }) };
+        })).toEqual({ text: true, buttons: [true, true] });
+      }
     } finally {
       await touch?.send('Emulation.setTouchEmulationEnabled', { enabled: false });
+      if (touch) await page.setViewportSize({ width, height: 900 });
       await touch?.detach();
     }
     const nextPage = panel.getByRole('button', { name: copy.next, exact: true });
