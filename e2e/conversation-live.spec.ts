@@ -834,22 +834,35 @@ for (const [locale, theme, width, height] of [['fr', 'light', 320, 640], ['en', 
           expect(copyBox.height).toBeGreaterThanOrEqual(44);
           await expect(copy).toBeInViewport({ ratio: 1 });
           await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin: base });
-          await page.evaluate(() => navigator.clipboard.writeText('Synthetic clipboard sentinel'));
-          await copy.tap();
+          await page.evaluate(async () => {
+            const clipboard = navigator.clipboard;
+            await clipboard.writeText('Synthetic clipboard sentinel');
+            Object.defineProperty(clipboard, 'writeText', { configurable: true, value: () => {
+              Reflect.deleteProperty(clipboard, 'writeText');
+              return Promise.reject(new DOMException('Synthetic clipboard refusal', 'NotAllowedError'));
+            } });
+          });
           const status = log.locator('.message.assistant').getByRole('status');
-          await expect(status).toHaveText('Message copié.');
-          expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('Live reading prefix. ');
-          expect(writes).toEqual([`POST /api/agent/runs/${run.id}/queue`]);
-          await page.screenshot({ path: testInfo.outputPath('pending-phone-dock-copy.png'), animations: 'disabled', caret: 'hide' });
-          expect(await status.evaluate(element => {
-            const range = document.createRange();
-            range.selectNodeContents(element);
-            const text = range.getBoundingClientRect();
-            const log = element.closest('[role="log"]')!.getBoundingClientRect();
-            return { text: element.textContent, fits: text.height > 0 && text.top >= log.top && text.bottom <= log.bottom };
-          })).toEqual({ text: 'Message copié.', fits: true });
-          await expect(reply).toBeInViewport({ ratio: 1 });
-          await expect(copy).toBeInViewport({ ratio: 1 });
+          for (const [feedback, clipboard, capture] of [
+            ['Impossible de copier ce message.', 'Synthetic clipboard sentinel', 'copy-refused'],
+            ['Message copié.', 'Live reading prefix. ', 'copy'],
+          ] as const) {
+            await copy.tap();
+            await expect(copy).toBeFocused();
+            await expect(status).toHaveText(feedback);
+            expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(clipboard);
+            expect(writes).toEqual([`POST /api/agent/runs/${run.id}/queue`]);
+            await page.screenshot({ path: testInfo.outputPath(`pending-phone-dock-${capture}.png`), animations: 'disabled', caret: 'hide' });
+            expect(await status.evaluate(element => {
+              const range = document.createRange();
+              range.selectNodeContents(element);
+              const text = range.getBoundingClientRect();
+              const log = element.closest('[role="log"]')!.getBoundingClientRect();
+              return { text: element.textContent, fits: text.height > 0 && text.top >= log.top && text.bottom <= log.bottom && text.left >= log.left && text.right <= log.right };
+            })).toEqual({ text: feedback, fits: true });
+            await expect(reply).toBeInViewport({ ratio: 1 });
+            await expect(copy).toBeInViewport({ ratio: 1 });
+          }
           await expect(status).toBeEmpty();
         } else {
           await reply.evaluate(element => {
