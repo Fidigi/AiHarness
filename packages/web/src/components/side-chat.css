@@ -60,6 +60,12 @@
 .side-chat-close, .side-history-controls button, .side-chat-tabs button, .side-chat-composer button { min-height: 32px; padding: .3rem .5rem; border: 1px solid var(--border-control); border-radius: 6px; color: var(--text-primary); background: var(--surface-panel); cursor: pointer; }
 .side-history-controls button:is(:disabled, [aria-disabled='true']), .side-chat-tabs button:disabled, .side-chat-composer button:disabled { color: var(--text-secondary); opacity: .65; cursor: default; }
 .side-chat-composer button[type='submit']:enabled { background: var(--accent); color: var(--on-accent); }
+.side-chat-delete > svg { display: none; }
+@media (max-width: 360px) {
+  .side-chat-delete:disabled { display: inline-grid; place-items: center; margin-inline-start: auto; }
+  .side-chat-delete:disabled > svg { display: block; }
+  .side-chat-delete:disabled > span { display: none; }
+}
 @media (pointer: coarse) {
   .side-chat-close, .side-history-controls button, .side-chat-tabs button, .side-chat-composer button { min-width: 44px; min-height: 44px; }
   .side-chat-history .reasoning-block > summary { min-height: 44px; }

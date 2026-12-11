@@ -115,6 +115,8 @@ for (const [locale, width, theme] of [
     const composer = pane.getByRole('textbox', { name: fr ? 'Message du chat latéral' : 'Side chat message' });
     const stop = pane.getByRole('button', { name: fr ? 'Arrêter le chat latéral' : 'Stop side chat', exact: true });
     const reply = pane.getByText(side.messages[0]!.content, { exact: true });
+    const buttons = [pane.getByRole('button', { name: fr ? 'Envoyer' : 'Send', exact: true }), stop,
+      pane.getByRole('button', { name: fr ? 'Supprimer le chat latéral' : 'Delete side chat', exact: true })];
     await composer.fill(draft);
     await expect(stop).toBeVisible();
     await expect(reply).toBeInViewport({ ratio: 1 });
@@ -129,6 +131,16 @@ for (const [locale, width, theme] of [
       expect(panel.y + panel.height).toBeLessThanOrEqual((await notice.boundingBox())!.y);
       expect(panel.x).toBe(before.x);
       expect(panel.width).toBe(before.width);
+      await expect(buttons[2]).toBeDisabled();
+      if (width === 320) {
+        const boxes = await Promise.all(buttons.map(button => button.boundingBox()));
+        for (const [index, box] of boxes.entries()) {
+          expect(box!.y).toBe(boxes[0]!.y);
+          expect(box!.width).toBeGreaterThanOrEqual(44);
+          expect(box!.height).toBeGreaterThanOrEqual(44);
+          if (index) expect(boxes[index - 1]!.x + boxes[index - 1]!.width).toBeLessThanOrEqual(box!.x);
+        }
+      }
       await expect(reply).toBeInViewport({ ratio: 1 });
       await expect(composer).toBeFocused();
       await stop.click({ trial: true });

@@ -426,7 +426,8 @@ function SideConversation({ cwd, id, parentId, seed, consumeSeed, anchor, onDele
       <div>
         <button type="submit" disabled={busy || !session || offline || !draft.trim()}>{t('chat.send')}</button>
         {running(run) && <button type="button" onClick={() => void stop()}>{t('side.stop')}</button>}
-        <button type="button" disabled={busy} onClick={event => void remove(event.currentTarget)}>{t('side.remove')}</button>
+        <button type="button" className="side-chat-delete" aria-label={t('side.remove')} disabled={busy}
+          onClick={event => void remove(event.currentTarget)}><Icon name="trash" /><span>{t('side.remove')}</span></button>
       </div>
       {busy && <span role="status" className={run?.retry || activeTools.length ? 'side-retry-status' : undefined}>{run?.retry ? t('chat.status.retrying', {
         attempt: run.retry.attempt, max: run.retry.max, message: run.retry.message,
