@@ -152,6 +152,18 @@ for (const scenario of [
             textVisible: text.top >= pager.bottom && text.bottom <= frame.bottom + 1,
           };
         })).toEqual({ singleRow: true, widthFits: true, targets: true, textVisible: true });
+        const explorerHeader = explorer.locator('header');
+        expect(await explorerHeader.evaluate(element => {
+          const frame = element.getBoundingClientRect();
+          const buttons = [...element.querySelectorAll('button')];
+          const top = buttons[0]!.getBoundingClientRect().top;
+          return buttons.map(button => {
+            const box = button.getBoundingClientRect();
+            return Math.abs(box.top - top) < 1 && box.left >= frame.left && box.right <= frame.right
+              && Math.min(box.width, box.height) >= 44
+              && button.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+          });
+        })).toEqual([true, true, true, true, true]);
       }
     } finally {
       await touch?.send('Emulation.setTouchEmulationEnabled', { enabled: false });

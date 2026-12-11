@@ -108,6 +108,10 @@
   .app:not(:has(> .terminal-panel)) .file-toolbar input[type="search"] { min-height: 44px; }
   .file-mention, .file-tree > ul > li > button:last-child { opacity: 1; }
 }
+@media (pointer: coarse) and (max-width: 360px) {
+  .workspace-explorer > header { padding-inline: .25rem; column-gap: .2rem; }
+  .workspace-explorer .panel-tabs button { padding-inline: .25rem; }
+}
 .file-viewer > header { display: flex; flex: 0 0 auto; flex-wrap: wrap; align-items: center; gap: .2rem .45rem; padding: .2rem .45rem; border-bottom: 1px solid var(--border-subtle); }
 .viewer-path { display: block; flex: 1 1 7rem; min-width: 0; max-height: 4.5rem; overflow: auto; padding: .2rem .1rem; white-space: pre-wrap; overflow-wrap: anywhere; font-size: .75rem; }
 .viewer-path:focus-visible { outline-offset: -2px; }
