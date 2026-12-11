@@ -477,6 +477,9 @@ for (const [locale, width, height, theme] of [
   await draft.fill('Draft — à conserver');
   const stop = page.getByRole('button', { name: fr ? 'Arrêter le modèle' : 'Stop model', exact: true });
   await expect(stop).toBeVisible();
+  const toolbar = page.locator('.chat-toolbar');
+  const phase = toolbar.locator('.agent-phase');
+  const idleHeight = (await toolbar.boundingBox())!.height;
   const marker = 'Diagnostic final — fin du message.';
   const message = `${fr ? 'Service temporairement indisponible.' : 'Service temporarily unavailable.'} ${'temporary-overload '.repeat(60)}${marker}`;
   api.setRunPhase(session.id, 'streaming', { retry: { attempt: 2, max: 3, delayMs: 1_000,
@@ -484,7 +487,10 @@ for (const [locale, width, height, theme] of [
   const status = page.locator('.retry-status');
   const detail = status.locator('span');
   await expect(detail).toHaveText(message);
+  await page.mouse.move(0, 0);
   await page.screenshot({ path: testInfo.outputPath('retry.png'), animations: 'disabled', caret: 'hide' });
+  await expect(phase).not.toContainText(marker);
+  expect((await toolbar.boundingBox())!.height).toBeLessThanOrEqual(idleHeight);
   const box = (await status.boundingBox())!;
   expect(box.height).toBeLessThan(96);
   expect(await detail.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
@@ -505,6 +511,10 @@ for (const [locale, width, height, theme] of [
   await expect(draft).toHaveValue('Draft — à conserver');
   await expect(draft).toBeInViewport({ ratio: 1 });
   await stop.click({ trial: true });
+  api.setRunPhase(session.id, 'streaming');
+  await expect(status).toHaveCount(0);
+  await expect(phase).toHaveText(fr ? 'Réponse du modèle' : 'Model is responding');
+  await expect(draft).toHaveValue('Draft — à conserver');
   expect(api.requests.filter(r => r.method === 'POST' && r.path === '/api/agent/runs')).toHaveLength(1);
   expect(api.requests.some(r => r.method === 'POST' && r.path.endsWith('/stop'))).toBe(false);
 });

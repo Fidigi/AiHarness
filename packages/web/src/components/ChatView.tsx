@@ -1270,7 +1270,7 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout }: C
     : starting
     ? t('chat.status.starting')
     : retry
-      ? t('chat.status.retrying', { attempt: retry.attempt, max: retry.max, message: retry.message })
+      ? undefined // The retry banner owns the diagnostic and announcement.
       : currentRun?.phase === 'tool' && currentRun.activeTool
         ? t('chat.status.toolNamed', { tool: displayToolName(currentRun.activeTool.name) })
         : active
