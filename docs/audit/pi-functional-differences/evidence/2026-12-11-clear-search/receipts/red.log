@@ -1,0 +1,154 @@
+
+Running 4 tests using 1 worker
+
+  ✘  1 [chromium] › e2e/files.spec.ts:480:3 › explorer search target fr 844 › focuses and searches without replacing the open file or draft (6.0s)
+  ✘  2 [chromium] › e2e/files.spec.ts:480:3 › explorer search target en 390 › focuses and searches without replacing the open file or draft (5.9s)
+  ✘  3 [chromium] › e2e/files.spec.ts:480:3 › explorer search target en 1440 › focuses and searches without replacing the open file or draft (6.0s)
+  ✘  4 [chromium] › e2e/files.spec.ts:480:3 › explorer search target fr 1440 › focuses and searches without replacing the open file or draft (5.9s)
+
+
+  1) [chromium] › e2e/files.spec.ts:480:3 › explorer search target fr 844 › focuses and searches without replacing the open file or draft 
+
+    Error: expect(locator).toBeFocused() failed
+
+    Locator:  getByRole('region', { name: 'Explorateur du workspace', exact: true }).getByRole('searchbox', { name: 'Rechercher des fichiers', exact: true })
+    Expected: focused
+    Received: inactive
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toBeFocused" getByRole('region', { name: 'Explorateur du workspace', exact: true }).getByRole('searchbox', { name: 'Rechercher des fichiers', exact: true }) with timeout 5000ms
+      - waiting for getByRole('region', { name: 'Explorateur du workspace', exact: true }).getByRole('searchbox', { name: 'Rechercher des fichiers', exact: true })
+        14 × locator resolved to <input value="" type="search" aria-label="Rechercher des fichiers" placeholder="Rechercher des fichiers"/>
+           - unexpected value "inactive"
+
+
+      523 |     await expect(clear).toHaveCount(0);
+      524 |     await page.screenshot({ path: testInfo.outputPath('explorer-search-cleared.png'), animations: 'disabled', caret: 'hide' });
+    > 525 |     await expect(search).toBeFocused();
+          |                          ^
+      526 |     await page.keyboard.type('notes');
+      527 |     await expect(search).toHaveValue('notes');
+      528 |     await expect(explorer.getByRole('button', { name: 'notes.txt', exact: true })).toHaveAttribute('aria-current', 'true');
+        at /app/e2e/files.spec.ts:525:26
+
+    Error Context: test-results/files-explorer-search-targ-0a045-cing-the-open-file-or-draft-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/files-explorer-search-targ-0a045-cing-the-open-file-or-draft-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/files-explorer-search-targ-0a045-cing-the-open-file-or-draft-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/files.spec.ts:480:3 › explorer search target en 390 › focuses and searches without replacing the open file or draft 
+
+    Error: expect(locator).toBeFocused() failed
+
+    Locator:  getByRole('region', { name: 'Workspace explorer', exact: true }).getByRole('searchbox', { name: 'Search files', exact: true })
+    Expected: focused
+    Received: inactive
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toBeFocused" getByRole('region', { name: 'Workspace explorer', exact: true }).getByRole('searchbox', { name: 'Search files', exact: true }) with timeout 5000ms
+      - waiting for getByRole('region', { name: 'Workspace explorer', exact: true }).getByRole('searchbox', { name: 'Search files', exact: true })
+        14 × locator resolved to <input value="" type="search" aria-label="Search files" placeholder="Search files"/>
+           - unexpected value "inactive"
+
+
+      523 |     await expect(clear).toHaveCount(0);
+      524 |     await page.screenshot({ path: testInfo.outputPath('explorer-search-cleared.png'), animations: 'disabled', caret: 'hide' });
+    > 525 |     await expect(search).toBeFocused();
+          |                          ^
+      526 |     await page.keyboard.type('notes');
+      527 |     await expect(search).toHaveValue('notes');
+      528 |     await expect(explorer.getByRole('button', { name: 'notes.txt', exact: true })).toHaveAttribute('aria-current', 'true');
+        at /app/e2e/files.spec.ts:525:26
+
+    Error Context: test-results/files-explorer-search-targ-1b265-cing-the-open-file-or-draft-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/files-explorer-search-targ-1b265-cing-the-open-file-or-draft-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/files-explorer-search-targ-1b265-cing-the-open-file-or-draft-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3) [chromium] › e2e/files.spec.ts:480:3 › explorer search target en 1440 › focuses and searches without replacing the open file or draft 
+
+    Error: expect(locator).toBeFocused() failed
+
+    Locator:  getByRole('region', { name: 'Workspace explorer', exact: true }).getByRole('searchbox', { name: 'Search files', exact: true })
+    Expected: focused
+    Received: inactive
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toBeFocused" getByRole('region', { name: 'Workspace explorer', exact: true }).getByRole('searchbox', { name: 'Search files', exact: true }) with timeout 5000ms
+      - waiting for getByRole('region', { name: 'Workspace explorer', exact: true }).getByRole('searchbox', { name: 'Search files', exact: true })
+        14 × locator resolved to <input value="" type="search" aria-label="Search files" placeholder="Search files"/>
+           - unexpected value "inactive"
+
+
+      523 |     await expect(clear).toHaveCount(0);
+      524 |     await page.screenshot({ path: testInfo.outputPath('explorer-search-cleared.png'), animations: 'disabled', caret: 'hide' });
+    > 525 |     await expect(search).toBeFocused();
+          |                          ^
+      526 |     await page.keyboard.type('notes');
+      527 |     await expect(search).toHaveValue('notes');
+      528 |     await expect(explorer.getByRole('button', { name: 'notes.txt', exact: true })).toHaveAttribute('aria-current', 'true');
+        at /app/e2e/files.spec.ts:525:26
+
+    Error Context: test-results/files-explorer-search-targ-297fa-cing-the-open-file-or-draft-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/files-explorer-search-targ-297fa-cing-the-open-file-or-draft-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/files-explorer-search-targ-297fa-cing-the-open-file-or-draft-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4) [chromium] › e2e/files.spec.ts:480:3 › explorer search target fr 1440 › focuses and searches without replacing the open file or draft 
+
+    Error: expect(locator).toBeFocused() failed
+
+    Locator:  getByRole('region', { name: 'Explorateur du workspace', exact: true }).getByRole('searchbox', { name: 'Rechercher des fichiers', exact: true })
+    Expected: focused
+    Received: inactive
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toBeFocused" getByRole('region', { name: 'Explorateur du workspace', exact: true }).getByRole('searchbox', { name: 'Rechercher des fichiers', exact: true }) with timeout 5000ms
+      - waiting for getByRole('region', { name: 'Explorateur du workspace', exact: true }).getByRole('searchbox', { name: 'Rechercher des fichiers', exact: true })
+        14 × locator resolved to <input value="" type="search" aria-label="Rechercher des fichiers" placeholder="Rechercher des fichiers"/>
+           - unexpected value "inactive"
+
+
+      523 |     await expect(clear).toHaveCount(0);
+      524 |     await page.screenshot({ path: testInfo.outputPath('explorer-search-cleared.png'), animations: 'disabled', caret: 'hide' });
+    > 525 |     await expect(search).toBeFocused();
+          |                          ^
+      526 |     await page.keyboard.type('notes');
+      527 |     await expect(search).toHaveValue('notes');
+      528 |     await expect(explorer.getByRole('button', { name: 'notes.txt', exact: true })).toHaveAttribute('aria-current', 'true');
+        at /app/e2e/files.spec.ts:525:26
+
+    Error Context: test-results/files-explorer-search-targ-ccf88-cing-the-open-file-or-draft-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/files-explorer-search-targ-ccf88-cing-the-open-file-or-draft-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/files-explorer-search-targ-ccf88-cing-the-open-file-or-draft-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4 failed
+    [chromium] › e2e/files.spec.ts:480:3 › explorer search target fr 844 › focuses and searches without replacing the open file or draft 
+    [chromium] › e2e/files.spec.ts:480:3 › explorer search target en 390 › focuses and searches without replacing the open file or draft 
+    [chromium] › e2e/files.spec.ts:480:3 › explorer search target en 1440 › focuses and searches without replacing the open file or draft 
+    [chromium] › e2e/files.spec.ts:480:3 › explorer search target fr 1440 › focuses and searches without replacing the open file or draft 
