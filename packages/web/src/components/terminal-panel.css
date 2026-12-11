@@ -141,16 +141,7 @@
         &:has(.chat-view .queue-mode) {
           --terminal-dock-height: clamp(220px, 34dvh, 440px);
           & .scroll-bottom { display: none; }
-          & .scroll-bottom-inline {
-            display: grid;
-            place-items: center;
-            flex: 0 0 44px;
-            height: 44px;
-            margin: 0;
-            padding: 0;
-            color: var(--text-primary);
-            background: var(--surface-raised);
-          }
+          & .scroll-bottom-inline { display: inline-grid; }
         }
         & .agent-queues {
           padding-block: 0;
