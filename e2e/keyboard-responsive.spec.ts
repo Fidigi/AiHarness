@@ -228,6 +228,65 @@ for (const [locale, theme, width, height] of [
   });
 });
 
+for (const [locale, theme, width, height] of [
+  ['fr', 'light', 320, 640], ['en', 'dark', 390, 844],
+  ['en', 'light', 1440, 900], ['fr', 'dark', 1440, 900],
+] as const) test.describe(`context disclosure target ${locale} ${width}`, () => {
+  const touch = width < 960;
+  test.use({ viewport: { width, height }, hasTouch: touch, isMobile: touch });
+  test('inspects the existing tool definition without a new request', async ({ page }, testInfo) => {
+    const fr = locale === 'fr';
+    const prompt = 'Keep the synthetic review read-only.';
+    const api = await installMockApi(page, {
+      sessions: [mockSession('context-target', 'Review', [{ role: 'assistant', content: 'Review note' }])],
+      capabilities: { systemPrompt: prompt, tools: [
+        { name: 'read', description: 'Read one source file.', parameters: { type: 'object', required: ['path'] } },
+      ] },
+    });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.addInitScript(({ locale, theme }) => {
+      localStorage.setItem('ai-harness-locale', locale);
+      localStorage.setItem('ai-harness-preferences-v4', JSON.stringify({ version: 4, filesOpen: false, theme }));
+    }, { locale, theme });
+    await page.goto('/chat/context-target?cwd=%2Fworkspace');
+    const address = page.url();
+    const draft = page.getByRole('textbox', { name: fr ? 'Zone de rédaction' : 'Message composer', exact: true });
+    await draft.fill('Draft — à conserver');
+    const toolbar = page.locator('.chat-toolbar');
+    const more = toolbar.getByRole('button', { name: fr ? 'Autres actions de conversation' : 'More conversation actions', exact: true });
+    const context = toolbar.getByRole('button', { name: fr ? 'Contexte' : 'Context', exact: true });
+    if (touch) { await more.tap(); await context.tap(); }
+    else await context.press('Enter');
+    const panel = page.locator('.capabilities-panel');
+    await expect(panel.getByText(prompt, { exact: true })).toBeVisible();
+    const definition = panel.locator('.tool-definition');
+    const summary = definition.locator('summary');
+    await expect(summary).toHaveText('read');
+    await expect(definition).not.toHaveAttribute('open');
+    await page.mouse.move(0, height - 1);
+    await page.screenshot({ path: testInfo.outputPath('context-disclosure.png'), animations: 'disabled', caret: 'hide' });
+    if (touch) {
+      for (const control of await panel.locator('summary').all()) {
+        expect((await control.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      }
+      const target = (await summary.boundingBox())!;
+      expect(target.width).toBeGreaterThanOrEqual(44);
+      await page.touchscreen.tap(target.x + 5, target.y + target.height - 2);
+    } else await summary.press('Enter');
+    await expect(definition).toHaveAttribute('open', '');
+    await expect(definition.getByText('Read one source file.', { exact: true })).toBeVisible();
+    await expect(definition.locator('pre')).toHaveText(JSON.stringify({ type: 'object', required: ['path'] }, null, 2));
+    if (!touch) await expect(summary).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(panel).toBeHidden();
+    await expect(touch ? more : context).toBeFocused();
+    await expect(page).toHaveURL(address);
+    await expect(draft).toHaveValue('Draft — à conserver');
+    expect(api.requests.filter(request => request.method === 'GET' && request.path === '/api/agent/sessions/context-target/capabilities')).toHaveLength(1);
+    expect(api.requests.some(request => request.method === 'POST' && /^\/api\/agent\/(runs|commands)$/.test(request.path))).toBe(false);
+  });
+});
+
 test('keeps chat controls reachable when the desktop file reader narrows the conversation', async ({ page }) => {
   await page.setViewportSize({ width: 1060, height: 720 });
   const api = await installMockApi(page, { holdAgentRun: true, sessions: [mockSession('reader-narrow', 'Reader width', [
