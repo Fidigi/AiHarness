@@ -205,7 +205,16 @@ for (const [locale, theme, width, height] of [
     if (touch) { await more.tap(); await action.tap(); }
     else await action.press('Enter');
     const copyId = id.getByRole('button');
-    await copyId.press('Enter');
+    const activateCopy = async (button: typeof copyId) => {
+      if (!touch) { await button.press('Enter'); return; }
+      await expect(button).toBeInViewport({ ratio: 1 });
+      const target = (await button.boundingBox())!;
+      expect(Math.min(target.width, target.height), 'Information Copy touch target').toBeGreaterThanOrEqual(44);
+      const point = { x: target.x + target.width / 2, y: target.y + target.height - 2 };
+      expect(await button.evaluate((element, { x, y }) => element.contains(document.elementFromPoint(x, y)), point)).toBe(true);
+      await page.touchscreen.tap(point.x, point.y);
+    };
+    await activateCopy(copyId);
     const status = id.getByRole('status');
     await expect(status).toHaveText(fr ? 'Copie impossible.' : 'Could not copy.');
     await expect(copyId).toBeFocused();
@@ -215,7 +224,7 @@ for (const [locale, theme, width, height] of [
     const values = ['info-close', 'info-close.jsonl', '/workspace'];
     for (const [index, field] of fields.entries()) {
       const button = info.getByRole('button', { name: `${fr ? 'Copier :' : 'Copy:'} ${field}`, exact: true });
-      await button.press('Enter');
+      await activateCopy(button);
       await expect(button.locator('..').getByRole('status')).toHaveText(fr ? 'Copié.' : 'Copied.');
       await expect(button).toBeFocused();
       expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(values[index]);
