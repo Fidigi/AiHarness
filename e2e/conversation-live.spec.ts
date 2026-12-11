@@ -1625,7 +1625,7 @@ for (const [locale, theme, width, height] of [
 ] as const) test.describe(`native side drafts above the dock ${locale}/${width}`, () => {
   const phone = width < 960;
   test.use({ viewport: { width, height }, hasTouch: phone, isMobile: phone });
-  test(phone ? 'hides and restores the original PTY without discarding either draft' : 'stops only the side run without discarding either draft or the PTY', async ({ page }, testInfo) => {
+  test(phone ? 'hides the dock to stop only the side run, then restores the original PTY and drafts' : 'stops only the side run without discarding either draft or the PTY', async ({ page }, testInfo) => {
     const { id, key } = await begin(page, 'sideparent');
     const sideKey = `dock-side-${key}`;
     const fr = locale === 'fr';
@@ -1673,13 +1673,14 @@ for (const [locale, theme, width, height] of [
       const sideDraft = pane.getByRole('textbox', { name: fr ? 'Message du chat latéral' : 'Side chat message', exact: true });
       await expect(sideDraft).toBeVisible();
       await page.screenshot({ path: testInfo.outputPath('side-dock-open.png'), animations: 'disabled', caret: 'hide' });
+      const hitTests = (control: typeof mainDraft) => control.evaluate(element => {
+        const box = element.getBoundingClientRect();
+        return element.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+      });
       const aboveDock = async (control: typeof mainDraft) => {
         const box = (await control.boundingBox())!;
         expect(box.y + box.height, 'The visible control must stay above the dock').toBeLessThanOrEqual((await dock.boundingBox())!.y);
-        expect(await control.evaluate(element => {
-          const box = element.getBoundingClientRect();
-          return element.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
-        })).toBe(true);
+        expect(await hitTests(control)).toBe(true);
       };
       if (phone) {
         await dock.getByRole('button', { name: fr ? 'Masquer le terminal' : 'Hide terminal', exact: true }).tap();
@@ -1704,6 +1705,44 @@ for (const [locale, theme, width, height] of [
       await openSide();
       await expect(sideDraft).toHaveValue('Side draft — à relire');
       await page.screenshot({ path: testInfo.outputPath('side-dock-restored.png'), animations: 'disabled', caret: 'hide' });
+      const assertOriginalPty = async () => {
+        const terminals = await page.request.get(`${base}/api/terminals?cwd=${encodeURIComponent(cwd)}`);
+        expect(await terminals.json()).toEqual([expect.objectContaining({ id: terminalId, cwd, status: 'running' })]);
+      };
+      await expect(page).toHaveURL(address);
+      await assertOriginalPty();
+      expect((await state(page, id)).run).toMatchObject({ id: originalRun.id, phase: 'streaming' });
+      expect((await state(page, sideId)).run).toBeFalsy();
+      expect(calls.get(key)).toBe(1);
+      expect(writes).toEqual([]);
+
+      await sideDraft.fill(`side:${sideKey}`);
+      const send = pane.getByRole('button', { name: fr ? 'Envoyer' : 'Send', exact: true });
+      if (phone) await send.tap(); else await send.click();
+      await expect(pane.getByRole('log')).toContainText('Live side prefix.');
+      const sideRun = (await state(page, sideId)).run;
+      expect(sideRun.phase).toBe('streaming');
+      expect(sideRun.id).not.toBe(originalRun.id);
+      await sideDraft.fill('Unsent side follow-up — été');
+      const stopSide = pane.getByRole('button', { name: fr ? 'Arrêter le chat latéral' : 'Stop side chat', exact: true });
+      if (phone) {
+        await expect(dock).toHaveCount(0);
+        const box = (await stopSide.boundingBox())!;
+        expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
+        for (const control of [stopSide, sideDraft]) {
+          await expect(control).toBeInViewport({ ratio: 1 });
+          expect(await hitTests(control)).toBe(true);
+        }
+      } else {
+        await aboveDock(stopSide);
+        await aboveDock(sideDraft);
+      }
+      await page.screenshot({ path: testInfo.outputPath('side-dock-both-running.png'), animations: 'disabled', caret: 'hide' });
+      if (phone) await stopSide.tap(); else await stopSide.click();
+      await expect(stopSide).toHaveCount(0);
+      expect((await state(page, sideId)).run).toMatchObject({ id: sideRun.id, phase: 'stopped' });
+      await expect(sideDraft).toHaveValue('Unsent side follow-up — été');
+      await page.screenshot({ path: testInfo.outputPath('side-dock-side-stopped.png'), animations: 'disabled', caret: 'hide' });
       if (phone) {
         await sideDraft.focus();
         await page.keyboard.press('Escape');
@@ -1711,46 +1750,19 @@ for (const [locale, theme, width, height] of [
         await expect(mainDraft).toBeFocused();
         await page.getByRole('button', { name: fr ? 'Ouvrir le terminal du workspace' : 'Open workspace terminal', exact: true }).tap();
         await expect(dock.locator('.xterm-rows')).toContainText(/[$#]/);
-        await expect(mainDraft).toHaveValue('Parent draft — été');
         await aboveDock(mainDraft);
         await page.screenshot({ path: testInfo.outputPath('side-dock-reopened.png'), animations: 'disabled', caret: 'hide' });
-      } else expect(await xterm?.evaluate(element => element.isConnected)).toBe(true);
-      await expect(page).toHaveURL(address);
-      const terminals = await page.request.get(`${base}/api/terminals?cwd=${encodeURIComponent(cwd)}`);
-      expect(await terminals.json()).toEqual([expect.objectContaining({ id: terminalId, cwd, status: 'running' })]);
-      expect((await state(page, id)).run).toMatchObject({ id: originalRun.id, phase: 'streaming' });
-      expect((await state(page, sideId)).run).toBeFalsy();
-      expect(calls.get(key)).toBe(1);
-      expect(writes).toEqual([]);
-      if (!phone) {
-        await sideDraft.fill(`side:${sideKey}`);
-        await pane.getByRole('button', { name: fr ? 'Envoyer' : 'Send', exact: true }).click();
-        await expect(pane.getByRole('log')).toContainText('Live side prefix.');
-        const sideRun = (await state(page, sideId)).run;
-        expect(sideRun.phase).toBe('streaming');
-        expect(sideRun.id).not.toBe(originalRun.id);
-        await sideDraft.fill('Unsent side follow-up — été');
-        const stopSide = pane.getByRole('button', { name: fr ? 'Arrêter le chat latéral' : 'Stop side chat', exact: true });
-        await aboveDock(stopSide);
-        await aboveDock(sideDraft);
-        await page.screenshot({ path: testInfo.outputPath('side-dock-both-running.png'), animations: 'disabled', caret: 'hide' });
-        await stopSide.click();
-        await expect(stopSide).toHaveCount(0);
-        expect((await state(page, sideId)).run).toMatchObject({ id: sideRun.id, phase: 'stopped' });
-        expect((await state(page, id)).run).toMatchObject({ id: originalRun.id, phase: 'streaming' });
-        await expect(mainDraft).toHaveValue('Parent draft — été');
-        await expect(sideDraft).toHaveValue('Unsent side follow-up — été');
-        await expect(page).toHaveURL(address);
-        expect(await xterm?.evaluate(element => element.isConnected)).toBe(true);
-        expect(await (await page.request.get(`${base}/api/terminals?cwd=${encodeURIComponent(cwd)}`)).json())
-          .toEqual([expect.objectContaining({ id: terminalId, cwd, status: 'running' })]);
-        expect(writes).toEqual(['POST /api/agent/runs', `POST /api/agent/runs/${sideRun.id}/stop`]);
-        expect(calls.get(key)).toBe(1);
-        expect(calls.get(sideKey)).toBe(1);
-        await page.screenshot({ path: testInfo.outputPath('side-dock-side-stopped.png'), animations: 'disabled', caret: 'hide' });
       }
+      await expect(mainDraft).toHaveValue('Parent draft — été');
+      await expect(page).toHaveURL(address);
+      expect(await xterm?.evaluate(element => element.isConnected)).toBe(!phone);
+      await assertOriginalPty();
+      expect((await state(page, id)).run).toMatchObject({ id: originalRun.id, phase: 'streaming' });
+      expect(writes).toEqual(['POST /api/agent/runs', `POST /api/agent/runs/${sideRun.id}/stop`]);
+      expect(calls.get(key)).toBe(1);
+      expect(calls.get(sideKey)).toBe(1);
     } finally {
-      await Promise.all([gate(`${key}-finish`), ...(!phone ? [gate(`${sideKey}-finish`)] : [])]);
+      await Promise.all([gate(`${key}-finish`), gate(`${sideKey}-finish`)]);
       if (terminalId) await page.request.delete(`${base}/api/terminals/${terminalId}`);
     }
   });
