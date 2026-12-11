@@ -400,6 +400,53 @@ for (const [locale, width, height, theme] of [
   });
 });
 
+for (const [locale, width, height, theme] of [
+  ['fr', 320, 844, 'light'], ['en', 390, 844, 'dark'],
+  ['en', 1440, 900, 'light'], ['fr', 1440, 900, 'dark'],
+] as const) test.describe(`history paging target ${locale} ${width}`, () => {
+  const touch = width <= 390;
+  test.use({ viewport: { width, height }, hasTouch: touch, isMobile: touch });
+  test('loads one earlier window without disturbing the draft', async ({ page }, testInfo) => {
+    const fr = locale === 'fr';
+    const session = mockSession('page-touch', fr ? 'Historique du projet' : 'Project history', Array.from({ length: 82 }, (_, index) => ({
+      role: index % 2 ? 'assistant' as const : 'user' as const,
+      content: `${fr ? 'Entrée du journal' : 'Journal entry'} ${index + 1}`,
+    })));
+    const api = await installMockApi(page, { sessions: [session] });
+    await page.addInitScript(({ locale, theme }) => {
+      localStorage.setItem('ai-harness-locale', locale);
+      localStorage.setItem('ai-harness-preferences-v4', JSON.stringify({ version: 4, filesOpen: false, theme }));
+    }, { locale, theme });
+    const reads: string[] = [];
+    page.on('request', request => {
+      const url = new URL(request.url());
+      if (request.method() === 'GET' && url.pathname === `/api/sessions/${session.id}/messages` && url.searchParams.has('before')) reads.push(url.searchParams.get('before')!);
+    });
+    await page.goto('/chat/page-touch?cwd=%2Fworkspace');
+    const address = page.url();
+    const draft = page.getByRole('textbox', { name: fr ? 'Zone de rédaction' : 'Message composer', exact: true });
+    await draft.fill('Draft — à conserver');
+    const log = page.getByRole('log');
+    await log.hover();
+    await page.mouse.wheel(0, -(await log.evaluate(element => element.scrollHeight)));
+    const earlier = log.getByRole('button', { name: fr ? 'Charger les messages précédents' : 'Load earlier messages', exact: true });
+    await expect(earlier).toBeInViewport({ ratio: 1 });
+    await page.mouse.move(0, height - 1);
+    await page.screenshot({ path: testInfo.outputPath('history-paging.png'), animations: 'disabled', caret: 'hide' });
+    const target = (await earlier.boundingBox())!;
+    expect(target.height).toBe(touch ? 44 : 36);
+    if (touch) {
+      expect(target.width).toBeGreaterThanOrEqual(44);
+      await page.touchscreen.tap(target.x + target.width / 2, target.y + target.height - 2);
+    } else await earlier.press('Enter');
+    await expect(earlier).toHaveCount(0);
+    expect(reads).toEqual([session.messages[2]!.id]);
+    await expect(page).toHaveURL(address);
+    await expect(draft).toHaveValue('Draft — à conserver');
+    expect(api.requests.some(r => r.method === 'POST' && /^\/api\/agent\/(runs|commands)$/.test(r.path))).toBe(false);
+  });
+});
+
 test('keeps the complete Stop target clear of the explorer at 320px in French', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 844 });
   await page.addInitScript(() => localStorage.setItem('ai-harness-locale', 'fr'));

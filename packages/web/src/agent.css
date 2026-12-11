@@ -80,7 +80,7 @@
 .message.user .message-copy-status { text-align: end; }
 @media (pointer: coarse) {
   .message-meta { flex-wrap: wrap; gap: .25rem; overflow-wrap: anywhere; }
-  :is(.message-meta, .agent-queues, .status-notice, .attachment-previews) button { min-width: 44px; min-height: 44px; }
+  :is(.message-meta, .agent-queues, .status-notice, .attachment-previews, .history-page-control) button { min-width: 44px; min-height: 44px; }
 }
 .extension-widgets { display: flex; flex-wrap: wrap; gap: .45rem; padding: .45rem .75rem; border-bottom: 1px solid var(--border-subtle); background: var(--surface-panel); }
 .extension-widgets details { min-width: min(18rem, 100%); padding: .35rem .5rem; border: 1px solid var(--border-subtle); border-radius: 5px; }
@@ -155,7 +155,7 @@
 .file-palette strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .input-container .scroll-bottom { align-self: flex-end; min-height: 40px; padding: .45rem .7rem; border: 1px solid var(--border-control); border-radius: 999px; color: var(--text-primary); background: var(--surface-raised); box-shadow: 0 5px 18px #0007; cursor: pointer; }
 .history-page-control, .history-gap { display: flex; align-items: center; justify-content: center; gap: .6rem; margin: 0 auto 1.25rem; color: var(--text-secondary); font-size: .75rem; }
-.history-page-control button, .history-gap button { min-height: 36px; padding: .35rem .7rem; border: 1px solid var(--border-control); border-radius: 999px; color: var(--text-primary); background: var(--surface-panel); cursor: pointer; }
+:where(.history-page-control, .history-gap) button { min-height: 36px; padding: .35rem .7rem; border: 1px solid var(--border-control); border-radius: 999px; color: var(--text-primary); background: var(--surface-panel); cursor: pointer; }
 .history-page-control button:disabled, .history-gap button:disabled { opacity: .55; cursor: wait; }
 .history-gap { margin-block: .75rem 1.5rem; }
 .history-gap::before, .history-gap::after { height: 1px; flex: 1; max-width: 160px; content: ''; background: var(--border-subtle); }
