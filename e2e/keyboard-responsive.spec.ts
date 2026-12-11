@@ -161,14 +161,14 @@ for (const [locale, theme, width, height] of [
     const toolbar = page.locator('.chat-toolbar');
     const action = toolbar.getByRole('button', { name, exact: true });
     const more = toolbar.getByRole('button', { name: fr ? 'Autres actions de conversation' : 'More conversation actions', exact: true });
-    if (touch) await more.press('Enter');
-    await action.press('Enter');
+    if (touch) { await more.tap(); await action.tap(); }
+    else await action.press('Enter');
     const info = page.getByRole('complementary', { name, exact: true });
     const close = info.getByRole('button', { name: fr ? 'Fermer' : 'Close', exact: true });
     await expect(close).toBeInViewport({ ratio: 1 });
     const id = info.locator('dd').first();
     await expect(id).toContainText('info-close');
-    await close.focus();
+    if (!touch) await close.focus();
     await page.mouse.move(0, height - 1);
     await page.screenshot({ path: testInfo.outputPath('information-close.png'), animations: 'disabled', caret: 'hide' });
     if (touch) {
