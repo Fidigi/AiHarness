@@ -1,0 +1,23 @@
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.0.3 [39m[90m/app[39m
+
+ [32m✓[39m packages/web/src/hooks/useMobileKeyboard.test.ts [2m([22m[2m27 tests[22m[2m)[22m[32m 16[2mms[22m[39m
+ [32m✓[39m packages/server/src/runtime/terminal-runtime.test.ts [2m([22m[2m11 tests[22m[2m)[22m[32m 24[2mms[22m[39m
+[90mstdout[2m | packages/server/src/api/terminal-lifecycle-http.test.ts[2m > [22m[2mreal PTY UTF-8 replay, expiry and physical lifecycle
+[22m[39m[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✓, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+
+ [32m✓[39m packages/server/src/api/terminal-lifecycle-http.test.ts [2m([22m[2m2 tests[22m[2m)[22m[33m 551[2mms[22m[39m
+ [32m✓[39m packages/web/src/components/terminal-controls.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 7[2mms[22m[39m
+ [32m✓[39m packages/web/src/hooks/mobileKeyboardStyles.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 11[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m5 passed[39m[22m[90m (5)[39m
+[2m      Tests [22m [1m[32m50 passed[39m[22m[90m (50)[39m
+[2m   Start at [22m 11:16:00
+[2m   Duration [22m 7.50s[2m (transform 76%, import 16%, tests 9%)[22m
+
+[2m  Transform [22m [33mtransforming modules took 5.39s[39m[2m · 76% of tracked time, re-done on every run[22m
+[2m            [22m [2mpersist transforms across runs with [22m[33mfsModuleCache: true[39m
+[2m            [22m [2mon CI this only helps when the cache directory is persisted between runs[22m
+[2m            [22m [2mlearn more: https://vitest.dev/guide/improving-performance#caching-between-reruns[22m
+
