@@ -789,7 +789,7 @@ function FilePreview({ file, cwd, downloadUrl }: { file: WorkspaceFileContent; c
     const source = file.content ?? '';
     const frontmatter = source.match(/^---\n([\s\S]*?)\n---\n?/);
     return <article className="markdown-preview">
-      {frontmatter && <details className="frontmatter-card"><summary>Frontmatter</summary><pre>{frontmatter[1]}</pre></details>}
+      {frontmatter && <details className="frontmatter-card"><summary>{copy.frontmatter}</summary><pre>{frontmatter[1]}</pre></details>}
       <MarkdownContent content={frontmatter ? source.slice(frontmatter[0].length) : source} />
     </article>;
   }

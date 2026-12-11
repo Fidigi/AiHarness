@@ -366,11 +366,13 @@ for (const [locale, width, height, theme] of [
     await reader.getByRole('button', { name: fr ? 'Aperçu' : 'Preview', exact: true }).click();
     const card = reader.locator('.frontmatter-card');
     const summary = card.locator('summary');
+    const label = fr ? 'Métadonnées YAML' : 'Frontmatter';
     await expect(reader.getByRole('heading', { name: 'Notes', exact: true })).toBeVisible();
     await expect(card).not.toHaveAttribute('open');
     await expect(summary).toBeInViewport({ ratio: 1 });
     await page.mouse.move(0, height - 1);
     await page.screenshot({ path: testInfo.outputPath('frontmatter.png'), animations: 'disabled', caret: 'hide' });
+    await expect(summary).toHaveAccessibleName(label);
     const reads = () => api.requests.filter(r => r.method === 'GET' && r.path === '/api/files/content');
     const loaded = reads().length;
     expect(loaded).toBeGreaterThan(0);
