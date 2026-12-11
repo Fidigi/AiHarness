@@ -1,0 +1,10 @@
+
+Running 5 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/keyboard-responsive.spec.ts:409:3 › history paging target fr 320 › loads one earlier window without disturbing the draft (845ms)
+  ✓  2 [chromium] › e2e/keyboard-responsive.spec.ts:409:3 › history paging target en 390 › loads one earlier window without disturbing the draft (709ms)
+  ✓  3 [chromium] › e2e/keyboard-responsive.spec.ts:409:3 › history paging target en 1440 › loads one earlier window without disturbing the draft (710ms)
+  ✓  4 [chromium] › e2e/keyboard-responsive.spec.ts:409:3 › history paging target fr 1440 › loads one earlier window without disturbing the draft (728ms)
+  ✓  5 [chromium] › e2e/sessions.spec.ts:495:3 › Sessions › charge un historique long par fenêtres, rejoint une entrée exacte et préserve l’ancre (921ms)
+
+  5 passed (6.1s)
