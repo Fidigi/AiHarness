@@ -1,0 +1,11 @@
+
+Running 4 tests using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✓  1 [chromium] › e2e/conversation-live.spec.ts:1437:3 › native model Stop with Files and live dock fr/1060 (2.7s)
+  ✓  2 [chromium] › e2e/conversation-live.spec.ts:1437:3 › native model Stop with Files and live dock en/1440 (2.0s)
+  ✓  3 [chromium] › e2e/conversation-live.spec.ts:1780:3 › native side Stop in short landscape fr/667 › keeps reading and stops only the side run without losing either draft (1.4s)
+  ✓  4 [chromium] › e2e/conversation-live.spec.ts:1780:3 › native side Stop in short landscape en/844 › keeps reading and stops only the side run without losing either draft (1.9s)
+
+  4 passed (1.3m)
