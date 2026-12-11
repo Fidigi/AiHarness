@@ -1562,13 +1562,13 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout }: C
       return;
     }
     setCommandRun(started.data);
-    const controller = new AbortController();
+    const commandId = started.data.id;
     try {
-      for await (const record of streamCommandEvents(started.data.id, 0, controller.signal)) {
+      for await (const record of streamCommandEvents(commandId)) {
         if (record.snapshot) setCommandRun(record.snapshot);
         if (record.event?.type === 'output') {
           // The opening snapshot may already include output replayed from zero.
-          setCommandRun(previous => previous && previous.lastSequence < record.event!.sequence ? {
+          setCommandRun(previous => previous?.id === commandId && previous.lastSequence < record.event!.sequence ? {
             ...previous,
             output: `${previous.output}${record.event?.data.chunk ?? ''}`,
             truncated: previous.truncated || Boolean(record.event?.data.truncated),
@@ -1582,7 +1582,6 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout }: C
               : record.event!.type === 'error' || Number(record.event!.data.exitCode) !== 0 ? 'failed' : 'completed',
             exitCode: typeof record.event!.data.exitCode === 'number' ? record.event!.data.exitCode : previous.exitCode,
           } : previous);
-          controller.abort();
           window.setTimeout(() => void getSession(sessionId).then(result => {
             if (result.success && result.data) syncSession(result.data);
           }), 50);
@@ -1590,7 +1589,7 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout }: C
         }
       }
     } catch (error) {
-      if (!controller.signal.aborted) setNotice(error instanceof Error ? error.message : t('chat.commandFailed'));
+      setNotice(error instanceof Error ? error.message : t('chat.commandFailed'));
     }
   };
 
