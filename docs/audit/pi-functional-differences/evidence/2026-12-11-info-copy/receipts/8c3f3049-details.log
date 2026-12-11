@@ -1,0 +1,6 @@
+
+Running 1 test using 1 worker
+
+  ✓  1 [chromium] › e2e/sessions.spec.ts:616:3 › Sessions › affiche les diagnostics complets de session et l’export (873ms)
+
+  1 passed (3.0s)
