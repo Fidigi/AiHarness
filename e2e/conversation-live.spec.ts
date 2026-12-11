@@ -842,16 +842,18 @@ test('native /side stays beside a live parent, resumes after reconnect and opens
     expect(promptBodies.get(sideKey)).toContain('This side chat starts here.');
     expect(promptBodies.get(sideKey)).toContain(`sideparent:${key}`);
     const initialViewport = page.viewportSize()!;
-    await page.setViewportSize({ width: 390, height: 640 });
     await sideComposer.fill('Unsent through reconnect');
     await page.context().setOffline(true);
     try {
       const notice = page.locator('.pwa-status');
       await expect(notice).toContainText('Offline');
-      const box = (await panel.boundingBox())!;
-      expect(box.y + box.height).toBeLessThanOrEqual((await notice.boundingBox())!.y);
-      await panel.getByRole('button', { name: 'Stop side chat', exact: true }).click({ trial: true });
-      await expect(sideComposer).toBeFocused();
+      for (const viewport of [initialViewport, { width: 390, height: 640 }]) {
+        await page.setViewportSize(viewport);
+        const box = (await panel.boundingBox())!;
+        expect(box.y + box.height).toBeLessThanOrEqual((await notice.boundingBox())!.y);
+        await panel.getByRole('button', { name: 'Stop side chat', exact: true }).click({ trial: true });
+        await expect(sideComposer).toBeFocused();
+      }
       await gate(sideKey + '-finish');
     } finally { await page.context().setOffline(false); }
     await expect(panel.getByRole('log')).toContainText('Canonical side reply.');

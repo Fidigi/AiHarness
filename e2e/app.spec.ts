@@ -88,7 +88,7 @@ for (const [locale, width, theme] of [
     expect(contentReads()).toBe(before);
   });
 
-  if (narrow) test('keeps the side draft and Stop above the offline notice', async ({ context, page }, testInfo) => {
+  test('keeps the side draft and Stop above the offline notice', async ({ context, page }, testInfo) => {
     const fr = locale === 'fr', draft = fr ? 'Brouillon latéral' : 'Side draft';
     const parent = mockSession('notice-parent', 'Checkout review');
     const side = mockSession('notice-side', fr ? 'Lecture latérale' : 'Side reading', [
@@ -107,7 +107,7 @@ for (const [locale, width, theme] of [
     }));
     await page.addInitScript(({ locale, theme }) => {
       localStorage.setItem('ai-harness-locale', locale);
-      localStorage.setItem('ai-harness-preferences-v4', JSON.stringify({ version: 4, filesOpen: false, theme }));
+      localStorage.setItem('ai-harness-preferences-v4', JSON.stringify({ version: 4, filesOpen: false, sidebarVisible: locale === 'en', theme }));
     }, { locale, theme });
     await page.goto('/chat/notice-parent?cwd=%2Fworkspace&side=notice-side');
     const address = page.url();
@@ -118,6 +118,7 @@ for (const [locale, width, theme] of [
     await composer.fill(draft);
     await expect(stop).toBeVisible();
     await expect(reply).toBeInViewport({ ratio: 1 });
+    const before = (await pane.boundingBox())!;
     await context.setOffline(true);
     const notice = page.locator('.pwa-status');
     try {
@@ -126,6 +127,8 @@ for (const [locale, width, theme] of [
       await page.screenshot({ path: testInfo.outputPath('side-offline.png'), animations: 'disabled', caret: 'hide' });
       const panel = (await pane.boundingBox())!;
       expect(panel.y + panel.height).toBeLessThanOrEqual((await notice.boundingBox())!.y);
+      expect(panel.x).toBe(before.x);
+      expect(panel.width).toBe(before.width);
       await expect(reply).toBeInViewport({ ratio: 1 });
       await expect(composer).toBeFocused();
       await stop.click({ trial: true });
