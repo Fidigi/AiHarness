@@ -1,0 +1,65 @@
+
+Running 4 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/sessions.spec.ts:49:3 › Conversation map targets en 1440 light › keeps exact history navigation and footer actions independently reachable (881ms)
+  ✓  2 [chromium] › e2e/sessions.spec.ts:49:3 › Conversation map targets fr 1440 dark › keeps exact history navigation and footer actions independently reachable (782ms)
+  ✘  3 [chromium] › e2e/sessions.spec.ts:49:3 › Conversation map targets fr 320 light › keeps exact history navigation and footer actions independently reachable (641ms)
+  ✘  4 [chromium] › e2e/sessions.spec.ts:49:3 › Conversation map targets en 390 dark › keeps exact history navigation and footer actions independently reachable (740ms)
+
+
+  1) [chromium] › e2e/sessions.spec.ts:49:3 › Conversation map targets fr 320 light › keeps exact history navigation and footer actions independently reachable 
+
+    Error: expect(received).toBeLessThanOrEqual(expected)
+
+    Expected: <= 96.859375
+    Received:    655.84375
+
+      71 |       const log = page.getByRole('log', { name: fr ? 'Messages de la conversation' : 'Conversation messages', exact: true });
+      72 |       const reading = (await log.boundingBox())!, panel = (await map.boundingBox())!;
+    > 73 |       expect(panel.y + panel.height).toBeLessThanOrEqual(reading.y);
+         |                                      ^
+      74 |       const scrollTop = await log.evaluate(element => element.scrollTop);
+      75 |       await entry.scrollIntoViewIfNeeded();
+      76 |       expect(await log.evaluate(element => element.scrollTop)).toBe(scrollTop);
+        at /app/e2e/sessions.spec.ts:73:38
+
+    Error Context: test-results/sessions-Conversation-map--6ec53-ons-independently-reachable-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/sessions-Conversation-map--6ec53-ons-independently-reachable-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/sessions-Conversation-map--6ec53-ons-independently-reachable-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/sessions.spec.ts:49:3 › Conversation map targets en 390 dark › keeps exact history navigation and footer actions independently reachable 
+
+    Error: expect(received).toBeLessThanOrEqual(expected)
+
+    Expected: <= 96.859375
+    Received:    667.8125
+
+      71 |       const log = page.getByRole('log', { name: fr ? 'Messages de la conversation' : 'Conversation messages', exact: true });
+      72 |       const reading = (await log.boundingBox())!, panel = (await map.boundingBox())!;
+    > 73 |       expect(panel.y + panel.height).toBeLessThanOrEqual(reading.y);
+         |                                      ^
+      74 |       const scrollTop = await log.evaluate(element => element.scrollTop);
+      75 |       await entry.scrollIntoViewIfNeeded();
+      76 |       expect(await log.evaluate(element => element.scrollTop)).toBe(scrollTop);
+        at /app/e2e/sessions.spec.ts:73:38
+
+    Error Context: test-results/sessions-Conversation-map--cca96-ons-independently-reachable-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/sessions-Conversation-map--cca96-ons-independently-reachable-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/sessions-Conversation-map--cca96-ons-independently-reachable-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [chromium] › e2e/sessions.spec.ts:49:3 › Conversation map targets fr 320 light › keeps exact history navigation and footer actions independently reachable 
+    [chromium] › e2e/sessions.spec.ts:49:3 › Conversation map targets en 390 dark › keeps exact history navigation and footer actions independently reachable 
+  2 passed (5.6s)

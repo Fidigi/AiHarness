@@ -1,0 +1,67 @@
+
+Running 6 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/markdown.spec.ts:237:1 › file preview and noninteractive minimap share currency, CJK and math semantics (1.1s)
+  ✓  2 [chromium] › e2e/sessions.spec.ts:49:3 › Conversation map targets en 1440 light › keeps exact history navigation and footer actions independently reachable (952ms)
+  ✓  3 [chromium] › e2e/sessions.spec.ts:49:3 › Conversation map targets fr 1440 dark › keeps exact history navigation and footer actions independently reachable (1.0s)
+  ✘  4 [chromium] › e2e/sessions.spec.ts:49:3 › Conversation map targets fr 320 light › keeps exact history navigation and footer actions independently reachable (882ms)
+  ✘  5 [chromium] › e2e/sessions.spec.ts:49:3 › Conversation map targets en 390 dark › keeps exact history navigation and footer actions independently reachable (901ms)
+  ✓  6 [chromium] › e2e/sessions.spec.ts:416:3 › Sessions › charge un historique long par fenêtres, rejoint une entrée exacte et préserve l’ancre (1.1s)
+
+
+  1) [chromium] › e2e/sessions.spec.ts:49:3 › Conversation map targets fr 320 light › keeps exact history navigation and footer actions independently reachable 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: 1308
+    Received: 1350
+
+      74 |       const scrollTop = await log.evaluate(element => element.scrollTop);
+      75 |       await entry.scrollIntoViewIfNeeded();
+    > 76 |       expect(await log.evaluate(element => element.scrollTop)).toBe(scrollTop);
+         |                                                                ^
+      77 |     }
+      78 |     for (const action of [close, latest, download, entry]) {
+      79 |       await expect(action).toBeInViewport({ ratio: 1 });
+        at /app/e2e/sessions.spec.ts:76:64
+
+    Error Context: test-results/sessions-Conversation-map--6ec53-ons-independently-reachable-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/sessions-Conversation-map--6ec53-ons-independently-reachable-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/sessions-Conversation-map--6ec53-ons-independently-reachable-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/sessions.spec.ts:49:3 › Conversation map targets en 390 dark › keeps exact history navigation and footer actions independently reachable 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: 1260
+    Received: 1314
+
+      74 |       const scrollTop = await log.evaluate(element => element.scrollTop);
+      75 |       await entry.scrollIntoViewIfNeeded();
+    > 76 |       expect(await log.evaluate(element => element.scrollTop)).toBe(scrollTop);
+         |                                                                ^
+      77 |     }
+      78 |     for (const action of [close, latest, download, entry]) {
+      79 |       await expect(action).toBeInViewport({ ratio: 1 });
+        at /app/e2e/sessions.spec.ts:76:64
+
+    Error Context: test-results/sessions-Conversation-map--cca96-ons-independently-reachable-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/sessions-Conversation-map--cca96-ons-independently-reachable-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/sessions-Conversation-map--cca96-ons-independently-reachable-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [chromium] › e2e/sessions.spec.ts:49:3 › Conversation map targets fr 320 light › keeps exact history navigation and footer actions independently reachable 
+    [chromium] › e2e/sessions.spec.ts:49:3 › Conversation map targets en 390 dark › keeps exact history navigation and footer actions independently reachable 
+  4 passed (9.4s)
