@@ -828,11 +828,17 @@ for (const [locale, theme, width, height] of [['fr', 'light', 320, 640], ['en', 
           await expect.poll(() => log.evaluate(element => element.scrollHeight - element.clientHeight - element.scrollTop)).toBeLessThanOrEqual(1);
           expect(writes).toEqual([`POST /api/agent/runs/${run.id}/queue`]);
           await page.screenshot({ path: testInfo.outputPath('pending-phone-dock-return.png'), animations: 'disabled', caret: 'hide' });
+          const copy = log.locator('.message.assistant').getByRole('button', { name: 'Copier', exact: true });
+          const copyBox = (await copy.boundingBox())!;
+          expect(copyBox.width).toBeGreaterThanOrEqual(44);
+          expect(copyBox.height).toBeGreaterThanOrEqual(44);
+          await expect(copy).toBeInViewport({ ratio: 1 });
+        } else {
+          await reply.evaluate(element => {
+            const scroller = element.closest<HTMLElement>('[role="log"]')!;
+            scroller.scrollTop += element.getBoundingClientRect().top - scroller.getBoundingClientRect().top - 8;
+          });
         }
-        await reply.evaluate(element => {
-          const scroller = element.closest<HTMLElement>('[role="log"]')!;
-          scroller.scrollTop += element.getBoundingClientRect().top - scroller.getBoundingClientRect().top - 8;
-        });
         await expect(reply).toBeInViewport({ ratio: 1 });
         await page.screenshot({ path: testInfo.outputPath('pending-phone-dock-tail.png'), animations: 'disabled', caret: 'hide' });
         const queuePath = `/api/agent/runs/${run.id}/queue`;
