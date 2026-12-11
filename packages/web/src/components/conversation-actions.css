@@ -4,6 +4,9 @@
 .conversation-actions button:is(:hover, :focus-visible) { color: var(--text-primary); background: var(--surface-hover); }
 .conversation-actions button[aria-expanded="true"] { background: var(--surface-selected); box-shadow: inset 0 -2px var(--text-link); }
 .conversation-actions button:disabled { opacity: .55; cursor: default; }
+@media (min-width: 960px) and (pointer: coarse) {
+  .conversation-actions .toolbar-button { min-width: 44px; min-height: 44px; }
+}
 .conversation-more, .conversation-action-label { display: none; }
 .conversation-panel-mark { position: absolute; inset: .5rem .5rem auto auto; width: .5rem; height: .4rem; border: 1px solid currentColor; border-radius: 2px; pointer-events: none; }
 @container conversation-toolbar (max-width: 21rem) {

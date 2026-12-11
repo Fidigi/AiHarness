@@ -86,6 +86,57 @@ test('aligns the desktop composer with the reading column without stretching the
   expect(api.requests.some(request => request.method === 'PATCH' || request.path === '/api/agent/runs' && request.method === 'POST')).toBe(false);
 });
 
+for (const [locale, theme, width, height, touch] of [
+  ['fr', 'light', 1024, 768, true], ['en', 'dark', 1180, 820, true],
+  ['en', 'light', 1440, 900, false], ['fr', 'dark', 1440, 900, false],
+] as const) test.describe(`wide conversation toolbar ${locale} ${width}`, () => {
+  test.use({ viewport: { width, height }, hasTouch: touch, isMobile: touch });
+  test('keeps direct actions reachable without a second header row', async ({ page }, testInfo) => {
+    const fr = locale === 'fr';
+    const session = mockSession('wide-toolbar', 'Review', Array.from({ length: 10 }, (_, index) => ({
+      role: 'assistant' as const, content: `Review note ${index + 1}`,
+    })));
+    const api = await installMockApi(page, { sessions: [session, mockSession('other-toolbar', 'Other conversation')] });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.addInitScript(({ locale, theme }) => {
+      localStorage.setItem('ai-harness-locale', locale);
+      localStorage.setItem('ai-harness-preferences-v4', JSON.stringify({ version: 4, filesOpen: false, sidebarVisible: true, theme }));
+    }, { locale, theme });
+    await page.goto('/chat/wide-toolbar?cwd=%2Fworkspace');
+    const address = page.url();
+    const draft = page.getByRole('textbox', { name: fr ? 'Zone de rédaction' : 'Message composer', exact: true });
+    await draft.fill('Draft — à conserver');
+    await draft.blur();
+    const toolbar = page.locator('.chat-toolbar');
+    const actions = toolbar.getByRole('navigation', { name: fr ? 'Actions de conversation' : 'Conversation actions' });
+    const infoName = fr ? 'Informations' : 'Information';
+    const button = actions.getByRole('button', { name: infoName, exact: true });
+    await expect(button).toBeVisible();
+    await expect(actions.getByRole('button')).toHaveCount(7);
+    await page.mouse.move(0, height - 1);
+    await page.screenshot({ path: testInfo.outputPath('wide-toolbar.png'), animations: 'disabled', caret: 'hide' });
+    const targets = await actions.getByRole('button').evaluateAll(elements => elements.map(element => {
+      const { width, height, top, bottom } = element.getBoundingClientRect();
+      return { width, height, top, bottom };
+    }));
+    expect(Math.max(...targets.map(target => target.bottom)) - Math.min(...targets.map(target => target.top))).toBeLessThanOrEqual(44);
+    expect((await toolbar.boundingBox())!.height).toBeLessThanOrEqual(54);
+    if (touch) {
+      expect(targets.every(target => target.width >= 44 && target.height >= 44)).toBe(true);
+      const { x, y, width, height } = (await button.boundingBox())!;
+      await page.touchscreen.tap(x + width - 2, y + height - 2);
+    } else await button.press('Enter');
+    const info = page.getByRole('complementary', { name: infoName, exact: true });
+    await expect(info).toBeInViewport({ ratio: 1 });
+    await page.keyboard.press('Escape');
+    await expect(info).toBeHidden();
+    await expect(button).toBeFocused();
+    await expect(page).toHaveURL(address);
+    await expect(draft).toHaveValue('Draft — à conserver');
+    expect(api.requests.some(request => request.method === 'POST' && /^\/api\/agent\/(runs|commands)$/.test(request.path))).toBe(false);
+  });
+});
+
 test('keeps chat controls reachable when the desktop file reader narrows the conversation', async ({ page }) => {
   await page.setViewportSize({ width: 1060, height: 720 });
   const api = await installMockApi(page, { holdAgentRun: true, sessions: [mockSession('reader-narrow', 'Reader width', [
