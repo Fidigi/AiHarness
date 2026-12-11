@@ -1173,19 +1173,19 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout }: C
   const thinkingLocked = effectiveConfiguration?.provenance.thinking?.scope === 'environment';
   const toolPresetLocked = effectiveConfiguration?.provenance.toolPreset?.scope === 'environment';
   const autoCompactionLocked = effectiveConfiguration?.provenance.autoCompaction?.scope === 'environment';
-  const model = (modelLocked ? effectiveConfiguration?.values.model : currentSession?.model)
+  const model = (modelLocked ? undefined : currentSession?.model)
     ?? effectiveConfiguration?.values.model
     ?? providerConfig?.model
     ?? '';
   const models=modelCatalog?.providers.find(group => group.provider === activeProviderType)?.models;
   const modelSupportsTools = models?.find(entry => entry.id === model)?.capabilities.toolCalls !== false;
-  const thinking = (thinkingLocked ? effectiveConfiguration?.values.thinking : currentSession?.thinking)
+  const thinking = (thinkingLocked ? undefined : currentSession?.thinking)
     ?? effectiveConfiguration?.values.thinking
     ?? 'off';
-  const toolPreset = (toolPresetLocked ? effectiveConfiguration?.values.toolPreset : currentSession?.toolPreset)
+  const toolPreset = (toolPresetLocked ? undefined : currentSession?.toolPreset)
     ?? effectiveConfiguration?.values.toolPreset
     ?? 'default';
-  const autoCompaction = (autoCompactionLocked ? effectiveConfiguration?.values.autoCompaction : currentSession?.autoCompaction)
+  const autoCompaction = (autoCompactionLocked ? undefined : currentSession?.autoCompaction)
     ?? effectiveConfiguration?.values.autoCompaction
     ?? true;
   const settingOverrides: Array<'model' | 'thinking' | 'toolPreset' | 'autoCompaction'> = [
@@ -2478,9 +2478,7 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout }: C
           </select></label>
           <label className="composer-choice"><span>{t('chat.autoCompaction')}</span><select
             className="composer-setting"
-            value={autoCompactionLocked || currentSession.autoCompaction === undefined
-              ? 'auto'
-              : String(currentSession.autoCompaction)}
+            value={autoCompactionLocked ? 'auto' : String(currentSession.autoCompaction ?? 'auto')}
             title={t('chat.settingScope', { scope: t(`chat.scope.${autoCompactionScope}`) })}
             aria-label={t('chat.autoCompaction')}
             disabled={autoCompactionLocked}
