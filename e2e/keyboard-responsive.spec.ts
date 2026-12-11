@@ -571,6 +571,43 @@ for (const [locale, width, height, colorScheme] of [
 for (const [locale, width, height, theme] of [
   ['fr', 320, 844, 'light'], ['en', 390, 844, 'dark'],
   ['en', 1440, 900, 'light'], ['fr', 1440, 900, 'dark'],
+] as const) test.describe(`composer model target ${locale} ${width}`, () => {
+  const touch = width <= 390;
+  test.use({ viewport: { width, height }, hasTouch: touch, isMobile: touch });
+  test('focuses the existing model field without editing the session or sending the draft', async ({ page }, testInfo) => {
+    const fr = locale === 'fr';
+    const session = { ...mockSession('model-target', 'Review'), model: 'mock-model' };
+    const api = await installMockApi(page, { sessions: [session] });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.addInitScript(({ locale, theme }) => {
+      localStorage.setItem('ai-harness-locale', locale);
+      localStorage.setItem('ai-harness-preferences-v4', JSON.stringify({ version: 4, filesOpen: false, theme }));
+    }, { locale, theme });
+    await page.goto('/chat/model-target?cwd=%2Fworkspace');
+    const address = page.url();
+    const draft = page.getByRole('textbox', { name: fr ? 'Zone de rédaction' : 'Message composer', exact: true });
+    const model = page.getByRole('combobox', { name: fr ? 'Sélectionner le modèle' : 'Select the model', exact: true });
+    await draft.fill('Draft — à conserver');
+    await expect(model).toHaveValue('mock-model');
+    await page.mouse.move(0, height - 1);
+    await page.screenshot({ path: testInfo.outputPath('model-target.png'), animations: 'disabled', caret: 'hide' });
+    if (touch) {
+      const target = (await model.boundingBox())!;
+      expect(Math.min(target.width, target.height)).toBeGreaterThanOrEqual(44);
+      await expect(model).toBeInViewport({ ratio: 1 });
+      await page.touchscreen.tap(target.x + 8, target.y + target.height - 2);
+    } else await model.focus();
+    await expect(model).toBeFocused();
+    await expect(model).toHaveValue('mock-model');
+    await expect(draft).toHaveValue('Draft — à conserver');
+    await expect(page).toHaveURL(address);
+    expect(api.requests.some(request => request.method === 'PATCH' || (request.method === 'POST' && /^\/api\/agent\/(runs|commands)$/.test(request.path)))).toBe(false);
+  });
+});
+
+for (const [locale, width, height, theme] of [
+  ['fr', 320, 844, 'light'], ['en', 390, 844, 'dark'],
+  ['en', 1440, 900, 'light'], ['fr', 1440, 900, 'dark'],
 ] as const) test.describe(`selection edge ${locale} ${width}`, () => {
   const touch = width <= 390;
   test.use({ viewport: { width, height }, hasTouch: touch, isMobile: touch });

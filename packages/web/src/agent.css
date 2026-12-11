@@ -238,6 +238,9 @@
 @media (max-width: 420px) {
   .composer-model { min-width: min(6rem, 100%); }
 }
+@media (max-width: 420px) and (pointer: coarse) {
+  .composer-model input { min-height: 44px; }
+}
 @media (max-width: 340px) {
   .input-container { padding-inline: .4rem; }
 }
