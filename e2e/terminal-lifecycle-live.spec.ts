@@ -146,7 +146,7 @@ for (const scene of [{ locale: 'en', width: 1280 }, { locale: 'fr', width: 390 }
           await expect.poll(() => Boolean(loadingModule)).toBe(true);
           const cancel = waiting.getByRole('button', { name: 'Annuler', exact: true });
           const inputCountBeforeCancel = inputs.length;
-          const loaded = page.waitForResponse(response => panelAsset.test(response.url()));
+          let loaded: ReturnType<typeof page.waitForResponse>;
           try {
             await page.screenshot({ path: testInfo.outputPath('phone-pending-files-dock.png'), animations: 'disabled', caret: 'hide' });
             expect((await waiting.boundingBox())!.y + (await waiting.boundingBox())!.height).toBeLessThanOrEqual(dockTop);
@@ -181,6 +181,7 @@ for (const scene of [{ locale: 'en', width: 1280 }, { locale: 'fr', width: 390 }
             await expect(explorer).toHaveAttribute('aria-expanded', 'false');
             await draft.tap();
             await expect(draft).toBeFocused();
+            loaded = page.waitForResponse(response => panelAsset.test(response.url()));
           } finally { await loadingModule!.continue(); }
           const moduleResponse = await loaded;
           expect(moduleResponse.ok()).toBe(true);

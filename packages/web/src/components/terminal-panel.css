@@ -109,7 +109,7 @@
 
 /* Short landscape has width for both workspaces, but not height to stack them. */
 @media (min-width: 800px) and (max-width: 959px) and (min-height: 390px) and (height < 550px) {
-  .app:has(> .terminal-panel) > :where(.workspace-panel.panel-open, .workspace-panel-loading):not(.viewer-expanded, .collapsed) {
+  .app:has(> .terminal-panel) > :is(.workspace-panel.panel-open, .workspace-panel-loading):not(.viewer-expanded, .collapsed) {
     width: 60vw !important;
     &.viewer-open > .workspace-explorer { flex-basis: 154px; }
     & .file-viewer > footer { padding-block: .35rem; }
@@ -118,7 +118,7 @@
       &.viewer-open .file-toolbar input[type="search"] { min-height: 44px; }
     }
   }
-  .app:has(> :where(.workspace-panel.panel-open, .workspace-panel-loading):not(.viewer-expanded, .collapsed)) > .terminal-panel {
+  .app:has(> :is(.workspace-panel.panel-open, .workspace-panel-loading):not(.viewer-expanded, .collapsed)) > .terminal-panel {
     top: 56px;
     left: 0;
     right: 60vw;
