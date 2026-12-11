@@ -341,6 +341,71 @@ for (const [locale, width, height, theme] of [
 for (const [locale, width, height, theme] of [
   ['fr', 320, 844, 'light'], ['en', 390, 844, 'dark'],
   ['en', 1440, 900, 'light'], ['fr', 1440, 900, 'dark'],
+] as const) test.describe(`tool output path target ${locale} ${width}`, () => {
+  const touch = width <= 390;
+  test.use({ viewport: { width, height }, hasTouch: touch, isMobile: touch });
+  test('opens the exact source line while Copy keeps the literal output', async ({ page }, testInfo) => {
+    const fr = locale === 'fr';
+    const path = `src/${'generatedModule'.repeat(5)}Summary.ts`;
+    const output = `Review result:\na.ts:1\n${path}:2\nEnd of output.  `;
+    const session = mockSession('output-path', 'Review', [{ role: 'assistant', content: 'Review complete.' }]);
+    session.messages[0]!.blocks = [
+      { type: 'text', text: 'Review complete.' },
+      { type: 'tool_call', id: 'list-result', name: 'read', input: {} },
+      { type: 'tool_result', toolCallId: 'list-result', name: 'read', content: output },
+    ];
+    const api = await installMockApi(page, { sessions: [session], workspaceFiles: [
+      { path, language: 'typescript', content: '// heading\nexport const line = 2;' },
+    ] });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.addInitScript(({ locale, theme }) => {
+      localStorage.setItem('ai-harness-locale', locale);
+      localStorage.setItem('ai-harness-preferences-v4', JSON.stringify({ version: 4, filesOpen: false, theme }));
+      let text = '';
+      Object.defineProperty(navigator, 'clipboard', { configurable: true, value: {
+        readText: async () => text, writeText: async (value: string) => { text = value; },
+      } });
+    }, { locale, theme });
+    await page.goto('/chat/output-path?cwd=%2Fworkspace');
+    const address = page.url();
+    const draft = page.getByRole('textbox', { name: fr ? 'Zone de rédaction' : 'Message composer', exact: true });
+    await draft.fill('Draft — à conserver');
+    const result = page.locator('details.tool-block').filter({ hasText: fr ? 'Résultat d’outil:' : 'Tool result:' });
+    await result.locator('summary').click();
+    const pre = result.locator('.tool-output');
+    const file = pre.getByRole('button', { name: `${path}:2`, exact: true });
+    await expect(file).toBeVisible();
+    expect(await pre.textContent()).toBe(output);
+    await result.getByRole('button', { name: fr ? 'Copier' : 'Copy', exact: true }).press('Enter');
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(output);
+    await file.scrollIntoViewIfNeeded();
+    await page.mouse.move(0, height - 1);
+    await page.screenshot({ path: testInfo.outputPath('output-path.png'), animations: 'disabled', caret: 'hide' });
+    if (touch) {
+      const box = (await file.boundingBox())!;
+      const short = (await pre.getByRole('button', { name: 'a.ts:1', exact: true }).boundingBox())!;
+      for (const target of [short, box]) {
+        expect(target.width).toBeGreaterThanOrEqual(44);
+        expect(target.height).toBeGreaterThanOrEqual(44);
+      }
+      expect(short.y + short.height).toBeLessThanOrEqual(box.y);
+      expect(await file.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
+      expect(await pre.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
+      await page.touchscreen.tap(box.x + 4, box.y + box.height - 2);
+    } else await file.press('Enter');
+    const reader = page.getByRole('complementary', { name: fr ? 'Lecteur de fichiers' : 'File reader', exact: true });
+    await expect(reader.getByRole('tab', { name: path, exact: true, selected: true })).toBeVisible();
+    await expect(reader.locator('#source-line-2.target-line')).toContainText('export const line = 2;');
+    expect(api.requests.filter(r => r.method === 'GET' && r.path === '/api/files/content')).toHaveLength(1);
+    await expect(page).toHaveURL(address);
+    await expect(draft).toHaveValue('Draft — à conserver');
+    expect(api.requests.some(r => r.method === 'POST' && /^\/api\/agent\/(runs|commands)$/.test(r.path))).toBe(false);
+  });
+});
+
+for (const [locale, width, height, theme] of [
+  ['fr', 320, 844, 'light'], ['en', 390, 844, 'dark'],
+  ['en', 1440, 900, 'light'], ['fr', 1440, 900, 'dark'],
 ] as const) test.describe(`reader frontmatter target ${locale} ${width}`, () => {
   const touch = width <= 390;
   test.use({ viewport: { width, height }, hasTouch: touch, isMobile: touch });
