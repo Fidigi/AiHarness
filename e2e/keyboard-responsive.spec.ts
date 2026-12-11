@@ -235,6 +235,49 @@ for (const [locale, width, colorScheme] of [['fr', 320, 'light'], ['en', 390, 'd
   });
 });
 
+for (const [locale, width, height, colorScheme] of [
+  ['fr', 320, 844, 'light'], ['en', 390, 844, 'dark'],
+  ['en', 1440, 900, 'light'], ['fr', 1440, 900, 'dark'],
+] as const) test.describe(`notice dismissal ${locale} ${width}`, () => {
+  const touch = width <= 390;
+  test.use({ viewport: { width, height }, isMobile: touch, hasTouch: touch, colorScheme });
+  test('dismisses the attachment warning without removing the draft or attachment', async ({ page }, testInfo) => {
+    const fr = locale === 'fr';
+    const api = await installMockApi(page, { sessions: [mockSession('notice-touch', fr ? 'Revue du projet' : 'Project review', [
+      { role: 'assistant', content: fr ? 'Réponse enregistrée.' : 'Saved answer.' },
+    ])] });
+    await page.addInitScript(({ locale, colorScheme }) => {
+      localStorage.setItem('ai-harness-locale', locale);
+      localStorage.setItem('ai-harness-preferences-v4', JSON.stringify({ version: 4, filesOpen: false, theme: colorScheme }));
+    }, { locale, colorScheme });
+    await page.goto('/chat/notice-touch?cwd=%2Fworkspace');
+    const composer = page.getByRole('textbox', { name: fr ? 'Zone de rédaction' : 'Message composer', exact: true });
+    await composer.fill('Draft — à conserver');
+    await page.locator('input[type=file][accept="image/*"]').setInputFiles({
+      name: 'warning.svg', mimeType: 'image/svg+xml',
+      buffer: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20"/>'),
+    });
+    const warning = page.getByRole('alert').filter({ hasText: fr ? 'peut ne pas accepter les images' : 'may not support images' });
+    const close = warning.getByRole('button', { name: fr ? 'Fermer' : 'Close', exact: true });
+    await expect(close).toBeInViewport({ ratio: 1 });
+    await page.screenshot({ path: testInfo.outputPath('attachment-warning.png'), animations: 'disabled', caret: 'hide' });
+    const target = (await close.boundingBox())!;
+    if (touch) {
+      expect(target.width).toBeGreaterThanOrEqual(44);
+      expect(target.height).toBeGreaterThanOrEqual(44);
+      await page.touchscreen.tap(target.x + 2, target.y + target.height / 2);
+    } else {
+      expect(target.width).toBe(28);
+      expect(target.height).toBe(28);
+      await close.press('Enter');
+    }
+    await expect(warning).toHaveCount(0);
+    await expect(composer).toHaveValue('Draft — à conserver');
+    await expect(page.getByText('warning.svg', { exact: true })).toBeVisible();
+    expect(api.requests.some(r => r.method === 'POST' && /^\/api\/agent\/(runs|commands)$/.test(r.path))).toBe(false);
+  });
+});
+
 test('keeps the complete Stop target clear of the explorer at 320px in French', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 844 });
   await page.addInitScript(() => localStorage.setItem('ai-harness-locale', 'fr'));

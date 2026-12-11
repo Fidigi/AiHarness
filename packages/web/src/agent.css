@@ -80,7 +80,7 @@
 .message.user .message-copy-status { text-align: end; }
 @media (pointer: coarse) {
   .message-meta { flex-wrap: wrap; gap: .25rem; overflow-wrap: anywhere; }
-  :is(.message-meta, .agent-queues) button { min-width: 44px; min-height: 44px; }
+  :is(.message-meta, .agent-queues, .status-notice) button { min-width: 44px; min-height: 44px; }
 }
 .extension-widgets { display: flex; flex-wrap: wrap; gap: .45rem; padding: .45rem .75rem; border-bottom: 1px solid var(--border-subtle); background: var(--surface-panel); }
 .extension-widgets details { min-width: min(18rem, 100%); padding: .35rem .5rem; border: 1px solid var(--border-subtle); border-radius: 5px; }
