@@ -1,0 +1,12 @@
+fr-1024-light {
+  changed: 12408,
+  upperRightChanged: 1152,
+  bounds: [ 330, 4, 999, 649 ]
+}
+en-1180-dark {
+  changed: 16040,
+  upperRightChanged: 2890,
+  bounds: [ 344, 4, 1155, 594 ]
+}
+en-1440-light { changed: 16970, upperRightChanged: 0, bounds: [ 441, 46, 540, 674 ] }
+fr-1440-dark { changed: 15566, upperRightChanged: 0, bounds: [ 441, 44, 540, 688 ] }

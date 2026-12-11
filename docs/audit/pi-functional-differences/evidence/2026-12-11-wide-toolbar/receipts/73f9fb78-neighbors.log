@@ -1,0 +1,10 @@
+
+Running 5 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/keyboard-responsive.spec.ts:140:1 › keeps chat controls reachable when the desktop file reader narrows the conversation (1.7s)
+  ✓  2 [chromium] › e2e/keyboard-responsive.spec.ts:753:3 › layout mobile-narrow sans débordement (1.5s)
+  ✓  3 [chromium] › e2e/keyboard-responsive.spec.ts:753:3 › layout mobile sans débordement (1.3s)
+  ✓  4 [chromium] › e2e/keyboard-responsive.spec.ts:753:3 › layout tablet sans débordement (899ms)
+  ✓  5 [chromium] › e2e/keyboard-responsive.spec.ts:753:3 › layout desktop sans débordement (791ms)
+
+  5 passed (8.3s)

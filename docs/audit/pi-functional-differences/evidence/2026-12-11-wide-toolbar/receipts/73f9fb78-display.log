@@ -1,0 +1,9 @@
+
+Running 4 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/keyboard-responsive.spec.ts:94:3 › wide conversation toolbar fr 1024 › keeps direct actions reachable without a second header row (897ms)
+  ✓  2 [chromium] › e2e/keyboard-responsive.spec.ts:94:3 › wide conversation toolbar en 1180 › keeps direct actions reachable without a second header row (611ms)
+  ✓  3 [chromium] › e2e/keyboard-responsive.spec.ts:94:3 › wide conversation toolbar en 1440 › keeps direct actions reachable without a second header row (720ms)
+  ✓  4 [chromium] › e2e/keyboard-responsive.spec.ts:94:3 › wide conversation toolbar fr 1440 › keeps direct actions reachable without a second header row (731ms)
+
+  4 passed (5.0s)
