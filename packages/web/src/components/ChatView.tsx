@@ -2150,7 +2150,7 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout }: C
       {currentRun?.retry && (
         <section className="retry-status" role="status">
           <strong>{t('chat.retryScheduled', { attempt: currentRun.retry.attempt, max: currentRun.retry.max })}</strong>
-          <span>{currentRun.retry.message}</span>
+          <span tabIndex={0}>{currentRun.retry.message}</span>
         </section>
       )}
 

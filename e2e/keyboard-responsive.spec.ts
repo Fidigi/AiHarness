@@ -458,6 +458,48 @@ for (const [locale, width, height, theme] of [
   });
 });
 
+for (const [locale, width, height, theme] of [
+  ['fr', 320, 844, 'light'], ['en', 390, 844, 'dark'],
+  ['en', 1440, 900, 'light'], ['fr', 1440, 900, 'dark'],
+] as const) test(`retry diagnostic stays readable and bounded ${locale} ${width}`, async ({ page }, testInfo) => {
+  const fr = locale === 'fr';
+  await page.setViewportSize({ width, height });
+  await page.addInitScript(({ locale, theme }) => {
+    localStorage.setItem('ai-harness-locale', locale);
+    localStorage.setItem('ai-harness-preferences-v4', JSON.stringify({ version: 4, filesOpen: false, theme }));
+  }, { locale, theme });
+  const session = mockSession('retry-reading', fr ? 'Revue' : 'Review');
+  const api = await installMockApi(page, { sessions: [session], holdAgentRun: true });
+  await page.goto('/chat/retry-reading?cwd=%2Fworkspace');
+  const draft = page.getByRole('textbox', { name: fr ? 'Zone de rédaction' : 'Message composer', exact: true });
+  await draft.fill('Start the review');
+  await page.getByRole('button', { name: fr ? 'Envoyer' : 'Send', exact: true }).click();
+  await draft.fill('Draft — à conserver');
+  const stop = page.getByRole('button', { name: fr ? 'Arrêter le modèle' : 'Stop model', exact: true });
+  await expect(stop).toBeVisible();
+  const marker = 'Diagnostic final — fin du message.';
+  const message = `${fr ? 'Service temporairement indisponible.' : 'Service temporarily unavailable.'} ${'temporary-overload '.repeat(60)}${marker}`;
+  api.setRunPhase(session.id, 'streaming', { retry: { attempt: 2, max: 3, delayMs: 1_000,
+    message, scheduledAt: '2026-10-01T12:00:00.000Z' } });
+  const status = page.locator('.retry-status');
+  const detail = status.locator('span');
+  await expect(detail).toHaveText(message);
+  await page.screenshot({ path: testInfo.outputPath('retry.png'), animations: 'disabled', caret: 'hide' });
+  const box = (await status.boundingBox())!;
+  expect(box.height).toBeLessThan(96);
+  expect(await detail.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
+  await detail.focus();
+  await expect(detail).toBeFocused();
+  await page.keyboard.press('End');
+  await expect.poll(() => detail.evaluate(element => element.scrollHeight - element.scrollTop - element.clientHeight)).toBeLessThan(1);
+  expect(await detail.evaluate(element => element.scrollTop)).toBeGreaterThan(0);
+  await expect(draft).toHaveValue('Draft — à conserver');
+  await expect(draft).toBeInViewport({ ratio: 1 });
+  await stop.click({ trial: true });
+  expect(api.requests.filter(r => r.method === 'POST' && r.path === '/api/agent/runs')).toHaveLength(1);
+  expect(api.requests.some(r => r.method === 'POST' && r.path.endsWith('/stop'))).toBe(false);
+});
+
 test('keeps the complete Stop target clear of the explorer at 320px in French', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 844 });
   await page.addInitScript(() => localStorage.setItem('ai-harness-locale', 'fr'));
