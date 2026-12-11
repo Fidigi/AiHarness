@@ -903,18 +903,24 @@ test.describe('Régression visuelle des historiques paginés', () => {
 });
 
 test.describe('Régression visuelle des métadonnées de message', () => {
-  for (const scenario of scenarios) {
-    test(`${scenario.name} garde modèle, usage et fichiers écrits lisibles`, async ({ page }) => {
+  for (const scenario of [...scenarios.map(profile => ({ ...profile, locale: 'en' })),
+    { name: 'fr-desktop-dark', width: 1440, height: 900, theme: 'dark', locale: 'fr' },
+    { name: 'fr-mobile-light', width: 320, height: 844, theme: 'light', locale: 'fr' },
+  ] as const) {
+    test(`${scenario.name} garde modèle, usage et fichiers écrits lisibles`, async ({ page }, testInfo) => {
       await page.setViewportSize({ width: scenario.width, height: scenario.height });
+      const fr = scenario.locale === 'fr';
+      await page.addInitScript(locale => localStorage.setItem('ai-harness-locale', locale), scenario.locale);
       await page.addInitScript(({ theme }) => {
         localStorage.setItem('ai-harness-preferences-v1', JSON.stringify({
           version: 1, theme, contentWidth: 1000, fontSize: 16,
           reasoningOpen: false, sound: false, notifications: false, selectionActions: true,
         }));
       }, { theme: scenario.theme });
-      const session = mockSession('visual-message-meta', 'Message metadata', [
-        { role: 'user', content: 'Create the generated module.' },
-        { role: 'assistant', content: 'The generated module is ready.' },
+      const reply = fr ? 'Le module généré est prêt.' : 'The generated module is ready.';
+      const session = mockSession('visual-message-meta', fr ? 'Métadonnées du message' : 'Message metadata', [
+        { role: 'user', content: fr ? 'Créez le module généré.' : 'Create the generated module.' },
+        { role: 'assistant', content: reply },
       ]);
       // Historical message accounting is independent from this unsupported-image composer.
       session.providerConfig = { type: 'mock', model: 'mock-model' };
@@ -927,16 +933,20 @@ test.describe('Régression visuelle des métadonnées de message', () => {
         { type: 'text', text: session.messages[1]!.content },
         { type: 'tool_call', id: 'visual-write', name: 'write', input: { path: 'src/generated.ts', content: 'export {};' } },
       ];
-      await installMockApi(page, { sessions: [session], providers: [{ type: 'mock', configured: true }] });
+      const api = await installMockApi(page, {
+        sessions: [session], providers: [{ type: 'mock', configured: true }],
+        workspaceFiles: [{ path: 'src/generated.ts', content: 'export {};', language: 'typescript' }],
+      });
 
       await page.goto('/chat/visual-message-meta');
-      if (scenario.width > 959) await expect(page.locator('.sidebar-files-slot').getByRole('region', { name: 'Workspace explorer' })).toBeVisible();
+      const address = page.url();
+      if (scenario.width > 959) await expect(page.locator('.sidebar-files-slot').getByRole('region', { name: fr ? 'Explorateur du workspace' : 'Workspace explorer' })).toBeVisible();
       await page.locator('input[type=file][accept="image/*"]').setInputFiles({
         name: 'visual-attachment.svg', mimeType: 'image/svg+xml',
         buffer: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="80" height="50"><rect width="80" height="50" fill="#6aa6ff"/></svg>'),
       });
-      const imageWarning = page.getByRole('alert').filter({ hasText: 'may not support images' });
-      await imageWarning.getByRole('button', { name: 'Close' }).click();
+      const imageWarning = page.getByRole('alert').filter({ hasText: fr ? 'peut ne pas accepter les images' : 'may not support images' });
+      await imageWarning.getByRole('button', { name: fr ? 'Fermer' : 'Close', exact: true }).click();
       await expect(imageWarning).toBeHidden();
       const attachment = page.getByRole('img', { name: 'visual-attachment.svg' });
       await expect(attachment).toBeVisible();
@@ -944,7 +954,8 @@ test.describe('Régression visuelle des métadonnées de message', () => {
       const metadata = page.locator('.message.assistant .message-meta');
       await expect(metadata).toContainText('mock-rich-model');
       await expect(metadata).toContainText('$0.0123');
-      await expect(page.getByRole('button', { name: 'src/generated.ts' })).toBeVisible();
+      const writtenFile = page.locator('.files-written').getByRole('button', { name: 'src/generated.ts', exact: true });
+      await expect(writtenFile).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(scenario.width);
       await page.addStyleTag({ content: '*, *::before, *::after { animation: none !important; transition: none !important; caret-color: transparent !important; }' });
       await page.evaluate(() => document.fonts.ready);
@@ -960,14 +971,23 @@ test.describe('Régression visuelle des métadonnées de message', () => {
         selection?.addRange(range);
         element.closest('.messages-container')?.dispatchEvent(new MouseEvent('mouseup', { bubbles: true }));
       });
-      const selectionToolbar = page.getByRole('toolbar', { name: 'Selected text actions' });
-      await expect(selectionToolbar).toBeVisible();
+      const selectionToolbar = page.getByRole('toolbar', { name: fr ? 'Actions sur le texte sélectionné' : 'Selected text actions' });
+      await expect(selectionToolbar).toBeInViewport({ ratio: 1 });
+      expect(await page.evaluate(() => window.getSelection()?.toString())).toBe(reply);
       const selectedTop = await page.evaluate(() => window.getSelection()!.getRangeAt(0).getBoundingClientRect().top);
       const toolbarBox = (await selectionToolbar.boundingBox())!;
       expect(toolbarBox.y + toolbarBox.height).toBeLessThanOrEqual(selectedTop);
-      await expect(page).toHaveScreenshot(`message-metadata-${scenario.name}.png`, {
+      if (fr) await page.screenshot({ path: testInfo.outputPath(`${scenario.name}.png`), animations: 'disabled', caret: 'hide' });
+      else await expect(page).toHaveScreenshot(`message-metadata-${scenario.name}.png`, {
         animations: 'disabled', caret: 'hide', maxDiffPixelRatio: 0.02,
       });
+      await writtenFile.click();
+      const reader = page.getByRole('complementary', { name: fr ? 'Lecteur de fichiers' : 'File reader', exact: true });
+      await expect(reader.locator('.file-viewer > header')).toContainText('generated.ts');
+      await expect(reader.locator('.viewer-content')).toContainText('export {};');
+      await expect(page).toHaveURL(address);
+      await expect(attachment).toHaveCount(1);
+      expect(api.requests.some(r => r.method === 'POST' && /^\/api\/agent\/(runs|commands)$/.test(r.path))).toBe(false);
     });
   }
 });
