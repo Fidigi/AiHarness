@@ -697,6 +697,31 @@ async function begin(page: Page, mode: string) {
   return { id: session.id, key, connections };
 }
 
+test('native phone pending queue recall and clear leave the held model running', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const { id, key } = await begin(page, 'plain');
+  const text = 'Review the complete answer — summary';
+  const composer = page.getByRole('textbox', { name: 'Message composer', exact: true });
+  await composer.fill(text);
+  await page.getByRole('button', { name: 'Queue', exact: true }).click();
+  const run = (await state(page, id)).run;
+  const pane = page.getByRole('region', { name: 'Pending agent messages', exact: true });
+  const recall = pane.getByRole('button', { name: text, exact: true });
+  await recall.press('Enter');
+  await expect(composer).toHaveValue(text);
+  await expect(composer).toBeFocused();
+  expect((await state(page, id)).run.steerQueue).toEqual(run.steerQueue);
+  const cleared = page.waitForResponse(r => r.request().method() === 'DELETE' && new URL(r.url()).pathname === `/api/agent/runs/${run.id}/queue`);
+  await pane.getByRole('button', { name: 'Clear queues', exact: true }).press('Enter');
+  expect((await cleared).ok()).toBe(true);
+  await expect(pane).toHaveCount(0);
+  await expect(composer).toHaveValue(text);
+  expect((await state(page, id)).run).toMatchObject({ id: run.id, phase: 'streaming', steerQueue: [], followUpQueue: [] });
+  await gate(key + '-finish');
+  await expect(page.getByText('Canonical reading complete.', { exact: false })).toBeVisible();
+  expect(calls.get(key)).toBe(1);
+});
+
 test('native phone command Stop cancels only the explicit shell command even without its styles', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 844 });
   await page.route('**/assets/command-run-card-*.css', route => route.abort());

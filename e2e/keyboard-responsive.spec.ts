@@ -192,6 +192,49 @@ for (const [locale, width, colorScheme] of [['en', 390, 'light'], ['fr', 320, 'd
   });
 }
 
+for (const [locale, width, colorScheme] of [['fr', 320, 'light'], ['en', 390, 'dark']] as const) test.describe(`pending queue touch ${locale}`, () => {
+  test.use({ viewport: { width, height: 844 }, isMobile: true, hasTouch: true, colorScheme });
+  test('recalls exact text and clears only the pending queue', async ({ page }, testInfo) => {
+    const fr = locale === 'fr', text = fr ? 'Relire la réponse complète — résumé' : 'Review the complete answer — summary';
+    const api = await installMockApi(page, { sessions: [mockSession('queue-touch', 'Worktree review')], holdAgentRun: true });
+    await page.addInitScript(({ locale, colorScheme }) => {
+      localStorage.setItem('ai-harness-locale', locale);
+      localStorage.setItem('ai-harness-preferences-v4', JSON.stringify({ version: 4, filesOpen: false, theme: colorScheme }));
+    }, { locale, colorScheme });
+    await page.goto('/chat/queue-touch?cwd=%2Fworkspace');
+    const composer = page.getByRole('textbox', { name: fr ? 'Zone de rédaction' : 'Message composer', exact: true });
+    await composer.fill('Start the review');
+    await page.getByRole('button', { name: fr ? 'Envoyer' : 'Send', exact: true }).tap();
+    await composer.fill(text);
+    await page.getByRole('button', { name: fr ? 'Ajouter' : 'Queue', exact: true }).tap();
+    const pending = page.getByRole('region', { name: fr ? 'Messages en attente' : 'Pending agent messages', exact: true });
+    const recall = pending.getByRole('button', { name: text, exact: true });
+    const clear = pending.getByRole('button', { name: fr ? 'Vider les files' : 'Clear queues', exact: true });
+    await expect(recall).toBeVisible();
+    await page.screenshot({ path: testInfo.outputPath('pending-queue.png'), animations: 'disabled', caret: 'hide' });
+    for (const action of [recall, clear]) {
+      const target = (await action.boundingBox())!;
+      expect(target.width).toBeGreaterThanOrEqual(44);
+      expect(target.height).toBeGreaterThanOrEqual(44);
+      await expect(action).toBeInViewport({ ratio: 1 });
+    }
+    const queued = api.requests.filter(r => r.method === 'POST' && r.path.endsWith('/queue'));
+    expect(queued).toHaveLength(1);
+    await recall.tap();
+    await expect(composer).toHaveValue(text);
+    await expect(composer).toBeFocused();
+    await expect(recall).toBeVisible();
+    const clearRequest = page.waitForRequest(r => r.method() === 'DELETE' && new URL(r.url()).pathname === queued[0]!.path);
+    await clear.tap();
+    await clearRequest;
+    await expect(pending).toBeHidden();
+    await expect(composer).toHaveValue(text);
+    await expect(page.getByRole('button', { name: fr ? 'Arrêter le modèle' : 'Stop model', exact: true })).toBeVisible();
+    expect(api.requests.filter(r => r.method === 'POST' && r.path.endsWith('/queue'))).toHaveLength(1);
+    expect(api.requests.some(r => r.method === 'POST' && r.path.endsWith('/stop'))).toBe(false);
+  });
+});
+
 test('keeps the complete Stop target clear of the explorer at 320px in French', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 844 });
   await page.addInitScript(() => localStorage.setItem('ai-harness-locale', 'fr'));
