@@ -104,7 +104,7 @@
 }
 
 @media (max-width: 959px) and (min-height: 550px) {
-  .app:has(> .terminal-panel) > .workspace-panel.panel-open:not(.viewer-expanded, .collapsed) { bottom: var(--terminal-dock-height); }
+  .app:has(> .terminal-panel) > :is(.workspace-panel-loading, .workspace-panel.panel-open:not(.viewer-expanded, .collapsed)) { bottom: var(--terminal-dock-height); }
 }
 
 /* Short landscape has width for both workspaces, but not height to stack them. */

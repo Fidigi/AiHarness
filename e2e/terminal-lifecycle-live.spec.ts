@@ -137,7 +137,25 @@ for (const scene of [{ locale: 'en', width: 1280 }, { locale: 'fr', width: 390 }
           await expect(draft).toHaveValue(unsent);
           await expect(page).toHaveURL(address);
           await page.screenshot({ path: testInfo.outputPath('phone-chat-dock-keyboard-restored.png'), animations: 'disabled', caret: 'hide' });
+          let loadingModule: Route | undefined;
+          await page.route(/\/assets\/WorkspacePanel-[^/]+\.js$/, route => { loadingModule = route; });
           await explorer.click();
+          const waiting = page.locator('.workspace-panel-loading');
+          await expect(waiting.getByRole('status')).toBeVisible();
+          await expect.poll(() => Boolean(loadingModule)).toBe(true);
+          try {
+            await page.screenshot({ path: testInfo.outputPath('phone-pending-files-dock.png'), animations: 'disabled', caret: 'hide' });
+            expect((await waiting.boundingBox())!.y + (await waiting.boundingBox())!.height).toBeLessThanOrEqual(dockTop);
+            for (const control of [waiting.getByRole('button', { name: 'Annuler', exact: true }), hide]) {
+              expect(await control.evaluate(element => {
+                const box = element.getBoundingClientRect();
+                return element.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+              })).toBe(true);
+            }
+            expect(reviewReads).toBe(0);
+            expect(await original?.evaluate(element => element.isConnected)).toBe(true);
+            expect(created).toEqual([id]);
+          } finally { await loadingModule!.continue(); }
           const files = page.locator('.workspace-panel.panel-open');
           await expect(files).toBeVisible();
           expect((await files.boundingBox())!.y + (await files.boundingBox())!.height).toBeLessThanOrEqual((await panel.boundingBox())!.y);
