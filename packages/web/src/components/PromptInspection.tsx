@@ -24,8 +24,9 @@ registerFeatureLocaleMessages({
   },
 });
 
-export default function CapabilitiesPanel({ capabilities, displayToolName }: { capabilities: AgentCapabilities; displayToolName: (name: string) => string }) {
+export default function CapabilitiesPanel({ capabilities, displayToolName }: { capabilities?: AgentCapabilities; displayToolName: (name: string) => string }) {
   const { t } = useI18n();
+  if (!capabilities) return <section className="capabilities-panel" role="status">{t('common.loading')}…</section>;
   return <section className="capabilities-panel">
     <details open>
       <summary>{t('chat.systemPrompt')}</summary>

@@ -2209,7 +2209,7 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout }: C
         </nav>
       )}
 
-      {activeTop === 'context' && capabilities && (!capabilities.promptInspection || capabilities.promptInspection.sessionId === currentSession.id) && (
+      {activeTop === 'context' && (!capabilities?.promptInspection || capabilities.promptInspection.sessionId === currentSession.id) && (
         <Suspense fallback={null}><PromptInspection capabilities={capabilities} displayToolName={displayToolName} /></Suspense>
       )}
 

@@ -250,6 +250,10 @@ for (const [locale, theme, width, height] of [
       localStorage.setItem('ai-harness-locale', locale);
       localStorage.setItem('ai-harness-preferences-v4', JSON.stringify({ version: 4, filesOpen: false, theme }));
     }, { locale, theme });
+    let releaseRead!: () => void;
+    const pendingRead = new Promise<void>(resolve => { releaseRead = resolve; });
+    const capabilitiesUrl = '**/api/agent/sessions/context-target/capabilities';
+    await page.route(capabilitiesUrl, async route => { await pendingRead; await route.fallback(); });
     await page.goto('/chat/context-target?cwd=%2Fworkspace');
     const address = page.url();
     const draft = page.getByRole('textbox', { name: fr ? 'Zone de rédaction' : 'Message composer', exact: true });
@@ -257,9 +261,19 @@ for (const [locale, theme, width, height] of [
     const toolbar = page.locator('.chat-toolbar');
     const more = toolbar.getByRole('button', { name: fr ? 'Autres actions de conversation' : 'More conversation actions', exact: true });
     const context = toolbar.getByRole('button', { name: fr ? 'Contexte' : 'Context', exact: true });
+    const read = page.waitForRequest(capabilitiesUrl);
     if (touch) { await more.tap(); await context.tap(); }
     else await context.press('Enter');
+    await read;
+    const loading = page.getByRole('status').filter({ hasText: fr ? /^Chargement…$/ : /^Loading…$/ });
+    try {
+      await page.mouse.move(0, height - 1);
+      await page.screenshot({ path: testInfo.outputPath('context-pending.png'), animations: 'disabled', caret: 'hide' });
+      await expect(loading).toBeVisible();
+      await expect(draft).toHaveValue('Draft — à conserver');
+    } finally { releaseRead(); }
     const panel = page.locator('.capabilities-panel');
+    await expect(loading).toBeHidden();
     await expect(panel.getByText(prompt, { exact: true })).toBeVisible();
     const definition = panel.locator('.tool-definition');
     const summary = definition.locator('summary');
