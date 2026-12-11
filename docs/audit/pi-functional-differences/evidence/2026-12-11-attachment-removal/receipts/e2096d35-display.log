@@ -1,0 +1,14 @@
+
+Running 9 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/keyboard-responsive.spec.ts:244:3 › notice dismissal fr 320 › dismisses the attachment warning without removing the draft or attachment (590ms)
+  ✓  2 [chromium] › e2e/keyboard-responsive.spec.ts:244:3 › notice dismissal en 390 › dismisses the attachment warning without removing the draft or attachment (583ms)
+  ✓  3 [chromium] › e2e/keyboard-responsive.spec.ts:244:3 › notice dismissal en 1440 › dismisses the attachment warning without removing the draft or attachment (583ms)
+  ✓  4 [chromium] › e2e/keyboard-responsive.spec.ts:244:3 › notice dismissal fr 1440 › dismisses the attachment warning without removing the draft or attachment (489ms)
+  ✓  5 [chromium] › e2e/keyboard-responsive.spec.ts:287:3 › attachment removal fr 320 › removes only the selected attachment from the draft (523ms)
+  ✓  6 [chromium] › e2e/keyboard-responsive.spec.ts:287:3 › attachment removal en 390 › removes only the selected attachment from the draft (519ms)
+  ✓  7 [chromium] › e2e/keyboard-responsive.spec.ts:287:3 › attachment removal en 1440 › removes only the selected attachment from the draft (483ms)
+  ✓  8 [chromium] › e2e/keyboard-responsive.spec.ts:287:3 › attachment removal fr 1440 › removes only the selected attachment from the draft (487ms)
+  ✓  9 [chromium] › e2e/keyboard-responsive.spec.ts:321:1 › keeps the complete Stop target clear of the explorer at 320px in French (984ms)
+
+  9 passed (7.3s)

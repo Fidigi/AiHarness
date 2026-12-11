@@ -20,6 +20,8 @@ The explicit shell-command card remains mounted by `ChatView`, which owns the co
 
 Pending-queue Recall and Clear are separate native buttons with 44 CSS px minimum targets on coarse pointers. Recall stages text locally and focuses the composer without removing or sending the item. Clear retains the existing exact run-queue request and does not cancel the run.
 
+Main-composer thumbnails keep individual named removal buttons inside their horizontal scrollport, with 44 × 44 CSS px coarse targets. This removes one attachment ID from the selected draft; dismissing the model's attachment warning is a separate action and neither sends the draft.
+
 ## History and Scroll
 
 - Start with the latest bounded window and fetch older pages with `before`.
