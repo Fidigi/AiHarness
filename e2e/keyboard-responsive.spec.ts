@@ -563,6 +563,19 @@ for (const [locale, width, height, colorScheme] of [
       await page.touchscreen.tap(target.x + 2, target.y + target.height / 2);
     } else await remove.press('Enter');
     await expect(previews.locator('figcaption')).toHaveText(names.slice(0, -1));
+    if (!touch) {
+      await page.screenshot({ path: testInfo.outputPath('attachment-focus.png'), animations: 'disabled', caret: 'hide' });
+      let choosers = 0;
+      page.on('filechooser', () => { choosers++; });
+      for (const name of names.slice(0, -1).reverse()) {
+        await expect(previews.getByRole('button', { name: `${fr ? 'Retirer' : 'Remove'} ${name}`, exact: true })).toBeFocused();
+        await page.keyboard.press('Enter');
+      }
+      await expect(previews).toHaveCount(0);
+      await expect(page.locator('.attach-button')).toBeFocused();
+      expect(choosers).toBe(0);
+      await page.screenshot({ path: testInfo.outputPath('attachment-last-focus.png'), animations: 'disabled', caret: 'hide' });
+    }
     await expect(composer).toHaveValue('Draft — à conserver');
     expect(api.requests.some(r => r.method === 'POST' && /^\/api\/agent\/(runs|commands)$/.test(r.path))).toBe(false);
   });
