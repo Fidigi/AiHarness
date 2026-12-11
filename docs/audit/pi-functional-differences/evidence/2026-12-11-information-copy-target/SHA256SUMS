@@ -1,0 +1,16 @@
+d92909829d94b391d0a19b7cf351e760836fd8c671173eb9ca9d708cef8fb2ba  ./README.md
+5a6f4e3ca28c70b6649a3da1421df5d11779314e61587a189fa7484f31f13b1e  ./baseline.patch
+5f150e543758764eaae06bc084c84215e8c031bd411842ceb4dd2e431af683bc  ./captures/en-390-dark-before.png
+a34b0c2ba0eb39167afd5284e44c56ebf35aefee79e469124ee972e771778e4b  ./captures/fr-320-light-before.png
+c201d4a4e94bfac7579ead5ddfe701e814264f6205e1b6cd3d5a958ed96108d6  ./context-chat.config.ts
+53c234e5e8472b6ac51c1ae1cab3fe06fad053beb8ebfd8977b010655bfdd3c3  ./receipts/2c12a5e3-build.exit
+4da6976cd3fdfd71c2695dce42cd5928e3844c4aa234cf1ef02d3bfc7ead58bd  ./receipts/2c12a5e3-build.log
+53c234e5e8472b6ac51c1ae1cab3fe06fad053beb8ebfd8977b010655bfdd3c3  ./receipts/7081540e-build.exit
+9e7e2f43a9f7f3af27145d8affc37bab2ecded343ced3f49acfaf32e173fab31  ./receipts/7081540e-build.log
+53c234e5e8472b6ac51c1ae1cab3fe06fad053beb8ebfd8977b010655bfdd3c3  ./receipts/8661118a-build.exit
+2ca99aa9ec4c7f2a9d9615a2b60e3ad8b4f8fcc4ba5a62e4cd785df7623e4a0e  ./receipts/8661118a-build.log
+4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865  ./receipts/red.exit
+2bfe676a032487643aa21d05ffd7d8753a66200471fe39d84d8532e01c975ebe  ./receipts/red.log
+5500f8e7dc8c71334cf2977f5a1504c372007a50f4b2ae6cd350cb9b8c7572b0  ./run.sh
+8093a4b730fa07bac05203d40f63a119937c2804e3a00f3d1576992feed124a8  ./settled.config.ts
+f307d28d9a93ee2405443aa3805cf67368038b9ff2c1b0192e90540fffb5b864  ./written-files.config.ts
