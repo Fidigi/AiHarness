@@ -36,7 +36,10 @@ export default function ChildHistoryPanel({ childId, parentId, cwd, reasoningOpe
   return <aside ref={pane} className="side-chat-panel child-history-panel" aria-label={title}>
     <header>
       <div>{childTitle ? <><small>{title}</small><h2 title={childTitle}>{childTitle}</h2></> : <strong>{title}</strong>}</div>
-      {page && <SessionLink sessionId={childId} cwd={cwd}>{t('subagents.open')}</SessionLink>}
+      {page && <SessionLink sessionId={childId} cwd={cwd} aria-label={t('subagents.open')}>
+        <span className="child-details-label">{t('subagents.open')}</span>
+        <span className="child-details-compact">{locale.startsWith('fr') ? 'Détail' : 'Details'}</span>
+      </SessionLink>}
       <button ref={dismiss} onClick={close} aria-label={t('common.close')} title={t('common.close')}><Icon name="close" /></button>
     </header>
     {(before || frame?.position.before || frame?.page?.nextBefore) && <div className="side-history-controls">

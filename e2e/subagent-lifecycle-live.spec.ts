@@ -66,9 +66,17 @@ test('saved child preview shares the side pane without navigating or dispatching
     const preview = family.getByRole('button', { name: 'In panel', exact: true });
     await expect(preview).toHaveAttribute('aria-current', 'true');
     await family.getByRole('button', { name: 'Close', exact: true }).click();
-    await panel.getByRole('button', { name: 'Close', exact: true }).click();
+    await page.setViewportSize({ width: 820, height: 720 });
+    const close = panel.getByRole('button', { name: 'Close', exact: true });
+    await panel.getByRole('link', { name: 'Open details', exact: true }).click({ trial: true });
+    await close.click({ trial: true });
+    await close.press('Enter');
     await expect(panel).toHaveCount(0); await expect(side).toHaveValue('Draft in the side pane');
+    await expect(page.locator('.subagent-toggle')).toBeFocused();
+    await expect(composer).toHaveValue('Draft in the parent');
+    expect(childReads).toHaveLength(0);
     expect(f.frames).toHaveLength(calls);
+    await page.setViewportSize({ width: 1280, height: 720 });
 
     const fork = await f.request(`/api/sessions/${session.id}/fork`, 'POST', { title: 'Ordinary fork' });
     expect(fork.status).toBe(201);

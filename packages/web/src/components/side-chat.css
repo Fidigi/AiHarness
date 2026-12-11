@@ -48,6 +48,14 @@
 .child-history-panel > header h2 { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; font-size: 1rem; }
 .child-history-panel > header a, .child-history-panel button { display: inline-flex; align-items: center; justify-content: center; min-height: 36px; }
 .child-history-panel > header a { color: var(--text-link); font-size: .85rem; }
+.child-details-compact { display: none; }
+@media (760px < width <= 959px) {
+  .child-history-panel > header { flex-wrap: nowrap; }
+  .child-history-panel > header > div { min-width: 0; overflow-wrap: anywhere; }
+  .child-history-panel > header :is(a, button) { flex: none; }
+  .child-details-label { display: none; }
+  .child-details-compact { display: inline; }
+}
 .child-history-panel button { min-width: 36px; border: 1px solid var(--border-control); border-radius: 6px; background: var(--surface-panel); color: var(--text-primary); cursor: pointer; }
 .child-history-panel .side-chat-history article + article { margin-block-start: 1rem; }
 @media (pointer: coarse) {

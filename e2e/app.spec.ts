@@ -218,11 +218,19 @@ for (const [locale, width, theme] of [
     await expect(page).toHaveURL(/\/chat\/notice-family\?cwd=%2Fworkspace$/);
     if (tablet) {
       const files = page.locator('.mobile-files');
+      const details = panel.getByRole('link', { name: fr ? 'Ouvrir le détail' : 'Open details', exact: true });
+      await expect(panel.getByRole('heading', { name: child.title, exact: true })).toBeVisible();
+      await expect(details).toHaveAttribute('href', '/chat/notice-child?cwd=%2Fworkspace');
+      await details.click({ trial: true });
       await files.click({ trial: true });
-      const box = (await close.boundingBox())!, launcher = (await files.boundingBox())!;
+      const box = (await close.boundingBox())!, launcher = (await files.boundingBox())!, link = (await details.boundingBox())!;
       expect(box.x + box.width).toBeLessThanOrEqual(launcher.x);
-      expect(box.width).toBeGreaterThanOrEqual(44);
-      expect(box.height).toBeGreaterThanOrEqual(44);
+      expect(link.x + link.width).toBeLessThanOrEqual(box.x);
+      expect(Math.abs((link.y + link.height / 2) - (box.y + box.height / 2))).toBeLessThan(1);
+      for (const target of [box, link]) {
+        expect(target.width).toBeGreaterThanOrEqual(44);
+        expect(target.height).toBeGreaterThanOrEqual(44);
+      }
       await close.tap();
       await expect(panel).toHaveCount(0);
       await expect(page).toHaveURL(/\/chat\/notice-family\?cwd=%2Fworkspace$/);
