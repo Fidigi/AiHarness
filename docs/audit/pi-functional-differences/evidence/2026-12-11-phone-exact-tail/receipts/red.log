@@ -1,0 +1,22 @@
+SyntaxError: /app/e2e/conversation-live.spec.ts: Identifier 'box' has already been declared. (832:16)
+
+  830 |           await page.screenshot({ path: testInfo.outputPath('pending-phone-dock-return.png'), animations: 'disabled', caret: 'hide' });
+  831 |           const copy = log.locator('.message.assistant').getByRole('button', { name: 'Copier le message', exact: true });
+> 832 |           const box = (await copy.boundingBox())!;
+      |                 ^
+  833 |           expect(box.width).toBeGreaterThanOrEqual(44);
+  834 |           expect(box.height).toBeGreaterThanOrEqual(44);
+  835 |         } else {
+
+   at conversation-live.spec.ts:832
+
+  830 |           await page.screenshot({ path: testInfo.outputPath('pending-phone-dock-return.png'), animations: 'disabled', caret: 'hide' });
+  831 |           const copy = log.locator('.message.assistant').getByRole('button', { name: 'Copier le message', exact: true });
+> 832 |           const box = (await copy.boundingBox())!;
+      |                ^
+  833 |           expect(box.width).toBeGreaterThanOrEqual(44);
+  834 |           expect(box.height).toBeGreaterThanOrEqual(44);
+  835 |         } else {
+    at eval (<anonymous>:1:1)
+Error: No tests found
+
