@@ -1,0 +1,49 @@
+
+Running 2 tests using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✓  1 [chromium] › e2e/terminal-lifecycle-live.spec.ts:11:5 › native PTY lifetime en/1280 › owns Unicode paste, reconnect, exit, expired IDs and independent workspace restoration (5.1s)
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✘  2 [chromium] › e2e/terminal-lifecycle-live.spec.ts:11:5 › native PTY lifetime fr/390 › owns Unicode paste, reconnect, exit, expired IDs and independent workspace restoration (7.1s)
+
+
+  1) [chromium] › e2e/terminal-lifecycle-live.spec.ts:11:5 › native PTY lifetime fr/390 › owns Unicode paste, reconnect, exit, expired IDs and independent workspace restoration 
+
+    Error: expect(locator).toBeFocused() failed
+
+    Locator:  locator('.workspace-panel.panel-open').getByRole('button', { name: 'Restaurer le viewer', exact: true })
+    Expected: focused
+    Received: inactive
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toBeFocused" locator('.workspace-panel.panel-open').getByRole('button', { name: 'Restaurer le viewer', exact: true }) with timeout 5000ms
+      - waiting for locator('.workspace-panel.panel-open').getByRole('button', { name: 'Restaurer le viewer', exact: true })
+        14 × locator resolved to <button aria-pressed="true" data-autofocus="true" aria-label="Restaurer le viewer">…</button>
+           - unexpected value "inactive"
+
+
+      118 |           await expect(files).toHaveClass(/viewer-expanded/);
+      119 |           const restore = files.getByRole('button', { name: 'Restaurer le viewer', exact: true });
+    > 120 |           await expect(restore).toBeFocused();
+          |                                 ^
+      121 |           await expect(files.getByRole('tab', { name: 'review.txt', selected: true })).toBeVisible();
+      122 |           await expect(files.getByText('Keep this line visible', { exact: true })).toBeInViewport({ ratio: 1 });
+      123 |           await page.screenshot({ path: testInfo.outputPath('files-maximized.png'), animations: 'disabled', caret: 'hide' });
+        at /app/e2e/terminal-lifecycle-live.spec.ts:120:33
+
+    Error Context: test-results/terminal-lifecycle-live-na-41553-ndent-workspace-restoration-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/terminal-lifecycle-live-na-41553-ndent-workspace-restoration-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/terminal-lifecycle-live-na-41553-ndent-workspace-restoration-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/terminal-lifecycle-live.spec.ts:11:5 › native PTY lifetime fr/390 › owns Unicode paste, reconnect, exit, expired IDs and independent workspace restoration 
+  1 passed (24.4s)

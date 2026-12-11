@@ -1,0 +1,18 @@
+
+Running 13 tests using 1 worker
+
+  ✓   1 [chromium] › e2e/terminal-controls.spec.ts:69:3 › native terminal touch controls › owns one-shot modifiers and cursor modes without blurring the terminal or duplicating touch input (1.6s)
+  ✓   2 [chromium] › e2e/terminal-controls.spec.ts:99:3 › native terminal touch controls › disables pending/disconnected/exited input and clears stale one-shot intent on recovery (2.5s)
+  ✓   3 [chromium] › e2e/terminal-controls.spec.ts:117:3 › native terminal touch controls › keeps the same live xterm through terminal-only theme changes and viewport/keyboard geometry (936ms)
+  ✓   4 [chromium] › e2e/terminal-controls.spec.ts:145:1 › optional denied storage and genuine peer storage events do not restart a terminal (857ms)
+  ✓   5 [chromium] › e2e/terminal-controls.spec.ts:175:1 › aligns the open terminal with chat on both sides of the sidebar breakpoint (774ms)
+  ✓   6 [chromium] › e2e/terminal-controls.spec.ts:192:3 › current terminal strip fr 320 › reveals only the current terminal strip after narrowing (962ms)
+  ✓   7 [chromium] › e2e/terminal-controls.spec.ts:192:3 › current terminal strip en 390 › reveals only the current terminal strip after narrowing (983ms)
+  ✓   8 [chromium] › e2e/terminal-controls.spec.ts:192:3 › current terminal strip en 1440 › reveals only the current terminal strip after narrowing (950ms)
+  ✓   9 [chromium] › e2e/terminal-controls.spec.ts:192:3 › current terminal strip fr 1440 › reveals only the current terminal strip after narrowing (964ms)
+  ✓  10 [chromium] › e2e/terminal-controls.spec.ts:248:5 › en terminal dark 390 › independent native terminal presentation, persistence, contrast and focus (3.0s)
+  ✓  11 [chromium] › e2e/terminal-controls.spec.ts:248:5 › fr terminal light 390 › independent native terminal presentation, persistence, contrast and focus (2.9s)
+  ✓  12 [chromium] › e2e/terminal-controls.spec.ts:248:5 › en terminal light 1440 › independent native terminal presentation, persistence, contrast and focus (2.3s)
+  ✓  13 [chromium] › e2e/terminal-controls.spec.ts:248:5 › fr terminal dark 1440 › independent native terminal presentation, persistence, contrast and focus (2.3s)
+
+  13 passed (23.1s)
