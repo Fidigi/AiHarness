@@ -86,6 +86,120 @@ test('aligns the desktop composer with the reading column without stretching the
   expect(api.requests.some(request => request.method === 'PATCH' || request.path === '/api/agent/runs' && request.method === 'POST')).toBe(false);
 });
 
+for (const [locale, theme, width, height] of [
+  ['fr', 'light', 320, 640], ['en', 'dark', 390, 844],
+  ['en', 'light', 1440, 900], ['fr', 'dark', 1440, 900],
+] as const) test.describe(`complete conversation toolbar ${locale}/${width}`, () => {
+  const phone = width < 960, fr = locale === 'fr';
+  test.use({ viewport: { width, height }, hasTouch: phone, isMobile: phone });
+  test('traverses named commands and replaces the owned top panel without dispatch', async ({ page }, testInfo) => {
+    const id = 'toolbar-current';
+    const previous = mockSession('toolbar-before', 'Before');
+    const current = mockSession(id, 'Toolbar review', Array.from({ length: 10 }, (_, index) => ({
+      role: index % 2 ? 'assistant' as const : 'user' as const, content: `Toolbar entry ${index + 1}`,
+    })));
+    const next = mockSession('toolbar-after', 'After');
+    const api = await installMockApi(page, { sessions: [previous, current, next],
+      capabilities: { systemPrompt: 'Read only', tools: [] } });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.addInitScript(({ locale, theme }) => {
+      localStorage.setItem('ai-harness-locale', locale);
+      localStorage.setItem('ai-harness-preferences-v4', JSON.stringify({ version: 4, filesOpen: false, theme }));
+    }, { locale, theme });
+    const route = (sessionId: string) => `/chat/${sessionId}?cwd=%2Fworkspace`;
+    await page.goto(route(id));
+    const address = page.url();
+    const draft = page.getByRole('textbox', { name: fr ? 'Zone de rédaction' : 'Message composer', exact: true });
+    await draft.fill('Draft — à conserver');
+    const toolbar = page.locator('.chat-toolbar');
+    const familyName = fr ? 'Famille de conversations' : 'Conversation family';
+    const family = toolbar.getByRole('button', { name: new RegExp(`^${familyName} · `) });
+    const more = toolbar.getByRole('button', { name: fr ? 'Autres actions de conversation' : 'More conversation actions', exact: true });
+    const actions = toolbar.getByRole('navigation', { name: fr ? 'Actions de conversation' : 'Conversation actions', includeHidden: true });
+    const labels = fr ? ['Conversation précédente', 'Conversation suivante', 'Chats latéraux', 'Branches', 'Contexte', 'Informations', 'Carte de la conversation']
+      : ['Previous conversation', 'Next conversation', 'Side chats', 'Branches', 'Context', 'Information', 'Conversation map'];
+    const commands = labels.map(name => actions.getByRole('button', { name, exact: true, includeHidden: true }));
+    await family.focus();
+    if (phone) {
+      await page.keyboard.press('Tab');
+      await expect(more).toBeFocused();
+      await page.keyboard.press('Enter');
+      await expect(more).toHaveAttribute('aria-expanded', 'true');
+    }
+    await expect(actions.getByRole('button')).toHaveCount(7);
+    for (const [index, control] of commands.entries()) {
+      await page.keyboard.press('Tab');
+      await expect(control, labels[index]).toBeFocused();
+      await expect(control).toBeEnabled();
+      if (phone) {
+        const box = (await control.boundingBox())!;
+        expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
+        expect(await control.locator('.conversation-action-label').textContent()).toBe(labels[index]);
+      } else {
+        await expect(page.locator('.icon-control-hint')).toHaveText(labels[index]!);
+      }
+    }
+    await page.screenshot({ path: testInfo.outputPath('toolbar-names.png'), animations: 'disabled', caret: 'hide' });
+    if (phone) {
+      await page.keyboard.press('Escape');
+      await expect(more).toHaveAttribute('aria-expanded', 'false');
+      await expect(more).toBeFocused();
+    }
+    const activate = async (control: typeof family) => {
+      if (phone) {
+        await more.tap();
+        expect(await control.evaluate(element => {
+          const box = element.getBoundingClientRect();
+          return element.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+        })).toBe(true);
+        await control.tap();
+        await expect(more).toHaveAttribute('aria-expanded', 'false');
+      } else await control.press('Enter');
+    };
+    const branches = page.getByRole('navigation', { name: labels[3], exact: true });
+    const context = page.getByRole('region', { name: labels[4], exact: true });
+    const info = page.getByRole('complementary', { name: labels[5], exact: true });
+    const map = page.getByRole('complementary', { name: labels[6], exact: true });
+    const familyPanel = page.getByRole('complementary', { name: familyName, exact: true });
+    const panels = [branches, context, info, map, familyPanel];
+    for (const [index, panel] of panels.entries()) {
+      if (index === 4) {
+        if (phone) await family.tap(); else await family.press('Enter');
+        await expect(family).toHaveAttribute('aria-expanded', 'true');
+      } else {
+        await activate(commands[index + 3]!);
+        const label = labels[index + 3]!;
+        if (phone) await expect(more).toHaveAccessibleDescription(`${fr ? 'Panneau ouvert :' : 'Open panel:'} ${label}`);
+      }
+      if (!phone) {
+        for (const [peer, control] of commands.slice(3).entries()) {
+          await expect(control).toHaveAttribute('aria-expanded', String(peer === index));
+        }
+      }
+      await expect(panel).toBeVisible();
+      for (const peer of panels) if (peer !== panel) await expect(peer).toHaveCount(0);
+      await expect(page).toHaveURL(address);
+    }
+    await page.keyboard.press('Escape');
+    await expect(familyPanel).toHaveCount(0);
+    await activate(commands[2]!);
+    const side = page.getByRole('complementary', { name: labels[2], exact: true });
+    await expect(side).toBeVisible();
+    await expect(commands[2]!).toHaveAttribute('aria-expanded', 'true');
+    const closeSide = side.getByRole('button', { name: fr ? 'Fermer le panneau latéral' : 'Close side chat panel', exact: true });
+    if (phone) await closeSide.tap(); else await closeSide.press('Enter');
+    await expect(side).toHaveCount(0);
+    await expect(commands[2]!).toHaveAttribute('aria-expanded', 'false');
+    await expect(draft).toHaveValue('Draft — à conserver');
+    await activate(commands[0]!);
+    await expect(page).toHaveURL(new URL(route(previous.id), address).href);
+    await activate(commands[1]!);
+    await expect(page).toHaveURL(address);
+    await expect(draft).toHaveValue('Draft — à conserver');
+    expect(api.requests.some(request => request.method !== 'GET' && /^\/api\/(agent\/(runs|commands)|sessions\/[^/]+\/side-chats)(\/|$)/.test(request.path))).toBe(false);
+  });
+});
+
 for (const [locale, theme, width, height, touch] of [
   ['fr', 'light', 1024, 768, true], ['en', 'dark', 1180, 820, true],
   ['en', 'light', 1440, 900, false], ['fr', 'dark', 1440, 900, false],
