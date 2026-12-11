@@ -1,0 +1,11 @@
+
+Running 4 tests using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✓  1 [chromium] › e2e/conversation-live.spec.ts:729:3 › native Information download fr/320 › tabs to the owned history download without sending the draft (1.7s)
+  ✓  2 [chromium] › e2e/conversation-live.spec.ts:729:3 › native Information download en/390 › tabs to the owned history download without sending the draft (1.5s)
+  ✓  3 [chromium] › e2e/conversation-live.spec.ts:729:3 › native Information download en/1440 › tabs to the owned history download without sending the draft (1.5s)
+  ✓  4 [chromium] › e2e/conversation-live.spec.ts:729:3 › native Information download fr/1440 › tabs to the owned history download without sending the draft (2.3s)
+
+  4 passed (19.6s)
