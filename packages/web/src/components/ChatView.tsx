@@ -1,4 +1,4 @@
-import { Fragment, lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, lazy, Suspense, useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useEscapeLayer } from '../hooks/useEscapeLayer';
 import type { CSSProperties, FormEvent, KeyboardEvent, ReactNode } from 'react';
 import { parseShellCommandInput } from '@ai-harness/core/shell-input';
@@ -522,7 +522,6 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout }: C
   const pendingSessionScroll = useRef<SessionScrollPosition | undefined>(undefined);
   const latestSessionScroll = useRef<{ cwd: string; sessionId: string; position: SessionScrollPosition } | undefined>(undefined);
   const scrollSaveTimer = useRef<number | undefined>(undefined);
-  const requestedHistoryTarget = useRef<string | undefined>(undefined);
   const requestedScrollTarget = useRef<string | undefined>(undefined);
   const lastScrolledTarget = useRef<string | undefined>(undefined);
   const imageInputRef = useRef<HTMLInputElement>(null);
@@ -655,7 +654,6 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout }: C
     nearBottomRef.current = startsNearBottom;
     previousMessageCount.current = currentSession?.messages.length ?? 0;
     readingTail.current = lastMessageId;
-    requestedHistoryTarget.current = undefined;
     requestedScrollTarget.current = undefined;
     setNearBottom(startsNearBottom);
     setUnseenMessages(0);
@@ -796,24 +794,20 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout }: C
     }
   }, [currentSession?.messages, interactionView, messageVirtualizer, nearBottom, targetMessageId, targetMessageLoaded, virtualized]);
 
+  // Presentation language must not retire an in-flight read for the same address.
+  const reportHistoryTargetFailure = useEffectEvent((error?: string) => setNotice(error || t('chat.historyLoadFailed')));
   useEffect(() => {
     if (!id || id.startsWith('draft:') || !currentSession || !targetMessageId || targetMessageLoaded) return;
-    const requestKey = `${interactionView}:${targetMessageId}`;
-    if (requestedHistoryTarget.current === requestKey) return;
-    requestedHistoryTarget.current = requestKey;
     const controller = new AbortController();
     setLoadingHistory(true);
     void getSessionMessages(id, { around: targetMessageId, limit: 80, signal: controller.signal }).then(result => {
       if (controller.signal.aborted || interactionAddressRef.current !== interactionView) return;
       if (result.success && result.data) mergeMessagePage(id, result.data);
-      else {
-        requestedHistoryTarget.current = undefined;
-        setNotice(result.error || t('chat.historyLoadFailed'));
-      }
+      else reportHistoryTargetFailure(result.error);
       setLoadingHistory(false);
     });
     return () => controller.abort();
-  }, [currentSession?.id, id, interactionView, mergeMessagePage, t, targetMessageId, targetMessageLoaded]);
+  }, [currentSession?.id, id, interactionView, mergeMessagePage, targetMessageId, targetMessageLoaded]);
 
   useEffect(() => {
     const saved = pendingSessionScroll.current;
