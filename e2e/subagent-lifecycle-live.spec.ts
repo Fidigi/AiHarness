@@ -5,6 +5,10 @@ import { subagentServer } from '../tests/fixtures/web06-subagents';
 import { selectSubagentProfile } from './fixtures/settings-navigation';
 
 test('saved child preview shares the side pane without navigating or dispatching a second run', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.addInitScript(() => {
+    localStorage.setItem('ai-harness-preferences-v4', JSON.stringify({ version: 4, filesOpen: false }));
+  });
   const f = await subagentServer();
   try {
     await f.trustAndLoad();
@@ -36,6 +40,24 @@ test('saved child preview shares the side pane without navigating or dispatching
     await expect(reply.getByRole('status')).toHaveText('Message copied.');
     await expect(copy).toBeFocused();
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('CHILD_RESULT_é😀');
+    const childReads: URL[] = [];
+    page.on('request', request => {
+      const target = new URL(request.url());
+      if (target.pathname === `/api/sessions/${child.childSessionId}/messages`) childReads.push(target);
+    });
+    const notice = page.locator('.pwa-status');
+    await page.context().setOffline(true);
+    try {
+      await expect(notice).toContainText('Offline');
+      const box = (await panel.boundingBox())!;
+      expect(box.y + box.height).toBeLessThanOrEqual((await notice.boundingBox())!.y);
+      await copy.click({ trial: true });
+      await expect(copy).toBeFocused();
+      await expect(reply.getByRole('status')).toHaveText('Message copied.');
+    } finally { await page.context().setOffline(false); }
+    await expect(notice).toHaveCount(0);
+    await expect(copy).toBeFocused();
+    expect(childReads).toHaveLength(0);
     await expect(panel.getByRole('textbox')).toHaveCount(0); await expect(side).toHaveCount(0);
     await expect(page).toHaveURL(address); await expect(composer).toHaveValue('Draft in the parent');
     await page.locator('.subagent-toggle').click();
@@ -56,11 +78,7 @@ test('saved child preview shares the side pane without navigating or dispatching
     expect((await page.request.post(f.base() + '/api/auth/login', { data: { token: f.admin } })).ok()).toBe(true);
     await reserveReadBudget(page.request, f.base());
     const coldAddress = `${f.base()}/chat/${session.id}?cwd=${encodeURIComponent(f.cwd)}`;
-    const childReads: URL[] = [];
-    page.on('request', request => {
-      const target = new URL(request.url());
-      if (target.pathname === `/api/sessions/${child.childSessionId}/messages`) childReads.push(target);
-    });
+    childReads.length = 0;
     await page.goto(coldAddress);
     await composer.fill('Draft after restart');
     await page.locator('.subagent-toggle').click();

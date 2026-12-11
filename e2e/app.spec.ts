@@ -151,6 +151,50 @@ for (const [locale, width, theme] of [
     await expect(page).toHaveURL(address);
     expect(api.requests.some(request => request.method === 'POST' && /\/api\/agent\/runs(?:\/.*)?$/.test(request.path))).toBe(false);
   });
+  test('keeps the loaded child history above the offline notice', async ({ context, page }, testInfo) => {
+    const fr = locale === 'fr', text = fr ? 'Réponse de l’agent enfant.' : 'Saved child reply.';
+    const parent = mockSession('notice-family', 'Checkout review');
+    const child = { ...mockSession('notice-child', 'Independent review', [{ role: 'assistant', content: text }]),
+      parentId: parent.id, metadata: { subagent: true } };
+    const api = await installMockApi(page, { sessions: [parent, child] });
+    let reads = 0;
+    await page.route('**/api/sessions/notice-child/messages?*', route => {
+      reads++;
+      const params = new URL(route.request().url()).searchParams;
+      expect(params.get('expectedCwd')).toBe(parent.cwd);
+      expect(params.get('expectedParentId')).toBe(parent.id);
+      return route.fulfill({ json: { source: { id: child.id, title: child.title, cwd: parent.cwd }, messages: child.messages } });
+    });
+    await page.addInitScript(({ locale, theme }) => {
+      localStorage.setItem('ai-harness-locale', locale);
+      localStorage.setItem('ai-harness-preferences-v4', JSON.stringify({ version: 4, filesOpen: false, sidebarVisible: locale === 'en', theme }));
+    }, { locale, theme });
+    await page.goto('/chat/notice-family?cwd=%2Fworkspace');
+    await page.locator('.subagent-toggle').click();
+    await page.getByRole('button', { name: child.title, exact: true }).click();
+    const panel = page.getByRole('complementary', { name: fr ? 'Historique de l’agent enfant' : 'Child agent history', exact: true });
+    const close = panel.getByRole('button', { name: fr ? 'Fermer' : 'Close', exact: true });
+    const reply = panel.getByRole('log').getByText(text, { exact: true });
+    await expect(reply).toBeInViewport({ ratio: 1 });
+    await expect(close).toBeFocused();
+    await context.setOffline(true);
+    const notice = page.locator('.pwa-status');
+    try {
+      await expect(notice).toContainText(fr ? 'Hors ligne' : 'Offline');
+      await page.screenshot({ path: testInfo.outputPath('child-offline.png'), animations: 'disabled', caret: 'hide' });
+      const box = (await panel.boundingBox())!;
+      expect(box.y + box.height).toBeLessThanOrEqual((await notice.boundingBox())!.y);
+      await expect(reply).toBeInViewport({ ratio: 1 });
+      await expect(close).toBeFocused();
+      await close.click({ trial: true });
+    } finally { await context.setOffline(false); }
+    await expect(notice).toHaveCount(0);
+    await expect(close).toBeFocused();
+    await expect(reply).toBeVisible();
+    await expect(page).toHaveURL(/\/chat\/notice-family\?cwd=%2Fworkspace$/);
+    expect(reads).toBe(1);
+    expect(api.requests.some(request => request.method !== 'GET' && /\/runs(?:\/|$)/.test(request.path))).toBe(false);
+  });
 });
 
 test.describe('Application shell', () => {
