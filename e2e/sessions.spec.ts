@@ -63,7 +63,7 @@ for (const [locale, width, theme] of [
     const close = map.getByRole('button', { name: fr ? 'Fermer' : 'Close', exact: true });
     const latest = map.getByRole('button', { name: fr ? 'Messages récents' : 'Latest messages', exact: true });
     const download = map.getByRole('link', { name: fr ? 'Télécharger l’historique complet' : 'Download full history', exact: true });
-    const entry = map.locator('.minimap-entry').nth(1);
+    const entry = map.locator('.minimap-entry').nth(2);
     await expect(download).toHaveAttribute('href', '/api/sessions/map-targets/export?format=json');
     await expect(download).toHaveAttribute('download', '');
     await page.screenshot({ path: testInfo.outputPath('map.png'), animations: 'disabled', caret: 'hide' });
@@ -76,8 +76,16 @@ for (const [locale, width, theme] of [
       }
     }
     if (touch) await entry.tap(); else await entry.press('Enter');
-    await expect(page).toHaveURL(/#map-targets-message-2$/);
-    await expect(page.locator('#map-targets-message-2')).toBeInViewport();
+    await expect(page).toHaveURL(/#map-targets-message-3$/);
+    const anchor = page.locator('#map-targets-message-3');
+    await expect(anchor).toBeInViewport();
+    if (!touch) {
+      const text = anchor.getByText(fr ? 'Note de vérification 3' : 'Review note 3', { exact: true });
+      await expect.poll(() => text.evaluate(element => {
+        const box = element.getBoundingClientRect();
+        return element.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+      })).toBe(true);
+    }
     if (touch) await latest.tap(); else await latest.press('Enter');
     await expect(page).toHaveURL(/\/chat\/map-targets\?cwd=%2Fworkspace$/);
     await close.press('Enter');
