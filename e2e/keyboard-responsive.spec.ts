@@ -262,10 +262,11 @@ for (const [locale, theme, width, height] of [
     const toolbar = page.locator('.chat-toolbar');
     const more = toolbar.getByRole('button', { name: fr ? 'Autres actions de conversation' : 'More conversation actions', exact: true });
     const context = toolbar.getByRole('button', { name: fr ? 'Contexte' : 'Context', exact: true });
-    const openContext = async () => {
-      if (touch) { await more.tap(); await context.tap(); }
-      else await context.press('Enter');
+    const openPanel = async (control: typeof context) => {
+      if (touch) { await more.tap(); await control.tap(); }
+      else await control.press('Enter');
     };
+    const openContext = () => openPanel(context);
     const read = page.waitForRequest(capabilitiesUrl);
     await openContext();
     await read;
@@ -379,6 +380,35 @@ for (const [locale, theme, width, height] of [
     })).toBe(true);
     await page.screenshot({ path: testInfo.outputPath('context-recovered.png'), animations: 'disabled', caret: 'hide' });
     expect(attempts).toEqual(['GET', 'GET']);
+    await panel.press('Escape');
+    await expect(panel).toHaveCount(0);
+    const staleDiagnostic = 'Retired Context read must stay silent.';
+    let releaseStale!: () => void;
+    const staleRead = new Promise<void>(resolve => { releaseStale = resolve; });
+    await page.route(capabilitiesUrl, async route => {
+      attempts.push(route.request().method());
+      await staleRead;
+      await route.fulfill({ status: 503, json: { error: staleDiagnostic } });
+    }, { times: 1 });
+    const lateResponse = page.waitForResponse(response => response.url().endsWith('/context-target/capabilities') && response.status() === 503);
+    const infoName = fr ? 'Informations' : 'Information';
+    const info = page.getByRole('complementary', { name: infoName, exact: true });
+    const exportLink = info.getByRole('link');
+    const exportHref = '/api/sessions/context-target/export?format=json';
+    try {
+      await openContext();
+      await expect(loading).toBeVisible();
+      await openPanel(toolbar.getByRole('button', { name: infoName, exact: true }));
+      await expect(exportLink).toHaveAttribute('href', exportHref);
+      await expect(panel).toHaveCount(0);
+    } finally { releaseStale(); }
+    expect(await (await lateResponse).finished()).toBeNull();
+    await page.screenshot({ path: testInfo.outputPath('context-replaced-by-information.png'), animations: 'disabled', caret: 'hide' });
+    await expect(exportLink).toHaveAttribute('href', exportHref);
+    await expect(page.getByText(staleDiagnostic, { exact: true })).toHaveCount(0);
+    await expect(panel).toHaveCount(0);
+    expect(attempts).toEqual(['GET', 'GET', 'GET']);
+    expect(api.requests.filter(request => request.method === 'GET' && request.path === '/api/sessions/context-target/info')).toHaveLength(1);
     await expect(page).toHaveURL(address);
     await expect(draft).toHaveValue('Draft — à conserver');
     expect(api.requests.some(request => request.method === 'POST' && /^\/api\/agent\/(runs|commands)$/.test(request.path))).toBe(false);
