@@ -1,0 +1,39 @@
+
+Running 2 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/files.spec.ts:413:3 › reader frontmatter target fr 844 › opens the current Markdown metadata without rereading the file (993ms)
+  ✘  2 [chromium] › e2e/files.spec.ts:413:3 › reader frontmatter target en 896 › opens the current Markdown metadata without rereading the file (5.9s)
+
+
+  1) [chromium] › e2e/files.spec.ts:413:3 › reader frontmatter target en 896 › opens the current Markdown metadata without rereading the file 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: true
+    Received: false
+
+    Call Log:
+    - Timeout 5000ms exceeded while waiting on the predicate
+
+      474 |       await page.mouse.wheel(0, 800);
+      475 |       await expect.poll(() => scroller.evaluate(element => element.scrollTop)).toBeGreaterThan(before);
+    > 476 |       await expect.poll(markerFits).toBe(true);
+          |                                     ^
+      477 |       await page.screenshot({ path: testInfo.outputPath('frontmatter-tail.png'), animations: 'disabled', caret: 'hide' });
+      478 |       await expect(summary).toBeFocused();
+      479 |       await page.setViewportSize({ width: 390, height: 844 });
+        at /app/e2e/files.spec.ts:476:37
+
+    Error Context: test-results/files-reader-frontmatter-t-87d3e--without-rereading-the-file-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/files-reader-frontmatter-t-87d3e--without-rereading-the-file-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/files-reader-frontmatter-t-87d3e--without-rereading-the-file-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/files.spec.ts:413:3 › reader frontmatter target en 896 › opens the current Markdown metadata without rereading the file 
+  1 passed (9.4s)

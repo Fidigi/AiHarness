@@ -1,0 +1,26 @@
+# Read the exact expanded Markdown metadata in short landscape
+
+**Frozen test candidate:** `228e7bb0eae0bc29e68695c81cc58dd47ef60d02`; test image `sha256:ea3db1ef4d18b32cbf55fb3234ed2f37acf0b348049dcf43192b478bce95c3c3`. VIS-05, VIS-09, VIS-10 and QA-01 remain PARTIAL. The [wrapped frontmatter](../2026-12-11-frontmatter-wrap/README.md) and [short landscape source](../2026-12-11-short-reader/README.md) were previously covered separately. No production or golden changes; [all 140 emitted paths and SHA-256 digests](./receipts/web-manifest-comparison.txt) match `878e11b1`.
+
+## Verification
+
+- In the existing intercepted `e2e/files.spec.ts` scenario, a touch tap opens the native FR/EN disclosure with a 44 × 44 CSS px minimum target. The long literal YAML matches the fixture text exactly, wraps without horizontal overflow, and initially requires vertical scrolling to expose `finÉté`. Actual Chromium wheel steps over `.viewer-content` move its own scroll position. A text range certifies all of the final marker fits in the visible reader rectangle; this is not a swipe or AT test.
+- The explorer remains beside the reader. Rotation to 390 × 844 preserves the same selected `README.md` tab, open disclosure, exact YAML, summary focus, draft and address; exactly one intercepted file-content GET, no browser run/command POST. The summary can scroll out of sight before rotation: focus retention is not a sticky summary or automatic focus reveal claim.
+- Frozen [build within unchanged budget](./receipts/228e7bb0-build.log), [typecheck](./receipts/228e7bb0-typecheck.exit), [10 display cases in the separate sequential command](./receipts/228e7bb0-display-sequential.log), [10 reader neighbors](./receipts/228e7bb0-neighbors.exit), [15 source/HTTP cases](./receipts/228e7bb0-owners.exit), [four emitted Server previews](./receipts/228e7bb0-native.exit), and [16 no-update visuals](./receipts/228e7bb0-visual.exit) passed. The native preview command uses disposable Git but covers neighboring document types, not this intercepted YAML rotation.
+
+## Independent failed receipts
+
+- The [first test overlay](./receipts/probe.log) on `878e11b1` used one 800 px wheel step: FR passed; EN reached a scrolled position but did not satisfy the marker oracle. `9cbcff5f` used 12 measured 32 px wheel steps instead; [FR and eight controls passed but EN failed](./receipts/9cbcff5f-display.log). The [EN diagnostic](./receipts/diagnostic.log) measured scrollTop 384 px, marker bottom 292.734375 vs reader bottom 263.8125. [Image](./captures/en-dark-896-short-scroll-diagnostic.png). The final synthetic gesture stops when the marker fits, within 16 steps; product budgets and timeouts are unchanged.
+- `9cbcff5f` had a [separate native preview worker SIGSEGV](./receipts/9cbcff5f-native.log): three cases passed, EN desktop failed before reporting its body. The first [frozen `228e7bb0` display command](./receipts/228e7bb0-display.log) had six passes plus four worker failures (`Cannot access 'CDCToken' before initialization` and two SIGSEGV reports); no assertion result for the two landscape metadata cases. The separate sequential command on the same image passed all ten, with one worker and zero retries in both commands. This does not turn the initial commands green or diagnose the native exits.
+
+## Visual review
+
+| Profile | Native Web paint with intercepted file API | Finding |
+| --- | --- | --- |
+| FR/light 844 × 390 | [Open](./captures/fr-light-844-open.png) → [tail](./captures/fr-light-844-tail.png) | The named disclosure sits above the wrapped YAML. Scrolling reveals the full accented marker while the explorer and reader footer stay mounted. |
+| EN/dark 896 × 320 | [Open](./captures/en-dark-896-open.png) → [tail](./captures/en-dark-896-tail.png) | Initially there is room for the disclosure and first line, not the long value. The marker fits fully after scrolling; the adjacent file tree, exact draft and reader controls remain distinct. |
+| Existing controls | [FR/light 320](./captures/control-fr-light-320.png), [EN/dark 390](./captures/control-en-dark-390.png), [EN/light 1440](./captures/control-en-light-1440.png), [FR/dark 1440](./captures/control-fr-dark-1440.png) | Portrait stacks explorer/reader; desktop puts the explorer in the sidebar and retains the native disclosure above the Markdown body. Short fixture tails remain visible in all four. |
+
+Pinned Pi Web `0.21.0` [phone light](../2026-12-06/pi-web/captures/mobile-light-files.png), [phone dark](../2026-12-06/pi-web/captures-remaining-profile/mobile-dark-files.png), [desktop light](../2026-12-06/pi-web/captures/desktop-light-files.png), and [desktop dark](../2026-12-06/pi-web/captures/desktop-dark-files.png) show a compact source/preview header without a matched long YAML disclosure or landscape rotation. AiHarness retains its native read-only preview and distinct explorer. Docked landscape YAML, tab-only scrolling, and physical input remain outside this lot.
+
+Build from the frozen archive with pinned offline PlantUML, `make build-test IMAGE_TEST=ai-harness:v013-228e7bb0 PLANTUML_OFFLINE=1` and `make typecheck`. See [commands](./run.sh), [display config](./written-files.config.ts) and [checksums](./SHA256SUMS). The separate display command used the same `reader frontmatter target|short landscape reader` filter after the other lanes finished.

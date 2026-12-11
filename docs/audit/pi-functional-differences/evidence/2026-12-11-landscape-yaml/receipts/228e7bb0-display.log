@@ -1,0 +1,54 @@
+
+Running 10 tests using 1 worker
+
+/app/node_modules/playwright-core/lib/coreBundle.js:13
+    throw err = [e], e;
+    ^
+
+ReferenceError: Cannot access 'CDCToken' before initialization
+    at packages/isomorphic/cssTokenizer.ts (/app/node_modules/playwright-core/lib/coreBundle.js:1785:14)
+    at __init (/app/node_modules/playwright-core/lib/coreBundle.js:11:58)
+    at packages/isomorphic/cssParser.ts (/app/node_modules/playwright-core/lib/coreBundle.js:2311:5)
+    at __init (/app/node_modules/playwright-core/lib/coreBundle.js:11:58)
+    at packages/isomorphic/selectorParser.ts (/app/node_modules/playwright-core/lib/coreBundle.js:2684:5)
+    at __init (/app/node_modules/playwright-core/lib/coreBundle.js:11:58)
+    at packages/isomorphic/locatorGenerators.ts (/app/node_modules/playwright-core/lib/coreBundle.js:2947:5)
+    at __init (/app/node_modules/playwright-core/lib/coreBundle.js:11:58)
+    at packages/isomorphic/index.ts (/app/node_modules/playwright-core/lib/coreBundle.js:6856:5)
+    at __init (/app/node_modules/playwright-core/lib/coreBundle.js:11:58)
+
+Node.js v24.15.0
+  ✘   1 [chromium] › e2e/files.spec.ts:413:3 › reader frontmatter target fr 320 › opens the current Markdown metadata without rereading the file (0ms)
+  ✘   2 [chromium] › e2e/files.spec.ts:413:3 › reader frontmatter target en 390 › opens the current Markdown metadata without rereading the file (0ms)
+  ✘   3 [chromium] › e2e/files.spec.ts:413:3 › reader frontmatter target fr 844 › opens the current Markdown metadata without rereading the file (0ms)
+  ✘   4 [chromium] › e2e/files.spec.ts:413:3 › reader frontmatter target en 896 › opens the current Markdown metadata without rereading the file (0ms)
+  ✓   5 [chromium] › e2e/files.spec.ts:413:3 › reader frontmatter target en 1440 › opens the current Markdown metadata without rereading the file (1.0s)
+  ✓   6 [chromium] › e2e/files.spec.ts:413:3 › reader frontmatter target fr 1440 › opens the current Markdown metadata without rereading the file (802ms)
+  ✓   7 [chromium] › e2e/files.spec.ts:503:3 › short landscape reader fr 844 › keeps source readable with its explorer and preserves the exact file and draft (869ms)
+  ✓   8 [chromium] › e2e/files.spec.ts:503:3 › short landscape reader en 896 › keeps source readable with its explorer and preserves the exact file and draft (1.0s)
+  ✓   9 [chromium] › e2e/files.spec.ts:503:3 › short landscape reader en 1440 › keeps source readable with its explorer and preserves the exact file and draft (573ms)
+  ✓  10 [chromium] › e2e/files.spec.ts:503:3 › short landscape reader fr 1440 › keeps source readable with its explorer and preserves the exact file and draft (615ms)
+
+
+  1) [chromium] › e2e/files.spec.ts:413:3 › reader frontmatter target fr 320 › opens the current Markdown metadata without rereading the file 
+
+    Error: worker process exited unexpectedly (code=1, signal=null)
+
+  2) [chromium] › e2e/files.spec.ts:413:3 › reader frontmatter target en 390 › opens the current Markdown metadata without rereading the file 
+
+    Error: worker process exited unexpectedly (code=1, signal=null)
+
+  3) [chromium] › e2e/files.spec.ts:413:3 › reader frontmatter target fr 844 › opens the current Markdown metadata without rereading the file 
+
+    Error: worker process exited unexpectedly (code=null, signal=SIGSEGV)
+
+  4) [chromium] › e2e/files.spec.ts:413:3 › reader frontmatter target en 896 › opens the current Markdown metadata without rereading the file 
+
+    Error: worker process exited unexpectedly (code=null, signal=SIGSEGV)
+
+  4 failed
+    [chromium] › e2e/files.spec.ts:413:3 › reader frontmatter target fr 320 › opens the current Markdown metadata without rereading the file 
+    [chromium] › e2e/files.spec.ts:413:3 › reader frontmatter target en 390 › opens the current Markdown metadata without rereading the file 
+    [chromium] › e2e/files.spec.ts:413:3 › reader frontmatter target fr 844 › opens the current Markdown metadata without rereading the file 
+    [chromium] › e2e/files.spec.ts:413:3 › reader frontmatter target en 896 › opens the current Markdown metadata without rereading the file 
+  6 passed (9.8s)
